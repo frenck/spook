@@ -117,14 +117,19 @@ const saveEdit = async (edit: number) => {
 };
 
 const save = (): Promise<void> => {
+  clearTimeout(retryTimer);
   retryTimer = undefined;
   const edit = edits;
   return inLine(() => saveEdit(edit));
 };
 
+// A retry saves the edit the field took. Typing again makes a newer one,
+// which is not taken yet: that one saves on its own Enter or blur.
 const typed = (value: string | number) => {
   edits++;
   draft.value = String(value);
+  clearTimeout(retryTimer);
+  retryTimer = undefined;
 };
 
 // Left before the field took it: what was typed is still meant.

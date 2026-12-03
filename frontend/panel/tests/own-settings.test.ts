@@ -1030,6 +1030,50 @@ describe("the browser tab", () => {
     expect(title(wrapper).element.value).toBe("Beach");
   });
 
+  it("saves a title refused while Spook reloads once it is back", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await enter(title(wrapper), "Beach house");
+    expect(title(wrapper).element.value).toBe("Beach house");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+  });
+
+  it("never lets a retry save a title that is still being typed", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await enter(title(wrapper), "Beach house");
+    state.refuseSettingsUpdate = undefined;
+
+    // Typing again before the retry: the field has not taken it yet.
+    await typeInto(title(wrapper), "Cab");
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+    expect(state.settings.browser_tab_title).toBeNull();
+    expect(title(wrapper).element.value).toBe("Cab");
+
+    // Until it does.
+    await enter(title(wrapper), "Cabin");
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+  });
+
   it("saves what was typed when the page goes", async () => {
     const { hass, callWS } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
