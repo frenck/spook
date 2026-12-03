@@ -308,16 +308,21 @@ def test_the_cut_keeps_corners_sharp() -> None:
 def test_every_family_is_a_group_of_the_icon_browser() -> None:
     """The browser on the website shows a family as a group, by its name there.
 
-    A family without a name would be a button without a label. And a family
-    folder without drawings is a group the browser shows empty.
+    A family without a name would be a button without a label. A family
+    nobody drew in yet is no button at all, so the families can be there
+    before their drawings.
     """
     generator, drawings = _the_set()
     site = json.loads(
         (ROOT / "documentation" / "locales" / "en.json").read_text(encoding="utf-8")
     )
+    browser = json.loads(generator.BROWSER.read_text(encoding="utf-8"))
+    drawn = {drawing.family for drawing in drawings}
 
     assert set(site["icons"]["groups"]) == set(generator.GROUPS)
-    assert {drawing.family for drawing in drawings} == set(generator.GROUPS)
+    assert browser["groups"] == [
+        family for family in generator.GROUPS if family in drawn
+    ]
 
 
 def test_names_are_the_moods_of_the_sensor() -> None:
