@@ -242,8 +242,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "c6078304a402a7cd",
-      "source": "2a052279368275f4",
+      "hash": "62baf95b0ce17b43",
+      "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -285,8 +285,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "a3ed1708f778c04e",
-      "source": "2532101e095f0b6b",
+      "hash": "51eb3050782d7b9f",
+      "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Opzioni",
         "Add action": "Aggiungi azione",
@@ -324,8 +324,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "44302106576bf2bf",
-      "source": "3354325c84eea35e",
+      "hash": "99d6cdfb55e06816",
+      "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -367,8 +367,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "2aa86228fc561377",
-      "source": "a5f183454d55449e",
+      "hash": "9f798c51f28c3fa6",
+      "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -411,8 +411,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "ea7059c1f15d42f4",
-      "source": "e88a35e144bdcbd0",
+      "hash": "f68f9a33204f98b7",
+      "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",

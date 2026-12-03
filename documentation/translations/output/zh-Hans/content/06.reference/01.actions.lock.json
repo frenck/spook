@@ -814,6 +814,28 @@
       "date": "2026-12-03"
     },
     {
+      "id": "fan-next-preset-mode",
+      "hash": "3fd593eed3321b85",
+      "source": "ac7fac6c1d53240f",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "fan-previous-preset-mode",
+      "hash": "995a6f7182010ddc",
+      "source": "eb74f1b1da116172",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "d0231dffd9e9e0c2",
       "source": "0e764423d96cd0c0",
@@ -1129,6 +1151,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "humidifier-next-mode",
+      "hash": "3c9e814a5e8be768",
+      "source": "cf0df309fa0dbf5f",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "humidifier-previous-mode",
+      "hash": "2eef38205669a7da",
+      "source": "0003cb6396183e04",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "humidifier-turn-on-for",
@@ -2435,6 +2479,28 @@
       "date": "2026-12-03"
     },
     {
+      "id": "vacuum-next-fan-speed",
+      "hash": "2dff096630d473c6",
+      "source": "e773f12ee7ebd1d4",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-previous-fan-speed",
+      "hash": "1347c70a163ea282",
+      "source": "5f359a1735d72ad6",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "valve-increase-position",
       "hash": "e99c55dd9d432282",
       "source": "f2f4e45d5feab91b",
@@ -2477,6 +2543,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "water-heater-next-operation-mode",
+      "hash": "46a1fb241be053df",
+      "source": "9aee77d83cb240d1",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "water-heater-previous-operation-mode",
+      "hash": "d00f1f45b97de839",
+      "source": "637fc871ab05aef5",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "zone-create",

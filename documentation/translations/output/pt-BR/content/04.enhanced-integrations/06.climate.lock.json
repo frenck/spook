@@ -170,8 +170,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "4e10822dca77d345",
-      "source": "2a052279368275f4",
+      "hash": "276bb5389e7573e7",
+      "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -197,8 +197,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "7505adb903dd1596",
-      "source": "2532101e095f0b6b",
+      "hash": "f485e5d86a7741ca",
+      "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Opções",
         "Add action": "Adicionar ação",
@@ -220,8 +220,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "2aca0bfaa0bbdcd9",
-      "source": "3354325c84eea35e",
+      "hash": "a97c4a37b06ff640",
+      "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -247,8 +247,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "851db7383352a0d4",
-      "source": "a5f183454d55449e",
+      "hash": "15af94d4e09cf7b6",
+      "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -275,8 +275,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "8ef29346e4a71e8f",
-      "source": "e88a35e144bdcbd0",
+      "hash": "b7eca183a6651563",
+      "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",

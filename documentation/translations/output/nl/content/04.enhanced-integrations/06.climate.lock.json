@@ -162,8 +162,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "8dad7da5b9460cac",
-      "source": "2a052279368275f4",
+      "hash": "80b6477a05ae68be",
+      "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -188,8 +188,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "318d1c3309d7132e",
-      "source": "2532101e095f0b6b",
+      "hash": "091e299ef7dd9ed9",
+      "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "Opties",
         "Add action": "Actie toevoegen",
@@ -210,8 +210,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "b03aad8fe4b96e6c",
-      "source": "3354325c84eea35e",
+      "hash": "cbae52060f9ed9cc",
+      "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -236,8 +236,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "3d9c40340c76b339",
-      "source": "a5f183454d55449e",
+      "hash": "014490c1cc0b98e1",
+      "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -263,8 +263,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "d1d1595a13e1321b",
-      "source": "e88a35e144bdcbd0",
+      "hash": "f3b4259359735a1a",
+      "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",

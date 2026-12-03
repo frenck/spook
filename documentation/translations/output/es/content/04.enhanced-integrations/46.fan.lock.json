@@ -5,35 +5,36 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "71d1d3168051c60f",
-      "source": "423c36bd9f1eff38",
+      "hash": "562d164f70133020",
+      "source": "b29fc4b15ab060b5",
       "glossary": {
         "action": "acción",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "9a4330934df4abab",
-      "source": "084099f810f46d9f",
+      "hash": "85b84bb10aed196a",
+      "source": "1b0efc0c0d83c7ff",
       "glossary": {
         "integration": "integración",
-        "restart": "reiniciar"
+        "restart": "reiniciar",
+        "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "5c4caca56790d8dd",
-      "source": "978fa70ec102e474",
+      "hash": "7066f87929aeb8fc",
+      "source": "186b4a39102a18ad",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -77,8 +78,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "7966d50d56f14765",
-      "source": "24479fcd56a14eea",
+      "hash": "21abec5e1faaa2ae",
+      "source": "bcc8e630c402468e",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -113,7 +114,49 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-preset-mode",
+      "hash": "92c32099ad781825",
+      "source": "1e4ace88b7f34e48",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Cycle": "Cíclico",
+        "Options": "Opciones",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "plantilla",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "boolean": "booleano",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

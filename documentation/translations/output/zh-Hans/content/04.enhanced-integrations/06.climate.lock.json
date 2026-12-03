@@ -242,8 +242,8 @@
     },
     {
       "id": "next-and-previous-preset-mode",
-      "hash": "6667cca366113030",
-      "source": "2a052279368275f4",
+      "hash": "18788cfe7abf2139",
+      "source": "b0c3a86ce1e8ed9b",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -285,8 +285,8 @@
     },
     {
       "id": "next-and-previous-hvac-mode",
-      "hash": "b02fec0033c7acaa",
-      "source": "2532101e095f0b6b",
+      "hash": "d417c868d274d2fa",
+      "source": "1034b51725e4a9c8",
       "glossary": {
         "Options": "选项",
         "Add action": "添加动作",
@@ -324,8 +324,8 @@
     },
     {
       "id": "next-and-previous-fan-mode",
-      "hash": "ff2b8f3df516268d",
-      "source": "3354325c84eea35e",
+      "hash": "0bbbce556caac6a9",
+      "source": "3f0ec1ce5bd44dea",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -367,8 +367,8 @@
     },
     {
       "id": "next-and-previous-swing-mode",
-      "hash": "31aec20407810f04",
-      "source": "a5f183454d55449e",
+      "hash": "62f6c5e55e8e9524",
+      "source": "a3c96216acc8c77a",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -411,8 +411,8 @@
     },
     {
       "id": "next-and-previous-horizontal-swing-mode",
-      "hash": "a1e7ab186623739b",
-      "source": "e88a35e144bdcbd0",
+      "hash": "c006827820a13b05",
+      "source": "837d3a73dfd1b64d",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",

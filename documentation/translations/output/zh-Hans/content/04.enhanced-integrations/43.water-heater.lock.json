@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5fa0497437967471",
-      "source": "f2a1b750585dd594",
+      "hash": "5459e91ba66a76c7",
+      "source": "7e77e36915c9b5c7",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "b157494606fb2196",
-      "source": "170bbfd5470f425b",
+      "hash": "5dfbaaa55d45e021",
+      "source": "2bcabf743b617f01",
       "glossary": {
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "a9aef0e2ee37c6bf",
-      "source": "97a9e327401b2335",
+      "hash": "43d5b776285b4465",
+      "source": "bac48e422d5ad3fd",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-temperature",
@@ -73,8 +73,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "8b7cffbaa448f37f",
-      "source": "7d0089f63d0403ed",
+      "hash": "8a534cea8218ac60",
+      "source": "9fb131c3f2b57fec",
       "glossary": {
         "Add action": "添加动作",
         "Water heater: Decrease temperature 👻": "热水器: 降低温度 👻",
@@ -109,7 +109,49 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-operation-mode",
+      "hash": "d866bf755ceffc54",
+      "source": "9832599f2e73b5c4",
+      "glossary": {
+        "Options": "选项",
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Cycle": "循环",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

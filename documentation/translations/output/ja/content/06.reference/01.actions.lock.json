@@ -814,6 +814,28 @@
       "date": "2026-12-03"
     },
     {
+      "id": "fan-next-preset-mode",
+      "hash": "6f5e5e6f8fc1e878",
+      "source": "ac7fac6c1d53240f",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "fan-previous-preset-mode",
+      "hash": "0df9113254f63bbe",
+      "source": "eb74f1b1da116172",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "b6af4c271b93cd73",
       "source": "0e764423d96cd0c0",
@@ -1130,6 +1152,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "humidifier-next-mode",
+      "hash": "f6c6bbc4faf4f1d6",
+      "source": "cf0df309fa0dbf5f",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "humidifier-previous-mode",
+      "hash": "dca26b5830efba5e",
+      "source": "0003cb6396183e04",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "humidifier-turn-on-for",
@@ -2436,6 +2480,28 @@
       "date": "2026-12-03"
     },
     {
+      "id": "vacuum-next-fan-speed",
+      "hash": "7765e5584426ad19",
+      "source": "e773f12ee7ebd1d4",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-previous-fan-speed",
+      "hash": "2fe01540bb576d6a",
+      "source": "5f359a1735d72ad6",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "valve-increase-position",
       "hash": "5f745056fa709fe3",
       "source": "f2f4e45d5feab91b",
@@ -2478,6 +2544,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "water-heater-next-operation-mode",
+      "hash": "111b4d493c0cf5b2",
+      "source": "9aee77d83cb240d1",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "water-heater-previous-operation-mode",
+      "hash": "18e90b3cc4fe295c",
+      "source": "637fc871ab05aef5",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "zone-create",

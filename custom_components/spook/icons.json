@@ -199,6 +199,12 @@
     "derivative_set_time_window": {
       "service": "mdi:timeline-clock-outline"
     },
+    "fan_next_preset_mode": {
+      "service": "mdi:fan-auto"
+    },
+    "fan_previous_preset_mode": {
+      "service": "mdi:fan-auto"
+    },
     "fan_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },
@@ -444,6 +450,12 @@
     },
     "humidifier_increase_humidity": {
       "service": "mdi:water-plus"
+    },
+    "humidifier_next_mode": {
+      "service": "mdi:air-humidifier"
+    },
+    "humidifier_previous_mode": {
+      "service": "mdi:air-humidifier"
     },
     "humidifier_turn_off_for": {
       "service": "mdi:timer-off-outline"
@@ -691,6 +703,12 @@
     "update_install_all": {
       "service": "mdi:update"
     },
+    "vacuum_next_fan_speed": {
+      "service": "mdi:fan"
+    },
+    "vacuum_previous_fan_speed": {
+      "service": "mdi:fan"
+    },
     "valve_decrease_position": {
       "service": "mdi:arrow-down-box"
     },
@@ -705,6 +723,12 @@
     },
     "water_heater_increase_temperature": {
       "service": "mdi:thermometer-plus"
+    },
+    "water_heater_next_operation_mode": {
+      "service": "mdi:water-boiler"
+    },
+    "water_heater_previous_operation_mode": {
+      "service": "mdi:water-boiler"
     },
     "zone_create": {
       "service": "mdi:map-marker-plus"

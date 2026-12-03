@@ -2539,6 +2539,118 @@
         }
       }
     },
+    "fan_next_preset_mode": {
+      "name": "Next preset mode",
+      "description": "Steps a fan on to its next preset mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a fan at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like sleep, natural and turbo. Leave it out to step through all of the fan's own."
+        }
+      }
+    },
+    "fan_previous_preset_mode": {
+      "name": "Previous preset mode",
+      "description": "Steps a fan back to its previous preset mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a fan at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like sleep, natural and turbo. Leave it out to step through all of the fan's own."
+        }
+      }
+    },
+    "humidifier_next_mode": {
+      "name": "Next mode",
+      "description": "Steps a humidifier on to its next mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a humidifier at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like normal, eco and boost. Leave it out to step through all of the humidifier's own."
+        }
+      }
+    },
+    "humidifier_previous_mode": {
+      "name": "Previous mode",
+      "description": "Steps a humidifier back to its previous mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a humidifier at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like normal, eco and boost. Leave it out to step through all of the humidifier's own."
+        }
+      }
+    },
+    "water_heater_next_operation_mode": {
+      "name": "Next operation mode",
+      "description": "Steps a water heater on to its next operation mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a water heater at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like eco, heat_pump and performance. Leave it out to step through all of the water heater's own."
+        }
+      }
+    },
+    "water_heater_previous_operation_mode": {
+      "name": "Previous operation mode",
+      "description": "Steps a water heater back to its previous operation mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a water heater at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like eco, heat_pump and performance. Leave it out to step through all of the water heater's own."
+        }
+      }
+    },
+    "vacuum_next_fan_speed": {
+      "name": "Next fan speed",
+      "description": "Steps a vacuum on to its next fan speed, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a vacuum at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own."
+        }
+      }
+    },
+    "vacuum_previous_fan_speed": {
+      "name": "Previous fan speed",
+      "description": "Steps a vacuum back to its previous fan speed, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a vacuum at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own."
+        }
+      }
+    },
     "homeassistant_create_area": {
       "name": "Create an area",
       "description": "Creates a new area on the fly.",

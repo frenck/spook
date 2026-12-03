@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "64883b576aafa978",
-      "source": "403dd159a4fd2671",
+      "hash": "0ca7fde505c17cf4",
+      "source": "be0cb24b6ef65a4a",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "2aaf4c69665dd056",
-      "source": "1363bb76f300f59d",
+      "hash": "d9051a5dfb529ff0",
+      "source": "08cfb78959bd7d64",
       "glossary": {
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "1831dd29261d37ff",
-      "source": "1a253117ed12c684",
+      "hash": "db1a145c09779c9f",
+      "source": "74d5e03c62c832f8",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-humidity",
@@ -106,8 +106,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "5f4ba8ec22b13f3b",
-      "source": "39daac7103174a49",
+      "hash": "630010511021982c",
+      "source": "ffee09448f203468",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -127,7 +127,32 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-mode",
+      "hash": "cfcf90e9dfb94b39",
+      "source": "966304d37d472891",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

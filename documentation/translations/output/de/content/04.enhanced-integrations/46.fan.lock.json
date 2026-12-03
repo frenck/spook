@@ -5,35 +5,36 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ad1c7cecedde765d",
-      "source": "423c36bd9f1eff38",
+      "hash": "63b492d879a794bb",
+      "source": "b29fc4b15ab060b5",
       "glossary": {
         "action": "Aktion",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "9f7ea589addf10dc",
-      "source": "084099f810f46d9f",
+      "hash": "ed946567e4b223e4",
+      "source": "1b0efc0c0d83c7ff",
       "glossary": {
         "integration": "Integration",
-        "restart": "neu starten"
+        "restart": "neu starten",
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "68eed473f7d5a67b",
-      "source": "978fa70ec102e474",
+      "hash": "760016785c612474",
+      "source": "186b4a39102a18ad",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "turn-on-for",
@@ -62,8 +63,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "72965536ebfb630e",
-      "source": "24479fcd56a14eea",
+      "hash": "da750a0cd5c66b7b",
+      "source": "bcc8e630c402468e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -83,7 +84,33 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-preset-mode",
+      "hash": "236e0f966f4e8db4",
+      "source": "1e4ace88b7f34e48",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }
