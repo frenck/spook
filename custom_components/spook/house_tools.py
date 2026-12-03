@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Final
 
 from homeassistant.components import lovelace
 from homeassistant.config_entries import SOURCE_IGNORE
-from homeassistant.const import STATE_ON, STATE_UNAVAILABLE
+from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import callback, split_entity_id
 from homeassistant.helpers import (
     area_registry as ar,
@@ -296,10 +296,15 @@ def _level(hass: HomeAssistant, entity_id: str) -> float | None:
 
 @dataclass(slots=True)
 class LowBatteries:
-    """The low batteries, lowest first, and how many devices were looked at."""
+    """The low batteries, lowest first, and how many devices were looked at.
+
+    A device whose battery entities all give no reading counts as unreadable,
+    not as fine: nobody knows how its battery is doing.
+    """
 
     rows: list[JsonObjectType]
     devices: int
+    unreadable: int
 
 
 @callback
@@ -315,6 +320,7 @@ def async_low_batteries(hass: HomeAssistant, below: int) -> LowBatteries:
     battery_devices = async_battery_devices(hass)
 
     rows: list[JsonObjectType] = []
+    unreadable = 0
     for device_id, battery in battery_devices.items():
         device = device_registry.async_get(device_id)
         name = None if device is None else device.name_by_user or device.name
@@ -324,17 +330,30 @@ def async_low_batteries(hass: HomeAssistant, below: int) -> LowBatteries:
         # that says low has no number to go with it.
         low: list[tuple[str, float | str]]
         if battery.low_sensors:
+            readable = any(
+                (state := hass.states.get(entity_id))
+                and state.state in (STATE_ON, STATE_OFF)
+                for entity_id in battery.low_sensors
+            )
             low = [
                 (entity_id, "low")
                 for entity_id in battery.low_sensors
                 if (state := hass.states.get(entity_id)) and state.state == STATE_ON
             ]
         else:
+            readable = any(
+                _level(hass, entity_id) is not None
+                for entity_id in battery.level_sensors
+            )
             low = [
                 (entity_id, level)
                 for entity_id in battery.level_sensors
                 if (level := _level(hass, entity_id)) is not None and level <= below
             ]
+        if not readable:
+            unreadable += 1
+            continue
+
         rows.extend(
             {
                 "device_id": device_id,
@@ -354,4 +373,4 @@ def async_low_batteries(hass: HomeAssistant, below: int) -> LowBatteries:
             row["entity_id"],
         )
     )
-    return LowBatteries(rows, len(battery_devices))
+    return LowBatteries(rows, len(battery_devices) - unreadable, unreadable)

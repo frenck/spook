@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import json
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -741,3 +741,90 @@ async def test_diagnostics_fit_the_cap_as_json(
     )
 
     assert result.data["outline"] == "object with 2 keys"
+
+
+class _Client(NamedTuple):
+    """A named tuple an integration hands back from its diagnostics."""
+
+    host: str
+    password: str
+
+
+@pytest.mark.usefixtures("diagnostics")
+async def test_diagnostics_judge_named_tuples_and_logins_with_an_at(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a named tuple keeps its field names, and a password with an @ goes.
+
+    As a plain list the password of a named tuple is just another value, and
+    a login cut at its first @ leaves the rest of the password in the URL.
+    """
+    _entry(hass, "tuples")
+    _with_diagnostics(
+        hass,
+        "tuples",
+        {
+            "client": _Client("hub.local", "hunter2"),
+            "stream": "http://admin:s3cr3t@tailsecret@hub/live",
+        },
+    )
+
+    result = await _call(
+        hass, "spook__get_diagnostics", hass_admin_user, domain="tuples"
+    )
+
+    assert result.data["diagnostics"] == {
+        "client": {"host": "hub.local", "password": REDACTED},
+        "stream": f"http://{REDACTED}@hub/live",
+    }
+
+
+@pytest.mark.usefixtures("diagnostics")
+async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the answer to a wrong path stays small with a huge key around."""
+    _entry(hass, "huge_keys")
+    _with_diagnostics(hass, "huge_keys", {"k" * (MAX_CHARACTERS * 5): 1})
+
+    result = await _call(
+        hass,
+        "spook__get_diagnostics",
+        hass_admin_user,
+        domain="huge_keys",
+        path=["nothing"],
+    )
+
+    assert result.error
+    assert len(json.dumps(result.data)) <= MAX_CHARACTERS
+
+
+async def test_health_does_not_call_an_unreadable_battery_fine(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a device whose battery gives no reading is counted apart.
+
+    Saying none of its devices is low would claim a battery nobody can read
+    is fine.
+    """
+    entry = _entry(hass, "zigbee")
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("zigbee", "lock")}, name="lock"
+    )
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "zigbee",
+        "lock_battery",
+        config_entry=entry,
+        device_id=device.id,
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(entity.entity_id, STATE_UNAVAILABLE)
+
+    result = await _call(hass, "spook__health", hass_admin_user, section="batteries")
+
+    batteries = result.data["batteries"]
+    assert batteries["items"] == []
+    assert batteries["unreadable"] == 1
+    assert "could be read" in batteries["hint"]

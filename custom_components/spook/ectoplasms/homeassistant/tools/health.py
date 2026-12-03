@@ -173,12 +173,20 @@ class SpookTool(AbstractSpookTool):
                 batteries.rows,
                 _BATTERIES,
                 limit,
-                f"None of the {batteries.devices} devices with a battery is low."
+                f"None of the {batteries.devices} devices with a battery that "
+                "could be read is low."
                 if batteries.devices
                 else "No device in this house reports a battery that does not "
-                "charge itself.",
+                "charge itself and could be read.",
             )
             section["at_or_below"] = level
+            if batteries.unreadable:
+                section["unreadable"] = batteries.unreadable
+                section["unreadable_note"] = (
+                    f"{batteries.unreadable} devices with a battery gave no "
+                    "reading: their battery entities are unavailable or "
+                    "unknown, so how their battery is doing is not known."
+                )
             data[_BATTERIES] = section
 
         return ToolResult(data=data)

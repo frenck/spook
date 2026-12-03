@@ -56,9 +56,10 @@ _SECRET_VALUE: Final = re.compile(
     r"^(Bearer\s+\S+|eyJ[\w-]+\.[\w-]+\.[\w-]+)$", re.IGNORECASE
 )
 
-# A user and password in a URL, `http://admin:hunter2@192.168.1.2`.
+# A user and password in a URL, `http://admin:hunter2@192.168.1.2`. Up to
+# the last `@` before the host: a password can hold an `@` of its own.
 _URL_LOGIN: Final = re.compile(
-    r"(?P<scheme>[a-z][a-z0-9+.-]*://)[^/\s@]+@", re.IGNORECASE
+    r"(?P<scheme>[a-z][a-z0-9+.-]*://)[^/\s?#]*@", re.IGNORECASE
 )
 
 # A query value of a URL, `?access_token=abc`. Whether its name is a secret
@@ -126,6 +127,11 @@ def _key_without_secrets(key: object, taken: Mapping[str, Any]) -> str:
     return f"{name} ({number})"
 
 
+def _is_named_tuple(value: Any) -> bool:
+    """Return whether this is a named tuple, which has field names to judge."""
+    return isinstance(value, tuple) and callable(getattr(value, "_asdict", None))
+
+
 def _as_plain(value: Any) -> Any:
     """Return what an object holds as plain data, or None when it cannot say.
 
@@ -133,6 +139,13 @@ def _as_plain(value: Any) -> Any:
     then judged key by key like any other part, which their text would not
     be: the text of a dataclass shows every field, a password included.
     """
+    # A named tuple has field names, and they are judged like keys: as a
+    # plain list its password would be just another value.
+    if _is_named_tuple(value):
+        # The public API of a named tuple, despite the underscore.
+        # pylint: disable-next=protected-access
+        return value._asdict()
+
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         try:
             return dataclasses.asdict(value)
@@ -194,7 +207,7 @@ def without_secrets(value: Any) -> Any:
             )
         return cleaned
 
-    if isinstance(value, (list, tuple, set, frozenset)):
+    if isinstance(value, (list, tuple, set, frozenset)) and not _is_named_tuple(value):
         return [without_secrets(item) for item in value]
 
     if (leaf := _plain_leaf(value)) is not _NOT_A_LEAF:
@@ -255,6 +268,18 @@ def _longest_fitting_start(text: str) -> str:
     return text[:fits]
 
 
+# A key longer than this is cut in an answer that lists keys, so a key of
+# any length cannot push that answer past the size cap.
+_LONG_KEY: Final = 80
+
+
+def _short(key: str) -> str:
+    """Return a key cut to a length that fits in a list of keys."""
+    if len(key) <= _LONG_KEY:
+        return key
+    return f"{key[:_LONG_KEY]}... ({len(key)} characters)"
+
+
 def at_path(value: Any, path: list[str]) -> Any:
     """Return the part of the diagnostics the path points at.
 
@@ -273,7 +298,9 @@ def at_path(value: Any, path: list[str]) -> Any:
 
         where = "/".join(path[:depth]) or "the top"
         if isinstance(value, dict):
-            choices = f"its keys are: {', '.join(list(value)[:50])}"
+            choices = (
+                f"its keys are: {', '.join(_short(key) for key in list(value)[:50])}"
+            )
         elif isinstance(value, list):
             choices = f"it is a list of {len(value)}, pick one by its position"
         else:
