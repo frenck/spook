@@ -261,6 +261,7 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         "    or name == 'custom_components.spook.helper_tools'\n"
         "    or name == 'custom_components.spook.helper_needs'\n"
         "    or name == 'custom_components.spook.helper_candidates'\n"
+        "    or name == 'custom_components.spook.voice_tools'\n"
         "    or '.tools.' in name and name.startswith('custom_components.spook.')))\n"
     )
     result = subprocess.run(  # noqa: S603
@@ -450,6 +451,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_config",
         "spook__test_condition",
         "spook__test_trigger",
+        "spook__exposure_audit",
+        "spook__set_exposure",
     }
     for tool in tools.values():
         assert tool.name.startswith(f"{DOMAIN}__")
@@ -466,6 +469,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_helper",
         "spook__save_config",
         "spook__delete_config",
+        "spook__set_exposure",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent

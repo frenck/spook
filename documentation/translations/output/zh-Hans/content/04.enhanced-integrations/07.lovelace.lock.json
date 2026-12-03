@@ -198,8 +198,8 @@
     },
     {
       "id": "unknown-actions",
-      "hash": "ef5c2d06276c07de",
-      "source": "c88b3f0332201693",
+      "hash": "b82a6a7a90eb02ae",
+      "source": "cbe1c5a9ffce2b5c",
       "glossary": {
         "Save": "保存",
         "action": "动作",
@@ -215,7 +215,7 @@
         "known limitations": "已知限制"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-views",

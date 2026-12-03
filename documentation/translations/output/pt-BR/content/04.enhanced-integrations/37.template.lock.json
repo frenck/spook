@@ -84,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "93a800f9cb751c86",
-      "source": "8cba7291e0d75a31",
+      "hash": "92a4aa1a0e4d90ce",
+      "source": "a8958e071963120f",
       "glossary": {
         "action": "ação",
         "entity": "entidade",
@@ -99,7 +99,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-referenced-attributes",

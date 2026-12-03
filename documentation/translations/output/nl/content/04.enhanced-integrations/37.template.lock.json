@@ -84,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "f15cda33145c3517",
-      "source": "8cba7291e0d75a31",
+      "hash": "a61945ef0fb5c8f0",
+      "source": "a8958e071963120f",
       "glossary": {
         "action": "actie",
         "entity": "entiteit",
@@ -99,7 +99,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-referenced-attributes",

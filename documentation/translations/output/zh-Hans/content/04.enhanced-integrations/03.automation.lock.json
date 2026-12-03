@@ -370,8 +370,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "d54aa2c6ee2a445a",
-      "source": "456bc017d190bdf6",
+      "hash": "dd544baffa98b9cf",
+      "source": "3906d80fc87c3e39",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -382,7 +382,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

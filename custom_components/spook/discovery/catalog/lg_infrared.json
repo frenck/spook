@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 2,
+  "domain": "lg_infrared",
+  "name": "LG Infrared",
+  "device": "Air conditioner (LG protocol)",
+  "reviewed": {
+    "ref": "2026.12.0",
+    "manifest_sha256": "af7dcb790c69724b6aed7b446ec2897fb58c880e0425a46af882b59d0b5baee0",
+    "config_flow_sha256": "4c43664af7bc76aa371789bba7c09a01b046cb66036e5db337dccc1a4bf868dc",
+    "other_files_sha256": {
+      "climate.py": "90fd4ec64a733a0c4183ada7e237156ce7fb7b5ec1177b74ec901747426231c1"
+    },
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py:154-168 sets up from the user step, a menu that offers the air conditioner only with an infrared emitter (160 aborts without emitter and receiver). climate.py:370 and climate.py:391 decode what a receiver hears with LgAcCommand and LgAcFixedCommand"
+  },
+  "rules": [
+    {
+      "protocol": "infrared",
+      "kind": "F",
+      "match": {
+        "decoders": ["LgAcCommand", "LgAcFixedCommand"]
+      },
+      "evidence": "LgAcCommand/LgAcFixedCommand accepts 12 SmartIR@3dca407 climate files (2 makers: lg 11, friedrich 1) and 4 Flipper-IRDB@d126fb1 AC files (lg 3, friedrich 1), 0 outside air conditioners. Rule F, 1 frame. infrared-protocols 10.8.0."
+    }
+  ]
+}
