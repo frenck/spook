@@ -39,7 +39,7 @@ This helper counts the entities that match a rule: how many lights are on, windo
 Options:
 
 - `device_classes`: Only these device classes. Like `window` or `battery`. Leave empty for any device class.
-- `domains`: Only these domains. Like `light` or `binary_sensor`. Without anything under what to count, these domains are the whole selection: every light in the home.
+- `domains`: Only these domains. Like `light` or `binary_sensor`. Without anything under what to count, these domains are the whole selection: every light in the home, apart from hidden, config and diagnostic ones.
 - `name`: Name.
 - `number`: Number. For above or below a number.
 - `rule`: Counts when it.
