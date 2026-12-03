@@ -9,6 +9,14 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
+from ....dashboard_layout import (
+    cards_in,
+    is_card_position,
+    is_hidden,
+    node_at,
+    parse_position,
+    view_type,
+)
 from ....dashboard_tools import (
     CARD_DESCRIPTION,
     DASHBOARD_DESCRIPTION,
@@ -16,16 +24,13 @@ from ....dashboard_tools import (
     YAML,
     async_load_or_refuse,
     card_row,
-    cards_in,
+    file_values_shown,
     find_view,
     fingerprint,
     lookup,
     mode_of,
-    node_at,
-    parse_position,
     url_path_of,
     view_ref,
-    view_type,
     yaml_file_of,
 )
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
@@ -38,17 +43,28 @@ if TYPE_CHECKING:
 
 
 def _view_answer(
-    url_path: str, index: int, view: dict[str, Any], limit: int
+    url_path: str, index: int, view: dict[str, Any], *, limit: int, shown: bool
 ) -> ToolResult:
     """Return a view, and its cards in a line each."""
     cards = list(cards_in(view))
+    path = view.get("path") if shown else None
     data: dict[str, Any] = {
         "dashboard": url_path,
-        "view": view_ref(index, view),
+        "view": view_ref(index, view, shown=shown),
         "type": view_type(view),
         "hash": fingerprint(view),
-        "edit_url": f"/{url_path}/{view.get('path') or index}?edit=1",
+        "edit_url": f"/{url_path}/{path or index}?edit=1",
     }
+    if "strategy" in view:
+        data["note"] = (
+            "This view is drawn by a strategy, which makes its cards as it "
+            "opens. None of what is stored in it shows."
+        )
+    elif not shown:
+        data["note"] = (
+            "A YAML dashboard holds its secrets filled in, so its titles, "
+            "paths and card names only go to a signed-in administrator."
+        )
 
     if isinstance(sections := view.get("sections"), list):
         data["sections"] = [
@@ -58,7 +74,13 @@ def _view_answer(
         ]
 
     data["total"] = len(cards)
-    data["cards"] = [card_row(position, card) for position, card in cards[:limit]]
+    data["cards"] = []
+    for position, card in cards[:limit]:
+        row = card_row(position, card, shown=shown)
+        if is_hidden(view, position):
+            # A panel view draws its first card only.
+            row["hidden"] = True
+        data["cards"].append(row)
     if not cards:
         data["hint"] = "This view has no cards. spook__save_card adds one."
     elif len(cards) > limit:
@@ -102,8 +124,9 @@ def _card_answer(
     url_path: str, index: int, view: dict[str, Any], position: str
 ) -> ToolResult:
     """Return one card, the whole of it, as it is written."""
-    if (segments := parse_position(position)) is None:
-        return error(f"{position!r} is not a position. {CARD_DESCRIPTION}")
+    segments = parse_position(position)
+    if segments is None or not is_card_position(segments):
+        return error(f"{position!r} is not the position of a card. {CARD_DESCRIPTION}")
     if not isinstance(card := node_at(view, segments), dict):
         return error(
             f"There is no card at {position} in this view. Ask without a "
@@ -123,7 +146,10 @@ def _card_answer(
 
 
 async def _async_view(
-    hass: HomeAssistant, wanted_dashboard: str, wanted_view: str | int
+    hass: HomeAssistant,
+    wanted_dashboard: str,
+    wanted_view: str | int,
+    llm_context: LLMContext,
 ) -> tuple[Dashboard, int, dict[str, Any]] | ToolResult:
     """Return the dashboard and the view in it, or why there is none to show."""
     if isinstance(dashboard := lookup(hass, wanted_dashboard), ToolResult):
@@ -139,7 +165,15 @@ async def _async_view(
             "its views as it opens. It has no views of its own to show."
         )
 
-    if isinstance(found := find_view(config, url_path, wanted_view), ToolResult):
+    if isinstance(
+        found := find_view(
+            config,
+            url_path,
+            wanted_view,
+            shown=file_values_shown(dashboard, llm_context),
+        ),
+        ToolResult,
+    ):
         return found
     index, view = found
     return dashboard, index, view
@@ -193,7 +227,9 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Find the view, and show it or the card asked for."""
         if isinstance(
-            found := await _async_view(hass, args["dashboard"], args["view"]),
+            found := await _async_view(
+                hass, args["dashboard"], args["view"], llm_context
+            ),
             ToolResult,
         ):
             return found
@@ -205,4 +241,10 @@ class SpookTool(AbstractSpookTool):
                 return refusal
             return _card_answer(url_path, index, view, position)
 
-        return _view_answer(url_path, index, view, args["limit"])
+        return _view_answer(
+            url_path,
+            index,
+            view,
+            limit=args["limit"],
+            shown=file_values_shown(dashboard, llm_context),
+        )

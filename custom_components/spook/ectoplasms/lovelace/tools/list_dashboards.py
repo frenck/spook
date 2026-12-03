@@ -9,13 +9,14 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
+from ....dashboard_layout import card_count, view_type
 from ....dashboard_tools import (
     STORAGE,
-    card_count,
     dashboards,
+    file_values_shown,
     mode_of,
     title_of,
-    view_type,
+    view_ref,
     views_of,
     yaml_file_of,
 )
@@ -31,23 +32,24 @@ if TYPE_CHECKING:
 
 
 def _row(
-    hass: HomeAssistant,
     dashboard: Dashboard,
     url_path: str,
     config: dict[str, Any] | None,
     *,
     unreadable: bool,
+    shown: bool,
 ) -> JsonObjectType:
-    """Return one dashboard, and its views in a line each."""
+    """Return one dashboard, and its views in a line each.
+
+    Not shown, nothing read from the file of a YAML dashboard comes along:
+    no title of its own, no view titles or paths. See `file_values_shown`.
+    """
     mode = mode_of(dashboard)
     row: JsonObjectType = {
         "url_path": url_path,
-        "title": title_of(dashboard, config),
+        "title": title_of(dashboard, config if shown else None),
         "mode": mode,
     }
-    if mode != STORAGE:
-        row["file"] = yaml_file_of(hass, dashboard)
-
     if unreadable:
         row["error"] = "Could not be read, so its views are unknown."
         return row
@@ -63,17 +65,24 @@ def _row(
         row["note"] = "Drawn by a strategy, which makes its views as it opens."
         return row
 
-    row["views"] = [
-        {
-            "index": index,
-            "path": view.get("path"),
-            "title": view.get("title"),
+    row["views"] = []
+    for index, view in enumerate(views_of(config)):
+        if not isinstance(view, dict):
+            continue
+        listed: JsonObjectType = {
+            **view_ref(index, view, shown=shown),
             "type": view_type(view),
             "cards": card_count(view),
         }
-        for index, view in enumerate(views_of(config))
-        if isinstance(view, dict)
-    ]
+        if "strategy" in view:
+            listed["strategy"] = True
+        row["views"].append(listed)
+
+    if not shown:
+        row["note"] = (
+            "A YAML dashboard holds its secrets filled in, so its titles and "
+            "paths only go to a signed-in administrator."
+        )
     return row
 
 
@@ -118,18 +127,22 @@ class SpookTool(AbstractSpookTool):
             return error("The dashboards of Home Assistant are not loaded.")
 
         unreadable: set[str] = set()
-        rows = [
-            _row(
-                hass,
+        rows: list[JsonObjectType] = []
+        async for dashboard, url_path, config in async_dashboard_configs(
+            found, unreadable=unreadable
+        ):
+            row = _row(
                 dashboard,
                 url_path,
                 config,
                 unreadable=url_path in unreadable,
+                shown=file_values_shown(dashboard, llm_context),
             )
-            async for dashboard, url_path, config in async_dashboard_configs(
-                found, unreadable=unreadable
-            )
-        ]
+            # Where a YAML dashboard lives is Home Assistant's configuration,
+            # not the file itself.
+            if row["mode"] != STORAGE:
+                row["file"] = yaml_file_of(hass, dashboard)
+            rows.append(row)
 
         if not rows:
             return ToolResult(

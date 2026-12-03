@@ -301,7 +301,7 @@ async def test_get_card_as_written_only_for_a_signed_in_admin(
         ({"dashboard": _KITCHEN, "view": "home", "card": "cards.9"}, "no card at"),
         (
             {"dashboard": _KITCHEN, "view": "home", "card": "entities.0"},
-            "not a position",
+            "not the position of a card",
         ),
         ({"dashboard": "dashboard-map", "view": "0"}, "strategy"),
         ({"dashboard": "lovelace", "view": "0"}, "no configuration of its own"),
@@ -816,17 +816,24 @@ async def test_a_section_is_not_a_card(
 
 
 @pytest.mark.parametrize(
-    ("view", "new_type", "held"),
-    [("home", "sections", "holds cards"), ("cooking", "masonry", "holds sections")],
+    ("view", "settings", "held"),
+    [
+        ("home", {"type": "sections"}, "4 cards"),
+        ("cooking", {"type": "masonry"}, "1 cards"),
+        # A panel view draws its first card only, and a strategy none.
+        ("home", {"type": "panel"}, "3 cards"),
+        ("home", {"panel": True}, "3 cards"),
+        ("home", {"strategy": {"type": "original-states"}}, "4 cards"),
+    ],
 )
 async def test_a_view_holding_cards_does_not_switch_layout(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
     view: str,
-    new_type: str,
+    settings: dict[str, Any],
     held: str,
 ) -> None:
-    """Test a type that would hide every card in the view is refused."""
+    """Test a setting that would hide cards that show is refused."""
     before = await _saved(hass)
     current = next(item for item in before["views"] if item["path"] == view)
 
@@ -837,11 +844,11 @@ async def test_a_view_holding_cards_does_not_switch_layout(
         dashboard=_KITCHEN,
         view=view,
         expected_hash=fingerprint(current),
-        config={"type": new_type},
+        config=settings,
     )
 
     assert result.error
-    assert held in result.data["error"]
+    assert f"{held} of the view {view} would no longer show" in result.data["error"]
     assert "dashboard editor" in result.data["error"]
     assert await _saved(hass) is before
 
@@ -871,3 +878,181 @@ async def test_an_empty_view_switches_layout(
 
     assert not result.error, result.data
     assert (await _saved(hass))["views"][2]["type"] == "sections"
+
+
+async def test_a_section_is_not_read_as_a_card(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test asking for a section as a card hands out nothing."""
+    result = await _call(
+        hass,
+        _GET,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="cooking",
+        card="sections.0",
+    )
+
+    assert result.error
+    assert "not the position of a card" in result.data["error"]
+
+
+async def test_no_card_saved_in_a_view_drawn_by_a_strategy(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a view a strategy makes as it opens takes no card."""
+    await _call(
+        hass,
+        _SAVE_VIEW,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        config={"path": "auto", "strategy": {"type": "original-states"}},
+    )
+    before = await _saved(hass)
+
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="auto",
+        config={"type": "tile", "entity": "light.hall"},
+    )
+
+    assert result.error
+    assert "drawn by a strategy" in result.data["error"]
+    assert await _saved(hass) is before
+
+
+async def test_layouts_are_picked_the_way_the_frontend_picks_them(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test panel: true makes a panel, and an empty view is a sections view."""
+    for view in (
+        {"path": "panel", "panel": True, "cards": [_LIGHT]},
+        {"path": "empty", "type": ""},
+    ):
+        await _call(hass, _SAVE_VIEW, hass_admin_user, dashboard=_KITCHEN, config=view)
+
+    result = await _call(hass, _LIST, hass_admin_user)
+
+    [kitchen] = [
+        row for row in result.data["dashboards"] if row["url_path"] == _KITCHEN
+    ]
+    types = {view["path"]: view["type"] for view in kitchen["views"]}
+    assert types["panel"] == "panel"
+    assert types["empty"] == "sections"
+
+    # A panel view shows its first card only: a second one would not show.
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="panel",
+        config={"type": "tile", "entity": "light.hall"},
+    )
+    assert result.error
+    assert "panel view" in result.data["error"]
+
+
+async def test_header_footer_and_sidebar_cards_of_a_sections_view(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the cards a sections view draws outside its sections are there too."""
+    header = {"type": "markdown", "content": "Welcome"}
+    sidebar = {"type": "grid", "cards": [_LIGHT]}
+    await _call(
+        hass,
+        _SAVE_VIEW,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        config={
+            "path": "lobby",
+            "type": "sections",
+            "sections": [],
+            "header": {"card": header},
+            "sidebar": {"sections": [sidebar]},
+        },
+    )
+
+    result = await _call(hass, _GET, hass_admin_user, dashboard=_KITCHEN, view="lobby")
+    positions = [card["position"] for card in result.data["cards"]]
+    assert positions == ["sidebar.sections.0.cards.0", "header.card"]
+
+    renamed = {**header, "content": "Hello"}
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="lobby",
+        card="header.card",
+        expected_hash=fingerprint(header),
+        config=renamed,
+    )
+    assert not result.error, result.data
+    assert (await _saved(hass))["views"][2]["header"] == {"card": renamed}
+
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="lobby",
+        into="sidebar.sections.0",
+        expected_hash=fingerprint(sidebar),
+        config={"type": "tile", "entity": "light.hall"},
+    )
+    assert not result.error, result.data
+    assert result.data["position"] == "sidebar.sections.0.cards.1"
+
+
+# What a `!secret` in the file is filled in with.
+_FILLED_IN = "1234-from-secrets"
+
+
+async def test_yaml_dashboard_hands_out_nothing_from_its_file_without_a_user(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a YAML dashboard, secrets filled in, shows them to nobody unknown."""
+    yaml_dashboard = hass.data["lovelace"].dashboards["dashboard-yaml"]
+
+    async def _async_load(*, force: bool) -> dict[str, Any]:
+        """Return the file as Home Assistant reads it: secrets filled in."""
+        del force
+        return {
+            "title": _FILLED_IN,
+            "views": [
+                {
+                    "path": _FILLED_IN,
+                    "title": _FILLED_IN,
+                    "cards": [
+                        {"type": "tile", "entity": "lock.door", "name": _FILLED_IN}
+                    ],
+                }
+            ],
+        }
+
+    monkeypatch.setattr(yaml_dashboard, "async_load", _async_load)
+
+    for name, args in (
+        (_LIST, {}),
+        (_GET, {"dashboard": "dashboard-yaml", "view": 0}),
+        (_GET, {"dashboard": "dashboard-yaml", "view": "nothing"}),
+    ):
+        result = await _call(hass, name, None, **args)
+        assert _FILLED_IN not in json.dumps(result.data), (name, args)
+
+    # Found by its position only: a path that matched would confirm a guess.
+    result = await _call(hass, _GET, None, dashboard="dashboard-yaml", view=_FILLED_IN)
+    assert result.error
+
+    result = await _call(hass, _GET, None, dashboard="dashboard-yaml", view=0)
+    assert result.data["cards"][0]["position"] == "cards.0"
+
+    # Who could open the dashboard and read the same titles, reads them.
+    result = await _call(
+        hass, _GET, hass_admin_user, dashboard="dashboard-yaml", view=_FILLED_IN
+    )
+    assert result.data["cards"][0]["label"] == _FILLED_IN

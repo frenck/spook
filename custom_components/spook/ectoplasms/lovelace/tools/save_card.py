@@ -9,6 +9,17 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....dashboard_layout import (
+    PANEL,
+    SECTIONS,
+    drawn,
+    is_card_position,
+    node_at,
+    parse_position,
+    position_of,
+    replaced,
+    view_type,
+)
 from ....dashboard_tools import (
     CARD_DESCRIPTION,
     DASHBOARD_DESCRIPTION,
@@ -17,14 +28,8 @@ from ....dashboard_tools import (
     addressed_by_path,
     find_view,
     fingerprint,
-    is_card_position,
-    node_at,
-    parse_position,
-    position_of,
-    replaced,
     url_path_of,
     view_ref,
-    view_type,
 )
 from ....dashboard_writing import (
     CHANGED_MEANWHILE,
@@ -104,7 +109,7 @@ def _container(
     if not isinstance(container := node_at(view, segments), dict):
         return error(f"There is nothing at {into} in this view. Nothing was saved.")
 
-    if not segments and view_type(view) == "sections":
+    if not segments and view_type(view) == SECTIONS:
         sections = len(view.get("sections") or [])
         return error(
             f"This view keeps its cards in sections ({sections} of them). "
@@ -114,7 +119,7 @@ def _container(
     # A section takes cards even before it has any. A card only when it
     # holds a list of them already, like a stack.
     match segments:
-        case [] | ["sections", int()]:
+        case [] | ["sections", int()] | ["sidebar", "sections", int()]:
             takes_cards = True
         case _:
             takes_cards = isinstance(container.get("cards"), list)
@@ -156,15 +161,28 @@ def _addition(
 
     cards = container.get("cards")
     cards = cards if isinstance(cards, list) else []
+    if not container_segments and view_type(view) == PANEL and cards:
+        return error(
+            "This is a panel view: it shows its first card only, and has one. "
+            "Add the card into that one, if it holds cards. Nothing was saved."
+        )
+
     index = args.get("index")
     at = len(cards) if index is None else min(index, len(cards))
-    return (
-        [*container_segments, "cards", at],
-        None,
-        replaced(
-            view, [*container_segments, "cards"], [*cards[:at], card, *cards[at:]]
-        ),
+    segments = [*container_segments, "cards", at]
+    new_view = replaced(
+        view, [*container_segments, "cards"], [*cards[:at], card, *cards[at:]]
     )
+
+    # The layout of a view decides which of its places it draws: cards left
+    # in sections of a masonry view, or the other way around, never show.
+    if position_of(segments) not in drawn(new_view):
+        return error(
+            f"A card at {into or 'the view'} would not show: a "
+            f"{view_type(view)} view does not draw that place. Nothing was "
+            "saved."
+        )
+    return segments, None, new_view
 
 
 def _card(args: dict[str, Any]) -> dict[str, Any] | ToolResult:
@@ -186,7 +204,18 @@ def _card(args: dict[str, Any]) -> dict[str, Any] | ToolResult:
 def _change_asked_for(
     view: dict[str, Any], card: dict[str, Any], args: dict[str, Any]
 ) -> Change | ToolResult:
-    """Return the change of the card given, or the card added."""
+    """Return the change of the card given, or the card added.
+
+    Not in a view drawn by a strategy: it makes its cards as it opens, and
+    a card saved in it would never show.
+    """
+    if "strategy" in view:
+        return error(
+            "This view is drawn by a strategy, which makes its cards as it "
+            "opens. A card saved in it would never show. It can be changed "
+            "by hand once somebody takes control of it, in the dashboard "
+            "editor. Nothing was saved."
+        )
     if "card" in args:
         return _change(view, args["card"], card, args.get("expected_hash"))
 

@@ -9,16 +9,15 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....dashboard_layout import drawn, replaced, view_type
 from ....dashboard_tools import (
     DASHBOARD_DESCRIPTION,
     HASH_DESCRIPTION,
     VIEW_DESCRIPTION,
     find_view,
     fingerprint,
-    replaced,
     url_path_of,
     view_ref,
-    view_type,
     views_of,
 )
 from ....dashboard_writing import (
@@ -63,11 +62,6 @@ def _path_taken(
     return None
 
 
-def _holds_cards(view: dict[str, Any], key: str) -> bool:
-    """Return whether a view holds anything under `cards` or `sections`."""
-    return bool(view.get(key))
-
-
 def _why_not(
     before: dict[str, Any],
     after: dict[str, Any],
@@ -76,10 +70,12 @@ def _why_not(
 ) -> ToolResult | None:
     """Return why the settings cannot change like this, None when they can.
 
-    A view draws either its cards or its sections, by its type. Switched
-    over while it holds the other kind, every card in it is hidden. The
-    dashboard editor turns cards into sections itself when asked, and
-    refuses the other way around. That takes the editor, not a setting.
+    Its layout decides which cards a view draws: a masonry view its cards,
+    a sections view its sections, a panel view its first card, and one
+    drawn by a strategy none at all. A setting that hides a card that
+    showed is refused. The dashboard editor turns cards into sections
+    itself when asked, and refuses the other way around: that takes the
+    editor, not a setting.
     """
     if after == before:
         return None
@@ -95,17 +91,17 @@ def _why_not(
             f"{CHANGED_MEANWHILE}"
         )
 
-    was_sections = view_type(before) == "sections"
-    if was_sections != (view_type(after) == "sections") and _holds_cards(
-        before, "sections" if was_sections else "cards"
-    ):
-        held = "sections" if was_sections else "cards"
+    if hidden := drawn(before) - drawn(after):
+        drawn_by = (
+            "a view drawn by a strategy"
+            if "strategy" in after
+            else f"a {view_type(after)} view"
+        )
         return error(
-            f"The view {wanted} holds {held}, which a view of type "
-            f"{view_type(after)!r} does not show: every card in it would be "
-            "hidden. Changing between a sections view and another type is "
-            "done in the dashboard editor, which moves the cards along. "
-            "Nothing was saved."
+            f"{len(hidden)} cards of the view {wanted} would no longer show: "
+            f"{drawn_by} does not draw them. Changing the "
+            "layout of a view with cards is done in the dashboard editor, "
+            "which moves the cards along. Nothing was saved."
         )
     return None
 
