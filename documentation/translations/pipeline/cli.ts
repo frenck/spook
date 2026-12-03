@@ -33,7 +33,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, posix } from "node:path";
 import { parseArgs } from "node:util";
 
 import { assemble, lockPath, outputPath, plan } from "./assemble.ts";
@@ -102,7 +102,8 @@ function isData(unit: string): string | undefined {
 }
 
 function onePage(): string {
-  const page = flags.page;
+  // `./blog/x.md` is `blog/x.md`: the checks below compare paths as text.
+  const page = flags.page && posix.normalize(flags.page);
   if (!page) {
     throw new Error(
       "This command needs --page, like --page 09.guides/02.updating.md.",
@@ -281,7 +282,9 @@ async function syncCommand(): Promise<void> {
         : new Map<string, string>();
 
       const translations = new Map<string, Translation>();
-      const outcomes = await Promise.all(
+      // Every section gets to finish before a failure stops the run: the
+      // ones still asking are paid too, and belong in the usage below.
+      const settled = await Promise.allSettled(
         todo.map((section) =>
           translateSection(
             lang,
@@ -290,6 +293,14 @@ async function syncCommand(): Promise<void> {
             previous.get(section.section.id),
           ),
         ),
+      );
+      const rejected = settled.find((outcome) => outcome.status === "rejected");
+      if (rejected) {
+        throw rejected.reason;
+      }
+
+      const outcomes = settled.flatMap((outcome) =>
+        outcome.status === "fulfilled" ? [outcome.value] : [],
       );
       outcomes.forEach((outcome, index) => {
         const id = todo[index]!.section.id;
