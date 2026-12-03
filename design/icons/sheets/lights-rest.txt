@@ -1,0 +1,5 @@
+deck-light-off
+light-projector-off
+pillar-light-off
+neon-light-off
+rope-light-off
