@@ -14,10 +14,13 @@ from homeassistant.helpers.condition import (
     async_from_config,
     async_validate_condition_config,
 )
+from homeassistant.helpers.condition.conditions import DisabledConditionChecker
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.trace import suppress_template_error_logging, trace_get
 
+from ....draft_checking import DraftError, draft_config
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
+from ....trace_errors import safe_error_message
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -33,6 +36,9 @@ def _check(
     Run in a context of its own: the trace the errors are read from is a
     context variable, and the conversation calling this may have one of its
     own that should not be wiped.
+
+    The errors quote the template and the value it read, which can be a
+    token or a code. Both go through what cleans the errors of a run.
     """
 
     def _in_own_context() -> dict[str, Any]:
@@ -41,11 +47,20 @@ def _check(
             with suppress_template_error_logging():
                 result = checker.async_check(variables=variables)
         except HomeAssistantError as err:
-            return {"result": None, "error": str(err)}
+            return {"result": None, "error": safe_error_message(str(err))}
+
+        # A disabled condition says nothing, and Home Assistant skips it
+        # when it checks a list. Not a result nobody could decide.
+        if isinstance(checker, DisabledConditionChecker):
+            return {
+                "result": None,
+                "skipped": True,
+                "note": "It is disabled, so Home Assistant skips it.",
+            }
 
         answer: dict[str, Any] = {"result": result}
         if template_errors := [
-            template_error
+            safe_error_message(template_error)
             for elements in trace.values()
             for element in elements
             for template_error in element.template_errors
@@ -77,8 +92,10 @@ class SpookTool(AbstractSpookTool):
         "passes right now, with Home Assistant's own condition code. Runs "
         "nothing and changes nothing. Give a list to test each one on its "
         "own too: the answer says which of them hold, and the result is "
-        "whether all do, like the conditions of an automation. A result of "
-        "null means Home Assistant could not decide, with the error."
+        "whether all do, like the conditions of an automation. A disabled "
+        "condition is skipped, like an automation skips it. Any other "
+        "result of null means Home Assistant could not decide, with the "
+        "error."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -111,6 +128,12 @@ class SpookTool(AbstractSpookTool):
         if not configs:
             return error("Give at least one condition.")
 
+        # Wrapped like a draft by some conversation agents, so read the same.
+        try:
+            variables = draft_config(args.get("variables") or {})
+        except DraftError as err:
+            return error(f"The variables could not be read. {err}")
+
         checked: list[dict[str, Any]] = []
         for index, config in enumerate(configs):
             try:
@@ -126,12 +149,14 @@ class SpookTool(AbstractSpookTool):
             try:
                 checked.append(
                     {"index": index, "condition": _kind(config)}
-                    | _check(checker, args.get("variables"))
+                    | _check(checker, variables)
                 )
             finally:
                 checker.async_unload()
 
-        results = [condition["result"] for condition in checked]
+        results = [
+            condition["result"] for condition in checked if not condition.get("skipped")
+        ]
         if False in results:
             result: bool | None = False
         elif None in results:

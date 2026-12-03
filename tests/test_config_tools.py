@@ -170,6 +170,13 @@ def _write(hass: HomeAssistant, name: str, contents: str) -> None:
     Path(hass.config.path(name)).write_text(contents, encoding="utf-8")
 
 
+def _write_blueprint(hass: HomeAssistant, kind: str, contents: str) -> None:
+    """Write a blueprint to the configuration folder, the way a person adds one."""
+    blueprint = Path(hass.config.path("blueprints", kind, "frenck", "lamp.yaml"))
+    blueprint.parent.mkdir(parents=True)
+    blueprint.write_text(contents, encoding="utf-8")
+
+
 def _stored(hass: HomeAssistant, name: str, key: str) -> Any:
     """Return the one stored under this key in one of the editor's files."""
     contents = _file(hass, name)
@@ -358,6 +365,124 @@ async def test_a_ghost_is_not_saved_unless_asked(
     assert result.data["found"]["entities"][0]["entity_id"] == "light.kitchn"
     assert "Saved anyway" in result.data["note"]
     assert len(_file(hass, "automations.yaml")) == 3  # noqa: PLR2004
+
+
+_LAMP_BLUEPRINTS = {
+    "automation": """
+blueprint:
+  name: Lamp off
+  domain: automation
+  input:
+    lamp:
+      selector:
+        entity:
+triggers:
+  - trigger: state
+    entity_id: light.kitchen
+    to: "off"
+actions:
+  - action: light.turn_off
+    target:
+      entity_id: !input lamp
+""",
+    "script": """
+blueprint:
+  name: Lamp off
+  domain: script
+  input:
+    lamp:
+      selector:
+        entity:
+sequence:
+  - action: light.turn_off
+    target:
+      entity_id: !input lamp
+""",
+}
+
+
+@pytest.mark.parametrize("kind", ["automation", "script"])
+async def test_a_ghost_in_blueprint_inputs_is_not_saved_unless_asked(
+    hass: HomeAssistant, hass_admin_user: MockUser, kind: str
+) -> None:
+    """Test the check reads one made from a blueprint filled in.
+
+    As written, it holds only the blueprint and its inputs: no steps that
+    name anything. What is written to the file stays just that.
+    """
+    _write_blueprint(hass, kind, _LAMP_BLUEPRINTS[kind])
+    config = {
+        "alias": "Lamp off",
+        "use_blueprint": {
+            "path": "frenck/lamp.yaml",
+            "input": {"lamp": "light.kitchn"},
+        },
+    }
+
+    result = await _call(hass, _SAVE, hass_admin_user, kind=kind, config=config)
+
+    assert result.error, result.data
+    assert result.data["found"]["entities"][0]["entity_id"] == "light.kitchn"
+
+    result = await _call(
+        hass, _SAVE, hass_admin_user, kind=kind, config=config, save_anyway=True
+    )
+
+    assert not result.error, result.data
+    stored = (
+        _stored(hass, "scripts.yaml", "lamp_off")
+        if kind == "script"
+        else _file(hass, "automations.yaml")[-1]
+    )
+    assert stored["use_blueprint"] == config["use_blueprint"]
+    assert "actions" not in stored
+    assert "sequence" not in stored
+
+    # The ghost it has already is not held against a change that leaves it.
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind=kind,
+        entity_id=f"{kind}.lamp_off",
+        config={**config, "description": "Turns the lamp off."},
+    )
+
+    assert not result.error, result.data
+
+
+async def test_what_a_blueprint_switches_off_is_not_held_against_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a step a blueprint turns off with a template is left out.
+
+    Like the repairs leave it out of one that is saved: whoever uses the
+    blueprint cannot fix it anyway.
+    """
+    switched = (
+        _LAMP_BLUEPRINTS["automation"]
+        + """
+  - action: ghost.boo
+    enabled: "{{ false }}"
+"""
+    )
+    _write_blueprint(hass, "automation", switched)
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Lamp off",
+            "use_blueprint": {
+                "path": "frenck/lamp.yaml",
+                "input": {"lamp": "light.kitchen"},
+            },
+        },
+    )
+
+    assert not result.error, result.data
 
 
 async def test_hand_written_yaml_is_left_alone(

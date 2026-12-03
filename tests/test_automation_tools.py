@@ -389,6 +389,100 @@ async def test_a_condition_with_a_template_error(
     assert "ZeroDivisionError" in result.data["error"]
 
 
+async def test_a_condition_error_does_not_say_what_it_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the error leaves out the template and the value it read.
+
+    Both can hold a secret, like the key a text helper keeps.
+    """
+    hass.states.async_set("input_text.api_key", "hunter2")
+
+    result = await _call(
+        hass,
+        _CONDITION,
+        hass_admin_user,
+        condition={
+            "condition": "template",
+            "value_template": "{{ states('input_text.api_key') | float }}",
+        },
+    )
+
+    assert result.data["result"] is None
+    assert "got invalid input <value>" in result.data["error"]
+    assert "hunter2" not in result.data["error"]
+    assert "api_key" not in result.data["error"]
+
+
+async def test_template_errors_do_not_say_what_was_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the template errors on the way leave out template source too.
+
+    Home Assistant quotes the key a template looked up, which can be one.
+    """
+    result = await _call(
+        hass,
+        _CONDITION,
+        hass_admin_user,
+        condition={
+            "condition": "template",
+            "value_template": "{{ lookup['{{ hunter2 }}'] }}",
+        },
+        variables={"lookup": {}},
+    )
+
+    assert result.data["template_errors"]
+    assert not any("hunter2" in error for error in result.data["template_errors"])
+
+
+async def test_a_disabled_condition_is_skipped(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a disabled condition is skipped, like an automation skips it.
+
+    It says nothing, which is no result nobody could decide.
+    """
+    result = await _call(
+        hass,
+        _CONDITION,
+        hass_admin_user,
+        condition=[_KITCHEN_ON, {**_KITCHEN_ON, "state": "off", "enabled": False}],
+    )
+
+    assert result.data["result"] is True
+    assert result.data["conditions"][1]["skipped"] is True
+    assert "disabled" in result.data["conditions"][1]["note"]
+
+
+async def test_variables_wrapped_as_json_are_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test variables some conversation agents hand over as a JSON string."""
+    condition = {"condition": "template", "value_template": "{{ is_hallway }}"}
+
+    result = await _call(
+        hass,
+        _CONDITION,
+        hass_admin_user,
+        condition=condition,
+        variables={"json": '{"is_hallway": true}'},
+    )
+
+    assert result.data == {"condition": "template", "result": True}
+
+    result = await _call(
+        hass,
+        _CONDITION,
+        hass_admin_user,
+        condition=condition,
+        variables={"json": "{not json"},
+    )
+
+    assert result.error
+    assert "variables" in result.data["error"]
+
+
 async def test_a_condition_home_assistant_does_not_take(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -475,6 +569,45 @@ async def test_a_trigger_that_fires(
     assert trigger_spy.stopped == 1
     await _toggle_the_kitchen(hass)
     assert trigger_spy.fired == 1
+
+
+async def test_a_trigger_reads_variables_wrapped_as_json(
+    hass: HomeAssistant, hass_admin_user: MockUser, trigger_spy: _TriggerSpy
+) -> None:
+    """Test variables some conversation agents hand over as a JSON string."""
+    call = asyncio.create_task(
+        _call(
+            hass,
+            _TRIGGER,
+            hass_admin_user,
+            trigger={"trigger": "event", "event_type": "{{ knock }}"},
+            variables={"json": '{"knock": "spook_knock"}'},
+        )
+    )
+    await trigger_spy.listening.wait()
+    hass.bus.async_fire("spook_knock")
+    result = await call
+
+    assert not result.error, result.data
+    assert result.data["fired"] is True
+    assert result.data["trigger"]["event"]["event_type"] == "spook_knock"
+
+
+async def test_a_trigger_with_unreadable_variables_is_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser, trigger_spy: _TriggerSpy
+) -> None:
+    """Test variables that are no JSON are refused before listening starts."""
+    result = await _call(
+        hass,
+        _TRIGGER,
+        hass_admin_user,
+        trigger={"trigger": "event", "event_type": "{{ knock }}"},
+        variables={"json": "{not json"},
+    )
+
+    assert result.error
+    assert "variables" in result.data["error"]
+    assert not trigger_spy.listening.is_set()
 
 
 async def test_a_trigger_that_does_not_fire(

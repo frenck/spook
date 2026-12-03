@@ -152,7 +152,7 @@ async def _async_checked(
             "Nothing was saved."
         )
 
-    findings = await async_new_findings(hass, kind, save.before, save.config)
+    findings = await async_new_findings(hass, kind, save.key, save.before, save.config)
     if isinstance(findings, ToolResult):
         return findings
     if findings and not save_anyway:

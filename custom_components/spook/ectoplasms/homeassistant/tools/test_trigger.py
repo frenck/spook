@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Mapping
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any, Final, NamedTuple, override
 
 import probatio
 
@@ -20,6 +20,7 @@ from homeassistant.helpers.trigger import (
 )
 
 from ....const import DOMAIN as SPOOK_DOMAIN, LOGGER
+from ....draft_checking import DraftError, draft_config
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -88,6 +89,33 @@ def _stop_once_attached(attaching: asyncio.Task[CALLBACK_TYPE | None]) -> None:
         stop_listening()
 
 
+class _Asked(NamedTuple):
+    """What to listen for, and the variables its templates can read."""
+
+    triggers: list[dict[str, Any]]
+    variables: dict[str, Any]
+
+
+async def _async_asked_for(
+    hass: HomeAssistant, args: dict[str, Any]
+) -> _Asked | ToolResult:
+    """Return the triggers and the variables to listen with, or why not."""
+    try:
+        triggers = await async_validate_trigger_config(
+            hass, cv.TRIGGER_SCHEMA(args["trigger"])
+        )
+    except (probatio.Invalid, HomeAssistantError) as err:
+        return error(f"This is not a trigger Home Assistant takes: {err}")
+
+    # Wrapped like a draft by some conversation agents, so read the same.
+    try:
+        variables = draft_config(args.get("variables") or {})
+    except DraftError as err:
+        return error(f"The variables could not be read. {err}")
+
+    return _Asked(triggers, variables)
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -140,12 +168,8 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Validate the trigger, listen, and always stop listening again."""
-        try:
-            triggers = await async_validate_trigger_config(
-                hass, cv.TRIGGER_SCHEMA(args["trigger"])
-            )
-        except (probatio.Invalid, HomeAssistantError) as err:
-            return error(f"This is not a trigger Home Assistant takes: {err}")
+        if isinstance(asked := await _async_asked_for(hass, args), ToolResult):
+            return asked
 
         fired: asyncio.Future[dict[str, Any]] = hass.loop.create_future()
 
@@ -167,12 +191,12 @@ class SpookTool(AbstractSpookTool):
         attaching = hass.async_create_task(
             async_initialize_triggers(
                 hass,
-                triggers,
+                asked.triggers,
                 _async_fired,
                 SPOOK_DOMAIN,
                 self.name,
                 LOGGER.log,
-                variables=args.get("variables"),
+                variables=asked.variables,
             ),
             eager_start=True,
         )

@@ -31,6 +31,10 @@ from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.automation.config import (
     async_validate_config_item as async_validate_automation,
 )
+from homeassistant.components.blueprint import (
+    CONF_USE_BLUEPRINT,
+    is_blueprint_instance_config,
+)
 from homeassistant.components.config.automation import EditAutomationConfigView
 from homeassistant.components.config.scene import (
     PLATFORM_SCHEMA as SCENE_SCHEMA,
@@ -50,7 +54,7 @@ from homeassistant.config import (
     async_hass_config_yaml,
     config_per_platform,
 )
-from homeassistant.const import CONF_ID, SERVICE_RELOAD, STATE_UNAVAILABLE
+from homeassistant.const import CONF_ID, CONF_PATH, SERVICE_RELOAD, STATE_UNAVAILABLE
 from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN, split_entity_id
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -373,17 +377,43 @@ def hand_written(entity_id: str, where: str) -> ToolResult:
     )
 
 
+async def _async_as_run(
+    hass: HomeAssistant, kind: Kind, key: str, config: dict[str, Any]
+) -> tuple[dict[str, Any], str | None]:
+    """Return the configuration the way it runs, and the blueprint it is from.
+
+    One made from a blueprint holds only the blueprint and its inputs, no
+    steps of its own to check. Home Assistant's validation fills them in,
+    the way it does when it loads one. Anything else, or one that does not
+    validate, is returned as it is.
+    """
+    view = _view(hass, kind)
+    if view.data_validator is None or not is_blueprint_instance_config(config):
+        return config, None
+
+    try:
+        validated = await view.data_validator(hass, key, config)
+    except probatio.Invalid, HomeAssistantError:
+        return config, None
+
+    if not isinstance(filled_in := getattr(validated, "raw_config", None), dict):
+        return config, None
+    return filled_in, config[CONF_USE_BLUEPRINT][CONF_PATH]
+
+
 async def async_new_findings(
-    hass: HomeAssistant, kind: Kind, before: Any, after: dict[str, Any]
+    hass: HomeAssistant, kind: Kind, key: str, before: Any, after: dict[str, Any]
 ) -> dict[str, list[Any]] | ToolResult:
     """Return what the new configuration names that does not exist.
 
     With the check spook__check_references runs, the way the repairs look
     at a saved one. Only what is new: a ghost it had already is not the
-    caller's doing.
+    caller's doing. One made from a blueprint is checked filled in, while
+    the file keeps it the way it was given.
     """
+    after, blueprint = await _async_as_run(hass, kind, key, after)
     try:
-        found = await async_check_draft(hass, kind.domain, after)
+        found = await async_check_draft(hass, kind.domain, after, blueprint=blueprint)
     except DraftError as err:
         return error(f"{err}. Nothing was saved.")
 
@@ -391,8 +421,11 @@ async def async_new_findings(
     # be fixing. It then had no references worth holding against the fix.
     had: dict[str, list[str]] = {}
     if isinstance(before, dict):
+        before, blueprint = await _async_as_run(hass, kind, key, before)
         with suppress(DraftError):
-            had = await async_check_draft(hass, kind.domain, before)
+            had = await async_check_draft(
+                hass, kind.domain, before, blueprint=blueprint
+            )
 
     return await async_only_new(hass, found, had)
 
