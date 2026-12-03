@@ -97,7 +97,7 @@ async def async_new_findings(
 ) -> dict[str, list[Any]] | ToolResult:
     """Return what the new card or view names that does not exist.
 
-    With the same check spook__check_references runs, the way the repairs
+    With the same reference check spook__check_draft runs, the way the repairs
     look at a saved dashboard. Only what is new: a ghost the card or view
     had already is not the caller's doing, and should not stop a change
     that has nothing to do with it.

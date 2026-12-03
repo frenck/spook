@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "6502cdea9d1fb305",
-      "source": "e487b90f1701d555",
+      "hash": "c9b8790c6920c4ed",
+      "source": "51ce970acdf56f2b",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -67,7 +67,7 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
