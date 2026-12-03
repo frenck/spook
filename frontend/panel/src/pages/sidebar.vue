@@ -87,7 +87,12 @@ watch(
   // between closing a dialog and counting it closed.
   { flush: "sync" },
 );
-onBeforeUnmount(() => clearTimeout(retryTimer));
+// A page that goes ends its session too, so a request still under way
+// cannot ask for a retry once nobody looks.
+onBeforeUnmount(() => {
+  session++;
+  clearTimeout(retryTimer);
+});
 
 /**
  * Spook reloads, or Home Assistant starts: not refused, only asked too

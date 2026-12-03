@@ -509,6 +509,37 @@ describe("the sidebar page", () => {
     expect(wrapper.find("[data-shortcut]").exists()).toBe(true);
   });
 
+  it("sends nothing again once the page is gone", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS } = homeAssistant();
+    const answer = callWS.getMockImplementation()!;
+    let refuse!: () => void;
+    callWS.mockImplementation(async (message: Record<string, unknown>) => {
+      if (message.type === "spook/sidebar_shortcuts/create") {
+        await new Promise<void>((resolve) => (refuse = resolve));
+        throw { code: "not_loaded", message: "Not loaded" };
+      }
+      return answer(message);
+    });
+    const panels = withPanels(hass);
+    delete panels.panels["config/tools"];
+    const { wrapper } = await mountPanel(panels, "/sidebar");
+
+    await wrapper.find("[data-add]").trigger("click");
+    await flushPromises();
+    await press('[data-target="tools"]');
+    await press("[data-save]");
+    wrapper.unmount();
+    refuse();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER * 2);
+
+    const creates = callWS.mock.calls.filter(
+      ([message]) => message.type === "spook/sidebar_shortcuts/create",
+    );
+    expect(creates).toHaveLength(1);
+  });
+
   it("removes a shortcut again once Spook is back, unless the dialog closed", async () => {
     vi.useFakeTimers();
     const { hass, state, callWS } = homeAssistant();
