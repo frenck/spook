@@ -541,11 +541,17 @@
     "light_decrease_brightness": {
       "service": "mdi:brightness-5"
     },
+    "light_decrease_color_temperature": {
+      "service": "mdi:thermometer-chevron-down"
+    },
     "light_fade": {
       "service": "mdi:transition"
     },
     "light_increase_brightness": {
       "service": "mdi:brightness-7"
+    },
+    "light_increase_color_temperature": {
+      "service": "mdi:thermometer-chevron-up"
     },
     "light_next_effect": {
       "service": "mdi:auto-fix"

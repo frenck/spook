@@ -246,6 +246,68 @@ light_set_color_temperature:
           max: 300
           unit_of_measurement: seconds
 
+light_increase_color_temperature:
+  name: Increase color temperature 👻
+  description: >-
+    Makes the white of the lights that are already on a step cooler, each
+    from its own color temperature and within its own range.
+  target:
+    entity:
+      domain: light
+  fields:
+    step_kelvin:
+      name: Step
+      description: How many kelvin cooler to go.
+      required: true
+      example: 500
+      default: 500
+      selector:
+        number:
+          min: 50
+          max: 4500
+          step: 50
+          unit_of_measurement: K
+    transition:
+      name: Transition
+      description: How long the change should take.
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: seconds
+
+light_decrease_color_temperature:
+  name: Decrease color temperature 👻
+  description: >-
+    Makes the white of the lights that are already on a step warmer, each
+    from its own color temperature and within its own range.
+  target:
+    entity:
+      domain: light
+  fields:
+    step_kelvin:
+      name: Step
+      description: How many kelvin warmer to go.
+      required: true
+      example: 500
+      default: 500
+      selector:
+        number:
+          min: 50
+          max: 4500
+          step: 50
+          unit_of_measurement: K
+    transition:
+      name: Transition
+      description: How long the change should take.
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: seconds
+
 light_set_effect:
   name: Set effect 👻
   description: >-

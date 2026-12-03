@@ -2240,6 +2240,34 @@
         }
       }
     },
+    "light_increase_color_temperature": {
+      "name": "Increase color temperature",
+      "description": "Makes the white of the lights that are already on a step cooler, and leaves the ones that are off alone.",
+      "fields": {
+        "step_kelvin": {
+          "name": "Step",
+          "description": "How many kelvin cooler to go. Each light steps from its own color temperature and stops at the coolest it goes. A light showing a color, not white, is left as it is."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "How long the change should take, in seconds."
+        }
+      }
+    },
+    "light_decrease_color_temperature": {
+      "name": "Decrease color temperature",
+      "description": "Makes the white of the lights that are already on a step warmer, and leaves the ones that are off alone.",
+      "fields": {
+        "step_kelvin": {
+          "name": "Step",
+          "description": "How many kelvin warmer to go. Each light steps from its own color temperature and stops at the warmest it goes. A light showing a color, not white, is left as it is."
+        },
+        "transition": {
+          "name": "Transition",
+          "description": "How long the change should take, in seconds."
+        }
+      }
+    },
     "light_set_effect": {
       "name": "Set effect",
       "description": "Sets an effect on the lights that are already on and actually have it.",
