@@ -575,6 +575,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "cover-increase-tilt-position",
+      "hash": "176c720c990edf4f",
+      "source": "2a24e4e4c81861e4",
+      "glossary": {
+        "action": "アクション",
+        "cover": "カバー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cover-decrease-tilt-position",
+      "hash": "1ca8c71149bf17a7",
+      "source": "66802d2f489cb842",
+      "glossary": {
+        "action": "アクション",
+        "cover": "カバー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
       "id": "derivative-set-time-window",
       "hash": "a13af5faae546af5",
       "source": "dc9043ce7d261c30",

@@ -932,6 +932,14 @@ const actions: Shot[] = [
     target: { entity_id: "cover.living_room_blinds" },
     data: { step: 10 },
   }),
+  action("cover.increase_tilt_position", {
+    target: { entity_id: "cover.living_room_blinds" },
+    data: { step: 10 },
+  }),
+  action("cover.decrease_tilt_position", {
+    target: { entity_id: "cover.living_room_blinds" },
+    data: { step: 10 },
+  }),
   action("valve.increase_position", {
     target: { entity_id: "valve.garden_tap" },
     data: { step: 25 },

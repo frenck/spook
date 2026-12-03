@@ -412,6 +412,18 @@ Data:
 
 Documentation: https://spook.boo/cover#decrease-position
 
+### `cover.decrease_tilt_position`: Decrease tilt position
+
+Turns a cover's slats a step down, stopping at 0.
+
+Target: `cover` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to turn them by. Ten percent when left out. Down is a lower number, which is not always more closed: slats that turn all the way over are closed at both ends. Default: `10`.
+
+Documentation: https://spook.boo/cover#decrease-tilt-position
+
 ### `cover.increase_position`: Increase position
 
 Moves a cover a step further open, stopping at fully open.
@@ -423,6 +435,18 @@ Data:
 - `step` (optional, number, 1 to 100 %): How many percent to move it by. Ten percent when left out. Default: `10`.
 
 Documentation: https://spook.boo/cover#increase-position
+
+### `cover.increase_tilt_position`: Increase tilt position
+
+Turns a cover's slats a step up, stopping at 100.
+
+Target: `cover` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to turn them by. Ten percent when left out. Up is a higher number, which is not always more open: slats that turn all the way over are closed at both ends. Default: `10`.
+
+Documentation: https://spook.boo/cover#increase-tilt-position
 
 ## derivative
 
