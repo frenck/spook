@@ -5942,6 +5942,16 @@
         }
       }
     },
+    "count_badge": {
+      "details": "Details",
+      "nothing_counts": "Nothing counts right now.",
+      "editor": {
+        "show_zero": {
+          "name": "Show at zero",
+          "description": "Keep the badge when nothing counts. Without it, the badge is gone at zero."
+        }
+      }
+    },
     "rule_health": {
       "filter": "Need attention",
       "look": {
