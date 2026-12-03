@@ -181,6 +181,8 @@ async def test_by_level(
         (["hue", "ghostbox"], ["Boo, slowly.", "The bridge is gone."]),
         (["zwave_js"], []),
         ([], ["Lost the event stream.", "Boo, slowly.", "The bridge is gone."]),
+        (["", " "], ["Lost the event stream.", "Boo, slowly.", "The bridge is gone."]),
+        (["hue", ""], ["The bridge is gone."]),
     ],
 )
 async def test_by_integration(

@@ -43,8 +43,8 @@
     },
     {
       "id": "set-integration-log-level",
-      "hash": "0b35dc9c8d1eadcd",
-      "source": "9a8e773f0a97d3a6",
+      "hash": "1dd36c150952775f",
+      "source": "1e7230eb754824e2",
       "glossary": {
         "Add action": "添加动作",
         "Integration": "集成",

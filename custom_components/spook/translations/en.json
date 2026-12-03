@@ -3869,7 +3869,7 @@
         },
         "level": {
           "name": "Log level",
-          "description": "How much the integration logs. Default puts it back to the level it would have had without this."
+          "description": "How much the integration logs. Default stops the level set here: the integration follows the level above it again."
         },
         "persistence": {
           "name": "Keep",

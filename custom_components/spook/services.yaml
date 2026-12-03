@@ -2895,8 +2895,8 @@ logger_set_integration_level:
     level:
       name: Log level
       description: >-
-        How much the integration logs. Default puts it back to the level it
-        would have had without this.
+        How much the integration logs. Default stops the level set here: the
+        integration follows the level above it again.
       required: false
       default: debug
       selector:

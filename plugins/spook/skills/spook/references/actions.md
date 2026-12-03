@@ -1922,7 +1922,7 @@ Sets how much an integration logs, like Enable debug logging on its integration 
 Data:
 
 - `integration` (required, text): The integration to set the log level of, by domain. Example: `hue`.
-- `level` (optional, one of `debug`, `info`, `warning`, `error`, `critical`, `notset`): How much the integration logs. Default puts it back to the level it would have had without this. Default: `debug`.
+- `level` (optional, one of `debug`, `info`, `warning`, `error`, `critical`, `notset`): How much the integration logs. Default stops the level set here: the integration follows the level above it again. Default: `debug`.
 - `persistence` (optional, one of `none`, `once`, `permanent`): How long the level stays. Default: `once`.
 
 Documentation: https://spook.boo/logger#set-integration-log-level

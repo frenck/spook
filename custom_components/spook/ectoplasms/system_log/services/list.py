@@ -95,7 +95,9 @@ class SpookService(AbstractSpookAdminService):
         # An empty list is a field left out, the way a blueprint passes an
         # input nobody filled in.
         levels = set(call.data.get(CONF_LEVEL, []))
-        integrations = set(call.data.get(CONF_INTEGRATION, []))
+        integrations = {
+            domain for domain in call.data.get(CONF_INTEGRATION, []) if domain
+        }
 
         handler: LogErrorHandler = self.hass.data[DOMAIN]
 
