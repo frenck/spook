@@ -103,7 +103,9 @@ class SpookTool(AbstractSpookTool):
         f"domain. {ASSISTANT_DESCRIPTION} Those two are only counted when "
         "Home Assistant Cloud is signed in and they are switched on; "
         "otherwise their status says why not, and 'yaml_filter' means YAML "
-        "decides what they reach, not these settings. Use "
+        "decides what they reach, not these settings. Exposed is what these "
+        "settings allow: Google Assistant and Alexa still only take the kinds "
+        "of entities they support, so they can reach fewer. Use "
         "spook__set_exposure to change it."
     )
     annotations = READ_ONLY
