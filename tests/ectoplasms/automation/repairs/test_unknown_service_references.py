@@ -13,6 +13,7 @@ import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.automation.repairs.unknown_service_references import (
@@ -133,6 +134,32 @@ async def test_a_parked_sequence_block_and_its_data_are_left_alone(
     ]
 
     assert await _unknown_in_automation(hass, actions) == set()
+
+
+async def test_a_plain_service_template_is_read_like_action(
+    hass: HomeAssistant,
+) -> None:
+    """The old key with a plain name calls that action, a template does not.
+
+    The premise: validation keeps the plain name as text, the same as it
+    keeps `action`, so Home Assistant calls it as written. A template
+    becomes a Template, whatever it renders to when the step runs.
+    """
+    actions = [
+        {"action": "cover.xopen_garage"},
+        {"service_template": "light.xturn_on"},
+        {"service_template": "{{ 'light' }}.xtemplated"},
+        {"service_template": "light.turn_on"},
+    ]
+
+    validated = cv.SCRIPT_SCHEMA(actions)
+    assert validated[1]["service_template"] == "light.xturn_on"
+    assert not isinstance(validated[2]["service_template"], str)
+
+    assert await _unknown_in_automation(hass, actions) == {
+        "cover.xopen_garage",
+        "light.xturn_on",
+    }
 
 
 async def test_a_blueprint_for_integrations_that_are_not_there(

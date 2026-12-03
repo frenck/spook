@@ -132,6 +132,36 @@ async def test_an_entity_action_does_nothing_with_another_kind(
     assert _MISSING in caplog.text
 
 
+@pytest.mark.usefixtures("house")
+async def test_a_plain_service_template_is_called_like_action(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The premise for reading it: the old key with a plain name runs it.
+
+    Its own kind takes the value, another kind does nothing and only logs
+    the same warning as `action` does.
+    """
+    caplog.set_level(logging.WARNING)
+    await _async_set_up(
+        hass,
+        "script",
+        [
+            {
+                "service_template": "input_number.set_value",
+                "target": {"entity_id": ["input_number.offset", "number.offset"]},
+                "data": {"value": 5},
+            }
+        ],
+    )
+
+    await hass.services.async_call("script", "offset", blocking=True)
+
+    assert hass.states.get("input_number.offset").state == "5.0"
+    assert hass.states.get("number.offset").state == "0"
+    assert "number.offset" in caplog.text
+    assert _MISSING in caplog.text
+
+
 async def test_an_old_style_group_hands_over_its_members(
     hass: HomeAssistant,
 ) -> None:
@@ -315,6 +345,24 @@ async def test_an_entity_of_another_kind_is_reported(
             {"number.offset"},
             id="nested",
         ),
+        pytest.param(
+            {
+                "service_template": "input_number.set_value",
+                "target": {"entity_id": "number.offset"},
+                "data": {"value": 5},
+            },
+            {"number.offset"},
+            id="a-plain-service-template",
+        ),
+        pytest.param(
+            {
+                "service": "input_number.set_value",
+                "target": {"entity_id": "number.offset"},
+                "data": {"value": 5},
+            },
+            {"number.offset"},
+            id="the-old-service-key",
+        ),
     ],
 )
 async def test_where_an_entity_of_another_kind_is_found(
@@ -411,6 +459,14 @@ async def test_where_an_entity_of_another_kind_is_found(
         pytest.param(
             _set_value({"entity_id": "number.offset"}, enabled=False),
             id="a-disabled-step",
+        ),
+        pytest.param(
+            {
+                "service_template": "{{ 'input_number' }}.set_value",
+                "target": {"entity_id": "number.offset"},
+                "data": {"value": 5},
+            },
+            id="a-templated-service-template",
         ),
         pytest.param(
             {
