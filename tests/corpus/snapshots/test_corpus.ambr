@@ -11810,8 +11810,10 @@
     'devices': list([
     ]),
     'entities': list([
+      'light.kitchen',
     ]),
     'floors': list([
+      'Kitchen',
       'Upstairs',
     ]),
     'labels': list([

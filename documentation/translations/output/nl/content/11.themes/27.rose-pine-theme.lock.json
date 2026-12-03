@@ -1,0 +1,26 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/27.rose-pine-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/27.rose-pine-theme.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8c5f27fd8f745804",
+      "source": "309e3abf5190db88",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "8ce000a0a09d05ff",
+      "source": "169365f548fef95d",
+      "glossary": {
+        "dashboard": "dashboard",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

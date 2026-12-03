@@ -595,6 +595,12 @@
     "media_player_previous_source": {
       "service": "mdi:import"
     },
+    "media_player_seek_backward": {
+      "service": "mdi:rewind"
+    },
+    "media_player_seek_forward": {
+      "service": "mdi:fast-forward"
+    },
     "media_player_stop_fade_volume": {
       "service": "mdi:pause-circle-outline"
     },
@@ -627,6 +633,12 @@
     },
     "persistent_notification_list": {
       "service": "mdi:bell-badge"
+    },
+    "logger_set_integration_level": {
+      "service": "mdi:bug-check"
+    },
+    "system_log_list": {
+      "service": "mdi:format-list-bulleted-type"
     },
     "person_add_device_tracker": {
       "service": "mdi:account-plus"
@@ -717,6 +729,9 @@
     },
     "timer_set_duration": {
       "service": "mdi:timer-edit"
+    },
+    "timer_set_remaining": {
+      "service": "mdi:timer-sync"
     },
     "tod_set_times": {
       "service": "mdi:clock-time-ten-outline"

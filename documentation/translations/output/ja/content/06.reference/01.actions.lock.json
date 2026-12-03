@@ -1849,6 +1849,20 @@
       "date": "2026-11-29"
     },
     {
+      "id": "logger-set-integration-log-level",
+      "hash": "6d1ad0076699661e",
+      "source": "133597b330abff63",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "debug logging": "デバッグログ",
+        "integration": "統合",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "0d5ceb06cc05eb86",
       "source": "e3877319b2187f0a",
@@ -1929,6 +1943,28 @@
       "id": "media-player-previous-sound-mode",
       "hash": "9bb49b24ac7e14c7",
       "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-forward",
+      "hash": "8b162591cc16be0b",
+      "source": "c78f995ccae829c1",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "6443d940a8479808",
+      "source": "eb218db8a0e3365d",
       "glossary": {
         "action": "アクション",
         "try this action": "このアクションを試す"
@@ -2405,6 +2441,21 @@
       "date": "2026-11-29"
     },
     {
+      "id": "system-log-list-errors-and-warnings",
+      "hash": "f964ffeeabc50b9a",
+      "source": "fc96abff476e453c",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "integration": "統合",
+        "logs": "ログ",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "threshold-set-limits",
       "hash": "63496b2efaa998c0",
       "source": "3e33986b63093327",
@@ -2452,6 +2503,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-set-remaining-time",
+      "hash": "7865d7e60078a34e",
+      "source": "625fc47ce688bf90",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "times-of-the-day-set-times",

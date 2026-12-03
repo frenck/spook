@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lightbulb, sunset, fall asleep, fade out, bedtime</keywords>
+    <next-to>lightbulb, weather-sunset-down, lightbulb-auto</next-to>
+  </metadata>
+  <path d="M9 2C12.87 2 16 5.13 16 9C16 9.42 15.96 9.84 15.89 10.24Q15.25 10.32 14.63 11L13.62 12.1Q12.49 13.34 13.34 14.49C13.23 14.57 13.12 14.66 13 14.74V17C13 17.55 12.55 18 12 18H6C5.45 18 5 17.55 5 17V14.74C3.19 13.47 2 11.38 2 9C2 5.13 5.13 2 9 2ZM13 20.5H14.8C14.8 18.73 16.23 17.3 18 17.3C19.77 17.3 21.2 18.73 21.2 20.5H23V22H13ZM6 21V20H11.04Q11 20.23 11 20.5V22H7C6.45 22 6 21.55 6 21ZM16.11 12.35L18 14.08L19.89 12.35L20.91 13.45L18.51 15.65Q18 16.12 17.49 15.65L15.09 13.45Z"/>
+</svg>

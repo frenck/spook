@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>emergency light, test failed, battery fault, alert</keywords>
+    <next-to>alarm-light, lightbulb-alert, car-light-alert</next-to>
+  </metadata>
+  <path d="M4 15H8.03L6.68 13.07L6.27 13.36L2.17 10.12L7.09 6.68L8.73 11.64L8.32 11.93L10.04 14.38L9.16 15H12.79L13.53 12.24L13.05 12.11L12.9 6.89L18 8.26V9.57L15.95 12.89L15.47 12.76L14.87 15H18V19H19V20C19 20.55 18.55 21 18 21H4C3.45 21 3 20.55 3 20V16C3 15.45 3.45 15 4 15ZM20 7H22V13H20ZM2.95 7.75L1.52 5.7L3.16 4.55L4.59 6.6ZM9.75 18C9.75 18.69 10.31 19.25 11 19.25C11.69 19.25 12.25 18.69 12.25 18C12.25 17.31 11.69 16.75 11 16.75C10.31 16.75 9.75 17.31 9.75 18ZM20 15H22V17H20Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>screen bar, monitor lamp, desk, light bar, off</keywords>
+    <next-to>monitor-off, desk-lamp-off, led-strip-variant-off</next-to>
+  </metadata>
+  <path d="M3.5 7H5.11L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16.11 18H14V20H16V22H8V20H10V18H3.5C2.67 18 2 17.33 2 16.5V8.5C2 7.67 2.67 7 3.5 7ZM7.7 4.5L5.2 2H19C19.55 2 20 2.45 20 3V3.5C20 4.05 19.55 4.5 19 4.5H17V7H20.5C21.33 7 22 7.67 22 8.5V16.5C22 17.12 21.62 17.66 21.08 17.88L19.2 16H20V9H12.2L10.2 7H15V4.5ZM14.11 16L7.11 9H4V16Z"/>
+</svg>

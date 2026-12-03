@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>replace queue, play now, enqueue, clear queue</keywords>
+    <next-to>playlist-play, playlist-remove, sync</next-to>
+  </metadata>
+  <path d="M3 6H14V8H3ZM3 10H14V12H3ZM3 14H10V16H3ZM18.25 13.5C20.46 13.5 22.25 15.29 22.25 17.5C22.25 18.28 22.02 19.01 21.63 19.63L20.9 18.9C21.12 18.49 21.25 18 21.25 17.5C21.25 15.84 19.91 14.5 18.25 14.5V16L16.25 14L18.25 12ZM18.25 20.5V19L20.25 21L18.25 23V21.5C16.04 21.5 14.25 19.71 14.25 17.5C14.25 16.72 14.48 15.99 14.87 15.37L15.6 16.1C15.38 16.51 15.25 17 15.25 17.5C15.25 19.16 16.59 20.5 18.25 20.5Z"/>
+</svg>

@@ -1856,6 +1856,20 @@
       "date": "2026-11-29"
     },
     {
+      "id": "logger-set-integration-log-level",
+      "hash": "bfe46f97b3283aea",
+      "source": "133597b330abff63",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "debug logging": "journalisation de débogage",
+        "integration": "intégration",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "1bea0b2677310d67",
       "source": "e3877319b2187f0a",
@@ -1938,6 +1952,30 @@
       "source": "4c5711ed3e094983",
       "glossary": {
         "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-forward",
+      "hash": "d2339c9364fa2f70",
+      "source": "c78f995ccae829c1",
+      "glossary": {
+        "action": "action",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "97fbc361bb7e255c",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "action",
+        "number": "nombre",
         "try this action": "essayer cette action"
       },
       "model": "manual",
@@ -2413,6 +2451,21 @@
       "date": "2026-11-29"
     },
     {
+      "id": "system-log-list-errors-and-warnings",
+      "hash": "b196b85f04cb169b",
+      "source": "fc96abff476e453c",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "integration": "intégration",
+        "logs": "journaux",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "threshold-set-limits",
       "hash": "02ad480315e1136e",
       "source": "3e33986b63093327",
@@ -2460,6 +2513,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-set-remaining-time",
+      "hash": "2a4c8b4983311280",
+      "source": "625fc47ce688bf90",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "times-of-the-day-set-times",

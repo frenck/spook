@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>headphones, earphones, koptelefoon, battery, charge, battery level</keywords>
+    <next-to>headphones, battery, headphones-bluetooth</next-to>
+  </metadata>
+  <path d="M2 8.5V8.49C2.01 4.9 4.91 2 8.5 2C12.09 2 14.99 4.9 15 8.49V11.6Q14 12.41 14 13.75V16H10.5V10.5H13V8.5V8.49C12.99 6.01 10.98 4 8.5 4C6.02 4 4.01 6.01 4 8.49V10.5H6.5V16H2ZM16.75 13H18V11.75H20V13H21.25C21.66 13 22 13.34 22 13.75V21.75C22 22.16 21.66 22.5 21.25 22.5H16.75C16.34 22.5 16 22.16 16 21.75V13.75C16 13.34 16.34 13 16.75 13Z"/>
+</svg>

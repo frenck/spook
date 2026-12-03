@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9c2ed6b96cb201e5",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "026c0d24f46b7026",
+      "source": "247d83c876fa0013",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -14,12 +14,12 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "9d8d2df9103e2f67",
-      "source": "51e0c09893147eb0",
+      "hash": "3ca483fb08b88841",
+      "source": "317500d8d878a502",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -27,17 +27,17 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "98a459e1e0d8bfc6",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "925382be27eb0375",
+      "source": "4422191643f08c79",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "create-a-timer",
@@ -169,9 +169,53 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "fa76e3674d08d0f2",
+      "source": "fddb4c336e359ca1",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Mode": "模式",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "condition": "条件",
+        "device": "设备",
+        "floor": "楼层",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "optional": "可选",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "6cbf96a6e15cc1f7",
-      "source": "05296846e851cdd2",
+      "hash": "ec1062ad0abe495b",
+      "source": "5c353632e6cd0508",
       "glossary": {
         "action": "动作",
         "helper": "辅助元素",
@@ -179,7 +223,7 @@
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     }
   ]
 }

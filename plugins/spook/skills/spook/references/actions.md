@@ -1913,6 +1913,20 @@ Data:
 
 Documentation: https://spook.boo/light#turn-on-for
 
+## logger
+
+### `logger.set_integration_level`: Set integration log level
+
+Sets how much an integration logs, like Enable debug logging on its integration page does. Set it back to Default to stop.
+
+Data:
+
+- `integration` (required, text): The integration to set the log level of, by domain. Example: `hue`.
+- `level` (optional, one of `debug`, `info`, `warning`, `error`, `critical`, `notset`): How much the integration logs. Default stops the level set here: the integration follows the level above it again. Default: `debug`.
+- `persistence` (optional, one of `none`, `once`, `permanent`): How long the level stays. Default: `once`.
+
+Documentation: https://spook.boo/logger#set-integration-log-level
+
 ## media_player
 
 ### `media_player.decrease_volume`: Decrease volume
@@ -2004,6 +2018,30 @@ Data:
 - `options` (optional, text, one or a list): Only step through these, in this order, like TV, Spotify and Turntable. Leave it out to step through all of the media player's own. Example: `["TV", "Spotify", "Turntable"]`.
 
 Documentation: https://spook.boo/media-player#next-and-previous-source
+
+### `media_player.seek_backward`: Seek backward
+
+Skips a media player back by the number of seconds you give, stopping at the start.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `seconds` (required, number, 0.5 to 86400 seconds): How many seconds to skip. Example: `10`.
+
+Documentation: https://spook.boo/media-player#seek-forward-and-backward
+
+### `media_player.seek_forward`: Seek forward
+
+Skips a media player forward by the number of seconds you give, stopping at the end when the player knows how long it is.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `seconds` (required, number, 0.5 to 86400 seconds): How many seconds to skip. Example: `30`.
+
+Documentation: https://spook.boo/media-player#seek-forward-and-backward
 
 ### `media_player.stop_fade_volume`: Stop fade volume
 
@@ -2498,6 +2536,22 @@ Data:
 
 Documentation: https://spook.boo/switch#turn-on-for
 
+## system_log
+
+### `system_log.list`: List errors and warnings
+
+Lists the errors and warnings of the logs page, the most recent first, with the integration each is about, how often it happened and when.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `level` (optional, list, each one of `critical`, `error`, `warning`): Only list the entries of these levels.
+- `integration` (optional, text, one or a list): Only list the entries about these integrations, by domain. Example: `hue`.
+- `limit` (optional, number): At most this many entries, the most recent ones. Leave it empty for all of them. Example: `10`.
+
+Documentation: https://spook.boo/system-log#list-errors-and-warnings
+
 ## threshold
 
 ### `threshold.set_limits`: Set limits
@@ -2552,6 +2606,19 @@ Data:
 - `duration` (required, text): New duration for the timer, as a timedelta string. Example: `00:01:00, 60`.
 
 Documentation: https://spook.boo/timer#set-duration
+
+### `timer.set_remaining`: Set remaining time
+
+Sets how long a running or paused timer has left: exactly, at least, or at most. A paused timer stays paused.
+
+Target: `timer` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `remaining` (required, duration): How long the timer has left, at least one second. Longer than the timer's duration makes the duration grow along. Example: `00:05:00`.
+- `mode` (optional, one of `exact`, `at_least`, `at_most`): Exactly this, at least this (only ever adds time), or at most this (only ever takes time off). Default: `exact`.
+
+Documentation: https://spook.boo/timer#set-remaining-time
 
 ## tod
 

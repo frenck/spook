@@ -5,18 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f011a1280361383d",
-      "source": "4860f18789b6cd82",
+      "hash": "4f00cb43ed17791a",
+      "source": "4dffecafdf2b276f",
       "glossary": {
-        "action": "action"
+        "action": "action",
+        "number": "nombre"
       },
       "model": "manual",
       "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "ac8f39a56ee1574d",
-      "source": "fb9c645dd68e3e28",
+      "hash": "9ea0c1219d2e30bd",
+      "source": "47405b0313938f6a",
       "glossary": {
         "integration": "intégration",
         "template": "modèle"
@@ -26,8 +27,8 @@
     },
     {
       "id": "actions",
-      "hash": "94503a006053f1ae",
-      "source": "a8d36b4a3078ab2e",
+      "hash": "b736995ff28afbda",
+      "source": "2873007d6bcdb177",
       "glossary": {
         "action": "action"
       },
@@ -312,8 +313,8 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "a56e572286d0e166",
-      "source": "60ceba7f3c402e33",
+      "hash": "587575396be96ab4",
+      "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -348,6 +349,47 @@
         "no response": "pas de réponse",
         "boolean": "booléen",
         "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "seek-forward-and-backward",
+      "hash": "7a9e28db1f941052",
+      "source": "b07403bfd0eb5197",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "script": "script",
+        "template": "modèle",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "float": "nombre décimal",
+        "number": "nombre",
         "try this action": "essayer cette action"
       },
       "model": "manual",

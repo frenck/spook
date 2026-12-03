@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>music, music note, song, playing, now playing</keywords>
+    <next-to>music-note, play, music-note-plus</next-to>
+  </metadata>
+  <path d="M9 3H15V7H11V17C11 19.21 9.21 21 7 21C4.79 21 3 19.21 3 17C3 14.79 4.79 13 7 13C7.73 13 8.41 13.21 9 13.55ZM16 14L22.5 18L16 22Z"/>
+</svg>

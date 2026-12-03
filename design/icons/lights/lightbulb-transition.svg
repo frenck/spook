@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lightbulb, transition, fade, smooth, dim over time</keywords>
+    <next-to>lightbulb, lightbulb-on-50, lightbulb-auto</next-to>
+  </metadata>
+  <path d="M9 2C12.87 2 16 5.13 16 9C16 11.38 14.81 13.47 13 14.74V17C13 17.55 12.55 18 12 18H6C5.45 18 5 17.55 5 17V14.74C3.19 13.47 2 11.38 2 9C2 5.13 5.13 2 9 2ZM13.5 22L22 13.5V22ZM6 21V20H12V20.68Q11.55 21.18 11.5 21.86C11.36 21.95 11.18 22 11 22H7C6.45 22 6 21.55 6 21Z"/>
+</svg>

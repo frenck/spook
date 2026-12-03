@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>controller, led controller, wled, esp32, rgb controller, off</keywords>
+    <next-to>led-strip, led-strip-variant-off, lightbulb-off</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L13.11 15H10V17.5C10 18.33 9.33 19 8.5 19H3.5C2.67 19 2 18.33 2 17.5V6.5C2 5.79 2.49 5.2 3.15 5.04ZM18.2 15L17.05 13.85Q16.7 13.5 17.05 13.15Q17.2 13 17.41 13H18.5V11H16.49V12.08Q16.49 12.58 15.99 12.58Q15.78 12.58 15.64 12.44L12.2 9H22V15ZM4.5 13V16.5H7.5V13ZM4.5 9C4.5 9.83 5.17 10.5 6 10.5C6.71 10.5 7.3 10.01 7.46 9.35L5.65 7.54C4.99 7.7 4.5 8.29 4.5 9Z"/>
+</svg>

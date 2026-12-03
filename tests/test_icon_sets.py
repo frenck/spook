@@ -381,10 +381,15 @@ def test_each_position_differs_from_the_next() -> None:
         for series in (generator.TENS, generator.QUARTERS):
             if not set(series) <= set(cover.positions):
                 continue
+            fully_open = (
+                generator.mdi_path(cover.open)
+                if cover.open
+                else generator.draw_position(cover, 100)
+            )
             pictures = [
                 generator.mdi_path(cover.closed),
                 *(generator.draw_position(cover, position) for position in series),
-                generator.mdi_path(cover.open),
+                fully_open,
             ]
             positions = (0, *series, 100)
             alike += [

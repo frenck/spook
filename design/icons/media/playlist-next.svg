@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>play next, enqueue, queue, up next</keywords>
+    <next-to>playlist-play, playlist-plus, skip-next</next-to>
+  </metadata>
+  <path d="M3 6H14V8H3ZM3 10H14V12H3ZM14 13L19 17L14 21ZM20 13H22V21H20ZM3 14H10V16H3Z"/>
+</svg>

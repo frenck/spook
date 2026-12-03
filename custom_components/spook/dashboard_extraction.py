@@ -748,9 +748,22 @@ def extract_markdown_floors_from_dashboard_node(node: Any) -> frozenset[str]:
 
     Only `floor_areas` and `floor_entities`, which want a floor. As written:
     a floor ID, a name or an alias. `floor_id` and `floor_name` take an
-    area's name too, so what they are handed may well be an area.
+    area too, see `extract_markdown_floors_or_areas_from_dashboard_node`.
     """
     return extract_markdown_registry_lookups_from_dashboard_node(node)["floors"]
+
+
+@per_dashboard_node
+def extract_markdown_floors_or_areas_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand `floor_id` and `floor_name`.
+
+    As written. They take a floor, or what `area_id` takes: an area name or
+    alias, an entity ID, a device ID. An entity or device ID is told apart
+    by its shape and left out, like it is for an automation.
+    """
+    return extract_markdown_registry_lookups_from_dashboard_node(node)[
+        "floors_or_areas"
+    ]
 
 
 @per_dashboard_node

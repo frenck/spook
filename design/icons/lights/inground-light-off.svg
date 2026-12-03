@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>inground, uplight, recessed floor, tree uplight, grondspot, off</keywords>
+    <next-to>light-flood-up, spotlight, light-recessed</next-to>
+  </metadata>
+  <path d="M8 16H14.11L12.36 14.25Q12.21 14.3 12 14.3Q11.2 14.3 11.2 13.5V13.09L10.24 12.13L10.72 13.16Q10.89 13.53 10.79 13.8Q10.69 14.06 10.34 14.22Q9.97 14.39 9.7 14.29Q9.44 14.19 9.28 13.84L6.94 8.83L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16 17.89V19C16 20.1 15.1 21 14 21H10C8.9 21 8 20.1 8 19ZM15.46 12.26L14.26 11.06L16.78 5.66Q16.94 5.31 17.2 5.21Q17.47 5.11 17.84 5.28Q18.2 5.44 18.3 5.71Q18.39 5.98 18.22 6.34ZM2 16H7.5V17.5H2ZM12.8 9.6L11.2 8V4.5Q11.2 3.7 12 3.7Q12.8 3.7 12.8 4.5ZM20.7 17.5L19.2 16H22V17.5Z"/>
+</svg>

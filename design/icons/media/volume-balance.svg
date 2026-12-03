@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>balance, left, right, stereo balance</keywords>
+    <next-to>volume-high, volume-equal, tune-vertical</next-to>
+  </metadata>
+  <path d="M7.5 11H10.5V8.5C10.5 7.95 10.95 7.5 11.5 7.5H12.5C13.05 7.5 13.5 7.95 13.5 8.5V11H16.5V13H13.5V15.5C13.5 16.05 13.05 16.5 12.5 16.5H11.5C10.95 16.5 10.5 16.05 10.5 15.5V13H7.5ZM7 10.5V13.5H5L2.5 16V8L5 10.5ZM17 10.5H19L21.5 8V16L19 13.5H17Z"/>
+</svg>

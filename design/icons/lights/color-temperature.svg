@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>color temperature, kelvin, warm cool, white balance, mired</keywords>
+    <next-to>temperature-kelvin, white-balance-incandescent, white-balance-sunny</next-to>
+  </metadata>
+  <path d="M6 5H18C20.21 5 22 6.79 22 9C22 11.21 20.21 13 18 13H6C3.79 13 2 11.21 2 9C2 6.79 3.79 5 6 5ZM12 15L16 20.5H8ZM16.2 7V11H18C19.1 11 20 10.1 20 9C20 7.9 19.1 7 18 7ZM14.4 7V11H15.6V7ZM10.2 7H9V11H10.2ZM12 11H13.2V7H12Z"/>
+</svg>

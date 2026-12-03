@@ -160,7 +160,7 @@ dev = [
   "ha-ffmpeg==3.2.2",  # Required by ffmpeg, which HomeKit Bridge imports
   "hap-python==5.2.0",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
   "hassil==3.13.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
-  "home-assistant-intents==2026.10.27",  # Required by the mobile app integration, which the mobile_app.ask tests set up
+  "home-assistant-intents==2026.12.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "infrared-protocols==10.8.0",  # Required by the infrared integration discovery listens along with; the version Home Assistant 2026.12 ships, so every decoder the catalog names is there to test
   "homekit-audio-proxy==1.2.1",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
   "mutagen==1.48.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
@@ -169,16 +169,16 @@ dev = [
   "pylint==4.1.5",
   "pytest-homeassistant==2026.11.3",
   "prek==0.6.0",
-  "pymicro-vad==1.0.2",  # Required by the mobile app integration, which the mobile_app.ask tests set up
+  "pymicro-vad==2.1.0",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "pyqrcode==1.2.1",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
   "pytest-cov==7.1.0",
-  "pyspeex-noise==1.0.2",  # Required by the mobile app integration, which the mobile_app.ask tests set up
+  "pyspeex-noise==2.0.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "pyturbojpeg==2.6.1",  # Required by camera, which HomeKit Bridge imports
   "ruff==0.17.6",
   "serialx==1.15.1",  # Required by usb, which the Bluetooth tests import
   "skia-pathops==0.9.2",  # Cuts the slash of an off icon in design/icons/icons.py
   "zizmor==1.33.1",
-  "zwave-js-server-python==0.74.0",  # Required by Z-Wave JS, which the zwave_js tests set up
+  "zwave-js-server-python==0.75.0",  # Required by Z-Wave JS, which the zwave_js tests set up
 ]
 
 [build-system]

@@ -1680,6 +1680,19 @@
       "date": "2026-11-29"
     },
     {
+      "id": "logger-set-integration-log-level",
+      "hash": "5afef3b60fa5a7be",
+      "source": "133597b330abff63",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "debug logging": "Debug-Protokoll",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-increase-volume",
       "hash": "5dec1f7a30fbee8e",
       "source": "e3877319b2187f0a",
@@ -1753,6 +1766,26 @@
       "id": "media-player-previous-sound-mode",
       "hash": "43a29691fcd1864b",
       "source": "4c5711ed3e094983",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-forward",
+      "hash": "7fbf0987354f205c",
+      "source": "c78f995ccae829c1",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "88348e438aee3af5",
+      "source": "eb218db8a0e3365d",
       "glossary": {
         "action": "Aktion"
       },
@@ -2183,6 +2216,19 @@
       "date": "2026-11-29"
     },
     {
+      "id": "system-log-list-errors-and-warnings",
+      "hash": "6cd95a5bdbd7c73d",
+      "source": "fc96abff476e453c",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "logs": "Protokolle"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "threshold-set-limits",
       "hash": "c1b0492a06f4adf4",
       "source": "3e33986b63093327",
@@ -2226,6 +2272,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-set-remaining-time",
+      "hash": "6fbd72202d6c15fa",
+      "source": "625fc47ce688bf90",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "times-of-the-day-set-times",

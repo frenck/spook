@@ -1455,11 +1455,11 @@ wheels = [
 
 [[package]]
 name = "home-assistant-intents"
-version = "2026.10.27"
+version = "2026.12.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/04/79/edb357a4f7c617f2793b25f220fdf35254e848a4e9f7d89b200d93a9b6f8/home_assistant_intents-2026.10.27.tar.gz", hash = "sha256:5a99ec8c3b7e26089284bfa642884db40784495ce3e0d8e2dd6f74ddcba44356", size = 753699, upload-time = "2026-10-27T15:57:47.046Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/01/73805f287b7e6b1eadf2c7ee4c69c8453e504ae62a964056c88d9f590740/home_assistant_intents-2026.12.1.tar.gz", hash = "sha256:4c2761a5c1d41fd6ee3ad5e0c87721ddc0541bc9d6ab15c1e53debfb0c908a63", size = 812245, upload-time = "2026-12-01T16:12:07.686Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fb/06/3168f3254c923cd47880424661574ee9d8a60a5a716c52a95e047b237867/home_assistant_intents-2026.10.27-py3-none-any.whl", hash = "sha256:256eb1e4fc6e6f4943d0ba4e089c9639d74d0e9d62ccddeb7148bc168de55e40", size = 775094, upload-time = "2026-10-27T15:57:45.539Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/6d/b0a27dd9babccb43e7771efbebb254fcceeb7dda2a409e1a5d984ab2fc03/home_assistant_intents-2026.12.1-py3-none-any.whl", hash = "sha256:77fc34bfa72d8f2071b692018c38af9ed14d09e1966575fe3e6c0a4553f68458", size = 822662, upload-time = "2026-12-01T16:12:06.153Z" },
 ]
 
 [[package]]
@@ -2490,9 +2490,13 @@ wheels = [
 
 [[package]]
 name = "pymicro-vad"
-version = "1.0.2"
+version = "2.1.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/53/70/753b17d9f5dc2c6317d91f576126e2481abbdcf98496caf2129fdb782869/pymicro_vad-1.0.2.tar.gz", hash = "sha256:b386ff00fad76e29fa145a8af472cde9e1275c2716ef5c350e7a143b8d97f507", size = 135577, upload-time = "2024-07-31T22:00:19.939Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6d/e3/cf037e7b8a42bdc7d231d9cb363789538871fc000c242b0308691216dd23/pymicro_vad-2.1.0.tar.gz", hash = "sha256:df954c56227f8696cf0553bd61df4aa583c914ec5c49a14682c9472130ab1a79", size = 137619, upload-time = "2026-06-29T18:18:54.385Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b4/72/0b5e5e1b664ce0a20594a796bb8175227661412b853d8f8a57cd4d7f627f/pymicro_vad-2.1.0-cp39-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:873ebdf97de6fed7ed30ec815b00b21e4b15a72e64b70fbe9c133571646d0e0c", size = 93383, upload-time = "2026-06-29T18:18:51.826Z" },
+    { url = "https://files.pythonhosted.org/packages/0a/2a/cea4a6be9ade4c9ac3cde65a4a8a7d7b5d789267c3ec69b54316323b5e1c/pymicro_vad-2.1.0-cp39-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:a99894b0eb58e713aceff2503ba371e3816801a30b3c60443bd39d22b8699e64", size = 96844, upload-time = "2026-06-29T18:18:52.992Z" },
+]
 
 [[package]]
 name = "pynacl"
@@ -2644,9 +2648,13 @@ wheels = [
 
 [[package]]
 name = "pyspeex-noise"
-version = "1.0.2"
+version = "2.0.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/ee/1d/7d2ebb8f73c2b2e929b4ba5370b35dbc91f37268ea53f4b6acd9afa532cb/pyspeex_noise-1.0.2.tar.gz", hash = "sha256:56a888ca2ef7fdea2316aa7fad3636d2fcf5f4450f3a0db58caa7c10a614b254", size = 49882, upload-time = "2024-08-27T17:00:34.859Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d5/e8/306f0f33710ec1cc4215df174066469ffa7e18654562d205986fffae1d3e/pyspeex_noise-2.0.1.tar.gz", hash = "sha256:607b3faf8cd11edf01620fa0e05f7d98ed5027aee637ffe28534321eed1a610a", size = 50714, upload-time = "2026-06-04T20:56:38.124Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5c/42/f6d912bc4ed49912bac7908306e3e09fa90d489845c5758629a7156462fb/pyspeex_noise-2.0.1-cp39-abi3-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:e9770a7807d3f67b54dea95ac89288a8ca222feb1f9351acd411edb2b8c0fd03", size = 137902, upload-time = "2026-06-04T20:56:35.317Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/a8/44214e9554f29bd1b00b4455c62219b8cc2910d118167f2138c0d2b2f284/pyspeex_noise-2.0.1-cp39-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:bbcc365556bd184ab3da17276dbfadb21485dcd013496889006eb31ffb341c06", size = 145654, upload-time = "2026-06-04T20:56:36.704Z" },
+]
 
 [[package]]
 name = "pytest"
@@ -3170,7 +3178,7 @@ dev = [
     { name = "ha-ffmpeg", specifier = "==3.2.2" },
     { name = "hap-python", specifier = "==5.2.0" },
     { name = "hassil", specifier = "==3.13.1" },
-    { name = "home-assistant-intents", specifier = "==2026.10.27" },
+    { name = "home-assistant-intents", specifier = "==2026.12.1" },
     { name = "homekit-audio-proxy", specifier = "==1.2.1" },
     { name = "infrared-protocols", specifier = "==10.8.0" },
     { name = "mutagen", specifier = "==1.48.1" },
@@ -3178,9 +3186,9 @@ dev = [
     { name = "pre-commit-hooks", specifier = "==6.0.0" },
     { name = "prek", specifier = "==0.6.0" },
     { name = "pylint", specifier = "==4.1.5" },
-    { name = "pymicro-vad", specifier = "==1.0.2" },
+    { name = "pymicro-vad", specifier = "==2.1.0" },
     { name = "pyqrcode", specifier = "==1.2.1" },
-    { name = "pyspeex-noise", specifier = "==1.0.2" },
+    { name = "pyspeex-noise", specifier = "==2.0.1" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-homeassistant", specifier = "==2026.11.3" },
     { name = "pyturbojpeg", specifier = "==2.6.1" },
@@ -3188,7 +3196,7 @@ dev = [
     { name = "serialx", specifier = "==1.15.1" },
     { name = "skia-pathops", specifier = "==0.9.2" },
     { name = "zizmor", specifier = "==1.33.1" },
-    { name = "zwave-js-server-python", specifier = "==0.74.0" },
+    { name = "zwave-js-server-python", specifier = "==0.75.0" },
 ]
 
 [[package]]
@@ -3725,13 +3733,13 @@ wheels = [
 
 [[package]]
 name = "zwave-js-server-python"
-version = "0.74.0"
+version = "0.75.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/12/54/9346ccae90f61ebbefba1c0ce138e78776275a72c314d7ee6a92d157013c/zwave_js_server_python-0.74.0.tar.gz", hash = "sha256:243160a2bfd4fce45458e73e26ad171a179e67b311b812fca303322eca4d4229", size = 95420, upload-time = "2026-09-30T16:07:16.164Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3b/d6/0373ad45912eca7fd6b6fd35d755b5b7312edefdd6614e00544132cd82d7/zwave_js_server_python-0.75.0.tar.gz", hash = "sha256:99e898770410f41c24caca3079b58b249075e53d9baf54cd72c0c657cdda31c5", size = 96000, upload-time = "2026-11-12T08:19:44.183Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0a/01/e3d570f255fa8cd602ea186e7dffd053e718e5900ba2099eea692bdd49b4/zwave_js_server_python-0.74.0-py3-none-any.whl", hash = "sha256:ab195dbc47cadca46e351ff29685093de8a4d753574535cf0b2404005517b2e7", size = 120197, upload-time = "2026-09-30T16:07:13.723Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/5d/c7e6b1d431ffd63b24e7a7c5ab2ddd16c05768f15baf0f32eae19ce5b86a/zwave_js_server_python-0.75.0-py3-none-any.whl", hash = "sha256:b91dcfdc0e4c71b8d686bef065fae1cb225dfb63b82b2d8de364e23cb53c66d0", size = 121220, upload-time = "2026-11-12T08:19:42.862Z" },
 ]
