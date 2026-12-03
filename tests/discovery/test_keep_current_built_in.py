@@ -6,6 +6,7 @@ release, and the check reads it there.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from .test_keep_current import TODAY, FakeGitHub, _sha, _upstream, script
@@ -130,3 +131,78 @@ def test_a_review_of_a_branch_is_below_the_bar() -> None:
     result = _check(github, entry=_entry(ref="dev"))
 
     assert result.problems == ["the review reads dev, not a release of Home Assistant"]
+
+
+LIBRARY = "homeassistant/components/infrared/manifest.json"
+
+
+def _library(version: str) -> bytes:
+    """Return Home Assistant's infrared manifest, pinning a library version."""
+    requirement = f"infrared-protocols=={version}"
+    return json.dumps({"domain": "infrared", "requirements": [requirement]}).encode()
+
+
+def _address_entry() -> dict[str, Any]:
+    """Return the entry with a rule that reads a code table."""
+    entry = _entry()
+    entry["rules"] = [
+        {
+            "protocol": "infrared",
+            "kind": "A",
+            "match": {
+                "decoder": "NECCommand",
+                "address": "0x7C87",
+                "codes": ["nad.amplifier.NADAmplifierCode"],
+            },
+            "commands": 2,
+            "evidence": "NEC 0x7C87, 3 of 3 files NAD",
+        }
+    ]
+    return entry
+
+
+def _new_release(github: FakeGitHub, library: str) -> None:
+    """Have Home Assistant release 2027.1.0, the files the same, the library not."""
+    github.api_answers[f"repos/{CORE}/releases/latest"] = {
+        "tag_name": "2027.1.0",
+        "published_at": "2027-01-06T19:00:00Z",
+    }
+    for path, content in (
+        ("manifest.json", MANIFEST),
+        ("config_flow.py", FLOW),
+        ("climate.py", CLIMATE),
+    ):
+        github.files[(CORE, "2027.1.0", FOLDER + path)] = content
+    github.files[(CORE, "2026.12.0", LIBRARY)] = _library("10.8.0")
+    github.files[(CORE, "2027.1.0", LIBRARY)] = _library(library)
+
+
+def test_a_new_library_is_a_change_for_a_rule_that_reads_code_tables() -> None:
+    """A table can change without a line of the integration changing."""
+    github = _github()
+    _new_release(github, "11.0.0")
+
+    change = _check(github, entry=_address_entry()).change
+
+    assert change.diffs == {
+        "infrared-protocols": "-infrared-protocols==10.8.0\n"
+        "+infrared-protocols==11.0.0\n"
+    }
+    # Something to read again, not a file to record a hash of.
+    assert '"infrared-protocols":' not in script.issue_body(change, "frenck/spook")
+
+
+def test_the_same_library_is_no_change() -> None:
+    """A new release of Home Assistant with the library it had: nothing to read."""
+    github = _github()
+    _new_release(github, "10.8.0")
+
+    assert _check(github, entry=_address_entry()).change is None
+
+
+def test_a_new_library_is_no_change_for_a_frame_rule() -> None:
+    """A frame rule takes what the integration's own decoder takes: its files say."""
+    github = _github()
+    _new_release(github, "11.0.0")
+
+    assert _check(github).change is None

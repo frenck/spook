@@ -17,6 +17,7 @@ from homeassistant.generated.bluetooth import BLUETOOTH
 from homeassistant.generated.dhcp import DHCP
 from homeassistant.generated.ssdp import SSDP
 from homeassistant.generated.zeroconf import ZEROCONF
+from homeassistant.setup import async_setup_component
 
 from custom_components.spook.discovery import entries
 from custom_components.spook.discovery.entries import (
@@ -27,6 +28,7 @@ from custom_components.spook.discovery.entries import (
     load_catalog,
 )
 from custom_components.spook.discovery.infrared import read_rule
+from custom_components.spook.discovery.listeners.infrared import InfraredListener
 from custom_components.spook.discovery.matching import (
     bluetooth_claimed_by,
     bluetooth_entry_matches,
@@ -56,6 +58,8 @@ from .helpers import (
 )
 
 if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
     from types import ModuleType
 
 ROOT = Path(__file__).parents[2]
@@ -1233,10 +1237,15 @@ def test_a_bluetooth_rule_hands_out_a_matcher_of_its_own() -> None:
 def test_the_built_in_entries() -> None:
     """The integrations Home Assistant has for remote controls, so far."""
     assert {file.stem for file in BUILT_IN_FILES} == {
+        "benq_projector_infrared",
         "daikin_infrared",
+        "edifier_infrared",
         "fujitsu_infrared",
         "gree_infrared",
         "lg_infrared",
+        "nad_infrared",
+        "philips_infrared",
+        "samsung_infrared",
     }
 
 
@@ -1255,35 +1264,47 @@ def test_every_infrared_rule_reads_into_the_library(
         assert read_rule(rule) is not None, f"{file.name}: {rule}"
 
 
-def _heard_by(entry: CatalogEntry, timings: list[int]) -> bool:
-    """Return whether a rule of the entry takes one frame, as the listener runs it."""
-    for rule in entry.infrared:
-        read = read_rule(rule)
-        assert read is not None
-        if any(found.from_raw_timings(timings) is not None for found in read.decoders):
-            return True
-    return False
+async def _heard_by(
+    hass: HomeAssistant, entry: CatalogEntry, fixture: dict[str, Any]
+) -> bool:
+    """Return whether the listener reports the entry for a fixture's presses.
+
+    One frame under `timings`, or a session of button presses under `frames`.
+    """
+    if "infrared" not in hass.config.components:
+        assert await async_setup_component(hass, "infrared", {})
+
+    found: list[CatalogEntry] = []
+    listener = InfraredListener(
+        hass, (entry,), lambda heard, _info: found.append(heard), lambda _gone: None
+    )
+    await listener.async_start()
+    for frame in fixture.get("frames", [fixture.get("timings")]):
+        listener.async_hear("infrared.receiver", frame)
+    await listener.async_stop()
+
+    return bool(found)
 
 
 @pytest.mark.parametrize("file", BUILT_IN_FILES, ids=lambda file: file.stem)
-def test_every_infrared_fixture_matches(
-    file: Path, monkeypatch: pytest.MonkeyPatch
+async def test_every_infrared_fixture_matches(
+    hass: HomeAssistant, file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every frame of the maker's remote is heard."""
+    """The maker's remote is heard: one frame, or the buttons its rule needs."""
     entry = _built_in_entries(monkeypatch)[file.stem]
     matches = fixtures(file.stem, "matches", "infrared")
     assert matches
     for fixture in matches:
-        assert _heard_by(entry, fixture["timings"]), fixture["about"]
+        assert await _heard_by(hass, entry, fixture), fixture["about"]
 
 
 @pytest.mark.parametrize("file", BUILT_IN_FILES, ids=lambda file: file.stem)
-def test_no_infrared_look_alike_matches(
-    file: Path, monkeypatch: pytest.MonkeyPatch
+async def test_no_infrared_look_alike_matches(
+    hass: HomeAssistant, file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Not another maker's air conditioner, not a television."""
+    """Not another maker's remote, not one button over and over."""
     entry = _built_in_entries(monkeypatch)[file.stem]
     look_alikes = fixtures(file.stem, "look_alikes", "infrared")
     assert look_alikes
     for fixture in look_alikes:
-        assert not _heard_by(entry, fixture["timings"]), fixture["about"]
+        assert not await _heard_by(hass, entry, fixture), fixture["about"]

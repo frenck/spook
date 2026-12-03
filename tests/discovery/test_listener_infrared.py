@@ -458,23 +458,40 @@ async def test_receivers_count_on_their_own(hass: HomeAssistant) -> None:
     assert heard.found == []
 
 
-async def test_a_button_outside_the_table_silences_the_rule(
+async def test_an_address_rule_skips_a_button_outside_the_table(
     hass: HomeAssistant,
 ) -> None:
-    """Another maker's remote on the same address: not NAD, on that receiver."""
+    """The maker's own remote has more buttons than the library knows."""
+    await _set_up_infrared(hass)
+    receiver = await _add_receiver(hass)
+    _, heard = await _listener(hass, NAD)
+
+    _press(receiver, VOLUME_UP)
+    _press(receiver, NOT_NAD)
+    assert heard.found == []
+
+    _press(receiver, VOLUME_DOWN)
+    assert heard.found == [("nad_infrared", InfraredServiceInfo(receiver=RECEIVER))]
+
+
+async def test_a_button_outside_the_table_silences_a_shared_address(
+    hass: HomeAssistant,
+) -> None:
+    """Another maker's remote on a shared address: not NAD, on that receiver."""
     await _set_up_infrared(hass)
     living_room = await _add_receiver(hass)
     bedroom = await _add_receiver(hass, "bedroom")
-    _, heard = await _listener(hass, NAD)
+    _, heard = await _listener(hass, NAD_EXCLUSIVE)
 
     _press(living_room, VOLUME_UP)
     _press(living_room, NOT_NAD)
     _press(living_room, VOLUME_DOWN)
-    _press(living_room, MUTE)
+    _press(living_room, ZONE_POWER_ON)
     assert heard.found == []
 
     _press(bedroom, VOLUME_UP)
     _press(bedroom, VOLUME_DOWN)
+    _press(bedroom, ZONE_POWER_ON)
     assert heard.found == [
         ("nad_infrared", InfraredServiceInfo(receiver=OTHER_RECEIVER))
     ]
@@ -486,7 +503,7 @@ async def test_a_silenced_rule_stays_silent_through_a_blip(
     """A receiver off the network for a moment: the other remote is still there."""
     await _set_up_infrared(hass)
     receiver = await _add_receiver(hass)
-    _, heard = await _listener(hass, NAD)
+    _, heard = await _listener(hass, NAD_EXCLUSIVE)
     _press(receiver, NOT_NAD)
 
     receiver._attr_available = False  # noqa: SLF001
@@ -496,6 +513,7 @@ async def test_a_silenced_rule_stays_silent_through_a_blip(
 
     _press(receiver, VOLUME_UP)
     _press(receiver, VOLUME_DOWN)
+    _press(receiver, ZONE_POWER_ON)
     assert heard.found == []
 
 
