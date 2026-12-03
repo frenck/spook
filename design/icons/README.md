@@ -86,6 +86,12 @@ They go in the file:
 python3 design/icons/icons.py mdi heat-pump hvac-off air-conditioner
 ```
 
+### In other languages
+
+The picker searches in English, and in the language somebody uses Home Assistant in. `python3 design/icons/icons.py` writes the keywords of every icon into [`keywords/en.json`](keywords/en.json), one line each: the source for [Weblate](https://hosted.weblate.org/projects/spook/), which writes the other languages next to it. Never edit those by hand, and never `en.json` either: it comes from the drawings.
+
+A translation is the words a language searches with, not a translation word for word: `rolluik` and `screen` in Dutch, as many as it takes. The dashboard bundle and the icon browser on the website load the English and the one language they need, nothing else. A language without a file yet is English only.
+
 ## The test
 
 Open the contact sheet. Each row is a new icon between its Material Design Icons neighbours, at 24 and at 48 pixels, light and dark, unmarked. The names above it say which one it was, for after.

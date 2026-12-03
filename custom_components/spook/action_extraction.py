@@ -21,10 +21,10 @@ from homeassistant.helpers.template import Template
 from .configuration_cache import forget_reader, owned_readings, read_once
 from .entity_filtering import (
     ENTITY_ID_PATTERN,
-    IGNORED_ENTITY_DOMAINS,
     NEVER_AN_ENTITY_PREFIXES,
     async_drop_existing_action_names,
     async_get_all_services,
+    async_is_ignored_entity_id,
     is_not_an_entity_id,
     split_comma_separated_entity_ids,
 )
@@ -767,9 +767,9 @@ async def async_unknown_entity_ids(
     Home Assistant's own list can hold a template where an entity ID goes.
     What it names is read like any template there, its output an entity ID
     too. Text with commas is a list, like Home Assistant takes it. Never
-    reported: an existing action, the domains Spook leaves alone, and what
-    is no entity ID at all, which `extract_not_entity_ids_from_config` says
-    apart.
+    reported: an existing action, the domains Spook leaves alone (unless the
+    entity is gone on record), and what is no entity ID at all, which
+    `extract_not_entity_ids_from_config` says apart.
 
     ``shadowed`` holds the names the configuration gives its templates, as
     `reference_extraction.names_given_to_templates` finds them.
@@ -799,8 +799,8 @@ async def async_unknown_entity_ids(
         entity_id
         for entity_id in candidates
         if entity_id not in known_entity_ids
-        and not entity_id.startswith(IGNORED_ENTITY_DOMAINS)
         and valid_entity_id(entity_id)
+        and not async_is_ignored_entity_id(hass, entity_id)
     }
     return async_drop_existing_action_names(hass, unknown)
 

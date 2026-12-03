@@ -57,6 +57,7 @@ from .guards import (
 from .infrared import InfraredServiceInfo
 from .listeners.apps import AppsListener
 from .listeners.dhcp import DhcpListener
+from .listeners.infrared import InfraredListener
 from .listeners.ssdp import SsdpListener
 from .listeners.zeroconf import ZeroconfListener
 from .matching import ssdp_matching_rule, ssdp_udn
@@ -411,6 +412,12 @@ class SpookDiscovery:
                 self.hass,
                 self.catalog.values(),
                 self._async_found_app,
+                self._async_gone,
+            ),
+            InfraredListener(
+                self.hass,
+                self.catalog.values(),
+                self._async_found_infrared,
                 self._async_gone,
             ),
         ]

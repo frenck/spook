@@ -11,6 +11,7 @@ import logging
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
+import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
@@ -55,7 +56,6 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from freezegun.api import FrozenDateTimeFactory
-    import pytest
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
@@ -405,6 +405,48 @@ async def test_config_entry_loading_or_unloading_gets_a_look(
 
     await _state_changes_to(ConfigEntryState.NOT_LOADED)
     assert repair.inspections == EXPECTED_RENAMED_INSPECTIONS
+
+    await repair.async_deactivate()
+
+
+@pytest.mark.parametrize(
+    "gave_up", [ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR]
+)
+async def test_config_entry_giving_up_on_retrying_gets_a_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    gave_up: ConfigEntryState,
+) -> None:
+    """An entry that stops retrying is a reason to look, one more attempt is not.
+
+    An action of an integration Home Assistant still tries to set up is not
+    reported, one of an integration that gave up is. Giving up brings nothing
+    else that would have a repair look: no action goes, none comes.
+    """
+    entry = MockConfigEntry(domain="mock", entry_id="0123456789abcdef0123456789abcdef")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    repair = MockRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    async def _state_changes_to(state: ConfigEntryState) -> None:
+        entry.mock_state(hass, state)
+        async_dispatcher_send(
+            hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, entry
+        )
+        await _flush_debouncer(hass, freezer)
+
+    # Attempt after attempt changes nothing.
+    await _state_changes_to(ConfigEntryState.SETUP_IN_PROGRESS)
+    await _state_changes_to(ConfigEntryState.SETUP_RETRY)
+    await _state_changes_to(ConfigEntryState.SETUP_IN_PROGRESS)
+    assert repair.inspections == 1
+
+    # Giving up does.
+    await _state_changes_to(gave_up)
+    assert repair.inspections == EXPECTED_LOOKED_AGAIN_INSPECTIONS
 
     await repair.async_deactivate()
 

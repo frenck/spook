@@ -815,6 +815,30 @@
       "date": "2026-11-25"
     },
     {
+      "id": "generic-hygrostat-set-tolerances",
+      "hash": "ece634ec44c7f001",
+      "source": "98de5b03d908d285",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "generic-thermostat-set-preset-temperature",
+      "hash": "7a371e1ca50b64c5",
+      "source": "1770a881fb08799f",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "group-add-members",
       "hash": "5e048c7ae69f4cb0",
       "source": "f71df2953fa7d168",
@@ -2047,6 +2071,19 @@
       "date": "2026-11-29"
     },
     {
+      "id": "threshold-set-limits",
+      "hash": "dbde7b9abedb6b48",
+      "source": "3e33986b63093327",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "timer-create",
       "hash": "5b42ab4c896786b4",
       "source": "00844ea89714d0d8",
@@ -2081,6 +2118,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "times-of-the-day-set-times",
+      "hash": "51870b685b72073c",
+      "source": "cb687cd624cb35d4",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "to-do-list-move-item",

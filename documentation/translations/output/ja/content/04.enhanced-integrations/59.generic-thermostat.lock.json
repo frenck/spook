@@ -1,0 +1,86 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/59.generic-thermostat.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/59.generic-thermostat.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b7454f55fdbc6438",
+      "source": "544687dc6ae91650",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "helper": "ヘルパー"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "1af563afe72fc9dc",
+      "source": "8a96d4313f47f17a",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "helper": "ヘルパー"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "0b926599f743b307",
+      "source": "fcf485a4b855d902",
+      "glossary": {
+        "action": "アクション",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-preset-temperature",
+      "hash": "bb7a3f0377ceb524",
+      "source": "39a0279d677350a3",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "state": "状態",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no targets": "対象なし",
+        "string": "文字列",
+        "float": "浮動小数点数",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

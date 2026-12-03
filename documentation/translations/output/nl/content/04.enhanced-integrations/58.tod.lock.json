@@ -1,0 +1,68 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/58.tod.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/58.tod.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "27ed0a18ce28e68d",
+      "source": "d15eff05a238ff9d",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "dcec8e551f7ff83c",
+      "source": "6272d088ef6b1639",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "2812c4d28cc5e1c1",
+      "source": "f2afa482f2c26af3",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-times",
+      "hash": "7420998489924829",
+      "source": "0203cb9d58577794",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "helper": "helper",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

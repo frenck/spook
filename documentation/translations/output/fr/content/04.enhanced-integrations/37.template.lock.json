@@ -87,8 +87,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "e4a343428b8ea6c9",
-      "source": "8cba7291e0d75a31",
+      "hash": "a1d4fdda60b37222",
+      "source": "a8958e071963120f",
       "glossary": {
         "action": "action",
         "entity": "entité",
@@ -107,7 +107,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-referenced-attributes",

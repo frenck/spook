@@ -1,0 +1,34 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 2,
+  "domain": "edifier_infrared",
+  "name": "Edifier Infrared",
+  "device": "Edifier speakers (S360DB, R2600)",
+  "reviewed": {
+    "ref": "2026.12.0",
+    "manifest_sha256": "cf9f9b0689fcce0b5d95a85e4277a5f327c942a44e0821c6505b9028f49256ec",
+    "config_flow_sha256": "8798273a6082036e1ad15c1f513b0c96e37032cc98fee5139ed323c615972e39",
+    "other_files_sha256": {
+      "const.py": "8bee825311c2c7ebe2111db192c7c1be0790eb8cd2f1c8a206a1c61ddbfc5567"
+    },
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py:37-43 sets up from the user step and aborts without an infrared emitter, then asks the speaker model. const.py:11, const.py:15, const.py:29 and const.py:34 take the command sets of the R2600 and the S360DB from EdifierR2600Code and EdifierS360DBCode, NEC commands on address 0x0E78. The other Edifier models use another address and stay out"
+  },
+  "rules": [
+    {
+      "protocol": "infrared",
+      "kind": "A",
+      "match": {
+        "decoder": "NECCommand",
+        "address": "0x0E78",
+        "codes": [
+          "edifier.r2600.EdifierR2600Code",
+          "edifier.s360db.EdifierS360DBCode"
+        ]
+      },
+      "commands": 2,
+      "evidence": "NEC 0x0E78. Flipper-IRDB@d126fb1: 5 of 5 files edifier. Rule A, 2 codes. infrared-protocols 10.8.0."
+    }
+  ]
+}

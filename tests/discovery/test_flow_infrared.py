@@ -142,6 +142,25 @@ async def test_a_remote_control_gets_a_card(
     assert "marketplace_url" not in result["description_placeholders"]
 
 
+@pytest.mark.usefixtures("emitter")
+async def test_the_card_names_a_receiver_that_is_still_there(
+    hass: HomeAssistant, gree: Discovery
+) -> None:
+    """Heard in two rooms, and the first receiver left: the card names the other."""
+    await hass.data[DATA_COMPONENT].async_add_entities(
+        [MockInfraredReceiverEntity("bedroom", name="Bedroom receiver")]
+    )
+    await hass.async_block_till_done()
+    await _hear(hass)
+    await _hear(hass, InfraredServiceInfo(receiver="infrared.bedroom_receiver"))
+
+    hass.data[DATA_DISCOVERY]._async_gone(RECEIVER)  # noqa: SLF001
+    [flow] = gree.flows()
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"])
+
+    assert result["description_placeholders"]["receiver"] == "Bedroom receiver"
+
+
 @pytest.mark.usefixtures("infrared")
 async def test_no_card_without_an_emitter(hass: HomeAssistant, gree: Discovery) -> None:
     """Gree Infrared's setup stops at once without an emitter: no card to that."""

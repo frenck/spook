@@ -203,8 +203,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "81872ecd2476c456",
-      "source": "8efb129ad2e0df26",
+      "hash": "803d5d7d34198791",
+      "source": "52add5cd700c0b7f",
       "glossary": {
         "action": "动作",
         "integration": "集成",
@@ -215,7 +215,7 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

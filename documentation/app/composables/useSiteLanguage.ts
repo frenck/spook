@@ -30,11 +30,13 @@ export const LANGUAGE_STORAGE_KEY = "spook-language";
 
 // The pick of this visit, for a browser that blocks storage. Without it,
 // picking English sends somebody straight back to their browser's language.
-let pickedThisVisit: string | undefined;
+// Reactive, so what follows the language follows a new pick too, also on a
+// page that stays in English.
+const pickedThisVisit = ref<string>();
 
 /** Remember the language somebody picked by hand, for good when allowed. */
 export function rememberLanguage(code: string): void {
-  pickedThisVisit = code;
+  pickedThisVisit.value = code;
 
   try {
     localStorage.setItem(LANGUAGE_STORAGE_KEY, code);
@@ -48,8 +50,8 @@ export function preferredLanguage(): string {
     return DEFAULT_LANGUAGE;
   }
 
-  if (pickedThisVisit) {
-    return pickedThisVisit;
+  if (pickedThisVisit.value) {
+    return pickedThisVisit.value;
   }
 
   const known = LANGUAGES.map((language) => language.code);
