@@ -25,8 +25,8 @@
     },
     {
       "id": "what-haghs-does",
-      "hash": "d63744cd9514ebe6",
-      "source": "24f835acd0ee3148",
+      "hash": "ab464ea09ff980d3",
+      "source": "c2f8710d32ae54de",
       "glossary": {
         "attribute": "attribut",
         "automation": "automatisation",
@@ -65,8 +65,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "3b6d27c6215d6d87",
-      "source": "9f6bc92816c7386a",
+      "hash": "60ef069b99645f5d",
+      "source": "d168c2f8f97f8716",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -80,15 +80,16 @@
         "label": "étiquette",
         "repair": "correction",
         "script": "script",
-        "trigger": "déclencheur"
+        "trigger": "déclencheur",
+        "list": "liste"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "7f1bacfff4a671e7",
-      "source": "00f0e36e748ecefe",
+      "hash": "ecafe14d8200b687",
+      "source": "e9f30b4a0953a4b8",
       "glossary": {
         "device": "appareil",
         "entity": "entité",
@@ -100,12 +101,14 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "08d93176dc8ffe35",
-      "source": "d55513c01371ec8f",
+      "hash": "42638354777040f8",
+      "source": "364d76ea1a89942e",
       "glossary": {
+        "area": "pièce",
         "automation": "automatisation",
         "dashboard": "tableau de bord",
         "helper": "entrée",
+        "label": "étiquette",
         "repair": "correction",
         "script": "script",
         "state": "état",
@@ -116,11 +119,12 @@
     },
     {
       "id": "running-both",
-      "hash": "78af924a1dc59eea",
-      "source": "6eae375eff224d16",
+      "hash": "d49664b6bcee3f7e",
+      "source": "56c7ddc0ec7b3935",
       "glossary": {
         "dashboard": "tableau de bord",
         "integration": "intégration",
+        "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections",
         "number": "nombre"

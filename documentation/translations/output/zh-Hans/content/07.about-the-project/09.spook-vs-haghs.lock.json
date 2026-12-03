@@ -24,8 +24,8 @@
     },
     {
       "id": "what-haghs-does",
-      "hash": "80fd0d9e4b9aa323",
-      "source": "24f835acd0ee3148",
+      "hash": "271c9ca02f476b74",
+      "source": "c2f8710d32ae54de",
       "glossary": {
         "attribute": "属性",
         "automation": "自动化",
@@ -63,8 +63,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "96c5e8534b9b386f",
-      "source": "9f6bc92816c7386a",
+      "hash": "8df7f43919f2b669",
+      "source": "d168c2f8f97f8716",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -78,15 +78,16 @@
         "label": "标签",
         "repair": "修复",
         "script": "脚本",
-        "trigger": "触发条件"
+        "trigger": "触发条件",
+        "list": "列表"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "438727d341f6dbc9",
-      "source": "00f0e36e748ecefe",
+      "hash": "0f2c6dcf9877b98c",
+      "source": "e9f30b4a0953a4b8",
       "glossary": {
         "device": "设备",
         "entity": "实体",
@@ -98,12 +99,14 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "57bc636379444a9f",
-      "source": "d55513c01371ec8f",
+      "hash": "0ada8f58f2dc5d00",
+      "source": "364d76ea1a89942e",
       "glossary": {
+        "area": "区域",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "helper": "辅助元素",
+        "label": "标签",
         "repair": "修复",
         "script": "脚本",
         "state": "状态"
@@ -113,11 +116,12 @@
     },
     {
       "id": "running-both",
-      "hash": "a05ddcd484ce16a7",
-      "source": "6eae375eff224d16",
+      "hash": "6e1c3de1bec9b1bb",
+      "source": "56c7ddc0ec7b3935",
       "glossary": {
         "dashboard": "仪表盘",
         "integration": "集成",
+        "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面"
       },

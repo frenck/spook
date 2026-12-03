@@ -24,8 +24,8 @@
     },
     {
       "id": "what-haghs-does",
-      "hash": "cd6a7c1be030d456",
-      "source": "24f835acd0ee3148",
+      "hash": "22cb5fecffd02c90",
+      "source": "c2f8710d32ae54de",
       "glossary": {
         "attribute": "属性",
         "automation": "オートメーション",
@@ -63,8 +63,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "89220cfcf4f89126",
-      "source": "9f6bc92816c7386a",
+      "hash": "e2f73e1306261173",
+      "source": "d168c2f8f97f8716",
       "glossary": {
         "action": "アクション",
         "attribute": "属性",
@@ -78,15 +78,16 @@
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
-        "trigger": "トリガー"
+        "trigger": "トリガー",
+        "list": "リスト"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "e3309f21da9f29a9",
-      "source": "00f0e36e748ecefe",
+      "hash": "b3e96619d411f966",
+      "source": "e9f30b4a0953a4b8",
       "glossary": {
         "device": "デバイス",
         "entity": "エンティティ",
@@ -98,12 +99,14 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "b11481225d31b25d",
-      "source": "d55513c01371ec8f",
+      "hash": "50ab3d21854b6562",
+      "source": "364d76ea1a89942e",
       "glossary": {
+        "area": "エリア",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "helper": "ヘルパー",
+        "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
         "state": "状態"
@@ -113,11 +116,12 @@
     },
     {
       "id": "running-both",
-      "hash": "fb77940aa4b3b375",
-      "source": "6eae375eff224d16",
+      "hash": "ea3ce8e5528553e7",
+      "source": "56c7ddc0ec7b3935",
       "glossary": {
         "dashboard": "ダッシュボード",
         "integration": "統合",
+        "label": "ラベル",
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },

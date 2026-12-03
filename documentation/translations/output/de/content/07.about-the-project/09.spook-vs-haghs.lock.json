@@ -24,8 +24,8 @@
     },
     {
       "id": "what-haghs-does",
-      "hash": "e7eb368fea5eeb95",
-      "source": "24f835acd0ee3148",
+      "hash": "4bd807fe770b0219",
+      "source": "c2f8710d32ae54de",
       "glossary": {
         "attribute": "Attribut",
         "automation": "Automation",
@@ -62,8 +62,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "fca08034d56546b2",
-      "source": "9f6bc92816c7386a",
+      "hash": "a4199c3d94433801",
+      "source": "d168c2f8f97f8716",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -84,8 +84,8 @@
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "273fecb4b3b8cf63",
-      "source": "00f0e36e748ecefe",
+      "hash": "fc1307eed5f19593",
+      "source": "e9f30b4a0953a4b8",
       "glossary": {
         "device": "Gerät",
         "entity": "Entität",
@@ -96,12 +96,14 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "13d106d3f206e831",
-      "source": "d55513c01371ec8f",
+      "hash": "fbea1f8728c8c94c",
+      "source": "364d76ea1a89942e",
       "glossary": {
+        "area": "Bereich",
         "automation": "Automation",
         "dashboard": "Dashboard",
         "helper": "Helfer",
+        "label": "Label",
         "repair": "Reparatur",
         "script": "Skript",
         "state": "Zustand"
@@ -111,11 +113,12 @@
     },
     {
       "id": "running-both",
-      "hash": "2d0ee6c8819d6984",
-      "source": "6eae375eff224d16",
+      "hash": "05aedb1ae570eec6",
+      "source": "56c7ddc0ec7b3935",
       "glossary": {
         "dashboard": "Dashboard",
         "integration": "Integration",
+        "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },

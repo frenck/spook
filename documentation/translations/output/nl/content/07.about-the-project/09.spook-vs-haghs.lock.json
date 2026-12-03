@@ -24,8 +24,8 @@
     },
     {
       "id": "what-haghs-does",
-      "hash": "ad1bffc8d524d7f9",
-      "source": "24f835acd0ee3148",
+      "hash": "5dd8a969a63d0682",
+      "source": "c2f8710d32ae54de",
       "glossary": {
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -62,8 +62,8 @@
     },
     {
       "id": "spook-and-haghs-compared",
-      "hash": "cb3a120a08d95f13",
-      "source": "9f6bc92816c7386a",
+      "hash": "62e26b4eb69c122d",
+      "source": "d168c2f8f97f8716",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -84,8 +84,8 @@
     },
     {
       "id": "when-haghs-is-the-better-pick",
-      "hash": "0546883616485b64",
-      "source": "00f0e36e748ecefe",
+      "hash": "ba2b40b0c6e5d722",
+      "source": "e9f30b4a0953a4b8",
       "glossary": {
         "device": "apparaat",
         "entity": "entiteit",
@@ -96,12 +96,14 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "687362d8708c20b1",
-      "source": "d55513c01371ec8f",
+      "hash": "9cd746c444d2f945",
+      "source": "364d76ea1a89942e",
       "glossary": {
+        "area": "ruimte",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "helper": "helper",
+        "label": "label",
         "repair": "reparatie",
         "script": "script",
         "state": "status"
@@ -111,11 +113,12 @@
     },
     {
       "id": "running-both",
-      "hash": "f41682c6abc95572",
-      "source": "6eae375eff224d16",
+      "hash": "ab4fe216538d7c90",
+      "source": "56c7ddc0ec7b3935",
       "glossary": {
         "dashboard": "dashboard",
         "integration": "integratie",
+        "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
