@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "787bc5d7e342eabb",
-      "source": "db8983a612f5f8cd",
+      "hash": "ab60f157c4efab7e",
+      "source": "e6ff30e4841a6afc",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -55,6 +55,7 @@
         "dashboard": "dashboard",
         "device": "dispositivo",
         "entity": "entidade",
+        "entity ID": "ID da entidade",
         "floor": "andar",
         "helper": "helper",
         "icon": "ícone",
@@ -68,7 +69,7 @@
         "template": "template",
         "trigger": "gatilho"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

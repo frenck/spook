@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "ab3b4da707c7f714",
-      "source": "db8983a612f5f8cd",
+      "hash": "0e2120c83d71248d",
+      "source": "e6ff30e4841a6afc",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -55,6 +55,7 @@
         "dashboard": "Dashboard",
         "device": "Gerät",
         "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "floor": "Etage",
         "helper": "Helfer",
         "icon": "Symbol",
@@ -68,7 +69,7 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "0659969b5c563826",
-      "source": "db8983a612f5f8cd",
+      "hash": "5ab7ee1f15dd8419",
+      "source": "e6ff30e4841a6afc",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -58,6 +58,7 @@
         "dashboard": "tableau de bord",
         "device": "appareil",
         "entity": "entité",
+        "entity ID": "ID d'entité",
         "floor": "étage",
         "helper": "entrée",
         "icon": "icône",
@@ -73,7 +74,7 @@
         "tools": "outils",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
