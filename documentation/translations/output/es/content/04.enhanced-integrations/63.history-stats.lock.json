@@ -1,0 +1,87 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/63.history-stats.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/63.history-stats.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b170e590c8d8113f",
+      "source": "7917b43138f47ec3",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "helper": "ayudante",
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "7ec60699e9ca4a0a",
+      "source": "918cdae7cea26031",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "helper": "ayudante",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "4439a16582fedbd6",
+      "source": "8feca966ef2adb01",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-period",
+      "hash": "3b9d389a413a7398",
+      "source": "7b3f160fd4c5ee51",
+      "glossary": {
+        "Duration": "Duración",
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "plantilla",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list": "lista",
+        "try this action": "prueba esta acción",
+        "recorder": "registrador"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

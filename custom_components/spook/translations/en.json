@@ -1239,6 +1239,21 @@
     },
     "derivative_source_missing": {
       "message": "{entity_id} cannot change while its source {source} is not there: Home Assistant's dialog does not keep a source it cannot see. Try again once {source} is back."
+    },
+    "history_stats_two_of_three": {
+      "message": "{entity_id} would have {count} of start, end and duration. A history stats sensor takes exactly two: the period follows from those."
+    },
+    "filter_setting_not_there": {
+      "message": "{entity_id} is a {filter} filter, which has no {settings}. Nothing changed."
+    },
+    "filter_window_is_a_duration": {
+      "message": "{entity_id} is a {filter} filter: its window size is a duration, like \"00:05:00\", not a number of samples."
+    },
+    "filter_window_is_samples": {
+      "message": "{entity_id} is a {filter} filter: its window size is a number of samples, not a duration."
+    },
+    "filter_lower_bound_above_upper": {
+      "message": "{entity_id} would have a lower bound of {lower_bound}, above its upper bound of {upper_bound}. It would only ever give one bound or the other. Keep the lower bound at or below the upper bound."
     }
   },
   "issues": {
@@ -4671,6 +4686,62 @@
         "time_window": {
           "name": "Time window",
           "description": "The window the sensor averages its value over. 0 for none: every change of the source counts on its own."
+        }
+      }
+    },
+    "history_stats_set_period": {
+      "name": "Set period",
+      "description": "Changes the period history stats sensors measure, like their options dialog does: when it starts, when it ends, and how long it lasts. A sensor has exactly two of the three. What you leave out stays as it is. Each sensor that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "History stats sensors",
+          "description": "The history stats sensors to change, made in the UI."
+        },
+        "start": {
+          "name": "Start",
+          "description": "When the period starts, as a template. Your automation renders it before the sensor gets it: wrap a template that has to stay one in raw tags. Use null in YAML to clear it."
+        },
+        "end": {
+          "name": "End",
+          "description": "When the period ends, as a template. Your automation renders it before the sensor gets it: wrap a template that has to stay one in raw tags. Use null in YAML to clear it."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long the period lasts. Use null in YAML to clear it."
+        }
+      }
+    },
+    "filter_set_options": {
+      "name": "Set options",
+      "description": "Changes the settings of filter sensors, like their options dialog does. Which settings a filter has depends on its kind. What you leave out stays as it is. Each sensor that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "Filter sensors",
+          "description": "The filter sensors to change, made in the UI."
+        },
+        "window_size": {
+          "name": "Window size",
+          "description": "How many samples the filter looks at, as a number, for a low-pass, outlier or throttle filter. How long, as a duration like \"00:05:00\", for a time based moving average or time throttle filter."
+        },
+        "radius": {
+          "name": "Radius",
+          "description": "How far a value of an outlier filter may be from the median of its window before the filter replaces it with that median."
+        },
+        "time_constant": {
+          "name": "Time constant",
+          "description": "How slowly a low-pass filter follows its source. The higher, the smoother."
+        },
+        "lower_bound": {
+          "name": "Lower bound",
+          "description": "A range filter turns anything below it into this value. No higher than the upper bound. Use null in YAML to clear it."
+        },
+        "upper_bound": {
+          "name": "Upper bound",
+          "description": "A range filter turns anything above it into this value. Use null in YAML to clear it."
+        },
+        "precision": {
+          "name": "Precision",
+          "description": "The number of decimals the filter rounds its value to."
         }
       }
     }

@@ -11,12 +11,15 @@ which settings, and which of those a helper can be without. One whose
 fields do not map to settings one to one, like a field that picks which
 setting another field changes, gives its own schema and `_settings`. One
 whose dialog lets through settings the helper cannot work with refuses
-them in `_check`.
+them in `_check`. One whose helpers do not all have the same settings,
+like a filter of one kind or another, refuses what a helper lacks in
+`_check_given`.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import voluptuous as vol
@@ -34,7 +37,6 @@ from .services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection, Mapping
-    from datetime import timedelta
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import ServiceCall
@@ -56,9 +58,24 @@ def _as_stored_duration(value: timedelta) -> dict[str, float]:
     }
 
 
+def _as_stored_duration_with_days(value: timedelta) -> dict[str, float]:
+    """Return a duration the way a duration field with days stores it.
+
+    Days, then hours, minutes and seconds, so 36 hours is 1 day and 12
+    hours.
+    """
+    days, rest = divmod(value, timedelta(days=1))
+    return {"days": days, **_as_stored_duration(rest)}
+
+
 #: A duration Home Assistant takes, like "00:05:00" or {"minutes": 5}, for a
 #: setting the dialog asks with a duration field.
 DURATION = vol.All(cv.time_period, cv.positive_timedelta, _as_stored_duration)
+
+#: The same, for a duration field that asks for days too.
+DURATION_WITH_DAYS = vol.All(
+    cv.time_period, cv.positive_timedelta, _as_stored_duration_with_days
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,9 +195,13 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
 
         # Worked out in full before the first flow starts: an entity that
         # is no helper of this integration stops all of it, not half of it.
+        helpers = self._async_helpers(call.data[CONF_ENTITY_ID])
+        for change in helpers:
+            self._check_given(change.entity_id, change.entry.options, given)
+
         planned = [
             change
-            for change in self._async_helpers(call.data[CONF_ENTITY_ID])
+            for change in helpers
             if not _unchanged(change.entry.options, changes, clear)
         ]
         for change in planned:
@@ -219,6 +240,17 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
             helpers.setdefault(entry.entry_id, _Change(entity_id, entry))
 
         return list(helpers.values())
+
+    def _check_given(
+        self, entity_id: str, current: Mapping[str, Any], given: Mapping[str, Any]
+    ) -> None:
+        """Raise when a helper has no place for what the call gives.
+
+        For every helper named, before anything changes, even one that has
+        the settings already: a field it does not have is a mistake either
+        way. Nothing by default: every helper of most integrations has every
+        setting.
+        """
 
     def _check(self, entity_id: str, settings: Mapping[str, Any]) -> None:
         """Raise when a helper cannot work with the settings it would get.

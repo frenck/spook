@@ -1,0 +1,88 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/63.history-stats.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/63.history-stats.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "24b8d980123b0d99",
+      "source": "7917b43138f47ec3",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "helper": "aiutante",
+        "restart": "riavviare"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "0a894d3401403bdd",
+      "source": "918cdae7cea26031",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "helper": "aiutante",
+        "state": "stato"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "8078c7e8ef5af189",
+      "source": "8feca966ef2adb01",
+      "glossary": {
+        "action": "azione",
+        "integration": "integrazione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-period",
+      "hash": "e94b3bfeb22d9e45",
+      "source": "7b3f160fd4c5ee51",
+      "glossary": {
+        "Duration": "Durata",
+        "Add action": "Aggiungi azione",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "script": "script",
+        "state": "stato",
+        "template": "modello",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no targets": "nessun destinatario",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "time period": "periodo di tempo",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

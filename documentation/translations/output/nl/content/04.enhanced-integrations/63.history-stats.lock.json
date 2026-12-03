@@ -1,0 +1,70 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/63.history-stats.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/63.history-stats.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e799dd48defc8ac6",
+      "source": "7917b43138f47ec3",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "1d1a16fbbed12e2c",
+      "source": "918cdae7cea26031",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "helper": "helper",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "7b8dcb030628d6fd",
+      "source": "8feca966ef2adb01",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-period",
+      "hash": "8f87bc7cba0e2fca",
+      "source": "7b3f160fd4c5ee51",
+      "glossary": {
+        "Duration": "Duur",
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "helper": "helper",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}
