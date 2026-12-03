@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_layout import cards_in, drawn, replaced, view_type
+from ....dashboard_layout import drawn, replaced, stored, view_type
 from ....dashboard_tools import (
     DASHBOARD_DESCRIPTION,
     HASH_DESCRIPTION,
@@ -190,8 +190,9 @@ def _addition(
         return taken
 
     # A new view whose layout would leave some of its cards undrawn, like a
-    # panel view with two cards, is not what the caller meant.
-    if hidden := len(list(cards_in(view))) - len(drawn(view)):
+    # panel view with two cards, or cards beside the sections of a sections
+    # view, is not what the caller meant.
+    if hidden := len(stored(view) - drawn(view)):
         return error(
             f"{hidden} cards of this new view would not show: its layout "
             f"({view_type(view)}) does not draw them. Nothing was saved."

@@ -189,6 +189,38 @@ def cards_in(view: dict[str, Any]) -> Iterator[tuple[str, dict[str, Any]]]:
             yield from _walk_card(card, f"{part}.{_ONE_CARD}")
 
 
+def stored(view: dict[str, Any]) -> set[str]:
+    """Return the positions of every card a view stores, drawn or not.
+
+    Every place a card can be kept, whatever the layout: the cards of the
+    view, of its sections and its sidebar, and its header and footer.
+    """
+    places: list[tuple[str, dict[str, Any]]] = [
+        *_walk_cards(view.get("cards"), "cards")
+    ]
+    for prefix, sections in (
+        ("sections", view.get("sections")),
+        ("sidebar.sections", _part_of(view, "sidebar", "sections")),
+    ):
+        if isinstance(sections, list):
+            for index, section in enumerate(sections):
+                if isinstance(section, dict):
+                    places.extend(
+                        _walk_cards(section.get("cards"), f"{prefix}.{index}.cards")
+                    )
+    for part in _VIEW_PARTS_WITH_A_CARD:
+        if isinstance(card := _part_of(view, part, _ONE_CARD), dict):
+            places.append((f"{part}.{_ONE_CARD}", card))
+            places.extend(_walk_card(card, f"{part}.{_ONE_CARD}"))
+    return {position for position, _card in places}
+
+
+def _part_of(view: dict[str, Any], part: str, key: str) -> Any:
+    """Return what a part of a view, like its sidebar, keeps under a key."""
+    holder = view.get(part)
+    return holder.get(key) if isinstance(holder, dict) else None
+
+
 def is_hidden(view: dict[str, Any], position: str) -> bool:
     """Return whether a card in the places of a view is still not drawn.
 

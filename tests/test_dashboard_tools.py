@@ -1211,6 +1211,14 @@ async def test_what_would_not_show_is_refused(
     assert result.error
     assert "would not show" in result.data["error"]
 
+    # Cards beside the sections of a sections view are stored, never drawn.
+    beside = {"path": "beside", "type": "sections", "cards": [_MARKDOWN]}
+    result = await _call(
+        hass, _SAVE_VIEW, hass_admin_user, dashboard=_KITCHEN, config=beside
+    )
+    assert result.error
+    assert "would not show" in result.data["error"]
+
     odd = {"type": "custom:carousel", "cards": []}
     await _call(
         hass,
