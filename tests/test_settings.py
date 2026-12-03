@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
@@ -1049,7 +1050,6 @@ async def test_a_text_that_makes_no_sense_changes_nothing(
     ("key", "value"),
     [
         (BROWSER_TAB_TITLE, 42),
-        (BROWSER_TAB_TITLE, ""),
         (BROWSER_TAB_TITLE, "x" * 65),
         (BROWSER_TAB_ICON, "/local/tab.png"),
         (BROWSER_TAB_ICON, [_IMAGE_ID]),
@@ -1058,6 +1058,7 @@ async def test_a_text_that_makes_no_sense_changes_nothing(
 async def test_a_text_on_disk_that_makes_no_sense_is_unset(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
     key: str,
     value: Any,
 ) -> None:
@@ -1066,6 +1067,7 @@ async def test_a_text_on_disk_that_makes_no_sense_is_unset(
     The file can be edited by hand. A path in there is no icon either: that
     is what an icon was, before it was an upload.
     """
+    caplog.set_level(logging.DEBUG)
     hass_storage[STORAGE_KEY] = {
         "version": 1,
         "key": STORAGE_KEY,
@@ -1077,6 +1079,75 @@ async def test_a_text_on_disk_that_makes_no_sense_is_unset(
 
     assert settings.text(key) is None
     assert not settings.is_enabled("empty_areas")
+    assert f"Spook could not read its {key}, leaving it unset" in caplog.text
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+async def test_a_title_on_disk_of_nothing_but_spaces_is_unset_quietly(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+    value: str,
+) -> None:
+    """Test a title of nothing but spaces is unset, and not a title gone wrong.
+
+    That is how a frontend unsets one too, so there is nothing to tell.
+    """
+    caplog.set_level(logging.DEBUG)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, BROWSER_TAB_TITLE: value},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).text(BROWSER_TAB_TITLE) is None
+    assert "could not read" not in caplog.text
+
+
+async def test_uploaded_icons_on_disk_count_only_what_was_dropped(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the same ID twice is no icon Spook could not read.
+
+    Only the IDs that are not the shape of one are dropped, and counted.
+    """
+    caplog.set_level(logging.DEBUG)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, "browser_tab_icon_uploads": [_IMAGE_ID, _IMAGE_ID]},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).icon_uploads == {_IMAGE_ID}
+    assert "uploaded icons it could not read" not in caplog.text
+
+
+async def test_uploaded_icons_on_disk_that_make_no_sense_are_counted(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the IDs Spook drops are counted, next to a duplicate it keeps."""
+    caplog.set_level(logging.DEBUG)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            "browser_tab_icon_uploads": [_IMAGE_ID, _IMAGE_ID, "../x.yaml", 42],
+        },
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).icon_uploads == {_IMAGE_ID}
+    assert "Spook dropped 2 uploaded icons it could not read" in caplog.text
 
 
 async def test_uploaded_icons_are_written_down_and_read_back(

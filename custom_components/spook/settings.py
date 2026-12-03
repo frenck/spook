@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from contextlib import suppress
 from dataclasses import dataclass
 from datetime import timedelta
 import re
@@ -351,11 +350,15 @@ def _read_texts(stored: object) -> dict[str, str | None]:
         if value is None:
             continue
 
-        if isinstance(value, str):
-            with suppress(ValueError):
-                read[key] = check(value) or None
+        if not isinstance(value, str):
+            LOGGER.debug("Spook could not read its %s, leaving it unset", key)
+            continue
 
-        if read[key] is None:
+        # Nothing but spaces is unset, same as from a frontend: no word about
+        # that. Only text Spook would refuse is one it could not read.
+        try:
+            read[key] = check(value) or None
+        except ValueError:
             LOGGER.debug("Spook could not read its %s, leaving it unset", key)
 
     return read
@@ -375,13 +378,17 @@ def _read_icon_uploads(stored: object) -> set[str]:
         LOGGER.debug("Spook could not read its uploaded icons, forgetting them")
         return set()
 
-    read = {
-        image_id
-        for image_id in uploads
-        if isinstance(image_id, str) and _IMAGE_ID.fullmatch(image_id)
-    }
-    if len(read) != len(uploads):
-        LOGGER.debug("Spook dropped uploaded icons it could not read")
+    read: set[str] = set()
+    dropped = 0
+    for image_id in uploads:
+        if not isinstance(image_id, str) or not _IMAGE_ID.fullmatch(image_id):
+            dropped += 1
+            continue
+
+        read.add(image_id)
+
+    if dropped:
+        LOGGER.debug("Spook dropped %s uploaded icons it could not read", dropped)
 
     return read
 
