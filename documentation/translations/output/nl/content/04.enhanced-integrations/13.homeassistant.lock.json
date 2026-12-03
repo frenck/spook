@@ -188,9 +188,11 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "b6c9d8556590d105",
-      "source": "05d7d05e68957845",
+      "hash": "ea8e1530f54b0cd0",
+      "source": "48357882f32bd262",
       "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
         "Delete": "Verwijderen",
         "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",

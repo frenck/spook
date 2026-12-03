@@ -207,9 +207,11 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "952e0fd52fe10005",
-      "source": "05d7d05e68957845",
+      "hash": "68e0b62a55f14bc5",
+      "source": "48357882f32bd262",
       "glossary": {
+        "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
         "Delete": "Elimina",
         "custom integration": "integrazione personalizzata",
         "dashboard": "plancia",

@@ -203,9 +203,11 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "6804fb197326e0ce",
-      "source": "05d7d05e68957845",
+      "hash": "77cff34e641cb886",
+      "source": "48357882f32bd262",
       "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
         "Delete": "削除",
         "custom integration": "カスタム統合",
         "dashboard": "ダッシュボード",

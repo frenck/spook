@@ -187,9 +187,11 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "c850f6d788296462",
-      "source": "05d7d05e68957845",
+      "hash": "34caed3f8ee8576c",
+      "source": "48357882f32bd262",
       "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
         "Delete": "Löschen",
         "custom integration": "benutzerdefinierte Integration",
         "dashboard": "Dashboard",
