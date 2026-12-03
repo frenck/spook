@@ -1,0 +1,22 @@
+# An idea for a house, read by Spook's spook__list_ideas and
+# spook__start_idea tools. house_ideas.py says what each key means.
+title: A reminder to clean the robot vacuum
+summary: >-
+  A recurring task that comes back every 30 days to clean the brushes and
+  the filter of the robot vacuum, with a button to press when done.
+kind: helper
+spook:
+  - spook_recurring_task
+why_spook: >-
+  Spook's recurring task helper keeps track of when it is due, with no
+  automation or date helper to keep up.
+needs:
+  vacuum:
+    what: a robot vacuum
+    domain: vacuum
+helper:
+  domain: spook_recurring_task
+  options:
+    name: Clean ${vacuum.name}
+    interval: 30
+    repeat: after_done

@@ -8,11 +8,7 @@ import probatio
 
 from homeassistant.components.recorder import is_entity_recorded
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
-from homeassistant.const import (
-    ATTR_DEVICE_CLASS,
-    ATTR_UNIT_OF_MEASUREMENT,
-    STATE_UNAVAILABLE,
-)
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
@@ -22,17 +18,32 @@ from ....energy_tools import (
     POWER_UNIT_PREFIXES,
     accepted_state_class,
     async_preferences,
-    describe,
     energy_sensors_on_device,
     integral_helpers,
     on_dashboard,
 )
+from ....house_matching import Wanted, available_states, describe
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
+
+# A power sensor an energy sensor can be made from: one in a unit the
+# integral helper turns into one the energy dashboard takes.
+_POWER_SENSOR = Wanted(
+    SENSOR_DOMAIN,
+    frozenset({SensorDeviceClass.POWER}),
+    frozenset(POWER_UNIT_PREFIXES),
+)
+
+# An energy sensor in a unit an individual device on the dashboard takes.
+_ENERGY_SENSOR = Wanted(
+    SENSOR_DOMAIN,
+    frozenset({SensorDeviceClass.ENERGY}),
+    frozenset(PLACES["device"].units[SensorDeviceClass.ENERGY]),
+)
 
 
 def _by_name(states: list[State]) -> list[State]:
@@ -42,19 +53,13 @@ def _by_name(states: list[State]) -> list[State]:
 
 def _is_power_gap(state: State, helpers: dict[str, list[str]]) -> bool:
     """Return whether an energy sensor could be made from this power sensor."""
-    return (
-        state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.POWER
-        and state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) in POWER_UNIT_PREFIXES
-        and not helpers.get(state.entity_id)
-    )
+    return _POWER_SENSOR.matches(state) and not helpers.get(state.entity_id)
 
 
 def _is_energy_gap(hass: HomeAssistant, state: State) -> bool:
     """Return whether the energy dashboard would take this energy sensor."""
-    units = PLACES["device"].units[SensorDeviceClass.ENERGY]
     return (
-        state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.ENERGY
-        and state.attributes.get(ATTR_UNIT_OF_MEASUREMENT) in units
+        _ENERGY_SENSOR.matches(state)
         and accepted_state_class(state)
         and is_entity_recorded(hass, state.entity_id)
     )
@@ -68,8 +73,8 @@ def _candidates(hass: HomeAssistant, dashboard: set[str]) -> list[State]:
     """
     entity_registry = er.async_get(hass)
     found = []
-    for state in hass.states.async_all(SENSOR_DOMAIN):
-        if state.entity_id in dashboard or state.state == STATE_UNAVAILABLE:
+    for state in available_states(hass, SENSOR_DOMAIN):
+        if state.entity_id in dashboard:
             continue
         entry = entity_registry.async_get(state.entity_id)
         if entry is not None and entry.platform == ENERGY_DOMAIN:
