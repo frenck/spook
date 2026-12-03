@@ -1,0 +1,851 @@
+"""Spook - Your homie. X-ray: the home as a model of floors, areas and devices.
+
+Read from Home Assistant's registries only, and only their public parts. It
+answers where a device is, what it connects through, what it is part of, and
+which devices are one physical thing. What a device is doing right now is
+not in it: states change all day long, so they are read when asked.
+
+Built the first time somebody asks, never when Spook sets up. A change to a
+registry marks it out of date and it is built again at the next ask, not
+straight away: nobody may be looking. Changes that leave everything in the
+model alone, like a new firmware version on a device, are not even heard.
+
+Whoever follows the model gets a tick a moment after it changed, saying what
+changed, so a page asks again for what it shows.
+
+Devices that are one physical thing are joined here. Since Home Assistant
+2026.8 a device belongs to one integration, so a plug that a router also
+sees is two devices. They share a connection, like a MAC address, and a
+device split from one that used to belong to several integrations keeps the
+ID of the old one as `composite_device_id`.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any, Final, override
+
+from homeassistant.components.sensor import SensorDeviceClass
+from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+)
+from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.util.hass_dict import HassKey
+
+from .const import LOGGER
+from .core_compat import async_get_child_devices, async_get_device_entries
+from .llm_tools import async_on_put_away
+from .word_search import KeptIndex
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from homeassistant.core import CALLBACK_TYPE
+
+DATA_XRAY: HassKey[Xray] = HassKey("spook_xray")
+
+# Sent with what changed, a moment after the model changed.
+SIGNAL_XRAY_CHANGED: Final = "spook_xray_changed"
+
+# How long a tick waits for more changes. A reload of an integration changes
+# a hundred entities at once, and that is one tick.
+_TICK_COOLDOWN: Final = 1.0
+
+# What in a registry entry the model reads. A change to anything else, like
+# a firmware version, leaves the model alone.
+_DEVICE_FIELDS: Final = frozenset(
+    {
+        "area_id",
+        "composite_device_id",
+        "config_entry_id",
+        "connections",
+        "disabled_by",
+        "entry_type",
+        "manufacturer",
+        "model",
+        "name",
+        "name_by_user",
+        "parent_device_id",
+        "via_device_id",
+    }
+)
+_ENTITY_FIELDS: Final = frozenset(
+    {
+        "area_id",
+        "device_class",
+        "device_id",
+        "disabled_by",
+        "entity_category",
+        "hidden_by",
+        "original_device_class",
+    }
+)
+
+# What a tick says changed.
+CHANGED_FLOORS: Final = "floors"
+CHANGED_AREAS: Final = "areas"
+CHANGED_DEVICES: Final = "devices"
+CHANGED_ENTITIES: Final = "entities"
+
+# What a device is, in X-ray.
+KIND_DEVICE: Final = "device"
+KIND_HUB: Final = "hub"
+KIND_SERVICE: Final = "service"
+
+# What a device is doing, summed up from its entities.
+STATE_OK: Final = "ok"
+STATE_DISABLED: Final = "disabled"
+STATE_DEVICE_UNAVAILABLE: Final = "unavailable"
+
+# How a device links to another.
+LINK_THROUGH: Final = "through"
+LINK_PART_OF: Final = "part_of"
+LINK_SAME_THING: Final = "same_thing"
+
+
+@dataclass(frozen=True, slots=True)
+class ModelFloor:
+    """A floor of the home."""
+
+    id: str
+    name: str
+    level: int | None
+    icon: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ModelArea:
+    """An area of the home, on a floor or not."""
+
+    id: str
+    name: str
+    floor_id: str | None
+    icon: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ModelEntity:
+    """An entity, as far as the model needs it."""
+
+    entity_id: str
+    device_id: str | None
+    #: Its own area, or else its device's.
+    area_id: str | None
+    disabled: bool
+    #: What it is about: not hidden, not a setting or a diagnostic.
+    main: bool
+    battery: bool
+
+
+@dataclass(frozen=True, slots=True)
+class ModelDevice:  # pylint: disable=too-many-instance-attributes
+    """A device, or a child device, the way X-ray shows it."""
+
+    id: str
+    name: str
+    #: Its own area, or else that of the device it is part of, or of a
+    #: device that is the same thing.
+    area_id: str | None
+    integration: str | None
+    manufacturer: str | None
+    model: str | None
+    #: The device it connects through, like a Zigbee coordinator.
+    hub_id: str | None
+    #: The device it is a part of, for a child device.
+    part_of: str | None
+    service: bool
+    disabled: bool
+    #: The other devices that are the same physical thing.
+    same_as: tuple[str, ...] = ()
+    #: The devices that connect through this one.
+    behind: tuple[str, ...] = ()
+    entity_ids: tuple[str, ...] = ()
+
+    @property
+    def kind(self) -> str:
+        """Return what the device is: a hub, a service, or a device."""
+        if self.behind:
+            return KIND_HUB
+        if self.service:
+            return KIND_SERVICE
+        return KIND_DEVICE
+
+
+@dataclass(frozen=True, slots=True)
+class Model:
+    """The home, read from the registries at one moment."""
+
+    floors: dict[str, ModelFloor]
+    areas: dict[str, ModelArea]
+    devices: dict[str, ModelDevice]
+    entities: dict[str, ModelEntity]
+    #: The devices in each area, by name. None is the group without a room.
+    devices_in: dict[str | None, tuple[str, ...]]
+    #: The entities in an area while their device is not, or that have none.
+    loose_in: dict[str, tuple[str, ...]] = field(default_factory=dict)
+
+
+def _device_name(device: dr.DeviceEntry | dr.ChildDeviceEntry) -> str:
+    """Return the name a device shows with."""
+    return device.name_by_user or device.name or device.id
+
+
+def _same_things(devices: Iterable[dr.DeviceEntry]) -> dict[str, tuple[str, ...]]:
+    """Return, per device, the other devices that are the same physical thing.
+
+    Two devices sharing a connection, like a MAC address, are one thing, and
+    so are devices split from the same old device. The join goes on from
+    there: a shares a MAC with b and b one with c, so a, b and c are one.
+    """
+    parent: dict[str, str] = {}
+
+    def root(device_id: str) -> str:
+        while parent[device_id] != device_id:
+            parent[device_id] = parent[parent[device_id]]
+            device_id = parent[device_id]
+        return device_id
+
+    first_with: dict[tuple[str, str], str] = {}
+    for device in devices:
+        parent.setdefault(device.id, device.id)
+        keys = [("connection", f"{kind}:{value}") for kind, value in device.connections]
+        if device.composite_device_id is not None:
+            keys.append(("composite", device.composite_device_id))
+        for key in keys:
+            if (other := first_with.setdefault(key, device.id)) != device.id:
+                parent[root(device.id)] = root(other)
+
+    groups: dict[str, list[str]] = defaultdict(list)
+    for device_id in parent:
+        groups[root(device_id)].append(device_id)
+
+    return {
+        device_id: tuple(sorted(other for other in group if other != device_id))
+        for group in groups.values()
+        if len(group) > 1
+        for device_id in group
+    }
+
+
+def _is_battery(entry: er.RegistryEntry) -> bool:
+    """Return whether an entity says how full a battery is."""
+    return (
+        entry.domain == "sensor"
+        and (entry.device_class or entry.original_device_class)
+        == SensorDeviceClass.BATTERY
+    )
+
+
+def _areas_of(
+    devices: Iterable[dr.DeviceEntry],
+    same_things: Mapping[str, tuple[str, ...]],
+    areas: Mapping[str, ModelArea],
+) -> dict[str, str | None]:
+    """Return the area of each device: its own, or else that of its twins.
+
+    The router's client of a plug in the kitchen is in the kitchen: it is
+    the same thing. Without this, every such client waits for a room. Only
+    when its twins agree on one, though: a guess is worse than asking.
+    """
+    own_area = {
+        device.id: device.area_id for device in devices if device.area_id in areas
+    }
+
+    area_of: dict[str, str | None] = {}
+    for device in devices:
+        if device.id in own_area:
+            area_of[device.id] = own_area[device.id]
+            continue
+
+        twin_areas = {
+            own_area[twin]
+            for twin in same_things.get(device.id, ())
+            if twin in own_area
+        }
+        area_of[device.id] = twin_areas.pop() if len(twin_areas) == 1 else None
+
+    return area_of
+
+
+@callback
+def _async_read_devices(
+    hass: HomeAssistant, areas: Mapping[str, ModelArea]
+) -> dict[str, ModelDevice]:
+    """Read the devices and the child devices, without their entities yet."""
+    device_registry = dr.async_get(hass)
+    main_devices = async_get_device_entries(device_registry)
+    child_devices: list[dr.ChildDeviceEntry] = async_get_child_devices(device_registry)
+    known = {device.id for device in main_devices} | {
+        device.id for device in child_devices
+    }
+    same_things = _same_things(main_devices)
+
+    behind: dict[str, list[str]] = defaultdict(list)
+    for device in main_devices:
+        if device.via_device_id in known:
+            behind[device.via_device_id].append(device.id)
+
+    integrations = {
+        entry.entry_id: entry.domain for entry in hass.config_entries.async_entries()
+    }
+    area_of_main = _areas_of(main_devices, same_things, areas)
+
+    devices: dict[str, ModelDevice] = {}
+    for device in main_devices:
+        devices[device.id] = ModelDevice(
+            id=device.id,
+            name=_device_name(device),
+            area_id=area_of_main.get(device.id),
+            integration=integrations.get(device.config_entry_id),
+            manufacturer=device.manufacturer,
+            model=device.model,
+            hub_id=device.via_device_id if device.via_device_id in known else None,
+            part_of=None,
+            service=device.entry_type is dr.DeviceEntryType.SERVICE,
+            disabled=device.disabled_by is not None,
+            same_as=same_things.get(device.id, ()),
+            behind=tuple(behind.get(device.id, ())),
+        )
+
+    # A child device has no connections, hub, maker or model of its own:
+    # those are its parent's. Asking it for them anyway gets a warning.
+    for child in child_devices:
+        if child.area_id is None:
+            # Without an area of its own, it is where its parent is.
+            area_id = area_of_main.get(child.parent_device_id)
+        else:
+            area_id = child.area_id if child.area_id in areas else None
+
+        devices[child.id] = ModelDevice(
+            id=child.id,
+            name=_device_name(child),
+            area_id=area_id,
+            integration=integrations.get(child.config_entry_id),
+            manufacturer=None,
+            model=None,
+            hub_id=None,
+            part_of=(
+                child.parent_device_id if child.parent_device_id in known else None
+            ),
+            service=False,
+            disabled=child.disabled_by is not None,
+        )
+
+    return devices
+
+
+@callback
+def async_read_model(hass: HomeAssistant) -> Model:
+    """Read the home from the registries, as it is right now.
+
+    Each registry is walked once. Nothing here waits, so it all happens
+    between two other things on the event loop, and nothing changes halfway.
+    """
+    floors = {
+        floor.floor_id: ModelFloor(
+            id=floor.floor_id, name=floor.name, level=floor.level, icon=floor.icon
+        )
+        for floor in fr.async_get(hass).async_list_floors()
+    }
+    areas = {
+        area.id: ModelArea(
+            id=area.id, name=area.name, floor_id=area.floor_id, icon=area.icon
+        )
+        for area in ar.async_get(hass).async_list_areas()
+    }
+    devices = _async_read_devices(hass, areas)
+
+    entities: dict[str, ModelEntity] = {}
+    of_device: dict[str, list[str]] = defaultdict(list)
+    loose: dict[str, list[str]] = defaultdict(list)
+    for entry in er.async_get(hass).entities.values():
+        device = devices.get(entry.device_id) if entry.device_id else None
+        own_area = entry.area_id if entry.area_id in areas else None
+        area_id = own_area or (device.area_id if device else None)
+        entities[entry.entity_id] = ModelEntity(
+            entity_id=entry.entity_id,
+            device_id=device.id if device else None,
+            area_id=area_id,
+            disabled=entry.disabled_by is not None,
+            main=entry.entity_category is None and entry.hidden_by is None,
+            battery=_is_battery(entry),
+        )
+
+        if device is not None:
+            of_device[device.id].append(entry.entity_id)
+        if area_id is not None and (device is None or device.area_id != area_id):
+            loose[area_id].append(entry.entity_id)
+
+    for device_id, entity_ids in of_device.items():
+        devices[device_id] = replace(
+            devices[device_id], entity_ids=tuple(sorted(entity_ids))
+        )
+
+    in_area: dict[str | None, list[ModelDevice]] = defaultdict(list)
+    for device in sorted(devices.values(), key=lambda device: device.name.casefold()):
+        in_area[device.area_id].append(device)
+
+    return Model(
+        floors=floors,
+        areas=areas,
+        devices=devices,
+        entities=entities,
+        devices_in={
+            area_id: tuple(device.id for device in found)
+            for area_id, found in in_area.items()
+        },
+        loose_in={area_id: tuple(sorted(ids)) for area_id, ids in loose.items()},
+    )
+
+
+@callback
+def async_device_state(hass: HomeAssistant, model: Model, device: ModelDevice) -> str:
+    """Return what a device is doing, summed up from its entities right now.
+
+    Unavailable when none of its enabled entities has a state that says
+    otherwise, which includes having no state at all, like when its
+    integration did not load. A device with no enabled entities is fine:
+    there is nothing to say it is not.
+    """
+    if device.disabled:
+        return STATE_DISABLED
+
+    enabled = [
+        entity_id
+        for entity_id in device.entity_ids
+        if not model.entities[entity_id].disabled
+    ]
+    if not enabled:
+        return STATE_OK
+
+    for entity_id in enabled:
+        state = hass.states.get(entity_id)
+        if state is not None and state.state != STATE_UNAVAILABLE:
+            return STATE_OK
+    return STATE_DEVICE_UNAVAILABLE
+
+
+@callback
+def async_device_battery(
+    hass: HomeAssistant, model: Model, device: ModelDevice
+) -> int | None:
+    """Return how full the emptiest battery of a device is, in percent, if it says."""
+    levels: list[int] = []
+    for entity_id in device.entity_ids:
+        if not model.entities[entity_id].battery:
+            continue
+        if (state := hass.states.get(entity_id)) is None:
+            continue
+        try:
+            levels.append(round(float(state.state)))
+        except ValueError:
+            continue
+    return min(levels, default=None)
+
+
+@callback
+def _async_device_row(
+    hass: HomeAssistant, model: Model, device: ModelDevice
+) -> dict[str, Any]:
+    """Return a device the way the overview shows it."""
+    return {
+        "id": device.id,
+        "name": device.name,
+        "kind": device.kind,
+        "integration": device.integration,
+        "hub": device.hub_id,
+        "part_of": device.part_of,
+        "same_as": list(device.same_as),
+        "state": async_device_state(hass, model, device),
+        "battery": async_device_battery(hass, model, device),
+    }
+
+
+def _in_no_room(model: Model) -> tuple[list[str], list[str]]:
+    """Return the devices without an area: the ones in a home, and services.
+
+    A service, like a weather forecast, is nowhere, so it is no room to
+    assign yet either.
+    """
+    no_room: list[str] = []
+    services: list[str] = []
+    for device_id in model.devices_in.get(None, ()):
+        if model.devices[device_id].service:
+            services.append(device_id)
+        else:
+            no_room.append(device_id)
+    return no_room, services
+
+
+@callback
+def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
+    """Return the whole home: floors, areas, a row per device, and counts.
+
+    Floors and areas come in the order the user put them in. The devices of
+    an area come by name. The states are read now, the rest is the model.
+    """
+    no_room, services = _in_no_room(model)
+    rows = {
+        device.id: _async_device_row(hass, model, device)
+        for device in model.devices.values()
+    }
+    return {
+        "floors": [
+            {
+                "id": floor.id,
+                "name": floor.name,
+                "level": floor.level,
+                "icon": floor.icon,
+                "areas": [
+                    area.id
+                    for area in model.areas.values()
+                    if area.floor_id == floor.id
+                ],
+            }
+            for floor in model.floors.values()
+        ],
+        "areas": [
+            {
+                "id": area.id,
+                "name": area.name,
+                "floor": area.floor_id,
+                "icon": area.icon,
+                "devices": list(model.devices_in.get(area.id, ())),
+            }
+            for area in model.areas.values()
+        ],
+        "devices": list(rows.values()),
+        "no_room": no_room,
+        "services": services,
+        "counts": {
+            "floors": len(model.floors),
+            "areas": len(model.areas),
+            "devices": len(model.devices),
+            "entities": len(model.entities),
+            "hubs": sum(row["kind"] == KIND_HUB for row in rows.values()),
+            "no_room": len(no_room),
+            "services": len(services),
+            "unavailable": sum(
+                row["state"] == STATE_DEVICE_UNAVAILABLE for row in rows.values()
+            ),
+            "disabled": sum(row["state"] == STATE_DISABLED for row in rows.values()),
+        },
+    }
+
+
+@callback
+def _async_entity_row(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
+    """Return an entity the way an area shows it, with its name as it is now."""
+    state = hass.states.get(entity_id)
+    return {
+        "entity_id": entity_id,
+        "name": state.name if state is not None else entity_id,
+        "domain": entity_id.partition(".")[0],
+    }
+
+
+def _links_leaving(
+    model: Model, area_id: str | None, device_ids: Iterable[str]
+) -> list[dict[str, Any]]:
+    """Return the links between the devices of an area and devices elsewhere.
+
+    Each link goes from a device to the one it connects through, is part
+    of, or is the same thing as. `outside` says which end is not in the
+    area. A link inside the area is drawn by the area itself.
+    """
+    links: list[dict[str, Any]] = []
+
+    def link(kind: str, from_id: str, to_id: str, outside: str) -> None:
+        links.append(
+            {
+                "kind": kind,
+                "from": from_id,
+                "to": to_id,
+                "outside": outside,
+                "outside_area": model.devices[outside].area_id,
+            }
+        )
+
+    for device_id in device_ids:
+        device = model.devices[device_id]
+        hub = model.devices.get(device.hub_id) if device.hub_id else None
+        if hub is not None and hub.area_id != area_id:
+            link(LINK_THROUGH, device.id, hub.id, hub.id)
+        for behind_id in device.behind:
+            if model.devices[behind_id].area_id != area_id:
+                link(LINK_THROUGH, behind_id, device.id, behind_id)
+        parent = model.devices.get(device.part_of) if device.part_of else None
+        if parent is not None and parent.area_id != area_id:
+            link(LINK_PART_OF, device.id, parent.id, parent.id)
+        for same_id in device.same_as:
+            if model.devices[same_id].area_id != area_id:
+                link(LINK_SAME_THING, device.id, same_id, same_id)
+
+    return links
+
+
+@callback
+def async_area(
+    hass: HomeAssistant, model: Model, area_id: str | None
+) -> dict[str, Any] | None:
+    """Return one area: its devices with their main entities, and links out.
+
+    None for the area is the devices in no room yet. Returns None for an area
+    that does not exist.
+    """
+    if area_id is None:
+        area = None
+        device_ids, _ = _in_no_room(model)
+    elif (found := model.areas.get(area_id)) is not None:
+        area = {
+            "id": found.id,
+            "name": found.name,
+            "floor": found.floor_id,
+            "icon": found.icon,
+        }
+        device_ids = list(model.devices_in.get(area_id, ()))
+    else:
+        return None
+
+    devices = []
+    for device_id in device_ids:
+        device = model.devices[device_id]
+        devices.append(
+            {
+                **_async_device_row(hass, model, device),
+                "manufacturer": device.manufacturer,
+                "model": device.model,
+                # One placed in another area is shown there, on its own.
+                "entities": [
+                    _async_entity_row(hass, entity_id)
+                    for entity_id in device.entity_ids
+                    if (entity := model.entities[entity_id]).main
+                    and not entity.disabled
+                    and entity.area_id == device.area_id
+                ],
+            }
+        )
+
+    links = _links_leaving(model, area_id, device_ids)
+    others = sorted({link["outside"] for link in links})
+    loose = model.loose_in.get(area_id, ()) if area_id is not None else ()
+    return {
+        "area": area,
+        "devices": devices,
+        # Entities in the area while their device is elsewhere, or without
+        # a device at all, like a helper.
+        "entities": [
+            _async_entity_row(hass, entity_id)
+            for entity_id in loose
+            if not model.entities[entity_id].disabled
+        ],
+        "links": links,
+        # Enough of each device at the other end to name it.
+        "others": {
+            other: {
+                "name": model.devices[other].name,
+                "area": model.devices[other].area_id,
+            }
+            for other in others
+        },
+    }
+
+
+@callback
+def _async_device_areas(
+    hass: HomeAssistant, model: Model | None, data: Mapping[str, Any]
+) -> set[str | None]:
+    """Return the areas a change to a device touched: where it was, and is.
+
+    Where it was comes from the change itself, and from the model for what
+    the change does not say, like where the parts of a moved device were.
+    """
+    device_id = data["device_id"]
+    areas: set[str | None] = set()
+    if model is not None and (before := model.devices.get(device_id)) is not None:
+        areas.add(before.area_id)
+
+    if data["action"] == "remove":
+        areas.add(data["device"].get("area_id"))
+    elif data["action"] == "update" and "area_id" in data["changes"]:
+        areas.add(data["changes"]["area_id"])
+
+    if (now := dr.async_get(hass).async_get(device_id)) is not None:
+        areas.add(dr.async_get_effective_area_id(hass, now))
+    return areas
+
+
+@callback
+def _async_area_of_entity(
+    hass: HomeAssistant, area_id: str | None, device_id: str | None
+) -> str | None:
+    """Return the area of an entity: its own, or else its device's."""
+    if area_id is not None or device_id is None:
+        return area_id
+    if (device := dr.async_get(hass).async_get(device_id)) is None:
+        return None
+    return dr.async_get_effective_area_id(hass, device)
+
+
+@callback
+def _async_entity_areas(
+    hass: HomeAssistant, model: Model | None, data: Mapping[str, Any]
+) -> set[str | None]:
+    """Return the areas a change to an entity touched: where it was, and is."""
+    areas: set[str | None] = set()
+    if model is not None:
+        for entity_id in (data.get("old_entity_id"), data["entity_id"]):
+            if (before := model.entities.get(entity_id or "")) is not None:
+                areas.add(before.area_id)
+
+    if (now := er.async_get(hass).async_get(data["entity_id"])) is None:
+        return areas
+
+    areas.add(_async_area_of_entity(hass, now.area_id, now.device_id))
+    if data["action"] == "update":
+        changes = data["changes"]
+        areas.add(
+            _async_area_of_entity(
+                hass,
+                changes.get("area_id", now.area_id),
+                changes.get("device_id", now.device_id),
+            )
+        )
+    return areas
+
+
+@callback
+def _device_event_matters(event_data: Mapping[str, Any]) -> bool:
+    """Return whether a change to a device changes the model."""
+    if event_data["action"] != "update":
+        return True
+    return not _DEVICE_FIELDS.isdisjoint(event_data["changes"])
+
+
+@callback
+def _entity_event_matters(event_data: Mapping[str, Any]) -> bool:
+    """Return whether a change to an entity changes the model."""
+    if event_data["action"] != "update" or "old_entity_id" in event_data:
+        return True
+    return not _ENTITY_FIELDS.isdisjoint(event_data["changes"])
+
+
+class Xray(KeptIndex[Model]):
+    """The model of the home, read when first asked, and kept until it changes."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Get ready, without reading anything yet."""
+        super().__init__(hass, DATA_XRAY)
+        self._changed: set[str] = set()
+        self._changed_areas: set[str | None] = set()
+        self._tick = Debouncer(
+            hass,
+            LOGGER,
+            cooldown=_TICK_COOLDOWN,
+            immediate=False,
+            function=self._async_tick,
+        )
+
+    @override
+    @callback
+    def _async_follow(self) -> list[CALLBACK_TYPE]:
+        """Follow the registries, for the changes that matter to the model."""
+        bus = self.hass.bus
+        return [
+            bus.async_listen(
+                fr.EVENT_FLOOR_REGISTRY_UPDATED, self._async_floor_changed
+            ),
+            bus.async_listen(ar.EVENT_AREA_REGISTRY_UPDATED, self._async_area_changed),
+            bus.async_listen(
+                dr.EVENT_DEVICE_REGISTRY_UPDATED,
+                self._async_device_changed,
+                event_filter=_device_event_matters,
+            ),
+            bus.async_listen(
+                er.EVENT_ENTITY_REGISTRY_UPDATED,
+                self._async_entity_changed,
+                event_filter=_entity_event_matters,
+            ),
+        ]
+
+    @override
+    async def _async_build_index(self) -> Model:
+        """Read the home now."""
+        return async_read_model(self.hass)
+
+    @override
+    @callback
+    def async_stop(self) -> None:
+        """Stop following, and tick no more."""
+        self._tick.async_shutdown()
+        super().async_stop()
+
+    @override
+    @callback
+    def async_changed(self, *_: Any) -> None:
+        """Mark the model out of date, to be read again at the next ask.
+
+        Not read again in the background like a search index: the model is
+        cheap to read, and a tick tells whoever looks to ask again.
+        """
+        self._stale = True
+
+    @callback
+    def _async_note(self, what: str, areas: Iterable[str | None] = ()) -> None:
+        """Mark the model out of date, and tick about it in a moment."""
+        self.async_changed()
+        self._changed.add(what)
+        self._changed_areas.update(areas)
+        self._tick.async_schedule_call()
+
+    @callback
+    def _async_floor_changed(self, _: Event[Any]) -> None:
+        """Note a floor that came, went or changed."""
+        self._async_note(CHANGED_FLOORS)
+
+    @callback
+    def _async_area_changed(self, event: Event[Any]) -> None:
+        """Note an area that came, went or changed."""
+        self._async_note(CHANGED_AREAS, [event.data.get("area_id")])
+
+    @callback
+    def _async_device_changed(self, event: Event[Any]) -> None:
+        """Note a device that came, went or moved, and the areas it touched."""
+        self._async_note(
+            CHANGED_DEVICES, _async_device_areas(self.hass, self._index, event.data)
+        )
+
+    @callback
+    def _async_entity_changed(self, event: Event[Any]) -> None:
+        """Note an entity that came, went or moved, and the areas it touched."""
+        self._async_note(
+            CHANGED_ENTITIES, _async_entity_areas(self.hass, self._index, event.data)
+        )
+
+    @callback
+    def _async_tick(self) -> None:
+        """Say what changed since the last tick."""
+        changed, self._changed = self._changed, set()
+        areas, self._changed_areas = self._changed_areas, set()
+        async_dispatcher_send(self.hass, SIGNAL_XRAY_CHANGED, sorted(changed), areas)
+
+
+@callback
+def async_get_xray(hass: HomeAssistant) -> Xray:
+    """Return the model of the home, following the registries from the first ask.
+
+    Stopped with Spook's tools, which go when Spook unloads, like the search
+    of the home.
+    """
+    if (xray := hass.data.get(DATA_XRAY)) is None:
+        xray = hass.data[DATA_XRAY] = Xray(hass)
+        xray.async_start()
+        async_on_put_away(hass, xray.async_stop)
+    return xray
