@@ -56,23 +56,20 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
 )
-from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import slugify
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import dump
 
-from .draft_checking import (
-    DraftError,
-    async_check_draft,
-    async_describe_unknown_entities,
-)
+from .draft_checking import DraftError, async_check_draft
+from .draft_findings import async_only_new
 from .llm_tools import error
 from .usage_finding import async_find_usages, reference_types_for
 
 if TYPE_CHECKING:
     from homeassistant.components.config.view import BaseEditConfigView
     from homeassistant.core import Context, HomeAssistant
+    from homeassistant.helpers.llm import ToolResult
 
 KINDS: Final = (AUTOMATION_DOMAIN, SCRIPT_DOMAIN, SCENE_DOMAIN)
 
@@ -350,8 +347,7 @@ async def async_new_findings(
 
     With the check spook__check_references runs, the way the repairs look
     at a saved one. Only what is new: a ghost it had already is not the
-    caller's doing, and should not stop a change that has nothing to do
-    with it.
+    caller's doing.
     """
     try:
         found = await async_check_draft(hass, kind.domain, after)
@@ -365,30 +361,7 @@ async def async_new_findings(
         with suppress(DraftError):
             had = await async_check_draft(hass, kind.domain, before)
 
-    new: dict[str, list[Any]] = {}
-    for label, references in found.items():
-        if fresh := [ref for ref in references if ref not in had.get(label, [])]:
-            new[label] = fresh
-
-    if entities := new.get("entities"):
-        new["entities"] = await async_describe_unknown_entities(hass, entities)
-    return new
-
-
-def refuse_findings(found: dict[str, list[Any]]) -> ToolResult:
-    """Return the refusal for a configuration that names what does not exist."""
-    return ToolResult(
-        data={
-            "error": (
-                "Nothing was saved: this names things that do not exist, "
-                "and Spook would report it as a repair the moment it is "
-                "saved. Fix it, or ask the person whether to save it anyway "
-                "with save_anyway."
-            ),
-            "found": found,
-        },
-        error=True,
-    )
+    return await async_only_new(hass, found, had)
 
 
 async def async_reload(

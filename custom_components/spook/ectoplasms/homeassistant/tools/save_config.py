@@ -28,11 +28,11 @@ from ....config_writing import (
     loaded,
     new_key,
     put,
-    refuse_findings,
     stored,
     writing,
 )
 from ....draft_checking import DraftError, draft_config
+from ....draft_findings import refuse_findings
 from ....helper_writing import caller
 from ....llm_tools import AbstractSpookTool, error
 

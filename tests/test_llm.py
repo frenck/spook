@@ -253,6 +253,7 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         "    or name == 'custom_components.spook.zone_tools'\n"
         "    or name == 'custom_components.spook.helper_writing'\n"
         "    or name == 'custom_components.spook.config_writing'\n"
+        "    or name == 'custom_components.spook.draft_findings'\n"
         "    or name == 'custom_components.spook.helper_flows'\n"
         "    or name == 'custom_components.spook.home_search'\n"
         "    or name == 'custom_components.spook.catalog_search'\n"
