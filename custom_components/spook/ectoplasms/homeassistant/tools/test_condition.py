@@ -66,6 +66,9 @@ def _kind(config: dict[str, Any]) -> str:
 class SpookTool(AbstractSpookTool):
     """Say whether a condition passes right now."""
 
+    # What is home, who is where: answers can tell as much.
+    about_people = True
+
     domain = DOMAIN
     name = "spook__test_condition"
     title = "Test a condition"

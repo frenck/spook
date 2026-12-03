@@ -18,6 +18,7 @@ from ....config_writing import kind_of, load_error
 from ....issue_tools import IssueStrings, async_ghosts, summary
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....run_history import MAX_RUNS_REMEMBERED, async_get_run_history
+from ....trace_errors import safe_error_message
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
@@ -55,7 +56,7 @@ def _run(trace: dict[str, Any]) -> dict[str, Any]:
     if trigger := trace.get("trigger"):
         run["trigger"] = trigger
     if error_message := trace.get("error"):
-        run["error"] = error_message
+        run["error"] = safe_error_message(str(error_message))
         run["at_step"] = trace.get("last_step")
     return run
 
@@ -80,7 +81,11 @@ async def _async_aborted_why(
     for path, elements in (steps or {}).items():
         for element in elements:
             if step_error := element.get("error"):
-                return {**run, "error": step_error, "at_step": path}
+                return {
+                    **run,
+                    "error": safe_error_message(str(step_error)),
+                    "at_step": path,
+                }
     return {**run, "ended": _STOPPED_BY_A_CONDITION_STEP}
 
 
@@ -191,6 +196,9 @@ async def _async_ghosts(
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
     """Give a verdict on one automation."""
+
+    # What is home, who is where: answers can tell as much.
+    about_people = True
 
     domain = DOMAIN
     name = "spook__diagnose_automation"

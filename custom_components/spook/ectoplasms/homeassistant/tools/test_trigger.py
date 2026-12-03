@@ -88,6 +88,9 @@ def _stop_once_attached(attaching: asyncio.Task[CALLBACK_TYPE | None]) -> None:
 class SpookTool(AbstractSpookTool):
     """Listen for a trigger a little while, and say whether it fired."""
 
+    # What is home, who is where: answers can tell as much.
+    about_people = True
+
     domain = DOMAIN
     name = "spook__test_trigger"
     title = "Test a trigger"
