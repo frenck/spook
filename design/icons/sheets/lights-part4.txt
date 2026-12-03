@@ -19,13 +19,13 @@ lightbulb-flash
 lightbulb-flicker
 lightbulb-group-cog
 lightbulb-group-plus
-lightbulb-group-remove
+lightbulb-group-minus
 lightbulb-lock
 lightbulb-music
 lightbulb-plus
 lightbulb-rainbow
 lightbulb-random
-lightbulb-remove
+lightbulb-minus
 lightbulb-sparkle
 lightbulb-strobe
 lightbulb-sunrise
