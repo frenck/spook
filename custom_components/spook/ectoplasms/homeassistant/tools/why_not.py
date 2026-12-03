@@ -12,10 +12,10 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....why_tools import (
+    WINDOW_ARGUMENTS,
     WhyError,
     async_why_not,
     entity_id_argument,
-    time_argument,
 )
 
 if TYPE_CHECKING:
@@ -55,21 +55,7 @@ class SpookTool(AbstractSpookTool):
                 "entity_id",
                 description=("The entity that did not change, like 'light.porch'."),
             ): probatio.All(str, entity_id_argument),
-            probatio.Optional(
-                "start_time",
-                description=(
-                    "Start of the window as an ISO 8601 datetime. Local time is "
-                    "used when no UTC offset is given (default: 24 hours before "
-                    "end_time). No earlier than the recorder keeps."
-                ),
-            ): probatio.All(str, time_argument),
-            probatio.Optional(
-                "end_time",
-                description=(
-                    "End of the window as an ISO 8601 datetime. Local time is "
-                    "used when no UTC offset is given (default: now)."
-                ),
-            ): probatio.All(str, time_argument),
+            **WINDOW_ARGUMENTS,
         }
     )
 
