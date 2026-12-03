@@ -356,7 +356,11 @@ watch(
 
     const name = revealWhenShown ?? before?.[active.value]?.name;
     const index = now.findIndex((icon) => icon.name === name);
+    // Gone with the words of another language: the nearest one that is
+    // still there.
     if (index < 0) {
+      active.value = Math.max(0, Math.min(active.value, now.length - 1));
+      keepActiveInView();
       return;
     }
 
