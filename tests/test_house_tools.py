@@ -786,6 +786,41 @@ async def test_diagnostics_judge_named_tuples_and_logins_with_an_at(
 
 
 @pytest.mark.usefixtures("diagnostics")
+async def test_diagnostics_judge_credentials_inside_a_text(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a credential in the middle of a text goes, and the text stays.
+
+    A logged request carries its header along: the value is not the
+    credential as a whole, so only judging whole values lets it through.
+    """
+    _entry(hass, "logged")
+    _with_diagnostics(
+        hass,
+        "logged",
+        {
+            "request": "GET /api\nAuthorization: Basic YWRtaW46aHVudGVyMg==\nAccept: */*",
+            "retry": "retried with Bearer abc123def456 after a 401",
+            "digest": 'sent Digest username="admin", response="6629fae4"',
+            "expiry": "token eyJhbGciOi.eyJzdWIiOi.c2lnbmF0dXJl expired",
+            "words": "Bearer authentication is enabled on the hub",
+        },
+    )
+
+    result = await _call(
+        hass, "spook__get_diagnostics", hass_admin_user, domain="logged"
+    )
+
+    assert result.data["diagnostics"] == {
+        "request": f"GET /api\nAuthorization: {REDACTED}\nAccept: */*",
+        "retry": f"retried with Bearer {REDACTED} after a 401",
+        "digest": f"sent Digest {REDACTED}",
+        "expiry": f"token {REDACTED} expired",
+        "words": REDACTED,
+    }
+
+
+@pytest.mark.usefixtures("diagnostics")
 async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

@@ -56,6 +56,19 @@ _SECRET_VALUE: Final = re.compile(
     r"^((Bearer|Basic|Digest)\s+\S.*|eyJ[\w-]+\.[\w-]+\.[\w-]+)$", re.IGNORECASE
 )
 
+# The same, inside a text, like a logged request. A header keeps its name
+# and loses the rest of its line. A scheme counts on its own when what
+# follows looks like a token, not a word: with a digit or a sign in it, or a
+# capital past its first letter. `Basic setup` stays as it is. So does a
+# Digest, unless a `name=` follows. A JWT always goes.
+_SECRET_IN_TEXT: Final = re.compile(
+    r"(?P<lead>\b(?i:(?:proxy-)?authorization)\s*[:=]\s*)[^\r\n]+"
+    r"|(?P<scheme>\b(?i:Bearer|Basic)\s+)"
+    r"(?=[\w+/=.~-]*[\d+/=.~_-]|\w[\w+/=.~-]*[A-Z])[\w+/=.~-]{8,}"
+    r"|(?P<digest>\b(?i:Digest)\s+)(?=\w+=)[^\r\n]+"
+    r"|\beyJ[\w-]+\.[\w-]+\.[\w-]+"
+)
+
 # A user and password in a URL, `http://admin:hunter2@192.168.1.2`. Up to
 # the last `@` before the path: a password can hold an `@`, `?` or `#` of its
 # own. An `@` in a query cuts away more than a login, which is the safe side.
@@ -88,11 +101,18 @@ def _is_secret_key(key: object) -> bool:
     return any(part.casefold() in SECRET_PARTS for part in _KEY_PARTS.findall(text))
 
 
+def _secret_in_text(found: re.Match[str]) -> str:
+    """Return what stays of a secret found in a text: its header or scheme."""
+    kept = found["lead"] or found["scheme"] or found["digest"] or ""
+    return f"{kept}{REDACTED}"
+
+
 def _without_secrets_in_text(text: str) -> str:
     """Return a text without the secrets it can carry in a URL, or as a whole."""
     if _SECRET_VALUE.match(text.strip()):
         return REDACTED
 
+    text = _SECRET_IN_TEXT.sub(_secret_in_text, text)
     text = _URL_LOGIN.sub(rf"\g<scheme>{REDACTED}@", text)
 
     def _query_value(found: re.Match[str]) -> str:
