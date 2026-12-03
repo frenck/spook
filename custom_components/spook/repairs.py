@@ -89,6 +89,7 @@ from .energy_preferences import (
     energy_preferences_without_solar_forecasts,
 )
 from .entity_filtering import (
+    SETTING_UP_STATES,
     async_filter_known_entity_ids,
     async_get_all_entity_ids,
     async_name_helper_in_the_registry,
@@ -221,6 +222,12 @@ def _config_entry_fingerprint(entry: ConfigEntry) -> str:
     brings, has to look again when it gets there. A failing setup goes from
     one try to the next without ever being either.
 
+    And whether Home Assistant is still trying to set it up. An action of an
+    integration that is retrying is not reported, one that gave up is, and
+    giving up brings no other event that would have a repair look. Waiting
+    for the next attempt and the attempt itself are the same here, so an
+    entry that keeps retrying still changes nothing from one to the next.
+
     The entry's data stays out. No repair reads it, and it is where an
     integration keeps its tokens: every token refresh fires UPDATED, and used
     to send every repair listening through a full look.
@@ -231,6 +238,7 @@ def _config_entry_fingerprint(entry: ConfigEntry) -> str:
                 "settled": (
                     entry.state.value if entry.state in _SETTLED_STATES else None
                 ),
+                "setting_up": entry.state in SETTING_UP_STATES,
                 "options": dict(entry.options),
                 "title": entry.title,
                 "disabled_by": entry.disabled_by,

@@ -200,8 +200,8 @@
     },
     {
       "id": "unknown-actions",
-      "hash": "c47503cc1ecf472f",
-      "source": "c88b3f0332201693",
+      "hash": "5c800866b3e2e5fa",
+      "source": "cbe1c5a9ffce2b5c",
       "glossary": {
         "Save": "Enregistrer",
         "action": "action",
@@ -217,7 +217,7 @@
         "known limitations": "limites connues"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-views",

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from pytest_homeassistant.common import MockConfigEntry
+import pytest
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 
-from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.helpers import (
     config_validation as cv,
     device_registry as dr,
@@ -136,6 +137,86 @@ def test_an_integration_without_entries_is_not_disabled(
     assert async_filter_known_services(hass, services={"webostv.button"}) == {
         "webostv.button"
     }
+
+
+@pytest.mark.parametrize(
+    "state", [ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_IN_PROGRESS]
+)
+def test_actions_of_an_integration_that_is_retrying_are_not_unknown(
+    hass: HomeAssistant, state: ConfigEntryState
+) -> None:
+    """Home Assistant tries again on its own, and the actions come back with it.
+
+    The attempt itself counts too: an entry that keeps retrying goes from one
+    to the other and back, and a look in the middle of an attempt must not
+    say otherwise than the moments around it.
+    """
+    entry = MockConfigEntry(domain="webostv")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, state)
+
+    assert async_filter_known_services(
+        hass, services={"webostv.button", "notify.ghost"}
+    ) == {"notify.ghost"}
+
+
+@pytest.mark.parametrize(
+    "state", [ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR]
+)
+def test_actions_of_an_integration_that_gave_up_are_unknown(
+    hass: HomeAssistant, state: ConfigEntryState
+) -> None:
+    """A setup that failed for good does not come back on its own."""
+    entry = MockConfigEntry(domain="webostv")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, state)
+
+    assert async_filter_known_services(hass, services={"webostv.button"}) == {
+        "webostv.button"
+    }
+
+
+def test_a_loaded_entry_beside_a_retrying_one_keeps_the_action_unknown(
+    hass: HomeAssistant,
+) -> None:
+    """With one entry loaded, the actions are there: a missing one is a typo."""
+    # One of its own, so unloading the loaded entry at the end has something
+    # to unload it with.
+    mock_integration(hass, MockModule("spooky_tv"))
+    retrying = MockConfigEntry(domain="spooky_tv")
+    retrying.add_to_hass(hass)
+    retrying.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    loaded = MockConfigEntry(domain="spooky_tv")
+    loaded.add_to_hass(hass)
+    loaded.mock_state(hass, ConfigEntryState.LOADED)
+    hass.services.async_register("spooky_tv", "button", lambda _call: None)
+
+    assert async_filter_known_services(
+        hass, services={"spooky_tv.button", "spooky_tv.buttton"}
+    ) == {"spooky_tv.buttton"}
+
+
+def test_a_retrying_integration_hides_only_its_own_actions(
+    hass: HomeAssistant,
+) -> None:
+    """An integration that is not installed is still reported beside it.
+
+    In a blueprint the retrying one is left out as well, where it would have
+    been reported otherwise for being installed but not loaded.
+    """
+    entry = MockConfigEntry(domain="webostv")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+
+    assert async_filter_known_services(
+        hass, services={"webostv.button", "tibber.get_prices"}
+    ) == {"tibber.get_prices"}
+    assert (
+        async_filter_known_services(
+            hass, services={"webostv.button"}, made_from_blueprint=True
+        )
+        == set()
+    )
 
 
 def test_registered_device_ids_are_known(

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components import automation, script
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
     CONF_CHOOSE,
     CONF_DEFAULT,
@@ -67,6 +68,17 @@ IGNORED_ENTITY_DOMAINS = (
     "device_tracker.",
     "group.",
     "persistent_notification.",
+)
+
+# Where a config entry is while Home Assistant still tries to set it up: in
+# between attempts, and during one. An entry that keeps retrying goes from
+# one to the other and back on every attempt. Leaving the attempt out would
+# have a look that lands in the middle of one report what the moments around
+# it do not, and nothing would come along to take that back. A very first
+# attempt counts as well: wherever it ends up, loaded or failed, is a change
+# the repairs look again for, see `_config_entry_fingerprint`.
+SETTING_UP_STATES = frozenset(
+    {ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_IN_PROGRESS}
 )
 
 # The domains a plain value has to be in to be taken for an entity ID, past
@@ -939,6 +951,29 @@ def async_get_disabled_integrations(hass: HomeAssistant) -> set[str]:
 
 
 @callback
+def async_get_retrying_integrations(hass: HomeAssistant) -> set[str]:
+    """Return the integrations still trying to set up, with nothing loaded yet.
+
+    An integration whose setup is retried is installed and configured, and
+    Home Assistant keeps trying on its own. Its actions come back the moment
+    it loads. The outage is real, but it is not the automation that is
+    broken, and Spook already shows it with the integrations that failed.
+
+    Only with none of its config entries loaded. One that is loaded has the
+    integration's actions registered already, so an action still missing
+    then is missing for real, usually a typo.
+    """
+    entries = hass.config_entries.async_entries()
+    with_loaded_entries = {
+        entry.domain for entry in entries if entry.state is ConfigEntryState.LOADED
+    }
+
+    return {
+        entry.domain for entry in entries if entry.state in SETTING_UP_STATES
+    } - with_loaded_entries
+
+
+@callback
 def async_filter_known_services(
     hass: HomeAssistant,
     *,
@@ -953,6 +988,11 @@ def async_filter_known_services(
     Those are left out too. A typo in such an action only shows up once the
     integration is enabled again, which is when it would break anyway.
 
+    The same goes for an action of an integration Home Assistant is still
+    trying to set up, see `async_get_retrying_integrations`. One that gave up,
+    with a setup or migration error, stays reported: that one does not come
+    back on its own.
+
     With `made_from_blueprint`, an action of an integration that is not
     loaded at all is left out as well. A blueprint written for several
     integrations calls each of them in a branch of its own, and only the
@@ -966,14 +1006,15 @@ def async_filter_known_services(
     if known_services is None:
         known_services = async_get_all_services(hass)
 
-    disabled_integrations = async_get_disabled_integrations(hass)
+    integrations_left_out = async_get_disabled_integrations(hass)
+    integrations_left_out |= async_get_retrying_integrations(hass)
 
     unknown = {
         service.lower()
         for service in services - known_services
         if isinstance(service, str)
         and service
-        and service.lower().split(".", 1)[0] not in disabled_integrations
+        and service.lower().split(".", 1)[0] not in integrations_left_out
     }
     if not unknown or not made_from_blueprint:
         return unknown

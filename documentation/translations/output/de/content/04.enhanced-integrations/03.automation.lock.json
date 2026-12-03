@@ -297,8 +297,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "993314d721eb5a73",
-      "source": "456bc017d190bdf6",
+      "hash": "2dd61a8278cdd33f",
+      "source": "3906d80fc87c3e39",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -306,8 +306,8 @@
         "label": "Label",
         "repair": "Reparatur"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",

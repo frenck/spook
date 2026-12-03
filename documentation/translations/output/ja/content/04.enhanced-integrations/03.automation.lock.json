@@ -373,8 +373,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "c932c7916c8e9fb2",
-      "source": "456bc017d190bdf6",
+      "hash": "b489de789a46ff82",
+      "source": "3906d80fc87c3e39",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -385,7 +385,7 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
