@@ -140,7 +140,7 @@ OTHER_RECEIVER = "infrared.bedroom"
 def _split(timings: list[int], *, idle_space: bool = False) -> list[list[int]]:
     """Split a press where a receiver goes quiet, the way ESPHome's does.
 
-    Every space longer than the idle time ends a burst. Some receivers end
+    Every space as long as the idle time, or longer, ends a burst. Some receivers end
     a burst on the idle space they waited, others on its last mark.
     """
     bursts: list[list[int]] = [[]]
