@@ -54,6 +54,11 @@ const tabs = computed(() => [
     value: "/sidebar",
   },
   {
+    label: t("shell.tabs.sessions"),
+    icon: "i-mdi-account-key-outline",
+    value: "/sessions",
+  },
+  {
     label: t("shell.tabs.settings"),
     icon: "i-mdi-cog-outline",
     value: "/settings",

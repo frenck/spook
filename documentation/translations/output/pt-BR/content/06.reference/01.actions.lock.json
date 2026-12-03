@@ -2083,6 +2083,39 @@
       "date": "2026-12-03"
     },
     {
+      "id": "user-list-sessions",
+      "hash": "e2b25fd6181b593e",
+      "source": "c88b6a261c5e2813",
+      "glossary": {
+        "action": "ação",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-a-session",
+      "hash": "54988e55abc8a40f",
+      "source": "94d326f60e4b2d14",
+      "glossary": {
+        "action": "ação",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "user-sign-out-everywhere",
+      "hash": "7ff624e78886716b",
+      "source": "278a2cd3b0044f4d",
+      "glossary": {
+        "action": "ação",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "valve-increase-position",
       "hash": "5d52da1eb3cdd9ee",
       "source": "f2f4e45d5feab91b",

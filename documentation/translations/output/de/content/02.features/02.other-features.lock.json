@@ -537,6 +537,29 @@
       "date": "2026-11-26"
     },
     {
+      "id": "somebody-signed-in",
+      "hash": "8cd1b9e05a8cf59e",
+      "source": "d654229687fc88f9",
+      "glossary": {
+        "When": "Sobald",
+        "Add trigger": "Auslöser hinzufügen",
+        "People": "Personen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "all-of-these-happened",
       "hash": "b0add720fffa54b9",
       "source": "27e57dd10b4766a9",
@@ -801,6 +824,28 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "e28b2b0f316b2b3d",
+      "source": "6dd96bb7425e9628",
+      "glossary": {
+        "And if": "Und wenn",
+        "Add condition": "Bedingung hinzufügen",
+        "People": "Personen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "label": "Label",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

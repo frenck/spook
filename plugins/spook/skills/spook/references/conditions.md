@@ -49,6 +49,17 @@ Options:
 
 Documentation: https://spook.boo/other-features#entity-is-available
 
+### `spook.is_signed_in`: Somebody is signed in
+
+Passes when somebody is signed in to Home Assistant, in a browser or an app. Long-lived access tokens do not count.
+
+Options:
+
+- `person` (optional, entity, one or a list): Only pass when one of these people is signed in. Leave empty for anybody. A person has to have a user account linked to them, otherwise there is nothing to match against. Example: `person.frenck`.
+- `within` (optional, duration): Only count a session that got a fresh access token this recently. A browser or app gets one when it connects, or when it needs one after its last ran out, half an hour after it was handed out. So use an hour or more. A dashboard that only sits open can go much longer without one. A session with no use on record does not count. Example: `01:00:00`.
+
+Documentation: https://spook.boo/other-features#somebody-is-signed-in
+
 ### `spook.not_triggered_by_user`: Not triggered by a user
 
 Passes when nobody can be held responsible for this run: a schedule, the sun, an integration acting on its own, or the Run button. Takes no options on purpose. To exclude specific people instead, put "Triggered by a user" inside a Not condition.

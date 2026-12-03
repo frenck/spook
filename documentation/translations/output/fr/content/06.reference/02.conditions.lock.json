@@ -51,6 +51,14 @@
       "date": "2026-11-25"
     },
     {
+      "id": "somebody-is-signed-in",
+      "hash": "0ac6281cdd10d4f0",
+      "source": "064fbedc77941b1d",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "cooldown",
       "hash": "7456b36714b87726",
       "source": "9c1db6243199892a",

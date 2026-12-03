@@ -2091,6 +2091,61 @@ homeassistant_list_users:
       selector:
         boolean:
 
+homeassistant_list_sessions:
+  name: List sessions 👻
+  description: >-
+    Lists where every user is signed in: their sessions in browsers and
+    apps, and their long-lived access tokens, with when and from where each
+    was last used. Never the tokens themselves.
+  fields:
+    user_id:
+      name: User ID
+      description: Only the sessions of these users. Leave empty for everybody.
+      required: false
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+
+homeassistant_sign_out_session:
+  name: Sign out a session 👻
+  description: >-
+    Signs out a session, or removes a long-lived access token, by the ID
+    List sessions gives.
+  fields:
+    session_id:
+      name: Session ID
+      description: The IDs of the sessions or long-lived access tokens.
+      required: true
+      example: 9c4b0c2e3a1d4f5e8b7a6c5d4e3f2a1b
+      selector:
+        text:
+          multiple: true
+
+homeassistant_sign_out_user:
+  name: Sign out a user 👻
+  description: >-
+    Signs a user out everywhere: every browser and app they are signed in
+    on.
+  fields:
+    user_id:
+      name: User ID
+      description: The IDs of the users to sign out.
+      required: true
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+    include_long_lived_tokens:
+      name: Include long-lived access tokens
+      description: >-
+        Also remove their long-lived access tokens. Whatever uses one stops
+        working, and the token does not come back.
+      required: false
+      default: false
+      selector:
+        boolean:
+
 http_list_bans:
   name: List IP bans 👻
   description: >-

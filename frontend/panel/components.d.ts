@@ -28,6 +28,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RuleRow: typeof import('./src/components/RuleRow.vue')['default']
+    SessionRow: typeof import('./src/components/SessionRow.vue')['default']
     SettingNumberRow: typeof import('./src/components/SettingNumberRow.vue')['default']
     SidebarItemDialog: typeof import('./src/components/SidebarItemDialog.vue')['default']
     SidebarRow: typeof import('./src/components/SidebarRow.vue')['default']

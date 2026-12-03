@@ -577,6 +577,32 @@
       "date": "2026-11-26"
     },
     {
+      "id": "somebody-signed-in",
+      "hash": "ffe4ddf52a5a0813",
+      "source": "d654229687fc88f9",
+      "glossary": {
+        "When": "Quando",
+        "Add trigger": "Adicionar gatilho",
+        "People": "Pessoas",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "trigger": "gatilho",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "all-of-these-happened",
       "hash": "48592c168b564160",
       "source": "27e57dd10b4766a9",
@@ -866,6 +892,31 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "6b00743916f82dad",
+      "source": "6dd96bb7425e9628",
+      "glossary": {
+        "And if": "E se",
+        "Add condition": "Adicionar condição",
+        "People": "Pessoas",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
+        "label": "etiqueta",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

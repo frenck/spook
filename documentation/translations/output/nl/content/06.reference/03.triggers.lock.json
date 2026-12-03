@@ -195,6 +195,14 @@
       "date": "2026-11-25"
     },
     {
+      "id": "somebody-signed-in",
+      "hash": "63dc1da24fa61a4c",
+      "source": "aa606fadd050a980",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "spooks-state-trigger",
       "hash": "3aa6bae89bdaae1d",
       "source": "9b2b92fbc9452a14",

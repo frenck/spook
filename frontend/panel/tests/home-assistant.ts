@@ -36,6 +36,7 @@ import { HASS } from "../src/hass";
 import type { PreviewFeature } from "../src/labs";
 import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
+import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -299,6 +300,13 @@ export const homeAssistant = (
     /** Set to make `frontend/update_panel` fail with this error. */
     refuseUpdatePanel: undefined as
       { code: string; message: string } | undefined,
+    /** What `spook/sessions/list` answers. */
+    sessions: { users: [] } as SpookSessions,
+    /** Set to make `spook/sessions/list` fail with this error. */
+    refuseSessions: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/sessions/remove` fail with this error. */
+    refuseSessionRemove: undefined as
+      { code: string; message: string } | undefined,
     /** What `frontend/get_translations` answers, by full key. */
     translations: {} as Record<string, string>,
     /** Set to make `frontend/get_translations` fail with this error. */
@@ -319,6 +327,8 @@ export const homeAssistant = (
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
   let holdChange: Promise<void> | undefined;
+  // What the answer of `spook/sessions/remove` waits for, when a test holds it.
+  let holdSessionRemove: Promise<void> | undefined;
   // What `frontend/get_translations` waits for, when a test holds it.
   let holdTranslations: Promise<void> | undefined;
   // What `lovelace/dashboards/list` waits for, when a test holds it.
@@ -436,6 +446,33 @@ export const homeAssistant = (
           throw state.refuseUpdatePanel;
         }
         return null;
+      case "spook/sessions/list":
+        if (state.refuseSessions) {
+          throw state.refuseSessions;
+        }
+        return structuredClone(state.sessions);
+      case "spook/sessions/remove": {
+        if (state.refuseSessionRemove) {
+          throw state.refuseSessionRemove;
+        }
+        // Like the backend: never the session that asks, nor one gone.
+        const tokens = state.sessions.users.flatMap((user) => user.tokens);
+        const found = tokens.find((token) => token.id === message.token_id);
+        if (!found) {
+          throw { code: "not_found", message: "There is no such session" };
+        }
+        if (found.is_current) {
+          throw { code: "current_session", message: "That is yours" };
+        }
+        for (const user of state.sessions.users) {
+          user.tokens = user.tokens.filter((token) => token !== found);
+        }
+        // The list as it was when removed: a held answer arrives late, not
+        // with what happened meanwhile.
+        const answer = structuredClone(state.sessions);
+        await holdSessionRemove;
+        return answer;
+      }
       case "spook/happiness/list_things":
         return { things: structuredClone(state.things) };
       case "spook/inventory/list":
@@ -695,6 +732,17 @@ export const homeAssistant = (
       });
       return () => {
         holdChange = undefined;
+        release();
+      };
+    },
+    /** Holds every answer to `spook/sessions/remove` until the returned call lets go. */
+    holdSessionRemoves: () => {
+      let release!: () => void;
+      holdSessionRemove = new Promise((resolve) => {
+        release = resolve;
+      });
+      return () => {
+        holdSessionRemove = undefined;
         release();
       };
     },
