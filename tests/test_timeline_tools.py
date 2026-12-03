@@ -21,7 +21,7 @@ from homeassistant.helpers.llm import ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import automation_run_tools, llm_tools
+from custom_components.spook import llm_tools, trace_errors
 from custom_components.spook.run_history import async_setup_run_history
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import llm_context
@@ -646,7 +646,7 @@ async def test_an_error_leaves_out_what_a_template_read(
 
 def test_an_error_loses_a_secret_in_a_url() -> None:
     """Test a login in a URL in an error goes, the way diagnostics lose it."""
-    message = automation_run_tools.safe_error_message(
+    message = trace_errors.safe_error_message(
         "Cannot connect to http://admin:hunter2@192.168.1.2/api"
     )
 

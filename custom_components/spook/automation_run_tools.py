@@ -13,7 +13,6 @@ says whether the traces cover every run or only the last of many.
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-import re
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
@@ -22,18 +21,14 @@ from homeassistant.components.trace.util import async_restore_traces
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util import dt as dt_util
 
-from .house_diagnostics import without_secrets
 from .run_history import DATA_RUN_HISTORY, MAX_RUNS_REMEMBERED, TRACKED_ENTITIES
+from .trace_errors import safe_error_message
 from .why_tools import as_time
 
 if TYPE_CHECKING:
     from homeassistant.components.trace.models import BaseTrace
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
-
-# How much of an error message is quoted. Enough to say what went wrong;
-# the trace has all of it.
-_MESSAGE_LENGTH: Final = 300
 
 # How Home Assistant says a run ended, in words a model can pass on.
 _ENDED: Final = {
@@ -48,20 +43,6 @@ _ENDED: Final = {
 }
 
 
-# A template quoted in an error, and the value it choked on. Home Assistant
-# quotes both, like "float got invalid input 'abc' when rendering template
-# '{{ states.x | float }}'", and either can hold what the template read: a
-# token, a code, a location. Secrets in a URL or a header are caught by
-# what cleans diagnostics; a plain word like this is not, so it goes.
-_TEMPLATE_SOURCE: Final = re.compile(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", re.DOTALL)
-_INPUT_VALUE: Final = re.compile(
-    r"(?P<lead>got invalid input |could not convert string to \w+: "
-    r"|invalid literal for \w+\(\) with base \d+: )(?P<quote>['\"]).*?(?P=quote)"
-    r"(?=[\s,.;)]|$)",
-    re.DOTALL,
-)
-
-
 class AutomationRunsError(Exception):
     """Raised when there are no runs to read. The message is for a model."""
 
@@ -73,13 +54,6 @@ def _moment(value: Any) -> datetime | None:
     if isinstance(value, str):
         return dt_util.parse_datetime(value)
     return None
-
-
-def safe_error_message(message: str) -> str:
-    """Return an error message, without what a template read, and short."""
-    message = _TEMPLATE_SOURCE.sub("<template>", message)
-    message = _INPUT_VALUE.sub(r"\g<lead><value>", message)
-    return str(without_secrets(message))[:_MESSAGE_LENGTH]
 
 
 def _steps(trace: BaseTrace) -> list[dict[str, Any]]:
