@@ -95,7 +95,9 @@ const complete = computed(
 );
 
 const save = () => {
-  if (!complete.value) {
+  // Enter in a field submits the form too, also while the save button
+  // waits for the one before.
+  if (props.busy || !complete.value) {
     return;
   }
   emit("save", {

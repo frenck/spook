@@ -461,6 +461,40 @@ describe("the sidebar page", () => {
     );
   });
 
+  it("adds a shortcut once, also with Enter while the save is on its way", async () => {
+    const { hass, callWS } = homeAssistant();
+    const panels = withPanels(hass);
+    delete panels.panels["config/tools"];
+    const answer = callWS.getMockImplementation()!;
+    let release!: () => void;
+    callWS.mockImplementation(async (message: Record<string, unknown>) => {
+      if (message.type === "spook/sidebar_shortcuts/create") {
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return answer(message);
+    });
+    const { wrapper } = await mountPanel(panels, "/sidebar");
+
+    await wrapper.find("[data-add]").trigger("click");
+    await flushPromises();
+    await press('[data-target="tools"]');
+    await press("[data-save]");
+
+    // Enter in a field sends the form again, past the waiting button. A
+    // second create would be refused as taken, by the first.
+    inDialog("[data-shortcut-form]")!.dispatchEvent(new Event("submit"));
+    await flushPromises();
+    release();
+    await flushPromises();
+
+    expect(
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/sidebar_shortcuts/create",
+      ),
+    ).toHaveLength(1);
+    await vi.waitFor(() => expect(inDialog("[data-shortcut-form]")).toBeNull());
+  });
+
   it("says why it refused a path, under the field, until it changes", async () => {
     const { hass, state } = homeAssistant();
     state.refuseShortcutChange = { code: "one_part", message: "one_part" };
