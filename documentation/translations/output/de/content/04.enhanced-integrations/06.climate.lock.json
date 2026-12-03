@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "98cb28247be9dea1",
-      "source": "69297da90a744ee1",
+      "hash": "91bcb6ba5a1d4c2f",
+      "source": "3ee3051ac8811d8a",
       "glossary": {
         "action": "Aktion",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "bad45d24138fc2a6",
-      "source": "65765ef5570731e1",
+      "hash": "6a8c618404899b1f",
+      "source": "9f33d03c15924c39",
       "glossary": {
         "condition": "Bedingung",
         "integration": "Integration",
@@ -25,17 +25,17 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "8c860ff72d16e9ad",
-      "source": "9385c05f9289f31b",
+      "hash": "81fb40150acd0b22",
+      "source": "70feeb88f647f9ea",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-temperature",
@@ -137,8 +137,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "0361c24d030ae21c",
-      "source": "a7aa8d2e1f02d96b",
+      "hash": "1dfb08b96488ce23",
+      "source": "651385aa3d335192",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -158,7 +158,133 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-preset-mode",
+      "hash": "f04c5d84a94fb41e",
+      "source": "2a052279368275f4",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-hvac-mode",
+      "hash": "69031a0d68427972",
+      "source": "2532101e095f0b6b",
+      "glossary": {
+        "Options": "Optionen",
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-fan-mode",
+      "hash": "f04700813d1052cd",
+      "source": "3354325c84eea35e",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-swing-mode",
+      "hash": "20034871a814ea57",
+      "source": "a5f183454d55449e",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-horizontal-swing-mode",
+      "hash": "271a73a2af62203a",
+      "source": "e88a35e144bdcbd0",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

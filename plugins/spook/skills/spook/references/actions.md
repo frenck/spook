@@ -185,6 +185,136 @@ Data:
 
 Documentation: https://spook.boo/climate#increase-temperature
 
+### `climate.next_fan_mode`: Next fan mode
+
+Steps a thermostat on to its next fan mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like low, medium and high. Leave it out to step through all of the thermostat's own. Example: `["low", "medium", "high"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-fan-mode
+
+### `climate.next_hvac_mode`: Next HVAC mode
+
+Steps a thermostat on to its next HVAC mode, round to the first after the last. Off is one of them when the thermostat has it: use the options to leave it out.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like heat and cool. Leave it out to step through all of the thermostat's own. Example: `["heat", "cool"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-hvac-mode
+
+### `climate.next_preset_mode`: Next preset mode
+
+Steps a thermostat on to its next preset mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, comfort and boost. Leave it out to step through all of the thermostat's own. Example: `["eco", "comfort", "boost"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-preset-mode
+
+### `climate.next_swing_horizontal_mode`: Next horizontal swing mode
+
+Steps a thermostat on to its next horizontal swing mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-horizontal-swing-mode
+
+### `climate.next_swing_mode`: Next swing mode
+
+Steps a thermostat on to its next swing mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-swing-mode
+
+### `climate.previous_fan_mode`: Previous fan mode
+
+Steps a thermostat back to its previous fan mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like low, medium and high. Leave it out to step through all of the thermostat's own. Example: `["low", "medium", "high"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-fan-mode
+
+### `climate.previous_hvac_mode`: Previous HVAC mode
+
+Steps a thermostat back to its previous HVAC mode, round to the last before the first. Off is one of them when the thermostat has it: use the options to leave it out.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like heat and cool. Leave it out to step through all of the thermostat's own. Example: `["heat", "cool"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-hvac-mode
+
+### `climate.previous_preset_mode`: Previous preset mode
+
+Steps a thermostat back to its previous preset mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, comfort and boost. Leave it out to step through all of the thermostat's own. Example: `["eco", "comfort", "boost"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-preset-mode
+
+### `climate.previous_swing_horizontal_mode`: Previous horizontal swing mode
+
+Steps a thermostat back to its previous horizontal swing mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-horizontal-swing-mode
+
+### `climate.previous_swing_mode`: Previous swing mode
+
+Steps a thermostat back to its previous swing mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-swing-mode
+
 ### `climate.set_hvac_mode_for`: Set HVAC mode for
 
 Puts thermostats in a mode for a while, and back in the mode each had when the time is up.

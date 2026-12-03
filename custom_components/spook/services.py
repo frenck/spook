@@ -245,26 +245,8 @@ class AbstractSpookEntityComponentService(AbstractSpookServiceBase, Generic[_Ent
     @callback
     def async_register(self) -> bool:
         """Register the service with Home Assistant."""
-        LOGGER.debug(
-            "Registering Spook entity component service: %s.%s",
-            self.domain,
-            self.service,
-        )
-
-        # Not every component is there when Spook is. Home Assistant loads
-        # calendar and todo only once an integration brings a calendar or a
-        # to-do list along, which can be well after Spook, or never. The
-        # manager waits for it and registers the action then.
-        if self.domain not in self.hass.data.get(DATA_INSTANCES, {}):
-            LOGGER.debug(
-                "Not registering Spook %s.%s service yet, %s is not loaded",
-                self.domain,
-                self.service,
-                self.domain,
-            )
+        if (component := _async_loaded_component(self)) is None:
             return False
-
-        component: EntityComponent[Entity] = self.hass.data[DATA_INSTANCES][self.domain]
 
         component.async_register_entity_service(
             name=self.service,
@@ -309,6 +291,72 @@ class AbstractSpookEntityComponentService(AbstractSpookServiceBase, Generic[_Ent
     ) -> ServiceResponse:
         """Handle the service call."""
         raise NotImplementedError
+
+
+class AbstractSpookBatchedEntityComponentService(
+    AbstractSpookServiceBase, Generic[_EntityT]
+):
+    """Abstract class to hold a Spook entity component service, batched.
+
+    Home Assistant hands it every entity the call reaches at once, rather
+    than one at a time. For an action that has to check all of them before
+    it changes any: one at a time, the first could be changed before the
+    second turns out to be wrong.
+    """
+
+    required_features: list[int] | None = None
+
+    @final
+    @callback
+    def async_register(self) -> bool:
+        """Register the service with Home Assistant."""
+        if (component := _async_loaded_component(self)) is None:
+            return False
+
+        component.async_register_batched_entity_service(
+            name=self.service,
+            schema=self.schema,
+            func=self.async_handle_service,
+            required_features=self.required_features,
+        )
+
+        return True
+
+    @abstractmethod
+    async def async_handle_service(
+        self,
+        entities: list[_EntityT],
+        call: ServiceCall,
+    ) -> None:
+        """Handle the service call, for all its entities at once."""
+        raise NotImplementedError
+
+
+@callback
+def _async_loaded_component(
+    service: AbstractSpookServiceBase,
+) -> EntityComponent[Entity] | None:
+    """Return the component an entity action goes on, if it is loaded."""
+    LOGGER.debug(
+        "Registering Spook entity component service: %s.%s",
+        service.domain,
+        service.service,
+    )
+
+    # Not every component is there when Spook is. Home Assistant loads
+    # calendar and todo only once an integration brings a calendar or a
+    # to-do list along, which can be well after Spook, or never. The
+    # manager waits for it and registers the action then.
+    if service.domain not in service.hass.data.get(DATA_INSTANCES, {}):
+        LOGGER.debug(
+            "Not registering Spook %s.%s service yet, %s is not loaded",
+            service.domain,
+            service.service,
+            service.domain,
+        )
+        return None
+
+    return service.hass.data[DATA_INSTANCES][service.domain]
 
 
 # Most of these track something it put into Home Assistant, to undo on unload.

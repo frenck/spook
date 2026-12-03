@@ -90,9 +90,13 @@ class Thermostat(ClimateEntity):
 
 
 async def async_set_up_thermostats(
-    hass: HomeAssistant, *thermostats: Thermostat
+    hass: HomeAssistant, *thermostats: Thermostat, parallel_updates: int = 0
 ) -> dict[str, Thermostat]:
-    """Set up thermostats, or one heating living room and one bedroom that is off."""
+    """Set up thermostats, or one heating living room and one bedroom that is off.
+
+    With `parallel_updates`, the platform lets that many of them be updated
+    at once, the way an integration that talks to one device at a time does.
+    """
     if not thermostats:
         thermostats = (
             Thermostat("living room", HVACMode.HEAT),
@@ -113,11 +117,10 @@ async def async_set_up_thermostats(
         hass, MockModule("fake_thermostats", async_setup_entry=_setup_entry)
     )
     mock_platform(hass, "fake_thermostats.config_flow")
-    mock_platform(
-        hass,
-        "fake_thermostats.climate",
-        MockPlatform(async_setup_entry=_setup_platform),
-    )
+    platform = MockPlatform(async_setup_entry=_setup_platform)
+    if parallel_updates:
+        platform.PARALLEL_UPDATES = parallel_updates  # type: ignore[attr-defined]
+    mock_platform(hass, "fake_thermostats.climate", platform)
 
     class _Flow(ConfigFlow, domain="fake_thermostats"):
         """A config flow that does nothing."""

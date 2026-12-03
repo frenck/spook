@@ -145,6 +145,36 @@
     "climate_increase_temperature": {
       "service": "mdi:thermometer-plus"
     },
+    "climate_next_fan_mode": {
+      "service": "mdi:fan"
+    },
+    "climate_next_hvac_mode": {
+      "service": "mdi:hvac"
+    },
+    "climate_next_preset_mode": {
+      "service": "mdi:sofa"
+    },
+    "climate_next_swing_horizontal_mode": {
+      "service": "mdi:arrow-expand-horizontal"
+    },
+    "climate_next_swing_mode": {
+      "service": "mdi:arrow-oscillating"
+    },
+    "climate_previous_fan_mode": {
+      "service": "mdi:fan"
+    },
+    "climate_previous_hvac_mode": {
+      "service": "mdi:hvac"
+    },
+    "climate_previous_preset_mode": {
+      "service": "mdi:sofa"
+    },
+    "climate_previous_swing_horizontal_mode": {
+      "service": "mdi:arrow-expand-horizontal"
+    },
+    "climate_previous_swing_mode": {
+      "service": "mdi:arrow-oscillating"
+    },
     "climate_set_hvac_mode_for": {
       "service": "mdi:thermostat-auto"
     },
