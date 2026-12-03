@@ -2,6 +2,7 @@
  * The dashboards a browser can open on: the same ones Home Assistant offers
  * for the default dashboard in a profile.
  */
+import { isDashboardPath } from "@spook/shared/browser-dashboard";
 import type { HassPanel, LocalizeFunc } from "@spook/shared/hass";
 
 /** Home Assistant's own dashboards, in the order its own picker has them. */
@@ -49,10 +50,16 @@ export const dashboardChoices = (
 
   // The legacy Overview is only a dashboard while it has a configuration.
   // Without one, Home Assistant opens its own default in its place.
+  //
+  // Home Assistant takes any address with a `-` in it for a dashboard made
+  // in the UI, like one with a `.` or a space. The cookie holds only the
+  // plain ones, so the others are not offered: picked, the browser would
+  // not open on them.
   const made = Object.values(panels)
     .filter(
       (panel) =>
         panel.component_name === LOVELACE &&
+        isDashboardPath(panel.url_path) &&
         (panel.url_path !== LOVELACE || Boolean(panel.config)),
     )
     .map((panel) => ({ path: panel.url_path, name: nameOf(panel, localize) }))

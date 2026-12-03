@@ -75,6 +75,29 @@ describe("the dashboards to pick", () => {
     ]);
   });
 
+  it("leaves out a dashboard whose address the browser cannot keep", () => {
+    // Home Assistant's API takes any address with a `-` in it for a
+    // dashboard made in the UI.
+    const panels = {
+      "dashboard-wall": panel("dashboard-wall", "Wall tablet", "lovelace", {
+        mode: "storage",
+      }),
+      "dash.board-1": panel("dash.board-1", "Dotted", "lovelace", {
+        mode: "storage",
+      }),
+      "my dash-2": panel("my dash-2", "Spaced", "lovelace", {
+        mode: "storage",
+      }),
+      "dash;board-3": panel("dash;board-3", "Semicolon", "lovelace", {
+        mode: "storage",
+      }),
+    };
+
+    expect(dashboardChoices(panels, localize)).toEqual([
+      { path: "dashboard-wall", name: "Wall tablet" },
+    ]);
+  });
+
   it("has the legacy Overview only while it has a configuration", () => {
     const panels = {
       lovelace: panel("lovelace", "overview", "lovelace", { mode: "yaml" }),

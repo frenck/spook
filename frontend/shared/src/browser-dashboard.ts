@@ -32,9 +32,11 @@ export interface CookieJar {
 
 /**
  * Whether this can be the address of a dashboard, like `home` or
- * `dashboard-hallway`. Home Assistant gives them letters, digits, `-` and
- * `_`, nothing else. Anything with a `/` or a `:` in it could lead out of
- * Home Assistant, so it never counts.
+ * `dashboard-hallway`: letters, digits, `-` and `_`, nothing else. That is
+ * what Home Assistant's own dialog and YAML make of them. Its API takes
+ * more for a dashboard made in the UI, but anything with a `/` or a `:` in
+ * it could lead out of Home Assistant, and a `;` or a space breaks the
+ * cookie, so those never count. The panel does not offer them either.
  */
 export const isDashboardPath = (value: unknown): value is string =>
   typeof value === "string" && /^[\w-]+$/.test(value);
