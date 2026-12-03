@@ -130,8 +130,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "4764a4ccb89eab28",
-      "source": "4d385e257bd595ff",
+      "hash": "7f985feb85c3d777",
+      "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "Actie toevoegen",
         "User ID": "Gebruiker-ID",
@@ -144,6 +144,7 @@
         "action": "actie",
         "attribute": "attribuut",
         "automation": "automatisering",
+        "dashboard": "dashboard",
         "integration": "integratie",
         "label": "label",
         "script": "script",

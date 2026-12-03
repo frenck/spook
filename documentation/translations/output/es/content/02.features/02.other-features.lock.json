@@ -733,8 +733,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "a2899557693f1fa0",
-      "source": "34f2c83bd13c858e",
+      "hash": "53ec96700d2eea39",
+      "source": "d654229687fc88f9",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -1133,8 +1133,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "d562a7810f54169e",
-      "source": "87e714ea98465f2f",
+      "hash": "bae3c64c98821761",
+      "source": "53b8b25676331f97",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1146,6 +1146,7 @@
         "attribute": "atributo",
         "automation": "automatización",
         "condition": "condición",
+        "dashboard": "panel de control",
         "label": "etiqueta",
         "user": "usuario",
         "technical details": "detalles técnicos",

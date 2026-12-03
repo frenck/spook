@@ -50,8 +50,8 @@ class SpookTrigger(Trigger):
     after signing in, to show the house. So each time one connects, this
     looks for sessions that were not there when it started listening. A new
     session is somebody who signed in. A browser that comes back, or one
-    that gets a fresh access token every half hour, still has the session
-    it had, so neither counts.
+    that gets a fresh access token, still has the session it had, so
+    neither counts.
 
     Nothing runs on a timer. A house where nobody connects costs nothing,
     and one connecting costs a look at who has which session.

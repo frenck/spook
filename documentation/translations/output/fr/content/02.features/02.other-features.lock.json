@@ -752,8 +752,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "c8d7e8c183d319ad",
-      "source": "34f2c83bd13c858e",
+      "hash": "94024b016cff75b1",
+      "source": "d654229687fc88f9",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -1162,8 +1162,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "0497e07eed750075",
-      "source": "87e714ea98465f2f",
+      "hash": "6d97a71522e1faac",
+      "source": "53b8b25676331f97",
       "glossary": {
         "And if": "Et si",
         "Add condition": "Ajouter une condition",
@@ -1175,6 +1175,7 @@
         "attribute": "attribut",
         "automation": "automatisation",
         "condition": "condition",
+        "dashboard": "tableau de bord",
         "label": "étiquette",
         "user": "utilisateur",
         "how to use it": "comment l'utiliser",

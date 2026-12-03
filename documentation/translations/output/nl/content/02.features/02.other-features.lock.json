@@ -545,8 +545,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "18735ebbe31e413c",
-      "source": "34f2c83bd13c858e",
+      "hash": "ad9740075a562b5e",
+      "source": "d654229687fc88f9",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -837,8 +837,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "e5f70f8bbd2d1676",
-      "source": "87e714ea98465f2f",
+      "hash": "55479149da81cff4",
+      "source": "53b8b25676331f97",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -850,6 +850,7 @@
         "attribute": "attribuut",
         "automation": "automatisering",
         "condition": "voorwaarde",
+        "dashboard": "dashboard",
         "label": "label",
         "user": "gebruiker"
       },

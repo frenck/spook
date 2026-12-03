@@ -185,8 +185,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "cd8a16c202accc68",
-      "source": "4d385e257bd595ff",
+      "hash": "39159fc11e339ba8",
+      "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "Aggiungi azione",
         "User ID": "ID utente",
@@ -199,6 +199,7 @@
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
+        "dashboard": "plancia",
         "integration": "integrazione",
         "label": "etichetta",
         "script": "script",

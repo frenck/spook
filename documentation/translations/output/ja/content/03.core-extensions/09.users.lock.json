@@ -186,8 +186,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "7157552a3d021662",
-      "source": "4d385e257bd595ff",
+      "hash": "f31bbd88eec9650b",
+      "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "アクションを追加",
         "User ID": "ユーザー ID",
@@ -200,6 +200,7 @@
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
         "integration": "統合",
         "label": "ラベル",
         "script": "スクリプト",

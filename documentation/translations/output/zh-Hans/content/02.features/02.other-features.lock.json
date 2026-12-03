@@ -760,8 +760,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "b0f28aada779459c",
-      "source": "34f2c83bd13c858e",
+      "hash": "ef7417e237070c69",
+      "source": "d654229687fc88f9",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -1173,8 +1173,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "a5ce2fc1b5829b6e",
-      "source": "87e714ea98465f2f",
+      "hash": "5568b0e36201db9e",
+      "source": "53b8b25676331f97",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1186,6 +1186,7 @@
         "attribute": "属性",
         "automation": "自动化",
         "condition": "条件",
+        "dashboard": "仪表盘",
         "label": "标签",
         "user": "用户",
         "how to use it": "使用方法",

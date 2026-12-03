@@ -450,7 +450,7 @@
         },
         "within": {
           "name": "Used within",
-          "description": "Only count a session used this recently. An open browser or app gets a fresh access token about every half hour, so use an hour or more. A session with no use on record does not count."
+          "description": "Only count a session that got a fresh access token this recently. A browser or app gets one when it connects, or when it needs one after its last ran out, half an hour after it was handed out. So use an hour or more. A dashboard that only sits open can go much longer without one. A session with no use on record does not count."
         }
       }
     },

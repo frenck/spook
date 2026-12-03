@@ -578,8 +578,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "23bbff745494bc82",
-      "source": "34f2c83bd13c858e",
+      "hash": "ffe4ddf52a5a0813",
+      "source": "d654229687fc88f9",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -895,8 +895,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "54d27d3fe8f355c2",
-      "source": "87e714ea98465f2f",
+      "hash": "c665045367ee0bcf",
+      "source": "53b8b25676331f97",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -908,6 +908,7 @@
         "attribute": "atributo",
         "automation": "automação",
         "condition": "condição",
+        "dashboard": "dashboard",
         "label": "etiqueta",
         "user": "usuário",
         "list of strings": "lista de textos",

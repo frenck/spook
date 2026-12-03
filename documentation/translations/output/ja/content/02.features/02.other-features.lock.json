@@ -764,8 +764,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "f9579a02e4ece4b0",
-      "source": "34f2c83bd13c858e",
+      "hash": "b19e6126664a2be4",
+      "source": "d654229687fc88f9",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1185,8 +1185,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "b1610b309f383abe",
-      "source": "87e714ea98465f2f",
+      "hash": "7cb499e5c44aff44",
+      "source": "53b8b25676331f97",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1198,6 +1198,7 @@
         "attribute": "属性",
         "automation": "オートメーション",
         "condition": "条件",
+        "dashboard": "ダッシュボード",
         "label": "ラベル",
         "person": "人",
         "user": "ユーザー",

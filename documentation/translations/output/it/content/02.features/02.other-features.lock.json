@@ -760,8 +760,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "0597881414575559",
-      "source": "34f2c83bd13c858e",
+      "hash": "49b9f0cb62338686",
+      "source": "d654229687fc88f9",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -1173,8 +1173,8 @@
     },
     {
       "id": "somebody-is-signed-in",
-      "hash": "b7ce054f48e11552",
-      "source": "87e714ea98465f2f",
+      "hash": "1b5a37a5eca02aca",
+      "source": "53b8b25676331f97",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1186,6 +1186,7 @@
         "attribute": "attributo",
         "automation": "automazione",
         "condition": "condizione",
+        "dashboard": "plancia",
         "label": "etichetta",
         "user": "utente",
         "how to use it": "come si usa",

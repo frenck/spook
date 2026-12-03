@@ -185,8 +185,8 @@
     },
     {
       "id": "list-sessions",
-      "hash": "3ec2c45ac1a7ef49",
-      "source": "4d385e257bd595ff",
+      "hash": "a80d18eb99424e56",
+      "source": "e374cd740d195afc",
       "glossary": {
         "Add action": "添加动作",
         "User ID": "用户 ID",
@@ -199,6 +199,7 @@
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
+        "dashboard": "仪表盘",
         "integration": "集成",
         "label": "标签",
         "script": "脚本",

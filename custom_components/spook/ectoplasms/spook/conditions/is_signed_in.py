@@ -57,9 +57,11 @@ class SpookCondition(Condition):
     it does not count.
 
     When a session was last used is when it last asked Home Assistant for a
-    new access token, which a browser or an app that is open does about
-    every half hour. So "used within the last hour" holds for somebody who
-    has Home Assistant open, and a shorter window can miss them.
+    new access token. A browser or an app asks when it connects, or when it
+    needs one after its last ran out, half an hour after it was handed out.
+    So somebody who opened Home Assistant in the last half hour was "used
+    within the last hour", and a shorter window can miss them. It is not on
+    a schedule: a dashboard that only sits open can go hours without asking.
 
     It answers whether, never from where. Any user can have a condition
     checked over the websocket, and a condition cannot tell who asks. So it
