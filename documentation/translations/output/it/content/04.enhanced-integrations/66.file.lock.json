@@ -46,8 +46,8 @@
     },
     {
       "id": "list-files",
-      "hash": "c8c185df9237d441",
-      "source": "765b3a3c242785bb",
+      "hash": "b8bb1dcc87fc6b8d",
+      "source": "76100b3465e8bd35",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Response variable": "Variabile di risposta",
@@ -87,8 +87,8 @@
     },
     {
       "id": "delete-files",
-      "hash": "0cdf5bae49b62d5d",
-      "source": "03b0fc74ccdc61d2",
+      "hash": "64151896035a40c8",
+      "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
@@ -113,6 +113,7 @@
         "action response": "risposta dell'azione",
         "spook's influence": "influenza di Spook",
         "tools": "strumenti",
+        "no response": "nessuna risposta",
         "no targets": "nessun destinatario",
         "newly added action": "nuova azione aggiunta",
         "optional": "facoltativo",

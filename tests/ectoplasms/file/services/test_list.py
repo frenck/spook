@@ -304,6 +304,71 @@ async def test_a_folder_it_may_not_read_is_an_error(
     assert raised.value.translation_placeholders["path"] == str(locked)
 
 
+@pytest.mark.skipif(os.geteuid() == 0, reason="root looks into every folder")
+async def test_a_folder_it_may_read_but_not_look_into_is_an_error(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """Its names can be read, its files not: an error, not an empty list."""
+    locked = folders.allowed / "front"
+    put(locked, "one.mp4")
+    locked.chmod(0o444)
+
+    try:
+        with pytest.raises(HomeAssistantError) as raised:
+            await async_call(
+                hass, "list", hass_admin_user, path=str(folders.allowed), recursive=True
+            )
+    finally:
+        locked.chmod(0o755)
+
+    assert raised.value.translation_key == "file_read_failed"
+    assert raised.value.translation_placeholders["path"] == str(locked / "one.mp4")
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads every folder")
+async def test_does_not_go_into_the_config_folder(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """A folder in there it may not read is not its business: `www` still lists."""
+    root = folders.config.parent
+    put(folders.config / "www" / "snapshots", "front.jpg")
+    locked = folders.config / "custom_components" / "locked"
+    put(locked, "secret.mp4")
+    locked.chmod(0)
+    await async_set_up(hass, folders.config, root, folders.config / "www")
+
+    try:
+        response = await async_call(
+            hass, "list", hass_admin_user, path=str(root), recursive=True
+        )
+    finally:
+        locked.chmod(0o755)
+
+    assert paths(response, root) == ["config/www/snapshots/front.jpg"]
+
+
+async def test_storage_moved_out_with_a_link_is_not_listed(
+    hass: HomeAssistant, folders: Folders, hass_admin_user: MockUser
+) -> None:
+    """`.storage` on another disk, with everything above it allowed: still not."""
+    root = folders.config.parent
+    registry = put(root / "ha-storage", "core.entity_registry")
+    (folders.config / ".storage").symlink_to(registry.parent, target_is_directory=True)
+    put(folders.allowed, "export.mp4")
+    await async_set_up(hass, folders.config, root)
+
+    response = await async_call(
+        hass, "list", hass_admin_user, path=str(root), recursive=True
+    )
+
+    assert paths(response, root) == ["allowed/export.mp4"]
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_call(hass, "list", hass_admin_user, path=str(root / "ha-storage"))
+
+    assert raised.value.translation_key == "file_path_in_config"
+
+
 async def test_touches_the_disk_off_the_event_loop(
     hass: HomeAssistant,
     folders: Folders,

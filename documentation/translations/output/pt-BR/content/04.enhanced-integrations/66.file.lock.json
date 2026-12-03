@@ -44,8 +44,8 @@
     },
     {
       "id": "list-files",
-      "hash": "0a648f51e1c805ab",
-      "source": "765b3a3c242785bb",
+      "hash": "89b0cfd1131a3741",
+      "source": "76100b3465e8bd35",
       "glossary": {
         "Add action": "Adicionar ação",
         "Response variable": "Variável de resposta",
@@ -68,8 +68,8 @@
     },
     {
       "id": "delete-files",
-      "hash": "c2ba262021fc128d",
-      "source": "03b0fc74ccdc61d2",
+      "hash": "a63dfc743d4657af",
+      "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",

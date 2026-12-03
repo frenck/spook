@@ -44,8 +44,8 @@
     },
     {
       "id": "list-files",
-      "hash": "c4f98602f4d29e9a",
-      "source": "765b3a3c242785bb",
+      "hash": "86a74e0a27dd907e",
+      "source": "76100b3465e8bd35",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Response variable": "Antwoord-variabele",
@@ -66,8 +66,8 @@
     },
     {
       "id": "delete-files",
-      "hash": "90c049c438155a71",
-      "source": "03b0fc74ccdc61d2",
+      "hash": "1d3945f7fe5fc55f",
+      "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",

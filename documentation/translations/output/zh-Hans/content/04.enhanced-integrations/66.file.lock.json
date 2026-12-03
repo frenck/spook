@@ -46,8 +46,8 @@
     },
     {
       "id": "list-files",
-      "hash": "bbaefd7588f4c18c",
-      "source": "765b3a3c242785bb",
+      "hash": "d44a7e60e1e63d83",
+      "source": "76100b3465e8bd35",
       "glossary": {
         "Add action": "添加动作",
         "Response variable": "响应变量",
@@ -87,8 +87,8 @@
     },
     {
       "id": "delete-files",
-      "hash": "d8361144c54f11c8",
-      "source": "03b0fc74ccdc61d2",
+      "hash": "2c251bdce339df4c",
+      "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -114,6 +114,7 @@
         "Spook's influence": "Spook 的作用",
         "tools": "工具",
         "newly added action": "新增动作",
+        "no response": "无响应",
         "no targets": "无目标",
         "optional": "可选",
         "string": "字符串",

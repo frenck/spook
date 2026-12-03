@@ -46,8 +46,8 @@
     },
     {
       "id": "list-files",
-      "hash": "9ab19de60a431e2f",
-      "source": "765b3a3c242785bb",
+      "hash": "0491fd56ed4615fc",
+      "source": "76100b3465e8bd35",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",
@@ -87,8 +87,8 @@
     },
     {
       "id": "delete-files",
-      "hash": "59e9e9d607003767",
-      "source": "03b0fc74ccdc61d2",
+      "hash": "9165ff3b9ef1be05",
+      "source": "6848090371e6b9cd",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -114,6 +114,7 @@
         "Spook's influence": "Spookの影響",
         "tools": "ツール",
         "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
         "no targets": "対象なし",
         "optional": "任意",
         "string": "文字列",

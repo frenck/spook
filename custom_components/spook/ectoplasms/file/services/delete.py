@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from stat import S_ISLNK, S_ISREG
 from typing import TYPE_CHECKING
 
@@ -61,20 +62,53 @@ def _check(hass: HomeAssistant, given: list[str]) -> dict[str, Path]:
     return checked
 
 
-def _delete(checked: dict[str, Path]) -> tuple[list[str], list[str], dict[str, str]]:
-    """Delete the files, and return which went, were not there, or stayed.
+def _delete_one(hass: HomeAssistant, config_folder: ConfigFolder, path: Path) -> None:
+    """Delete one file, through the folder it is in right now, or raise.
 
-    An unlink never takes a folder, nor what is in one: one that turned into
-    a folder since the check fails, it is not emptied.
+    Between the check and the delete, a folder on the way can be swapped for
+    a link that leads out of the allowed folders. So the folder is opened
+    and held, checked again where it really is, and the file goes through
+    that held folder: whatever happens to the path after, it cannot point
+    the delete anywhere else.
 
     This runs in the executor.
     """
+    folder = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        parent = path.parent.resolve()
+        if (
+            not hass.config.is_allowed_path(str(parent))
+            or config_folder.refuses(parent / path.name)
+            or not os.path.samestat(os.fstat(folder), parent.stat())
+        ):
+            msg = "its folder changed since the check"
+            raise PermissionError(msg)
+
+        # Not a link, nor a folder: one that became either since the check
+        # stays. An unlink would not empty a folder, and a link is refused.
+        if not S_ISREG(os.lstat(path.name, dir_fd=folder).st_mode):
+            msg = "no longer a file"
+            raise PermissionError(msg)
+
+        os.unlink(path.name, dir_fd=folder)
+    finally:
+        os.close(folder)
+
+
+def _delete(
+    hass: HomeAssistant, checked: dict[str, Path]
+) -> tuple[list[str], list[str], dict[str, str]]:
+    """Delete the files, and return which went, were not there, or stayed.
+
+    This runs in the executor.
+    """
+    config_folder = ConfigFolder.of(hass)
     deleted: list[str] = []
     not_found: list[str] = []
     failed: dict[str, str] = {}
     for given, path in checked.items():
         try:
-            path.unlink()
+            _delete_one(hass, config_folder, path)
         except FileNotFoundError, NotADirectoryError:
             not_found.append(given)
         # A file it cannot take away leaves the rest to go.
@@ -84,6 +118,17 @@ def _delete(checked: dict[str, Path]) -> tuple[list[str], list[str], dict[str, s
             deleted.append(given)
 
     return deleted, not_found, failed
+
+
+def _check_and_delete(
+    hass: HomeAssistant, given: list[str]
+) -> tuple[list[str], list[str], dict[str, str]]:
+    """Check every path, then delete them, in one go in the executor.
+
+    The check refuses all of it for one wrong path. The delete checks each
+    file once more, right as it goes.
+    """
+    return _delete(hass, _check(hass, given))
 
 
 class SpookService(AbstractSpookAdminService):
@@ -107,11 +152,8 @@ class SpookService(AbstractSpookAdminService):
         Every path is checked before the first file goes: a wrong one stops
         all of it, not half of it.
         """
-        checked = await self.hass.async_add_executor_job(
-            _check, self.hass, list(dict.fromkeys(call.data["path"]))
-        )
         deleted, not_found, failed = await self.hass.async_add_executor_job(
-            _delete, checked
+            _check_and_delete, self.hass, list(dict.fromkeys(call.data["path"]))
         )
 
         if failed:

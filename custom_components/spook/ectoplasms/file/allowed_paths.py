@@ -35,9 +35,13 @@ class ConfigFolder:
     database and `.storage`. Home Assistant's own check allows all of that.
     Spook does not: in there, only a folder that is in the allowlist by its
     own name counts, like `www`. And `.storage` never does.
+
+    `.storage` is kept where it really is: moved to another disk with a
+    link in its place, it is just as much off limits over there.
     """
 
     path: Path
+    storage: Path
     allowed_inside: tuple[Path, ...]
 
     @classmethod
@@ -49,6 +53,7 @@ class ConfigFolder:
         )
         return cls(
             config,
+            (config / STORAGE_FOLDER).resolve(),
             tuple(
                 folder
                 for folder in allowed
@@ -58,13 +63,23 @@ class ConfigFolder:
 
     def refuses(self, path: Path) -> bool:
         """Return whether a path, followed to where it is, is off limits."""
+        if path.is_relative_to(self.storage):
+            return True
+
         if not path.is_relative_to(self.path):
             return False
 
-        if path.is_relative_to(self.path / STORAGE_FOLDER):
-            return True
-
         return not any(path.is_relative_to(folder) for folder in self.allowed_inside)
+
+    def closes(self, folder: Path) -> bool:
+        """Return whether nothing in a folder, all the way down, is open.
+
+        A folder that is refused, but on the way to one that is open, like
+        the configuration folder itself on the way to `www`, is not closed.
+        """
+        return self.refuses(folder) and not any(
+            allowed.is_relative_to(folder) for allowed in self.allowed_inside
+        )
 
 
 def resolve(

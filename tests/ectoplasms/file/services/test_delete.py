@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import threading
 from typing import TYPE_CHECKING, Any
 
@@ -21,6 +20,8 @@ from custom_components.spook.ectoplasms.file.services import delete
 from .conftest import async_call, async_set_up, put
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
@@ -223,6 +224,26 @@ async def test_the_config_folder_is_refused(
     assert response == {"deleted": [str(snapshot)], "not_found": []}
 
 
+@pytest.mark.parametrize(
+    "path", ["config/.storage/core.entity_registry", "ha-storage/core.entity_registry"]
+)
+async def test_storage_moved_out_with_a_link_is_refused(
+    hass: HomeAssistant, folders: Folders, path: str, hass_admin_user: MockUser
+) -> None:
+    """`.storage` on another disk, with everything above it allowed: still not."""
+    root = folders.config.parent
+    registry = put(root / "ha-storage", "core.entity_registry")
+    (folders.config / ".storage").symlink_to(registry.parent, target_is_directory=True)
+    await async_set_up(hass, folders.config, root)
+    given = str(root / path)
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=given)
+
+    assert raised.value.translation_key == "file_path_in_config"
+    assert registry.exists()
+
+
 async def test_a_failure_leaves_the_rest_to_go(
     hass: HomeAssistant,
     folders: Folders,
@@ -233,15 +254,15 @@ async def test_a_failure_leaves_the_rest_to_go(
     stuck = put(folders.allowed, "stuck.mp4")
     first = put(folders.allowed, "first.mp4")
     last = put(folders.allowed, "last.mp4")
-    unlink = Path.unlink
+    unlink = os.unlink
 
-    def _unlink(path: Path, *, missing_ok: bool = False) -> None:
-        if path == stuck:
+    def _unlink(path: str, *, dir_fd: int | None = None) -> None:
+        if path == stuck.name:
             msg = "Permission denied"
             raise PermissionError(msg)
-        unlink(path, missing_ok=missing_ok)
+        unlink(path, dir_fd=dir_fd)
 
-    monkeypatch.setattr(Path, "unlink", _unlink)
+    monkeypatch.setattr(os, "unlink", _unlink)
 
     with pytest.raises(HomeAssistantError) as raised:
         await async_call(
@@ -257,20 +278,26 @@ async def test_a_failure_leaves_the_rest_to_go(
     assert not last.exists()
 
 
-async def test_never_empties_a_folder_that_was_a_file(
+@pytest.mark.parametrize("became", ["folder", "link"])
+async def test_a_file_that_is_no_longer_one_at_the_delete_stays(
     hass: HomeAssistant,
     folders: Folders,
+    became: str,
     monkeypatch: pytest.MonkeyPatch,
     hass_admin_user: MockUser,
 ) -> None:
-    """A file that turns into a folder after the check fails, nothing in it goes."""
+    """Turned into a folder or a link after the check: nothing in it, nor it, goes."""
     swapped = put(folders.allowed, "swapped.mp4")
+    target = put(folders.allowed / "real", "kept.mp4")
     check = delete._check  # noqa: SLF001  # pylint: disable=protected-access
 
     def _check_then_swap(hass: HomeAssistant, given: list[str]) -> dict[str, Path]:
         checked = check(hass, given)
         swapped.unlink()
-        put(swapped, "inside.mp4")
+        if became == "folder":
+            put(swapped, "inside.mp4")
+        else:
+            swapped.symlink_to(target)
         return checked
 
     monkeypatch.setattr(delete, "_check", _check_then_swap)
@@ -279,7 +306,101 @@ async def test_never_empties_a_folder_that_was_a_file(
         await async_call(hass, "delete", hass_admin_user, path=str(swapped))
 
     assert raised.value.translation_key == "file_delete_failed"
-    assert (swapped / "inside.mp4").exists()
+    assert raised.value.translation_placeholders == {
+        "failures": f"{swapped} (no longer a file)"
+    }
+    assert target.exists()
+    if became == "folder":
+        assert (swapped / "inside.mp4").exists()
+    else:
+        assert swapped.is_symlink()
+
+
+def _swap_for_a_link(folder: Path, target: Path) -> Path:
+    """Move a folder aside, and put a link to the target in its place."""
+    aside = folder.with_name(f"{folder.name}-aside")
+    folder.rename(aside)
+    folder.symlink_to(target, target_is_directory=True)
+    return aside
+
+
+@pytest.mark.parametrize("into", ["outside", "config"])
+async def test_a_folder_swapped_for_a_link_out_after_the_check(
+    hass: HomeAssistant,
+    folders: Folders,
+    into: str,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_admin_user: MockUser,
+) -> None:
+    """Checked again at the delete: what the link leads to stays.
+
+    Out of the allowed folders, or into the configuration folder that the
+    allowlist holds but Spook keeps out of.
+    """
+    exports = folders.allowed / "exports"
+    export = put(exports, "front.mp4")
+    target = getattr(folders, into)
+    secret = put(target, "front.mp4")
+    await async_set_up(hass, folders.config, folders.allowed, folders.config)
+    check = delete._check  # noqa: SLF001  # pylint: disable=protected-access
+
+    def _check_then_swap(hass: HomeAssistant, given: list[str]) -> dict[str, Path]:
+        checked = check(hass, given)
+        _swap_for_a_link(exports, target)
+        return checked
+
+    monkeypatch.setattr(delete, "_check", _check_then_swap)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=str(export))
+
+    assert raised.value.translation_key == "file_delete_failed"
+    assert raised.value.translation_placeholders == {
+        "failures": f"{export} (its folder changed since the check)"
+    }
+    assert secret.exists()
+
+
+async def test_a_folder_swapped_back_after_it_was_opened(
+    hass: HomeAssistant,
+    folders: Folders,
+    monkeypatch: pytest.MonkeyPatch,
+    hass_admin_user: MockUser,
+) -> None:
+    """The folder held is the folder checked: not one that was there a moment ago.
+
+    Opened while it was a link out, it is put back before the second check.
+    That check passes on the path, the held folder is still the one outside.
+    """
+    exports = folders.allowed / "exports"
+    export = put(exports, "front.mp4")
+    secret = put(folders.outside, "front.mp4")
+    check = delete._check  # noqa: SLF001  # pylint: disable=protected-access
+    aside: list[Path] = []
+
+    def _check_then_swap(hass: HomeAssistant, given: list[str]) -> dict[str, Path]:
+        checked = check(hass, given)
+        aside.append(_swap_for_a_link(exports, folders.outside))
+        return checked
+
+    open_ = os.open
+
+    def _open_then_swap_back(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+        opened = open_(path, flags, *args, **kwargs)
+        if str(path) == str(exports) and aside:
+            exports.unlink()
+            aside.pop().rename(exports)
+        return opened
+
+    monkeypatch.setattr(delete, "_check", _check_then_swap)
+    monkeypatch.setattr(os, "open", _open_then_swap_back)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(hass, "delete", hass_admin_user, path=str(export))
+
+    assert raised.value.translation_key == "file_delete_failed"
+    assert secret.exists()
+    assert export.exists()
 
 
 async def test_needs_a_file(
@@ -308,13 +429,13 @@ async def test_touches_the_disk_off_the_event_loop(
         original = getattr(os, name)
 
         def _checked(path: Any, *args: Any, **kwargs: Any) -> Any:
-            if str(path).startswith(root):
+            if str(path).startswith(root) or "dir_fd" in kwargs:
                 assert threading.get_ident() != loop_thread, f"{name} on the loop"
             return original(path, *args, **kwargs)
 
         monkeypatch.setattr(os, name, _checked)
 
-    for name in ("stat", "lstat", "unlink"):
+    for name in ("open", "stat", "lstat", "unlink"):
         off_the_loop(name)
 
     response = await async_call(hass, "delete", hass_admin_user, path=str(export))

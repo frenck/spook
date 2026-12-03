@@ -64,8 +64,9 @@ class _Wanted:
 
         try:
             stat = path.lstat()
-        except OSError:
-            # Gone since the folder was read.
+        except FileNotFoundError:
+            # Gone since the folder was read. Anything else, like a folder
+            # it may read but not look into, is an error, not a short list.
             return None
 
         # Not a link, nor anything else that is not a plain file.
@@ -121,8 +122,15 @@ def _list_files(
     # is short without a word is worse than an error.
     try:
         for directory, folder_names, file_names in folder.walk(on_error=_raise):
+            # Not into what it would not list anyway: a folder it may not
+            # read in there would stop the whole list.
             folder_names[:] = (
-                [name for name in folder_names if not name.startswith(".")]
+                [
+                    name
+                    for name in folder_names
+                    if not name.startswith(".")
+                    and not config_folder.closes(directory / name)
+                ]
                 if recursive
                 else []
             )
