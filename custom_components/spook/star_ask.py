@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
@@ -144,7 +145,17 @@ async def async_setup_star_ask(hass: HomeAssistant) -> None:
         return
 
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
-    hass.data[DATA_STAR_ASK] = StarAsk(hass, store, await store.async_load())
+
+    # Asking for a star is the least of what Spook does. A file it cannot
+    # load, like one edited into a version that never existed, costs at most
+    # an ask that comes again: never Spook setting up.
+    try:
+        stored = await store.async_load()
+    except (HomeAssistantError, NotImplementedError) as err:
+        LOGGER.warning("Spook could not read who it asked for a star: %s", err)
+        stored = None
+
+    hass.data[DATA_STAR_ASK] = StarAsk(hass, store, stored)
 
 
 @callback

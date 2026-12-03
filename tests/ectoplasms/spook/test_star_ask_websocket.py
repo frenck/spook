@@ -179,6 +179,24 @@ async def test_a_file_that_makes_no_sense_is_a_new_start(
     assert not answered
 
 
+async def test_a_file_it_cannot_load_is_a_new_start(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a version that never existed costs an ask, not Spook's setup."""
+    hass_storage[STORAGE_KEY] = {
+        "version": 0,
+        "key": STORAGE_KEY,
+        "data": {"users": {}},
+    }
+    await async_setup_star_ask(hass)
+
+    _, answered = async_get_star_ask(hass).async_meet("someone")
+    assert not answered
+    assert "could not read who it asked for a star" in caplog.text
+
+
 async def test_it_is_for_administrators(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
