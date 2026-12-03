@@ -53,9 +53,6 @@ const description = computed(() => boldParts(props.description));
           <template v-else>{{ part.text }}</template>
         </template>
       </p>
-      <div class="mt-1 font-mono text-[11px] break-all text-dimmed">
-        {{ feature.preview_feature }}
-      </div>
     </div>
 
     <div class="flex shrink-0 items-start gap-2">
