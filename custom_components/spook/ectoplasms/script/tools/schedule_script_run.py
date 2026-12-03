@@ -35,7 +35,9 @@ def _when(args: dict[str, Any]) -> tuple[str, dict[str, Any]] | ToolResult:
             return "run_in", {"duration": cv.positive_time_period(args["duration"])}
 
         return "run_at", {"at": cv.datetime(args["at"])}
-    except vol.Invalid as err:
+    # A date that is no date, like 30 February, gets past the parser and
+    # trips over the calendar with a ValueError instead.
+    except (vol.Invalid, ValueError) as err:
         return error(f"That time cannot be read: {err}")
 
 

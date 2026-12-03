@@ -119,6 +119,11 @@ async def test_schedule_at_a_time(
             {"entity_id": DRYER, "duration": "soon"}, "cannot be read", id="soon"
         ),
         pytest.param(
+            {"entity_id": DRYER, "at": "2099-02-30 10:00:00"},
+            "cannot be read",
+            id="30-february",
+        ),
+        pytest.param(
             {"entity_id": DRYER, "at": "2000-01-01 00:00:00"},
             "could not be scheduled",
             id="in-the-past",
