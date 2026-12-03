@@ -254,9 +254,12 @@ function pick(index: number): void {
  * on screen instead.
  */
 function keepActiveInView(): void {
+  // The same height `reveal` measures with: the observed one has fractions,
+  // and a row it just revealed could fall outside by one of them.
+  const visibleHeight = scroller.value?.clientHeight ?? height.value;
   const first = Math.ceil(scrollTop.value / ROW_HEIGHT) * columns.value;
   const last =
-    Math.floor((scrollTop.value + height.value) / ROW_HEIGHT) * columns.value;
+    Math.floor((scrollTop.value + visibleHeight) / ROW_HEIGHT) * columns.value;
   if (active.value < first || active.value >= last) {
     active.value = Math.min(first, Math.max(0, shown.value.length - 1));
   }
@@ -337,6 +340,8 @@ watch(
   () => {
     if (selected.value) {
       reveal(active.value);
+    } else {
+      keepActiveInView();
     }
   },
   { flush: "post" },
