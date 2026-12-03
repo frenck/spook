@@ -1156,3 +1156,75 @@ async def test_an_area_caption_on_a_card_is_left_be(
     cards = (await _dashboard(hass))["views"][0]["cards"]
     assert cards[0] == {"type": "area", "area": "living_room"}
     assert cards[1] == caption
+
+
+async def test_a_card_with_a_type_that_is_a_list_is_read_past(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a card whose `type` is a list does not stop the swap.
+
+    A custom card can hold anything under `type`. A list cannot be looked up
+    in a set, and asking anyway took the whole tool down.
+    """
+    ar.async_get(hass).async_create("Living room")
+    dashboard = hass.data["lovelace"].dashboards["dashboard-climate"]
+    odd = {"type": ["custom:odd-card"], "area": "kitchen"}
+    await dashboard.async_save(
+        {"views": [{"cards": [{"type": "area", "area": "kitchen"}, odd]}]}
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, old="kitchen", new="living_room", confirm=True
+    )
+
+    assert not result.error
+    assert _by_place(result.data)["dashboard", "dashboard-climate"]["status"] == (
+        "changed"
+    )
+    cards = (await _dashboard(hass))["views"][0]["cards"]
+    assert cards[0] == {"type": "area", "area": "living_room"}
+    assert cards[1] == odd
+
+
+async def test_a_card_in_the_options_of_a_filter_is_swapped(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test `options` in an auto-entities filter is read like any card.
+
+    The filter picks entities, and is not read for references. Its `options`
+    is card configuration handed to every match, and names entities for real.
+    """
+    dashboard = hass.data["lovelace"].dashboards["dashboard-climate"]
+    await dashboard.async_save(
+        {
+            "views": [
+                {
+                    "cards": [
+                        {
+                            "type": "custom:auto-entities",
+                            "card": {"type": "entities"},
+                            "filter": {
+                                "include": [
+                                    {
+                                        "domain": "sensor",
+                                        "options": {"type": "entity", "entity": _OLD},
+                                    }
+                                ]
+                            },
+                        }
+                    ]
+                }
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    assert _by_place(result.data)["dashboard", "dashboard-climate"]["status"] == (
+        "changed"
+    )
+    card = (await _dashboard(hass))["views"][0]["cards"][0]
+    assert card["filter"]["include"][0]["options"] == {
+        "type": "entity",
+        "entity": _NEW,
+    }

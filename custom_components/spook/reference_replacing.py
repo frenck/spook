@@ -52,7 +52,12 @@ from homeassistant.helpers import (
 )
 
 from .config_writing import async_as_run, kind_of
-from .dashboard_extraction import AREA_TYPES, ENTITY_REFERENCE_KEYS, MATCHER_KEYS
+from .dashboard_extraction import (
+    AREA_TYPES,
+    ENTITY_REFERENCE_KEYS,
+    MATCHER_KEYS,
+    NOT_A_MATCHER,
+)
 from .draft_checking import DraftError, draft_entity
 from .group_members import identity_of
 from .helper_sources import (
@@ -107,9 +112,6 @@ _REGISTRY_KEYS: Final[dict[str, frozenset[str]]] = {
 _AREA: Final = "area"
 _AREA_ID: Final = "area_id"
 
-# What is under these is not read for references: the data an event
-# trigger matches on, variables, and what a card picks entities by.
-_SKIPPED_BY_THE_READERS: Final = EXCLUDED_KEYS | MATCHER_KEYS
 
 # The keys an entity is held under: the ones the dashboard reader takes one
 # from, which hold those of automations and scripts too, and the zone of a
@@ -189,7 +191,10 @@ def _read_as(mapping: dict[Any, Any], key: Any) -> Any:
     The area card and its kind hold their area under `area`. Any other card
     is free to call a caption that.
     """
-    if key == _AREA and mapping.get("type") in AREA_TYPES:
+    # A `type` can be a list or a mapping in a custom card, and neither can
+    # be looked up in a set.
+    card_type = mapping.get("type")
+    if key == _AREA and isinstance(card_type, str) and card_type in AREA_TYPES:
         return _AREA_ID
     return key
 
@@ -240,8 +245,12 @@ class Swap:
     #: What two ways of writing one entity have in common, to compare by.
     identity: Callable[[str], str] = lambda value: value
     _pattern: re.Pattern[str] = field(init=False)
-    #: How deep in what the readers skip the swap is right now.
-    _skipped: int = field(default=0, init=False)
+    #: How deep the swap is in what the readers skip: the data an event
+    #: trigger matches on and variables, and what a card picks entities by.
+    #: Counted apart, as the dashboard reader goes back into `options` inside
+    #: a card's matcher, and the configuration reader never does.
+    _in_payload: int = field(default=0, init=False)
+    _in_matcher: int = field(default=0, init=False)
 
     def __post_init__(self) -> None:
         """Work out how the old ID shows in a template, once."""
@@ -353,15 +362,30 @@ class Swap:
             swapped[swapped_key] = swapped_value
         return swapped
 
+    @property
+    def _skipped(self) -> bool:
+        """Return whether the swap is inside what the readers skip."""
+        return bool(self._in_payload or self._in_matcher)
+
     @contextmanager
     def _reading(self, key: Any) -> Iterator[None]:
-        """Keep count of being inside what the readers skip, for a while."""
-        skipped = key in _SKIPPED_BY_THE_READERS
-        self._skipped += skipped
+        """Keep track of being inside what the readers skip, for one key.
+
+        Mirrors them: in under `event_data`, variables and a card's `filter`,
+        and back out under `options` in a filter, which is card configuration
+        handed to whatever matched, and read like any other card.
+        """
+        payload, matcher = self._in_payload, self._in_matcher
+        if key in EXCLUDED_KEYS:
+            self._in_payload += 1
+        elif key in MATCHER_KEYS:
+            self._in_matcher += 1
+        elif key == NOT_A_MATCHER:
+            self._in_matcher = 0
         try:
             yield
         finally:
-            self._skipped -= skipped
+            self._in_payload, self._in_matcher = payload, matcher
 
     def _pair(
         self, mapping: dict[Any, Any], key: Any, value: Any, held_under: Any
@@ -552,6 +576,7 @@ class Replacing:
         members = {
             identity_of(hass, member)
             for member in swapped.get(MIN_MAX_ENTITY_IDS) or []
+            if isinstance(member, str)
         }
         if len(members) >= MIN_MAX_MINIMUM_MEMBERS:
             return None

@@ -76,7 +76,7 @@ MATCHER_KEYS = frozenset({"filter"})
 # It is also where #1468 was found, `entity: this.entity_id` standing for
 # whichever entity matched. That one is turned away at the gate rather than
 # here, by not being an entity anybody could have.
-_NOT_A_MATCHER = "options"
+NOT_A_MATCHER = "options"
 
 
 def _options_within(node: Any) -> Iterator[Any]:
@@ -90,7 +90,7 @@ def _options_within(node: Any) -> Iterator[Any]:
         return
 
     for key, value in node.items():
-        if key == _NOT_A_MATCHER:
+        if key == NOT_A_MATCHER:
             if isinstance(value, (dict, list)):
                 yield value
         else:
