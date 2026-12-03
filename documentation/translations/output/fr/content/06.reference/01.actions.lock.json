@@ -368,8 +368,8 @@
     },
     {
       "id": "climate-next-preset-mode",
-      "hash": "202e708ca087f4b0",
-      "source": "041bd309996105ea",
+      "hash": "47b151813fe6934d",
+      "source": "075cec9559dd6235",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -379,8 +379,8 @@
     },
     {
       "id": "climate-previous-preset-mode",
-      "hash": "07459d87a385baf2",
-      "source": "10ae841816704560",
+      "hash": "36506346ed2c6b2a",
+      "source": "7770b3b4f7cb8e21",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -390,8 +390,8 @@
     },
     {
       "id": "climate-next-hvac-mode",
-      "hash": "6c6060e311e25959",
-      "source": "f29591438c26c37d",
+      "hash": "5da60d3a6c586516",
+      "source": "356a7895525c2e18",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -401,8 +401,8 @@
     },
     {
       "id": "climate-previous-hvac-mode",
-      "hash": "95622eac6fbad096",
-      "source": "ffc19d96e3a61ef9",
+      "hash": "2d824ed957b904f1",
+      "source": "b3d9477ce6a40d12",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -412,8 +412,8 @@
     },
     {
       "id": "climate-next-fan-mode",
-      "hash": "d04e65945c49f0b6",
-      "source": "9ebf033a2ccdfc2d",
+      "hash": "03b1a8a67687df7f",
+      "source": "24b896da226ebc16",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -423,8 +423,8 @@
     },
     {
       "id": "climate-previous-fan-mode",
-      "hash": "c0bac12cf1f0204e",
-      "source": "c5e9971dd89d4da8",
+      "hash": "71c9b1a288c73a0f",
+      "source": "264bbe2aef6fa2df",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -434,8 +434,8 @@
     },
     {
       "id": "climate-next-swing-mode",
-      "hash": "0e170ecb879113dc",
-      "source": "ef1d3553f6d97229",
+      "hash": "1e7dca9aa44d62a1",
+      "source": "7ac99a049c1f4013",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -445,8 +445,8 @@
     },
     {
       "id": "climate-previous-swing-mode",
-      "hash": "dd679e3dfaff1c89",
-      "source": "931ab9040531a1e2",
+      "hash": "84edfa19cac6b86f",
+      "source": "f25a31100cc4766b",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -456,8 +456,8 @@
     },
     {
       "id": "climate-next-horizontal-swing-mode",
-      "hash": "12bd9e38da381f30",
-      "source": "453a58b453052516",
+      "hash": "edbc99a04bfb38e3",
+      "source": "12ae0aae608d403e",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"
@@ -467,8 +467,8 @@
     },
     {
       "id": "climate-previous-horizontal-swing-mode",
-      "hash": "5772dcf1ea5d759d",
-      "source": "de7b1d55ed0330d4",
+      "hash": "4a3cc211c44c2bf3",
+      "source": "ba972cddc3f2adf9",
       "glossary": {
         "action": "action",
         "try this action": "essayer cette action"

@@ -338,8 +338,8 @@
     },
     {
       "id": "climate-next-preset-mode",
-      "hash": "e474636646830e5c",
-      "source": "041bd309996105ea",
+      "hash": "01861eee05ca520a",
+      "source": "075cec9559dd6235",
       "glossary": {
         "action": "actie"
       },
@@ -348,8 +348,8 @@
     },
     {
       "id": "climate-previous-preset-mode",
-      "hash": "ee015a75ce2029ee",
-      "source": "10ae841816704560",
+      "hash": "709d67e894f70e8f",
+      "source": "7770b3b4f7cb8e21",
       "glossary": {
         "action": "actie"
       },
@@ -358,8 +358,8 @@
     },
     {
       "id": "climate-next-hvac-mode",
-      "hash": "ffe1aec99e382f48",
-      "source": "f29591438c26c37d",
+      "hash": "7a320a5e2a890abb",
+      "source": "356a7895525c2e18",
       "glossary": {
         "action": "actie"
       },
@@ -368,8 +368,8 @@
     },
     {
       "id": "climate-previous-hvac-mode",
-      "hash": "a947deba2e0c6f8b",
-      "source": "ffc19d96e3a61ef9",
+      "hash": "e39ba71fc569afbc",
+      "source": "b3d9477ce6a40d12",
       "glossary": {
         "action": "actie"
       },
@@ -378,8 +378,8 @@
     },
     {
       "id": "climate-next-fan-mode",
-      "hash": "a5078b4b8008e25d",
-      "source": "9ebf033a2ccdfc2d",
+      "hash": "ae8eb1626a51e320",
+      "source": "24b896da226ebc16",
       "glossary": {
         "action": "actie"
       },
@@ -388,8 +388,8 @@
     },
     {
       "id": "climate-previous-fan-mode",
-      "hash": "09b3de8dd277fa0d",
-      "source": "c5e9971dd89d4da8",
+      "hash": "8b28b77619e0efcf",
+      "source": "264bbe2aef6fa2df",
       "glossary": {
         "action": "actie"
       },
@@ -398,8 +398,8 @@
     },
     {
       "id": "climate-next-swing-mode",
-      "hash": "ae50b97d16650912",
-      "source": "ef1d3553f6d97229",
+      "hash": "9975ff25809d2cf5",
+      "source": "7ac99a049c1f4013",
       "glossary": {
         "action": "actie"
       },
@@ -408,8 +408,8 @@
     },
     {
       "id": "climate-previous-swing-mode",
-      "hash": "d31a9970d1fd9df2",
-      "source": "931ab9040531a1e2",
+      "hash": "079a9f9d4847e996",
+      "source": "f25a31100cc4766b",
       "glossary": {
         "action": "actie"
       },
@@ -418,8 +418,8 @@
     },
     {
       "id": "climate-next-horizontal-swing-mode",
-      "hash": "43cd3c2a8256b6e1",
-      "source": "453a58b453052516",
+      "hash": "b2964e3b29dd25ca",
+      "source": "12ae0aae608d403e",
       "glossary": {
         "action": "actie"
       },
@@ -428,8 +428,8 @@
     },
     {
       "id": "climate-previous-horizontal-swing-mode",
-      "hash": "1e55b7509cc513ad",
-      "source": "de7b1d55ed0330d4",
+      "hash": "89f578f52da467ef",
+      "source": "ba972cddc3f2adf9",
       "glossary": {
         "action": "actie"
       },
