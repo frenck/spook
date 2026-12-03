@@ -84,6 +84,208 @@ async def test_what_the_configuration_gives_is_filled_in() -> None:
     assert await _entity_ids(config) == {"light.kitchen"}
 
 
+def _loop(for_each: Any, *steps: dict[str, Any]) -> dict[str, Any]:
+    """Return a repeat step over `for_each`, running `steps`."""
+    return {"repeat": {"for_each": for_each, "sequence": list(steps)}}
+
+
+def _turn_on(template: str) -> dict[str, Any]:
+    """Return a step that hands a template whole to `entity_id`."""
+    return {"action": "light.turn_on", "target": {"entity_id": template}}
+
+
+def _when(template: str) -> dict[str, Any]:
+    """Return a template condition step."""
+    return {"condition": "template", "value_template": template}
+
+
+_NOTIFY = ["notify.mobile_app_one", "notify.mobile_app_two"]
+_LIGHTS = ["light.kitchen", "light.hallway"]
+
+# What the items of a `for_each` written out are, where the sequence of
+# that repeat uses `repeat.item`. Only where a variable would be a
+# reference, and only the part of an item the template takes.
+_LOOPS = {
+    "an item handed whole to entity_id": (
+        {"sequence": [_loop(_LIGHTS, _turn_on("{{ repeat.item }}"))]},
+        set(_LIGHTS),
+    ),
+    "an item looked up": (
+        {"sequence": [_loop(_LIGHTS, _when("{{ is_state(repeat.item, 'on') }}"))]},
+        set(_LIGHTS),
+    ),
+    "an item that is an action": (
+        {"sequence": [_loop(_NOTIFY, {"action": "{{ repeat.item }}"})]},
+        set(),
+    ),
+    "an item only written in text": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    {
+                        "action": "persistent_notification.dismiss",
+                        "data": {"notification_id": "light_{{ repeat.item }}"},
+                    },
+                )
+            ]
+        },
+        set(),
+    ),
+    "only the key of an item that is looked up": (
+        {
+            "sequence": [
+                _loop(
+                    [{"person": "person.alex", "notify": "notify.mobile_app_alex"}],
+                    _when("{{ is_state(repeat.item.person, 'home') }}"),
+                    {"action": "{{ repeat.item.notify }}"},
+                )
+            ]
+        },
+        {"person.alex"},
+    ),
+    "each loop its own items": (
+        {
+            "sequence": [
+                _loop(_NOTIFY, {"action": "{{ repeat.item }}"}),
+                _loop(_LIGHTS, _turn_on("{{ repeat.item }}")),
+            ]
+        },
+        set(_LIGHTS),
+    ),
+    "the same template in two loops, each with its items": (
+        {
+            "sequence": [
+                _loop(["light.kitchen"], _turn_on("{{ repeat.item }}")),
+                _loop(["light.hallway"], _turn_on("{{ repeat.item }}")),
+            ]
+        },
+        set(_LIGHTS),
+    ),
+    "a repeat inside has a repeat of its own": (
+        {
+            "sequence": [
+                _loop(
+                    _NOTIFY,
+                    {
+                        "repeat": {
+                            "count": 3,
+                            "sequence": [_turn_on("{{ repeat.item }}")],
+                        }
+                    },
+                )
+            ]
+        },
+        set(),
+    ),
+    "the while of a repeat inside has its repeat too": (
+        {
+            "sequence": [
+                _loop(
+                    _NOTIFY,
+                    {
+                        "repeat": {
+                            "while": [_when("{{ is_state(repeat.item, 'on') }}")],
+                            "sequence": [{"delay": 1}],
+                        }
+                    },
+                )
+            ]
+        },
+        set(),
+    ),
+    "a for_each inside gives its own items": (
+        {
+            "sequence": [
+                _loop(_NOTIFY, _loop(_LIGHTS, _turn_on("{{ repeat.item }}"))),
+            ]
+        },
+        set(_LIGHTS),
+    ),
+    "a templated for_each inside renders with the items around it": (
+        {
+            "sequence": [
+                _loop(
+                    ["group.downstairs"],
+                    _loop("{{ expand(repeat.item) | map(attribute='entity_id') }}"),
+                )
+            ]
+        },
+        {"group.downstairs"},
+    ),
+    "never after the loop": (
+        {
+            "sequence": [
+                _loop(_LIGHTS, {"delay": 1}),
+                _turn_on("{{ repeat.item }}"),
+            ]
+        },
+        set(),
+    ),
+    "never from a templated for_each": (
+        {"sequence": [_loop("{{ lights }}", _turn_on("{{ repeat.item }}"))]},
+        set(),
+    ),
+    "never from a repeat in the data of an action": (
+        {
+            "sequence": [
+                {
+                    "action": "script.turn_on",
+                    "data": _loop(_LIGHTS, _turn_on("{{ repeat.item }}")),
+                }
+            ]
+        },
+        set(),
+    ),
+    "a variable called repeat holds outside the loop, not inside": (
+        {
+            "variables": {"repeat": {"item": "light.porch", "also": "light.garden"}},
+            "sequence": [
+                _when("{{ is_state(repeat.also, 'on') }}"),
+                {
+                    "repeat": {
+                        "count": 2,
+                        "sequence": [_when("{{ is_state(repeat.item, 'off') }}")],
+                    }
+                },
+            ],
+        },
+        {"light.garden"},
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [pytest.param(*case, id=name) for name, case in _LOOPS.items()],
+)
+async def test_the_items_of_a_loop_are_given_to_its_own_loop(
+    config: dict[str, Any], expected: set[str]
+) -> None:
+    """A `for_each` written out gives each item to what it runs as `repeat.item`."""
+    assert await _entity_ids(config) == expected
+
+
+def test_the_items_of_a_loop_go_to_its_own_state_and_attribute_lookups() -> None:
+    """The state and attribute readers get what each loop gives, like the entities."""
+    config = {
+        "sequence": [
+            _loop(_NOTIFY, {"action": "{{ repeat.item }}"}),
+            _loop(
+                _LIGHTS,
+                _when("{{ is_state(repeat.item, 'on') }}"),
+                _when("{{ state_attr(repeat.item, 'brightness') }}"),
+            ),
+        ]
+    }
+
+    states = template_reading.state_pairs_in_configuration(config)
+    attributes = template_reading.attribute_pairs_in_configuration(config)
+
+    assert {entity_id for entity_id, _ in states} == set(_LIGHTS)
+    assert {entity_id for entity_id, _ in attributes} == set(_LIGHTS)
+
+
 async def test_the_names_handed_in_hide_the_lookup() -> None:
     """A name the whole configuration gives is not Home Assistant's lookup.
 

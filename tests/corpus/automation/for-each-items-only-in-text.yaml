@@ -1,0 +1,22 @@
+source: https://github.com/matiashoffmeyer/home-automation-platform/blob/c7c58509884063792b908617abd3b98e4cfdc139/packages/lys_kpi.yaml
+note: >-
+  for_each over entity IDs that only end up in a notification ID and a
+  message. Written into text, never looked up: no reference, whether the
+  entity exists or not.
+expect:
+  entities:
+    not_find: [sensor.kitchen_light_on_today, sensor.hall_light_on_today]
+---
+alias: Clear light notifications
+triggers:
+  - trigger: time
+    at: "00:00:00"
+actions:
+  - repeat:
+      for_each:
+        - sensor.kitchen_light_on_today
+        - sensor.hall_light_on_today
+      sequence:
+        - action: persistent_notification.dismiss
+          data:
+            notification_id: "light_{{ repeat.item }}"

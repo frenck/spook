@@ -1,0 +1,28 @@
+source: https://github.com/gledr/hass_klosterfeld/blob/e640c2c3becb450468a360169266b7f042238bf1/automations.yaml
+note: >-
+  for_each over entity IDs, read with is_state, states and state_attr on
+  repeat.item. Every lookup is a reference: an unknown entity there is
+  always unknown, and its state and attribute are asked about too.
+expect:
+  entities:
+    find: [light.kitchen, light.terrace]
+---
+alias: Report lights left on
+triggers:
+  - trigger: time
+    at: "23:00:00"
+actions:
+  - repeat:
+      for_each:
+        - light.kitchen
+        - light.terrace
+      sequence:
+        - if:
+            - condition: template
+              value_template: "{{ is_state(repeat.item, 'on') }}"
+          then:
+            - action: persistent_notification.create
+              data:
+                message: >-
+                  {{ repeat.item }} is {{ states(repeat.item) }} at
+                  {{ state_attr(repeat.item, 'brightness') }}
