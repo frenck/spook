@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Final
 
 import voluptuous as vol
@@ -26,6 +27,8 @@ if TYPE_CHECKING:
 # sets up, whether Z-Wave JS is there or not. Its own code is imported in
 # the functions below, which only run once it is.
 ZWAVE_JS_DOMAIN: Final = "zwave_js"
+
+CONNECTION_DROPPED: Final = "The connection to Z-Wave JS dropped"
 
 # What Z-Wave JS's own actions aimed at nodes take: no floors or labels.
 TARGET_SCHEMA: Final = {
@@ -87,8 +90,6 @@ def _async_describe(hass: HomeAssistant, node: Node) -> JsonObjectType:
     )
 
     device = None
-    # The connection can drop while the nodes before this one had their
-    # turn, and take the driver and the loaded entry with it.
     if (driver := node.client.driver) is not None:
         try:
             entry = async_get_config_entry_from_node(hass, node)
@@ -125,14 +126,23 @@ async def async_one_node_at_a_time(
 
     nodes = async_target_nodes(hass, call)
 
+    # All told before the first turn: a connection that drops on the way
+    # takes the driver with it, and with that the way back to the device.
+    descriptions = [_async_describe(hass, node) for node in nodes]
+
     succeeded: list[JsonObjectType] = []
     failed: list[JsonObjectType] = []
 
-    for node in nodes:
-        described = _async_describe(hass, node)
-
+    for node, described in zip(nodes, descriptions, strict=True):
         try:
             await action(node)
+        # The client cancels what it waits for when its connection drops.
+        # That is this node failing, unless the action itself is stopped.
+        except asyncio.CancelledError:
+            if caller_cancelled():
+                raise
+            failed.append({**described, "error": CONNECTION_DROPPED})
+            continue
         # The network can fail in any way, and one node failing is no reason
         # to leave the rest alone.
         # pylint: disable-next=broad-exception-caught
@@ -147,6 +157,16 @@ async def async_one_node_at_a_time(
         succeeded.append(described)
 
     return succeeded, failed
+
+
+def caller_cancelled() -> bool:
+    """Return whether the action itself is being stopped.
+
+    Not just a command of it, cancelled by the Z-Wave JS client because its
+    connection dropped.
+    """
+    task = asyncio.current_task()
+    return task is not None and task.cancelling() > 0
 
 
 def failures(failed: list[JsonObjectType]) -> str:

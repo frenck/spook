@@ -3,6 +3,7 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from pytest_homeassistant.common import MockConfigEntry
@@ -114,6 +115,25 @@ async def test_one_network_failing_does_not_stop_the_other(
     assert raised.value.translation_key == "zwave_js_rebuild_routes_failed"
     assert raised.value.translation_placeholders == {
         "failures": "Z-Wave JS (zwave_error: Z-Wave error 100 - Controller not ready)"
+    }
+    assert len(upstairs_server.commands(BEGIN)) == 1
+
+
+async def test_a_dropped_connection_is_a_failure(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    server: FakeServer,
+    second_network: tuple[MockConfigEntry, FakeServer],
+) -> None:
+    """The client cancels what it waits for; the other network still starts."""
+    _upstairs, upstairs_server = second_network
+    server.answers[BEGIN] = asyncio.CancelledError()
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(hass, "rebuild_routes", hass_admin_user)
+
+    assert raised.value.translation_placeholders == {
+        "failures": "Z-Wave JS (The connection to Z-Wave JS dropped)"
     }
     assert len(upstairs_server.commands(BEGIN)) == 1
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -13,7 +14,7 @@ from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN, LOGGER
 from ....services import AbstractSpookAdminService
-from ..nodes import ZWAVE_JS_DOMAIN
+from ..nodes import CONNECTION_DROPPED, ZWAVE_JS_DOMAIN, caller_cancelled
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -61,6 +62,11 @@ class SpookService(AbstractSpookAdminService):
                 # Z-Wave JS answers False when one is already under way, which
                 # is just as good.
                 await driver.controller.async_begin_rebuilding_routes()
+            # The client cancels what it waits for when its connection drops.
+            except asyncio.CancelledError:
+                if caller_cancelled():
+                    raise
+                failures.append(f"{entry.title} ({CONNECTION_DROPPED})")
             # pylint: disable-next=broad-exception-caught
             except Exception as err:  # noqa: BLE001
                 if not isinstance(err, BaseZwaveJSServerError):

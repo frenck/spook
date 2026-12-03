@@ -313,3 +313,92 @@ async def test_without_a_connection_it_is_raised(
     assert not isinstance(raised.value, ServiceValidationError)
     assert raised.value.translation_key == "zwave_js_driver_not_ready"
     assert _rebuilt(server) == []
+
+
+async def test_a_dropped_connection_is_a_failure_not_the_end(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    network: MockConfigEntry,
+    server: FakeServer,
+) -> None:
+    """The client cancels what it waits for; the nodes after still get theirs.
+
+    The connection takes the driver with it, and still every device is told
+    by its own ID and name: those were looked up before the first turn.
+    """
+    client = network.runtime_data.client
+
+    async def _drop(message: dict[str, Any]) -> Any:
+        _ = message
+        client.driver = None
+        return asyncio.CancelledError()
+
+    server.answers[REBUILD] = _drop
+
+    response = await async_call(
+        hass,
+        "rebuild_node_routes",
+        hass_admin_user,
+        return_response=True,
+        device_id=[device_id(hass, node_id) for node_id in NODES],
+    )
+
+    assert isinstance(response, dict)
+    assert response["rebuilt"] == []
+    assert [
+        (failure["device_id"], failure["name"], failure["error"])
+        for failure in response["failed"]
+    ] == [
+        (
+            device_id(hass, 2),
+            "Front door lock",
+            "The connection to Z-Wave JS dropped",
+        ),
+        (
+            device_id(hass, 3),
+            "Kitchen light",
+            "The Z-Wave JS driver is not ready",
+        ),
+        (
+            device_id(hass, 4),
+            "Garden sensor",
+            "The Z-Wave JS driver is not ready",
+        ),
+    ]
+    assert _rebuilt(server) == [2]
+
+
+async def test_stopping_the_action_stops_it(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    network: MockConfigEntry,
+    server: FakeServer,
+) -> None:
+    """The action itself cancelled is not a failed node: it stops there."""
+    _ = network
+    started = asyncio.Event()
+
+    async def _never(message: dict[str, Any]) -> Any:
+        _ = message
+        started.set()
+        await asyncio.Event().wait()
+
+    server.answers[REBUILD] = _never
+
+    call = hass.async_create_task(
+        async_call(
+            hass,
+            "rebuild_node_routes",
+            hass_admin_user,
+            device_id=[device_id(hass, node_id) for node_id in NODES],
+        )
+    )
+    await started.wait()
+    call.cancel()
+
+    # Bounded: a cancel taken for a failed node would wait on the next one.
+    with pytest.raises(asyncio.CancelledError):
+        async with asyncio.timeout(5):
+            await call
+
+    assert _rebuilt(server) == [2]
