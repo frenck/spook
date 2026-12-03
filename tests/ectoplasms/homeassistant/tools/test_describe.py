@@ -5,9 +5,11 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
+from unittest.mock import AsyncMock
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -19,7 +21,10 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.ectoplasms.homeassistant.tools.describe import _next
 from custom_components.spook.exclusions import IssueOwner, async_get_issue_owners
+from custom_components.spook.llm_tools import MAX_LIMIT
+from custom_components.spook.thing_tools import Thing
 import pytest
 
 if TYPE_CHECKING:
@@ -188,6 +193,8 @@ async def test_describe_a_device(
     assert [usage["id"] for usage in data["used_in"]["usages"]] == [
         "automation.lamp_off"
     ]
+    # Only automations and scripts are read for a device, and it says so.
+    assert "Dashboards." in data["used_in"]["not_looked_at"]
 
 
 @pytest.mark.usefixtures("house")
@@ -271,13 +278,24 @@ async def test_describe_asks_which_one_when_a_name_is_shared(
     assert result.data["kind"] == "area"
 
 
-async def test_describe_wants_a_user(call: CallTool, hass: HomeAssistant) -> None:
+async def test_describe_wants_a_user(
+    call: CallTool, hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
     """Test a request without a user is refused: states tell where people are."""
     hass.states.async_set("person.paulus", "home")
 
     result = await call(_NAME, None, reference="person.paulus")
 
     assert result.error
+    assert result.data["error"].startswith(
+        "Spook only tells about people to a signed-in administrator"
+    )
+    assert "state" not in result.data
+
+    result = await call(_NAME, hass_admin_user, reference="person.paulus")
+
+    assert not result.error
+    assert result.data["state"]["state"] == "home"
 
 
 async def test_describe_leaves_an_unknown_integration_out(
@@ -416,3 +434,109 @@ async def test_describe_a_device_points_at_itself_for_more(
     assert result.data["used_in"]["total"] == len(_LAMP_AUTOMATIONS)
     assert "spook__find_usages" not in result.data["next"]
     assert "spook__describe with a limit of 2" in result.data["next"]
+
+
+def test_describe_a_device_says_what_no_limit_reaches() -> None:
+    """Test a device used in more places than any limit shows says so."""
+    more_than_any_limit = MAX_LIMIT + 1
+
+    said = _next(Thing("device", "lamp"), 20, more_than_any_limit, 0)
+
+    assert f"limit of {MAX_LIMIT} for the first {MAX_LIMIT}" in said
+    assert "no tool lists the rest" in said
+
+
+async def test_describe_a_child_device(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a child device is found by name, and is where its parent is.
+
+    It has no manufacturer or model of its own, and neither does it have an
+    area: it is in the area of the device it is part of, and so are its
+    entities.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    bridge = device_registry.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("hue", "bridge")},
+        name="Bridge",
+        manufacturer="Signify",
+    )
+    device_registry.async_update_device(bridge.id, area_id=kitchen.id)
+    child = device_registry.async_get_or_create_child(
+        config_entry_id=entry.entry_id,
+        identifiers={("hue", "button")},
+        name="Wall button",
+        parent_device_id=bridge.id,
+    )
+    er.async_get(hass).async_get_or_create(
+        "event",
+        "hue",
+        "button",
+        suggested_object_id="wall_button",
+        config_entry=entry,
+        device_id=child.id,
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+
+    result = await call(_NAME, hass_admin_user, reference="Wall button")
+
+    data = result.data
+    assert data["device_id"] == child.id
+    assert data["part_of"] == {"device_id": bridge.id, "name": "Bridge"}
+    assert "manufacturer" not in data
+    assert data["config_entry"]["entry_id"] == entry.entry_id
+    assert data["area"] == {
+        "area_id": kitchen.id,
+        "name": "Kitchen",
+        "from_device": True,
+    }
+
+    entity = await call(_NAME, hass_admin_user, reference="event.wall_button")
+    assert entity.data["area"]["area_id"] == kitchen.id
+
+    area = await call(_NAME, hass_admin_user, reference=kitchen.id, kind="area")
+    assert child.id in [row["device_id"] for row in area.data["devices"]["rows"]]
+    assert "event.wall_button" in area.data["entities"]["entity_ids"]
+
+
+async def test_describe_matches_a_device_id_in_its_own_case(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a device ID in another case finds nothing.
+
+    Home Assistant looks a device up by its ID as written, so an ID in
+    capitals is somebody else's.
+    """
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    lamp = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "lamp")}, name="Lamp"
+    )
+
+    result = await call(_NAME, hass_admin_user, reference=lamp.id.upper())
+
+    assert result.error
+    assert "Nothing in this house" in result.data["error"]
+
+
+async def test_describe_says_which_dashboards_it_could_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a dashboard that would not load is said, not skipped in silence."""
+    ar.async_get(hass).async_create("Kitchen")
+    broken = SimpleNamespace(
+        url_path="broken",
+        config={},
+        async_load=AsyncMock(side_effect=HomeAssistantError),
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": broken})
+
+    result = await call(_NAME, hass_admin_user, reference="kitchen", kind="area")
+
+    assert result.data["used_in"]["not_looked_at"] == [
+        "Dashboards that would not load: broken."
+    ]

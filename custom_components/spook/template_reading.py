@@ -5714,8 +5714,9 @@ _REGISTRY_LOOKUPS: dict[str, frozenset[str]] = {
     ),
     # The lookups that take a name or an alias, never an ID: what they are
     # handed is a name, even when it is spelled like the ID. `floor_id`
-    # takes the name of an area too.
-    "areas_by_name": frozenset({"area_id", "floor_id"}),
+    # takes the name of an area too, and so does `floor_name` when what it
+    # is handed is no floor ID: an area ID it never takes.
+    "areas_by_name": frozenset({"area_id", "floor_id", "floor_name"}),
     "floors_by_name": frozenset({"floor_id"}),
     "labels_by_name": frozenset({"label_id"}),
 }

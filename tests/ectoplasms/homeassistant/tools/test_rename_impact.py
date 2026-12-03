@@ -22,6 +22,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.usage_finding import Usage, async_looked_up_by_name
 import pytest
 
 if TYPE_CHECKING:
@@ -311,7 +312,20 @@ async def test_rename_a_device(
                             "target": {"device_id": lamp.id},
                         }
                     ],
-                }
+                },
+                # Its events filtered on the device ID: a rename keeps that.
+                {
+                    "id": "lamp_pressed",
+                    "alias": "Lamp pressed",
+                    "triggers": [
+                        {
+                            "trigger": "event",
+                            "event_type": "hue_event",
+                            "event_data": {"device_id": lamp.id},
+                        }
+                    ],
+                    "actions": [],
+                },
             ]
         },
     )
@@ -321,9 +335,12 @@ async def test_rename_a_device(
 
     assert _by_verdict(result.data)["follows"] == {
         ("automation", "automation.lamp_off"),
+        ("automation", "automation.lamp_pressed"),
         ("entity_name", "light.lamp"),
     }
     assert "spook__rename_impact" in result.data["next"]
+    # Only automations and scripts are read for a device, and it says so.
+    assert "Dashboards." in result.data["not_looked_at"]
 
 
 async def test_rename_a_label_looked_up_by_name_spelled_like_its_id(
@@ -416,3 +433,165 @@ async def test_rename_says_which_dashboards_it_could_not_read(
     result = await call(_NAME, hass_admin_user, reference="sensor.temperature")
 
     assert "Dashboards that would not load: broken." in result.data["not_looked_at"]
+
+
+async def test_rename_reads_a_helper_by_its_source_not_its_name(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a helper named after the entity ID is judged by its source.
+
+    Its name says "sensor.temperature", but nothing reads an entity from a
+    name. Its source is the registry ID, which Home Assistant reloads on a
+    rename, so it follows.
+    """
+    sensor = er.async_get(hass).async_get_or_create(
+        "sensor", "meter", "temperature", suggested_object_id="temperature"
+    )
+    hass.states.async_set("sensor.temperature", "21")
+    rate = MockConfigEntry(
+        domain="derivative",
+        title="Rate",
+        options={
+            **_DERIVATIVE_OPTIONS,
+            "name": "Rate of sensor.temperature",
+            "source": sensor.id,
+        },
+    )
+    rate.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(rate.entry_id)
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference="sensor.temperature")
+
+    places = _by_verdict(result.data)
+    assert not places["breaks"]
+    assert ("helper", "sensor.rate") in places["follows"]
+
+    # Now the real thing: the helper reads the new entity ID.
+    er.async_get(hass).async_update_entity(
+        "sensor.temperature", new_entity_id="sensor.outside_temperature"
+    )
+    await hass.async_block_till_done()
+
+    helper = hass.data["entity_components"]["sensor"].get_entity("sensor.rate")
+    # pylint: disable-next=protected-access
+    assert helper._sensor_source_id == "sensor.outside_temperature"  # noqa: SLF001
+
+
+class _CountedDashboard:  # pylint: disable=too-few-public-methods
+    """A dashboard that counts how often it is loaded."""
+
+    def __init__(self, url_path: str, config: dict[str, Any]) -> None:
+        """Keep the URL path and the config to hand out."""
+        self.url_path = url_path
+        self.config = config
+        self.loads = 0
+
+    async def async_load(self, **_: bool) -> dict[str, Any]:
+        """Hand out the config, counting."""
+        self.loads += 1
+        return self.config
+
+
+# A decluttering card template, its room filled in by the card that draws it.
+_ROOM_TEMPLATES = {
+    "room": {"card": {"type": "markdown", "content": "{{ area_id('[[room]]') }}"}}
+}
+
+
+async def test_rename_an_area_through_a_decluttering_card(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a lookup by name is seen where the card is drawn, not as stored.
+
+    Stored, the template holds `area_id('[[room]]')`. Drawn with `room:
+    kitchen`, it looks the kitchen up by its name: that breaks. A card that
+    leaves the room unfilled could be either, next to an area card naming
+    the kitchen by its ID: that is not sure. Each dashboard is loaded once
+    to find it, and once more for all of them to read again.
+    """
+    ar.async_get(hass).async_create("Kitchen")
+    filled = _CountedDashboard(
+        "filled",
+        {
+            "decluttering_templates": _ROOM_TEMPLATES,
+            "views": [
+                {
+                    "cards": [
+                        {
+                            "type": "custom:decluttering-card",
+                            "template": "room",
+                            "variables": [{"room": "kitchen"}],
+                        }
+                    ]
+                }
+            ],
+        },
+    )
+    unfilled = _CountedDashboard(
+        "unfilled",
+        {
+            "decluttering_templates": _ROOM_TEMPLATES,
+            "views": [
+                {
+                    "cards": [
+                        {"type": "area", "area": "kitchen"},
+                        {"type": "custom:decluttering-card", "template": "room"},
+                    ]
+                }
+            ],
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={"filled": filled, "unfilled": unfilled}
+    )
+
+    result = await call(_NAME, hass_admin_user, reference="kitchen", kind="area")
+
+    places = _by_verdict(result.data)
+    assert places["breaks"] == {("dashboard", "filled")}
+    assert places["not_sure"] == {("dashboard", "unfilled")}
+    assert (filled.loads, unfilled.loads) == (2, 2)
+
+
+async def test_rename_an_area_looked_up_by_floor_name(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test `floor_name('kitchen')` looks the area up by its name.
+
+    Handed no floor ID, Home Assistant's `floor_name()` takes the name of an
+    area, never its ID. So for the kitchen that is a lookup by name.
+    """
+    ar.async_get(hass).async_create("Kitchen")
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                _automation(
+                    "by_name",
+                    {
+                        "action": "notify.notify",
+                        "data": {"message": "{{ floor_name('kitchen') }}"},
+                    },
+                )
+            ]
+        },
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user, reference="kitchen", kind="area")
+
+    assert _by_verdict(result.data)["breaks"] == {("automation", "automation.by_name")}
+
+
+async def test_only_areas_floors_and_labels_are_looked_up_by_name(
+    hass: HomeAssistant,
+) -> None:
+    """Test asking about another kind finds no lookups by name, no error."""
+    usage = Usage(kind="automation", id="automation.x", name="x", matched_as="entity")
+
+    assert await async_looked_up_by_name(hass, usage, "entity", {}) == frozenset()

@@ -50,7 +50,6 @@ from .dashboard_extraction import (
 )
 from .device_references import (
     device_ids_named_in,
-    event_trigger_device_ids_in_triggers,
 )
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
@@ -516,8 +515,14 @@ async def _async_find_in_automations_and_scripts(
     ]
 
 
-async def _async_config_of(hass: HomeAssistant, usage: Usage) -> Any:
-    """Return the configuration a usage was found in, read again, or None."""
+async def _async_config_of(
+    hass: HomeAssistant, usage: Usage, dashboards: dict[str, Any]
+) -> Any:
+    """Return the configuration a usage was found in, read again, or None.
+
+    The dashboards are read once for all usages that ask, into `dashboards`
+    by URL path: loading every one of them again for each would be slow.
+    """
     if usage.kind in (automation.DOMAIN, script.DOMAIN):
         component = hass.data.get(DATA_INSTANCES, {}).get(usage.kind)
         entity = None if component is None else component.get_entity(usage.id)
@@ -537,18 +542,64 @@ async def _async_config_of(hass: HomeAssistant, usage: Usage) -> Any:
             None,
         )
 
-    if usage.kind == "dashboard" and (lovelace_data := hass.data.get(lovelace.DOMAIN)):
-        async for _dashboard, url_path, config in async_dashboard_configs(
-            lovelace_data.dashboards
-        ):
-            if url_path == usage.id:
-                return config
+    if usage.kind != "dashboard":
+        return None
 
-    return None
+    # Still empty, as nothing asked yet: a dashboard usage means there is at
+    # least one dashboard to fill it with.
+    if not dashboards and (lovelace_data := hass.data.get(lovelace.DOMAIN)):
+        dashboards.update(
+            {
+                url_path: config
+                async for _dashboard, url_path, config in async_dashboard_configs(
+                    lovelace_data.dashboards
+                )
+            }
+        )
+
+    return dashboards.get(usage.id)
+
+
+def _looked_up_on_dashboard(config: Any, lookups: str) -> frozenset[str] | None:
+    """Return what the markdown cards of a dashboard hand these lookups.
+
+    Read the way the dashboard was read when the usage was found: as stored,
+    and with each decluttering card filled in with its variables. Only drawn
+    does `[[room]]` turn into the name of the room. None when a drawn card
+    still has a placeholder nothing filled in: that could stand for the ID
+    or the name alike.
+    """
+
+    def _looked_up(node: Any) -> frozenset[str]:
+        return frozenset(
+            value
+            for reading in read_markdown_templates(node)
+            for value in registry_lookups_in_reading(reading, lookups)
+        )
+
+    as_stored = _looked_up(config)
+    if not isinstance(config, dict):
+        return as_stored
+
+    templates = config.get(_DECLUTTERING_TEMPLATES)
+    as_drawn = _looked_up(
+        [
+            card
+            for view in config.get("views") or []
+            if isinstance(view, dict)
+            for card in _decluttering_cards_drawn(view, templates)
+        ]
+    )
+    if any("[[" in value for value in as_drawn):
+        return None
+    return as_stored | as_drawn
 
 
 async def async_looked_up_by_name(
-    hass: HomeAssistant, usage: Usage, kind: ReferenceType
+    hass: HomeAssistant,
+    usage: Usage,
+    kind: ReferenceType,
+    dashboards: dict[str, Any],
 ) -> frozenset[str] | None:
     """Return what a usage hands the lookups that only take a name.
 
@@ -557,39 +608,50 @@ async def async_looked_up_by_name(
     spelled. Read again from the configuration the usage was found in. On a
     dashboard only a markdown card has a template. None when it cannot be
     read again.
+
+    Pass the same `dashboards` for every usage of one search, see
+    `_async_config_of`.
     """
-    if (config := await _async_config_of(hass, usage)) is None:
+    # Only an area, a floor or a label is looked up by its name.
+    if (lookups := _LOOKUPS_BY_NAME.get(kind)) is None:
+        return frozenset()
+
+    if (config := await _async_config_of(hass, usage, dashboards)) is None:
         return None
 
-    lookups = _LOOKUPS_BY_NAME[kind]
     with read_once():
         if usage.kind == "dashboard":
-            return frozenset(
-                value
-                for reading in read_markdown_templates(config)
-                for value in registry_lookups_in_reading(reading, lookups)
-            )
+            return _looked_up_on_dashboard(config, lookups)
         return registry_lookups_in_configuration(
             config, lookups, names_given_to_templates(config)
         )
 
 
+# Where a device can be named, but `async_find_device_usages` does not look:
+# the repairs about unknown devices only read automations and scripts.
+DEVICE_USAGES_NOT_READ: Final = (
+    "Dashboards.",
+    "Template helpers, and template entities from YAML.",
+    "The settings of other integrations.",
+)
+
+
 async def async_find_device_usages(hass: HomeAssistant, device_id: str) -> list[Usage]:
     """Return the automations and scripts that name a device.
 
+    Only those, see `DEVICE_USAGES_NOT_READ`.
+
     Read the way the repairs about unknown devices read them: what Home
     Assistant says they reference, the device functions in their templates,
-    and not what only a disabled step names. An event trigger filtering on a
-    `device_id` is left out, the way that repair leaves it out: that is
-    whatever the integration puts in its events.
+    and not what only a disabled step names. Unlike that repair, an event
+    trigger filtering on the `device_id` counts. The repair leaves it out
+    because that ID is whatever the integration puts in its events, maybe
+    no device at all. For a device that is there, it is a use all the same.
     """
     instances = hass.data.get(DATA_INSTANCES, {})
 
     usages: list[Usage] = []
-    for domain, leave_out in (
-        (automation.DOMAIN, event_trigger_device_ids_in_triggers),
-        (script.DOMAIN, None),
-    ):
+    for domain in (automation.DOMAIN, script.DOMAIN):
         if (component := instances.get(domain)) is None:
             continue
 
@@ -598,7 +660,7 @@ async def async_find_device_usages(hass: HomeAssistant, device_id: str) -> list[
                 await asyncio.sleep(0)
 
             with reading_for(entity):
-                named = device_ids_named_in(entity, leave_out=leave_out)
+                named = device_ids_named_in(entity)
 
             if device_id in named:
                 usages.append(
@@ -1112,6 +1174,13 @@ async def _async_find_in_yaml_template_entities(
             named, reference, also_called
         ).items()
     ]
+
+
+def dashboards_not_read(unreadable: set[str]) -> tuple[str, ...]:
+    """Return what to say about the dashboards that would not load, if any."""
+    if not unreadable:
+        return ()
+    return (f"Dashboards that would not load: {', '.join(sorted(unreadable))}.",)
 
 
 async def async_find_usages(

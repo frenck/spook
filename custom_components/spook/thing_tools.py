@@ -21,7 +21,10 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
-from .core_compat import async_get_device_entries
+from .core_compat import (
+    async_get_child_devices,
+    async_get_device_entries,
+)
 from .exclusions import IssueOwner, async_get_issue_owners
 from .issue_tools import async_ghost, kind as issue_kind
 
@@ -88,8 +91,9 @@ def _by_name(
 
     The way Home Assistant finds an area, floor or label by name: in any
     case and spacing. A device by the name somebody gave it, or else the one
-    its integration did. Not an entity: two of them sharing a friendly name
-    is ordinary, and spook__search is the tool for finding one.
+    its integration did, child devices included. Not an entity: two of them
+    sharing a friendly name is ordinary, and spook__search is the tool for
+    finding one.
     """
     wanted = normalize_name(name)
 
@@ -98,9 +102,13 @@ def _by_name(
 
     found: list[tuple[Thing, str]] = []
     if "device" in kinds:
+        device_registry = dr.async_get(hass)
         found.extend(
             (Thing("device", device.id), device.name_by_user or device.name or "")
-            for device in async_get_device_entries(dr.async_get(hass))
+            for device in (
+                *async_get_device_entries(device_registry),
+                *async_get_child_devices(device_registry),
+            )
             if _named((device.name_by_user, device.name))
         )
     if "area" in kinds:
@@ -134,7 +142,9 @@ def async_find_thing(
     Only an ID as written is an ID for sure. Without one, an area and a label
     can share an ID, and then which one is meant is not for Spook to pick.
     An ID only in another case, `Kitchen` for the area `kitchen`, is no
-    better than a name: a device can be called Kitchen too.
+    better than a name: a device can be called Kitchen too. Not for a
+    device: its ID is matched in its own case only, the way Home Assistant
+    looks one up.
 
     Raises `ThingNotFoundError`, saying why, when no thing or more than one
     goes by it.
@@ -153,8 +163,9 @@ def async_find_thing(
         )
         raise ThingNotFoundError(msg)
 
+    kinds_in_any_case = tuple(each for each in kinds if each != "device")
     by_another_case = (
-        _by_ids(hass, kinds, reference.lower())
+        _by_ids(hass, kinds_in_any_case, reference.lower())
         if reference.lower() != reference
         else set()
     )
@@ -343,10 +354,12 @@ def async_describe_entity(hass: HomeAssistant, entity_id: str) -> JsonObjectType
             "name": device.name_by_user or device.name,
         }
 
+    # The way Home Assistant places it: its own area, or else that of its
+    # device, which a child device has from its parent unless it has one.
     described.update(
         _placed(
             hass,
-            entry.area_id or (device.area_id if device is not None else None),
+            er.async_get_effective_area_id(hass, entry),
             inherited=entry.area_id is None and device is not None,
         )
     )
@@ -363,8 +376,14 @@ def async_describe_entity(hass: HomeAssistant, entity_id: str) -> JsonObjectType
 def async_describe_device(
     hass: HomeAssistant, device_id: str, limit: int
 ) -> JsonObjectType:
-    """Return a device, with its integration, area, labels and entities."""
-    device = dr.async_get(hass).async_get(device_id)
+    """Return a device, with its integration, area, labels and entities.
+
+    A child device has no manufacturer or model of its own: it says which
+    device it is part of instead. Without an area of its own, it is where
+    that device is.
+    """
+    device_registry = dr.async_get(hass)
+    device = device_registry.async_get(device_id)
     if device is None:
         return {"kind": "device", "device_id": device_id}
 
@@ -372,19 +391,30 @@ def async_describe_device(
         "kind": "device",
         "device_id": device.id,
         "name": device.name_by_user or device.name,
-        "manufacturer": device.manufacturer,
-        "model": device.model,
     }
 
-    config_entries = [
-        config_entry_row(entry)
-        for entry_id in sorted(device.config_entries)
-        if (entry := hass.config_entries.async_get_entry(entry_id)) is not None
-    ]
-    if config_entries:
-        described["config_entries"] = config_entries
+    if isinstance(device, dr.ChildDeviceEntry):
+        parent = device_registry.async_get(device.parent_device_id)
+        described["part_of"] = {
+            "device_id": device.parent_device_id,
+            "name": None if parent is None else parent.name_by_user or parent.name,
+        }
+    else:
+        described["manufacturer"] = device.manufacturer
+        described["model"] = device.model
 
-    described.update(_placed(hass, device.area_id, inherited=False))
+    if config_entry := hass.config_entries.async_get_entry(device.config_entry_id):
+        described["config_entry"] = config_entry_row(config_entry)
+
+    described.update(
+        _placed(
+            hass,
+            dr.async_get_effective_area_id(hass, device),
+            inherited=(
+                isinstance(device, dr.ChildDeviceEntry) and device.area_id is None
+            ),
+        )
+    )
     if labels := label_rows(hass, device.labels):
         described["labels"] = labels
     if device.disabled_by is not None:
@@ -418,22 +448,17 @@ def _entity_row(hass: HomeAssistant, entry: er.RegistryEntry) -> JsonObjectType:
 def _in_area(hass: HomeAssistant, area_id: str) -> tuple[list[str], list[str]]:
     """Return the devices and the entities in an area, by ID.
 
-    An entity without an area of its own is where its device is.
+    An entity without an area of its own is where its device is, and a
+    child device without one is where its parent is. Home Assistant's own
+    list of the devices in an area has those children already.
     """
-    device_registry = dr.async_get(hass)
     devices = sorted(
-        device.id for device in dr.async_entries_for_area(device_registry, area_id)
+        device.id for device in dr.async_entries_for_area(dr.async_get(hass), area_id)
     )
     entities = sorted(
         entry.entity_id
         for entry in er.async_get(hass).entities.values()
-        if entry.area_id == area_id
-        or (
-            entry.area_id is None
-            and entry.device_id is not None
-            and (device := device_registry.async_get(entry.device_id)) is not None
-            and device.area_id == area_id
-        )
+        if er.async_get_effective_area_id(hass, entry) == area_id
     )
     return devices, entities
 

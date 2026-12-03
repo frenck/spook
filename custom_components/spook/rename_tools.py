@@ -33,10 +33,13 @@ from homeassistant.helpers import (
 from homeassistant.helpers.normalized_name_base_registry import normalize_name
 
 from .entity_renames import KEEP_RENAMES_FOR
+from .helper_sources import SOURCE_OPTION_KEYS
 from .usage_finding import (
+    DEVICE_USAGES_NOT_READ,
     async_find_device_usages,
     async_find_usages,
     async_looked_up_by_name,
+    dashboards_not_read,
 )
 
 if TYPE_CHECKING:
@@ -125,19 +128,24 @@ def _usage_row(usage: Usage, why: str) -> JsonObjectType:
     return row
 
 
-def _mentions(value: Any, reference: str) -> bool:
-    """Return whether a setting names the reference, as written, anywhere in it.
+def _mention_of(reference: str) -> re.Pattern[str]:
+    """Return how a setting names the reference, as written.
 
     A whole name only: `light.kitchen` is not named by `light.kitchen_2`.
-    Also the way a template reaches a state, `states.light.kitchen`.
+    Also the way a template reaches a state, `states.light.kitchen`. Made
+    once per rename, and handed to every setting of every helper.
     """
+    return re.compile(rf"(?:(?<![\w.])|(?<=\bstates\.)){re.escape(reference)}(?!\w)")
+
+
+def _mentions(value: Any, mention: re.Pattern[str]) -> bool:
+    """Return whether a setting names the reference anywhere in it."""
     if isinstance(value, str):
-        pattern = rf"(?:(?<![\w.])|(?<=\bstates\.)){re.escape(reference)}(?!\w)"
-        return re.search(pattern, value) is not None
+        return mention.search(value) is not None
     if isinstance(value, Mapping):
-        return any(_mentions(each, reference) for each in value.values())
+        return any(_mentions(each, mention) for each in value.values())
     if isinstance(value, (list, tuple, set)):
-        return any(_mentions(each, reference) for each in value)
+        return any(_mentions(each, mention) for each in value)
     return False
 
 
@@ -152,17 +160,32 @@ def _followed_keys(domain: str) -> frozenset[str]:
     return frozenset(keys)
 
 
+def _settings_naming(entry: ConfigEntry, mention: re.Pattern[str]) -> set[str]:
+    """Return the settings of a helper that hold the reference.
+
+    Only where it keeps what it runs on. For a helper with sources, those;
+    for a template helper and the rest, all but its name. The name is what
+    it is called, like "Rate of sensor.temperature", and nothing reads an
+    entity from it.
+    """
+    source_keys = SOURCE_OPTION_KEYS.get(entry.domain)
+    return {
+        key
+        for key, value in entry.options.items()
+        if (key in source_keys if source_keys is not None else key != "name")
+        and _mentions(value, mention)
+    }
+
+
 def _registry_id_verdict(
-    entry: ConfigEntry, registry_id: str, followed: frozenset[str]
+    entry: ConfigEntry, registry_id_mention: re.Pattern[str], followed: frozenset[str]
 ) -> tuple[Verdict, str]:
     """Return what a rename does to a helper that does not name the entity ID.
 
     Found all the same, so by its registry ID, or by something Spook cannot
     point at.
     """
-    by_registry_id = {
-        key for key, value in entry.options.items() if _mentions(value, registry_id)
-    }
+    by_registry_id = _settings_naming(entry, registry_id_mention)
     if not by_registry_id:
         return (
             "not_sure",
@@ -191,7 +214,10 @@ def _registry_id_verdict(
 
 @callback
 def _async_helper_verdict(
-    hass: HomeAssistant, usage: Usage, entity_id: str, registry_id: str
+    hass: HomeAssistant,
+    usage: Usage,
+    entity_id_mention: re.Pattern[str],
+    registry_id_mention: re.Pattern[str],
 ) -> tuple[Verdict, str]:
     """Return what a rename does to a helper using the entity, and why."""
     entry = (
@@ -203,11 +229,9 @@ def _async_helper_verdict(
         return "not_sure", "Spook could not read the settings of this helper again."
 
     followed = _followed_keys(entry.domain)
-    naming = {
-        key for key, value in entry.options.items() if _mentions(value, entity_id)
-    }
+    naming = _settings_naming(entry, entity_id_mention)
     if not naming:
-        return _registry_id_verdict(entry, registry_id, followed)
+        return _registry_id_verdict(entry, registry_id_mention, followed)
 
     if not naming <= followed:
         keys = ", ".join(sorted(naming - followed))
@@ -331,11 +355,15 @@ async def async_entity_rename_impact(
                 )
 
     unreadable: set[str] = set()
+    entity_id_mention = _mention_of(entity_id)
+    registry_id_mention = _mention_of(entry.id)
     for usage in await async_find_usages(
         hass, entity_id, ("entity",), unreadable_dashboards=unreadable
     ):
         if usage.kind == "helper":
-            verdict, why = _async_helper_verdict(hass, usage, entity_id, entry.id)
+            verdict, why = _async_helper_verdict(
+                hass, usage, entity_id_mention, registry_id_mention
+            )
             impact.add(verdict, _usage_row(usage, why))
             continue
 
@@ -354,7 +382,7 @@ async def async_entity_rename_impact(
     if entry.platform == SCRIPT_DOMAIN and entry.unique_id:
         await _async_add_script_actions(hass, impact, entry.unique_id)
 
-    impact.not_looked_at += _unreadable_dashboards(unreadable)
+    impact.not_looked_at += dashboards_not_read(unreadable)
     impact.spook_after_the_rename = [
         (
             "Spook writes the rename down and keeps it for "
@@ -386,6 +414,7 @@ async def async_device_rename_impact(
         ),
         not_looked_at=(
             "Templates that look the device up by its name.",
+            *DEVICE_USAGES_NOT_READ,
             *_NAME_NOT_LOOKED_AT,
         ),
         next="spook__rename_impact for each entity ID renamed along with the device.",
@@ -479,13 +508,6 @@ def _found_by(
     return "unknown"
 
 
-def _unreadable_dashboards(unreadable: set[str]) -> tuple[str, ...]:
-    """Return what to say about the dashboards that would not load, if any."""
-    if not unreadable:
-        return ()
-    return (f"Dashboards that would not load: {', '.join(sorted(unreadable))}.",)
-
-
 async def async_registry_rename_impact(
     hass: HomeAssistant, kind: ReferenceType, item_id: str
 ) -> RenameImpact:
@@ -508,11 +530,12 @@ async def async_registry_rename_impact(
 
     name, aliases = _async_names_of(hass, kind, item_id)
     unreadable: set[str] = set()
+    dashboards: dict[str, Any] = {}
     for usage in await async_find_usages(
         hass, item_id, (kind,), unreadable_dashboards=unreadable
     ):
         looked_up_by_name = (
-            await async_looked_up_by_name(hass, usage, kind)
+            await async_looked_up_by_name(hass, usage, kind, dashboards)
             if item_id in usage.matched_values
             else frozenset()
         )
@@ -556,7 +579,7 @@ async def async_registry_rename_impact(
                 ),
             )
 
-    impact.not_looked_at += _unreadable_dashboards(unreadable)
+    impact.not_looked_at += dashboards_not_read(unreadable)
     return impact
 
 

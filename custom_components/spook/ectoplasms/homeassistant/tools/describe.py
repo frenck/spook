@@ -22,7 +22,12 @@ from ....thing_tools import (
     async_find_thing,
     async_issues_about,
 )
-from ....usage_finding import async_find_device_usages, async_find_usages
+from ....usage_finding import (
+    DEVICE_USAGES_NOT_READ,
+    async_find_device_usages,
+    async_find_usages,
+    dashboards_not_read,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -32,30 +37,47 @@ if TYPE_CHECKING:
     from ....thing_tools import Thing
     from ....usage_finding import Usage
 
-# One thing, so the lists around it stay short. The tools that list are the
-# ones to ask for more.
+# Below the shared default on purpose: one answer holds up to seven lists,
+# each cut at this limit, where a listing tool has one. The tools that list
+# are the ones to ask for more.
 _DEFAULT_LIMIT = 20
 
 
-async def _async_usages(hass: HomeAssistant, thing: Thing) -> list[Usage]:
-    """Return where the thing is used, read the way the repairs read it."""
-    if thing.kind == "device":
-        return await async_find_device_usages(hass, thing.id)
+async def _async_usages(
+    hass: HomeAssistant, thing: Thing
+) -> tuple[list[Usage], tuple[str, ...]]:
+    """Return where the thing is used, and where Spook did not look.
 
-    return await async_find_usages(hass, thing.id, (thing.kind,))
+    Read the way the repairs read it. For a device, that is automations and
+    scripts only.
+    """
+    if thing.kind == "device":
+        return await async_find_device_usages(hass, thing.id), DEVICE_USAGES_NOT_READ
+
+    unreadable: set[str] = set()
+    usages = await async_find_usages(
+        hass, thing.id, (thing.kind,), unreadable_dashboards=unreadable
+    )
+    return usages, dashboards_not_read(unreadable)
 
 
 def _next(thing: Thing, shown: int, total: int, issues: int) -> str:
     """Return what to call now, for what this answer left out or found.
 
     spook__find_usages knows no devices, so for one of those it is this
-    tool again, with a limit that holds them all.
+    tool again, with a bigger limit. That has a maximum, and past it the
+    rest is out of reach: said so, rather than promising all of them.
     """
     steps = []
-    if total > shown and thing.kind == "device":
+    if total > shown and thing.kind == "device" and total > MAX_LIMIT:
         steps.append(
-            f"spook__describe with a limit of {min(total, MAX_LIMIT)} for the "
-            f"{total} places it is used"
+            f"spook__describe with a limit of {MAX_LIMIT} for the first "
+            f"{MAX_LIMIT} of the {total} places it is used; no tool lists "
+            "the rest"
+        )
+    elif total > shown and thing.kind == "device":
+        steps.append(
+            f"spook__describe with a limit of {total} for all {total} places it is used"
         )
     elif total > shown:
         steps.append(f"spook__find_usages for all {total} places it is used")
@@ -112,7 +134,9 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "limit",
                 description=(
-                    "Maximum number of rows in each list "
+                    "Maximum number of rows in each list: where it is used, "
+                    "Spook's issues, a device's entities, an area's devices "
+                    "and entities, a floor's areas and what carries a label "
                     f"(default: {_DEFAULT_LIMIT}, max: {MAX_LIMIT})."
                 ),
                 default=_DEFAULT_LIMIT,
@@ -147,11 +171,13 @@ class SpookTool(AbstractSpookTool):
         else:
             described = async_describe_label(hass, thing.id, limit)
 
-        usages = await _async_usages(hass, thing)
+        usages, not_looked_at = await _async_usages(hass, thing)
         described["used_in"] = {
             "total": len(usages),
             "usages": [usage.as_dict() for usage in usages[:limit]],
         }
+        if not_looked_at:
+            described["used_in"]["not_looked_at"] = list(not_looked_at)
 
         strings = await IssueStrings.async_load(hass, llm_context)
         issues = async_issues_about(hass, thing, strings)
