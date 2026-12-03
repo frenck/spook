@@ -16,7 +16,8 @@ let newestChange = 0;
  * goes: the type and the size Home Assistant takes, and a square big enough
  * for every size an icon is shown in. Spook deletes the image it replaces,
  * and the one it clears. One uploaded that Spook then refuses, this row
- * deletes again. One asked while Spook reloads goes again in a moment.
+ * deletes again. Setting one while Spook reloads goes again in a moment.
+ * An upload Spook refuses while it reloads does not: picked again, it goes.
  * Left, the row lets what is on its way go on, and sends one that waits
  * right away, once.
  */
@@ -26,6 +27,7 @@ import {
   IMAGE_TYPES,
   imageUrl,
   uploadImage,
+  UploadRefused,
 } from "@spook/shared/image-upload";
 import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import {
@@ -170,7 +172,15 @@ const sendIcon = async (file: File, change: number, again = false) => {
         BROWSER_TAB_ICON_UPLOAD,
       ));
     } catch (error) {
-      if (isNewest(change)) {
+      if (!isNewest(change)) {
+        return;
+      }
+
+      // Spook reloads, and takes uploads again in a moment. Not tried
+      // again by itself: the image goes once somebody picks it again.
+      if (error instanceof UploadRefused && error.status === 503) {
+        refuse("restarting");
+      } else {
         refuse("upload_failed", messageOf(error));
       }
       return;

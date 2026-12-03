@@ -77,12 +77,15 @@ export class BrowserTab {
   // The title Spook last wrote, as it wrote it.
   private _wanted?: string;
 
-  // The icons of the page as Home Assistant had them, to put back. Weak: a
+  // The icons of the page Spook replaced, as they were, to put back. Weak: a
   // link the frontend drops goes with it.
   private readonly _frontendIcons = new WeakMap<
     HTMLLinkElement,
     string | null
   >();
+
+  // The icon Spook last wrote, to tell its own from one written after it.
+  private _writtenIcon?: string;
 
   private readonly _observer: MutationObserver;
 
@@ -178,17 +181,36 @@ export class BrowserTab {
       );
 
     for (const link of links) {
-      if (!this._frontendIcons.has(link)) {
-        this._frontendIcons.set(link, link.getAttribute("href"));
+      const current = link.getAttribute("href");
+
+      if (icon) {
+        if (!this._frontendIcons.has(link)) {
+          this._frontendIcons.set(link, current);
+        }
+        if (current !== icon) {
+          link.setAttribute("href", icon);
+        }
+        continue;
       }
 
-      const href = icon ?? this._frontendIcons.get(link);
-      if (href === null || href === undefined) {
+      // Only one Spook replaced, and only while it still shows Spook's: an
+      // icon written after it, like by a theme or Browser Mod, stays.
+      if (!this._frontendIcons.has(link)) {
+        continue;
+      }
+      const original = this._frontendIcons.get(link);
+      this._frontendIcons.delete(link);
+      if (current !== this._writtenIcon) {
+        continue;
+      }
+      if (original === null || original === undefined) {
         link.removeAttribute("href");
-      } else if (link.getAttribute("href") !== href) {
-        link.setAttribute("href", href);
+      } else {
+        link.setAttribute("href", original);
       }
     }
+
+    this._writtenIcon = icon ?? undefined;
   }
 }
 

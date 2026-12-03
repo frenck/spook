@@ -44,6 +44,7 @@ from homeassistant.core import callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.collection import CHANGE_REMOVED, ItemNotFound
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.setup import async_setup_component
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, LOGGER
@@ -128,21 +129,27 @@ def async_icon_image(hass: HomeAssistant, image_id: str) -> dict[str, Any] | Non
 async def _async_delete_icon(
     hass: HomeAssistant, settings: Settings, image_id: str
 ) -> None:
-    """Delete an image Spook uploaded as an icon, and forget it."""
-    if (images := _async_images(hass)) is not None:
-        try:
-            await images.async_delete_item(image_id)
-        # Deleted meanwhile, like in the media browser. Or its folder went
-        # missing: Home Assistant lets go of the image first, and then trips
-        # over the folder. Either way, it is gone.
-        except ItemNotFound, FileNotFoundError:
-            pass
-        # The folder would not go. The image is let go of all the same, so
-        # this is the last anybody hears of the folder.
-        except OSError as err:
-            LOGGER.warning(
-                "Spook could not delete the folder of its icon %s: %s", image_id, err
-            )
+    """Delete an image Spook uploaded as an icon, and forget it.
+
+    Without the image upload there is nothing to delete it in: it stays on
+    the list, for the next one that can.
+    """
+    if (images := _async_images(hass)) is None:
+        return
+
+    try:
+        await images.async_delete_item(image_id)
+    # Deleted meanwhile, like in the media browser. Or its folder went
+    # missing: Home Assistant lets go of the image first, and then trips
+    # over the folder. Either way, it is gone.
+    except ItemNotFound, FileNotFoundError:
+        pass
+    # The folder would not go. The image is let go of all the same, so
+    # this is the last anybody hears of the folder.
+    except OSError as err:
+        LOGGER.warning(
+            "Spook could not delete the folder of its icon %s: %s", image_id, err
+        )
 
     settings.async_forget_icon_upload(image_id)
 
@@ -185,7 +192,20 @@ async def async_remove_browser_tab_icons(hass: HomeAssistant) -> None:
     Before its settings go: they are what says which images are Spook's.
     """
     settings = await async_read_settings(hass)
-    for image_id in sorted(settings.icon_uploads):
+    if not (image_ids := sorted(settings.icon_uploads)):
+        return
+
+    # A Spook disabled before Home Assistant started had nothing set up for
+    # it, its dependencies neither. Then the image upload starts here.
+    if not await async_setup_component(hass, IMAGE_UPLOAD_DOMAIN, {}):
+        LOGGER.error(
+            "Spook could not delete its browser tab icons %s: Home Assistant's "
+            "image upload did not start. Delete them in the media browser",
+            ", ".join(image_ids),
+        )
+        return
+
+    for image_id in image_ids:
         await _async_delete_icon(hass, settings, image_id)
 
 

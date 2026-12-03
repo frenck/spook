@@ -1151,6 +1151,21 @@ describe("the browser tab", () => {
     expect(document.body.textContent).not.toContain("400");
   });
 
+  it("says Spook is restarting when it refuses an upload while it reloads", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.refuseUpload = 503;
+    state.refuseUploadMessage = "Spook is not set up";
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    expect(updates(callWS)).toEqual([]);
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.settings_page.browser_tab.icon.restarting>",
+    );
+    expect(document.body.textContent).not.toContain("Spook is not set up");
+  });
+
   it("clears the icon", async () => {
     const { hass, callWS, state } = homeAssistant();
     state.settings = { ...state.settings, browser_tab_icon: ICON_ID };

@@ -6969,6 +6969,7 @@
           "unreadable": "I could not read that image.",
           "wrong_shape": "That image is not square, or smaller than 512 by 512 pixels.",
           "upload_failed": "Home Assistant did not take that image.",
+          "restarting": "I am restarting. Try that image again in a moment.",
           "refused": "I could not set that icon."
         }
       },

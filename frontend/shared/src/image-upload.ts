@@ -48,6 +48,16 @@ const refusalOf = async (response: Response): Promise<string | undefined> => {
   }
 };
 
+/** An upload the place it went to did not take, with the status it answered. */
+export class UploadRefused extends Error {
+  public constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /**
  * Uploads an image under a name, and resolves with what Home Assistant kept.
  * To Home Assistant's own image upload, or to another place that takes the
@@ -67,9 +77,10 @@ export const uploadImage = async (
     body: form,
   });
   if (!response.ok) {
-    throw new Error(
+    throw new UploadRefused(
       (await refusalOf(response)) ??
         `Home Assistant did not take the image (${response.status})`,
+      response.status,
     );
   }
 

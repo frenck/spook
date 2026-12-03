@@ -9,6 +9,7 @@ from http import HTTPStatus
 from io import BytesIO
 import shutil
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import aiohttp
 from PIL import Image
@@ -772,6 +773,80 @@ async def test_removing_a_spook_not_loaded_deletes_its_icons(
     await hass.async_block_till_done()
 
     assert set(_images(hass)) == {picture}
+
+
+def _stored_spook_icon(hass_storage: dict[str, Any], image_id: str) -> None:
+    """Put an icon Spook uploaded on disk only, for a run that never loaded it.
+
+    In Spook's settings, and in Home Assistant's image upload, which nothing
+    started in this run.
+    """
+    hass_storage["image"] = {
+        "version": 1,
+        "key": "image",
+        "data": {
+            "items": [
+                {
+                    "id": image_id,
+                    "name": "spook-browser-tab-icon",
+                    "content_type": "image/png",
+                    "filesize": 1024,
+                    "uploaded_at": "2026-12-03T12:00:00+00:00",
+                }
+            ]
+        },
+    }
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            BROWSER_TAB_ICON: image_id,
+            "browser_tab_icon_uploads": [image_id],
+        },
+    }
+
+
+async def test_removing_a_spook_not_loaded_starts_the_image_upload(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test Spook removed while disabled deletes its icons, image upload or not.
+
+    Disabled before Home Assistant started, so its dependencies did not
+    start either: the image upload starts for the removal.
+    """
+    image_id = "0123456789abcdef0123456789abcdef"
+    _stored_spook_icon(hass_storage, image_id)
+    entry = MockConfigEntry(domain=DOMAIN, disabled_by=ConfigEntryDisabler.USER)
+    entry.add_to_hass(hass)
+    assert IMAGE_UPLOAD_DOMAIN not in hass.config.components
+
+    assert await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert IMAGE_UPLOAD_DOMAIN in hass.config.components
+    assert image_id not in _images(hass)
+
+
+async def test_removing_a_spook_says_which_icons_it_could_not_delete(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test icons that cannot be deleted are named, never dropped in silence."""
+    image_id = "0123456789abcdef0123456789abcdef"
+    _stored_spook_icon(hass_storage, image_id)
+    entry = MockConfigEntry(domain=DOMAIN, disabled_by=ConfigEntryDisabler.USER)
+    entry.add_to_hass(hass)
+
+    with patch(
+        "custom_components.spook.browser_tab.async_setup_component",
+        return_value=False,
+    ):
+        assert await hass.config_entries.async_remove(entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert f"could not delete its browser tab icons {image_id}" in caplog.text
 
 
 async def test_spook_upload_is_for_administrators(

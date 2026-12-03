@@ -41,11 +41,30 @@ const navigate = async (page: string) => {
   await observed();
 };
 
+// Every watcher a test starts, a tab of its own or one a follower makes.
+// Stopped after each test, also one that failed halfway: left watching, it
+// would write the title of the next test's head.
+const NativeObserver = globalThis.MutationObserver;
+const observers: MutationObserver[] = [];
+
 beforeEach(() => {
   document.head.innerHTML = HEAD;
+  vi.stubGlobal(
+    "MutationObserver",
+    class extends NativeObserver {
+      public constructor(callback: MutationCallback) {
+        super(callback);
+        observers.push(this);
+      }
+    },
+  );
 });
 
 afterEach(() => {
+  for (const observer of observers.splice(0)) {
+    observer.disconnect();
+  }
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
@@ -215,6 +234,43 @@ describe("the browser tab", () => {
     // The test before swaps the title for one that reads like a browser.
     // Nothing of that may reach the tests after it.
     expect(Object.prototype.hasOwnProperty.call(document, "title")).toBe(false);
+  });
+
+  it("leaves a tab running, the way a test that fails halfway does", () => {
+    new BrowserTab().set({ title: "Beach house", icon: null });
+    expect(document.title).toBe("Beach house");
+  });
+
+  it("finds no tab of the test before still writing the title", async () => {
+    await navigate("Energy");
+    expect(document.title).toBe(`Energy ${DASH} Home Assistant`);
+  });
+
+  it("leaves an icon it never replaced alone", () => {
+    const tab = new BrowserTab();
+    tab.set({ title: "Beach house", icon: null });
+
+    // Like a theme, or Browser Mod.
+    document.head
+      .querySelector('link[rel="icon"]')
+      ?.setAttribute("href", "/local/theme.png");
+    tab.set({ title: "Cabin", icon: null });
+    expect(icon()).toBe("/local/theme.png");
+
+    tab.stop();
+    expect(icon()).toBe("/local/theme.png");
+  });
+
+  it("leaves an icon written after its own alone once cleared", () => {
+    const tab = new BrowserTab();
+    tab.set({ title: null, icon: TAB_ICON });
+
+    document.head
+      .querySelector('link[rel="icon"]')
+      ?.setAttribute("href", "/local/theme.png");
+    tab.set({ title: null, icon: null });
+    expect(icon()).toBe("/local/theme.png");
+    tab.stop();
   });
 
   it("swaps the icon of the tab, and leaves the home screen's alone", () => {
