@@ -62,7 +62,8 @@ export async function blogFeed(
       description: post.description,
       date: new Date(post.updated ?? post.date),
       published: new Date(post.date),
-      category: post.tags.map((tag) => ({ name: tag })),
+      // RSS reads the name of a category, Atom its term.
+      category: post.tags.map((tag) => ({ name: tag, term: tag })),
       ...(image && { image }),
       // Only Frenck writes here for now; anybody else goes by name.
       ...(withAuthors && {
