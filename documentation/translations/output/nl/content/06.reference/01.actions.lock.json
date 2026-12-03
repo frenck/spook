@@ -337,6 +337,106 @@
       "date": "2026-11-25"
     },
     {
+      "id": "climate-next-preset-mode",
+      "hash": "e474636646830e5c",
+      "source": "041bd309996105ea",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-preset-mode",
+      "hash": "ee015a75ce2029ee",
+      "source": "10ae841816704560",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-hvac-mode",
+      "hash": "ffe1aec99e382f48",
+      "source": "f29591438c26c37d",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-hvac-mode",
+      "hash": "a947deba2e0c6f8b",
+      "source": "ffc19d96e3a61ef9",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-fan-mode",
+      "hash": "a5078b4b8008e25d",
+      "source": "9ebf033a2ccdfc2d",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-fan-mode",
+      "hash": "09b3de8dd277fa0d",
+      "source": "c5e9971dd89d4da8",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-swing-mode",
+      "hash": "ae50b97d16650912",
+      "source": "ef1d3553f6d97229",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-swing-mode",
+      "hash": "d31a9970d1fd9df2",
+      "source": "931ab9040531a1e2",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-next-horizontal-swing-mode",
+      "hash": "43cd3c2a8256b6e1",
+      "source": "453a58b453052516",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "climate-previous-horizontal-swing-mode",
+      "hash": "1e55b7509cc513ad",
+      "source": "de7b1d55ed0330d4",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "climate-set-hvac-mode-for",
       "hash": "0cc3f26c06997111",
       "source": "c124c9520afb82f1",

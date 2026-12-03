@@ -910,6 +910,9 @@
     "config_entry_not_found": {
       "message": "Integration entry {config_entry_id} not found."
     },
+    "cycle_options_unsupported": {
+      "message": "{entity_id} does not have {options}, so it cannot step through them. It has: {values}."
+    },
     "debounce_attach_failed": {
       "message": "Could not attach every trigger of a debounce trigger."
     },
@@ -2356,6 +2359,146 @@
         "duration": {
           "name": "Duration",
           "description": "How long they stay off. They go back to the mode each had by themselves when this is up, a restart of Home Assistant in between included."
+        }
+      }
+    },
+    "climate_next_hvac_mode": {
+      "name": "Next HVAC mode",
+      "description": "Steps a thermostat on to its next HVAC mode, round to the first after the last. Off is one of them when the thermostat has it: use the options to leave it out.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a thermostat at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like heat and cool. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_previous_hvac_mode": {
+      "name": "Previous HVAC mode",
+      "description": "Steps a thermostat back to its previous HVAC mode, round to the last before the first. Off is one of them when the thermostat has it: use the options to leave it out.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a thermostat at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like heat and cool. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_next_preset_mode": {
+      "name": "Next preset mode",
+      "description": "Steps a thermostat on to its next preset mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a thermostat at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like eco, comfort and boost. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_previous_preset_mode": {
+      "name": "Previous preset mode",
+      "description": "Steps a thermostat back to its previous preset mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a thermostat at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like eco, comfort and boost. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_next_fan_mode": {
+      "name": "Next fan mode",
+      "description": "Steps a thermostat on to its next fan mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a thermostat at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like low, medium and high. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_previous_fan_mode": {
+      "name": "Previous fan mode",
+      "description": "Steps a thermostat back to its previous fan mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a thermostat at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like low, medium and high. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_next_swing_mode": {
+      "name": "Next swing mode",
+      "description": "Steps a thermostat on to its next swing mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a thermostat at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_previous_swing_mode": {
+      "name": "Previous swing mode",
+      "description": "Steps a thermostat back to its previous swing mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a thermostat at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_next_swing_horizontal_mode": {
+      "name": "Next horizontal swing mode",
+      "description": "Steps a thermostat on to its next horizontal swing mode, round to the first after the last.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the first after the last. Turned off, a thermostat at the last stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own."
+        }
+      }
+    },
+    "climate_previous_swing_horizontal_mode": {
+      "name": "Previous horizontal swing mode",
+      "description": "Steps a thermostat back to its previous horizontal swing mode, round to the last before the first.",
+      "fields": {
+        "cycle": {
+          "name": "Cycle",
+          "description": "Go round to the last before the first. Turned off, a thermostat at the first stays there."
+        },
+        "options": {
+          "name": "Options",
+          "description": "Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own."
         }
       }
     },

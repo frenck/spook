@@ -561,6 +561,222 @@ climate_turn_off_for:
       selector:
         duration:
 
+climate_next_hvac_mode:
+  name: Next HVAC mode 👻
+  description: >-
+    Steps a thermostat on to its next HVAC mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["heat", "cool"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_hvac_mode:
+  name: Previous HVAC mode 👻
+  description: >-
+    Steps a thermostat back to its previous HVAC mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["heat", "cool"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_preset_mode:
+  name: Next preset mode 👻
+  description: >-
+    Steps a thermostat on to its next preset mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "comfort", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_preset_mode:
+  name: Previous preset mode 👻
+  description: >-
+    Steps a thermostat back to its previous preset mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "comfort", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_fan_mode:
+  name: Next fan mode 👻
+  description: >-
+    Steps a thermostat on to its next fan mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.FAN_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["low", "medium", "high"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_fan_mode:
+  name: Previous fan mode 👻
+  description: >-
+    Steps a thermostat back to its previous fan mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.FAN_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["low", "medium", "high"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_swing_mode:
+  name: Next swing mode 👻
+  description: >-
+    Steps a thermostat on to its next swing mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_swing_mode:
+  name: Previous swing mode 👻
+  description: >-
+    Steps a thermostat back to its previous swing mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_swing_horizontal_mode:
+  name: Next horizontal swing mode 👻
+  description: >-
+    Steps a thermostat on to its next horizontal swing mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_HORIZONTAL_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_swing_horizontal_mode:
+  name: Previous horizontal swing mode 👻
+  description: >-
+    Steps a thermostat back to its previous horizontal swing mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_HORIZONTAL_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
 homeassistant_create_area:
   name: Create an area 👻
   description: >-
