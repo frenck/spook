@@ -31,6 +31,7 @@ draft:
           {% set found = namespace(batteries=[]) %}
           {% for battery in states.sensor
              if battery.attributes.device_class == 'battery'
+             and battery.attributes.unit_of_measurement == '%'
              and battery.state | is_number
              and battery.state | float < 20 %}
           {% set found.batteries = found.batteries + [battery.name ~ ' (' ~ battery.state ~ '%)'] %}

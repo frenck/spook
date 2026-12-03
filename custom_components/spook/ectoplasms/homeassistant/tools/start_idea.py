@@ -15,10 +15,12 @@ from ....house_ideas import (
     Filling,
     async_energy_names,
     async_ideas,
+    every_one_of,
     fill,
     match_idea,
     notify_actions,
     notify_fallback,
+    placeholders,
 )
 from ....house_matching import area_id_of
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
@@ -27,10 +29,31 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers.llm import LLMContext
 
-    from ....house_ideas import AreaMatch, Idea, Match
+    from ....house_ideas import AreaMatch, Idea, Match, Need
 
 # Enough to offer another one, not the whole house.
 _OTHERS = 10
+
+
+def _role(
+    idea: Idea, role: str, given: str | list[str], in_draft: set[str]
+) -> Need | str:
+    """Return what a role needs, or why it cannot be picked for like this."""
+    if (need := idea.need(role)) is None:
+        roles = ", ".join(need.role for need in idea.needs)
+        return f"{idea.id} has no role {role!r}, only: {roles}."
+    if role not in in_draft:
+        return (
+            f"{idea.id} does not name entities for {role}: it goes by "
+            "what the house has, so there is nothing to pick."
+        )
+
+    count = 1 if isinstance(given, str) else len(given)
+    if not count:
+        return f"{role} needs at least one entity; leave it out to have Spook pick."
+    if not need.pick_all and count != 1:
+        return f"{role} takes one entity, not {count}."
+    return need
 
 
 def _chosen(
@@ -43,18 +66,18 @@ def _chosen(
     """Return the entities the caller picked per role, or why they cannot be.
 
     Only from what the idea found for that role: the same rules hold for a
-    picked entity as for one Spook would pick.
+    picked entity as for one Spook would pick. Only for a role the draft
+    names entities for: one that picks by area or device class would take
+    the pick and quietly do something else.
     """
+    in_draft = {role for role, _part in placeholders(idea.template)}
     picks: dict[str, list[State]] = {}
     for role, given in entities.items():
-        if (need := idea.need(role)) is None:
-            roles = ", ".join(need.role for need in idea.needs)
-            return f"{idea.id} has no role {role!r}, only: {roles}."
+        need = _role(idea, role, given, in_draft)
+        if isinstance(need, str):
+            return need
 
         entity_ids = [given] if isinstance(given, str) else list(given)
-        if not need.pick_all and len(entity_ids) != 1:
-            return f"{role} takes one entity, not {len(entity_ids)}."
-
         states = []
         for entity_id in entity_ids:
             state = hass.states.get(str(entity_id).strip().lower())
@@ -134,9 +157,14 @@ def _place(
     if isinstance(chosen, str):
         return chosen
 
+    area_id = area.area_id if area else None
     picks = {
         need.role: chosen.get(need.role)
-        or (available[need.role] if need.pick_all else available[need.role][:1])
+        or (
+            every_one_of(hass, need, area_id)
+            if need.pick_all
+            else available[need.role][:1]
+        )
         for need in idea.needs
     }
     return _Place(area, available, picks, match.named, frozenset(chosen))
@@ -226,6 +254,8 @@ class SpookTool(AbstractSpookTool):
     )
     # It hands back a draft and changes nothing: saving is somebody else's.
     annotations = READ_ONLY
+    # A draft about people names them, and where they are.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Required(
@@ -278,11 +308,17 @@ class SpookTool(AbstractSpookTool):
         if idea.helper is not None:
             data["helper"] = idea.helper
             data["options"] = fill(idea.template, filling)
-            data["readings"] = {
-                state.entity_id: _reading(state)
-                for states in place.available.values()
-                for state in states[:_OTHERS]
-            }
+            # What it picked, then what it could pick instead.
+            data["readings"] = {}
+            for state in (
+                *(state for states in place.picks.values() for state in states),
+                *(
+                    state
+                    for states in place.available.values()
+                    for state in states[:_OTHERS]
+                ),
+            ):
+                data["readings"].setdefault(state.entity_id, _reading(state))
             data["next"] = (
                 "Show this to the person. Make it with spook__create_helper, "
                 "with this helper and these options, once they agree."

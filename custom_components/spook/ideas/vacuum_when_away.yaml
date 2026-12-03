@@ -31,6 +31,13 @@ draft:
     - condition: time
       after: "09:00:00"
       before: "18:00:00"
+    # Somebody Home Assistant has lost track of could be home.
+    - condition: not
+      conditions:
+        - condition: state
+          entity_id: ${people}
+          match: any
+          state: [unknown, unavailable]
     - condition: spook.cooldown
       options:
         duration: "20:00:00"

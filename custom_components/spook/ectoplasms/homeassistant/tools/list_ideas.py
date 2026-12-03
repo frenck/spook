@@ -127,6 +127,8 @@ class SpookTool(AbstractSpookTool):
         "out. Turn one into a draft with spook__start_idea."
     )
     annotations = READ_ONLY
+    # What fits names the people of the house.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Optional(

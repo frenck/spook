@@ -14,14 +14,16 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, Mock, patch
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components.automation.config import async_validate_config_item
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import (
     area_registry as ar,
     condition,
+    device_registry as dr,
     entity_registry as er,
+    template,
 )
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
@@ -452,11 +454,18 @@ async def test_start_idea_fills_in_the_house(
     assert draft["alias"] == "Window open in Living room while heating"
     condition = draft["triggers"][0]["options"]["condition"]
     assert condition[0]["entity_id"] == ["binary_sensor.living_room_window"]
-    # Only the heating modes this thermostat has: it has no auto.
+    # Set to heat, or heating in a mode that cools as well.
     assert condition[1] == {
-        "condition": "state",
-        "entity_id": "climate.living_room",
-        "state": ["heat"],
+        "condition": "or",
+        "conditions": [
+            {"condition": "state", "entity_id": "climate.living_room", "state": "heat"},
+            {
+                "condition": "state",
+                "entity_id": "climate.living_room",
+                "attribute": "hvac_action",
+                "state": "heating",
+            },
+        ],
     }
 
 
@@ -500,7 +509,7 @@ async def test_list_says_when_a_notification_goes_to_the_sidebar(
 
 @pytest.mark.usefixtures("house")
 async def test_start_idea_takes_other_entities(
-    hass_admin_user: MockUser, call: CallTool
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
     """Test the entities can be picked, and only ones that fit the role."""
     result = await call(
@@ -541,14 +550,54 @@ async def test_start_idea_takes_other_entities(
     assert result.data["options"]["entity_id"] == (
         "sensor.living_room_thermostat_temperature"
     )
+    _put(
+        hass,
+        "binary_sensor.office_window",
+        "off",
+        {"device_class": "window"},
+        "office",
+    )
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="window_open_heating",
+        entities={"windows": ["binary_sensor.office_window"]},
+    )
+    assert result.error
+    assert "is not in Living room" in result.data["error"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_start_idea_refuses_a_pick_the_draft_would_not_use(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a pick for a role the draft picks by area itself is refused.
+
+    The draft turns off every light of the area; taking one light and
+    quietly turning off all of them is not what was asked.
+    """
     result = await call(
         _START,
         hass_admin_user,
         idea="lights_off_when_empty",
-        entities={"lights": ["light.porch"]},
+        entities={"lights": ["light.kitchen"]},
     )
+
     assert result.error
-    assert "is not in Kitchen" in result.data["error"]
+    assert "does not name entities for lights" in result.data["error"]
+
+
+@pytest.mark.usefixtures("house")
+async def test_start_idea_refuses_an_empty_pick(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an empty list for a role is no pick, and no draft without it."""
+    result = await call(
+        _START, hass_admin_user, idea="window_open_heating", entities={"windows": []}
+    )
+
+    assert result.error
+    assert "windows needs at least one entity" in result.data["error"]
 
 
 @pytest.mark.usefixtures("house")
@@ -577,14 +626,19 @@ async def test_ideas_are_for_administrators(paulus: User, call: CallTool) -> Non
 
 
 @pytest.mark.usefixtures("house")
-async def test_ideas_need_no_user(call: CallTool) -> None:
-    """Test both only read, so a request without a user gets an answer.
+async def test_ideas_tell_nothing_without_a_user(call: CallTool) -> None:
+    """Test a request without a user hears nothing about the people of the house.
 
-    A draft changes nothing: saving it is spook__save_config's, which does
-    want a user.
+    Both only read, but what fits names the people, and a voice satellite in
+    the hallway does not tell whoever walks by.
     """
-    assert not (await call(_LIST, None)).error
-    assert not (await call(_START, None, idea="leak_alert")).error
+    for name, args in ((_LIST, {}), (_START, {"idea": "everyone_left"})):
+        result = await call(name, None, **args)
+
+        assert result.error
+        assert set(result.data) == {"error"}
+        assert "signed-in administrator" in result.data["error"]
+        assert "person." not in str(result.data)
 
 
 async def _run_draft(
@@ -819,17 +873,32 @@ async def test_start_idea_says_when_its_pick_is_a_guess(
 
 @pytest.mark.parametrize(
     ("thermostat", "passes"),
-    [("heat", True), ("cool", False), ("fan_only", False), ("unavailable", False)],
+    [
+        (("heat", None), True),
+        (("heat", "idle"), True),
+        (("cool", None), False),
+        (("fan_only", None), False),
+        (("unavailable", None), False),
+        # A mode that heats and cools: only while it heats.
+        (("heat_cool", "heating"), True),
+        (("heat_cool", "cooling"), False),
+        (("auto", "cooling"), False),
+        (("auto", None), False),
+    ],
 )
 @pytest.mark.usefixtures("house")
 async def test_window_open_only_counts_while_heating(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
     call: CallTool,
-    thermostat: str,
+    thermostat: tuple[str, str | None],
     passes: bool,  # noqa: FBT001
 ) -> None:
-    """Test an open window is only a problem while the thermostat heats."""
+    """Test an open window is only a problem while the thermostat heats.
+
+    The thermostat is its mode, and what it is doing in it.
+    """
+    mode, action = thermostat
     result = await call(_START, hass_admin_user, idea="window_open_heating")
     conditions = result.data["draft"]["triggers"][0]["options"]["condition"]
     config = await condition.async_validate_condition_config(
@@ -840,7 +909,11 @@ async def test_window_open_only_counts_while_heating(
     hass.states.async_set(
         "binary_sensor.living_room_window", "on", {"device_class": "window"}
     )
-    hass.states.async_set("climate.living_room", thermostat)
+    hass.states.async_set(
+        "climate.living_room",
+        mode,
+        {"hvac_action": action} if action else {},
+    )
 
     assert check(hass) is passes
 
@@ -854,3 +927,199 @@ async def test_an_offset_past_the_end_says_so(
 
     assert result.data["ideas"] == []
     assert "past the end" in result.data["hint"]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_nobody_is_away_while_somebody_is_unknown(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    services: list[ServiceCall],
+) -> None:
+    """Test somebody Home Assistant lost track of keeps the lights on.
+
+    Unknown is not knowing where they are, not away. Once they turn up
+    away, everybody is.
+    """
+    _put(hass, "light.kitchen", "on", {}, "kitchen")
+    _put(hass, "person.frenck", "home", _TRACKED, None)
+    _put(hass, "person.paulus", "unknown", _TRACKED, None)
+    await _run_draft(hass, hass_admin_user, call, "everyone_left")
+
+    hass.states.async_set("person.frenck", "not_home", _TRACKED)
+    await hass.async_block_till_done()
+    await _wait(hass, 6)
+    assert services == []
+
+    hass.states.async_set("person.paulus", "Work", _TRACKED)
+    await hass.async_block_till_done()
+    await _wait(hass, 12)
+    assert [service.service for service in services] == ["turn_off"]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_the_vacuum_waits_for_somebody_unknown(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the vacuum does not start while somebody could still be home."""
+    _put(hass, "vacuum.robot", "docked", {}, None)
+    _put(hass, "person.frenck", "not_home", _TRACKED, None)
+    _put(hass, "person.paulus", "unknown", _TRACKED, None)
+
+    result = await call(_START, hass_admin_user, idea="vacuum_when_away")
+    conditions = result.data["draft"]["conditions"]
+    unknown = next(item for item in conditions if item["condition"] == "not")
+    config = await condition.async_validate_condition_config(hass, unknown)
+    check = await condition.async_from_config(hass, config)
+
+    assert check(hass) is False
+    hass.states.async_set("person.paulus", "Work", _TRACKED)
+    assert check(hass) is True
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_thermostat_that_only_cools_does_not_fit(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an air conditioner is no heating to leave a window open for."""
+    _put(
+        hass,
+        "binary_sensor.office_window",
+        "off",
+        {"device_class": "window"},
+        "office",
+    )
+    _put(hass, "climate.office", "cool", {"hvac_modes": ["off", "cool"]}, "office")
+
+    rows = _rows(await call(_LIST, hass_admin_user, fit="all"))
+    assert rows["window_open_heating"]["fit"] == "partial"
+
+    result = await call(_START, hass_admin_user, idea="window_open_heating")
+    assert result.error
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_draft_watches_what_is_unavailable_now_too(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a window that is down while the draft is made is in it all the same.
+
+    It comes back, and then an open window is an open window. A temperature
+    sensor that is down now is exactly the one a staleness watch is for.
+    """
+    window = {"device_class": "window"}
+    _put(hass, "binary_sensor.living_room_window", "off", window, "living_room")
+    _put(
+        hass,
+        "binary_sensor.living_room_door_window",
+        "unavailable",
+        window,
+        "living_room",
+    )
+    _put(hass, "climate.living_room", "heat", {"hvac_modes": ["heat"]}, "living_room")
+    temperature = {"device_class": "temperature", "unit_of_measurement": "°C"}
+    _put(hass, "sensor.attic_temperature", "unavailable", temperature, None)
+    _put(hass, "sensor.hall_temperature", "19", temperature, None)
+
+    result = await call(_START, hass_admin_user, idea="window_open_heating")
+    assert result.data["filled_in"]["windows"] == [
+        "binary_sensor.living_room_door_window",
+        "binary_sensor.living_room_window",
+    ]
+
+    result = await call(_START, hass_admin_user, idea="sensor_fell_silent")
+    assert result.data["filled_in"]["sensors"] == [
+        "sensor.attic_temperature",
+        "sensor.hall_temperature",
+    ]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_readings_include_every_pick(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the reading of a pick past the first ten comes along too."""
+    temperature = {"device_class": "temperature", "unit_of_measurement": "°C"}
+    for number in range(12):
+        _put(
+            hass,
+            f"sensor.office_{number:02}_temperature",
+            "20",
+            temperature,
+            "office",
+        )
+
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="calibrate_temperature",
+        entities={"temperature": "sensor.office_11_temperature"},
+    )
+
+    assert result.data["readings"]["sensor.office_11_temperature"] == "20 °C"
+
+
+@pytest.mark.usefixtures("areas")
+async def test_the_battery_digest_only_lists_percentages(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a battery in volts is not low at 3: it is no percentage at all."""
+    _put(
+        hass,
+        "sensor.remote_battery",
+        "14",
+        {"device_class": "battery", "unit_of_measurement": "%"},
+        None,
+    )
+    _put(
+        hass,
+        "sensor.doorbell_battery_voltage",
+        "3.1",
+        {"device_class": "battery", "unit_of_measurement": "V"},
+        None,
+    )
+
+    result = await call(_START, hass_admin_user, idea="low_battery_digest")
+    low = result.data["draft"]["actions"][0]["variables"]["low"]
+
+    assert template.Template(low, hass).async_render() == ["Remote battery (14%)"]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_an_energy_dashboard_name_stays_with_its_meter(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the other channel of the same plug is not the washing machine.
+
+    A plug with two channels has two appliances on it. The dashboard names
+    the meter it counts, and nothing else on the device.
+    """
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", "plug")}
+    )
+    power = {"device_class": "power", "unit_of_measurement": "W"}
+    registry = er.async_get(hass)
+    for channel in ("plug_channel_1_power", "plug_channel_2_power"):
+        _put(hass, f"sensor.{channel}", "2", power, None)
+        registry.async_update_entity(f"sensor.{channel}", device_id=device.id)
+
+    hass.config.components.add("energy")
+    manager = Mock(
+        data={
+            "device_consumption": [
+                {
+                    "stat_consumption": "sensor.plug_channel_1_power",
+                    "name": "Wasmachine",
+                }
+            ]
+        }
+    )
+    with patch(
+        "custom_components.spook.house_ideas.async_get_manager",
+        AsyncMock(return_value=manager),
+    ):
+        row = _rows(await call(_LIST, hass_admin_user))["appliance_done"]
+
+    assert row["named"] == {"appliance": ["sensor.plug_channel_1_power"]}

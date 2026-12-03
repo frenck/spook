@@ -16,15 +16,17 @@ can show the same ones. A file holds:
   dashboard would show it by. Entities with an entity category are left
   out, unless `diagnostic` lets the diagnostic ones in, like a battery
   level. `with_attribute` wants an attribute that holds something, like the
-  device trackers of a person. `by_device_class` is for a draft that picks
+  device trackers of a person, and `holding` a value it has to hold, like
+  the heat mode of a thermostat. `by_device_class` is for a draft that picks
   entities by their device class: that goes by the entity registry, so the
   role does too, and an entity that is not in it does not count.
 - `draft` for an automation or script, or `helper` with its `domain` and
   `options` for a helper. `${role}` in it is filled in with the entity ID of
   that role, or the list of them; `${role.name}` with its name, without a
-  trailing "power"; `${role.heat_modes}` with the modes a thermostat heats in. `${area}` and
-  `${area.name}` are the area of an idea about one area, and `${notify}` the
-  action that sends a notification.
+  trailing "power". A role that takes all of them takes the ones that are
+  unavailable right now too. `${area}` and `${area.name}` are the area of an
+  idea about one area, and `${notify}` the action that sends a
+  notification.
 
 Nothing in Home Assistant says a plug sits on a washing machine. A role that
 needs to know says so with its guess, and the answer says it is one.
@@ -56,7 +58,7 @@ from .house_matching import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
     from homeassistant.core import HomeAssistant, State
 
@@ -68,13 +70,8 @@ _DATA_IDEAS: HassKey[tuple[Idea, ...]] = HassKey("spook_ideas")
 KINDS: Final = ("automation", "script", "helper")
 
 # The placeholders a draft can hold: a role, or a part of it.
-_PLACEHOLDER: Final = re.compile(
-    r"\$\{(?P<role>[a-z_]+)(?:\.(?P<part>name|heat_modes))?\}"
-)
+_PLACEHOLDER: Final = re.compile(r"\$\{(?P<role>[a-z_]+)(?:\.(?P<part>name))?\}")
 
-# The modes a thermostat heats in, of those it has. A mode it does not have
-# is a state it is never in, and spook__check_draft says so.
-_HEAT_MODES: Final = ("heat", "heat_cool", "auto")
 AREA: Final = "area"
 NOTIFY: Final = "notify"
 
@@ -96,6 +93,7 @@ _NEED_SCHEMA: Final = probatio.Schema(
         ),
         probatio.Optional("diagnostic", default=False): bool,
         probatio.Optional("with_attribute"): str,
+        probatio.Optional("holding"): str,
         probatio.Optional("by_device_class", default=False): bool,
         probatio.Optional("guess"): {
             probatio.Required("as"): str,
@@ -139,6 +137,7 @@ class Need:
     guess_words: tuple[str, ...]
     diagnostic: bool = False
     with_attribute: str | None = None
+    holding: str | None = None
     by_device_class: bool = False
 
 
@@ -250,6 +249,7 @@ def _read_idea(path: Path) -> Idea:
             ),
             diagnostic=need["diagnostic"],
             with_attribute=need.get("with_attribute"),
+            holding=need.get("holding"),
             by_device_class=need["by_device_class"],
         )
         for role, need in config["needs"].items()
@@ -333,7 +333,13 @@ def _counts(hass: HomeAssistant, need: Need, state: State) -> bool:
 
     # A person without a device tracker is never home nor away: nothing to
     # go by.
-    if need.with_attribute and not state.attributes.get(need.with_attribute):
+    held = state.attributes.get(need.with_attribute) if need.with_attribute else None
+    if need.with_attribute and not held:
+        return False
+
+    # A thermostat that only cools is never heating, whatever a draft about
+    # heating waits for.
+    if need.holding and need.holding not in (held or ()):
         return False
 
     # Picked by device class, Spook's state trigger reads it from the entity
@@ -351,13 +357,10 @@ def _candidates(
     hass: HomeAssistant, need: Need, also_called: Mapping[str, list[str]]
 ) -> tuple[list[State], list[str]]:
     """Return what fits a need, those named for it first, and those named."""
-    found = sorted(
-        (
-            state
-            for state in wanted_states(hass, need.wanted)
-            if _counts(hass, need, state)
-        ),
-        key=lambda state: (state.name.casefold(), state.entity_id),
+    found = _by_name(
+        state
+        for state in wanted_states(hass, need.wanted)
+        if _counts(hass, need, state)
     )
     if not need.guess_words:
         return found, []
@@ -369,19 +372,38 @@ def _candidates(
     return named + rest, [state.entity_id for state in named]
 
 
+def _by_name(states: Iterable[State]) -> list[State]:
+    """Return entities the way a person reads them: by name."""
+    return sorted(states, key=lambda state: (state.name.casefold(), state.entity_id))
+
+
+def every_one_of(hass: HomeAssistant, need: Need, area_id: str | None) -> list[State]:
+    """Return every entity a draft names for a role that takes them all.
+
+    Unavailable right now included: one that is down while the draft is
+    made comes back, and then it is watched too. Only whether an idea fits
+    goes by what is there now.
+    """
+    return _by_name(
+        state
+        for state in wanted_states(hass, need.wanted, also_unavailable=True)
+        if _counts(hass, need, state)
+        and (not need.same_area or area_id_of(hass, state.entity_id) == area_id)
+    )
+
+
 async def async_energy_names(hass: HomeAssistant) -> dict[str, list[str]]:
     """Return what the energy dashboard calls the entities of each device on it.
 
     A device on the energy dashboard can have a name of its own, like
     "Washing machine", for a plug that is called anything. It names the
-    meter it counts, and the other entities on the device of that meter: the
-    power sensor of the same plug.
+    meters it counts, and nothing else: another entity on the same device
+    can be another channel, with another appliance on it.
     """
     if ENERGY_DOMAIN not in hass.config.components:
         return {}
 
     preferences = (await async_get_manager(hass)).data or {}
-    entity_registry = er.async_get(hass)
     names: dict[str, list[str]] = defaultdict(list)
     for device in preferences.get("device_consumption") or []:
         if not (name := device.get("name")):
@@ -390,11 +412,6 @@ async def async_energy_names(hass: HomeAssistant) -> dict[str, list[str]]:
             if not key.startswith("stat_") or not isinstance(entity_id, str):
                 continue
             names[entity_id].append(name)
-            entry = entity_registry.async_get(entity_id)
-            if entry is None or entry.device_id is None:
-                continue
-            for other in er.async_entries_for_device(entity_registry, entry.device_id):
-                names[other.entity_id].append(name)
 
     return names
 
@@ -527,9 +544,6 @@ class Filling:
             return self.notify
 
         states = self.picks[role]
-        if part == "heat_modes":
-            modes = states[0].attributes.get("hvac_modes") or ()
-            return [mode for mode in _HEAT_MODES if mode in modes] or ["heat"]
         if part:
             return plain_name(states[0]) or states[0].name
         if role in self.pick_all:

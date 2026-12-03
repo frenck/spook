@@ -2,8 +2,9 @@
 # spook__start_idea tools. house_ideas.py says what each key means.
 title: A reminder when a window is open while the heating is on
 summary: >-
-  Says so when a window of an area is open while its thermostat is set to heat, and
-  says it again every fifteen minutes until one of the two changes.
+  Says so when a window of an area is open while its thermostat is set to
+  heat, or is heating, and says it again every fifteen minutes until one of
+  the two changes.
 kind: automation
 spook:
   - spook.while
@@ -21,6 +22,7 @@ needs:
     what: a thermostat in the same area
     domain: climate
     with_attribute: hvac_modes
+    holding: heat
     same_area: true
 draft:
   alias: Window open in ${area.name} while heating
@@ -34,9 +36,17 @@ draft:
             entity_id: ${windows}
             match: any
             state: "on"
-          - condition: state
-            entity_id: ${thermostat}
-            state: ${thermostat.heat_modes}
+          # Set to heat, or heating in a mode that cools too: heat_cool or
+          # auto while cooling is no heat going out of the window.
+          - condition: or
+            conditions:
+              - condition: state
+                entity_id: ${thermostat}
+                state: heat
+              - condition: state
+                entity_id: ${thermostat}
+                attribute: hvac_action
+                state: heating
   actions:
     - action: ${notify}
       data:

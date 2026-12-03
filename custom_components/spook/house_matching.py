@@ -71,13 +71,21 @@ def available_states(hass: HomeAssistant, domain: str) -> list[State]:
     ]
 
 
-def wanted_states(hass: HomeAssistant, wanted: Wanted) -> list[State]:
-    """Return the entities that are there right now, and are what is wanted."""
-    return [
-        state
-        for state in available_states(hass, wanted.domain)
-        if wanted.matches(state)
-    ]
+def wanted_states(
+    hass: HomeAssistant, wanted: Wanted, *, also_unavailable: bool = False
+) -> list[State]:
+    """Return the entities that are there right now, and are what is wanted.
+
+    With `also_unavailable`, also those that are not there right now, but
+    still say what they are. A draft that names its entities wants those
+    too: a sensor that is down while the draft is made comes back.
+    """
+    states = (
+        hass.states.async_all(wanted.domain)
+        if also_unavailable
+        else available_states(hass, wanted.domain)
+    )
+    return [state for state in states if wanted.matches(state)]
 
 
 def area_id_of(hass: HomeAssistant, entity_id: str) -> str | None:
