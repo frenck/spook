@@ -218,6 +218,7 @@
         "outdoor",
         "post light",
         "pathway",
+        "lamp",
         "off"
       ]
     },
@@ -231,7 +232,8 @@
         "driveway",
         "outdoor",
         "post light",
-        "pathway"
+        "pathway",
+        "lamp"
       ]
     },
     {
@@ -243,12 +245,13 @@
         "ceiling",
         "bedroom",
         "living room",
+        "lamp",
         "off"
       ]
     },
     {
       "name": "ceiling-fan-off",
-      "keywords": ["ceiling fan", "fan", "ventilation", "off"]
+      "keywords": ["ceiling fan", "fan", "ventilation", "cooling", "off"]
     },
     {
       "name": "ceiling-light-multiple-off",
@@ -267,6 +270,7 @@
         "two spots",
         "surface spot",
         "ceiling light",
+        "lamp",
         "off"
       ]
     },
@@ -278,7 +282,8 @@
         "double spot",
         "two spots",
         "surface spot",
-        "ceiling light"
+        "ceiling light",
+        "lamp"
       ]
     },
     {
@@ -291,6 +296,7 @@
         "spot cluster",
         "surface spot",
         "ceiling light",
+        "lamp",
         "off"
       ]
     },
@@ -303,7 +309,8 @@
         "three spots",
         "spot cluster",
         "surface spot",
-        "ceiling light"
+        "ceiling light",
+        "lamp"
       ]
     },
     {
@@ -316,6 +323,7 @@
         "downlight",
         "surface mounted",
         "cylinder",
+        "lamp",
         "off"
       ]
     },
@@ -328,12 +336,13 @@
         "tube spot",
         "downlight",
         "surface mounted",
-        "cylinder"
+        "cylinder",
+        "lamp"
       ]
     },
     {
       "name": "chandelier-off",
-      "keywords": ["chandelier", "ceiling light", "light", "off"]
+      "keywords": ["chandelier", "ceiling light", "light", "lamp", "off"]
     },
     {
       "name": "child-lock-open",
@@ -496,6 +505,7 @@
         "overhanging lamp",
         "living room",
         "sofa",
+        "light",
         "off"
       ]
     },
@@ -507,7 +517,8 @@
         "floor lamp",
         "overhanging lamp",
         "living room",
-        "sofa"
+        "sofa",
+        "light"
       ]
     },
     {
@@ -587,7 +598,14 @@
     },
     {
       "name": "light-recessed-off",
-      "keywords": ["recessed light", "downlight", "spot", "spotlight", "off"]
+      "keywords": [
+        "recessed light",
+        "downlight",
+        "spot",
+        "spotlight",
+        "lamp",
+        "off"
+      ]
     },
     {
       "name": "mirror-light-off",
@@ -599,6 +617,7 @@
         "bathroom",
         "vanity",
         "makeup",
+        "lamp",
         "off"
       ]
     },
@@ -611,7 +630,8 @@
         "illuminated mirror",
         "bathroom",
         "vanity",
-        "makeup"
+        "makeup",
+        "lamp"
       ]
     },
     {
@@ -795,6 +815,7 @@
         "hanging lights",
         "ceiling light",
         "row",
+        "lamp",
         "off"
       ]
     },
@@ -808,7 +829,8 @@
         "dining table",
         "hanging lights",
         "ceiling light",
-        "row"
+        "row",
+        "lamp"
       ]
     },
     {
@@ -821,6 +843,7 @@
         "frame",
         "wall",
         "museum",
+        "lamp",
         "off"
       ]
     },
@@ -833,7 +856,8 @@
         "gallery",
         "frame",
         "wall",
-        "museum"
+        "museum",
+        "lamp"
       ]
     },
     {
@@ -987,7 +1011,8 @@
         "presence",
         "person detected",
         "someone home",
-        "detected"
+        "detected",
+        "motion sensor"
       ]
     },
     {
@@ -1051,6 +1076,7 @@
         "photography",
         "makeup",
         "phone",
+        "lamp",
         "off"
       ]
     },
@@ -1063,7 +1089,8 @@
         "streaming",
         "photography",
         "makeup",
-        "phone"
+        "phone",
+        "lamp"
       ]
     },
     {
@@ -1115,7 +1142,9 @@
         "battery",
         "docked",
         "robot",
-        "vacuum"
+        "vacuum",
+        "vacuum cleaner",
+        "cleaning"
       ]
     },
     {
@@ -1127,7 +1156,9 @@
         "home",
         "base station",
         "robot",
-        "vacuum"
+        "vacuum",
+        "vacuum cleaner",
+        "cleaning"
       ]
     },
     {
@@ -1146,7 +1177,16 @@
     },
     {
       "name": "robot-vacuum-paused",
-      "keywords": ["robot vacuum", "paused", "pause", "idle", "robot", "vacuum"]
+      "keywords": [
+        "robot vacuum",
+        "paused",
+        "pause",
+        "idle",
+        "robot",
+        "vacuum",
+        "vacuum cleaner",
+        "cleaning"
+      ]
     },
     {
       "name": "robot-window-cleaner",
@@ -1198,7 +1238,8 @@
         "l\u00f6yly",
         "saunaofen",
         "saunakachel",
-        "heater"
+        "heater",
+        "heating"
       ]
     },
     {
@@ -1265,6 +1306,7 @@
         "outdoor",
         "garden",
         "tree light",
+        "lamp",
         "off"
       ]
     },
@@ -1278,7 +1320,8 @@
         "uplight",
         "outdoor",
         "garden",
-        "tree light"
+        "tree light",
+        "lamp"
       ]
     },
     {
@@ -1348,6 +1391,7 @@
         "worktop",
         "led strip",
         "kitchen light",
+        "lamp",
         "off"
       ]
     },
@@ -1360,7 +1404,8 @@
         "counter",
         "worktop",
         "led strip",
-        "kitchen light"
+        "kitchen light",
+        "lamp"
       ]
     },
     {
@@ -1371,6 +1416,7 @@
         "mirror light",
         "wall light",
         "bathroom",
+        "lamp",
         "off"
       ]
     },
@@ -1587,7 +1633,8 @@
         "kiepstand",
         "gekippt",
         "ventilating",
-        "contact sensor"
+        "contact sensor",
+        "open window"
       ]
     }
   ]
