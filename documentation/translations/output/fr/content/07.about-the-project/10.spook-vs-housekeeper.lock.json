@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "9e27df69576abf92",
-      "source": "dcef5c4d27188860",
+      "hash": "516c223720a239e7",
+      "source": "65a56615841e96e3",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -60,6 +60,7 @@
         "custom integration": "intégration personnalisée",
         "dashboard": "tableau de bord",
         "device": "appareil",
+        "entity": "entité",
         "floor": "étage",
         "helper": "entrée",
         "icon": "icône",
@@ -77,8 +78,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "2b88fd7fde51c2bb",
-      "source": "b6e02e1f55dc1c05",
+      "hash": "e75527b567d7e533",
+      "source": "8047cdea27e6a857",
       "glossary": {
         "Ignore": "Ignorer",
         "action": "action",
@@ -120,8 +121,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "31e4229b4f3c84fe",
-      "source": "03b49f888a933d2f",
+      "hash": "f0728575ae27fcd7",
+      "source": "47aa90c3a7d9eaa2",
       "glossary": {
         "action": "action",
         "automation": "automatisation",

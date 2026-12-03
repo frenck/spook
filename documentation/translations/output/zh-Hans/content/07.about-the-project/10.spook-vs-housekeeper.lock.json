@@ -50,8 +50,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "d537da14779fc8b7",
-      "source": "dcef5c4d27188860",
+      "hash": "b8e9659a24cf9206",
+      "source": "65a56615841e96e3",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -60,6 +60,7 @@
         "custom integration": "自定义集成",
         "dashboard": "仪表盘",
         "device": "设备",
+        "entity": "实体",
         "floor": "楼层",
         "helper": "辅助元素",
         "icon": "图标",
@@ -77,8 +78,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "ad2593682c302447",
-      "source": "b6e02e1f55dc1c05",
+      "hash": "be48c79899199b05",
+      "source": "8047cdea27e6a857",
       "glossary": {
         "Ignore": "忽略",
         "action": "动作",
@@ -120,8 +121,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "4e92bcfa33e55cc4",
-      "source": "03b49f888a933d2f",
+      "hash": "85e0acef07be56c2",
+      "source": "47aa90c3a7d9eaa2",
       "glossary": {
         "action": "动作",
         "automation": "自动化",

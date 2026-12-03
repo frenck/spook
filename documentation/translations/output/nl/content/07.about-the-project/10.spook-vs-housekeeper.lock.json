@@ -49,8 +49,8 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "c2ff1b18be4ee550",
-      "source": "dcef5c4d27188860",
+      "hash": "63fe5fcf87d0fdd8",
+      "source": "65a56615841e96e3",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
@@ -59,6 +59,7 @@
         "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "entity": "entiteit",
         "floor": "verdieping",
         "helper": "helper",
         "icon": "icoon",
@@ -75,8 +76,8 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "fd95a80582ffae03",
-      "source": "b6e02e1f55dc1c05",
+      "hash": "890059d911e82dee",
+      "source": "8047cdea27e6a857",
       "glossary": {
         "Ignore": "Negeer",
         "action": "actie",
@@ -116,8 +117,8 @@
     },
     {
       "id": "when-spook-is-the-better-pick",
-      "hash": "9eb2462a666e38b6",
-      "source": "03b49f888a933d2f",
+      "hash": "7c2c057e80ac1170",
+      "source": "47aa90c3a7d9eaa2",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
