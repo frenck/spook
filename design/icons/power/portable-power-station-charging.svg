@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>portable power station, charging, power bank, solar generator, battery, charging station</keywords>
+    <next-to>battery-charging, power-plug-battery, car-battery</next-to>
+  </metadata>
+  <path d="M4 8H6V4.5C6 3.67 6.67 3 7.5 3H16.5C17.33 3 18 3.67 18 4.5V8H20C21.1 8 22 8.9 22 10V19C22 20.1 21.1 21 20 21H4C2.9 21 2 20.1 2 19V10C2 8.9 2.9 8 4 8ZM9.75 10V15.23H11.18V19.5L14.5 13.8H12.6L14.5 10ZM16 8V5H8V8Z"/>
+</svg>

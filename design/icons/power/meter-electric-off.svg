@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>electricity meter, kwh meter, stroommeter, stromzähler, off, no power</keywords>
+    <next-to>meter-electric, meter-electric-outline, power-plug-off</next-to>
+  </metadata>
+  <path d="M4.36 6.25L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16.74 18.63C16.2 18.97 15.61 19.25 15 19.47V22H13V19.94C12.67 20 12.34 20 12 20C11.66 20 11.33 20 11 19.94V22H9V19.47C5.5 18.24 3 14.91 3 11C3 9.26 3.5 7.63 4.36 6.25ZM12 2C16.96 2 21 6.04 21 11C21 12.92 20.39 14.7 19.36 16.16L12.2 9H16V7H10.2L6.83 3.63C8.3 2.61 10.08 2 12 2ZM13.18 15.07L10.43 12.32L9.75 13L11 14.25L9.75 15.5L11.25 17L13.18 15.07Z"/>
+</svg>

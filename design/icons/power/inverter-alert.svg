@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>inverter, solar inverter, omvormer, wechselrichter, fault, error, alert, problem</keywords>
+    <next-to>flash-alert, battery-alert, current-ac</next-to>
+  </metadata>
+  <path d="M3.78 3H16.22C17.2 3 18 3.9 18 5V19C18 20.1 17.2 21 16.22 21H3.78C2.8 21 2 20.1 2 19V5C2 3.9 2.8 3 3.78 3ZM4.2 17.47L5.14 18.53L15.8 6.53L14.86 5.47ZM9.74 15.63L11.15 16.37Q11.44 15.67 11.78 15.67Q12.12 15.67 12.41 16.37Q13.12 18.08 14.44 18.08Q15.77 18.08 16.48 16.37L15.08 15.63Q14.78 16.33 14.44 16.33Q14.11 16.33 13.81 15.63Q13.1 13.92 11.78 13.92Q10.45 13.92 9.74 15.63ZM20 7H22V13H20ZM4.67 6.5V8.25H9.11V6.5ZM4.67 9.75V11.5H7.78V9.75ZM20 15H22V17H20Z"/>
+</svg>

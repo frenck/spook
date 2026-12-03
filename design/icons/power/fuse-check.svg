@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fuse, ok, intact, check</keywords>
+    <next-to>fuse, fuse-alert, fuse-off</next-to>
+  </metadata>
+  <path d="M6 7H13V17H6ZM14 2V6H5V2C5 1.45 5.45 1 6 1H13C13.55 1 14 1.45 14 2ZM13.14 18Q13.11 18.71 13.78 19.43L14 19.68V22C14 22.55 13.55 23 13 23H6C5.45 23 5 22.55 5 22V18ZM18 21.08L15.25 18.08L16.41 16.92L18 18.5L21.59 14.92L22.75 16.33ZM9.16 16L11.59 11.14H9.91V8L7.41 12.87H9.16Z"/>
+</svg>

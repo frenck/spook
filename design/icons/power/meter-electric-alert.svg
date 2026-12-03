@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>electricity meter, smart meter, error, alert, tamper, stroommeter</keywords>
+    <next-to>meter-electric, meter-electric-outline, alert</next-to>
+  </metadata>
+  <path d="M9.5 3.67C13.63 3.67 17 7.03 17 11.17C17 14.42 14.92 17.19 12 18.22V20.33H10.33V18.62C10.06 18.67 9.78 18.67 9.5 18.67C9.22 18.67 8.94 18.67 8.67 18.62V20.33H7V18.22C4.08 17.2 2 14.42 2 11.17C2 7.03 5.37 3.67 9.5 3.67ZM19 7H21V13H19ZM11.38 13.67L10.33 12.62L11.38 11.58L10.12 10.33L7.62 12.83L8.67 13.88L7.62 14.92L8.88 16.17ZM12.83 9.5V7.83H6.17V9.5ZM19 15H21V17H19Z"/>
+</svg>

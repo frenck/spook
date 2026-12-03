@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>breaker panel, open, consumer unit, fuse box</keywords>
+    <next-to>fuse, electric-switch, door-open</next-to>
+  </metadata>
+  <path d="M4 2H14C15.1 2 16 2.9 16 4V20C16 21.1 15.1 22 14 22H4C2.9 22 2 21.1 2 20V4C2 2.9 2.9 2 4 2ZM4.5 4C4.22 4 4 4.22 4 4.5V19.5C4 19.78 4.22 20 4.5 20H13.5C13.78 20 14 19.78 14 19.5V4.5C14 4.22 13.78 4 13.5 4ZM17.5 2L22 4.5V19.5L17.5 22ZM5 6H7V11H5ZM8 6H10V11H8ZM11 6H13V11H11ZM5 13H7V18H5ZM8 13H10V18H8ZM11 13H13V18H11Z"/>
+</svg>

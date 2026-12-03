@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>electricity meter, bidirectional, net metering, saldering, two-way</keywords>
+    <next-to>meter-electric, swap-horizontal, transmission-tower</next-to>
+  </metadata>
+  <path d="M12 2C16.96 2 21 6.04 21 11C21 14.9 18.5 18.23 15 19.47V22H13V19.94C12.67 20 12.34 20 12 20C11.66 20 11.33 20 11 19.94V22H9V19.47C5.5 18.24 3 14.91 3 11C3 6.04 7.04 2 12 2ZM14.4 16.15L16.8 13.75L14.4 11.35V12.95H9.6V11.35L7.2 13.75L9.6 16.15V14.55H14.4ZM8 7V9H16V7Z"/>
+</svg>

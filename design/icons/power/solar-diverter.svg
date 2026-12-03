@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>solar diverter, pv router, surplus, excess solar, immersion diverter, overschot, überschuss, water heater</keywords>
+    <next-to>solar-panel, water-boiler, transfer-right</next-to>
+  </metadata>
+  <path d="M15 8H20.6C21.38 8 22 8.62 22 9.4V17.8C22 18.58 21.38 19.2 20.6 19.2H19.9V20.6H22V22H19.9C19.12 22 18.5 21.38 18.5 20.6V19.2H17.1V20.6C17.1 21.38 16.48 22 15.7 22H13.6V20.6H15.7V19.2H15C14.22 19.2 13.6 18.58 13.6 17.8V9.4C13.6 8.62 14.22 8 15 8ZM3 2H11C11.55 2 12 2.45 12 3V8.5C12 9.05 11.55 9.5 11 9.5H7.88V14.62H10V13L12.5 15.5L10 18V16.38H6.12V9.5H3C2.45 9.5 2 9.05 2 8.5V3C2 2.45 2.45 2 3 2ZM17.8 10.08C17.03 10.08 16.4 10.71 16.4 11.48C16.4 12.25 17.03 12.88 17.8 12.88C18.57 12.88 19.2 12.25 19.2 11.48C19.2 10.71 18.57 10.08 17.8 10.08ZM3.5 3.5V5.25H6.5V3.5ZM7.5 3.5V5.25H10.5V3.5ZM3.5 6.25V8H6.5V6.25ZM7.5 6.25V8H10.5V6.25ZM16.4 16.75V17.8H19.2V16.75Z"/>
+</svg>

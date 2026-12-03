@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>energy price, electricity price, price falling, next hour lower, trend down</keywords>
+    <next-to>cash-minus, trending-down, cash</next-to>
+  </metadata>
+  <path d="M2 4H20V12.67Q19.59 12.5 19 12.5H17Q16.82 12.5 16.66 12.52C17.01 12.2 17.48 12 18 12V8C16.9 8 16 7.1 16 6H6C6 7.1 5.1 8 4 8V12C5.1 12 6 12.9 6 14H15.04Q15 14.23 15 14.5V16H2ZM15 18.5H17V14.5H19V18.5H21L18 21.5ZM12.15 7L11.15 9.55H13.05L9.85 13L10.85 10.45H8.95Z"/>
+</svg>
