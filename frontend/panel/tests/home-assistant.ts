@@ -318,6 +318,9 @@ export const homeAssistant = (
   let holdTranslations: Promise<void> | undefined;
   // What `lovelace/dashboards/list` waits for, when a test holds it.
   let holdDashboards: Promise<void> | undefined;
+  // Counts the shortcuts made, never down: like the backend, an ID stays
+  // taken once a shortcut had it, also after that one is removed.
+  let shortcutsMade = 0;
 
   const callWS = vi.fn(async (message: Record<string, unknown>) => {
     switch (message.type) {
@@ -391,12 +394,21 @@ export const homeAssistant = (
         }
         const { type, shortcut_id: shortcutId, ...fields } = message;
         if (type === "spook/sidebar_shortcuts/create") {
+          // Past the ones a test put there itself, too.
+          const taken = new Set(
+            state.shortcuts.map((shortcut) => shortcut.shortcut_id),
+          );
+          let newId: string;
+          do {
+            shortcutsMade++;
+            newId = `shortcut-${shortcutsMade}`;
+          } while (taken.has(newId));
           state.shortcuts.push({
             ...(fields as Omit<
               SpookSidebarShortcut,
               "shortcut_id" | "registered"
             >),
-            shortcut_id: `shortcut-${state.shortcuts.length + 1}`,
+            shortcut_id: newId,
             registered: true,
           });
           return { shortcuts: structuredClone(state.shortcuts) };

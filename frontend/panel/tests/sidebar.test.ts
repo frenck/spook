@@ -728,3 +728,38 @@ describe("the sidebar page", () => {
     expect(wrapper.find("[data-no-shortcuts]").exists()).toBe(true);
   });
 });
+
+describe("the shortcuts of the stand-in Home Assistant", () => {
+  it("never gives an ID twice, like the backend", async () => {
+    const { state, callWS } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "shortcut-2",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: true,
+      },
+    ];
+    const create = (path: string) =>
+      callWS({
+        type: "spook/sidebar_shortcuts/create",
+        title: path,
+        icon: "mdi:link",
+        path,
+        require_admin: false,
+      });
+
+    await create("config/tools");
+    await create("history");
+    await callWS({
+      type: "spook/sidebar_shortcuts/delete",
+      shortcut_id: "shortcut-1",
+    });
+    await create("map");
+
+    const ids = state.shortcuts.map((shortcut) => shortcut.shortcut_id);
+    expect(ids).toEqual(["shortcut-2", "shortcut-3", "shortcut-4"]);
+  });
+});
