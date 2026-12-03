@@ -64,13 +64,13 @@
     },
     {
       "id": "classics",
-      "hash": "e24032b36ae3ad72",
-      "source": "e998bc9967550209",
+      "hash": "d18b3d84f98c3266",
+      "source": "0427901c29e06567",
       "glossary": {
         "person": "人"
       },
-      "model": "manual",
-      "date": "2026-12-01"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "neon",

@@ -1747,6 +1747,11 @@ const shots: Shot[] = [
     theme: "Night Owl 👻",
   },
   {
+    name: "theme-dracula-dashboard",
+    path: "/lovelace/0",
+    theme: "Dracula 👻",
+  },
+  {
     // The neon themes.
     name: "theme-synthwave-dashboard",
     path: "/lovelace/0",
