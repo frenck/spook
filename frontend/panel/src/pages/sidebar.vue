@@ -12,11 +12,12 @@ import type {
   SpookSidebarPathProblem,
   SpookSidebarShortcut,
 } from "@spook/shared/websocket/sidebar-shortcuts-list";
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import PanelCard from "../components/PanelCard.vue";
 import SidebarItemDialog from "../components/SidebarItemDialog.vue";
 import SidebarRow from "../components/SidebarRow.vue";
 import SidebarShortcutDialog from "../components/SidebarShortcutDialog.vue";
+import { problemOf, RETRY_AFTER } from "../composables/rules";
 import { useSidebar, type SidebarItemChanges } from "../composables/sidebar";
 import { useStrings } from "../composables/strings";
 import type { SidebarItem } from "../sidebar";
@@ -67,6 +68,39 @@ const itemOpen = computed({
   },
 });
 
+// The shortcut being added or changed: null while adding one.
+const shortcutEditing = ref<SpookSidebarShortcut | null>();
+
+// Counts up whenever a dialog opens or closes. An answer for a dialog that
+// was closed meanwhile leaves the next one alone, also one for the same
+// item, and a save waiting to be sent again is not sent.
+let session = 0;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  [editingPath, shortcutEditing],
+  () => {
+    session++;
+    clearTimeout(retryTimer);
+    retryTimer = undefined;
+  },
+  // At once, not before the next render: an answer must not slip in
+  // between closing a dialog and counting it closed.
+  { flush: "sync" },
+);
+onBeforeUnmount(() => clearTimeout(retryTimer));
+
+/**
+ * Spook reloads, or Home Assistant starts: not refused, only asked too
+ * early. The dialog stays as it is, and the same is sent again in a moment.
+ */
+const sendAgainLater = (again: () => Promise<void>) => {
+  clearTimeout(retryTimer);
+  retryTimer = setTimeout(() => {
+    retryTimer = undefined;
+    void again();
+  }, RETRY_AFTER);
+};
+
 const saveItem = async (changes: SidebarItemChanges) => {
   const item = editing.value;
   if (!item) {
@@ -77,10 +111,13 @@ const saveItem = async (changes: SidebarItemChanges) => {
     return;
   }
 
+  const started = session;
   busy.value = true;
   try {
     await updateItem(item.urlPath, changes);
-    itemOpen.value = false;
+    if (started === session) {
+      itemOpen.value = false;
+    }
   } catch (error) {
     refused(error);
   } finally {
@@ -88,8 +125,6 @@ const saveItem = async (changes: SidebarItemChanges) => {
   }
 };
 
-// The shortcut being added or changed: null while adding one.
-const shortcutEditing = ref<SpookSidebarShortcut | null>();
 const shortcutOpen = computed({
   get: () => shortcutEditing.value !== undefined,
   set: (open: boolean) => {
@@ -106,6 +141,8 @@ const codeOf = (error: unknown): string | undefined =>
 
 const saveShortcut = async (fields: SpookSidebarShortcutFields) => {
   const current = shortcutEditing.value;
+  const started = session;
+  clearTimeout(retryTimer);
   busy.value = true;
   try {
     if (current) {
@@ -113,10 +150,19 @@ const saveShortcut = async (fields: SpookSidebarShortcutFields) => {
     } else {
       await createShortcut(fields);
     }
-    shortcutOpen.value = false;
+    if (started === session) {
+      shortcutOpen.value = false;
+    }
   } catch (error) {
+    // A dialog closed meanwhile has no field to put a reason under, and
+    // nothing to send again: the toast says it was not taken.
+    const open = started === session;
+    if (open && problemOf(error) === "not_loaded") {
+      sendAgainLater(() => saveShortcut(fields));
+      return;
+    }
     const code = codeOf(error);
-    if (code && PATH_PROBLEMS.includes(code)) {
+    if (open && code && PATH_PROBLEMS.includes(code)) {
       refusal.value = {
         path: fields.path,
         problem: code as SpookSidebarPathProblem,
@@ -135,11 +181,19 @@ const removeShortcut = async () => {
     return;
   }
 
+  const started = session;
+  clearTimeout(retryTimer);
   busy.value = true;
   try {
     await deleteShortcut(current.shortcut_id);
-    shortcutOpen.value = false;
+    if (started === session) {
+      shortcutOpen.value = false;
+    }
   } catch (error) {
+    if (started === session && problemOf(error) === "not_loaded") {
+      sendAgainLater(removeShortcut);
+      return;
+    }
     refused(error);
   } finally {
     busy.value = false;

@@ -88,13 +88,17 @@ export const useSidebar = () => {
     }
   };
 
-  /** Shows what a change answered. A read under way is older: dropped. */
+  /**
+   * Shows what a change answered. A read under way is older: dropped, and
+   * so is the problem of one before it, since Spook just answered.
+   */
   const take = (answer: { shortcuts: SpookSidebarShortcut[] }) => {
     if (stopped) {
       return;
     }
     ++generation;
     shortcuts.value = answer.shortcuts;
+    problem.value = undefined;
   };
 
   const createShortcut = async (fields: SpookSidebarShortcutFields) =>

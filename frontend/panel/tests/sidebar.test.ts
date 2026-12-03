@@ -376,7 +376,10 @@ describe("the sidebar page", () => {
 
   it("adds a shortcut to a ready-made page", async () => {
     const { hass, callWS } = homeAssistant();
-    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+    // Free, the way Home Assistant has it before the shortcut is made.
+    const panels = withPanels(hass);
+    delete panels.panels["config/tools"];
+    const { wrapper } = await mountPanel(panels, "/sidebar");
 
     await wrapper.find("[data-add]").trigger("click");
     await flushPromises();
@@ -443,6 +446,134 @@ describe("the sidebar page", () => {
     await vi.waitFor(() =>
       expect(wrapper.find('[data-shortcut="one"]').exists()).toBe(false),
     );
+  });
+
+  it("leaves a dialog opened since alone, when an earlier save answers", async () => {
+    const { hass, callWS } = homeAssistant();
+    const answer = callWS.getMockImplementation()!;
+    let release!: () => void;
+    callWS.mockImplementation(async (message: Record<string, unknown>) => {
+      if (message.type === "frontend/update_panel") {
+        await new Promise<void>((resolve) => (release = resolve));
+      }
+      return answer(message);
+    });
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Graphs");
+    await press("[data-save]");
+    await press("[data-cancel]");
+
+    // The same item again: a new dialog, with something new typed in it.
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Charts");
+    release();
+    await flushPromises();
+
+    expect(inDialog("[data-item-form]")).not.toBeNull();
+  });
+
+  it("sends a shortcut again once Spook is back", async () => {
+    vi.useFakeTimers();
+    const { hass, state, callWS } = homeAssistant();
+    state.refuseShortcutChange = { code: "not_loaded", message: "Not loaded" };
+    const panels = withPanels(hass);
+    delete panels.panels["config/tools"];
+    const { wrapper } = await mountPanel(panels, "/sidebar");
+
+    await wrapper.find("[data-add]").trigger("click");
+    await flushPromises();
+    await press('[data-target="tools"]');
+    // Toasts outlive a test, so it counts the ones that say it was refused.
+    const refusals = () =>
+      document.body.textContent!.split("sidebar_page.refused").length;
+    const before = refusals();
+    await press("[data-save]");
+
+    expect(refusals()).toBe(before);
+    expect(inDialog("[data-save]")).not.toBeNull();
+
+    state.refuseShortcutChange = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    const creates = callWS.mock.calls.filter(
+      ([message]) => message.type === "spook/sidebar_shortcuts/create",
+    );
+    expect(creates).toHaveLength(2);
+    expect(state.shortcuts).toHaveLength(1);
+    expect(inDialog("[data-save]")).toBeNull();
+    expect(wrapper.find("[data-shortcut]").exists()).toBe(true);
+  });
+
+  it("removes a shortcut again once Spook is back, unless the dialog closed", async () => {
+    vi.useFakeTimers();
+    const { hass, state, callWS } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: true,
+      },
+    ];
+    state.refuseShortcutChange = { code: "not_loaded", message: "Not loaded" };
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+    const deletes = () =>
+      callWS.mock.calls.filter(
+        ([message]) => message.type === "spook/sidebar_shortcuts/delete",
+      );
+
+    await wrapper.find('[data-shortcut="one"] [data-edit]').trigger("click");
+    await flushPromises();
+    await press("[data-remove]");
+    await press("[data-cancel]");
+    state.refuseShortcutChange = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    expect(deletes()).toHaveLength(1);
+
+    await wrapper.find('[data-shortcut="one"] [data-edit]').trigger("click");
+    await flushPromises();
+    state.refuseShortcutChange = { code: "not_loaded", message: "Not loaded" };
+    await press("[data-remove]");
+    state.refuseShortcutChange = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(deletes()).toHaveLength(3);
+    expect(wrapper.find('[data-shortcut="one"]').exists()).toBe(false);
+  });
+
+  it("lets go of a failed ask once a change of a shortcut is taken", async () => {
+    const { hass, state } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: true,
+      },
+    ];
+    const { wrapper, hassRef } = await mountPanel(withPanels(hass), "/sidebar");
+
+    // Asked again for new panels, and that ask fails.
+    state.refuseShortcuts = { code: "unknown_error", message: "Broken" };
+    hassRef.value = { ...hassRef.value, panels: structuredClone(PANELS) };
+    await flushPromises();
+    expect(wrapper.find("[data-problem]").exists()).toBe(true);
+
+    await wrapper.find('[data-shortcut="one"] [data-edit]').trigger("click");
+    await flushPromises();
+    await press("[data-remove]");
+
+    expect(wrapper.find("[data-problem]").exists()).toBe(false);
   });
 
   it("asks again while Spook is away, and edits items meanwhile", async () => {
