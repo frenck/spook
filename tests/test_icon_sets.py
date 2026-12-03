@@ -355,7 +355,15 @@ def test_positions_are_what_the_step_draws() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["garage", "garage-variant", "garage-double", "gate-sliding", "pergola"]
+    "name",
+    [
+        "garage",
+        "garage-variant",
+        "garage-double",
+        "gate-sliding",
+        "pergola",
+        "zip-screen-closed",
+    ],
 )
 def test_a_cover_rises_to_its_open_drawing(name: str) -> None:
     """Without a housing, the whole way up is the open icon of the cover."""

@@ -1412,9 +1412,10 @@ class Cover:  # pylint: disable=too-many-instance-attributes
     next_to: str
     # What the drawing gets deeper at the top, to take in what rolled up.
     housing: Box | None = None
-    # Left and right of a pole under the curtain, like the one a projector
-    # screen stands on. It reaches up to the bottom edge, wherever that went.
-    stem: tuple[float, float] | None = None
+    # Left and right of each pole under the curtain, like the one a projector
+    # screen stands on, or the sides of the window a pleated blind uncovers.
+    # They reach up to the bottom edge, wherever that went.
+    stems: tuple[tuple[float, float], ...] = ()
     # The way the curtain goes as it opens, a unit at a time: up, or to the
     # left like a sliding gate. What goes past the edge of the opening on
     # that side is out of sight.
@@ -1448,6 +1449,10 @@ class Cover:  # pylint: disable=too-many-instance-attributes
 # for every ten, so there is something to see at 10 already. The louvres of
 # a pergola turn from flat to open. A double garage door travels 6, like
 # the single one, and a sliding gate 7, as far as its open drawing slid.
+#
+# A zip screen drops its bottom bar 11 units, from under the cassette to the
+# sill. A pleated blind travels 6, like a garage door: its pleats fold into
+# the head rail, and the sides of the window show under the bottom rail.
 COVERS = (
     Cover(
         "window-shutter",
@@ -1481,7 +1486,7 @@ COVERS = (
         "projector-screen",
         None,
         openings=((5, 5, 19, 14),),
-        stem=(11, 13),
+        stems=((11, 13),),
         travel=9,
         positions=QUARTERS,
         keywords="projector screen, motorized, cover, position",
@@ -1528,6 +1533,27 @@ COVERS = (
         keywords="gate, sliding gate, driveway, schuifpoort, cover, position",
         next_to="gate, gate-open, gate-arrow-left",
     ),
+    Cover(
+        "zip-screen-closed",
+        "zip-screen",
+        name="zip-screen",
+        openings=((4, 6, 20, 20),),
+        travel=11,
+        positions=(50,),
+        keywords="screen, zip screen, exterior blind, screens, cover, position",
+        next_to="roller-shade, roller-shade-closed, window-shutter-open",
+    ),
+    Cover(
+        "blinds-pleated-closed",
+        "blinds-pleated",
+        name="blinds-pleated",
+        openings=((4, 5, 20, 19),),
+        stems=((4, 6), (18, 20)),
+        travel=6,
+        positions=QUARTERS,
+        keywords="pleated blind, plisse, honeycomb, cellular shade, cover, position",
+        next_to="roller-shade, roller-shade-closed, blinds-horizontal",
+    ),
 )
 
 
@@ -1539,16 +1565,14 @@ def icon_path(name: str) -> str | None:
     return _svg_path(file) if file else None
 
 
-def _pole(cover: Cover, rise: int) -> Box:
-    """Return the pole under a curtain that rose, as left, top, right, bottom.
+def _poles(cover: Cover, rise: int) -> tuple[Box, ...]:
+    """Return the poles under a curtain that rose, as left, top, right, bottom.
 
-    It grows down from the bottom edge as far as the curtain rose, so the
+    They grow down from the bottom edge as far as the curtain rose, so the
     screen stays on its pole.
     """
-    assert cover.stem is not None  # noqa: S101
-    left, right = cover.stem
     bottom = cover.openings[0][3]
-    return (left, bottom - rise, right, bottom)
+    return tuple((left, bottom - rise, right, bottom) for left, right in cover.stems)
 
 
 def _moved(cover: Cover, position: int) -> int:
@@ -1670,9 +1694,9 @@ def draw_position(cover: Cover, position: int) -> str:
     )
     drawing = pathops.op(frame, shown, operation.UNION)
 
-    if cover.stem and (moved := _moved(cover, position)):
-        pole = _rectangles(pathops, _pole(cover, moved))
-        drawing = pathops.op(drawing, pole, operation.UNION)
+    if cover.stems and (moved := _moved(cover, position)):
+        poles = _rectangles(pathops, *_poles(cover, moved))
+        drawing = pathops.op(drawing, poles, operation.UNION)
     return "".join(_path_data(part) for part in drawing.contours)
 
 
