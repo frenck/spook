@@ -46,6 +46,10 @@ from .local_icons import async_setup_local_icons
 from .panel import async_setup_panel
 from .repairs import SpookRepairManager
 from .run_history import async_setup_run_history
+from .scheduled_runs import (
+    async_catch_up_scheduled_runs,
+    async_setup_scheduled_runs,
+)
 from .services import SpookServiceManager
 from .settings import async_remove_settings, async_setup_settings
 from .setup_helpers import async_forward_setup_entry
@@ -156,6 +160,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # and `scene.restore` reach for the snapshots the moment they are called.
     entry.async_on_unload(await async_setup_scene_snapshots(hass))
 
+    # And the scripts `script.run_in` and `script.run_at` start later. Read
+    # back here, started after the services below.
+    entry.async_on_unload(await async_setup_scheduled_runs(hass))
+
     # And the fades `light.fade` and `media_player.fade_volume` start.
     # Unloading stops them where they are: one that carried on after Spook
     # was gone would have no stop action left to stop it.
@@ -170,6 +178,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     services = SpookServiceManager(hass)
     entry.async_on_unload(services.async_on_unload)
     await services.async_setup()
+
+    # Only now the runs that are due start, the ones whose time passed while
+    # Home Assistant or Spook was down. A script can call one of Spook's
+    # actions, like `script.run_in` for its next reminder, and before the
+    # services are set up, that fails on a reload of Spook.
+    await async_catch_up_scheduled_runs(hass)
 
     # Watching before anything can start a wait it has to observe. A repair
     # can put a statistic on the clock the first time it looks, and on the

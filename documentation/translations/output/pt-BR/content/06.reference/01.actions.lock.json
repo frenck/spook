@@ -2108,6 +2108,52 @@
       "date": "2026-11-25"
     },
     {
+      "id": "script-run-in",
+      "hash": "8f05d7b59f651cb8",
+      "source": "db34f6c0ea315560",
+      "glossary": {
+        "action": "ação",
+        "restart": "reiniciar",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-run-at",
+      "hash": "b1024b919cad9360",
+      "source": "c876913a0b5a823c",
+      "glossary": {
+        "action": "ação",
+        "restart": "reiniciar",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-cancel-scheduled-run",
+      "hash": "7be399b5064a8211",
+      "source": "37e77bc9f5b39b6c",
+      "glossary": {
+        "action": "ação",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-list-scheduled-runs",
+      "hash": "de7b40175fbe0919",
+      "source": "82e93aaf4b1cb276",
+      "glossary": {
+        "action": "ação",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "select-select-random-option",
       "hash": "33bf408caf4a2a33",
       "source": "b6d353c408aa135a",

@@ -18,6 +18,7 @@ import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
     MockUser,
+    async_capture_events,
     async_fire_time_changed,
 )
 
@@ -43,6 +44,7 @@ from homeassistant.loader import (
     async_get_custom_components,
     async_get_integration,
 )
+from homeassistant.setup import async_setup_component
 
 import custom_components
 from custom_components import spook
@@ -50,6 +52,12 @@ from custom_components.spook.automation_runs import async_get_automation_runs
 from custom_components.spook.const import DOMAIN, LLM_API_ID
 from custom_components.spook.device_availability import DATA_DEVICE_AVAILABILITY
 from custom_components.spook.ectoplasms.light.fading import DATA_LIGHT_FADES
+from custom_components.spook.ectoplasms.script.services import (
+    cancel_scheduled_run,
+    list_scheduled_runs,
+    run_at,
+    run_in,
+)
 from custom_components.spook.ectoplasms.media_player.fading import (
     DATA_VOLUME_FADES,
 )
@@ -67,6 +75,10 @@ from custom_components.spook.happiness.gathering import DATA_HAPPINESS
 from custom_components.spook.happiness.lasts import STORAGE_KEY as LASTS_KEY
 from custom_components.spook.repairs import RepairSetupState
 from custom_components.spook.run_history import async_get_run_history
+from custom_components.spook.scheduled_runs import (
+    STORAGE_KEY as SCHEDULED_RUNS_KEY,
+    async_get_scheduled_runs,
+)
 from custom_components.spook.timed_states import (
     DATA_TIMED_STATES,
     STORAGE_KEY as TIMED_STATES_KEY,
@@ -140,6 +152,28 @@ class _RegisterCheckingServiceManager:
 
     def async_on_unload(self) -> None:
         """Unload no services."""
+
+
+class _ScriptActionsServiceManager:
+    """Service manager that sets up the actions that schedule script runs."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the service manager."""
+        self.hass = hass
+        self.services = [
+            module.SpookService(hass)
+            for module in (run_in, run_at, cancel_scheduled_run, list_scheduled_runs)
+        ]
+
+    async def async_setup(self) -> None:
+        """Set up the four actions."""
+        for service in self.services:
+            assert service.async_register()
+
+    def async_on_unload(self) -> None:
+        """Take the four actions away again."""
+        for service in self.services:
+            service.async_unregister()
 
 
 class _FailingSpookServiceManager:
@@ -1189,3 +1223,71 @@ async def test_damaged_timed_states_do_not_stop_spook_setting_up(
 
     assert entry.state is ConfigEntryState.LOADED
     assert DATA_TIMED_STATES in hass.data
+
+
+@pytest.mark.usefixtures("spook_without_the_rest")
+async def test_a_reload_starts_missed_runs_once_the_actions_are_there(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a missed run can call Spook's actions, also on a reload of Spook.
+
+    A reminder that schedules its next one calls `script.run_in`. Started
+    before Spook set its actions up again, that call fails, and the reminder
+    is gone for good.
+    """
+    monkeypatch.setattr(spook, "SpookServiceManager", _ScriptActionsServiceManager)
+    hass.set_state(CoreState.running)
+    # Dependencies are skipped here, and a script keeps its trace there.
+    for component in ("homeassistant", "trace"):
+        assert await async_setup_component(hass, component, {})
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "reminder": {
+                    "sequence": [
+                        {"event": "spook_test_reminded"},
+                        {
+                            "action": "script.run_in",
+                            "target": {"entity_id": "script.reminder"},
+                            "data": {"duration": "01:00:00"},
+                        },
+                    ]
+                }
+            }
+        },
+    )
+    reminded = async_capture_events(hass, "spook_test_reminded")
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Missed while Spook was not loaded, the way a reload finds it.
+    now = dt_util.utcnow()
+    hass_storage[SCHEDULED_RUNS_KEY] = {
+        "version": 1,
+        "key": SCHEDULED_RUNS_KEY,
+        "data": {
+            "script.reminder": {
+                "at": (now - timedelta(minutes=5)).isoformat(),
+                "variables": {},
+                "user_id": None,
+                "skip_if_missed": False,
+            }
+        },
+    }
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert len(reminded) == 1
+    next_run = async_get_scheduled_runs(hass).async_runs()["script.reminder"]
+    assert next_run.at > now
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

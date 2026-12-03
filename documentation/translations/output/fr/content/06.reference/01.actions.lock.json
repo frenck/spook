@@ -2327,6 +2327,57 @@
       "date": "2026-11-25"
     },
     {
+      "id": "script-run-in",
+      "hash": "c056afb44af714d6",
+      "source": "db34f6c0ea315560",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "script": "script",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-run-at",
+      "hash": "4579f4be0fb39884",
+      "source": "c876913a0b5a823c",
+      "glossary": {
+        "action": "action",
+        "restart": "redémarrer",
+        "script": "script",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-cancel-scheduled-run",
+      "hash": "03777297d27eb407",
+      "source": "37e77bc9f5b39b6c",
+      "glossary": {
+        "action": "action",
+        "script": "script",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-list-scheduled-runs",
+      "hash": "31f5fc32a36ff3c9",
+      "source": "82e93aaf4b1cb276",
+      "glossary": {
+        "action": "action",
+        "script": "script",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "select-select-random-option",
       "hash": "56dbf0bb07bf7aaf",
       "source": "b6d353c408aa135a",

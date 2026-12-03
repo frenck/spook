@@ -2316,6 +2316,57 @@
       "date": "2026-11-25"
     },
     {
+      "id": "script-run-in",
+      "hash": "5cb6516fb35d849f",
+      "source": "db34f6c0ea315560",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-run-at",
+      "hash": "138505b9b28ca4f5",
+      "source": "c876913a0b5a823c",
+      "glossary": {
+        "action": "アクション",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-cancel-scheduled-run",
+      "hash": "3f2cd01de1a02729",
+      "source": "37e77bc9f5b39b6c",
+      "glossary": {
+        "action": "アクション",
+        "script": "スクリプト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-list-scheduled-runs",
+      "hash": "37924196e8dc52a1",
+      "source": "82e93aaf4b1cb276",
+      "glossary": {
+        "action": "アクション",
+        "script": "スクリプト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "select-select-random-option",
       "hash": "d29af88236f789e1",
       "source": "b6d353c408aa135a",

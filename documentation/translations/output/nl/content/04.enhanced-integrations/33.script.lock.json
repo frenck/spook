@@ -5,32 +5,130 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f14c8ee27d18574a",
-      "source": "a186f5fc9d567f52",
+      "hash": "63d0816e070a407f",
+      "source": "4852ad48d0e4cbf5",
       "glossary": {
         "action": "actie",
         "device": "apparaat",
         "entity": "entiteit",
+        "restart": "herstarten",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "c30b18f64296dfe8",
-      "source": "c95dc7873579e146",
+      "hash": "9332876640bee463",
+      "source": "eaee9ba80092baf1",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "issue": "probleem",
         "repair": "reparatie",
+        "restart": "herstarten",
         "script": "script",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "e11c8b10cdff65f7",
+      "source": "461e67d863f4341a",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "restart": "herstarten",
+        "script": "script",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-in",
+      "hash": "7c0cc65ae191e66c",
+      "source": "030660f8fcca6fec",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "logs": "logboeken",
+        "restart": "herstarten",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-at",
+      "hash": "046e9d9c31c33d81",
+      "source": "d11d5d3961dc8a0a",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cancel-scheduled-run",
+      "hash": "0159be13d0a5278a",
+      "source": "72197e840744c086",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Save": "Opslaan",
+        "action": "actie",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-scheduled-runs",
+      "hash": "0b76f2a89722cf5a",
+      "source": "80dae6bb0882a6a1",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "action": "actie",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

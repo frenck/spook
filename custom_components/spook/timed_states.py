@@ -191,6 +191,41 @@ def _still_held(entity_id: str, held: _Held, actual: str) -> bool:
     return actual in _AWAY or _in_state(entity_id, actual, held.state)
 
 
+def read_stored_time(stored: object) -> datetime | None:
+    """Return a time Spook wrote to disk, in UTC, or None if it cannot be read.
+
+    The file can be edited by hand or come back from an old backup, so
+    anything can be in there. What to do with a time that cannot be read is
+    up to whoever reads it.
+    """
+    if not isinstance(stored, str):
+        return None
+
+    # Text that is no time at all comes back as nothing. A time that cannot
+    # be raises instead: the thirtieth of February as a `ValueError`, and
+    # midnight at the end of the last day of the calendar as an
+    # `OverflowError`.
+    try:
+        moment = dt_util.parse_datetime(stored)
+    except ValueError, OverflowError:
+        return None
+
+    if moment is None:
+        return None
+
+    # Spook writes UTC, so that is the best guess for a time that lost its
+    # zone. Not `as_utc`: that reads a time without a zone as local time.
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=dt_util.UTC)
+
+    # Waiting is done in UTC, and a time at the very edge of the calendar can
+    # land past it once moved there.
+    try:
+        return dt_util.as_utc(moment)
+    except OverflowError:
+        return None
+
+
 def _read_until(stored: object) -> datetime:
     """Return when a record comes due, read back from disk.
 
@@ -199,32 +234,10 @@ def _read_until(stored: object) -> datetime:
     so, and that is the one thing this register is here to prevent. Put back
     early, it is back a bit sooner than asked, which somebody notices.
     """
-    if not isinstance(stored, str):
+    if (until := read_stored_time(stored)) is None:
         return _TIME_UP
 
-    # Text that is no time at all comes back as nothing. A time that cannot
-    # be raises instead: the thirtieth of February as a `ValueError`, and
-    # midnight at the end of the last day of the calendar as an
-    # `OverflowError`.
-    try:
-        until = dt_util.parse_datetime(stored)
-    except ValueError, OverflowError:
-        return _TIME_UP
-
-    if until is None:
-        return _TIME_UP
-
-    # Spook writes UTC, so that is the best guess for a time that lost its
-    # zone. Not `as_utc`: that reads a time without a zone as local time.
-    if until.tzinfo is None:
-        return until.replace(tzinfo=dt_util.UTC)
-
-    # Waiting is done in UTC, and a time at the very edge of the calendar can
-    # land past it once moved there.
-    try:
-        return dt_util.as_utc(until)
-    except OverflowError:
-        return _TIME_UP
+    return until
 
 
 def _read_held(entity_id: str, stored: object) -> _Held | None:
@@ -311,7 +324,7 @@ def _read_records(stored: object) -> dict[str, _Held]:
             "Spook could not read what it wrote down about holding %s, so it "
             "cannot put them back; check whether they are on or off as you "
             "want them",
-            _describe_unreadable(unreadable, unnamed),
+            describe_unreadable(unreadable, unnamed),
         )
 
     return held
@@ -340,7 +353,7 @@ def _log_left_alone(entity_id: str, state: str) -> None:
     )
 
 
-def _describe_unreadable(entity_ids: list[str], unnamed: int) -> str:
+def describe_unreadable(entity_ids: list[str], unnamed: int) -> str:
     """Return the entities whose records were let go, for the log."""
     named = sorted(entity_ids)[:_NAMED_AT_MOST]
     not_named = len(entity_ids) - len(named) + unnamed

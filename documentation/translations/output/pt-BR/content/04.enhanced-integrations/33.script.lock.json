@@ -5,32 +5,137 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f491cc1ed551a6e0",
-      "source": "a186f5fc9d567f52",
+      "hash": "2765dc6ecbf4ccc5",
+      "source": "4852ad48d0e4cbf5",
       "glossary": {
         "action": "ação",
         "device": "dispositivo",
         "entity": "entidade",
+        "restart": "reiniciar",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "49e8d8e5af2cc83f",
-      "source": "c95dc7873579e146",
+      "hash": "f697f4e526c72d68",
+      "source": "eaee9ba80092baf1",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "dashboard": "dashboard",
         "issue": "problema",
         "repair": "reparo",
+        "restart": "reiniciar",
         "script": "script",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "fe812c2debeb8513",
+      "source": "461e67d863f4341a",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "restart": "reiniciar",
+        "script": "script",
+        "template": "template",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-in",
+      "hash": "4dcdaadc6cc1b3ef",
+      "source": "030660f8fcca6fec",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "label": "etiqueta",
+        "logs": "logs",
+        "restart": "reiniciar",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-at",
+      "hash": "f5ff0cc5199de2ca",
+      "source": "d11d5d3961dc8a0a",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "helper": "helper",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cancel-scheduled-run",
+      "hash": "9501e2535c47c36e",
+      "source": "72197e840744c086",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "action": "ação",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-scheduled-runs",
+      "hash": "1830e1f9aa916555",
+      "source": "80dae6bb0882a6a1",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "action": "ação",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "by hand": "à mão",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

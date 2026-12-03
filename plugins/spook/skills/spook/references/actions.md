@@ -2414,6 +2414,58 @@ Data:
 
 Documentation: https://spook.boo/schedule#set-the-time-blocks-of-a-day
 
+## script
+
+### `script.cancel_scheduled_run`: Cancel scheduled run
+
+Drops the run Run in or Run at scheduled for a script. A script without one is left alone.
+
+Response: on request.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/script#cancel-scheduled-run
+
+### `script.list_scheduled_runs`: List scheduled runs
+
+Lists the script runs Run in and Run at scheduled: when each starts, the variables it hands the script, and the user who scheduled it. First run first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/script#list-scheduled-runs
+
+### `script.run_at`: Run at
+
+Starts a script once, at a time. It survives a restart of Home Assistant, and a script that already has a run scheduled gets this one instead.
+
+Response: on request.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `at` (required, datetime): When to start the script. A time without a time zone is in the time zone of Home Assistant. Example: `2026-12-24 18:00:00`.
+- `variables` (optional, object): Variables to hand the script when it starts. Example: `{"message": "Dinner is ready"}`.
+- `skip_if_missed` (optional, boolean): Drops the run when Home Assistant was not running at its time, rather than starting the script once Home Assistant is back. Default: `false`.
+
+Documentation: https://spook.boo/script#run-at
+
+### `script.run_in`: Run in
+
+Starts a script once, after a while. It survives a restart of Home Assistant, and a script that already has a run scheduled gets this one instead.
+
+Response: on request.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long from now to start the script. Example: `00:30:00`.
+- `variables` (optional, object): Variables to hand the script when it starts. Example: `{"message": "The dryer is done"}`.
+- `skip_if_missed` (optional, boolean): Drops the run when Home Assistant was not running at its time, rather than starting the script once Home Assistant is back. Default: `false`.
+
+Documentation: https://spook.boo/script#run-in
+
 ## select
 
 ### `select.random`: Select random option

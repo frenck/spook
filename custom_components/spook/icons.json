@@ -697,6 +697,18 @@
     "schedule_set_day": {
       "service": "mdi:calendar-edit"
     },
+    "script_cancel_scheduled_run": {
+      "service": "mdi:timer-cancel"
+    },
+    "script_list_scheduled_runs": {
+      "service": "mdi:calendar-clock"
+    },
+    "script_run_at": {
+      "service": "mdi:clock-start"
+    },
+    "script_run_in": {
+      "service": "mdi:timer-play-outline"
+    },
     "select_random": {
       "service": "mdi:dice-multiple"
     },
