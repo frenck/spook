@@ -537,7 +537,7 @@ def _check_latest(
         if latest_hashes[path] != recorded:
             diffs[path] = unified_diff(path, reviewed_files.get(path), content)
 
-    if (library := _check_library(github, entry, latest_ref)) is not None:
+    if (library := _check_library(github, entry, latest_ref, problems)) is not None:
         diffs[INFRARED_LIBRARY], latest_hashes[INFRARED_LIBRARY] = library
 
     if not diffs:
@@ -576,7 +576,7 @@ def _check_manifest(
 
 
 def _check_library(
-    github: GitHub, entry: dict[str, Any], latest_ref: str
+    github: GitHub, entry: dict[str, Any], latest_ref: str, problems: list[str]
 ) -> tuple[str, str] | None:
     """Return the diff and version of the library, when a rule's tables moved.
 
@@ -586,9 +586,16 @@ def _check_library(
     if not any(rule.get("match", {}).get("codes") for rule in entry["rules"]):
         return None
 
-    reviewed = library_version(github, entry["reviewed"]["ref"])
+    reviewed_ref = entry["reviewed"]["ref"]
+    reviewed = library_version(github, reviewed_ref)
     latest = library_version(github, latest_ref)
-    if reviewed == latest:
+
+    # No pin to read is no version to compare, and not a change to file
+    # with "None" in it either. Something for a person to look at.
+    for ref, version in ((reviewed_ref, reviewed), (latest_ref, latest)):
+        if version is None:
+            problems.append(f"Home Assistant {ref} pins no {INFRARED_LIBRARY}")
+    if reviewed is None or latest is None or reviewed == latest:
         return None
 
     diff = f"-{INFRARED_LIBRARY}=={reviewed}\n+{INFRARED_LIBRARY}=={latest}\n"
@@ -605,7 +612,11 @@ def library_version(github: GitHub, ref: str) -> str | None:
 
     prefix = f"{INFRARED_LIBRARY}=="
     return next(
-        (each.removeprefix(prefix) for each in requirements if each.startswith(prefix)),
+        (
+            each.removeprefix(prefix)
+            for each in requirements
+            if isinstance(each, str) and each.startswith(prefix)
+        ),
         None,
     )
 

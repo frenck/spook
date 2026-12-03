@@ -133,9 +133,6 @@ def test_a_review_of_a_branch_is_below_the_bar() -> None:
     assert result.problems == ["the review reads dev, not a release of Home Assistant"]
 
 
-LIBRARY = "homeassistant/components/infrared/manifest.json"
-
-
 def _library(version: str) -> bytes:
     """Return Home Assistant's infrared manifest, pinning a library version."""
     requirement = f"infrared-protocols=={version}"
@@ -173,8 +170,8 @@ def _new_release(github: FakeGitHub, library: str) -> None:
         ("climate.py", CLIMATE),
     ):
         github.files[(CORE, "2027.1.0", FOLDER + path)] = content
-    github.files[(CORE, "2026.12.0", LIBRARY)] = _library("10.8.0")
-    github.files[(CORE, "2027.1.0", LIBRARY)] = _library(library)
+    github.files[(CORE, "2026.12.0", script.INFRARED_MANIFEST)] = _library("10.8.0")
+    github.files[(CORE, "2027.1.0", script.INFRARED_MANIFEST)] = _library(library)
 
 
 def test_a_new_library_is_a_change_for_a_rule_that_reads_code_tables() -> None:
@@ -206,3 +203,15 @@ def test_a_new_library_is_no_change_for_a_frame_rule() -> None:
     _new_release(github, "11.0.0")
 
     assert _check(github).change is None
+
+
+def test_a_release_without_the_library_pinned_is_a_problem() -> None:
+    """No pin to compare: something to look at, not a change to "None"."""
+    github = _github()
+    _new_release(github, "11.0.0")
+    del github.files[(CORE, "2027.1.0", script.INFRARED_MANIFEST)]
+
+    result = _check(github, entry=_address_entry())
+
+    assert result.change is None
+    assert result.problems == ["Home Assistant 2027.1.0 pins no infrared-protocols"]
