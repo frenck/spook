@@ -112,6 +112,16 @@ def test_a_state_a_numeric_state_condition_could_not_read(
     assert safe_error_message(message) == expected
 
 
+def test_a_key_a_lookup_could_not_find() -> None:
+    """Test the missing key goes: it can be a value the template read."""
+    message = safe_error_message(
+        "UndefinedError: 'dict object' has no attribute 'hunter2' it's"
+    )
+
+    assert "hunter2" not in message
+    assert message == "UndefinedError: 'dict object' has no attribute <name>"
+
+
 def test_an_ordinary_message_stays_readable() -> None:
     """Test a message without anything a template read is left as it is."""
     assert safe_error_message("Nobody home") == "Nobody home"

@@ -113,6 +113,25 @@ async def house(hass: HomeAssistant) -> None:
                     "actions": [{"stop": "The hallway is haunted", "error": True}],
                 },
                 {
+                    "id": "stops_in_parallel",
+                    "alias": "Stops in parallel",
+                    "triggers": [{"trigger": "state", "entity_id": "light.hallway"}],
+                    "actions": [
+                        {
+                            "parallel": [
+                                {"stop": "The hallway is haunted", "error": True},
+                                {
+                                    "sequence": [
+                                        {"action": "light.turn_on"},
+                                        {"action": "light.turn_on"},
+                                        {"action": "light.turn_on"},
+                                    ]
+                                },
+                            ]
+                        }
+                    ],
+                },
+                {
                     "id": "broken",
                     "alias": "Broken",
                     "triggers": [{"trigger": "nope"}],
@@ -223,6 +242,25 @@ async def test_a_stop_with_an_error_is_an_error(
     assert result.data["runs"][0]["at_step"] == "action/0"
     problem = _problems(result)["runs_ended_in_an_error"]
     assert problem["latest_error"] == "The hallway is haunted"
+
+
+async def test_a_stop_with_an_error_in_parallel_is_an_error(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a branch that stopped with an error counts, though another ran last.
+
+    Home Assistant waits for the other branch, and keeps the error on the
+    parallel step around both.
+    """
+    await _run_the_automations(hass)
+
+    result = await _call(
+        hass, _DIAGNOSE, hass_admin_user, entity_id="automation.stops_in_parallel"
+    )
+
+    assert result.data["runs"][0]["ended"] == "aborted"
+    assert result.data["runs"][0]["at_step"] == "action/0"
+    assert result.data["verdict"] != "fine"
 
 
 @pytest.mark.parametrize(

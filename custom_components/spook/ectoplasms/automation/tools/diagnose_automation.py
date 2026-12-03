@@ -91,6 +91,18 @@ async def _async_aborted_why(
     _, _, path, last = max(ran, key=lambda step: (step[0], step[1]))
     if step_error := last.get("error"):
         return {**run, "error": safe_error_message(str(step_error)), "at_step": path}
+
+    # In parallel, the branch that stopped with an error is not always the
+    # last to run: Home Assistant waits for the others first. The error is
+    # then on the step around them, so the steps around the last one count.
+    around = [
+        (other, element["error"])
+        for _, _, other, element in ran
+        if element.get("error") and path.startswith(f"{other}/")
+    ]
+    if around:
+        other, step_error = max(around, key=lambda step: len(step[0]))
+        return {**run, "error": safe_error_message(str(step_error)), "at_step": other}
     return {**run, "ended": _STOPPED_BY_A_CONDITION_STEP}
 
 
