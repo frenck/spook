@@ -1008,6 +1008,74 @@ async def test_header_footer_and_sidebar_cards_of_a_sections_view(
     assert result.data["position"] == "sidebar.sections.0.cards.1"
 
 
+async def test_cards_outside_the_sections_are_safe_and_reachable(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a view change keeps the cards of its header, footer and sidebar.
+
+    Changing those parts as a setting swapped their cards without a word, as
+    the place a card is drawn stays the same. And a sidebar section comes
+    with the hash save_card needs to add into it.
+    """
+    header = {"card": {"type": "markdown", "content": "Welcome"}}
+    sidebar = {"sections": [{"type": "grid", "cards": [_LIGHT]}]}
+    await _call(
+        hass,
+        _SAVE_VIEW,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        config={
+            "path": "lobby",
+            "type": "sections",
+            "sections": [],
+            "header": header,
+            "sidebar": sidebar,
+        },
+    )
+
+    result = await _call(hass, _GET, hass_admin_user, dashboard=_KITCHEN, view="lobby")
+    assert result.data["sections"] == [
+        {
+            "position": "sidebar.sections.0",
+            "hash": fingerprint(sidebar["sections"][0]),
+        }
+    ]
+    view_hash = result.data["hash"]
+
+    for settings in (
+        {"header": {"card": {"type": "markdown", "content": "Overwritten"}}},
+        {"sidebar": {"sections": []}},
+        {"footer": {"card": _LIGHT}},
+    ):
+        result = await _call(
+            hass,
+            _SAVE_VIEW,
+            hass_admin_user,
+            dashboard=_KITCHEN,
+            view="lobby",
+            expected_hash=view_hash,
+            config=settings,
+        )
+        assert result.error, settings
+        assert "spook__save_card" in result.data["error"]
+
+    saved = (await _saved(hass))["views"][2]
+    assert saved["header"] == header
+    assert saved["sidebar"] == sidebar
+
+    result = await _call(
+        hass,
+        _SAVE_VIEW,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="lobby",
+        expected_hash=view_hash,
+        config={"header": {**header, "layout": "center"}},
+    )
+    assert not result.error, result.data
+    assert (await _saved(hass))["views"][2]["header"] == {**header, "layout": "center"}
+
+
 # What a `!secret` in the file is filled in with.
 _FILLED_IN = "1234-from-secrets"
 

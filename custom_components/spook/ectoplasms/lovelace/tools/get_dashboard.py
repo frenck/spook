@@ -66,12 +66,24 @@ def _view_answer(
             "paths and card names only go to a signed-in administrator."
         )
 
-    if isinstance(sections := view.get("sections"), list):
-        data["sections"] = [
-            {"position": f"sections.{number}", "hash": fingerprint(section)}
-            for number, section in enumerate(sections)
-            if isinstance(section, dict)
-        ]
+    # The sections cards can be added into, each with the hash save_card
+    # asks for: the main ones, and the ones in the sidebar.
+    sidebar = view.get("sidebar")
+    places = (
+        ("sections", view.get("sections")),
+        (
+            "sidebar.sections",
+            sidebar.get("sections") if isinstance(sidebar, dict) else None,
+        ),
+    )
+    if section_rows := [
+        {"position": f"{where}.{number}", "hash": fingerprint(section)}
+        for where, sections in places
+        if isinstance(sections, list)
+        for number, section in enumerate(sections)
+        if isinstance(section, dict)
+    ]:
+        data["sections"] = section_rows
 
     data["total"] = len(cards)
     data["cards"] = []

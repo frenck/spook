@@ -41,6 +41,17 @@ if TYPE_CHECKING:
 # leaves those alone: cards change one at a time, with spook__save_card.
 _HOLDS_CARDS: Final = frozenset({"cards", "sections"})
 
+# Settings of a sections view that hold cards in one of their parts: the
+# header and footer a card, the sidebar sections of cards. Their other
+# settings can change; the part with the cards is left to spook__save_card.
+_PART_WITH_CARDS: Final = {"header": "card", "footer": "card", "sidebar": "sections"}
+
+
+def _part(holder: Any, part: str) -> Any:
+    """Return the part of a setting that holds cards, None when it has none."""
+    return holder.get(part) if isinstance(holder, dict) else None
+
+
 type Saved = tuple[int, dict[str, Any] | None, dict[str, Any], dict[str, Any]]
 
 
@@ -128,6 +139,20 @@ def _change(
     if isinstance(found := find_view(read, url_path, wanted), ToolResult):
         return found
     index, before = found
+
+    # Comparing what is stored, not where cards are drawn: a card swapped
+    # for another at the same place is still a card overwritten.
+    if touched := sorted(
+        f"{key}.{part}"
+        for key, part in _PART_WITH_CARDS.items()
+        if key in settings
+        and _part(before.get(key), part) != _part(settings[key], part)
+    ):
+        return error(
+            f"A change of a view leaves the cards in its {' and '.join(touched)} "
+            "alone. Give those settings with their cards as they are, or change "
+            "the cards with spook__save_card. Nothing was saved."
+        )
 
     after = dict(before)
     for key, value in settings.items():
