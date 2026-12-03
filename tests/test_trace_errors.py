@@ -78,6 +78,40 @@ def test_a_quote_inside_what_python_could_not_convert(message: str) -> None:
     assert cleaned.endswith(": <value>")
 
 
+def test_a_list_as_the_value() -> None:
+    """Test a list it choked on goes whole, quotes in it and all."""
+    message = safe_error_message(_no_default("['public', 'private-7391']", "{{ x }}"))
+
+    assert "private-7391" not in message
+    assert "float got invalid input <value> when rendering" in message
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        (
+            (
+                "In 'numeric_state' condition: entity sensor.code state "
+                "'code 7391' it's' cannot be processed as a number"
+            ),
+            (
+                "In 'numeric_state' condition: entity sensor.code state <value> "
+                "cannot be processed as a number"
+            ),
+        ),
+        (
+            "value 'code 7391' it's' is non-numeric and treated as False",
+            "value <value> is non-numeric and treated as False",
+        ),
+    ],
+)
+def test_a_state_a_numeric_state_condition_could_not_read(
+    message: str, expected: str
+) -> None:
+    """Test the state a numeric state condition quotes goes whole."""
+    assert safe_error_message(message) == expected
+
+
 def test_an_ordinary_message_stays_readable() -> None:
     """Test a message without anything a template read is left as it is."""
     assert safe_error_message("Nobody home") == "Nobody home"
