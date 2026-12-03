@@ -3,8 +3,13 @@
 const { t } = useI18n();
 const { language } = useSiteLanguage();
 
+// Only what the list shows: the bodies would ship in the payload of this
+// page, and grow with every post.
 const { data: posts } = await useAsyncData("blog", () =>
-  queryCollection("blog").order("date", "DESC").all(),
+  queryCollection("blog")
+    .select("path", "title", "description", "date", "updated", "kind")
+    .order("date", "DESC")
+    .all(),
 );
 
 const title = t("blog.title");
