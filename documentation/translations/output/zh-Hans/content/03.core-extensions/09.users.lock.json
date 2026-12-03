@@ -35,8 +35,8 @@
     },
     {
       "id": "actions",
-      "hash": "bdb49c89051be452",
-      "source": "929e71738701a102",
+      "hash": "6474c9c125f9feac",
+      "source": "d3dadc84eda7ed65",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -140,8 +140,8 @@
     },
     {
       "id": "list-users",
-      "hash": "38be3f015042e964",
-      "source": "3fd7b592f60d0cea",
+      "hash": "fa7644a41d49fd25",
+      "source": "5f4f06b3158ec50a",
       "glossary": {
         "Users": "用户",
         "Settings": "设置",

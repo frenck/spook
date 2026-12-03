@@ -33,8 +33,8 @@
     },
     {
       "id": "actions",
-      "hash": "578369cf9cba0bc0",
-      "source": "929e71738701a102",
+      "hash": "493e80069737875b",
+      "source": "d3dadc84eda7ed65",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -102,8 +102,8 @@
     },
     {
       "id": "list-users",
-      "hash": "2dac17c4ae0366da",
-      "source": "3fd7b592f60d0cea",
+      "hash": "ca7877ba926c3f43",
+      "source": "5f4f06b3158ec50a",
       "glossary": {
         "Users": "Gebruikers",
         "Settings": "Instellingen",

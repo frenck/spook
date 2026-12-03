@@ -33,12 +33,13 @@
     },
     {
       "id": "actions",
-      "hash": "c398f6d9546dccff",
-      "source": "897f13466e973ee0",
+      "hash": "7e069d3da98c144c",
+      "source": "01008528297a6c31",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
-        "script": "脚本"
+        "script": "脚本",
+        "user": "用户"
       },
       "model": "manual",
       "date": "2026-12-03"

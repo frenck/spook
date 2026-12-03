@@ -1010,7 +1010,7 @@ Documentation: https://spook.boo/categories#update-a-category
 
 ### `homeassistant.update_config_entry`: Update an integration
 
-Renames an integration entry, or changes whether it adds new entities by itself. Only what you fill in changes.
+Renames an integration entry, or changes whether the new entities it finds are added as disabled. Only what you fill in changes.
 
 Data:
 

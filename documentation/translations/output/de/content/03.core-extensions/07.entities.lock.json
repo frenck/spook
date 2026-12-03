@@ -33,12 +33,13 @@
     },
     {
       "id": "actions",
-      "hash": "0b21c559fc5fa9d7",
-      "source": "897f13466e973ee0",
+      "hash": "0c7d31bdd00fcfb9",
+      "source": "01008528297a6c31",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
-        "script": "Skript"
+        "script": "Skript",
+        "user": "Benutzer"
       },
       "model": "manual",
       "date": "2026-12-03"

@@ -33,12 +33,13 @@
     },
     {
       "id": "actions",
-      "hash": "3ccd06306a5ec277",
-      "source": "897f13466e973ee0",
+      "hash": "b078e6c2312f9a8f",
+      "source": "01008528297a6c31",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
-        "script": "スクリプト"
+        "script": "スクリプト",
+        "user": "ユーザー"
       },
       "model": "manual",
       "date": "2026-12-03"

@@ -33,8 +33,8 @@
     },
     {
       "id": "actions",
-      "hash": "e4050a170328df66",
-      "source": "4f2dceb017021555",
+      "hash": "c49f3b4348a4ff46",
+      "source": "9db0ac2c7de84661",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -304,8 +304,8 @@
     },
     {
       "id": "update-an-integration",
-      "hash": "f65eda36b5b8a5f0",
-      "source": "7123c9dfc1d065c4",
+      "hash": "c3f55ad2e3b35eef",
+      "source": "505e7afaffab7abc",
       "glossary": {
         "Add action": "アクションを追加",
         "Integration entry": "統合エントリ",

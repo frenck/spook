@@ -33,12 +33,13 @@
     },
     {
       "id": "actions",
-      "hash": "b162de397efccf90",
-      "source": "897f13466e973ee0",
+      "hash": "2b046b6f6a2e57d3",
+      "source": "01008528297a6c31",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
-        "script": "script"
+        "script": "script",
+        "user": "gebruiker"
       },
       "model": "manual",
       "date": "2026-12-03"

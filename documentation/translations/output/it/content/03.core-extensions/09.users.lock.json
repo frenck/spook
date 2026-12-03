@@ -35,8 +35,8 @@
     },
     {
       "id": "actions",
-      "hash": "5693b148304517b7",
-      "source": "929e71738701a102",
+      "hash": "febb182f1d7331d6",
+      "source": "d3dadc84eda7ed65",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -140,8 +140,8 @@
     },
     {
       "id": "list-users",
-      "hash": "4b949163af2e7a82",
-      "source": "3fd7b592f60d0cea",
+      "hash": "f74bb22350018eb8",
+      "source": "5f4f06b3158ec50a",
       "glossary": {
         "Users": "Utenti",
         "Settings": "Impostazioni",

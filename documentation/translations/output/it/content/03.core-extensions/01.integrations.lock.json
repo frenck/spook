@@ -33,8 +33,8 @@
     },
     {
       "id": "actions",
-      "hash": "63f22f2a09559f46",
-      "source": "4f2dceb017021555",
+      "hash": "91daf10b5426916f",
+      "source": "9db0ac2c7de84661",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -305,8 +305,8 @@
     },
     {
       "id": "update-an-integration",
-      "hash": "ab34927eb6754ae6",
-      "source": "7123c9dfc1d065c4",
+      "hash": "d0a9503e8147c50d",
+      "source": "505e7afaffab7abc",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Integration entry": "Voce di integrazione",

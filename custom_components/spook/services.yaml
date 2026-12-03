@@ -2029,8 +2029,8 @@ homeassistant_list_config_entries:
 homeassistant_update_config_entry:
   name: Update an integration 👻
   description: >-
-    Renames an integration entry, or changes whether it adds new entities by
-    itself. Only what you fill in changes.
+    Renames an integration entry, or changes whether the new entities it
+    finds are added as disabled. Only what you fill in changes.
   fields:
     config_entry_id:
       name: Integration entry

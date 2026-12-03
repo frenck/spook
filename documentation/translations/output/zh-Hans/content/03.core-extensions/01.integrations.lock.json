@@ -33,8 +33,8 @@
     },
     {
       "id": "actions",
-      "hash": "097ccf3aa67e75dc",
-      "source": "4f2dceb017021555",
+      "hash": "7b9828d2bd652a9b",
+      "source": "9db0ac2c7de84661",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -304,8 +304,8 @@
     },
     {
       "id": "update-an-integration",
-      "hash": "2bd0b33b48624f18",
-      "source": "7123c9dfc1d065c4",
+      "hash": "365f7ee55d1206aa",
+      "source": "505e7afaffab7abc",
       "glossary": {
         "Add action": "添加动作",
         "Integration entry": "集成条目",
