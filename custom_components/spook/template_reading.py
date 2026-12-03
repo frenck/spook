@@ -6628,7 +6628,10 @@ def _collect_values(
                         for each in held(given)
                         if isinstance(each, (list, dict)) or each not in values[name]
                     )
-        elif key not in _PAYLOAD_KEYS:
+        # Under data, the items a repeat goes over, the value of a variable
+        # or the attributes of a template entity, a `variables` key is that
+        # somebody's own, not a block of variables.
+        elif key not in _DATA_KEYS:
             _collect_values(value, values, held)
 
 

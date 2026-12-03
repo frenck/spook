@@ -84,6 +84,83 @@ async def test_what_the_configuration_gives_is_filled_in() -> None:
     assert await _entity_ids(config) == {"light.kitchen"}
 
 
+_USES_LAMP = {"action": "light.turn_on", "target": {"entity_id": "{{ lamp }}"}}
+_SETS_LAMP = {"variables": {"lamp": "light.kitchen"}}
+
+# Where a `variables` key is a block of variables, and where it is only a
+# key of somebody's own data.
+_VARIABLE_BLOCKS = {
+    "of the automation": ({**_SETS_LAMP, "actions": [_USES_LAMP]}, {"light.kitchen"}),
+    "of the triggers": (
+        {"trigger_variables": {"lamp": "light.kitchen"}, "actions": [_USES_LAMP]},
+        {"light.kitchen"},
+    ),
+    "a step": ({"sequence": [_SETS_LAMP, _USES_LAMP]}, {"light.kitchen"}),
+    "a step in an if": (
+        {"sequence": [{"if": [], "then": [_SETS_LAMP, _USES_LAMP]}]},
+        {"light.kitchen"},
+    ),
+    "a step in a choose": (
+        {
+            "sequence": [
+                {"choose": [{"conditions": [], "sequence": [_SETS_LAMP]}]},
+                _USES_LAMP,
+            ]
+        },
+        {"light.kitchen"},
+    ),
+    "a step in parallel": (
+        {"sequence": [{"parallel": [{"sequence": [_SETS_LAMP, _USES_LAMP]}]}]},
+        {"light.kitchen"},
+    ),
+    "a step in the sequence of a repeat": (
+        {"sequence": [{"repeat": {"count": 2, "sequence": [_SETS_LAMP, _USES_LAMP]}}]},
+        {"light.kitchen"},
+    ),
+    "never in the items of a repeat": (
+        {
+            "sequence": [
+                {
+                    "repeat": {
+                        "for_each": [_SETS_LAMP],
+                        "sequence": [_USES_LAMP],
+                    }
+                }
+            ]
+        },
+        set(),
+    ),
+    "never in the data of an action": (
+        {
+            "sequence": [
+                {"action": "script.turn_on", "data": _SETS_LAMP},
+                _USES_LAMP,
+            ]
+        },
+        set(),
+    ),
+    "never in the value of a variable": (
+        {"sequence": [{"variables": {"payload": _SETS_LAMP}}, _USES_LAMP]},
+        set(),
+    ),
+    "never in the attributes of a template entity": (
+        {"attributes": {"extra": [_SETS_LAMP]}, "sequence": [_USES_LAMP]},
+        set(),
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [pytest.param(*case, id=name) for name, case in _VARIABLE_BLOCKS.items()],
+)
+async def test_only_a_block_of_variables_gives_a_variable(
+    config: dict[str, Any], expected: set[str]
+) -> None:
+    """A `variables` key under somebody's data is that data, not variables."""
+    assert await _entity_ids(config) == expected
+
+
 def _loop(for_each: Any, *steps: dict[str, Any]) -> dict[str, Any]:
     """Return a repeat step over `for_each`, running `steps`."""
     return {"repeat": {"for_each": for_each, "sequence": list(steps)}}
