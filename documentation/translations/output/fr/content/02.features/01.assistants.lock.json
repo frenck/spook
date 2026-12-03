@@ -15,31 +15,34 @@
     },
     {
       "id": "intro",
-      "hash": "f2b89f32ce499dc4",
-      "source": "30da068af3e9cc72",
+      "hash": "6e0cc4b5bfd074fd",
+      "source": "8966b82cf3afc16a",
       "glossary": {
+        "Assist": "Assist",
         "automation": "automatisation",
         "repair": "correction",
         "user": "utilisateur",
         "tools": "outils",
         "float": "nombre décimal"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "using-them",
-      "hash": "de5d72d0016660d0",
-      "source": "293a4b1f7990dd6b",
+      "hash": "3e05fa857f4ae2be",
+      "source": "a563e93542766f9d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
         "automation": "automatisation",
+        "issue": "problème",
+        "repair": "correction",
         "user": "utilisateur",
         "tools": "outils"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "the-tools",
@@ -70,8 +73,8 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "eb268312320af158",
-      "source": "dac9df6eb17a112b",
+      "hash": "346680e18c9dfe5d",
+      "source": "09ea65055ace898b",
       "glossary": {
         "action": "action",
         "condition": "condition",
@@ -79,8 +82,31 @@
         "trigger": "déclencheur",
         "tools": "outils"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "repairs",
+      "hash": "26ce4e8a13bfe599",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "c19c277b461c94c3",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "problème",
+        "repair": "correction",
+        "tools": "outils"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     }
   ]
 }

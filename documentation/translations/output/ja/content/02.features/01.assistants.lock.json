@@ -15,9 +15,10 @@
     },
     {
       "id": "intro",
-      "hash": "1c454e8a346f9cdd",
-      "source": "30da068af3e9cc72",
+      "hash": "250e6cba5df24e86",
+      "source": "8966b82cf3afc16a",
       "glossary": {
+        "Assist": "アシスト",
         "automation": "オートメーション",
         "person": "人",
         "repair": "修復",
@@ -25,22 +26,24 @@
         "tools": "ツール",
         "float": "浮動小数点数"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "using-them",
-      "hash": "a13f536d00a1ece1",
-      "source": "293a4b1f7990dd6b",
+      "hash": "d8c8ea933965e465",
+      "source": "a563e93542766f9d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "アシスト",
         "automation": "オートメーション",
+        "issue": "問題",
+        "repair": "修復",
         "user": "ユーザー",
         "tools": "ツール"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "the-tools",
@@ -72,8 +75,8 @@
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "8d995732ce121bc6",
-      "source": "dac9df6eb17a112b",
+      "hash": "5c0103af5a40d46e",
+      "source": "09ea65055ace898b",
       "glossary": {
         "action": "アクション",
         "condition": "条件",
@@ -81,8 +84,31 @@
         "trigger": "トリガー",
         "tools": "ツール"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "repairs",
+      "hash": "b966e03a6f61225d",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "8c7f21826467b5a3",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "問題",
+        "repair": "修復",
+        "tools": "ツール"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     }
   ]
 }
