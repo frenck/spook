@@ -201,6 +201,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # does: finding where something is used reads dashboards as well.
     entry.async_on_unload(async_setup_forgetting_changed_dashboards(hass))
 
+    # The sidebar shortcuts made in Spook's panel. Not behind the panel's
+    # preview feature: they are items of Home Assistant's sidebar, the panel
+    # is only where they are made. Before the API for assistants and the
+    # websocket commands: both change them, and a shortcut added before this
+    # went to a list that is never written down.
+    entry.async_on_unload(await async_setup_sidebar_shortcuts(hass))
+
     # Spook's own API for assistants, with the tools found once here, for as
     # long as Spook is loaded. Before the repairs: the one about assistants
     # without Spook's tools only speaks once it finds the API registered.
@@ -283,12 +290,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # And when they ran, for the conditions that count runs rather than
     # contexts. Same reason it cannot wait to be asked.
     entry.async_on_unload(async_setup_run_history(hass))
-
-    # The sidebar shortcuts made in Spook's panel. Not behind the panel's
-    # preview feature: they are items of Home Assistant's sidebar, the panel
-    # is only where they are made. Before the websocket commands that change
-    # them.
-    entry.async_on_unload(await async_setup_sidebar_shortcuts(hass))
 
     # The websocket commands, for Spook's own panel and cards. Last, so a
     # command is only answered once everything it can ask about is in place.

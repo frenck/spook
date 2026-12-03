@@ -30,6 +30,7 @@ from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
+from custom_components import spook
 from custom_components.spook.sidebar_shortcuts import (
     COMPONENT_NAME,
     DATA_SIDEBAR_SHORTCUTS,
@@ -570,6 +571,33 @@ async def test_shortcuts_are_written_down_and_read_back(
             }
         ]
     }
+
+
+async def test_shortcuts_are_loaded_before_assistants_can_change_them(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    set_up_spook: Any,
+) -> None:
+    """Test the shortcuts are read from disk before Spook's API for assistants.
+
+    A tool can add a shortcut as soon as the API is there. One added to a
+    list that is not written down yet would be lost once the one from disk
+    took its place.
+    """
+    written_down_when_the_api_came: list[bool] = []
+    original = spook.async_setup_llm_api
+
+    async def _async_setup_llm_api(*args: Any) -> None:
+        shortcuts = hass.data.get(DATA_SIDEBAR_SHORTCUTS)
+        written_down_when_the_api_came.append(
+            shortcuts is not None and shortcuts.is_written_down
+        )
+        await original(*args)
+
+    monkeypatch.setattr(spook, "async_setup_llm_api", _async_setup_llm_api)
+    await set_up_spook()
+
+    assert written_down_when_the_api_came == [True]
 
 
 async def test_a_file_from_disk_is_read_with_care(

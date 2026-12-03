@@ -14,7 +14,10 @@ defineProps<{
   icon?: string;
   /** Without the leading slash. */
   path: string;
-  /** Nobody gets it in their sidebar. */
+  /**
+   * Switched off for everybody. Whoever has it as their default dashboard
+   * still gets it: Home Assistant always shows that one.
+   */
   hidden?: boolean;
   requireAdmin: boolean;
   /** A shortcut that something else took the path of. */

@@ -5854,7 +5854,7 @@
         "edit_description": "For everybody. Leave the name or the icon empty to have the one Home Assistant gives it.",
         "name_help": "A name of your own is the same in every language.",
         "name_fixed": "Home Assistant always gives this one its own name. The rest can still change.",
-        "shown_help": "Off, and it is in nobody's sidebar. The page itself stays where it is.",
+        "shown_help": "Off, and it is in nobody's sidebar, except for whoever has it as their default dashboard: Home Assistant always shows that one. The page itself stays where it is.",
         "reset": "Back to default"
       },
       "shortcuts": {

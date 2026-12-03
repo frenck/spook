@@ -73,7 +73,11 @@ class SpookTool(AbstractSpookTool):
             ): str,
             probatio.Optional(
                 "show_in_sidebar",
-                description="False to take it out of everybody's sidebar.",
+                description=(
+                    "False to take it out of everybody's sidebar. Whoever has "
+                    "it as their default dashboard keeps it: Home Assistant "
+                    "always shows that one."
+                ),
                 # Pylint reads the validator factory as the validator itself.
                 # pylint: disable-next=no-value-for-parameter
             ): probatio.All(probatio.Boolean(), bool),
