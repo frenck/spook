@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a6dd2decafd55a81",
-      "source": "44a04a3de339f918",
+      "hash": "39253714b927ecbc",
+      "source": "ced6d933048f3357",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
@@ -15,8 +15,8 @@
         "snooze": "schlummern",
         "trigger": "Auslöser"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

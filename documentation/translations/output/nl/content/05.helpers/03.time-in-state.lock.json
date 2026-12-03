@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "66e3f01a118df868",
-      "source": "72fd5c300edc1db2",
+      "hash": "ccbec738bdfa25a2",
+      "source": "bfd7b2ea29a27a99",
       "glossary": {
         "entity": "entiteit",
         "helper": "helper",
         "restart": "herstarten",
         "state": "status"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

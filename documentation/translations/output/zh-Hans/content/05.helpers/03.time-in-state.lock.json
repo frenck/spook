@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "13c77fca7c6fd7a4",
-      "source": "72fd5c300edc1db2",
+      "hash": "df637bbad80c223e",
+      "source": "bfd7b2ea29a27a99",
       "glossary": {
         "entity": "实体",
         "helper": "辅助元素",
         "restart": "重启",
         "state": "状态"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

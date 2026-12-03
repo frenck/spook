@@ -5,13 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6e1ea43630c048f6",
-      "source": "9daab3e7a7cd649a",
+      "hash": "c15c6447e6f551e5",
+      "source": "2f827315f974bf0c",
       "glossary": {
         "action": "动作"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

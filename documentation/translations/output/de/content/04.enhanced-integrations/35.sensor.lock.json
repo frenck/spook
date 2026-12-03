@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "09fc3ba8ab51fae6",
-      "source": "4f5a7ec27860a5ee",
+      "hash": "8118619270ce26ea",
+      "source": "b013f22654b09f85",
       "glossary": {
         "action": "Aktion",
         "integration": "Integration"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

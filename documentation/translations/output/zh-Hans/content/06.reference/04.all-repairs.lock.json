@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "0da4106c707d48e2",
-      "source": "69492ef5eb92d922",
+      "hash": "7c2f33d10a932d05",
+      "source": "95b19e79c692be2a",
       "glossary": {
         "dashboard": "仪表盘",
         "repair": "修复",
         "repairs dashboard": "修复页面",
         "how to fix it": "怎么修复"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
