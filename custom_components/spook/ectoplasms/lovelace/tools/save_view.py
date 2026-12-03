@@ -9,7 +9,7 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....dashboard_layout import drawn, replaced, view_type
+from ....dashboard_layout import cards_in, drawn, replaced, view_type
 from ....dashboard_tools import (
     DASHBOARD_DESCRIPTION,
     HASH_DESCRIPTION,
@@ -61,8 +61,17 @@ def _path_taken(
     """Return why a view path cannot be used, None when it can."""
     if path is None:
         return None
-    if not isinstance(path, str) or not path.strip():
-        return error("A view path is text, like 'kitchen'. Nothing was saved.")
+    # The path ends up in a URL, and the tools look a view up by it without
+    # slashes: one with a slash or a space could be saved, and never found.
+    if (
+        not isinstance(path, str)
+        or not path.strip()
+        or any(character == "/" or character.isspace() for character in path)
+    ):
+        return error(
+            "A view path is one word, without slashes or spaces, like "
+            "'kitchen'. Nothing was saved."
+        )
 
     for index, view in enumerate(views):
         if index != besides and isinstance(view, dict) and view.get("path") == path:
@@ -179,6 +188,14 @@ def _addition(
     views = views_of(read)
     if taken := _path_taken(views, view.get("path")):
         return taken
+
+    # A new view whose layout would leave some of its cards undrawn, like a
+    # panel view with two cards, is not what the caller meant.
+    if hidden := len(list(cards_in(view))) - len(drawn(view)):
+        return error(
+            f"{hidden} cards of this new view would not show: its layout "
+            f"({view_type(view)}) does not draw them. Nothing was saved."
+        )
 
     at = len(views) if index is None else min(index, len(views))
     return at, None, view, replaced(read, ["views"], [*views[:at], view, *views[at:]])

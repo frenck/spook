@@ -110,6 +110,13 @@ async def async_new_findings(
         had = await async_check_draft(hass, "dashboard", before) if before else {}
     except DraftError as err:
         return error(f"The new configuration could not be checked: {err}")
+    # A shape the readers do not expect, like a visibility condition that is
+    # a list: the configuration is malformed, which is the caller's to fix.
+    except (TypeError, ValueError, AttributeError) as err:
+        return error(
+            "The new configuration could not be checked, its shape is not "
+            f"one a dashboard has ({type(err).__name__}). Nothing was saved."
+        )
 
     new: dict[str, list[Any]] = {}
     for label, references in found.items():

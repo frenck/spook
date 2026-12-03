@@ -71,6 +71,13 @@ def _change(
             f"There is no card at {position} in this view. Nothing was saved. "
             "spook__get_dashboard lists the cards it has."
         )
+    # A card the layout does not draw, like the second card of a panel view,
+    # would change without anyone seeing it.
+    if position_of(segments) not in drawn(view):
+        return error(
+            f"The card at {position} is stored, but the layout of this view "
+            "does not draw it, so a change would not show. Nothing was saved."
+        )
 
     if before != card:
         if expected is None:

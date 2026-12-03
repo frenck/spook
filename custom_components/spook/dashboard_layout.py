@@ -67,7 +67,9 @@ def parse_position(position: str) -> list[str | int] | None:
     expects_index = False
     for number, part in enumerate(position.strip().strip(".").split(".")):
         if expects_index:
-            if not part.isdigit():
+            # Only the digits 0 to 9: `isdigit` also takes a superscript
+            # two, which no int() reads.
+            if not (part.isascii() and part.isdigit()):
                 return None
             segments.append(int(part))
             expects_index = False
@@ -151,9 +153,15 @@ def _walk_sections(sections: Any, prefix: str) -> Iterator[tuple[str, dict[str, 
         return
 
     for index, section in enumerate(sections):
-        # A section drawn by a strategy makes its cards as it opens, and
-        # what is stored in it never shows, as the repairs read it too.
-        if isinstance(section, dict) and "strategy" not in section:
+        # A section drawn by a strategy makes its cards as it opens, and a
+        # section of a type other than grid draws them its own way, if at
+        # all. What is stored in either is not what shows, the way the
+        # repairs read it too.
+        if (
+            isinstance(section, dict)
+            and "strategy" not in section
+            and (section.get("type") or "grid") == "grid"
+        ):
             yield from _walk_cards(section.get("cards"), f"{prefix}.{index}.cards")
 
 

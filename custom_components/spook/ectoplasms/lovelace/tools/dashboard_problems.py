@@ -9,7 +9,12 @@ import probatio
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....dashboard_tools import DASHBOARD_DESCRIPTION, lookup, url_path_of
+from ....dashboard_tools import (
+    DASHBOARD_DESCRIPTION,
+    file_values_shown,
+    lookup,
+    url_path_of,
+)
 from ....exclusions import async_get_issue_owners
 from ....issue_tools import IssueStrings, async_ghosts, summary
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
@@ -87,8 +92,10 @@ def _open_issues(
 
 
 def _grouped(
+    hass: HomeAssistant,
     found: list[tuple[ir.IssueEntry, str | None, tuple[str, ...]]],
     strings: IssueStrings,
+    llm_context: LLMContext,
 ) -> dict[str, Any]:
     """Return the issues by the dashboard they are about, and the others apart."""
     by_dashboard: dict[str, list[JsonObjectType]] = {}
@@ -99,7 +106,14 @@ def _grouped(
             elsewhere.append(problem)
             continue
 
-        if (view := _view_of(issue, url_path)) is not None:
+        # A view path of a YAML dashboard can hold a secret filled in, so it
+        # goes where the other dashboard reads let it go, and no further.
+        dashboard = lookup(hass, url_path)
+        if (
+            not isinstance(dashboard, ToolResult)
+            and file_values_shown(dashboard, llm_context)
+            and (view := _view_of(issue, url_path)) is not None
+        ):
             problem["view"] = view
         by_dashboard.setdefault(url_path, []).append(problem)
 
@@ -182,7 +196,7 @@ class SpookTool(AbstractSpookTool):
                 }
             )
 
-        data = _grouped(found[: args["limit"]], strings)
+        data = _grouped(hass, found[: args["limit"]], strings, llm_context)
         data["total"] = shown
         if ignored:
             data["ignored"] = ignored

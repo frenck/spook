@@ -15,6 +15,9 @@ from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import dashboard_writing, llm as spook_llm, llm_tools
+from custom_components.spook.ectoplasms.lovelace.tools import (
+    dashboard_problems as dashboard_problems_tool,
+)
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.dashboard_tools import fingerprint
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_entity_references import (
@@ -1189,3 +1192,133 @@ async def test_yaml_dashboard_hands_out_nothing_from_its_file_without_a_user(
         hass, _GET, hass_admin_user, dashboard="dashboard-yaml", view=_FILLED_IN
     )
     assert result.data["cards"][0]["label"] == _FILLED_IN
+
+
+async def test_what_would_not_show_is_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test cards nobody would see are not saved, and odd input is refused.
+
+    A panel view shows its first card only, and a section that is no grid
+    draws its cards its own way. A position in other digits than 0 to 9, a
+    view path with a slash, and a malformed card are refused with a reason,
+    never an exception.
+    """
+    panel = {"path": "panel", "type": "panel", "cards": [_LIGHT, _MARKDOWN]}
+    result = await _call(
+        hass, _SAVE_VIEW, hass_admin_user, dashboard=_KITCHEN, config=panel
+    )
+    assert result.error
+    assert "would not show" in result.data["error"]
+
+    odd = {"type": "custom:carousel", "cards": []}
+    await _call(
+        hass,
+        _SAVE_VIEW,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        config={"path": "odd", "type": "sections", "sections": [odd]},
+    )
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="odd",
+        into="sections.0",
+        expected_hash=fingerprint(odd),
+        config=_LIGHT,
+    )
+    assert result.error
+
+    for args in (
+        {"view": "home", "card": "cards.\u00b2", "expected_hash": "x"},
+        {
+            "view": "home",
+            "config": {"type": "markdown", "visibility": [{"condition": []}]},
+        },
+    ):
+        result = await _call(
+            hass,
+            _SAVE_CARD,
+            hass_admin_user,
+            dashboard=_KITCHEN,
+            **{"config": _LIGHT, **args},
+        )
+        assert result.error, args
+
+    result = await _call(
+        hass,
+        _SAVE_VIEW,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        config={"path": "/garden/", "cards": []},
+    )
+    assert result.error
+    assert "without slashes" in result.data["error"]
+
+
+async def test_a_hidden_card_of_a_panel_view_is_not_changed(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a change of a card the panel does not draw is refused.
+
+    get_dashboard hands it out marked hidden, with its hash, so a change of
+    it would otherwise be saved without showing.
+    """
+    stored = await _saved(hass)
+    stored["views"].append(
+        {"path": "panel", "type": "panel", "cards": [_LIGHT, _MARKDOWN]}
+    )
+    await (
+        hass.data["lovelace"]
+        .dashboards[_KITCHEN]
+        .async_save({**stored, "views": list(stored["views"])})
+    )
+
+    result = await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="panel",
+        card="cards.1",
+        expected_hash=fingerprint(_MARKDOWN),
+        config={"type": "markdown", "content": "Never seen"},
+    )
+
+    assert result.error
+    assert "does not draw it" in result.data["error"]
+
+
+async def test_dashboard_problems_keep_view_paths_where_they_are_hidden(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test the view of a problem goes only where the other reads let it go.
+
+    A view path of a YAML dashboard can hold a secret filled in.
+    """
+    await _call(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard=_KITCHEN,
+        view="cooking",
+        into="sections.0",
+        expected_hash=fingerprint(_SECTION),
+        config={"type": "tile", "entity": "light.attic"},
+        save_anyway=True,
+    )
+    repair = UnknownEntitiesRepair(hass)
+    await repair.async_activate()
+    await repair.async_inspect()
+    await repair.async_deactivate()
+    monkeypatch.setattr(
+        dashboard_problems_tool, "file_values_shown", lambda *_args: False
+    )
+
+    result = await _call(hass, _PROBLEMS, hass_admin_user, dashboard=_KITCHEN)
+
+    [dashboard] = result.data["dashboards"]
+    [problem] = dashboard["problems"]
+    assert "view" not in problem
