@@ -878,6 +878,28 @@ async def test_an_error_goes_before_a_stop_in_parallel(
     assert "reason" not in failed
 
 
+async def test_a_trigger_described_with_a_password(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a trigger description loses a password in it."""
+    await async_automations(hass, _MOTION_AUTOMATION)
+    await hass.services.async_call(
+        "automation",
+        "trigger",
+        {"entity_id": _AUTOMATION, "skip_condition": True},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    trace = next(iter(hass.data[DATA_TRACE]["automation.hallway_motion"].runs.values()))
+    trace.set_trigger_description("called http://admin:hunter2@camera.local/snap")
+
+    result = await _call(hass, _RUNS, hass_admin_user, entity_id=_AUTOMATION)
+
+    [run] = result.data["runs"]
+    assert "hunter2" not in run["trigger"]
+    assert "camera.local" in run["trigger"]
+
+
 async def test_more_runs_than_can_be_asked_for(
     hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:

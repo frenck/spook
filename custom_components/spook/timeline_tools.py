@@ -283,7 +283,7 @@ def _caused_by(
         cause["automation"] = entry.get("context_entity_id")
         cause["name"] = entry.get("context_name")
         if source := entry.get("context_source"):
-            cause["trigger"] = source
+            cause["trigger"] = str(without_secrets(str(source)))
     elif event_type == EVENT_SCRIPT_STARTED:
         cause["script"] = entry.get("context_entity_id")
         cause["name"] = entry.get("context_name")

@@ -21,6 +21,7 @@ from homeassistant.components.trace.util import async_restore_traces
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util import dt as dt_util
 
+from .house_diagnostics import without_secrets
 from .llm_tools import MAX_LIMIT
 from .run_history import DATA_RUN_HISTORY, MAX_RUNS_REMEMBERED, TRACKED_ENTITIES
 from .trace_errors import safe_error_message
@@ -82,8 +83,9 @@ def _run_row(trace: BaseTrace) -> JsonObjectType:
     row: JsonObjectType = {
         "started": None if started is None else as_time(started),
     }
+    # Whoever runs an automation can describe its trigger, a URL included.
     if trigger := short.get("trigger"):
-        row["trigger"] = trigger
+        row["trigger"] = str(without_secrets(str(trigger)))
 
     error = short.get("error")
     execution = short.get("script_execution")
