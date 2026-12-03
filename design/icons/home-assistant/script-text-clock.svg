@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>script, delay, queued, timer, clock</keywords>
+    <next-to>script-text, script-text-play</next-to>
+  </metadata>
+  <path d="M19 2C20.7 2 22 3.3 22 5V6H20V5C20 4.4 19.6 4 19 4C18.4 4 18 4.4 18 5V10.06Q17.51 10 17 10Q15.37 10 14 10.65V10H8V12H12.1Q12.08 12.03 12.05 12.05Q10.36 13.74 10.06 16H5V5C5 3.3 6.3 2 8 2ZM22 17C22 19.76 19.76 22 17 22C14.24 22 12 19.76 12 17C12 14.24 14.24 12 17 12C19.76 12 22 14.24 22 17ZM10.06 18Q10.36 20.26 12.05 21.95Q12.08 21.97 12.1 22H5C3.3 22 2 20.7 2 19V18ZM8 6V8H15V6ZM17.5 17.25V13H16V18L19.61 20.16L20.36 18.94Z"/>
+</svg>

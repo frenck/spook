@@ -87,7 +87,10 @@ function services(): Record<string, any> {
  * naming what it is about finds the one meant.
  */
 function repairTitle(language: string, key: string, subject?: string): string {
-  const title: string = spook(language).issues[key].title;
+  // A repair Weblate has not translated yet shows in English: Home Assistant
+  // falls back to it, so the shot looks for the English title too.
+  const issue = spook(language).issues[key] ?? spook("en").issues[key];
+  const title: string = issue.title;
   return subject
     ? title.replace(/\{[^}]+\}/, subject)
     : title.split("{")[0].trim();
@@ -301,8 +304,9 @@ function repair(
         typeof subject === "function"
           ? subject()
           : subject && names(language).name(subject);
+      // The row is the button: the title inside it does not take a click.
       await page
-        .getByText(repairTitle(language, key, about))
+        .getByRole("button", { name: repairTitle(language, key, about) })
         .first()
         .click();
       await page.getByRole("dialog").waitFor();
@@ -932,6 +936,14 @@ const actions: Shot[] = [
     target: { entity_id: "cover.living_room_blinds" },
     data: { step: 10 },
   }),
+  action("cover.increase_tilt_position", {
+    target: { entity_id: "cover.living_room_blinds" },
+    data: { step: 10 },
+  }),
+  action("cover.decrease_tilt_position", {
+    target: { entity_id: "cover.living_room_blinds" },
+    data: { step: 10 },
+  }),
   action("valve.increase_position", {
     target: { entity_id: "valve.garden_tap" },
     data: { step: 25 },
@@ -1058,6 +1070,11 @@ const repairs: Shot[] = [
   ),
   repair("energy-unknown-references", "energy_unknown_references"),
   repair("unknown-icons", "unknown_icons"),
+  repair(
+    "unknown-integration-entities",
+    "unknown_integration_entities",
+    () => "garage_sensors",
+  ),
   repair(
     "unused-blueprints",
     "unused_blueprints",
@@ -1307,6 +1324,49 @@ const more: Shot[] = [
     viewport: { width: 760, height: 800 },
   },
   {
+    // The settings of an entity, with the Enabled switch ringed: the way by
+    // hand in the guide to disable an entity.
+    name: "entity-settings-enabled",
+    path: "/config/entities",
+    async prepare(page) {
+      await page.evaluate(() =>
+        document.querySelector("home-assistant")!.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: "sensor.basement_humidity" },
+            bubbles: true,
+            composed: true,
+          }),
+        ),
+      );
+      const dialog = page.locator("ha-more-info-dialog");
+      await dialog.getByRole("dialog").waitFor();
+      const settings = await localize(
+        page,
+        "ui.dialogs.more_info_control.settings",
+      );
+      await dialog.getByRole("button", { name: settings, exact: true }).click();
+      const enabled = dialog
+        .locator("ha-list-item-switch")
+        .filter({
+          hasText: await localize(
+            page,
+            "ui.dialogs.entity_registry.editor.enabled_label",
+          ),
+        })
+        .first();
+      await enabled.waitFor();
+      await highlight(enabled);
+      // The row has no padding of its own: give the ring room around the text.
+      await enabled.evaluate((element) => {
+        element.style.outlineOffset = "8px";
+      });
+      await page.waitForTimeout(800);
+    },
+    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    cutout: true,
+    viewport: { width: 1000, height: 1200 },
+  },
+  {
     // A time in state sensor at work, with what it remembers.
     name: "time-in-state-sensor",
     path: "/config/entities",
@@ -1331,6 +1391,89 @@ const more: Shot[] = [
     target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
     cutout: true,
     viewport: { width: 1000, height: 1200 },
+  },
+  {
+    // The entities nothing provides anymore, the garage sensors left
+    // behind: filtered on Not provided, all selected, and the menu with
+    // Delete selected open. The steps of the guide, in one picture.
+    name: "entities-not-provided",
+    path: "/config/entities",
+    async prepare(page) {
+      const label = (key: string) =>
+        localize(page, `ui.panel.config.entities.picker.${key}`);
+
+      await page
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.components.subpage-data-table.filters",
+          ),
+        })
+        .first()
+        .click();
+      const states = page.locator("ha-filter-states");
+      await states.locator("ha-expansion-panel").click();
+      // Enabled is ticked by default, and would keep every other entity in.
+      // Exact: in plenty of languages, it is part of the word for disabled.
+      await states
+        .getByRole("option", {
+          name: await label("status.enabled"),
+          exact: true,
+        })
+        .click();
+      await states
+        .getByRole("option", {
+          name: await label("status.not_provided"),
+          exact: true,
+        })
+        .click();
+      // Ticking scrolled the pane: back to the top of the statuses.
+      await states.evaluate((element) => element.scrollIntoView());
+
+      await page
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.components.subpage-data-table.enter_selection_mode",
+          ),
+        })
+        .click();
+      // The box in the header selects every row.
+      await page.locator("ha-data-table ha-checkbox").first().click();
+
+      const menu = page.locator("ha-dropdown[slot=selection-bar]").last();
+      await menu.locator("[slot=trigger]").click();
+      await highlight(menu.locator("ha-dropdown-item[value=delete_selected]"));
+      await page.waitForTimeout(500);
+    },
+    viewport: { width: 1280, height: 900 },
+  },
+  {
+    // An entity nothing provides anymore, opened: what Home Assistant says
+    // about it, word for word what people search for.
+    name: "entity-not-provided",
+    path: "/config/entities",
+    async prepare(page) {
+      await page.evaluate(() =>
+        document.querySelector("home-assistant")!.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: "binary_sensor.garage_door_contact" },
+            bubbles: true,
+            composed: true,
+          }),
+        ),
+      );
+      const dialog = page.locator("ha-more-info-dialog");
+      await dialog.getByRole("dialog").waitFor();
+      await dialog.locator("ha-alert").first().waitFor();
+    },
+    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    // The message and the state under it. Its history is empty: nothing
+    // has provided it since Home Assistant started.
+    until: (page) =>
+      page.locator("ha-more-info-dialog state-card-content").first(),
+    cutout: true,
+    viewport: { width: 1000, height: 1000 },
   },
 ];
 
@@ -1765,6 +1908,11 @@ const shots: Shot[] = [
     theme: "Rosé Pine 👻",
   },
   {
+    name: "theme-one-dark-dashboard",
+    path: "/lovelace/0",
+    theme: "One Dark 👻",
+  },
+  {
     // The neon themes.
     name: "theme-synthwave-dashboard",
     path: "/lovelace/0",
@@ -1822,6 +1970,11 @@ const shots: Shot[] = [
     name: "theme-kings-day-dashboard",
     path: "/lovelace/0",
     theme: "King's Day 👻",
+  },
+  {
+    name: "theme-diwali-dashboard",
+    path: "/lovelace/0",
+    theme: "Diwali 👻",
   },
 ];
 

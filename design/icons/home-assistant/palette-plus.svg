@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>scene, create, new scene, snapshot</keywords>
+    <next-to>palette, palette-advanced, database-plus</next-to>
+  </metadata>
+  <path d="M12 3C16.97 3 21 6.58 21 11C21 11.61 20.89 12.2 20.69 12.74Q20.21 12 19 12H17Q15 12 15 14V15H14Q12 15 12 17V19Q12 20.29 12.83 20.75C12.59 20.91 12.31 21 12 21C7.03 21 3 16.97 3 12C3 7.03 7.03 3 12 3ZM17 14H19V17H22V19H19V22H17V19H14V17H17Z"/>
+</svg>

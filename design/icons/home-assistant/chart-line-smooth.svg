@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>filter, smoothing, low pass, helper, outlier</keywords>
+    <next-to>chart-line, chart-line-variant, chart-bell-curve</next-to>
+  </metadata>
+  <path d="M2 3H4V19H22V21H2ZM5.24 12.71Q6.91 7.28 9.29 7.01Q11.75 6.73 13.54 11.66Q14.78 15.08 15.82 14.84Q17.39 14.47 20.11 9.05L21.89 9.95Q18.76 16.21 16.28 16.79Q13.51 17.43 11.66 12.34Q10.41 8.89 9.51 8.99Q8.44 9.12 7.16 13.29Z"/>
+</svg>

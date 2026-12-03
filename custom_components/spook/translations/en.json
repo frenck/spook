@@ -2199,6 +2199,20 @@
         }
       }
     },
+    "automation_get_traces": {
+      "name": "Get traces",
+      "description": "Returns a summary of the last runs of an automation: when, the trigger that started it, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.",
+      "fields": {
+        "limit": {
+          "name": "Limit",
+          "description": "How many runs to return at most, the newest first."
+        },
+        "only_failed": {
+          "name": "Only failed runs",
+          "description": "Only returns the runs that ended in an error, a stop with an error included."
+        }
+      }
+    },
     "automation_snooze": {
       "name": "Snooze",
       "description": "Turns an automation off for a while, and turns it back on when the time is up.",
@@ -4541,6 +4555,20 @@
         }
       }
     },
+    "script_get_traces": {
+      "name": "Get traces",
+      "description": "Returns a summary of the last runs of a script: when, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.",
+      "fields": {
+        "limit": {
+          "name": "Limit",
+          "description": "How many runs to return at most, the newest first."
+        },
+        "only_failed": {
+          "name": "Only failed runs",
+          "description": "Only returns the runs that ended in an error, a stop with an error included."
+        }
+      }
+    },
     "schedule_create": {
       "name": "Create a schedule",
       "description": "Creates a new schedule helper on the fly, on during the time blocks given for each day of the week. Returns the entity ID of the new schedule.",
@@ -4880,6 +4908,26 @@
         "step": {
           "name": "Step",
           "description": "How many percent to move it by. Ten percent when left out."
+        }
+      }
+    },
+    "cover_increase_tilt_position": {
+      "name": "Increase tilt position",
+      "description": "Turns a cover's slats a step up, stopping at 100.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How many percent to turn them by. Ten percent when left out. Up is a higher number, which is not always more open: slats that turn all the way over are closed at both ends."
+        }
+      }
+    },
+    "cover_decrease_tilt_position": {
+      "name": "Decrease tilt position",
+      "description": "Turns a cover's slats a step down, stopping at 0.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "How many percent to turn them by. Ten percent when left out. Down is a lower number, which is not always more closed: slats that turn all the way over are closed at both ends."
         }
       }
     },

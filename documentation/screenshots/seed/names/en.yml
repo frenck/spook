@@ -73,6 +73,8 @@ sensor:
   energy_meter: Energy meter
   living_room_thermometer: Living room temperature
   basement_humidity: Basement humidity
+  garage_temperature: Garage temperature
+  garage_sensor_battery: Garage sensor battery
 
 select:
   ghost_mood:
@@ -229,6 +231,7 @@ user:
 
 binary_sensor:
   front_door: Front door
+  garage_door_contact: Garage door contact
 
 climate:
   bedroom_thermostat: Bedroom thermostat

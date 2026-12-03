@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>blueprint, template, import, add, plus, new</keywords>
+    <next-to>floor-plan, file-cad, database-plus</next-to>
+  </metadata>
+  <path d="M8 5H22V14Q22 12 20 12H19.5V8.5H14.5V10H18V12Q16 12 16 14V15H15Q13.59 15 13.17 16H12V8.5H10.5V17.5H13V19Q13 21 15 21H8ZM4.5 3C5.88 3 7 4.12 7 5.5V18.5C7 19.88 5.88 21 4.5 21C3.12 21 2 19.88 2 18.5V5.5C2 4.12 3.12 3 4.5 3ZM18 14H20V17H23V19H20V22H18V19H15V17H18Z"/>
+</svg>

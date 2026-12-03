@@ -20,8 +20,8 @@
     },
     {
       "id": "intro",
-      "hash": "d80180a490f3367a",
-      "source": "9fec7e541f6198c9",
+      "hash": "cbb3aec648f668b5",
+      "source": "5e690b04a2f39ed1",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -32,18 +32,18 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "e43680a2c953c549",
-      "source": "d97f1524503e9b4c",
+      "hash": "31c6b5f61a0f1068",
+      "source": "3bc973aa68966d7a",
       "glossary": {
         "action": "动作",
         "automation": "自动化"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-03"
     },
     {
       "id": "snooze",
@@ -173,6 +173,48 @@
       },
       "model": "manual",
       "date": "2026-11-28"
+    },
+    {
+      "id": "get-traces",
+      "hash": "1ec9141728fdd9ca",
+      "source": "fb0b5239fc47faec",
+      "glossary": {
+        "Limit": "上限",
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "state": "状态",
+        "trigger": "触发条件",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "integer": "整数",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",

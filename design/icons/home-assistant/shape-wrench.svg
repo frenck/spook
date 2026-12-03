@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>entity, diagnostic, entity category, debug</keywords>
+    <next-to>shape, shape-plus, account-wrench</next-to>
+  </metadata>
+  <path d="M2 2H11V11H2ZM22 6.5C22 8.99 19.99 11 17.5 11C15.01 11 13 8.99 13 6.5C13 4.01 15.01 2 17.5 2C19.99 2 22 4.01 22 6.5ZM22.8 21.1C22.9 21.2 22.9 21.5 22.6 21.8L21.6 22.8C21.5 23 21.2 23 21 22.8L16.9 18.7C15.9 19.1 14.7 18.9 13.8 18C12.9 17 12.7 15.7 13.2 14.6L15.2 16.6L16.6 15.2L14.7 13.3C15.8 12.8 17.1 13 18 13.9C18.9 14.7 19.1 16 18.7 17ZM6.5 14L11 22H2Z"/>
+</svg>

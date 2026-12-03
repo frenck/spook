@@ -5,38 +5,38 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "56ac4394258530e8",
-      "source": "be31d219ee775139",
+      "hash": "11bdbe4ddcb35794",
+      "source": "ceadbf8ac7c8c732",
       "glossary": {
         "action": "Aktion"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "e6fc8661776d678b",
-      "source": "6584fe778767b41d",
+      "hash": "d8f11a502e48e82f",
+      "source": "95a28694285bde16",
       "glossary": {
         "integration": "Integration"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "627a51e7e452ac60",
-      "source": "7872b710474e4ae0",
+      "hash": "64dab654551b05ee",
+      "source": "d3f5cecc634a9af9",
       "glossary": {
         "action": "Aktion"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "increase-position",
-      "hash": "bd5196eb052ced99",
-      "source": "56ccdd4e9218618d",
+      "hash": "6c8013b14b1a3e30",
+      "source": "c5ef952dfa7904ca",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Cover: Increase position 👻": "Abdeckung: Position erhöhen 👻",
@@ -53,13 +53,13 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "decrease-position",
-      "hash": "5edc405a36fe7995",
-      "source": "39edac272937348a",
+      "hash": "8d39a8acb2a349d6",
+      "source": "3b0444674febdb97",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Cover: Decrease position 👻": "Abdeckung: Position verringern 👻",
@@ -75,8 +75,50 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "increase-tilt-position",
+      "hash": "ec28ed6c8640a786",
+      "source": "08c71d65da40db99",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Step": "Schritt",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-tilt-position",
+      "hash": "fa19d51e17da9bb2",
+      "source": "48b26c9450acb414",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Step": "Schritt",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     }
   ]
 }

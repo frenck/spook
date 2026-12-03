@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>script, error, max runs exceeded, failed, alert</keywords>
+    <next-to>script-text, script-text-play</next-to>
+  </metadata>
+  <path d="M15.6 2C16.96 2 18 3.3 18 5V6H16.4V5C16.4 4.4 16.08 4 15.6 4C15.12 4 14.8 4.4 14.8 5V18H14C13.52 18 13.2 17.6 13.2 17V16H4.4V5C4.4 3.3 5.44 2 6.8 2ZM14.64 20C14.32 21.2 13.44 22 12.4 22H4.4C3.04 22 2 20.7 2 19V18H11.76C12.08 19.2 12.96 20 14 20ZM20 7H22V13H20ZM6.8 6V8H12.4V6ZM6.8 10V12H11.6V10ZM20 17V15H22V17Z"/>
+</svg>

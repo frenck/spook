@@ -5,41 +5,41 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8c05721dd217de9e",
-      "source": "be31d219ee775139",
+      "hash": "883b4c19aa87212a",
+      "source": "ceadbf8ac7c8c732",
       "glossary": {
         "action": "action",
         "cover": "ouverture"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "7770712d177c0bb8",
-      "source": "6584fe778767b41d",
+      "hash": "737a8945700968e2",
+      "source": "95a28694285bde16",
       "glossary": {
         "cover": "ouverture",
         "integration": "intégration"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "3fd0a3c28e79c421",
-      "source": "7872b710474e4ae0",
+      "hash": "d366be5657661346",
+      "source": "d3f5cecc634a9af9",
       "glossary": {
         "action": "action",
         "cover": "ouverture"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "increase-position",
-      "hash": "e66dcec762df8c30",
-      "source": "56ccdd4e9218618d",
+      "hash": "dc2ead82a8dce1c0",
+      "source": "c5ef952dfa7904ca",
       "glossary": {
         "Add action": "Ajouter une action",
         "Cover: Increase position 👻": "Ouverture: Augmenter la position 👻",
@@ -73,13 +73,13 @@
         "integer": "entier",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "decrease-position",
-      "hash": "1186c1e8722b34e1",
-      "source": "39edac272937348a",
+      "hash": "85f1ededfaa4e235",
+      "source": "3b0444674febdb97",
       "glossary": {
         "Add action": "Ajouter une action",
         "Cover: Decrease position 👻": "Ouverture: Diminuer la position 👻",
@@ -112,8 +112,86 @@
         "integer": "entier",
         "try this action": "essayer cette action"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "increase-tilt-position",
+      "hash": "58c4d8ee96014a7d",
+      "source": "08c71d65da40db99",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Step": "Palier",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "cover": "ouverture",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "integer": "entier",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-tilt-position",
+      "hash": "aac7006e01e8d5ee",
+      "source": "48b26c9450acb414",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Step": "Palier",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "cover": "ouverture",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "integer": "entier",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     }
   ]
 }

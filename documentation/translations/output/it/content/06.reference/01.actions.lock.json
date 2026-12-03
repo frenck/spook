@@ -153,6 +153,20 @@
       "date": "2026-11-25"
     },
     {
+      "id": "automation-get-traces",
+      "hash": "07677d32bf8ea1d6",
+      "source": "62aaadf2b65ac807",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "state": "stato",
+        "trigger": "attivazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "automation-run",
       "hash": "db64e3a15f566f6b",
       "source": "7a03c59f033d8cef",
@@ -560,6 +574,30 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "cover-increase-tilt-position",
+      "hash": "af94239540f05f72",
+      "source": "2a24e4e4c81861e4",
+      "glossary": {
+        "action": "azione",
+        "cover": "copertura",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cover-decrease-tilt-position",
+      "hash": "3ada0f7a9bce8250",
+      "source": "66802d2f489cb842",
+      "glossary": {
+        "action": "azione",
+        "cover": "copertura",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "derivative-set-time-window",
@@ -2403,6 +2441,19 @@
         "action": "azione",
         "script": "script",
         "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-get-traces",
+      "hash": "4bdc73a76b67004f",
+      "source": "73eaec107b066fc5",
+      "glossary": {
+        "action": "azione",
+        "script": "script",
+        "state": "stato",
         "try this action": "prova questa azione"
       },
       "model": "manual",

@@ -58,6 +58,8 @@ sensor:
   energy_meter: 电表
   living_room_thermometer: 客厅温度
   basement_humidity: 地下室湿度
+  garage_temperature: 车库温度
+  garage_sensor_battery: 车库传感器电池
 
 select:
   ghost_mood:
@@ -214,6 +216,7 @@ user:
 
 binary_sensor:
   front_door: 前门
+  garage_door_contact: 车库门接触
 
 climate:
   bedroom_thermostat: 卧室温控器

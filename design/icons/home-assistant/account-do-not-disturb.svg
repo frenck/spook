@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>do not disturb, focus, busy, niet storen</keywords>
+    <next-to>account-cancel, account-minus</next-to>
+  </metadata>
+  <path d="M13 18C13 15.24 15.24 13 18 13C20.76 13 23 15.24 23 18C23 20.76 20.76 23 18 23C15.24 23 13 20.76 13 18ZM10 4C12.21 4 14 5.79 14 8C14 10.21 12.21 12 10 12C7.79 12 6 10.21 6 8C6 5.79 7.79 4 10 4ZM10 14C10.74 14 11.46 14.05 12.14 14.14Q11 15.84 11 18Q11 19.06 11.27 20H2V18C2 15.79 5.58 14 10 14ZM15 17.25V18.75H21V17.25Z"/>
+</svg>

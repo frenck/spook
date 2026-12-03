@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>derivative, rate of change, helper, slope</keywords>
+    <next-to>math-integral, math-integral-box, chart-bell-curve-cumulative</next-to>
+  </metadata>
+  <path d="M3.94 3.67Q8.2 15.96 11.97 16C12.1 14.9 13.03 14.05 14.16 14.05C14.44 14.05 14.71 14.1 14.96 14.2Q17.42 11.29 20.06 3.67L21.94 4.33Q20.39 8.81 18.79 11.82L19.75 11.16L20.89 12.8L16.34 15.96C16.35 16.05 16.36 16.15 16.36 16.25C16.36 17.47 15.38 18.45 14.16 18.45C13.78 18.45 13.43 18.36 13.12 18.19L8.57 21.35L7.43 19.7L10.37 17.66Q6.04 15.85 2.06 4.33Z"/>
+</svg>

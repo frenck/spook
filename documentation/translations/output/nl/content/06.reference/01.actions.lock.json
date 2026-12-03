@@ -141,6 +141,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "automation-get-traces",
+      "hash": "dd6f2a24829bfaa2",
+      "source": "62aaadf2b65ac807",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "state": "status",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "automation-run",
       "hash": "b5f0c572c3ea8d15",
       "source": "7a03c59f033d8cef",
@@ -512,6 +525,28 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "cover-increase-tilt-position",
+      "hash": "3fedd2a71ecf4ff0",
+      "source": "2a24e4e4c81861e4",
+      "glossary": {
+        "action": "actie",
+        "cover": "bedekking"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cover-decrease-tilt-position",
+      "hash": "6690be1676c17a4b",
+      "source": "66802d2f489cb842",
+      "glossary": {
+        "action": "actie",
+        "cover": "bedekking"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "derivative-set-time-window",
@@ -2166,6 +2201,18 @@
       "glossary": {
         "action": "actie",
         "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-get-traces",
+      "hash": "33cdde6868957b6d",
+      "source": "73eaec107b066fc5",
+      "glossary": {
+        "action": "actie",
+        "script": "script",
+        "state": "status"
       },
       "model": "manual",
       "date": "2026-12-03"

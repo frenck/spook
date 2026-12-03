@@ -46,8 +46,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "a716c9e93c0bb620",
-      "source": "4d0f832ef96d3a5c",
+      "hash": "ee6cbc92453e1563",
+      "source": "ae9d746f2effa399",
       "glossary": {
         "Enabled": "Abilitato",
         "Add action": "Aggiungi azione",
@@ -85,8 +85,8 @@
         "list of strings": "lista di stringhe",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-entity",
@@ -351,8 +351,8 @@
     },
     {
       "id": "delete-all-orphaned-entities",
-      "hash": "640d4909f945b841",
-      "source": "b04a6ce27129c5ae",
+      "hash": "dfbb9fd9e4d499c9",
+      "source": "a0d5156719cdb7e6",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -380,8 +380,8 @@
         "list": "lista",
         "try this action": "prova questa azione"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "list-all-orphaned-database-entities",

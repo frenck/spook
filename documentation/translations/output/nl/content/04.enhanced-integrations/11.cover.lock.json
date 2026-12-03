@@ -5,41 +5,41 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "17817a428e697b57",
-      "source": "be31d219ee775139",
+      "hash": "237dae574e22a181",
+      "source": "ceadbf8ac7c8c732",
       "glossary": {
         "action": "actie",
         "cover": "bedekking"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "885d81b2b9bd6a4c",
-      "source": "6584fe778767b41d",
+      "hash": "5a8016b6e278f7c4",
+      "source": "95a28694285bde16",
       "glossary": {
         "cover": "bedekking",
         "integration": "integratie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "6e2fdad610b9d15b",
-      "source": "7872b710474e4ae0",
+      "hash": "8247f95c01efd0ed",
+      "source": "d3f5cecc634a9af9",
       "glossary": {
         "action": "actie",
         "cover": "bedekking"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "increase-position",
-      "hash": "5dcd0fff633dab39",
-      "source": "56ccdd4e9218618d",
+      "hash": "7a4ad3f15c828640",
+      "source": "c5ef952dfa7904ca",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Cover: Increase position 👻": "Bedekking: Positie verhogen 👻",
@@ -57,13 +57,13 @@
         "script": "script",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "decrease-position",
-      "hash": "8a687f76dc10b61a",
-      "source": "39edac272937348a",
+      "hash": "8fa4fdc5a57b0d76",
+      "source": "3b0444674febdb97",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Cover: Decrease position 👻": "Bedekking: Positie verlagen 👻",
@@ -80,8 +80,52 @@
         "label": "label",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "increase-tilt-position",
+      "hash": "2bc368db2dcb2b19",
+      "source": "08c71d65da40db99",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Step": "Stap",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "cover": "bedekking",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-tilt-position",
+      "hash": "9cf6a6bddc86392c",
+      "source": "48b26c9450acb414",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Step": "Stap",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "cover": "bedekking",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     }
   ]
 }

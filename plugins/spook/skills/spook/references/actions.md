@@ -6,6 +6,21 @@ Call these like any other action, as `domain.action`, with fields under `data:` 
 
 ## automation
 
+### `automation.get_traces`: Get traces
+
+Returns a summary of the last runs of an automation: when, the trigger that started it, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `automation` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `limit` (optional, number): How many runs to return at most, the newest first. Example: `3`.
+- `only_failed` (optional, boolean): Only returns the runs that ended in an error, a stop with an error included. Default: `false`.
+
+Documentation: https://spook.boo/automation#get-traces
+
 ### `automation.run`: Run
 
 Runs an automation as if one of its own triggers fired, so its conditions and actions can tell which trigger it was.
@@ -397,6 +412,18 @@ Data:
 
 Documentation: https://spook.boo/cover#decrease-position
 
+### `cover.decrease_tilt_position`: Decrease tilt position
+
+Turns a cover's slats a step down, stopping at 0.
+
+Target: `cover` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to turn them by. Ten percent when left out. Down is a lower number, which is not always more closed: slats that turn all the way over are closed at both ends. Default: `10`.
+
+Documentation: https://spook.boo/cover#decrease-tilt-position
+
 ### `cover.increase_position`: Increase position
 
 Moves a cover a step further open, stopping at fully open.
@@ -408,6 +435,18 @@ Data:
 - `step` (optional, number, 1 to 100 %): How many percent to move it by. Ten percent when left out. Default: `10`.
 
 Documentation: https://spook.boo/cover#increase-position
+
+### `cover.increase_tilt_position`: Increase tilt position
+
+Turns a cover's slats a step up, stopping at 100.
+
+Target: `cover` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to turn them by. Ten percent when left out. Up is a higher number, which is not always more open: slats that turn all the way over are closed at both ends. Default: `10`.
+
+Documentation: https://spook.boo/cover#increase-tilt-position
 
 ## derivative
 
@@ -2451,6 +2490,21 @@ Response: on request.
 Target: `script` entities, or the devices, areas, floors and labels holding them.
 
 Documentation: https://spook.boo/script#cancel-scheduled-run
+
+### `script.get_traces`: Get traces
+
+Returns a summary of the last runs of a script: when, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `limit` (optional, number): How many runs to return at most, the newest first. Example: `3`.
+- `only_failed` (optional, boolean): Only returns the runs that ended in an error, a stop with an error included. Default: `false`.
+
+Documentation: https://spook.boo/script#get-traces
 
 ### `script.list_scheduled_runs`: List scheduled runs
 

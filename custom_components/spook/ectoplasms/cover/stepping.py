@@ -8,6 +8,7 @@ import voluptuous as vol
 
 from homeassistant.components.cover import (
     ATTR_POSITION,
+    ATTR_TILT_POSITION,
     DOMAIN,
     CoverEntity,
     CoverEntityFeature,
@@ -23,25 +24,23 @@ if TYPE_CHECKING:
 # this is a guess at what "a bit further" means for a blind.
 _DEFAULT_STEP = 10
 
-_CLOSED = 0
-_OPEN = 100
+_LOWEST = 0
+_HIGHEST = 100
 
 
-class AbstractStepPositionService(AbstractSpookEntityComponentService[CoverEntity]):
-    """Shared half of stepping a cover's position open or closed.
+class _AbstractStepService(AbstractSpookEntityComponentService[CoverEntity]):
+    """Shared half of stepping a cover's position or tilt up and down.
 
-    Home Assistant only knows setting a position, so "a bit further open" has
-    to read the position, add to it, and send it back. Positions are whole
-    percentages, from 0 for closed to 100 for open.
+    Home Assistant only knows setting one, so "a bit further" has to read it,
+    add to it, and send it back. Both are whole percentages, from 0 to 100.
     """
 
     domain = DOMAIN
-    required_features = [CoverEntityFeature.SET_POSITION]
     schema = {
         vol.Optional(CONF_STEP, default=_DEFAULT_STEP): whole_percent,
     }
 
-    #: Which way this one goes: towards open, or towards closed.
+    #: Which way this one goes: up towards 100, or down towards 0.
     direction: int
 
     async def async_handle_service(
@@ -50,17 +49,62 @@ class AbstractStepPositionService(AbstractSpookEntityComponentService[CoverEntit
         call: ServiceCall,
     ) -> None:
         """Handle the service call."""
-        if (position := entity.current_cover_position) is None:
+        if (current := self._current(entity)) is None:
             return
 
         moved = moved_setpoint(
-            position, self.direction * call.data[CONF_STEP], _CLOSED, _OPEN
+            current, self.direction * call.data[CONF_STEP], _LOWEST, _HIGHEST
         )
         if moved is None:
             return
 
-        # Straight to the cover, not through `cover.set_cover_position`,
+        # Straight to the cover, not through Home Assistant's own action,
         # which would wait on the lock this action already holds on a
-        # platform that does one call at a time. That action hands the
-        # position over as it is, so nothing is lost by skipping it.
-        await entity.async_set_cover_position(**{ATTR_POSITION: round(moved)})
+        # platform that does one call at a time. That action hands the value
+        # over as it is, so nothing is lost by skipping it.
+        await self._async_set(entity, round(moved))
+
+    def _current(self, entity: CoverEntity) -> int | None:
+        """Return where the cover is now, or None when it has not said."""
+        raise NotImplementedError
+
+    async def _async_set(self, entity: CoverEntity, value: int) -> None:
+        """Send the cover to its new place."""
+        raise NotImplementedError
+
+
+class AbstractStepPositionService(_AbstractStepService):
+    """Shared half of stepping a cover's position open or closed.
+
+    Positions go from 0 for closed to 100 for open.
+    """
+
+    required_features = [CoverEntityFeature.SET_POSITION]
+
+    def _current(self, entity: CoverEntity) -> int | None:
+        """Return the position of the cover."""
+        return entity.current_cover_position
+
+    async def _async_set(self, entity: CoverEntity, value: int) -> None:
+        """Send the cover to its new position."""
+        await entity.async_set_cover_position(**{ATTR_POSITION: value})
+
+
+class AbstractStepTiltPositionService(_AbstractStepService):
+    """Shared half of stepping the tilt of a cover's slats up and down.
+
+    Up and down in numbers, not open and closed. Slats that turn all the way
+    over are closed at both ends and open in the middle, so past the middle
+    a step up closes them again, the way `cover.set_cover_tilt_position`
+    with that number would.
+    """
+
+    required_features = [CoverEntityFeature.SET_TILT_POSITION]
+
+    def _current(self, entity: CoverEntity) -> int | None:
+        """Return the tilt of the slats."""
+        return entity.current_cover_tilt_position
+
+    async def _async_set(self, entity: CoverEntity, value: int) -> None:
+        """Send the slats to their new tilt."""
+        await entity.async_set_cover_tilt_position(**{ATTR_TILT_POSITION: value})

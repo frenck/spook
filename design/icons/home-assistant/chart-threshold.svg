@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>threshold, limit, helper, above, below</keywords>
+    <next-to>chart-line, chart-line-variant, chart-bell-curve</next-to>
+  </metadata>
+  <path d="M2 3H4V19H22V21H2ZM4.29 16.79L9.29 11.79Q9.91 11.18 10.6 11.7L13.67 14L15.57 10.5H17.85L14.88 15.98Q14.84 16.04 14.8 16.1Q14.2 16.9 13.4 16.3L10.09 13.82L5.71 18.21ZM6 7H9V9H6ZM10.5 7H13.5V9H10.5ZM15 7H18V9H15ZM19 7H22V9H19ZM18.27 5.51L19.62 3.02L21.38 3.98L20.55 5.5H19Q18.72 5.5 18.5 5.55Q18.39 5.53 18.27 5.51Z"/>
+</svg>

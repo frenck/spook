@@ -5,41 +5,41 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8a7f798a05b95201",
-      "source": "be31d219ee775139",
+      "hash": "b14adc04e904dcd1",
+      "source": "ceadbf8ac7c8c732",
       "glossary": {
         "action": "ação",
         "cover": "cobertura"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "810e41afeaac2dd6",
-      "source": "6584fe778767b41d",
+      "hash": "6fac8c6ad59f0e89",
+      "source": "95a28694285bde16",
       "glossary": {
         "cover": "cobertura",
         "integration": "integração"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "53ca218335b38e05",
-      "source": "7872b710474e4ae0",
+      "hash": "12ba3fab784ce5ed",
+      "source": "d3f5cecc634a9af9",
       "glossary": {
         "action": "ação",
         "cover": "cobertura"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "increase-position",
-      "hash": "2479ec98a3b51a9d",
-      "source": "56ccdd4e9218618d",
+      "hash": "24109bec73c08068",
+      "source": "c5ef952dfa7904ca",
       "glossary": {
         "Add action": "Adicionar ação",
         "Cover: Increase position 👻": "Cobertura: Aumentar a posição 👻",
@@ -58,13 +58,13 @@
         "template": "template",
         "search for": "pesquise por"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "decrease-position",
-      "hash": "bb938f957f46d8fe",
-      "source": "39edac272937348a",
+      "hash": "addcf18bf6abdfa7",
+      "source": "3b0444674febdb97",
       "glossary": {
         "Add action": "Adicionar ação",
         "Cover: Decrease position 👻": "Cobertura: Diminuir a posição 👻",
@@ -82,8 +82,54 @@
         "script": "script",
         "search for": "pesquise por"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "increase-tilt-position",
+      "hash": "cddc7e641f4551e1",
+      "source": "08c71d65da40db99",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Step": "Passo",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "cover": "cobertura",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-tilt-position",
+      "hash": "1d714716b1074821",
+      "source": "48b26c9450acb414",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Step": "Passo",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "cover": "cobertura",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     }
   ]
 }

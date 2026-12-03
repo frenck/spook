@@ -188,12 +188,13 @@
     },
     {
       "id": "entities-of-an-unknown-integration",
-      "hash": "818e40422a1ad37b",
-      "source": "618ad4752863a8b6",
+      "hash": "42fb4d97e0c0cb26",
+      "source": "e587f4124452e336",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Delete": "Verwijderen",
+        "cover": "bedekking",
         "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "device": "apparaat",
@@ -206,7 +207,7 @@
         "repairs dashboard": "reparatiedashboard",
         "restart": "herstarten"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
