@@ -800,14 +800,22 @@ describe("the browser tab", () => {
     wrapper.find<HTMLInputElement>('[data-setting="browser_tab_title"] input');
   const ICON_ID = "0123456789abcdef0123456789abcdef";
 
-  // The size `createImageBitmap` reads off an image, per test. Not in
-  // happy-dom, which draws nothing.
-  let bitmapSize = { width: 512, height: 512 };
+  // The size `createImageBitmap` reads off an image, per test, or `null`
+  // for one it cannot read. Not in happy-dom, which draws nothing.
+  let bitmapSize: { width: number; height: number } | null = {
+    width: 512,
+    height: 512,
+  };
   beforeEach(() => {
     bitmapSize = { width: 512, height: 512 };
     vi.stubGlobal(
       "createImageBitmap",
-      vi.fn(async () => ({ ...bitmapSize, close: () => undefined })),
+      vi.fn(async () => {
+        if (!bitmapSize) {
+          throw new DOMException("The source image cannot be decoded.");
+        }
+        return { ...bitmapSize, close: () => undefined };
+      }),
     );
   });
   afterEach(() => {
@@ -819,11 +827,14 @@ describe("the browser tab", () => {
     return new File([new Uint8Array(size)], name, { type });
   }
 
-  /** Selects a file in the icon's field, the way the file dialog does. */
-  const pick = async (wrapper: VueWrapper, file: File) => {
-    const input = wrapper.find<HTMLInputElement>(
+  const iconInput = (wrapper: VueWrapper) =>
+    wrapper.find<HTMLInputElement>(
       '[data-setting="browser_tab_icon"] input[type="file"]',
     );
+
+  /** Selects a file in the icon's field, the way the file dialog does. */
+  const pick = async (wrapper: VueWrapper, file: File) => {
+    const input = iconInput(wrapper);
     Object.defineProperty(input.element, "files", {
       value: [file],
       configurable: true,
@@ -946,6 +957,12 @@ describe("the browser tab", () => {
       image("tab.png", "image/png"),
       { width: 256, height: 256 },
     ],
+    [
+      "an image the browser cannot read",
+      "unreadable",
+      image("tab.png", "image/png"),
+      null,
+    ],
   ])(
     "refuses %s before uploading it",
     async (_what, reason, file, size = { width: 512, height: 512 }) => {
@@ -1050,6 +1067,86 @@ describe("the browser tab", () => {
     expect(Object.keys(state.images)).toHaveLength(1);
     expect(updates(callWS)).toHaveLength(1);
     expect(document.body.textContent).toContain("Connection lost");
+  });
+
+  it("empties the field after every try, so the same file can go again", async () => {
+    const { hass, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // What the field is set to. A browser keeps the file it had, and fires
+    // no change for that same file selected again.
+    const values: string[] = [];
+    Object.defineProperty(iconInput(wrapper).element, "value", {
+      get: () => values[values.length - 1] ?? "",
+      set: (value: string) => values.push(value),
+      configurable: true,
+    });
+
+    bitmapSize = { width: 512, height: 256 };
+    await pick(wrapper, image("tab.png", "image/png"));
+    expect(values).toEqual([""]);
+
+    bitmapSize = { width: 512, height: 512 };
+    await pick(wrapper, image("tab.png", "image/png"));
+    expect(values).toEqual(["", ""]);
+    expect(Object.keys(state.images)).toHaveLength(1);
+  });
+
+  it("lets no upload of a page that was left set the icon", async () => {
+    const { hass, callWS, state, fetchWithAuth } = homeAssistant();
+
+    // The first upload takes its time, and answers even once it is stopped:
+    // its answer may already be on the way.
+    const answer = fetchWithAuth.getMockImplementation()!;
+    let finish!: () => void;
+    const slow = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let signal: AbortSignal | null | undefined;
+    fetchWithAuth.mockImplementationOnce(async (path, init) => {
+      signal = init?.signal;
+      await slow;
+      return answer(path, init);
+    });
+
+    const first = await mountPanel(hass, "/settings");
+    await pick(first.wrapper, image("old.png", "image/png"));
+    first.wrapper.unmount();
+    expect(signal?.aborted).toBe(true);
+
+    // Back on the page, another icon.
+    const second = await mountPanel(hass, "/settings");
+    await pick(second.wrapper, image("new.png", "image/png"));
+    const [newer] = Object.keys(state.images);
+    expect(state.settings.browser_tab_icon).toBe(newer);
+
+    finish();
+    await flushPromises();
+
+    // The late one is not set, and deleted again: nobody needs it.
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: newer },
+    ]);
+    expect(Object.keys(state.images)).toEqual([newer]);
+    expect(state.settings.browser_tab_icon).toBe(newer);
+  });
+
+  it("drops an icon waiting for Spook once the page is left", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await pick(wrapper, image("tab.png", "image/png"));
+    state.refuseSettingsUpdate = undefined;
+
+    wrapper.unmount();
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toHaveLength(1);
+    expect(state.images).toEqual({});
+    expect(state.settings.browser_tab_icon).toBeNull();
   });
 
   it("clears the icon once Spook is back, when it reloads", async () => {

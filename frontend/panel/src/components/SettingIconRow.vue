@@ -1,3 +1,10 @@
+<script lang="ts">
+// Counts every change of the icon, an upload or a clear, on every visit to
+// the page. Only the newest may set it: one from an earlier visit that is
+// late must not undo it.
+let newestChange = 0;
+</script>
+
 <script setup lang="ts">
 /**
  * The icon of the browser tab: what it is, a look at it, and a field to
@@ -9,6 +16,7 @@
  * every size an icon is shown in. Spook deletes the image it replaces, and
  * the one it clears. One uploaded that Spook then refuses, this row
  * deletes again. One asked while Spook reloads goes again in a moment.
+ * Left, the row stops what it still has on its way.
  */
 import {
   deleteImage,
@@ -22,7 +30,7 @@ import {
   BROWSER_TAB_ICON_NAME,
   BROWSER_TAB_ICON_SMALLEST,
 } from "@spook/shared/websocket/settings-update";
-import { onScopeDispose, ref } from "vue";
+import { onScopeDispose, ref, useTemplateRef } from "vue";
 import { useHass } from "../hass";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
 import { inLine } from "../composables/settings";
@@ -44,6 +52,9 @@ const hass = useHass();
 // The file just dropped or selected. Emptied again right away: the look at
 // the icon is what shows what is set.
 const picked = ref<File | null>(null);
+
+// The field itself, for the file input in it.
+const field = useTemplateRef<{ inputRef?: HTMLInputElement }>("field");
 
 // An upload, or a save, is on its way.
 const busy = ref(false);
@@ -89,13 +100,15 @@ const problemWith = async (file: File): Promise<string | undefined> => {
   return undefined;
 };
 
-// Counts every change of the icon, an upload or a clear. A retry is for
-// the newest one only: one made after it wins.
-let changes = 0;
+// Left: what the row still has on its way stops, and sets nothing.
+let gone = false;
+const aborter = new AbortController();
+
+/** Whether a change is still the one to make: the newest, and still here. */
+const isNewest = (change: number): boolean => !gone && change === newestChange;
 
 // A change asked while Spook was not loaded, sent again in a moment.
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
-let retry: (() => Promise<void>) | undefined;
 
 // A spinner while a retry waits: the icon is not set yet.
 const waiting = ref(false);
@@ -103,17 +116,15 @@ const waiting = ref(false);
 const stopRetry = () => {
   clearTimeout(retryTimer);
   retryTimer = undefined;
-  retry = undefined;
   waiting.value = false;
 };
 
 const retryLater = (change: number, again: () => Promise<void>) => {
-  if (change !== changes) {
+  if (!isNewest(change)) {
     return;
   }
 
   stopRetry();
-  retry = again;
   waiting.value = true;
   retryTimer = setTimeout(() => {
     stopRetry();
@@ -130,6 +141,10 @@ const sendIcon = async (file: File, change: number) => {
   busy.value = true;
   try {
     const problem = await problemWith(file);
+    if (!isNewest(change)) {
+      return;
+    }
+
     if (problem) {
       refuse(problem);
       return;
@@ -141,13 +156,23 @@ const sendIcon = async (file: File, change: number) => {
         hass.value,
         file,
         BROWSER_TAB_ICON_NAME,
+        aborter.signal,
       ));
     } catch (error) {
-      refuse("upload_failed", messageOf(error));
+      if (isNewest(change)) {
+        refuse("upload_failed", messageOf(error));
+      }
       return;
     }
 
     await inLine(async () => {
+      // A newer change, or the row was left, while this one uploaded. Not
+      // set, so nobody needs it.
+      if (!isNewest(change)) {
+        void deleteImage(hass.value, imageId).catch(() => undefined);
+        return;
+      }
+
       try {
         await props.update({ browser_tab_icon: imageId });
       } catch (error) {
@@ -178,18 +203,28 @@ const sendIcon = async (file: File, change: number) => {
 
 const upload = async (file: File | null | undefined) => {
   picked.value = null;
+  // The input keeps the file it had, and the same file selected again is
+  // no change to it: nothing would happen after a refusal, or a clear.
+  if (field.value?.inputRef) {
+    field.value.inputRef.value = "";
+  }
+
   if (!file || busy.value) {
     return;
   }
 
   stopRetry();
-  await sendIcon(file, ++changes);
+  await sendIcon(file, ++newestChange);
 };
 
 const sendClear = async (change: number) => {
   busy.value = true;
   try {
     await inLine(async () => {
+      if (!isNewest(change)) {
+        return;
+      }
+
       try {
         await props.update({ browser_tab_icon: null });
       } catch (error) {
@@ -208,16 +243,16 @@ const sendClear = async (change: number) => {
 
 const clear = async () => {
   stopRetry();
-  await sendClear(++changes);
+  await sendClear(++newestChange);
 };
 
-// Left while a change waits: it is still meant, so it goes once more now.
+// Left while a change is on its way: it stops. Back on the page, the look
+// at the icon shows what is set, and one that did not make it is asked
+// again. Sent on anyway, it could land after a change asked on that visit.
 onScopeDispose(() => {
-  const pending = retry;
+  gone = true;
   stopRetry();
-  // Once more, not again and again: nobody is here to see it any more.
-  changes++;
-  void pending?.();
+  aborter.abort();
 });
 </script>
 
@@ -254,6 +289,7 @@ onScopeDispose(() => {
       </div>
 
       <UFileUpload
+        ref="field"
         :model-value="picked"
         :accept="ACCEPT"
         :preview="false"
