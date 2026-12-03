@@ -66,7 +66,11 @@ async def test_unknown_device_tracker_is_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
 ) -> None:
-    """Test a person tracking a non-existing device tracker is reported."""
+    """Test a person tracking a non-existing device tracker is reported.
+
+    With a guess at what it was, from the trackers there are, like any other
+    entity gets: those count as known entities now.
+    """
     hass.states.async_set("device_tracker.phone", "home")
     _install_person(hass, ["device_tracker.gone", "device_tracker.phone"])
 
@@ -79,7 +83,9 @@ async def test_unknown_device_tracker_is_reported(
     assert issue.data == {
         "person_entity_id": "person.frenck",
         "person": "Frenck",
-        "device_trackers": "- `device_tracker.gone`",
+        "device_trackers": (
+            "- `device_tracker.gone` (did you mean `device_tracker.phone`?)"
+        ),
         "unknown_trackers": "device_tracker.gone",
     }
 

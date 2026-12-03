@@ -44,12 +44,14 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_refere
     extract_entities_from_trigger_config,
 )
 import pytest
+from tests.repair_helpers import async_issue_about
 import voluptuous as vol
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 
 class MockAutomationEntity:
@@ -2774,3 +2776,50 @@ async def test_a_scene_key_in_capitals_is_read_lower_cased(
     )
 
     assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
+
+
+async def test_an_automation_naming_a_deleted_group_raises_an_issue(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a group Home Assistant deleted is reported, one never seen is not.
+
+    Groups are left alone when missing, as `group.set` makes them on the
+    fly. The registry's record of deleting this one says it is not coming.
+    """
+    entry = entity_registry.async_get_or_create(
+        "group", "group", "gone", suggested_object_id="gone"
+    )
+    entity_registry.async_remove(entry.entity_id)
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "haunted",
+                "alias": "Haunted",
+                "triggers": [{"trigger": "event", "event_type": "poke"}],
+                "conditions": [
+                    {
+                        "condition": "state",
+                        "entity_id": ["group.gone", "group.made_at_runtime"],
+                        "state": "on",
+                    }
+                ],
+                "actions": [],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass)._async_inspect_with_cleanup()
+
+    issue = async_issue_about(
+        issue_registry, "automation_unknown_entity_references_automation.haunted"
+    )
+    assert issue is not None
+    assert issue.translation_placeholders is not None
+    entities = issue.translation_placeholders["entities"]
+    assert entities.startswith("- `group.gone` (deleted on ")
+    assert "group.made_at_runtime" not in entities

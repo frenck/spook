@@ -5072,7 +5072,7 @@ REPORTED_ROWS: tuple[Construct, ...] = (
         "{{ states('group.downstairs') }}",
         entities=right("group.downstairs"),
         reported=right(
-            note=f"`group.`, `device_tracker.` and `persistent_notification.` are never reported (`IGNORED_ENTITY_DOMAINS`). Kept as today, and not part of the reader ({_RULED})."
+            note=f"`group.`, `device_tracker.` and `persistent_notification.` are not reported without evidence the entity existed and is gone, and there is none here (`IGNORED_ENTITY_DOMAINS`). Not part of the reader ({_RULED})."
         ),
     ),
     Construct(
