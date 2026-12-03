@@ -51,6 +51,13 @@ if (import.meta.client) {
   );
 }
 
+// The title names the page in the navigation: "Light". Search results do
+// better with what people look for: "Fade and adjust lights in Home
+// Assistant". `seo.title` in the front matter is that one, for the browser
+// tab, search results and the share card. It goes through `titleFor` in
+// `app.vue` like any title: one that says Home Assistant only gets
+// " - Spook", so it stays short. Without one, Nuxt Content fills it with the
+// page's own title, translated or not.
 const title = page.value.seo?.title || page.value.title;
 const description = page.value.seo?.description || page.value.description;
 

@@ -17,12 +17,18 @@ import type { Scalar } from "yaml";
 
 import { anchor } from "../../shared/utils/anchor.ts";
 
-/** The front matter keys that hold text for a reader. */
+/**
+ * The front matter keys that hold text for a reader. `seo` is what search
+ * results and browser tabs show instead of the title: left untranslated, a
+ * translated page would carry an English title.
+ */
 export const FRONT_MATTER_TEXT = [
   "title",
   "description",
   "subtitle",
   "navigation.title",
+  "seo.title",
+  "seo.description",
 ];
 
 /** The component props that hold text for a reader. */

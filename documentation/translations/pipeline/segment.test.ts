@@ -141,3 +141,38 @@ test("a front matter value that needs quotes gets them", () => {
   assert.ok(restored.includes('title: "Een pagina: en meer"\n'));
   assert.ok(restored.includes("description: What it is about.\n"));
 });
+
+test("the search title is translated with the rest of the front matter", () => {
+  const page = `---
+title: Light
+description: What it is about.
+seo:
+  title: Fade and adjust lights in Home Assistant
+path: /light
+---
+
+Intro.
+`;
+  const [frontMatter] = segment(page).sections;
+  assert.ok(
+    frontMatter!.masked.includes(
+      "seo.title: Fade and adjust lights in Home Assistant",
+    ),
+  );
+
+  const restored = unmask(
+    frontMatter!.masked.replace(
+      "Fade and adjust lights",
+      "Lampen dimmen en aanpassen",
+    ),
+    frontMatter!,
+    "translated",
+  );
+
+  assert.ok(
+    restored.includes(
+      "seo:\n  title: Lampen dimmen en aanpassen in Home Assistant\n",
+    ),
+  );
+  assert.ok(restored.includes("path: /light\n"));
+});
