@@ -185,11 +185,22 @@ async def test_an_unload_removes_the_panel(
 
 async def test_taking_the_panel_away_twice_is_fine(
     hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
     static_path: Path,
     set_up_spook: MockConfigEntry,
 ) -> None:
     """Test what takes the panel away can be called again without a complaint."""
     _ = set_up_spook
+
+    # Set up on its own, to hold what takes it away: Spook is not loaded, so
+    # the version comes from here.
+    # pylint: disable-next=too-few-public-methods
+    class _Released:
+        version = "4.0.0"
+
+    monkeypatch.setattr(
+        panel, "async_get_loaded_integration", lambda _hass, _domain: _Released
+    )
     _build(static_path)
     remove = await panel.async_setup_panel(hass)
     assert _spook_panel(hass) is not None
