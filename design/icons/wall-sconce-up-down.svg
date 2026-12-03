@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>wall sconce, up down light, up and down light, wall light, wall lamp, wall washer, outdoor wall light</keywords>
-    <next-to>wall-sconce, wall-sconce-round, outdoor-lamp</next-to>
-    <group>lights</group>
-  </metadata>
-  <path d="M3 2H5V11H8V9C8 8.45 8.45 8 9 8H13C13.55 8 14 8.45 14 9V15C14 15.55 13.55 16 13 16H9C8.45 16 8 15.55 8 15V13H5V22H3ZM10 2H12V5.5H10ZM10 18.5H12V22H10ZM15.42 6.19L14.01 4.78L15.78 3.01L17.19 4.42ZM14.01 19.22L15.42 17.81L17.19 19.58L15.78 20.99Z"/>
-</svg>

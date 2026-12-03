@@ -1,0 +1,7 @@
+ev-plug-type2-off
+ev-station-off
+generator-stationary-off
+power-socket-de-off
+power-socket-eu-off
+power-socket-uk-off
+power-socket-us-off

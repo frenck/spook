@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>power socket, outlet, wall socket, schuko, type f, smart plug, stopcontact, steckdose, off, no power</keywords>
-    <next-to>power-socket-de, power-plug-off, power-socket-eu</next-to>
-    <group>power</group>
-  </metadata>
-  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L20.09 21.98C19.99 21.99 19.88 22 19.78 22H4.22C3 22 2 21 2 19.78V4.22C2 4.12 2.01 4.01 2.02 3.91ZM11 4.07C9.98 4.2 9.03 4.51 8.18 4.98L5.2 2H19.78C21 2 22 3 22 4.22V18.8L19.02 15.82C19.65 14.68 20 13.38 20 12C20 7.97 17 4.57 13 4.07V6H11ZM16.63 18.52L5.48 7.37C4.55 8.68 4 10.28 4 12C4 16.03 7 19.43 11 19.93V18H13V19.93C14.35 19.76 15.58 19.26 16.63 18.52ZM7.5 10.5C8.33 10.5 9 11.17 9 12C9 12.83 8.33 13.5 7.5 13.5C6.66 13.5 6 12.83 6 12C6 11.17 6.67 10.5 7.5 10.5ZM16.5 10.5C17.33 10.5 18 11.17 18 12C18 12.76 17.43 13.4 16.69 13.49L15.01 11.81C15.1 11.07 15.74 10.5 16.5 10.5Z"/>
-</svg>

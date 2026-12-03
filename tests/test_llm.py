@@ -252,6 +252,8 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         "    or name == 'custom_components.spook.people_tools'\n"
         "    or name == 'custom_components.spook.zone_tools'\n"
         "    or name == 'custom_components.spook.helper_writing'\n"
+        "    or name == 'custom_components.spook.config_writing'\n"
+        "    or name == 'custom_components.spook.draft_findings'\n"
         "    or name == 'custom_components.spook.helper_flows'\n"
         "    or name == 'custom_components.spook.home_search'\n"
         "    or name == 'custom_components.spook.catalog_search'\n"
@@ -259,6 +261,8 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         "    or name == 'custom_components.spook.helper_tools'\n"
         "    or name == 'custom_components.spook.helper_needs'\n"
         "    or name == 'custom_components.spook.helper_candidates'\n"
+        "    or name == 'custom_components.spook.timeline_tools'\n"
+        "    or name == 'custom_components.spook.automation_run_tools'\n"
         "    or name == 'custom_components.spook.voice_tools'\n"
         "    or '.tools.' in name and name.startswith('custom_components.spook.')))\n"
     )
@@ -447,6 +451,10 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__health",
         "spook__describe",
         "spook__rename_impact",
+        "spook__save_config",
+        "spook__delete_config",
+        "spook__test_condition",
+        "spook__test_trigger",
         "spook__exposure_audit",
         "spook__set_exposure",
     }
@@ -463,6 +471,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__create_helper",
         "spook__update_helper",
         "spook__delete_helper",
+        "spook__save_config",
+        "spook__delete_config",
         "spook__set_exposure",
     }
     assert tools["spook__fix_ghost"].annotations.destructive

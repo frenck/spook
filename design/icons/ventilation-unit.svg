@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>ventilation unit, mechanical ventilation, heat recovery, mvhr, hrv, erv, air handling unit, ducts, fresh air</keywords>
-    <next-to>hvac, air-purifier, heat-pump</next-to>
-    <group>air-and-heat</group>
-  </metadata>
-  <path d="M5 5V2H9V5H15V2H19V5H20C21.1 5 22 5.9 22 7V17C22 18.1 21.1 19 20 19H19V22H15V19H9V22H5V19H4C2.9 19 2 18.1 2 17V7C2 5.9 2.9 5 4 5H5ZM4 17H20V7H4V17ZM17.4 12L12 16.4L6.6 12L12 7.6L17.4 12ZM9.8 12L12 13.8L14.2 12L12 10.2L9.8 12Z"/>
-</svg>

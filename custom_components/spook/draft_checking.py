@@ -196,8 +196,16 @@ class _DraftEntity:
     what Home Assistant itself would say the steps reference.
     """
 
+    # The same for every draft: never saved, so no ID yet, and nothing off.
+    unique_id = None
+    is_on = True
+
     def __init__(
-        self, hass: HomeAssistant, domain: str, config: dict[str, Any]
+        self,
+        hass: HomeAssistant,
+        domain: str,
+        config: dict[str, Any],
+        blueprint: str | None = None,
     ) -> None:
         """Build the stand-in, validating the steps the way Home Assistant does."""
         steps_key = "sequence" if domain == script.DOMAIN else "actions"
@@ -216,8 +224,10 @@ class _DraftEntity:
         self.raw_config = config
         self.entity_id = f"{domain}.draft"
         self.name = config.get("alias", "draft")
-        self.unique_id = None
-        self.is_on = True
+
+        # Made from a blueprint, the repairs leave out what it switches off
+        # with a template, the way they judge one that is saved.
+        self.referenced_blueprint = blueprint
 
         # Automations and scripts keep their script under different names.
         self.action_script = loaded
@@ -254,10 +264,10 @@ class _DraftEntity:
 
 
 async def _async_check_with_repairs(
-    hass: HomeAssistant, domain: str, config: dict[str, Any]
+    hass: HomeAssistant, domain: str, config: dict[str, Any], blueprint: str | None
 ) -> dict[str, list[str]]:
     """Return what the repairs for this domain find unknown in the draft."""
-    draft = _DraftEntity(hass, domain, config)
+    draft = _DraftEntity(hass, domain, config, blueprint)
     unknown: dict[str, list[str]] = {}
 
     for module in DRAFT_REPAIRS[domain]:
@@ -492,9 +502,16 @@ def draft_config(config: dict[str, Any]) -> dict[str, Any]:
 
 
 async def async_check_draft(
-    hass: HomeAssistant, kind: DraftKind, config: dict[str, Any]
+    hass: HomeAssistant,
+    kind: DraftKind,
+    config: dict[str, Any],
+    *,
+    blueprint: str | None = None,
 ) -> dict[str, list[str]]:
     """Return what in the draft does not exist, by type. Empty means clean.
+
+    An automation or script made from a blueprint is checked filled in, and
+    `blueprint` says which one it is made from.
 
     Raises `DraftError` when the draft cannot be read as that kind.
     """
@@ -502,4 +519,4 @@ async def async_check_draft(
         return _check_scene(hass, config)
     if kind == "dashboard":
         return await _async_check_dashboard(hass, config)
-    return await _async_check_with_repairs(hass, kind, config)
+    return await _async_check_with_repairs(hass, kind, config, blueprint)

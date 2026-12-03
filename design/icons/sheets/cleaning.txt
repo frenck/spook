@@ -1,0 +1,9 @@
+mop
+robot-mower-docked
+robot-pool-cleaner
+robot-vacuum-charging
+robot-vacuum-docked
+robot-vacuum-mop
+robot-vacuum-paused
+robot-window-cleaner
+stick-vacuum

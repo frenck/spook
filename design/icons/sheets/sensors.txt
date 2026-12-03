@@ -1,0 +1,7 @@
+child-lock-open
+child-lock
+contact-sensor-open
+contact-sensor
+presence-sensor-account
+presence-sensor
+window-broken

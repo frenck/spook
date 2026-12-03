@@ -119,6 +119,8 @@ not in the developer docs.
 - A chunk holds the names from its `from` up to where the next one starts,
   compared the way JavaScript compares strings. A few icons are one chunk
   from `""`; a set of thousands is cut in several, and nothing else changes.
+  The icon picker lists icons in that same order, so scrolling through a set
+  loads its chunks one after the other.
 - A chunk is plain JSON, `{ "name": "path" }`, and imports nothing.
 - An icon is one path, filled with the colour of the text around it: no
   strokes, no second colour. A hole is a part wound the other way round.
@@ -127,15 +129,26 @@ not in the developer docs.
   names where the integration can read them, like `spook:` has.
 
 The `spook:` set is the ghost, drawn in code in `design/spook/icons.py`, and
-the icons Material Design Icons misses, one SVG file each in `design/icons/`.
-`python3 design/icons/icons.py` writes the whole set after changing either:
-the list of names into the integration (`custom_components/spook/icon_sets/`),
-the paths next to the set, a picture of each and the icon browser for the
-website, the English keywords Weblate translates, and the contact sheet a
-new drawing is reviewed on. The picker gets the English keywords and those
-of the user's language, read from `hass.language` when it asks: one chunk
-a language, in `icons/spook/list.ts`. A test fails when they are stale,
-or a drawing breaks a rule of `design/icons/README.md`.
+the icons Material Design Icons misses, one SVG file each in a family folder
+of `design/icons/`. `python3 design/icons/icons.py` writes the whole set
+after changing either, a file a family, so drawing threads working at the
+same time stay out of each other's files: the names into the integration
+(`custom_components/spook/icon_sets/spook/`), the paths next to the set
+(`dashboard/src/icons/spook/`), a picture of each and the icon browser for
+the website, the English keywords Weblate translates, and a contact sheet a
+batch. A test fails when they are stale, or a drawing breaks a rule of
+`design/icons/README.md`.
+
+The build puts the families back together (`scripts/spook-icons.ts`, as
+`virtual:spook-icons`): the list for the picker in one chunk, and the paths
+cut by the alphabet into chunks of about 16 KB, some 5 KB gzipped. At 2,500
+icons that is about 60 chunks: a dashboard with ten icons loads at most ten
+of those, where one chunk of the whole set would be over 300 KB. The bundle
+itself carries only where each chunk starts: 1.3 KB gzipped at 2,500.
+
+The picker gets the English keywords and those of the user's language, read
+from `hass.language` when it asks: one chunk a language, in
+`icons/spook/list.ts`.
 
 The `my:` set is the SVG files in `spook/icons/` of the user's
 configuration. The browser never gets a file: the integration reads them

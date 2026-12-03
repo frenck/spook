@@ -10,8 +10,9 @@ on that list while the frontend still draws them, so being on it is exactly
 being drawn.
 
 A `spook:` icon is drawn by Spook's dashboard bundle, from the names in
-`icon_sets/spook.json`, generated with the drawings. Only while that bundle
-is switched on in Labs: without it nothing on the page knows the prefix.
+`icon_sets/spook/`, a file a family, generated with the drawings. Only while
+that bundle is switched on in Labs: without it nothing on the page knows the
+prefix.
 
 A `my:` icon is drawn by that same bundle, from the SVG files in
 `spook/icons/` of the configuration. Judged while the bundle is on and that
@@ -52,8 +53,8 @@ if TYPE_CHECKING:
 MDI_PREFIX: Final = "mdi"
 SPOOK_PREFIX: Final = "spook"
 
-# Spook's own icons, written by `design/icons/icons.py`.
-_SPOOK_ICONS: Final = Path(__file__).parent / "icon_sets" / "spook.json"
+# Spook's own icons, one file a family, written by `design/icons/icons.py`.
+_SPOOK_ICONS: Final = Path(__file__).parent / "icon_sets" / "spook"
 
 # Logos the frontend draws under the MDI prefix from its own code, not from
 # the list. Kept in sync with `CUSTOM_ICONS` in its `ha-icon.ts`.
@@ -225,10 +226,20 @@ def _load_mdi_icons() -> MdiIcons | None:
 
 def _load_spook_icons() -> frozenset[str] | None:
     """Read the names of Spook's own icons, or None if they cannot be read."""
+    # Not one file is as unreadable as a broken one: no name can be told.
+    if not (families := sorted(_SPOOK_ICONS.glob("*.json"))):
+        LOGGER.debug("Spook could not find its own icons, so those are not checked")
+        return None
     try:
-        icons = json.loads(_SPOOK_ICONS.read_text("utf-8"))["icons"]
-        return frozenset(icon["name"] for icon in icons)
-    except OSError, ValueError, KeyError, TypeError:
+        # Each a name with its keywords. The notice that it is generated is
+        # no name: a name never starts with an underscore.
+        return frozenset(
+            name
+            for family in families
+            for name in json.loads(family.read_text("utf-8"))
+            if not name.startswith("_")
+        )
+    except OSError, ValueError, TypeError:
         LOGGER.debug("Spook could not read its own icons, so those are not checked")
         return None
 

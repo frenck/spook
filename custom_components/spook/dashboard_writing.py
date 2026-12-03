@@ -31,11 +31,8 @@ from .dashboard_tools import (
     url_path_of,
     yaml_file_of,
 )
-from .draft_checking import (
-    DraftError,
-    async_check_draft,
-    async_describe_unknown_entities,
-)
+from .draft_checking import DraftError, async_check_draft
+from .draft_findings import async_only_new, refuse_findings
 from .llm_tools import error
 
 if TYPE_CHECKING:
@@ -118,32 +115,7 @@ async def async_new_findings(
             f"one a dashboard has ({type(err).__name__}). Nothing was saved."
         )
 
-    new: dict[str, list[Any]] = {}
-    for label, references in found.items():
-        if fresh := [ref for ref in references if ref not in had.get(label, [])]:
-            new[label] = fresh
-
-    # Like spook__check_references: a missing entity with what Spook knows
-    # of it, like the entity it was most likely renamed to.
-    if entities := new.get("entities"):
-        new["entities"] = await async_describe_unknown_entities(hass, entities)
-    return new
-
-
-def refuse_findings(found: dict[str, list[Any]]) -> ToolResult:
-    """Return the refusal for a draft that names what does not exist."""
-    return ToolResult(
-        data={
-            "error": (
-                "Nothing was saved: this names things that do not exist, "
-                "and Spook would report it as a repair the moment it is "
-                "saved. Fix it, or ask the person whether to save it anyway "
-                "with save_anyway."
-            ),
-            "found": found,
-        },
-        error=True,
-    )
+    return await async_only_new(hass, found, had)
 
 
 @dataclass(frozen=True, slots=True)

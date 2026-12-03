@@ -1,0 +1,5 @@
+fountain-off
+hot-tub-off
+pool-off
+robot-mower-off
+sprinkler-off

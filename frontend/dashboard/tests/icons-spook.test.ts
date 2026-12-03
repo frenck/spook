@@ -1,8 +1,7 @@
+import { chunks } from "virtual:spook-icons";
 import { afterEach, describe, expect, it } from "vitest";
-import names from "../../../custom_components/spook/icon_sets/spook.json";
-import { iconHelpers } from "../src/icon-loader";
+import { chunkFor, iconHelpers } from "../src/icon-loader";
 import spook from "../src/icons/spook";
-import paths from "../src/icons/spook/paths.json";
 import {
   searchable,
   splitKeywords,
@@ -10,6 +9,7 @@ import {
   userLanguage,
   withLanguage,
 } from "../src/icons/spook/list";
+import { iconChunks, iconList } from "../../scripts/spook-icons";
 import dutch from "../../../design/icons/keywords/nl.json";
 
 /** Home Assistant on the page, shown in a language. */
@@ -24,14 +24,18 @@ function homeAssistantIn(language: string | undefined): void {
 
 describe("the spook: icons", () => {
   it("has a path for every name in the list, and nothing else", () => {
-    expect(Object.keys(paths).sort()).toEqual(
-      names.icons.map((icon) => icon.name).sort(),
+    const paths = iconChunks().flatMap((chunk) => Object.keys(chunk));
+
+    expect(paths.sort()).toEqual(
+      iconList()
+        .map(({ name }) => name)
+        .sort(),
     );
   });
 
   it("keeps its names to lower case words, numbers and hyphens", () => {
     // Numbers for positions, like `window-shutter-25`.
-    for (const { name } of names.icons) {
+    for (const { name } of iconList()) {
       expect(name).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
     }
   });
@@ -39,18 +43,37 @@ describe("the spook: icons", () => {
   it("draws the ghost from the chunk", async () => {
     const icon = await iconHelpers(spook).getIcon("ghost");
 
-    expect(icon.path).toBe(paths.ghost);
     expect(icon.path).toMatch(/^M/);
   });
 
-  it("gives the picker every icon, with its English keywords", async () => {
+  it("finds every icon in the chunk it is cut in", async () => {
+    for (const { name } of iconList()) {
+      const chunk = chunkFor(chunks, name);
+      const paths = (await chunk?.load())?.default ?? {};
+
+      expect(Object.keys(paths)).toContain(name);
+    }
+  });
+
+  it("cuts a big set in chunks, in order, none of them empty", () => {
+    const cut = iconChunks(undefined, 2_000);
+    const starts = cut.map((chunk) => Object.keys(chunk)[0] ?? "");
+
+    expect(cut.length).toBeGreaterThan(1);
+    expect([...starts].sort()).toEqual(starts);
+    expect(cut.every((chunk) => Object.keys(chunk).length)).toBe(true);
+  });
+
+  it("gives the picker every icon, the ghost first, with its English keywords", async () => {
     homeAssistantIn("en");
     const list = await iconHelpers(spook).getIconList?.();
+    const names = iconList();
 
     expect(list?.map((icon) => icon.name)).toEqual(
-      names.icons.map((icon) => icon.name),
+      names.map((icon) => icon.name),
     );
-    for (const [index, icon] of names.icons.entries()) {
+    expect(list?.[0]?.name).toBe("ghost");
+    for (const [index, icon] of names.entries()) {
       expect(list?.[index]?.keywords).toEqual(searchable(icon.keywords));
     }
   });
@@ -80,7 +103,7 @@ describe("the spook: icons", () => {
     const list = await iconHelpers(spook).getIconList?.();
 
     expect(list?.find((icon) => icon.name === "ghost")?.keywords).toEqual(
-      searchable(names.icons[0]!.keywords),
+      searchable(iconList()[0]!.keywords),
     );
   });
 

@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-  <metadata>
-    <keywords>orp, oxidation reduction potential, redox, redox potential, pool, water quality, swimming pool, millivolt</keywords>
-    <next-to>molecule-co2, ph, pool</next-to>
-    <group>measurements</group>
-  </metadata>
-  <path d="M4 7H6C7.1 7 8 7.9 8 9V15C8 16.1 7.1 17 6 17H4C2.9 17 2 16.1 2 15V9C2 7.9 2.9 7 4 7ZM9 7H13C14.1 7 15 7.9 15 9V11C15 11.84 14.5 12.55 13.76 12.85L15 17H13L11.8 13H11V17H9ZM16 7H20C21.1 7 22 7.9 22 9V11C22 12.1 21.1 13 20 13H18V17H16ZM4 9V15H6V9ZM11 9V11H13V9ZM18 9V11H20V9Z"/>
-</svg>

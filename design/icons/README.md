@@ -2,13 +2,43 @@
 
 Spook's `spook:` set has the ghost, and the icons Material Design Icons misses: the `-off` it never drew, positions, objects of the modern home. They look like Material Design Icons, and are never inside `mdi:`.
 
-Each icon here is one SVG file. The file name is the icon name.
+Each icon here is one SVG file, in the folder of its family: `lights/pendant-lights.svg`. The file name is the icon name. The family is only where it is listed, never part of the name, so a name is unique over all families.
 
 ```sh
 python3 design/icons/icons.py
 ```
 
-That checks every drawing, then writes the set: the names and keywords into the integration, the paths for the dashboard bundle, the icon browser and a picture of each for the website, and [`contact-sheet.svg`](contact-sheet.svg). A test fails when one of those is stale, or a drawing breaks a rule below.
+That checks every drawing, on its own and next to the rest, then writes the set: the names and keywords into the integration and the paths for the dashboard bundle, a file a family, the icon browser and a picture of each for the website, the English keywords for Weblate, and a contact sheet of each batch in [`sheets/`](sheets). A test fails when one of those is stale, or a drawing breaks a rule below.
+
+## Families
+
+A family is a folder, and a group of the icon browser on the website: one of `GROUPS` in `icons.py`, like `lights`, `air-and-heat` or `measurements`, with its name in `documentation/locales/en.json` under `icons.groups`. A new family goes in both, and gets a folder. There is no `<group>` in a drawing: the folder says it.
+
+Most files the script writes are one family, one batch or one icon. Two pull requests that draw in different families share only two of them: the icon browser and the English keywords, which hold every icon. Two in the same family share its two generated files as well. All of them are one icon a line, sorted, so git puts two pull requests together by itself, unless they add an icon in the same spot. Then take either side and run the script again.
+
+## Is the name taken?
+
+Before drawing a batch, ask:
+
+```sh
+python3 design/icons/icons.py have heat-pump-off lantern pool-heater
+```
+
+It says of each name whether it is drawn here, being drawn on a branch of another drawing thread (as far as your last `git fetch` knows), taken by Material Design Icons or by the ghost, or free. A free name that is the keyword of an icon we have says so: look at that one first, it may be what you were about to draw. Without names it reads them from its input, one a line, so a batch can come straight out of a catalogue:
+
+```sh
+jq -r '<the names of the batch>' icon-ledger.json | python3 design/icons/icons.py have
+```
+
+## Drawn twice
+
+At thousands of icons, two threads draw the same thing under two names. The lint compares what each drawing fills, sampled twice a unit, with every other drawing and with every Material Design Icon in `mdi/`:
+
+- **The same as a Material Design Icon:** that one gets a keyword, not a drawing of ours.
+- **The same as another drawing:** one of them goes. Unless one is meant to look like the other, like a quarter that looks like the step of ten it is closest to. That one says so: `<same-as>window-shutter-20</same-as>` in its metadata. A `same-as` that draws differently fails too.
+- **The same keywords**, in any order, as another drawing: the picker cannot tell the two apart. Give each the words of its own.
+
+"The same" is a speck apart at most: a few samples. `fan-speed-5` and `fan-speed-6` are fourteen apart, and fine.
 
 ## Draw to their rules
 
@@ -23,7 +53,7 @@ What the lint holds you to:
 - Nothing on the path but its `d`: no stroke, transform, fill rule, style or opacity. A hole is a part wound the other way round.
 - Inside the live area, 2 to 22, give or take 1. Material Design Icons goes over that edge by up to a unit itself, the slash most of all.
 - A name of lower case words and hyphens. Not a name of the ghost's, and not a name or an alias of Material Design Icons 7.4.47, the version Home Assistant draws. `mdi/names.txt` has all of them.
-- Keywords, a group, and the icons it stands next to.
+- Keywords, and the icons it stands next to. No `<group>`: the folder is the group.
 
 ## The slash of an off icon
 
@@ -35,13 +65,13 @@ An off twin is preferred, not required. Measured from 129 Material Design Icons 
 
 `SLASH` and `GAP` in `icons.py` are these numbers. Drawn that way, a derived icon matches its Material Design Icons twin to within half a square unit for 115 of the 129.
 
-Start one from the Material Design Icon:
+Start one from the Material Design Icon, in the family it goes in:
 
 ```sh
-uv run design/icons/icons.py off heat-pump
+uv run design/icons/icons.py off air-and-heat/heat-pump
 ```
 
-That writes `heat-pump-off.svg`: the icon, the gap cut, the slash added, specks smaller than a quarter of a square unit dropped. Where an edge meets the gap at a shallow angle, the cut leaves a needle thinner than a pixel at 24: that goes too, up to where it is a unit wide. A base Material Design Icons never drew starts the same way, from its drawing in this folder: `off pendant-lights` cuts `pendant-lights.svg`, and the twin takes its keywords and neighbours along. A drawing that goes over the edge of the grid is shrunk until it fits, and says so. Then look at it on the contact sheet. A cut that leaves a sliver, or chops a detail into crumbs, gets fixed by hand in the SVG.
+That writes `air-and-heat/heat-pump-off.svg`: the icon, the gap cut, the slash added, specks smaller than a quarter of a square unit dropped. Where an edge meets the gap at a shallow angle, the cut leaves a needle thinner than a pixel at 24: that goes too, up to where it is a unit wide. A base Material Design Icons never drew starts the same way, from its drawing here: `off pendant-lights` cuts `lights/pendant-lights.svg`, and the twin goes in its family and takes its keywords and neighbours along. A drawing that goes over the edge of the grid is shrunk until it fits, and says so. Then look at it on the contact sheet. A cut that leaves a sliver, or chops a detail into crumbs, gets fixed by hand in the SVG.
 
 ## Badges
 
@@ -72,15 +102,12 @@ They go in the file:
   <metadata>
     <keywords>heat pump, hvac, heating, cooling, climate, off</keywords>
     <next-to>heat-pump, hvac-off, air-conditioner</next-to>
-    <group>air-and-heat</group>
   </metadata>
   <path d="..."/>
 </svg>
 ```
 
-`group` is where the icon browser on the website files it: one of `GROUPS` in `icons.py`, like `lights`, `air-and-heat` or `measurements`. A new group goes in there, with its name in `documentation/locales/en.json` under `icons.groups`.
-
-`next-to` names the Material Design Icons the icon is shown between on the contact sheet. Copy them into `mdi/` first:
+`next-to` names the Material Design Icons the icon is shown between on the contact sheet. `same-as`, only where it applies, names the drawing it is meant to look the same as. Copy them into `mdi/` first:
 
 ```sh
 python3 design/icons/icons.py mdi heat-pump hvac-off air-conditioner
@@ -94,8 +121,23 @@ A translation is the words a language searches with, not a translation word for 
 
 ## The test
 
-Open the contact sheet. Each row is a new icon between its Material Design Icons neighbours, at 24 and at 48 pixels, light and dark, unmarked. The names above it say which one it was, for after.
+A batch gets a contact sheet of its own, in `sheets/`. Name it after the branch, without `frenck/icons-`:
+
+```sh
+python3 design/icons/icons.py sheet energy-2
+```
+
+That lists every drawing added or changed since `origin/main`, committed or not, in `sheets/energy-2.txt`, and writes `sheets/energy-2.svg`. Or name the icons yourself: `sheet energy-2 heat-pump-off pool-heater`. Every drawing is on a sheet, a test says so. A sheet stays, and is written again whenever a drawing on it changes.
+
+Open the sheet. Each row is a new icon between its Material Design Icons neighbours, at 24 and at 48 pixels, light and dark, unmarked. The names above it say which one it was, for after.
 
 **If you can pick the icon out of its row, it goes back.** A slash the shape touches on its top right side, a line thinner than its neighbours, a shape heavier than theirs: fix it, run the script, look again.
 
 Names are forever once shipped: people save them in their configuration.
+
+## A batch, start to end
+
+1. `have` the names of the batch. Draw the free ones.
+2. Put each in the folder of its family.
+3. `python3 design/icons/icons.py sheet <batch>`, look at the sheet, fix, run it again.
+4. `uv run pytest tests/test_icon_sets.py`.

@@ -6,3 +6,9 @@ documentation/translations/corpus/**/glossary.generated.yml linguist-generated=t
 # Written by `gh actions-lock`. Shown as YAML, and never merged by git: on a
 # conflict, take the one from main and run `gh actions-lock --no-narrow` again.
 .github/workflows/actions.lock linguist-language=YAML -merge
+
+# Written by design/icons/icons.py from the drawings. Folded in a diff: the
+# drawings and the contact sheet of a batch are what a review looks at.
+custom_components/spook/icon_sets/spook/*.json linguist-generated=true
+frontend/dashboard/src/icons/spook/*.json linguist-generated=true
+documentation/public/images/icons/spook/*.svg linguist-generated=true
