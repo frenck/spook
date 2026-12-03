@@ -1,0 +1,115 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/56.z-wave.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/56.z-wave.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fca5f3f3fd6c141a",
+      "source": "ab8468cad06d6484",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "2dec2c154670d936",
+      "source": "b77c714cb239dfbe",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "integration": "integratie",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "02a53c986706f079",
+      "source": "2445a1b96592a4a9",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "rebuild-device-routes",
+      "hash": "1f5057272dd9a03a",
+      "source": "d1e41952ee76bb77",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "rebuild-network-routes",
+      "hash": "f5429f450a3e505b",
+      "source": "7a0d51a0531d2bcb",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "re-interview-devices",
+      "hash": "1457b5ae3a252c13",
+      "source": "fff399652dd26ec1",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

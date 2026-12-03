@@ -2152,14 +2152,51 @@
     },
     {
       "id": "zone-delete",
-      "hash": "4aedd81673774104",
-      "source": "4af7f899353def9e",
+      "hash": "348cef3e31c0aac4",
+      "source": "fee36a14c667a010",
       "glossary": {
         "action": "动作",
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "z-wave-rebuild-device-routes",
+      "hash": "0ba09479b506dd1d",
+      "source": "10553cf96be4bb79",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "z-wave-rebuild-network-routes",
+      "hash": "4a2e4c8a94b2ccce",
+      "source": "43f27ee447f6ae24",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "z-wave-re-interview-devices",
+      "hash": "a0413a8e9bc7095f",
+      "source": "e2a4187b44b03923",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "repair": "修复",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

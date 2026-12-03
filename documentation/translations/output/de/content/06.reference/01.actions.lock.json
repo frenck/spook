@@ -1954,13 +1954,47 @@
     },
     {
       "id": "zone-delete",
-      "hash": "1ed87773e6757140",
-      "source": "4af7f899353def9e",
+      "hash": "403a00ed4c946127",
+      "source": "fee36a14c667a010",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "z-wave-rebuild-device-routes",
+      "hash": "88137d3c260e6582",
+      "source": "10553cf96be4bb79",
+      "glossary": {
+        "action": "Aktion",
+        "device": "Gerät"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "z-wave-rebuild-network-routes",
+      "hash": "c0cc7551b1e936bd",
+      "source": "43f27ee447f6ae24",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "z-wave-re-interview-devices",
+      "hash": "ca5727df11a77f72",
+      "source": "e2a4187b44b03923",
+      "glossary": {
+        "action": "Aktion",
+        "device": "Gerät",
+        "repair": "Reparatur"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

@@ -1,0 +1,123 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/56.z-wave.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/56.z-wave.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "15f639c21f77496b",
+      "source": "ab8468cad06d6484",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "device": "dispositivo",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "3218e272c648d7ce",
+      "source": "b77c714cb239dfbe",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "device": "dispositivo",
+        "integration": "integração",
+        "repair": "reparo"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "07d019f9a11a869c",
+      "source": "2445a1b96592a4a9",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "rebuild-device-routes",
+      "hash": "27cfde71cf12585d",
+      "source": "d1e41952ee76bb77",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "rebuild-network-routes",
+      "hash": "fbfce36ab4fb073f",
+      "source": "7a0d51a0531d2bcb",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "re-interview-devices",
+      "hash": "14dc983f1a9f1e7e",
+      "source": "fff399652dd26ec1",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Description": "Descrição",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "script": "script",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

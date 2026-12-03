@@ -624,6 +624,15 @@
     },
     "zone_update": {
       "service": "mdi:map-marker-radius"
+    },
+    "zwave_js_rebuild_node_routes": {
+      "service": "mdi:hospital-box"
+    },
+    "zwave_js_rebuild_routes": {
+      "service": "mdi:hospital-building"
+    },
+    "zwave_js_reinterview_node": {
+      "service": "mdi:chat-question"
     }
   }
 }
