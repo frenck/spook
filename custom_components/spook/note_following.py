@@ -108,13 +108,15 @@ def async_adopt(hass: HomeAssistant, notes: Notes) -> None:
 
 
 @callback
-def _async_mark_seen(hass: HomeAssistant, notes: Notes, when: datetime) -> None:
+def _async_mark_seen(hass: HomeAssistant, notes: Notes, when: datetime) -> bool:
     """Remember that the entities of notes kept by entity ID are there now.
 
     Only one without a registry entry: a registered entity under the same
     ID is a state of that one, which says nothing about the one from YAML.
+    Returns whether there was any, so a house without them writes nothing.
     """
     entity_registry = er.async_get(hass)
+    marked = False
     for note in notes.async_all():
         if (
             note.kind == "entity_id"
@@ -122,6 +124,9 @@ def _async_mark_seen(hass: HomeAssistant, notes: Notes, when: datetime) -> None:
             and entity_registry.async_get(note.target) is None
         ):
             notes.async_seen(note.note_id, when.isoformat())
+            marked = True
+
+    return marked
 
 
 async def async_get_followed_notes(hass: HomeAssistant) -> Notes:
@@ -140,21 +145,9 @@ class _NoteFollower:
         self._notes = notes
 
     @callback
-    def async_kept_by(self, entity_id: str) -> bool:
-        """Return whether a note is kept by this entity ID.
-
-        Asked for every state change. There are few notes, and fewer kept
-        by entity ID.
-        """
-        return any(
-            note.kind == "entity_id" and note.target == entity_id
-            for note in self._notes.async_all()
-        )
-
-    @callback
     def async_is_kept_state(self, event_data: EventStateChangedData) -> bool:
         """Return whether a state change is one of an entity a note is kept by."""
-        return self.async_kept_by(event_data["entity_id"])
+        return self._notes.async_is_kept_by(event_data["entity_id"])
 
     @callback
     def async_state_changed(self, event: Event[EventStateChangedData]) -> None:
@@ -185,7 +178,7 @@ class _NoteFollower:
         else:
             return
 
-        if not self.async_kept_by(entity_id):
+        if not self._notes.async_is_kept_by(entity_id):
             return
 
         entry = er.async_get(self._hass).async_get(data["entity_id"])
@@ -195,8 +188,8 @@ class _NoteFollower:
     @callback
     def async_stopping(self, _: Event) -> None:
         """Write down when the entities were last there, for the next start."""
-        _async_mark_seen(self._hass, self._notes, dt_util.utcnow())
-        self._notes.async_save_soon()
+        if _async_mark_seen(self._hass, self._notes, dt_util.utcnow()):
+            self._notes.async_save_soon()
 
 
 async def async_setup_note_following(hass: HomeAssistant) -> CALLBACK_TYPE:

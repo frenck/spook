@@ -223,6 +223,24 @@ class Notes:
         """Hold what was loaded."""
         self._store = store
         self._notes, self._unreadable, self._duplicates = _read_stored(stored)
+        self._kept_by_entity_id: set[str] = set()
+        self._async_index()
+
+    @callback
+    def _async_index(self) -> None:
+        """Know which entity IDs notes are kept by.
+
+        Asked on every state change in the house, so it has to be a lookup,
+        not a walk over every note.
+        """
+        self._kept_by_entity_id = {
+            note.target for note in self._notes.values() if note.kind == "entity_id"
+        }
+
+    @callback
+    def async_is_kept_by(self, entity_id: str) -> bool:
+        """Return whether a note is kept by this entity ID."""
+        return entity_id in self._kept_by_entity_id
 
     @callback
     def async_all(self) -> list[Note]:
@@ -267,6 +285,7 @@ class Notes:
             written_at=dt_util.utcnow().isoformat(),
         )
         self._notes[note.note_id] = note
+        self._async_index()
         self.async_save_soon()
         return note
 
@@ -303,6 +322,7 @@ class Notes:
             return
 
         self._notes[note_id] = replace(note, kind=kind, target=target)
+        self._async_index()
         self.async_save_soon()
 
     @callback
@@ -321,6 +341,7 @@ class Notes:
         if (note := self._notes.pop(note_id, None)) is None:
             return None
 
+        self._async_index()
         self.async_save_soon()
         return note
 

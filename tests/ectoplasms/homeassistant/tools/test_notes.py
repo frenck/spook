@@ -9,7 +9,10 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
-from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.const import (
+    EVENT_HOMEASSISTANT_FINAL_WRITE,
+    EVENT_HOMEASSISTANT_STOP,
+)
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -953,3 +956,17 @@ async def test_an_automation_is_asked_for_as_what_a_row_calls_it(
         text=_WHY,
     )
     assert result.error
+
+
+async def test_a_house_without_notes_writes_nothing(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test following notes leaves no file behind when there are none."""
+    await async_setup_note_following(hass)
+
+    hass.states.async_set("light.anything", "on")
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+
+    assert STORAGE_KEY not in hass_storage
