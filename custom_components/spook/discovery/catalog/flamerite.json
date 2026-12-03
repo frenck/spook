@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "flamerite",
+  "repository": "achilleasa/flamerite_ha",
+  "name": "Flamerite Fireplace",
+  "device": "Flamerite fireplace",
+  "card": "integration",
+  "reviewed": {
+    "ref": "v0.1.0",
+    "manifest_sha256": "70aa2d8077dcb7bd1609617282ad8474774dd2a40a884619d68e42db1c165e7e",
+    "config_flow_sha256": "6b800ce75335d6c2685651dc8698a5d4d06c9eafaedadd81fa60a9ece1a61f0d",
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py has no Bluetooth step, so Home Assistant's own one runs: it aborts once any entry exists, and while another discovery flow is open, then goes to the user step. config_flow.py:35-82 lists the fireplaces that flamerite_bt's Device.is_supported_device accepts, and aborts without one"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "NITRAFlame",
+        "service_uuid": "0000fff0-0000-1000-8000-00805f9b34fb",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-9 matches the connectable name NITRAFlame. Stricter here: its library flamerite_bt 0.1.1, the one manifest.json requires, only takes a device that also advertises service fff0 (Device.is_supported_device), so the rule asks for both"
+    }
+  ]
+}

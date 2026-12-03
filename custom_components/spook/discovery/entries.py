@@ -19,6 +19,8 @@ import homeassistant.components
 
 from ..const import LOGGER
 from .schema import (
+    CARD_DEVICE,
+    CARD_INTEGRATION,
     CATALOG_ENTRY,
     PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
@@ -129,6 +131,7 @@ class CatalogEntry:
     bluetooth: tuple[BluetoothRule, ...] = ()
     dhcp: tuple[DhcpRule, ...] = ()
     apps: tuple[AppsRule, ...] = ()
+    card_per_integration: bool = False
 
     @property
     def author(self) -> str:
@@ -202,6 +205,7 @@ def _load_entry(file: Path) -> CatalogEntry | None:
         repository=data["repository"],
         name=data["name"],
         device=data["device"],
+        card_per_integration=data.get("card", CARD_DEVICE) == CARD_INTEGRATION,
         zeroconf=tuple(
             _zeroconf_rule(rule)
             for rule in data["rules"]

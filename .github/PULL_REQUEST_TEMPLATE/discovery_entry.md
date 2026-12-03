@@ -31,6 +31,7 @@
 - [ ] No rule is looser than the integration's own discovery. Stricter is fine.
 - [ ] A rule from the integration's manifest that I could not stand behind is left out, with the reason in `left_out`.
 - [ ] When another entry takes the same device, each clears the bar on its own, and the pair is in `SHARED_MATCHES` in `tests/discovery/test_catalog.py`.
+- [ ] When the entry has `"card": "integration"`, its evidence quotes the lines where the integration's own discovery takes one device and turns away the rest.
 
 ### The review
 

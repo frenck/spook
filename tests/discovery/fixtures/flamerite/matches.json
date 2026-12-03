@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A NITRAFlame fireplace with the service flamerite_bt looks for; address made up",
+    "protocol": "bluetooth",
+    "name": "NITRAFlame",
+    "address": "AA:BB:CC:DD:EE:71",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  }
+]

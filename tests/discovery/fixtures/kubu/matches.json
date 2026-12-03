@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Kubu sensor, heard without a connection like the manifest allows; data made up",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:61",
+    "connectable": false,
+    "manufacturer_data": {
+      "3535": "0102"
+    },
+    "service_uuids": []
+  }
+]

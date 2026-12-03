@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "bold",
+  "repository": "sibartlett/ha-bold",
+  "name": "Bold Smart Lock",
+  "device": "Bold smart lock",
+  "card": "integration",
+  "reviewed": {
+    "ref": "v1.2.2",
+    "manifest_sha256": "328fe653c9696f1908c14517831990c62dade2283bc5cefe331b4a24bdf29764",
+    "config_flow_sha256": "83a700fc8f40e3d6bcc56a2c58b4cac41bed4665c2a58d65940e7605f1371006",
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "manifest.json:8-13 matches Sesam Solutions' manufacturer ID together with its service UUID. config_flow.py:75-98 sends every Bluetooth discovery to one step that aborts once any entry exists (94-95) and sets the domain as unique ID (96-97): a discovered lock cannot be tied to an account before signing in, so all discoveries share one card"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 1627,
+        "service_uuid": "0000fd30-0000-1000-8000-00805f9b34fb"
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-13. The Bluetooth SIG assigns both to Sesam Solutions BV, the maker of Bold: company identifier 0x065B (1627) and member service UUID 0xFD30"
+    }
+  ]
+}

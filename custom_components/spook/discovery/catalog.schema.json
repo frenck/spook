@@ -26,6 +26,12 @@
       "type": "string",
       "minLength": 1
     },
+    "card": {
+      "enum": [
+        "device",
+        "integration"
+      ]
+    },
     "reviewed": {
       "type": "object",
       "properties": {

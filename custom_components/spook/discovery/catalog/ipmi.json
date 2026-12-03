@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ipmi",
+  "repository": "ateodorescu/home-assistant-ipmi",
+  "name": "IPMI connector",
+  "device": "IPMI controller",
+  "card": "integration",
+  "reviewed": {
+    "ref": "v1.23.0",
+    "manifest_sha256": "acc476aa4a513ebb9ea7e59429a943228ea0f37786d52a05ee092d8664d46267",
+    "config_flow_sha256": "7e4a62988ee22da161f978f6b7f267c8cf125426658cd5363576904245c9ff47",
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "manifest.json:17-19 announces _ipmi._tcp. config_flow.py:464-475 calls _async_handle_discovery_without_unique_id (470): one card, aborted once any entry exists. The unique ID is the alias chosen in the user step, so one card stands for every controller on the network"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_ipmi._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:17-19. The integration talks IPMI to any controller, so whatever announces the IPMI service is a device it is for. Home Assistant has no matcher for _ipmi._tcp, and neither has any other integration in the Marketplace default list"
+    }
+  ]
+}

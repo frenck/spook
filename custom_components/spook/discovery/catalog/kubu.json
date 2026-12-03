@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "kubu",
+  "repository": "geekyboi/kubu-home-assistant",
+  "name": "Kubu Smart (local Bluetooth, unofficial)",
+  "device": "Kubu door or window sensor",
+  "card": "integration",
+  "reviewed": {
+    "ref": "v0.2.1",
+    "manifest_sha256": "981006850625bb2918293d70f30280e9d6e0e64030924273853dbfa27dbb857e",
+    "config_flow_sha256": "486d61988d7e0649953fcf9cfacbcaeb29c5a9193aa2e4950e8643c6217760c8",
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "manifest.json:4 matches Kubu's manufacturer ID. config_flow.py:24-32 aborts once any entry exists (28-29) and sets one unique ID for every discovery (30-31), then signs in to the Kubu account, which lists every sensor"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 3535,
+        "connectable": false
+      },
+      "class": "a",
+      "evidence": "manifest.json:4. The Bluetooth SIG assigns company identifier 0x0DCF (3535) to KUBU SMART LIMITED"
+    }
+  ]
+}
