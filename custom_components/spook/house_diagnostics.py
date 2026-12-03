@@ -272,8 +272,8 @@ def fitted(part: Any) -> dict[str, Any]:
     }
 
 
-def _longest_fitting_start(text: str) -> str:
-    """Return the longest start of a text that fits the cap as JSON.
+def _longest_fitting_start(text: str, cap: int = MAX_CHARACTERS) -> str:
+    """Return the longest start of a text that fits a cap as JSON.
 
     Measured as JSON, not in characters: a quote or a control character
     takes two or six once written out, so a cut by characters can still
@@ -282,7 +282,7 @@ def _longest_fitting_start(text: str) -> str:
     fits, too_long = 0, len(text)
     while fits < too_long:
         middle = (fits + too_long + 1) // 2
-        if size(text[:middle]) <= MAX_CHARACTERS:
+        if size(text[:middle]) <= cap:
             fits = middle
         else:
             too_long = middle - 1
@@ -301,6 +301,22 @@ def _short(key: str) -> str:
     return f"{key[:_LONG_KEY]}... ({len(key)} characters)"
 
 
+# More digits than any list has items. A longer number is no position, and
+# int() refuses one of thousands of digits.
+_LONGEST_POSITION: Final = 18
+
+
+def _position(step: str) -> int | None:
+    """Return the list position a step names, None when it names none.
+
+    Only the digits 0 to 9: `isdigit` also takes a superscript two, which
+    no int() reads.
+    """
+    if step.isascii() and step.isdigit() and len(step) <= _LONGEST_POSITION:
+        return int(step)
+    return None
+
+
 def at_path(value: Any, path: list[str]) -> Any:
     """Return the part of the diagnostics the path points at.
 
@@ -313,15 +329,9 @@ def at_path(value: Any, path: list[str]) -> Any:
             value = value[step]
             continue
 
-        # Only the digits 0 to 9: `isdigit` also takes a superscript two,
-        # which no int() reads.
-        if (
-            isinstance(value, list)
-            and step.isascii()
-            and step.isdigit()
-            and int(step) < len(value)
-        ):
-            value = value[int(step)]
+        position = _position(step)
+        if isinstance(value, list) and position is not None and position < len(value):
+            value = value[position]
             continue
 
         where = "/".join(path[:depth]) or "the top"
@@ -334,7 +344,9 @@ def at_path(value: Any, path: list[str]) -> Any:
         else:
             choices = "it is a single value, there is nothing below it"
         msg = f"There is no {_short(step)!r} at {_short(where)}: {choices}."
-        raise KeyError(msg)
+        # Keys full of characters JSON escapes grow once handed over. Half
+        # the cap leaves room for what the answer wraps around it.
+        raise KeyError(_longest_fitting_start(msg, MAX_CHARACTERS // 2))
 
     return value
 

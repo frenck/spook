@@ -826,8 +826,12 @@ async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
 ) -> None:
     """Test the answer to a wrong path stays small with a huge key around."""
     _entry(hass, "huge_keys")
+    # Keys of characters JSON escapes, six characters each once handed over.
+    escaped = {"\x01" * 78 + f"{number:02}": number for number in range(50)}
     _with_diagnostics(
-        hass, "huge_keys", {"k" * (MAX_CHARACTERS * 5): 1, "list": [1, 2]}
+        hass,
+        "huge_keys",
+        {"k" * (MAX_CHARACTERS * 5): 1, "list": [1, 2], "escaped": escaped},
     )
 
     result = await _call(
@@ -841,7 +845,12 @@ async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
     assert result.error
     assert len(json.dumps(result.data)) <= MAX_CHARACTERS
 
-    for path in (["x" * (MAX_CHARACTERS * 5)], ["list", "\u00b2"]):
+    for path in (
+        ["x" * (MAX_CHARACTERS * 5)],
+        ["list", "\u00b2"],
+        ["list", "1" * 5000],
+        ["escaped", "nothing"],
+    ):
         result = await _call(
             hass,
             "spook__get_diagnostics",
