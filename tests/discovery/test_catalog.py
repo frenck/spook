@@ -669,7 +669,7 @@ def test_the_schema_takes_an_underscore_inside_a_service_name() -> None:
             ),
             "rules",
         ),
-        (lambda entry: entry.update(schema_version=2), "schema_version"),
+        (lambda entry: entry.update(schema_version=3), "schema_version"),
         (lambda entry: entry["reviewed"].pop("evidence"), "reviewed"),
         (lambda entry: entry["reviewed"].update(manifest_sha256="abc"), "reviewed"),
         (lambda entry: entry.update(rules=[]), "rules"),

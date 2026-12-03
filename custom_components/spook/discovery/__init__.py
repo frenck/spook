@@ -29,6 +29,7 @@ from homeassistant.config_entries import (
     SOURCE_HASSIO,
     SOURCE_INTEGRATION_DISCOVERY,
     SOURCE_SSDP,
+    SOURCE_USER,
     SOURCE_ZEROCONF,
     signal_discovered_config_entry_removed,
 )
@@ -53,6 +54,7 @@ from .guards import (
     async_integration_has_app_message,
     async_remember_installed,
 )
+from .infrared import InfraredServiceInfo
 from .listeners.apps import AppsListener
 from .listeners.dhcp import DhcpListener
 from .listeners.ssdp import SsdpListener
@@ -62,6 +64,7 @@ from .schema import (
     PROTOCOL_APPS,
     PROTOCOL_BLUETOOTH,
     PROTOCOL_DHCP,
+    PROTOCOL_INFRARED,
     PROTOCOL_SSDP,
     PROTOCOL_ZEROCONF,
 )
@@ -101,6 +104,7 @@ class DiscoveredDevice:
         | BluetoothServiceInfoBleak
         | DhcpServiceInfo
         | HassioServiceInfo
+        | InfraredServiceInfo
     )
 
     #: What the device is, when the rule that found it says more than the
@@ -126,7 +130,8 @@ class DiscoveredDevice:
         An app by its slug: one card per app, whatever its message says.
 
         Unless the entry says one card for the integration: then by its
-        domain, so every device it finds shares the one card.
+        domain, so every device it finds shares the one card. A remote
+        control always does, see `CatalogEntry.card_per_integration`.
         """
         if self.card_per_integration:
             return f"integration:{self.domain}"
@@ -157,9 +162,14 @@ class DiscoveredDevice:
 
         For Bluetooth, the address: the one that stops being heard. Over
         DHCP a device has just the one, its MAC address. For an app, the ID
-        of its message: the one the Supervisor stops listing.
+        of its message: the one the Supervisor stops listing. For infrared,
+        the receiver: a remote control never says goodbye, a receiver that
+        goes takes what it heard along.
         """
         info = self.service_info
+        if isinstance(info, InfraredServiceInfo):
+            return info.receiver
+
         if isinstance(info, SsdpServiceInfo):
             return info.ssdp_usn
 
@@ -183,6 +193,11 @@ class DiscoveredDevice:
     def discovery_key(self) -> DiscoveryKey:
         """Return Spook's own key for it, to look again once it is un-ignored."""
         info = self.service_info
+        if isinstance(info, InfraredServiceInfo):
+            return DiscoveryKey(
+                domain=DOMAIN, key=(self.protocol, self.domain), version=1
+            )
+
         if isinstance(info, SsdpServiceInfo):
             return DiscoveryKey(
                 domain=DOMAIN, key=(self.protocol, _udn(info)), version=1
@@ -207,7 +222,14 @@ class DiscoveredDevice:
 
     @property
     def handoff_source(self) -> str:
-        """Return the source of the integration's own flow."""
+        """Return the source of the integration's own flow.
+
+        Infrared has no discovery step in any integration: Spook starts the
+        one somebody would start by hand.
+        """
+        if isinstance(self.service_info, InfraredServiceInfo):
+            return SOURCE_USER
+
         if isinstance(self.service_info, SsdpServiceInfo):
             return SOURCE_SSDP
 
@@ -223,13 +245,18 @@ class DiscoveredDevice:
         return SOURCE_BLUETOOTH
 
     @property
-    def handoff_discovery_key(self) -> DiscoveryKey:
+    def handoff_discovery_key(self) -> DiscoveryKey | None:
         """Return the key Home Assistant's own discovery would have used.
 
         So ignoring the integration's flow, and taking that back, works as
-        if Home Assistant had found the device itself.
+        if Home Assistant had found the device itself. None for infrared:
+        Home Assistant's discovery does not hear it, and the flow Spook
+        starts is the one a person would start.
         """
         info = self.service_info
+        if isinstance(info, InfraredServiceInfo):
+            return None
+
         if isinstance(info, SsdpServiceInfo):
             return DiscoveryKey(domain=SOURCE_SSDP, key=_udn(info), version=1)
 
@@ -566,6 +593,20 @@ class SpookDiscovery:
             DiscoveredDevice(
                 domain=entry.domain,
                 protocol=PROTOCOL_DHCP,
+                service_info=info,
+                card_per_integration=entry.card_per_integration,
+            )
+        )
+
+    @callback
+    def _async_found_infrared(
+        self, entry: CatalogEntry, info: InfraredServiceInfo
+    ) -> None:
+        """Consider a remote control a receiver heard, that matches an entry."""
+        self._async_found(
+            DiscoveredDevice(
+                domain=entry.domain,
+                protocol=PROTOCOL_INFRARED,
                 service_info=info,
                 card_per_integration=entry.card_per_integration,
             )

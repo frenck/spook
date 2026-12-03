@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, Final
 import voluptuous as vol
 
 from homeassistant.config_entries import (
+    SOURCE_USER,
     ConfigEntry,
     ConfigEntryDisabler,
     ConfigFlow,
@@ -22,7 +23,8 @@ from homeassistant.loader import async_get_custom_components, async_get_integrat
 
 from .const import DOMAIN, LOGGER, NEWSLETTER_URL, REPOSITORY_URL, SPONSOR_URL
 from .discovery import DATA_DISCOVERY, marketplace
-from .discovery.guards import async_candidates_to_offer
+from .discovery.guards import async_candidates_to_offer, async_has_infrared_emitter
+from .discovery.infrared import InfraredServiceInfo
 
 if TYPE_CHECKING:
     import asyncio
@@ -36,6 +38,12 @@ DISCOVERY_DOCUMENTATION_URL: Final = "https://spook.boo/discovery"
 # The steps of the menu that picks one integration out of a few: this,
 # followed by the integration's domain.
 PICK_STEP_PREFIX: Final = "pick_"
+
+# How the hand-over can end that reads differently for an integration Home
+# Assistant has built in: nothing was installed for it.
+_BUILT_IN_OUTCOMES: Final = frozenset(
+    {"not_accepted", "set_up", "start_failed", "ended_on_its_own"}
+)
 
 
 def _error_text(err: Exception) -> str:
@@ -138,9 +146,11 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         """Leave the existing disabled Spook config entry alone."""
         return self.async_abort(reason="kept_sleeping")
 
-    # Discovery: a device that needs an integration from the Marketplace. The
-    # flow explains, installs once asked, and hands the device over to the
-    # integration's own flow. Never more than one step ahead of the person.
+    # Discovery: a device that needs an integration from the Marketplace, or
+    # one Home Assistant has but cannot find the device for. The flow
+    # explains, installs once asked when there is something to install, and
+    # hands the device over to the integration's own flow. Never more than
+    # one step ahead of the person.
 
     _device: DiscoveredDevice
     _entry: CatalogEntry
@@ -276,9 +286,38 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return await self.async_step_install_in_marketplace()
 
+    async def async_step_explain_built_in(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Explain what was heard, for an integration Home Assistant has."""
+        if user_input is None:
+            # Shown again, as when somebody opens the card once more.
+            candidates = await self._async_candidates()
+            if candidates:
+                self._pick(candidates[0])
+            return self._async_show_explain()
+
+        # Its setup stops right away without an emitter. Gone since the card
+        # went up: say so, instead of a setup that ends before it starts.
+        if not async_has_infrared_emitter(self.hass):
+            return self.async_abort(
+                reason="no_infrared_emitter",
+                description_placeholders=self._discovery_placeholders(),
+            )
+
+        await self._async_start_integration()
+        return await self.async_step_finish()
+
     @callback
     def _async_show_explain(self) -> ConfigFlowResult:
         """Show what was found, and what installing it means."""
+        if self._entry.built_in:
+            return self.async_show_form(
+                step_id="explain_built_in",
+                data_schema=vol.Schema({}),
+                description_placeholders=self._discovery_placeholders(),
+            )
+
         return self.async_show_form(
             step_id="explain",
             data_schema=vol.Schema({}),
@@ -313,6 +352,9 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         reads the same in every language. The description is the author's.
         """
         line = f"- **[{entry.name}]({entry.repository_url})** · {entry.author}"
+        if entry.repository is None:
+            return line
+
         if (summary := marketplace.summary(self.hass, entry.repository)) is None:
             return line
 
@@ -392,9 +434,13 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         ):
             discovery.refused.add(self._device.suggestion)
 
-        return self.async_abort(
-            reason=self._outcome, description_placeholders=placeholders
-        )
+        # The words for an integration from the Marketplace say it was just
+        # installed. One Home Assistant has built in was never installed.
+        reason = self._outcome
+        if self._entry.built_in and reason in _BUILT_IN_OUTCOMES:
+            reason = f"{reason}_built_in"
+
+        return self.async_abort(reason=reason, description_placeholders=placeholders)
 
     @callback
     def _async_progress(
@@ -452,14 +498,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
             device = discovery.async_latest(device) or device
 
         try:
-            result = await self.hass.config_entries.flow.async_init(
-                device.domain,
-                context={
-                    "source": device.handoff_source,
-                    "discovery_key": device.handoff_discovery_key,
-                },
-                data=device.service_info,
-            )
+            result = await self._async_init_integration_flow(device)
         except HomeAssistantError as err:
             LOGGER.debug("The flow of %s did not start: %s", device.domain, err)
             self._outcome = "start_failed"
@@ -488,6 +527,29 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         self._next_flow_id = result["flow_id"]
         if discovery is not None:
             discovery.handed_off[device.unique_id] = result["flow_id"]
+
+    async def _async_init_integration_flow(
+        self, device: DiscoveredDevice
+    ) -> ConfigFlowResult:
+        """Start the integration's own flow for the device.
+
+        Its discovery step, with what Spook heard. Or, for a device Home
+        Assistant's discovery never hears, the step somebody starts by
+        hand: it takes nothing Spook could hand over.
+        """
+        if device.handoff_source == SOURCE_USER:
+            return await self.hass.config_entries.flow.async_init(
+                device.domain, context={"source": SOURCE_USER}
+            )
+
+        return await self.hass.config_entries.flow.async_init(
+            device.domain,
+            context={
+                "source": device.handoff_source,
+                "discovery_key": device.handoff_discovery_key,
+            },
+            data=device.service_info,
+        )
 
     async def _async_is_installed(self) -> bool:
         """Return whether the loader knows the integration by now."""
@@ -524,11 +586,24 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
     def _discovery_placeholders(self) -> dict[str, str]:
         """Return what the discovery steps fill in."""
         entry = self._entry
-        return {
+        placeholders = {
             "device": self._device.device or entry.device,
             "name": entry.name,
             "author": entry.author,
             "repository_url": entry.repository_url,
-            "marketplace_url": marketplace.link(entry.repository),
             "documentation_url": DISCOVERY_DOCUMENTATION_URL,
         }
+        if entry.repository is not None:
+            placeholders["marketplace_url"] = marketplace.link(entry.repository)
+
+        info = self._device.service_info
+        if isinstance(info, InfraredServiceInfo):
+            placeholders["receiver"] = self._receiver_name(info.receiver)
+
+        return placeholders
+
+    def _receiver_name(self, entity_id: str) -> str:
+        """Return the name of a receiver, the way the states show it."""
+        if (state := self.hass.states.get(entity_id)) is not None:
+            return state.name
+        return entity_id
