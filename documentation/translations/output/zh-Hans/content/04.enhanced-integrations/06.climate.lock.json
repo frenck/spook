@@ -5,36 +5,36 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ae52c58e91c6733e",
-      "source": "3ee3051ac8811d8a",
+      "hash": "3e79fe3d0fbd2c7c",
+      "source": "be8563534f15cf3f",
       "glossary": {
         "action": "动作",
         "restart": "重启"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "f7a62defce8d73a3",
-      "source": "9f33d03c15924c39",
+      "hash": "ad116678fc8c749a",
+      "source": "116bb6cf1f20d753",
       "glossary": {
         "condition": "条件",
         "integration": "集成",
         "restart": "重启",
         "template": "模板"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "6d55b8a33000164a",
-      "source": "70feeb88f647f9ea",
+      "hash": "313c48f27522de10",
+      "source": "4156b1f41b44d7ac",
       "glossary": {
         "action": "动作"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {
@@ -116,6 +116,83 @@
       },
       "model": "manual",
       "date": "2026-11-29"
+    },
+    {
+      "id": "increase-humidity",
+      "hash": "fd39035cbbba0711",
+      "source": "a7f563c9e1fa5f6c",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Step": "步长",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "condition": "条件",
+        "label": "标签",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "integer": "整数",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-humidity",
+      "hash": "ad7a5929b0a128ab",
+      "source": "79c17d9ad14a42ca",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Step": "步长",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "condition": "条件",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "integer": "整数",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "set-hvac-mode-for",

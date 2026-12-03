@@ -626,6 +626,48 @@ climate_decrease_temperature:
           step: 0.1
           mode: box
 
+climate_increase_humidity:
+  name: Increase humidity 👻
+  description: >-
+    Turns a thermostat's target humidity up a step.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.TARGET_HUMIDITY
+  fields:
+    step:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
+climate_decrease_humidity:
+  name: Decrease humidity 👻
+  description: >-
+    Turns a thermostat's target humidity down a step.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.TARGET_HUMIDITY
+  fields:
+    step:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
 climate_set_hvac_mode_for:
   name: Set HVAC mode for 👻
   description: >-

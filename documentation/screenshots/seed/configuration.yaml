@@ -133,7 +133,11 @@ template:
         min_temperature: 15
         max_temperature: 25
         target_temperature_step: 0.5
+        target_humidity: "45"
+        min_humidity: 30
+        max_humidity: 70
         set_hvac_mode: []
+        set_humidity: []
         set_temperature:
           - action: input_number.set_value
             target:

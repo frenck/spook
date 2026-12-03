@@ -142,8 +142,14 @@
     "calendar_update_event": {
       "service": "mdi:calendar-edit"
     },
+    "climate_decrease_humidity": {
+      "service": "mdi:water-minus"
+    },
     "climate_decrease_temperature": {
       "service": "mdi:thermometer-minus"
+    },
+    "climate_increase_humidity": {
+      "service": "mdi:water-plus"
     },
     "climate_increase_temperature": {
       "service": "mdi:thermometer-plus"
