@@ -2052,6 +2052,21 @@ Data:
 
 Documentation: https://spook.boo/switch#turn-on-for
 
+## threshold
+
+### `threshold.set_limits`: Set limits
+
+Changes the lower limit, upper limit or hysteresis of threshold helpers, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The threshold helpers to change, made in the UI. Example: `binary_sensor.bathroom_humid`.
+- `lower` (optional, number): The new lower limit. Use null in YAML to clear it, so the helper has only an upper limit. Example: `40`.
+- `upper` (optional, number): The new upper limit. Use null in YAML to clear it, so the helper has only a lower limit. Example: `70`.
+- `hysteresis` (optional, number): How far past a limit the source has to go before the helper turns on or off. Example: `2`.
+
+Documentation: https://spook.boo/threshold#set-limits
+
 ## timer
 
 ### `timer.create`: Create a timer

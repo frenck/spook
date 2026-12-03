@@ -1,0 +1,88 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/57.threshold.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/57.threshold.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b65a7738c6ef20dc",
+      "source": "069f59ac0a9e7007",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "helper": "entrée"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "79315ea6437ce148",
+      "source": "607e69adcfbb04ad",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "helper": "entrée"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "3d18e12c19c7bcde",
+      "source": "a5cecc71648fb865",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-limits",
+      "hash": "ccb38ebfb6688e59",
+      "source": "bb2c596e2895e5c8",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "helper": "entrée",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "float": "nombre décimal",
+        "list": "liste",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

@@ -2047,6 +2047,19 @@
       "date": "2026-11-29"
     },
     {
+      "id": "threshold-set-limits",
+      "hash": "dbde7b9abedb6b48",
+      "source": "3e33986b63093327",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "timer-create",
       "hash": "5b42ab4c896786b4",
       "source": "00844ea89714d0d8",
