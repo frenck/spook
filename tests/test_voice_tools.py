@@ -879,22 +879,7 @@ async def test_list_pipelines_reads_every_select_of_a_device(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a device with two wake words is listed under both its pipelines."""
-    store = pipeline_data(hass).pipeline_store
-    await store.async_create_item(
-        {
-            "conversation_engine": "conversation.home_assistant",
-            "conversation_language": "en",
-            "language": "en",
-            "name": "Second",
-            "stt_engine": None,
-            "stt_language": None,
-            "tts_engine": None,
-            "tts_language": None,
-            "tts_voice": None,
-            "wake_word_entity": None,
-            "wake_word_id": None,
-        }
-    )
+    await _async_pipeline(hass, "Second")
     _voice_device(hass, "preferred", "Second")
 
     result = await async_call_tool(hass, "spook__list_pipelines", hass_admin_user)
@@ -906,6 +891,46 @@ async def test_list_pipelines_reads_every_select_of_a_device(
     assert devices["Second"] == [
         {"device_id": ANY, "name": "Hallway", "follows_preferred": False}
     ]
+
+
+@pytest.mark.usefixtures("assist")
+async def test_list_pipelines_preferred_before_a_pipeline_called_that(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test "preferred" follows the preferred pipeline, as Assist reads it.
+
+    Even with a pipeline called "preferred": Assist reads the option before
+    any name.
+    """
+    await _async_pipeline(hass, "preferred")
+    _voice_device(hass, "preferred")
+
+    result = await async_call_tool(hass, "spook__list_pipelines", hass_admin_user)
+
+    devices = {row["name"]: row["devices"] for row in result.data["pipelines"]}
+    assert devices["Home Assistant"] == [
+        {"device_id": ANY, "name": "Hallway", "follows_preferred": True}
+    ]
+    assert devices["preferred"] == []
+
+
+async def _async_pipeline(hass: HomeAssistant, name: str) -> None:
+    """Add a pipeline by this name, talking to Home Assistant's own agent."""
+    await pipeline_data(hass).pipeline_store.async_create_item(
+        {
+            "conversation_engine": "conversation.home_assistant",
+            "conversation_language": "en",
+            "language": "en",
+            "name": name,
+            "stt_engine": None,
+            "stt_language": None,
+            "tts_engine": None,
+            "tts_language": None,
+            "tts_voice": None,
+            "wake_word_entity": None,
+            "wake_word_id": None,
+        }
+    )
 
 
 def _voice_device(hass: HomeAssistant, *chosen: str) -> None:

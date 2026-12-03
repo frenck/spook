@@ -170,7 +170,15 @@ def _chosen_pipeline_ids(
     each of them is read. One left on "preferred", or on a name no pipeline
     has (anymore), gets the preferred pipeline, as Assist picks it then.
     """
-    names = {pipeline.name: pipeline.id for pipeline in pipelines(hass)}
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.assist_pipeline.const import (  # noqa: PLC0415
+        OPTION_PREFERRED,
+    )
+
+    # The first pipeline by a name wins, as Assist looks them up.
+    names: dict[str, str] = {}
+    for pipeline in pipelines(hass):
+        names.setdefault(pipeline.name, pipeline.id)
     prefix = f"{device.unique_id_prefix}-pipeline"
     chosen: set[str | None] = set()
 
@@ -184,8 +192,13 @@ def _chosen_pipeline_ids(
         ):
             continue
 
+        # "preferred" means the preferred pipeline, even when a pipeline
+        # happens to be called that: Assist reads it before any name.
         state = hass.states.get(entity.entity_id)
-        chosen.add(None if state is None else names.get(state.state))
+        if state is None or state.state == OPTION_PREFERRED:
+            chosen.add(None)
+        else:
+            chosen.add(names.get(state.state))
 
     return chosen or {None}
 
