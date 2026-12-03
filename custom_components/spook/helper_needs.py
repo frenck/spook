@@ -146,6 +146,35 @@ HELPERS: tuple[Helper, ...] = (
             "change it, for a dashboard or a voice assistant."
         ),
     ),
+    Helper(
+        domain="spook_recurring_task",
+        name="Recurring task",
+        made_by=SPOOK,
+        setup=CONFIG_FLOW,
+        makes=("binary_sensor", "sensor", "button"),
+        needs=(
+            "remind me of a chore that comes back",
+            "change the air filter every 90 days",
+            "descale the coffee machine every month",
+            "service the heat pump every 2000 hours it ran",
+            "when is a task due next",
+            "a button to mark a task done",
+        ),
+        words=(
+            "recurring",
+            "chore",
+            "maintenance",
+            "reminder",
+            "onderhoud",
+            "Wartung",
+        ),
+        why=(
+            "One task that comes back, every so many days or every so much a "
+            "sensor counted, with a due sensor and a done button. Counting "
+            "days, it says when it is due next; counting a sensor, how much "
+            "is left."
+        ),
+    ),
     # Home Assistant's, made in the helper dialog.
     Helper(
         domain="input_boolean",
