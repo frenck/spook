@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "63c0e87afdbf983a",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "8909f994f6d4cc07",
+      "source": "247d83c876fa0013",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "ad8559ebbcd4e0ef",
-      "source": "51e0c09893147eb0",
+      "hash": "a5a4ee0b0456d20e",
+      "source": "317500d8d878a502",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -27,17 +27,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "5b837a9b44023ae9",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "e876daefaab85f2c",
+      "source": "4422191643f08c79",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "create-a-timer",
@@ -169,9 +169,52 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "549c53a5e697b6c0",
+      "source": "fddb4c336e359ca1",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Mode": "Mode",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "condition": "condition",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "template": "modèle",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "14051553b4d62691",
-      "source": "05296846e851cdd2",
+      "hash": "3b26b6bfec46b25c",
+      "source": "5c353632e6cd0508",
       "glossary": {
         "action": "action",
         "helper": "entrée",
@@ -179,7 +222,7 @@
         "use cases": "cas d'usage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     }
   ]
 }

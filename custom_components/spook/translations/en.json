@@ -356,6 +356,13 @@
         "sunday": "Sunday"
       }
     },
+    "timer_set_remaining_mode": {
+      "options": {
+        "at_least": "At least",
+        "at_most": "At most",
+        "exact": "Exactly"
+      }
+    },
     "todo_move_position": {
       "options": {
         "bottom": "Bottom",
@@ -1227,6 +1234,12 @@
     },
     "timer_not_editable": {
       "message": "This timer is not editable: {entity_id}."
+    },
+    "timer_set_remaining_idle": {
+      "message": "{entity_id} is not running or paused, so it has no remaining time to set. Start it with the timer.start action instead."
+    },
+    "timer_set_remaining_too_long": {
+      "message": "That is more time than {entity_id} can count down: it would finish past the last date there is."
     },
     "todo_item_after_itself": {
       "message": "An item cannot be moved after itself."
@@ -4618,6 +4631,20 @@
         "duration": {
           "name": "Duration",
           "description": "New duration for the timer, as a timedelta string."
+        }
+      }
+    },
+    "timer_set_remaining": {
+      "name": "Set remaining time",
+      "description": "Sets how long a running or paused timer has left: exactly, at least, or at most. A paused timer stays paused.",
+      "fields": {
+        "mode": {
+          "name": "Mode",
+          "description": "Exactly this, at least this (only ever adds time), or at most this (only ever takes time off)."
+        },
+        "remaining": {
+          "name": "Remaining time",
+          "description": "How long the timer has left, at least one second. Longer than the timer's duration makes the duration grow along."
         }
       }
     },

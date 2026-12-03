@@ -2504,6 +2504,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "timer-set-remaining-time",
+      "hash": "a7b2a757415e9580",
+      "source": "625fc47ce688bf90",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "times-of-the-day-set-times",
       "hash": "51870b685b72073c",
       "source": "cb687cd624cb35d4",

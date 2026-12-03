@@ -2526,6 +2526,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "timer-set-remaining-time",
+      "hash": "a74e8801bcbded78",
+      "source": "625fc47ce688bf90",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "times-of-the-day-set-times",
       "hash": "d9a6cf066683c9ee",
       "source": "cb687cd624cb35d4",

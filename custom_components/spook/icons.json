@@ -730,6 +730,9 @@
     "timer_set_duration": {
       "service": "mdi:timer-edit"
     },
+    "timer_set_remaining": {
+      "service": "mdi:timer-sync"
+    },
     "tod_set_times": {
       "service": "mdi:clock-time-ten-outline"
     },

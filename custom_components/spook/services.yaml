@@ -4264,6 +4264,39 @@ timer_set_duration:
       selector:
         text:
 
+timer_set_remaining:
+  name: Set remaining time 👻
+  description: >-
+    Sets how long a running or paused timer has left: exactly, at least, or
+    at most. A paused timer stays paused.
+  target:
+    entity:
+      domain: timer
+  fields:
+    remaining:
+      name: Remaining time
+      description: >-
+        How long the timer has left, at least one second. Longer than the
+        timer's duration makes the duration grow along.
+      required: true
+      example: "00:05:00"
+      selector:
+        duration:
+    mode:
+      name: Mode
+      description: >-
+        Exactly this, at least this (only ever adds time), or at most this
+        (only ever takes time off).
+      required: false
+      default: exact
+      selector:
+        select:
+          translation_key: timer_set_remaining_mode
+          options:
+            - exact
+            - at_least
+            - at_most
+
 zone_create:
   name: Create a zone 👻
   description: >-
