@@ -4978,6 +4978,7 @@
         "things": "Things",
         "sidebar": "Sidebar",
         "sessions": "Signed in",
+        "browser": "This browser",
         "settings": "Settings"
       }
     },
@@ -6178,6 +6179,24 @@
       "problems": {
         "not_loaded": "Spook is not loaded right now. I show who is signed in again once it is back.",
         "failed": "Spook could not ask Home Assistant who is signed in. Reload this page to try again."
+      }
+    },
+    "browser_page": {
+      "intro": "What holds for this browser, and for no other. Another browser, phone or tablet keeps its own. I save it in this browser, not in Home Assistant.",
+      "refused": "This browser did not keep that. Check that it allows cookies for Home Assistant.",
+      "bundle_off": {
+        "title": "This needs Spook on your dashboards",
+        "description": "Switch on the preview feature Spook on your dashboards, on the Settings page. Until then, this browser opens on the default dashboard of Home Assistant.",
+        "open_settings": "Open Settings"
+      },
+      "opens_on": {
+        "title": "Opens on",
+        "name": "Dashboard",
+        "description": "When this browser opens Home Assistant at its address, with nothing after it, it opens this dashboard. Whoever is signed in. A link to a page still opens that page.",
+        "default": "Default of Home Assistant",
+        "clear": "Back to the default of Home Assistant",
+        "gone": "That dashboard is gone. Until you pick another, this browser opens on the default dashboard of Home Assistant.",
+        "note": "The default dashboard can show for a moment before this one. Clearing the data of this browser forgets the choice."
       }
     },
     "settings_page": {

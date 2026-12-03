@@ -10,10 +10,16 @@
  * when it first loads, and a feature that registers after that is missing
  * from it until the page reloads.
  */
+import { openBrowserDashboard } from "./browser-dashboard";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
 
-// The icons first. An icon the frontend asks for before its set is there
+// The dashboard of this browser first: while the address bar holds the root
+// address, the frontend could pick its own default and show it. Before this
+// runs, only the imports above run, all in one go.
+openBrowserDashboard();
+
+// Then the icons. An icon the frontend asks for before its set is there
 // stays empty until it is drawn again, so every moment counts. Every file in
 // `icons/` is one set.
 registerIconSets(

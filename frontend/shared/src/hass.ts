@@ -82,6 +82,8 @@ export interface HassPanel {
   url_path: string;
   require_admin: boolean;
   show_in_sidebar: boolean;
+  /** The legacy Overview dashboard has one; Home Assistant's own do not. */
+  config?: unknown;
 }
 
 export interface HomeAssistant {
