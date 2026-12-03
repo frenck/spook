@@ -606,6 +606,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "entity-search",
+      "hash": "bb59d95fffbcec1c",
+      "source": "3abfecfaeda06d85",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "2e3392a802d362ce",
       "source": "0e764423d96cd0c0",

@@ -662,6 +662,20 @@
       "date": "2026-11-25"
     },
     {
+      "id": "entity-search",
+      "hash": "e1cf7b69a8c22e45",
+      "source": "3abfecfaeda06d85",
+      "glossary": {
+        "action": "azione",
+        "entity": "entità",
+        "floor": "piano",
+        "label": "etichetta",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "9be0626acc564838",
       "source": "0e764423d96cd0c0",

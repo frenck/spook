@@ -661,6 +661,20 @@
       "date": "2026-11-25"
     },
     {
+      "id": "entity-search",
+      "hash": "f01481e68a4cb47d",
+      "source": "3abfecfaeda06d85",
+      "glossary": {
+        "action": "アクション",
+        "entity": "エンティティ",
+        "floor": "フロア",
+        "label": "ラベル",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "b6af4c271b93cd73",
       "source": "0e764423d96cd0c0",

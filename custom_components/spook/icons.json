@@ -310,6 +310,9 @@
     "homeassistant_restart": {
       "service": "mdi:restart"
     },
+    "homeassistant_search_entities": {
+      "service": "mdi:selection-search"
+    },
     "homeassistant_set_area_aliases": {
       "service": "mdi:text-box-edit"
     },
