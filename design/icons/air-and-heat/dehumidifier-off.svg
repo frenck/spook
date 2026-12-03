@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>dehumidifier, luchtontvochtiger, luftentfeuchter, damp, off</keywords>
+    <next-to>air-humidifier, air-humidifier-off, water-percent</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.86 20.75C18.56 21.48 17.84 22 17 22H7C5.9 22 5 21.1 5 20V6.89ZM7 2H17C18.1 2 19 2.9 19 4V15.8L17 13.8V4H7.2L5.69 2.49C6.04 2.19 6.5 2 7 2ZM10.69 12.58L7 8.89V17H15.11L13.64 15.53C13.54 15.69 13.41 15.83 13.26 15.95C12.52 16.55 11.48 16.55 10.74 15.95C10.01 15.36 9.79 14.33 10.22 13.49ZM7 18.5V20H17V18.89L16.61 18.5ZM9.7 6.5L8.2 5H16V6.5ZM12.2 9L10.7 7.5H16V9Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>trv, radiator valve, thermostatic valve, open window, window detection, fensterkontakt</keywords>
+    <next-to>valve, thermostat, window-open-variant</next-to>
+  </metadata>
+  <path d="M8 2H14C15.1 2 16 2.9 16 4V11Q16 11.5 15.5 11.5H14Q12 11.5 12 13.5V21Q12 21.5 11.5 21.5H8.5C7.95 21.5 7.5 21.05 7.5 20.5V20H1V16H7.5V15.5C7.5 14.95 7.95 14.5 8.5 14.5H9V13H8C6.9 13 6 12.1 6 11V4C6 2.9 6.9 2 8 2ZM14 13.5H19.5L23 15.5V23L19.5 21.5V22.5H14ZM15.5 15V21H18V15ZM9 4.5C8.72 4.5 8.5 4.72 8.5 5V7C8.5 7.28 8.72 7.5 9 7.5H13C13.28 7.5 13.5 7.28 13.5 7V5C13.5 4.72 13.28 4.5 13 4.5Z"/>
+</svg>
