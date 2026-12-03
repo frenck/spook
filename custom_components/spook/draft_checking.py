@@ -31,6 +31,7 @@ from .dashboard_extraction import (
     extract_markdown_devices_from_dashboard_node,
     extract_markdown_entities_from_dashboard_node,
     extract_markdown_floors_from_dashboard_node,
+    extract_markdown_floors_or_areas_from_dashboard_node,
     extract_markdown_labels_from_dashboard_node,
     extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
@@ -103,6 +104,7 @@ from .entity_filtering import (
     async_miscased_entity_ids,
     async_template_areas_not_found,
     async_template_floors_not_found,
+    async_template_floors_or_areas_not_found,
     async_template_labels_not_found,
 )
 from .entity_suggestions import (
@@ -432,6 +434,12 @@ async def _async_check_dashboard(
             hass,
             _extract_draft_markdown_lookups(
                 config, extract_markdown_floors_from_dashboard_node
+            ),
+        )
+        | async_template_floors_or_areas_not_found(
+            hass,
+            _extract_draft_markdown_lookups(
+                config, extract_markdown_floors_or_areas_from_dashboard_node
             ),
         ),
         "labels": async_filter_known_label_ids(
