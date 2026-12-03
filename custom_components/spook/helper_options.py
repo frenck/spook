@@ -98,6 +98,22 @@ class _Change:
     entry: ConfigEntry
 
 
+def _same(stored: Any, value: Any) -> bool:
+    """Return whether a stored setting equals a new value.
+
+    Durations by their length: a helper can have stored 24 hours as
+    {"hours": 24}, while a new value comes as days, hours, minutes and
+    seconds.
+    """
+    if isinstance(stored, dict) and isinstance(value, dict):
+        try:
+            return cv.time_period_dict(stored) == cv.time_period_dict(value)
+        except vol.Invalid:
+            pass
+
+    return bool(stored == value)
+
+
 def _unchanged(
     current: Mapping[str, Any], changes: Mapping[str, Any], clear: Collection[str]
 ) -> bool:
@@ -105,9 +121,9 @@ def _unchanged(
 
     A setting cleared in the dialog is stored as nothing, or not at all.
     """
-    return all(current.get(key) == value for key, value in changes.items()) and all(
-        current.get(key) is None for key in clear
-    )
+    return all(
+        _same(current.get(key), value) for key, value in changes.items()
+    ) and all(current.get(key) is None for key in clear)
 
 
 def _after(

@@ -372,6 +372,33 @@ async def test_the_same_period_again_does_not_reload(
     watched.assert_untouched()
 
 
+async def test_the_same_duration_in_another_shape_does_not_reload(
+    hass: HomeAssistant, console_time: MockConfigEntry, hass_admin_user: MockUser
+) -> None:
+    """Stored as 24 hours, given as a day: the same length, left alone."""
+    _ = console_time
+    entry = await async_add_history_stats(
+        hass,
+        {
+            **CONSOLE_TIME_OPTIONS,
+            "name": "Console day",
+            "start": None,
+            "duration": {"hours": 24},
+        },
+    )
+
+    with watching(hass) as watched:
+        await async_set_period(
+            hass,
+            hass_admin_user,
+            entity_id="sensor.console_day",
+            duration={"days": 1},
+        )
+
+    watched.assert_untouched()
+    assert entry.options["duration"] == {"hours": 24}
+
+
 async def test_a_period_another_sensor_has_is_refused(
     hass: HomeAssistant, console_time: MockConfigEntry, hass_admin_user: MockUser
 ) -> None:
