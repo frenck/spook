@@ -833,11 +833,16 @@ async def test_removing_a_spook_says_which_icons_it_could_not_delete(
     hass_storage: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Test icons that cannot be deleted are named, never dropped in silence."""
+    """Test icons that cannot be deleted are named, never dropped in silence.
+
+    The settings go all the same: Spook is removed, so is its data. The log
+    names every image, which is what anybody needs to delete them by hand.
+    """
     image_id = "0123456789abcdef0123456789abcdef"
     _stored_spook_icon(hass_storage, image_id)
     entry = MockConfigEntry(domain=DOMAIN, disabled_by=ConfigEntryDisabler.USER)
     entry.add_to_hass(hass)
+    assert STORAGE_KEY in hass_storage
 
     with patch(
         "custom_components.spook.browser_tab.async_setup_component",
@@ -847,6 +852,7 @@ async def test_removing_a_spook_says_which_icons_it_could_not_delete(
         await hass.async_block_till_done()
 
     assert f"could not delete its browser tab icons {image_id}" in caplog.text
+    assert STORAGE_KEY not in hass_storage
 
 
 async def test_spook_upload_is_for_administrators(
