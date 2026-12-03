@@ -64,8 +64,8 @@
     },
     {
       "id": "classics",
-      "hash": "7cc3d637568207a5",
-      "source": "0427901c29e06567",
+      "hash": "c9420d1f147b7a2e",
+      "source": "399ce2aeb65f936a",
       "glossary": {},
       "model": "claude-opus-5-5",
       "date": "2026-12-03"
