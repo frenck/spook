@@ -1,7 +1,10 @@
-/** What `frontend/scripts/spook-icons.ts` hands the `spook:` set. */
+/**
+ * What `frontend/scripts/spook-icons.ts` hands the `spook:` set.
+ *
+ * Import types, not an `import`: an ambient module of a script cannot import
+ * by a relative path, and `skipLibCheck` would hide that it then has none.
+ */
 declare module "virtual:spook-icons" {
-  import type { IconChunk, IconListItem } from "./icon-loader";
-
-  export const list: () => Promise<IconListItem[]>;
-  export const chunks: IconChunk[];
+  export const list: () => Promise<import("./icon-loader").IconListItem[]>;
+  export const chunks: import("./icon-loader").IconChunk[];
 }
