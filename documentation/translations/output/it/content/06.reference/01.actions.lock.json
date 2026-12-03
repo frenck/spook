@@ -676,6 +676,23 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "c39e154a5a018c50",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "azione",
+        "area": "area",
+        "device": "dispositivo",
+        "entity": "entità",
+        "icon": "icona",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "9be0626acc564838",
       "source": "0e764423d96cd0c0",
@@ -1313,6 +1330,34 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "0ec616c7d60caf95",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "azione",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
+        "state": "stato",
+        "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "b4bdfbdb42f3936d",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "azione",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -2117,6 +2162,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "ff1c45e14b05739d",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "azione",
+        "user": "utente",
+        "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

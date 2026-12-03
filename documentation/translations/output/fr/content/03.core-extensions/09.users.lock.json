@@ -5,36 +5,38 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "0b6a17c8dcab1d59",
-      "source": "e3a244f0c29d66a9",
+      "hash": "b6d9d9d5c7c708b8",
+      "source": "6926ad0bc548f4dd",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
         "script": "script",
-        "user": "utilisateur"
+        "user": "utilisateur",
+        "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "b0acd0121d17ccc2",
-      "source": "3ff91c4577eb60f3",
+      "hash": "1afcb6db03fda8a7",
+      "source": "bb7f7276c9af45e4",
       "glossary": {
         "Settings": "Paramètres",
         "People": "Personnes",
         "action": "action",
         "automation": "automatisation",
         "script": "script",
-        "user": "utilisateur"
+        "user": "utilisateur",
+        "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "eba367a3c5aa80c3",
-      "source": "101b1ace180ebe33",
+      "hash": "4be8c68e0b55fb87",
+      "source": "929e71738701a102",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -42,7 +44,7 @@
         "user": "utilisateur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-a-user",
@@ -135,6 +137,49 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "list-users",
+      "hash": "e1ab61e3b9ee436d",
+      "source": "3fd7b592f60d0cea",
+      "glossary": {
+        "Users": "Utilisateurs",
+        "Settings": "Paramètres",
+        "People": "Personnes",
+        "Add action": "Ajouter une action",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "integration": "intégration",
+        "label": "étiquette",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

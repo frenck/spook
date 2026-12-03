@@ -621,6 +621,22 @@
       "date": "2026-12-03"
     },
     {
+      "id": "entity-get-settings",
+      "hash": "1083a1e7dd214c31",
+      "source": "2ef828f9540e29b0",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "fan-turn-on-for",
       "hash": "5a763659d073115c",
       "source": "0e764423d96cd0c0",
@@ -1183,6 +1199,31 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "integration-list",
+      "hash": "4787e0473f155228",
+      "source": "64e497d90d191f95",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "integration-update",
+      "hash": "576a5b5a267893cf",
+      "source": "91b17d27e095fbe3",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração",
+        "integration entry": "entrada da integração"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "labels-create-a-label",
@@ -1909,6 +1950,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "user-list",
+      "hash": "3bb452c8be642a85",
+      "source": "5c864173753d1148",
+      "glossary": {
+        "action": "ação",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "valve-increase-position",

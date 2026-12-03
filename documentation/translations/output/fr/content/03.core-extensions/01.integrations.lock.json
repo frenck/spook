@@ -5,19 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "59785ebba1f913b5",
-      "source": "ebac1ea2e87b94ee",
+      "hash": "c57b69378c73186e",
+      "source": "b3a619603c5868e6",
       "glossary": {
         "action": "action",
-        "integration": "intégration"
+        "integration": "intégration",
+        "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "e922b3c6bd75cb10",
-      "source": "71fe9f9ff2dfa87c",
+      "hash": "2b7737edc28d6326",
+      "source": "59d7f7c1ca2fb495",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
@@ -28,12 +29,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "a2e90d2c94a02e93",
-      "source": "d721eaf5580171b9",
+      "hash": "f316ce44e18f4aff",
+      "source": "4f2dceb017021555",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -43,7 +44,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-an-integration",
@@ -251,6 +252,99 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "list-integrations",
+      "hash": "f6470536709f0141",
+      "source": "edf225a537e745e4",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "Add action": "Ajouter une action",
+        "Integration": "Intégration",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "restart": "redémarrer",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "update-an-integration",
+      "hash": "569e31c652739007",
+      "source": "7123c9dfc1d065c4",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Integration entry": "Entrée d'intégration",
+        "Name": "Nom",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

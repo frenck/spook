@@ -265,14 +265,23 @@
     "homeassistant_expose_entity": {
       "service": "mdi:microphone-message"
     },
+    "homeassistant_get_entity_registry_entry": {
+      "service": "mdi:card-search"
+    },
     "homeassistant_hide_entity": {
       "service": "mdi:eye-off"
     },
     "homeassistant_ignore_all_discovered": {
       "service": "mdi:magnify-scan"
     },
+    "homeassistant_list_config_entries": {
+      "service": "mdi:puzzle-outline"
+    },
     "homeassistant_list_orphaned_database_entities": {
       "service": "mdi:database-search"
+    },
+    "homeassistant_list_users": {
+      "service": "mdi:account-multiple"
     },
     "homeassistant_remove_alias_from_area": {
       "service": "mdi:text-box-minus"
@@ -345,6 +354,9 @@
     },
     "homeassistant_update_category": {
       "service": "mdi:shape-outline"
+    },
+    "homeassistant_update_config_entry": {
+      "service": "mdi:puzzle-edit"
     },
     "homeassistant_update_device": {
       "service": "mdi:pencil-box"

@@ -5,36 +5,38 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "03fb0afd9562f2e3",
-      "source": "e3a244f0c29d66a9",
+      "hash": "cd0ead3d4dae4ef8",
+      "source": "6926ad0bc548f4dd",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "script": "脚本",
-        "user": "用户"
+        "user": "用户",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "11dc0ae682548d1b",
-      "source": "3ff91c4577eb60f3",
+      "hash": "f8e302c6ec02f7be",
+      "source": "bb7f7276c9af45e4",
       "glossary": {
         "Settings": "设置",
         "People": "人员",
         "action": "动作",
         "automation": "自动化",
         "script": "脚本",
-        "user": "用户"
+        "user": "用户",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "328a20aef76c65d2",
-      "source": "101b1ace180ebe33",
+      "hash": "bdb49c89051be452",
+      "source": "929e71738701a102",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -42,7 +44,7 @@
         "user": "用户"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-a-user",
@@ -135,6 +137,49 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "list-users",
+      "hash": "38be3f015042e964",
+      "source": "3fd7b592f60d0cea",
+      "glossary": {
+        "Users": "用户",
+        "Settings": "设置",
+        "People": "人员",
+        "Add action": "添加动作",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "Description": "描述",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

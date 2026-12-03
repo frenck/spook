@@ -1993,6 +1993,97 @@ homeassistant_set_time_zone:
       selector:
         text:
 
+homeassistant_list_config_entries:
+  name: List integrations 👻
+  description: >-
+    Lists the integration entries, the ones on the integrations dashboard,
+    with their state, like loaded or waiting to retry. Never their passwords,
+    tokens or other settings.
+  fields:
+    domain:
+      name: Integration
+      description: Only list the entries of these integrations, by domain.
+      required: false
+      example: hue
+      selector:
+        text:
+          multiple: true
+    state:
+      name: State
+      description: Only list the entries in one of these states.
+      required: false
+      selector:
+        select:
+          multiple: true
+          translation_key: config_entry_state
+          options:
+            - loaded
+            - setup_error
+            - migration_error
+            - setup_retry
+            - not_loaded
+            - failed_unload
+            - setup_in_progress
+            - unload_in_progress
+
+homeassistant_update_config_entry:
+  name: Update an integration 👻
+  description: >-
+    Renames an integration entry, or changes whether it adds new entities by
+    itself. Only what you fill in changes.
+  fields:
+    config_entry_id:
+      name: Integration entry
+      description: The integration entry to update.
+      required: true
+      selector:
+        config_entry:
+    title:
+      name: Name
+      description: The new name of the integration entry.
+      required: false
+      example: "Living room bridge"
+      selector:
+        text:
+    disable_new_entities:
+      name: Disable new entities
+      description: >-
+        Turn on to add the entities the integration finds from now on as
+        disabled. Turn off to add them enabled again.
+      required: false
+      selector:
+        boolean:
+
+homeassistant_get_entity_registry_entry:
+  name: Get an entity's settings 👻
+  description: >-
+    Gets the registry entry of an entity: its unique ID, integration,
+    device, area, labels, and the name and icon set for it. Disabled
+    entities too.
+  fields:
+    entity_id:
+      name: Entity
+      description: The entity to get the registry entry of.
+      required: true
+      selector:
+        entity:
+
+homeassistant_list_users:
+  name: List users 👻
+  description: >-
+    Lists the users who can log in to Home Assistant, by name: whether they
+    are an administrator, active, or can only log in from the home network.
+  fields:
+    include_system_generated:
+      name: Include system users
+      description: >-
+        Also list the users Home Assistant made for itself, like the one of
+        the Supervisor.
+      required: false
+      default: false
+      selector:
+        boolean:
+
 http_list_bans:
   name: List IP bans 👻
   description: >-
