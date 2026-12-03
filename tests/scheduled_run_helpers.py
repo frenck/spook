@@ -19,6 +19,7 @@ from custom_components.spook.scheduled_runs import (
     DATA_SCHEDULED_RUNS,
     STORAGE_KEY,
     STORAGE_VERSION,
+    async_catch_up_scheduled_runs,
     async_setup_scheduled_runs,
 )
 
@@ -80,11 +81,12 @@ class Spook:
     async def async_start(
         self, hass: HomeAssistant, *, running: bool = True
     ) -> ScheduledRuns:
-        """Read what is written down, the way Spook starting up does."""
+        """Read what is written down and catch up, the way Spook does."""
         if running:
             hass.set_state(CoreState.running)
 
         self.stop = await async_setup_scheduled_runs(hass)
+        await async_catch_up_scheduled_runs(hass)
         return hass.data[DATA_SCHEDULED_RUNS]
 
     async def async_restart(self, hass: HomeAssistant) -> ScheduledRuns:

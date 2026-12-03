@@ -219,7 +219,10 @@ class ScheduledRuns:
         self._stopped = False
 
     async def async_start(self) -> CALLBACK_TYPE:
-        """Read back what was scheduled, and take it from there."""
+        """Read back what was scheduled, without starting any of it yet.
+
+        What is due starts once `async_catch_up` is called.
+        """
         stored = await self._async_load()
 
         if self._stopped:
@@ -237,17 +240,25 @@ class ScheduledRuns:
             er.EVENT_ENTITY_REGISTRY_UPDATED, self._async_registry_changed
         )
 
-        # Starting a script needs the script to be there, and at setup it may
-        # not be yet. A run that is due waits for Home Assistant to say it
-        # has finished starting.
+        return self.async_stop
+
+    async def async_catch_up(self) -> None:
+        """Start what is due, and wait for the rest.
+
+        Starting a script needs the script to be there, and at setup it may
+        not be yet. A run that is due waits for Home Assistant to say it has
+        finished starting.
+        """
+        if self._stopped:
+            return
+
         if self._hass.state is CoreState.running:
             await self._async_catch_up()
-        else:
-            self._unsub_started = self._hass.bus.async_listen_once(
-                EVENT_HOMEASSISTANT_STARTED, self._async_started
-            )
+            return
 
-        return self.async_stop
+        self._unsub_started = self._hass.bus.async_listen_once(
+            EVENT_HOMEASSISTANT_STARTED, self._async_started
+        )
 
     async def _async_load(self) -> object:
         """Read the records, whatever shape the file is in.
@@ -418,10 +429,14 @@ class ScheduledRuns:
         whose rights the actions in the script are checked against, the same
         as if they had started it themselves.
 
-        The record goes once the run is started, not once it is done, and is
-        written down right away. A script can run for hours, and a restart in
-        the middle of one is not a reason to start it again.
+        The record goes, and is written down, before the run is started. A
+        script can run for hours, and a restart in the middle of one is not
+        a reason to start it again. A record still there while the script
+        starts would also follow a rename in that moment, and start it twice.
         """
+        self._async_drop(entity_id, run)
+        await self._async_save()
+
         state = self._hass.states.get(entity_id)
         if state is None or state.state == STATE_UNAVAILABLE:
             LOGGER.warning(
@@ -429,8 +444,6 @@ class ScheduledRuns:
                 "not there at the moment; the scheduled run is dropped",
                 entity_id,
             )
-            self._async_drop(entity_id, run)
-            await self._async_save()
             return
 
         try:
@@ -448,9 +461,6 @@ class ScheduledRuns:
                 "Spook could not start %s as scheduled; the scheduled run is dropped",
                 entity_id,
             )
-
-        self._async_drop(entity_id, run)
-        await self._async_save()
 
     @callback
     def _async_registry_changed(
@@ -528,3 +538,8 @@ async def async_setup_scheduled_runs(hass: HomeAssistant) -> CALLBACK_TYPE:
         hass.data.pop(DATA_SCHEDULED_RUNS, None)
 
     return _unload
+
+
+async def async_catch_up_scheduled_runs(hass: HomeAssistant) -> None:
+    """Start the runs that are due, and wait for the others."""
+    await async_get_scheduled_runs(hass).async_catch_up()

@@ -3,19 +3,21 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 import logging
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED, STATE_UNAVAILABLE
-from homeassistant.core import Context, CoreState
+from homeassistant.core import Context, CoreState, ServiceRegistry
 from homeassistant.util import dt as dt_util
 import pytest
 
 from custom_components.spook.scheduled_runs import (
     STORAGE_KEY,
     ScheduledRun,
+    async_get_scheduled_runs,
 )
 from tests.scheduled_run_helpers import (
     DRYER,
@@ -225,6 +227,41 @@ async def test_a_renamed_script_keeps_its_run(
     await async_pass(hass, freezer, AN_HOUR)
 
     assert ran(events) == [("dryer_reminder", "nothing", None)]
+    assert hass_storage[STORAGE_KEY]["data"] == {}
+
+
+async def test_a_script_renamed_while_it_starts_runs_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a rename while the script starts does not start it a second time.
+
+    A record still there in that moment would follow the rename, and wait
+    again at a time that already passed.
+    """
+    events = await async_set_up_scripts(hass)
+    await async_set_up_actions(hass)
+    await async_schedule(hass, "run_in", entity_id=DRYER, duration="01:00:00")
+
+    start = ServiceRegistry.async_call
+
+    async def _async_rename_while_starting(
+        services: ServiceRegistry, domain: str, service: str, *args: Any, **kwargs: Any
+    ) -> Any:
+        result = await start(services, domain, service, *args, **kwargs)
+        if (domain, service) == ("script", "turn_on"):
+            entity_registry.async_update_entity(DRYER, new_entity_id="script.laundry")
+            await asyncio.sleep(0)
+        return result
+
+    with patch.object(ServiceRegistry, "async_call", _async_rename_while_starting):
+        await async_pass(hass, freezer, AN_HOUR)
+        await async_pass(hass, freezer, A_MINUTE)
+
+    assert ran(events) == [("dryer_reminder", "nothing", None)]
+    assert async_get_scheduled_runs(hass).async_runs() == {}
     assert hass_storage[STORAGE_KEY]["data"] == {}
 
 
