@@ -25,6 +25,7 @@ from urllib.parse import (
     SplitResult,
     SplitResultBytes,
     unquote_plus,
+    urlsplit,
 )
 
 from homeassistant.components.diagnostics import REDACTED
@@ -179,7 +180,11 @@ def _named_tuple_as_plain(value: Any) -> Any:
     scheme, and `//alice:secret@host` has none.
     """
     if isinstance(value, _PARSED_URLS):
-        netloc = value.netloc
+        # A URL split from its fragment holds no login field: split it
+        # again, so its login goes the same way.
+        if isinstance(value, DefragResult):
+            value = urlsplit(value.geturl())
+        netloc = getattr(value, "netloc", None)
         if isinstance(netloc, str) and "@" in netloc:
             # pylint: disable-next=protected-access
             value = value._replace(netloc=f"{REDACTED}@{netloc.rpartition('@')[2]}")
