@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "04c85a93fc422d9b",
-      "source": "2d3df2b898cff2d2",
+      "hash": "5294ffc8853b2f97",
+      "source": "e1d35f61a0e6a0c0",
       "glossary": {
         "action": "actie",
         "dashboard": "dashboard",
@@ -29,8 +29,8 @@
     },
     {
       "id": "what-watchman-does",
-      "hash": "56866ae41dcdc759",
-      "source": "4543b791f75e277e",
+      "hash": "f36584f4b58c058d",
+      "source": "79a7297b1f312dfa",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -48,10 +48,11 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "42ffae20013643ee",
-      "source": "674faddf58aa71de",
+      "hash": "d5ea38cc29f919b3",
+      "source": "432d0fc9bb21cfd8",
       "glossary": {
         "action": "actie",
+        "alert": "alert",
         "area": "ruimte",
         "automation": "automatisering",
         "condition": "voorwaarde",
@@ -75,8 +76,8 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "23a7cded3a1a270c",
-      "source": "aaddc4410be75bbc",
+      "hash": "63855725cc9c1a92",
+      "source": "5623eb7711051ca5",
       "glossary": {
         "Ignore": "Negeer",
         "action": "actie",
@@ -85,7 +86,6 @@
         "condition": "voorwaarde",
         "dashboard": "dashboard",
         "device": "apparaat",
-        "entity": "entiteit",
         "floor": "verdieping",
         "helper": "helper",
         "icon": "icoon",
@@ -102,8 +102,8 @@
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "66625e8709586208",
-      "source": "93b9156ef4c1d250",
+      "hash": "97fe764f59619784",
+      "source": "7e5264093745d911",
       "glossary": {
         "action": "actie",
         "device": "apparaat",

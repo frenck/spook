@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "4478802e8862c5ae",
-      "source": "2d3df2b898cff2d2",
+      "hash": "49dbdf451724a691",
+      "source": "e1d35f61a0e6a0c0",
       "glossary": {
         "action": "动作",
         "dashboard": "仪表盘",
@@ -29,8 +29,8 @@
     },
     {
       "id": "what-watchman-does",
-      "hash": "613390633ea5e113",
-      "source": "4543b791f75e277e",
+      "hash": "080576620e98ca09",
+      "source": "79a7297b1f312dfa",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -50,10 +50,11 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "c73d9c2c0d2696be",
-      "source": "674faddf58aa71de",
+      "hash": "3db858440930c169",
+      "source": "432d0fc9bb21cfd8",
       "glossary": {
         "action": "动作",
+        "alert": "警报",
         "area": "区域",
         "automation": "自动化",
         "condition": "条件",
@@ -78,8 +79,8 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "7adcdec038414908",
-      "source": "aaddc4410be75bbc",
+      "hash": "b1dd0e6870c8db51",
+      "source": "5623eb7711051ca5",
       "glossary": {
         "Ignore": "忽略",
         "action": "动作",
@@ -88,7 +89,6 @@
         "condition": "条件",
         "dashboard": "仪表盘",
         "device": "设备",
-        "entity": "实体",
         "floor": "楼层",
         "helper": "辅助元素",
         "icon": "图标",
@@ -107,8 +107,8 @@
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "ac98b9a112901ac5",
-      "source": "93b9156ef4c1d250",
+      "hash": "fc533b7720ab6cae",
+      "source": "7e5264093745d911",
       "glossary": {
         "action": "动作",
         "device": "设备",

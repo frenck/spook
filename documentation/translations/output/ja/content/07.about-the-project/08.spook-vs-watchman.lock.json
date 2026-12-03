@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "a892d95d8b963d0e",
-      "source": "2d3df2b898cff2d2",
+      "hash": "3d3a083f321525be",
+      "source": "e1d35f61a0e6a0c0",
       "glossary": {
         "action": "アクション",
         "dashboard": "ダッシュボード",
@@ -29,8 +29,8 @@
     },
     {
       "id": "what-watchman-does",
-      "hash": "545e5ee87d788e50",
-      "source": "4543b791f75e277e",
+      "hash": "eecb229a5eb1f6cd",
+      "source": "79a7297b1f312dfa",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -50,10 +50,11 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "37453879e469de08",
-      "source": "674faddf58aa71de",
+      "hash": "14c5749dcc6ecc7c",
+      "source": "432d0fc9bb21cfd8",
       "glossary": {
         "action": "アクション",
+        "alert": "アラート",
         "area": "エリア",
         "automation": "オートメーション",
         "condition": "条件",
@@ -78,8 +79,8 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "3cf67d9cc7dfee18",
-      "source": "aaddc4410be75bbc",
+      "hash": "925f3ba731e1e249",
+      "source": "5623eb7711051ca5",
       "glossary": {
         "Ignore": "無視",
         "action": "アクション",
@@ -88,7 +89,6 @@
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
-        "entity": "エンティティ",
         "floor": "フロア",
         "helper": "ヘルパー",
         "icon": "アイコン",
@@ -107,8 +107,8 @@
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "62bec78a4642cc7b",
-      "source": "93b9156ef4c1d250",
+      "hash": "9d808517ff6fc92d",
+      "source": "7e5264093745d911",
       "glossary": {
         "action": "アクション",
         "device": "デバイス",

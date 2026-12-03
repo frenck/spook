@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "7f547c59f74f6a97",
-      "source": "2d3df2b898cff2d2",
+      "hash": "f6c7a94d52a4f82c",
+      "source": "e1d35f61a0e6a0c0",
       "glossary": {
         "action": "Aktion",
         "dashboard": "Dashboard",
@@ -29,8 +29,8 @@
     },
     {
       "id": "what-watchman-does",
-      "hash": "8583ae474b3ed954",
-      "source": "4543b791f75e277e",
+      "hash": "19e954ea22197c44",
+      "source": "79a7297b1f312dfa",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -48,10 +48,11 @@
     },
     {
       "id": "what-spook-does",
-      "hash": "05449546bf4be1b7",
-      "source": "674faddf58aa71de",
+      "hash": "8ab3e0cd24304f30",
+      "source": "432d0fc9bb21cfd8",
       "glossary": {
         "action": "Aktion",
+        "alert": "Alert",
         "area": "Bereich",
         "automation": "Automation",
         "condition": "Bedingung",
@@ -75,8 +76,8 @@
     },
     {
       "id": "spook-and-watchman-compared",
-      "hash": "d508dc847f615875",
-      "source": "aaddc4410be75bbc",
+      "hash": "44d2ec8bbdf190d1",
+      "source": "5623eb7711051ca5",
       "glossary": {
         "Ignore": "Ignorieren",
         "action": "Aktion",
@@ -85,7 +86,6 @@
         "condition": "Bedingung",
         "dashboard": "Dashboard",
         "device": "Gerät",
-        "entity": "Entität",
         "floor": "Etage",
         "helper": "Helfer",
         "icon": "Symbol",
@@ -102,8 +102,8 @@
     },
     {
       "id": "when-watchman-is-the-better-pick",
-      "hash": "d7482a9f086b027f",
-      "source": "93b9156ef4c1d250",
+      "hash": "2303c0592c515884",
+      "source": "7e5264093745d911",
       "glossary": {
         "action": "Aktion",
         "device": "Gerät",
