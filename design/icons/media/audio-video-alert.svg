@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>av receiver, receiver, alert, protection</keywords>
+    <next-to>audio-video, audio-video-off, printer-alert</next-to>
+  </metadata>
+  <path d="M4 7H16C17.1 7 18 7.9 18 9V15C18 16.1 17.1 17 16 17H15V18C15 18.55 14.55 19 14 19H12C11.45 19 11 18.55 11 18V17H9V18C9 18.55 8.55 19 8 19H6C5.45 19 5 18.55 5 18V17H4C2.9 17 2 16.1 2 15V9C2 7.9 2.9 7 4 7ZM14 9C12.9 9 12 9.9 12 11C12 12.1 12.9 13 14 13C15.1 13 16 12.1 16 11C16 9.9 15.1 9 14 9ZM20 7H22V13H20ZM4 10V12H10V10ZM20 15H22V17H20ZM4 14V15H6V14ZM8 14V15H10V14ZM12 14V15H14V14Z"/>
+</svg>

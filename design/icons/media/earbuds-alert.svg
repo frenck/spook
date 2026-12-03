@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>earbuds, alert, battery, error, in-ear</keywords>
+    <next-to>earbuds, earbuds-off, alert-circle</next-to>
+  </metadata>
+  <path d="M9 8V20C9 20.55 8.55 21 8 21H7C6.45 21 6 20.55 6 20V13.27C5.32 13.72 4.61 14 4 14C2 14 1 12 1 11V6C1 5 2 3 4 3C6 3 9 6 9 8ZM15.5 3C18.54 3 21 5.46 21 8.5C21 9.61 20.67 10.64 20.11 11.5H20Q18.5 11.5 18.5 13V13.11C17.64 13.67 16.61 14 15.5 14C12.46 14 10 11.54 10 8.5C10 5.46 12.46 3 15.5 3ZM13.5 14.68C14.13 14.89 14.8 15 15.5 15C16.2 15 16.87 14.89 17.5 14.68V20C17.5 20.55 17.05 21 16.5 21H14.5C13.95 21 13.5 20.55 13.5 20ZM20 13H22V19H20ZM20 20H22V22H20Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>projector, beamer, ceiling mount, home cinema</keywords>
+    <next-to>projector, projector-screen, ceiling-light</next-to>
+  </metadata>
+  <path d="M16 10C17.13 10 18.23 10.35 19.15 11H20C21.11 11 22 11.89 22 13V19C22 20.11 21.11 21 20 21H4C2.89 21 2 20.11 2 19V13C2 11.89 2.89 11 4 11H8V3.5H4V2H14V3.5H10V11H12.84C13.77 10.35 14.87 10 16 10ZM16 11.5C14.07 11.5 12.5 13.07 12.5 15C12.5 16.93 14.07 18.5 16 18.5C17.93 18.5 19.5 16.93 19.5 15C19.5 13.07 17.93 11.5 16 11.5ZM16 13C17.1 13 18 13.9 18 15C18 16.1 17.1 17 16 17C14.9 17 14 16.1 14 15C14 13.9 14.9 13 16 13ZM4 13V14H8V13ZM4 15V16H8V15ZM4 17V18H8V17Z"/>
+</svg>

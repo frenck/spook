@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>crossfade, transition, fade, dj</keywords>
+    <next-to>shuffle, shuffle-variant, sine-wave</next-to>
+  </metadata>
+  <path d="M3 4Q6.39 4 9.03 6.46Q10.24 7.59 12 10.18Q13.76 7.59 14.97 6.46Q17.61 4 21 4V6Q17.21 6 13.2 12Q17.21 18 21 18V20Q17.61 20 14.97 17.54Q13.76 16.41 12 13.82Q10.24 16.41 9.03 17.54Q6.39 20 3 20V18Q6.79 18 10.8 12Q6.79 6 3 6Z"/>
+</svg>

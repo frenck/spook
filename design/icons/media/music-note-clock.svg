@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>music, music note, song, timer, sleep timer, scheduled</keywords>
+    <next-to>music-note, timer-music, clock-outline</next-to>
+  </metadata>
+  <path d="M9 3H15V7H11V17C11 19.21 9.21 21 7 21C4.79 21 3 19.21 3 17C3 14.79 4.79 13 7 13C7.73 13 8.41 13.21 9 13.55ZM12.5 17.5C12.5 14.74 14.74 12.5 17.5 12.5C20.26 12.5 22.5 14.74 22.5 17.5C22.5 20.26 20.26 22.5 17.5 22.5C14.74 22.5 12.5 20.26 12.5 17.5ZM14 17.5C14 19.43 15.57 21 17.5 21C19.43 21 21 19.43 21 17.5C21 15.57 19.43 14 17.5 14C15.57 14 14 15.57 14 17.5ZM16.75 15.25H18V17.25H19.75V18.5H16.75Z"/>
+</svg>
