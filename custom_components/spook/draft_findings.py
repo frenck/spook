@@ -1,7 +1,7 @@
 """Spook - Your homie. What the tools that save a checked draft share.
 
 A dashboard card, an automation, a script or a scene: each is checked the
-way spook__check_references checks a draft before it is saved, and each
+way spook__check_draft checks a draft for ghosts before it is saved, and each
 save is stopped the same way when the check finds something new.
 """
 
@@ -30,7 +30,7 @@ async def async_only_new(
         if fresh := [ref for ref in references if ref not in had.get(label, [])]:
             new[label] = fresh
 
-    # Like spook__check_references: a missing entity with what Spook knows
+    # Like spook__check_draft: a missing entity with what Spook knows
     # of it, like the entity it was most likely renamed to.
     if entities := new.get("entities"):
         new["entities"] = await async_describe_unknown_entities(hass, entities)

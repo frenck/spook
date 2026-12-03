@@ -407,7 +407,7 @@ async def async_new_findings(
 ) -> dict[str, list[Any]] | ToolResult:
     """Return what the new configuration names that does not exist.
 
-    With the check spook__check_references runs, the way the repairs look
+    With the reference check spook__check_draft runs, the way the repairs look
     at a saved one. Only what is new: a ghost it had already is not the
     caller's doing. One made from a blueprint is checked filled in, while
     the file keeps it the way it was given.

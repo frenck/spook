@@ -431,7 +431,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__list_ghosts",
         "spook__explain_ghost",
         "spook__find_usages",
-        "spook__check_references",
+        "spook__check_draft",
+        "spook__migration_check",
+        "spook__get_guide",
         "spook__search",
         "spook__search_catalog",
         "spook__list_features",
@@ -1311,7 +1313,7 @@ async def test_find_usages_of_an_action(
     ]
 
 
-async def test_check_references_finds_the_ghosts_in_a_draft(
+async def test_check_draft_finds_the_ghosts_in_a_draft(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
     entity_registry: er.EntityRegistry,
@@ -1324,7 +1326,7 @@ async def test_check_references_finds_the_ghosts_in_a_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={
@@ -1348,7 +1350,7 @@ async def test_check_references_finds_the_ghosts_in_a_draft(
     assert unknown["areas"] == ["attic"]
 
 
-async def test_check_references_finds_unknown_attributes_in_a_draft(
+async def test_check_draft_finds_unknown_attributes_in_a_draft(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft is checked for attributes its entities never have.
@@ -1360,7 +1362,7 @@ async def test_check_references_finds_unknown_attributes_in_a_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={
@@ -1381,10 +1383,12 @@ async def test_check_references_finds_unknown_attributes_in_a_draft(
         "unknown": {
             "attributes": ["light.bedroom:Brightness (did you mean brightness?)"]
         },
+        "lint": [],
+        "rules": {},
     }
 
 
-async def test_check_references_finds_unknown_states_in_a_draft(
+async def test_check_draft_finds_unknown_states_in_a_draft(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft is checked for states its entities are never in.
@@ -1396,7 +1400,7 @@ async def test_check_references_finds_unknown_states_in_a_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={
@@ -1413,10 +1417,12 @@ async def test_check_references_finds_unknown_states_in_a_draft(
     assert result.data == {
         "clean": False,
         "unknown": {"states": ["light.bedroom:On (did you mean on?)"]},
+        "lint": [],
+        "rules": {},
     }
 
 
-async def test_check_references_on_a_clean_draft(
+async def test_check_draft_on_a_clean_draft(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
     entity_registry: er.EntityRegistry,
@@ -1429,7 +1435,7 @@ async def test_check_references_on_a_clean_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={
@@ -1439,16 +1445,16 @@ async def test_check_references_on_a_clean_draft(
         },
     )
 
-    assert result.data == {"clean": True, "unknown": {}}
+    assert result.data == {"clean": True, "unknown": {}, "lint": [], "rules": {}}
 
 
-async def test_check_references_on_scenes_and_cards(
+async def test_check_draft_on_scenes_and_cards(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a scene and a single dashboard card are checked too."""
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="scene",
         config={"name": "Movie", "entities": {"light.cinema": "off"}},
@@ -1457,7 +1463,7 @@ async def test_check_references_on_scenes_and_cards(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="dashboard",
         config={
@@ -1472,13 +1478,13 @@ async def test_check_references_on_scenes_and_cards(
     }
 
 
-async def test_check_references_on_a_card_naming_no_entity_id(
+async def test_check_draft_on_a_card_naming_no_entity_id(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft card's entity field holding no entity ID is said apart."""
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="dashboard",
         config={
@@ -1493,7 +1499,7 @@ async def test_check_references_on_a_card_naming_no_entity_id(
     }
 
 
-async def test_check_references_reads_a_draft_gemini_wrapped(
+async def test_check_draft_reads_a_draft_gemini_wrapped(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft handed over as a JSON string is checked, not passed.
@@ -1506,7 +1512,7 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={"json": json.dumps(draft)},
@@ -1516,7 +1522,7 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={"json": "{not json"},
@@ -1526,7 +1532,7 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={"json": "[]"},
@@ -1534,13 +1540,13 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
     assert result.error
 
 
-async def test_check_references_refuses_what_it_cannot_read(
+async def test_check_draft_refuses_what_it_cannot_read(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft that is not what it says it is gets an error, not a pass."""
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={"sequence": [{"delay": "not a duration at all"}]},
@@ -1550,7 +1556,7 @@ async def test_check_references_refuses_what_it_cannot_read(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="scene",
         config={"entities": ["light.cinema"]},
