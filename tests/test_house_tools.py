@@ -743,7 +743,7 @@ async def test_diagnostics_fit_the_cap_as_json(
     assert result.data["outline"] == "object with 2 keys"
 
 
-class _Client(NamedTuple):
+class _Login(NamedTuple):
     """A named tuple an integration hands back from its diagnostics."""
 
     host: str
@@ -764,7 +764,7 @@ async def test_diagnostics_judge_named_tuples_and_logins_with_an_at(
         hass,
         "tuples",
         {
-            "client": _Client("hub.local", "hunter2"),
+            "client": _Login("hub.local", "hunter2"),
             "stream": "http://admin:s3cr3t@tailsecret@hub/live",
             "camera": "rtsp://admin:pa#ss?word@cam/stream",
             "header": "Basic YWRtaW46aHVudGVyMg==",
@@ -791,7 +791,9 @@ async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
 ) -> None:
     """Test the answer to a wrong path stays small with a huge key around."""
     _entry(hass, "huge_keys")
-    _with_diagnostics(hass, "huge_keys", {"k" * (MAX_CHARACTERS * 5): 1})
+    _with_diagnostics(
+        hass, "huge_keys", {"k" * (MAX_CHARACTERS * 5): 1, "list": [1, 2]}
+    )
 
     result = await _call(
         hass,
@@ -803,6 +805,17 @@ async def test_diagnostics_path_that_goes_nowhere_fits_the_cap(
 
     assert result.error
     assert len(json.dumps(result.data)) <= MAX_CHARACTERS
+
+    for path in (["x" * (MAX_CHARACTERS * 5)], ["list", "\u00b2"]):
+        result = await _call(
+            hass,
+            "spook__get_diagnostics",
+            hass_admin_user,
+            domain="huge_keys",
+            path=path,
+        )
+        assert result.error
+        assert len(json.dumps(result.data)) <= MAX_CHARACTERS
 
 
 async def test_health_does_not_call_an_unreadable_battery_fine(

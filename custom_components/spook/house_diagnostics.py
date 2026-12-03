@@ -293,7 +293,14 @@ def at_path(value: Any, path: list[str]) -> Any:
             value = value[step]
             continue
 
-        if isinstance(value, list) and step.isdigit() and int(step) < len(value):
+        # Only the digits 0 to 9: `isdigit` also takes a superscript two,
+        # which no int() reads.
+        if (
+            isinstance(value, list)
+            and step.isascii()
+            and step.isdigit()
+            and int(step) < len(value)
+        ):
             value = value[int(step)]
             continue
 
@@ -306,7 +313,7 @@ def at_path(value: Any, path: list[str]) -> Any:
             choices = f"it is a list of {len(value)}, pick one by its position"
         else:
             choices = "it is a single value, there is nothing below it"
-        msg = f"There is no {step!r} at {where}: {choices}."
+        msg = f"There is no {_short(step)!r} at {_short(where)}: {choices}."
         raise KeyError(msg)
 
     return value
