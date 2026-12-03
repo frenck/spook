@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
   <metadata>
-    <keywords>presence sensor, mmwave, radar, occupancy, occupied, presence, person detected, someone home, detected</keywords>
+    <keywords>presence sensor, mmwave, radar, occupancy, occupied, presence, person detected, someone home, detected, motion sensor</keywords>
     <next-to>motion-sensor, human-greeting-proximity, account</next-to>
     <group>sensors</group>
   </metadata>

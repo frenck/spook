@@ -7,6 +7,10 @@
  * icon is a request of its own. It loads in the browser, once the page is
  * there, and is never in the page itself.
  *
+ * The keywords are English, and those of the language the page is read in
+ * when there are any: `design/icons/keywords/`, which Weblate translates
+ * for the icon picker of Home Assistant. Only that one language loads.
+ *
  * The grid draws only the rows on screen, and a few around them. The set
  * grows with every batch, and the browser has to stay as quick with two
  * thousand icons as it is with a hundred: the website of Material Design
@@ -47,6 +51,14 @@ const OVERSCAN = 3;
 const { t } = useI18n();
 const config = useRuntimeConfig();
 const route = useRoute();
+const { language } = useSiteLanguage();
+
+// The keywords in other languages, one chunk each. English is in the list.
+const translations = import.meta.glob<Record<string, string>>(
+  ["../../../../design/icons/keywords/*.json", "!**/en.json"],
+  { import: "default" },
+);
+const translated = ref<Record<string, string>>({});
 
 const catalog = ref<Catalog>();
 const failed = ref(false);
@@ -70,9 +82,28 @@ function normalize(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
+/** The keywords of an icon in the language of the page, before English. */
+function keywordsOf(icon: Icon): string[] {
+  const words = Object.prototype.hasOwnProperty.call(
+    translated.value,
+    icon.name,
+  )
+    ? translated.value[icon.name]
+    : undefined;
+  // The comma of the language too: `，` and `、` in Chinese and Japanese.
+  const own =
+    typeof words === "string"
+      ? words
+          .split(/[,，、،;；]/)
+          .map((keyword) => keyword.trim())
+          .filter(Boolean)
+      : [];
+  return [...new Set([...own, ...icon.keywords])];
+}
+
 const searchable = computed<Searchable[]>(() =>
   (catalog.value?.icons ?? []).map((icon) => {
-    const keywords = icon.keywords.map(normalize);
+    const keywords = keywordsOf(icon).map(normalize);
     return {
       icon,
       parts: icon.name.split("-"),
@@ -379,6 +410,46 @@ watch([search, group, selected], () => {
 
 let observer: ResizeObserver | undefined;
 
+// The language of the page. On a page that is not translated yet, which is
+// English, the one the reader reads the site in: a Dutch visitor still
+// searches in Dutch there. A language without keywords yet is English only.
+const keywordLanguage = computed(() =>
+  language.value === DEFAULT_LANGUAGE && import.meta.client
+    ? preferredLanguage()
+    : language.value,
+);
+
+watch(
+  keywordLanguage,
+  async (code, _, onCleanup) => {
+    // The language itself, or the one it is a variant of, but not across a
+    // script: `zh-Hant` is not `zh-Hans`. Like the bundle does.
+    const file = (name: string) =>
+      translations[`../../../../design/icons/keywords/${name}.json`];
+    const [base, variant] = code.split("-");
+    const script = variant !== undefined && /^[A-Z][a-z]{3}$/.test(variant);
+    const load = file(code) ?? (script ? undefined : file(base!));
+
+    // A language picked while the one before still loads: only the last
+    // one counts.
+    let current = true;
+    onCleanup(() => {
+      current = false;
+    });
+
+    let words: Record<string, string> = {};
+    try {
+      words = load ? await load() : {};
+    } catch {
+      // Offline, or a chunk of a release before: English still finds them.
+    }
+    if (current) {
+      translated.value = words;
+    }
+  },
+  { immediate: import.meta.client },
+);
+
 onMounted(async () => {
   // From the route, not the address bar: while the page hydrates, the
   // router briefly has the address without its query.
@@ -610,7 +681,7 @@ onBeforeUnmount(() => {
               {{ t("icons.keywords") }}
             </p>
             <ul class="flex flex-wrap gap-1.5">
-              <li v-for="keyword in current.keywords" :key="keyword">
+              <li v-for="keyword in keywordsOf(current)" :key="keyword">
                 <UBadge color="neutral" variant="outline" size="sm">
                   {{ keyword }}
                 </UBadge>

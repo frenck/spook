@@ -1,8 +1,26 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import names from "../../../custom_components/spook/icon_sets/spook.json";
 import { iconHelpers } from "../src/icon-loader";
 import spook from "../src/icons/spook";
 import paths from "../src/icons/spook/paths.json";
+import {
+  searchable,
+  splitKeywords,
+  translationFor,
+  userLanguage,
+  withLanguage,
+} from "../src/icons/spook/list";
+import dutch from "../../../design/icons/keywords/nl.json";
+
+/** Home Assistant on the page, shown in a language. */
+function homeAssistantIn(language: string | undefined): void {
+  document.body.innerHTML = "";
+  const element = document.createElement("home-assistant") as HTMLElement & {
+    hass?: { language?: string };
+  };
+  element.hass = { language };
+  document.body.append(element);
+}
 
 describe("the spook: icons", () => {
   it("has a path for every name in the list, and nothing else", () => {
@@ -25,10 +43,90 @@ describe("the spook: icons", () => {
     expect(icon.path).toMatch(/^M/);
   });
 
-  it("gives the picker every icon, with keywords", async () => {
+  it("gives the picker every icon, with its English keywords", async () => {
+    homeAssistantIn("en");
     const list = await iconHelpers(spook).getIconList?.();
 
-    expect(list).toEqual(names.icons);
-    expect(list?.every((icon) => icon.keywords?.length)).toBe(true);
+    expect(list?.map((icon) => icon.name)).toEqual(
+      names.icons.map((icon) => icon.name),
+    );
+    for (const [index, icon] of names.icons.entries()) {
+      expect(list?.[index]?.keywords).toEqual(searchable(icon.keywords));
+    }
   });
+
+  it("adds the keywords of the user's language to the English ones", async () => {
+    homeAssistantIn("nl");
+    const list = await iconHelpers(spook).getIconList?.();
+    const heatPump = list?.find((icon) => icon.name === "heat-pump-off");
+
+    expect(heatPump?.keywords).toContain("heat pump");
+    expect(heatPump?.keywords).toContain("warmtepomp");
+  });
+
+  it("finds a keyword of more words the way the picker searches it", async () => {
+    homeAssistantIn("nl");
+    const list = await iconHelpers(spook).getIconList?.();
+    const tank = list?.find((icon) => icon.name === "water-tank-50");
+
+    // The picker makes a search for `half vol` into `half-vol`.
+    expect(dutch["water-tank-50"]).toContain("half vol");
+    expect(tank?.keywords).toContain("half vol");
+    expect(tank?.keywords).toContain("half-vol");
+  });
+
+  it("keeps to English for a language without keywords yet", async () => {
+    homeAssistantIn("tlh");
+    const list = await iconHelpers(spook).getIconList?.();
+
+    expect(list?.find((icon) => icon.name === "ghost")?.keywords).toEqual(
+      searchable(names.icons[0]!.keywords),
+    );
+  });
+
+  it("takes the language a variant belongs to", () => {
+    expect(translationFor("de")).toBeDefined();
+    expect(translationFor("de-CH")).toBe(translationFor("de"));
+    expect(translationFor("nl")).toBeDefined();
+    expect(translationFor("en")).toBeUndefined();
+    expect(translationFor(undefined)).toBeUndefined();
+  });
+
+  it("never takes a language in another script", () => {
+    // Serbian in Latin letters is not the Cyrillic one, whatever is there.
+    expect(translationFor("nl-Latn")).toBeUndefined();
+  });
+
+  it("splits keywords on the comma of the language", () => {
+    expect(splitKeywords("热泵，空调、暖气")).toEqual(["热泵", "空调", "暖气"]);
+    expect(splitKeywords("مضخة حرارية، تكييف")).toEqual([
+      "مضخة حرارية",
+      "تكييف",
+    ]);
+    expect(splitKeywords(" Warmtepomp ,, uit ")).toEqual(["warmtepomp", "uit"]);
+  });
+
+  it("leaves a translation alone that is not a string of an icon", () => {
+    const list = withLanguage(
+      [
+        { name: "constructor", keywords: ["test"] },
+        { name: "ghost", keywords: ["boo"] },
+      ],
+      JSON.parse('{"ghost": 3}') as Record<string, string>,
+    );
+
+    expect(list).toEqual([
+      { name: "constructor", keywords: ["test"] },
+      { name: "ghost", keywords: ["boo"] },
+    ]);
+  });
+
+  it("reads the language of Home Assistant when asked", () => {
+    homeAssistantIn("pt-BR");
+    expect(userLanguage()).toBe("pt-BR");
+  });
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
 });
