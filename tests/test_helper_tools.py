@@ -221,6 +221,7 @@ async def test_list_features_has_spook_helpers(
     assert {helper["name"] for helper in result.data["helpers"]} == {
         "spook_attribute_as_sensor",
         "spook_calibration",
+        "spook_count",
         "spook_inverse",
         "spook_read_only",
         "spook_recurring_task",

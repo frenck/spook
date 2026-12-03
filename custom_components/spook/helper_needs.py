@@ -175,6 +175,33 @@ HELPERS: tuple[Helper, ...] = (
             "is left."
         ),
     ),
+    Helper(
+        domain="spook_count",
+        name="Count",
+        made_by=SPOOK,
+        setup=CONFIG_FLOW,
+        makes=("sensor", "binary_sensor"),
+        needs=(
+            "how many lights are on right now",
+            "how many windows or doors are open",
+            "how many devices are unavailable",
+            "how many batteries are below 20 percent",
+            "count the lights that are on in an area, on a floor or with a label",
+            "is any window open",
+        ),
+        words=(
+            "how many",
+            "number of",
+            "unavailable",
+            "aantal",
+            "Anzahl",
+        ),
+        why=(
+            "One number for how many entities in a selection match a rule, "
+            "picked like an action's target or by domain, with a binary sensor "
+            "that is on when any of them does."
+        ),
+    ),
     # Home Assistant's, made in the helper dialog.
     Helper(
         domain="input_boolean",
