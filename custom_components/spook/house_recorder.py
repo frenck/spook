@@ -55,7 +55,7 @@ if TYPE_CHECKING:
 
 # What each problem is, and what to do about it, in the words Home
 # Assistant's Statistics page uses for them (the frontend's English strings,
-# `ui.panel.developer-tools.tabs.statistics`). Fixed on that page.
+# under the Statistics page of Settings > Tools). Fixed on that page.
 STATISTICS_PAGE: Final = "/config/tools/statistics"
 STATISTICS_PROBLEMS: Final[dict[str, dict[str, str]]] = {
     "units_changed": {

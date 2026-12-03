@@ -17,6 +17,7 @@ from enum import Enum
 import json
 import re
 from typing import TYPE_CHECKING, Any, Final
+from urllib.parse import unquote_plus
 
 from homeassistant.components.diagnostics import REDACTED
 from homeassistant.loader import async_get_integration
@@ -93,11 +94,36 @@ def _without_secrets_in_text(text: str) -> str:
     text = _URL_LOGIN.sub(rf"\g<scheme>{REDACTED}@", text)
 
     def _query_value(found: re.Match[str]) -> str:
-        if not _is_secret_key(found["name"]):
+        # Judged decoded: `p%61ssword` is a password all the same.
+        if not _is_secret_key(unquote_plus(found["name"])):
             return found[0]
         return f"{found['lead']}{found['name']}={REDACTED}"
 
     return _QUERY_VALUE.sub(_query_value, text)
+
+
+def _key_without_secrets(key: object, taken: Mapping[str, Any]) -> str:
+    """Return a key as text that is safe to show, and not taken yet.
+
+    A key can carry a secret as well as a value can, like a URL with a login
+    in it, so a text key is cleaned the same way. A number is its digits.
+    Any other object only its type, never its text. Two keys that come out
+    the same get a number, so neither is lost and a path can pick each.
+    """
+    if isinstance(key, str):
+        name = _without_secrets_in_text(key)
+    elif key is None or isinstance(key, (bool, int, float)):
+        name = str(key)
+    else:
+        name = f"<{type(key).__name__}>"
+
+    if name not in taken:
+        return name
+
+    number = 2
+    while f"{name} ({number})" in taken:
+        number += 1
+    return f"{name} ({number})"
 
 
 def _as_plain(value: Any) -> Any:
@@ -158,10 +184,15 @@ def without_secrets(value: Any) -> Any:
     hold anything.
     """
     if isinstance(value, Mapping):
-        return {
-            str(key): REDACTED if _is_secret_key(key) else without_secrets(item)
-            for key, item in value.items()
-        }
+        cleaned: dict[str, Any] = {}
+        for key, item in value.items():
+            name = _key_without_secrets(key, cleaned)
+            cleaned[name] = (
+                REDACTED
+                if isinstance(key, str) and _is_secret_key(key)
+                else without_secrets(item)
+            )
+        return cleaned
 
     if isinstance(value, (list, tuple, set, frozenset)):
         return [without_secrets(item) for item in value]
@@ -188,11 +219,12 @@ def fitted(part: Any) -> dict[str, Any]:
         return {"diagnostics": part}
 
     if isinstance(part, str):
+        cut = _longest_fitting_start(part)
         return {
-            "diagnostics": part[:MAX_CHARACTERS],
+            "diagnostics": cut,
             "note": (
-                f"Cut at {MAX_CHARACTERS} of its {len(part)} characters, too "
-                "long to hand over whole."
+                f"Cut at {len(cut)} of its {len(part)} characters, too long "
+                "to hand over whole."
             ),
         }
 
@@ -204,6 +236,23 @@ def fitted(part: Any) -> dict[str, Any]:
             "one step further down."
         ),
     }
+
+
+def _longest_fitting_start(text: str) -> str:
+    """Return the longest start of a text that fits the cap as JSON.
+
+    Measured as JSON, not in characters: a quote or a control character
+    takes two or six once written out, so a cut by characters can still
+    be twice the cap, or more.
+    """
+    fits, too_long = 0, len(text)
+    while fits < too_long:
+        middle = (fits + too_long + 1) // 2
+        if size(text[:middle]) <= MAX_CHARACTERS:
+            fits = middle
+        else:
+            too_long = middle - 1
+    return text[:fits]
 
 
 def at_path(value: Any, path: list[str]) -> Any:
@@ -261,8 +310,13 @@ def outline(value: Any) -> Any:
         else:
             result = [_shape(item) for item in value[:shown]]
 
-        if shown <= 1 or size(result) <= MAX_CHARACTERS:
+        if size(result) <= MAX_CHARACTERS:
             return result
+
+        # Not even one item fits, by a key of its own that is too long.
+        # Only what the part is, then.
+        if shown <= 1:
+            return _shape(value)
         shown //= 2
 
 

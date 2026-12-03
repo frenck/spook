@@ -274,8 +274,9 @@ def async_unavailable(
 def async_oldest_state(hass: HomeAssistant) -> datetime | None:
     """Return the oldest last changed of any state in the house.
 
-    Every state starts over at a restart, so no state can be older than the
-    start of this run. This is as close to that moment as the states get.
+    No unavailable state can say it has been so for longer than this. Not the
+    start of Home Assistant: a house where everything changed since then
+    gives a later moment, and nothing in Home Assistant keeps the start.
     """
     return min((state.last_changed for state in hass.states.async_all()), default=None)
 

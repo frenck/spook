@@ -208,12 +208,13 @@ async def test_health_reports_a_failed_integration_once(
     assert "note" not in unavailable
 
 
-async def test_health_says_a_restart_hides_how_long(
+async def test_health_says_recent_changes_hide_how_long(
     hass: HomeAssistant, hass_admin_user: MockUser, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test an empty list after a recent start says the start is why.
+    """Test an empty list says every state changed within the window.
 
-    Every state starts over at a restart, unavailable ones too.
+    Not that Home Assistant restarted: a busy house looks the same, and
+    nothing keeps the start to tell the two apart.
     """
     hass.states.async_set("sensor.gone", STATE_UNAVAILABLE)
     freezer.tick(timedelta(hours=2))
@@ -222,7 +223,8 @@ async def test_health_says_a_restart_hides_how_long(
 
     unavailable = result.data["unavailable"]
     assert unavailable["total"] == 0
-    assert "started more recently" in unavailable["note"]
+    assert "changed within that window" in unavailable["note"]
+    assert "started" not in unavailable["note"]
     assert "hint" in unavailable
     assert set(result.data) == {"unavailable"}
 
@@ -612,7 +614,8 @@ async def test_diagnostics_outline_fits_and_long_text_is_cut(
         hass, "spook__get_diagnostics", hass_admin_user, domain="wordy", path=["log"]
     )
 
-    assert result.data["diagnostics"] == "y" * MAX_CHARACTERS
+    assert set(result.data["diagnostics"]) == {"y"}
+    assert len(json.dumps(result.data["diagnostics"])) <= MAX_CHARACTERS
     assert "Cut at" in result.data["note"]
 
 
@@ -642,3 +645,99 @@ async def test_health_lets_a_device_say_its_own_battery_is_fine(
     result = await _call(hass, "spook__health", hass_admin_user, section="batteries")
 
     assert result.data["batteries"]["items"] == []
+
+
+class _Key:
+    """An object used as a key, whose text gives a secret away."""
+
+    def __str__(self) -> str:
+        """Return the secret its author printed into it."""
+        return "password=hunter2"
+
+
+@pytest.mark.usefixtures("diagnostics")
+async def test_diagnostics_clean_keys_like_values(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a key never carries out what a value would not.
+
+    A URL with a login is cleaned, an object is its type only, and two keys
+    that come out the same both stay.
+    """
+    _entry(hass, "keys")
+    _with_diagnostics(
+        hass,
+        "keys",
+        {
+            "http://admin:hunter2@hub/live": "stream",
+            _Key(): 1,
+            _Key(): 2,
+            3: "three",
+        },
+    )
+
+    result = await _call(hass, "spook__get_diagnostics", hass_admin_user, domain="keys")
+
+    assert result.data["diagnostics"] == {
+        f"http://{REDACTED}@hub/live": "stream",
+        "<_Key>": 1,
+        "<_Key> (2)": 2,
+        "3": "three",
+    }
+
+
+@pytest.mark.usefixtures("diagnostics")
+async def test_diagnostics_judge_query_names_decoded(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a percent-encoded name of a secret query value is caught too."""
+    _entry(hass, "encoded")
+    _with_diagnostics(
+        hass, "encoded", {"url": "https://hub/?p%61ssword=hunter2&%74oken=abc&page=2"}
+    )
+
+    result = await _call(
+        hass, "spook__get_diagnostics", hass_admin_user, domain="encoded"
+    )
+
+    assert result.data["diagnostics"] == {
+        "url": f"https://hub/?p%61ssword={REDACTED}&%74oken={REDACTED}&page=2"
+    }
+
+
+@pytest.mark.usefixtures("diagnostics")
+async def test_diagnostics_fit_the_cap_as_json(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the cap holds for what is sent, escapes and long keys included.
+
+    A quote is two characters once written out, so a text of quotes cut by
+    characters is twice the cap. An outline of one key that alone is over
+    the cap only says what the part is.
+    """
+    _entry(hass, "escapes")
+    _with_diagnostics(
+        hass,
+        "escapes",
+        {
+            "quotes": '"' * (MAX_CHARACTERS + 1),
+            "huge": {"k" * (MAX_CHARACTERS * 5): 1, "small": 2},
+        },
+    )
+
+    result = await _call(
+        hass,
+        "spook__get_diagnostics",
+        hass_admin_user,
+        domain="escapes",
+        path=["quotes"],
+    )
+
+    assert len(json.dumps(result.data["diagnostics"])) <= MAX_CHARACTERS
+    assert "Cut at" in result.data["note"]
+
+    result = await _call(
+        hass, "spook__get_diagnostics", hass_admin_user, domain="escapes", path=["huge"]
+    )
+
+    assert result.data["outline"] == "object with 2 keys"

@@ -147,16 +147,20 @@ class SpookTool(AbstractSpookTool):
             section["for_at_least_hours"] = args["unavailable_for_hours"]
             section["per_integration"] = dict(unavailable.per_integration)
 
-            # Every state starts over at a restart, unavailable ones too. An
-            # entity gone for a week shows as gone since the restart.
+            # A state that changed within the window says nothing about how
+            # long it was unavailable before. When every state did, which a
+            # restart causes but so does a busy house, nothing older can be
+            # told. Said as that, not as a restart: Home Assistant keeps no
+            # start time to check it against.
             oldest = async_oldest_state(hass)
             if oldest is not None and dt_util.utcnow() - oldest < longer_than:
                 section["note"] = (
-                    "Home Assistant started more recently than that, around "
-                    f"{oldest.isoformat()} by the oldest state in the house. "
-                    "Unavailable since then cannot be told apart from "
-                    "unavailable for longer, so this list can be short or "
-                    "empty for that reason alone. Ask with fewer hours."
+                    "Every state in this house changed within that window, the "
+                    f"oldest at {oldest.isoformat()}. A restart does that, as "
+                    "every state starts over then. How long an entity was "
+                    "unavailable before its last change cannot be told, so "
+                    "this list can be short or empty for that reason alone. "
+                    "Ask with fewer hours."
                 )
             data[_UNAVAILABLE] = section
 
