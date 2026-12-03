@@ -1937,6 +1937,28 @@
       "date": "2026-12-03"
     },
     {
+      "id": "media-player-seek-forward",
+      "hash": "c6f50793102151af",
+      "source": "4c668bf0d902faf0",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "6443d940a8479808",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "a27f43146873c232",
       "source": "9d6830987f3ad331",

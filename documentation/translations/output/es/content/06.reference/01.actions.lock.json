@@ -1944,6 +1944,30 @@
       "date": "2026-12-03"
     },
     {
+      "id": "media-player-seek-forward",
+      "hash": "a2ac2d53032ea08f",
+      "source": "4c668bf0d902faf0",
+      "glossary": {
+        "action": "acción",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "a336b7cee5c59b82",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "acción",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "d211dfd191126d3d",
       "source": "9d6830987f3ad331",

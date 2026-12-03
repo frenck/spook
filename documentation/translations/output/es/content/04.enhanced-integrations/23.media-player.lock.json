@@ -5,18 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3538b485a08aa22f",
-      "source": "4860f18789b6cd82",
+      "hash": "b7cc1cc7e8156758",
+      "source": "4dffecafdf2b276f",
       "glossary": {
-        "action": "acción"
+        "action": "acción",
+        "number": "número"
       },
       "model": "manual",
       "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "779b08e45b4e0f42",
-      "source": "fb9c645dd68e3e28",
+      "hash": "a14d1aead69bc30f",
+      "source": "47405b0313938f6a",
       "glossary": {
         "integration": "integración",
         "template": "plantilla"
@@ -26,8 +27,8 @@
     },
     {
       "id": "actions",
-      "hash": "c26108d0d0785293",
-      "source": "a8d36b4a3078ab2e",
+      "hash": "5b1139528b1e2743",
+      "source": "2873007d6bcdb177",
       "glossary": {
         "action": "acción"
       },
@@ -305,8 +306,8 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "6b1cb31e2b0cf001",
-      "source": "60ceba7f3c402e33",
+      "hash": "16da894a9ec073ac",
+      "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -340,6 +341,46 @@
         "newly added action": "acción nueva",
         "boolean": "booleano",
         "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "seek-forward-and-backward",
+      "hash": "5e88404270db7599",
+      "source": "111c4f131a376b54",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "plantilla",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "float": "decimal",
+        "number": "número",
         "try this action": "prueba esta acción"
       },
       "model": "manual",

@@ -1760,6 +1760,26 @@
       "date": "2026-12-03"
     },
     {
+      "id": "media-player-seek-forward",
+      "hash": "8978442415cbc01a",
+      "source": "4c668bf0d902faf0",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "88348e438aee3af5",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "6e15dfc29a78673d",
       "source": "9d6830987f3ad331",

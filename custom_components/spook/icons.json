@@ -595,6 +595,12 @@
     "media_player_previous_source": {
       "service": "mdi:import"
     },
+    "media_player_seek_backward": {
+      "service": "mdi:rewind"
+    },
+    "media_player_seek_forward": {
+      "service": "mdi:fast-forward"
+    },
     "media_player_stop_fade_volume": {
       "service": "mdi:pause-circle-outline"
     },

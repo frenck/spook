@@ -2005,6 +2005,30 @@ Data:
 
 Documentation: https://spook.boo/media-player#next-and-previous-source
 
+### `media_player.seek_backward`: Seek backward
+
+Skips a media player back by the number of seconds you give, stopping at the start.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `seconds` (required, number, 1 to 86400 seconds): How many seconds to skip. Example: `10`.
+
+Documentation: https://spook.boo/media-player#seek-forward-and-backward
+
+### `media_player.seek_forward`: Seek forward
+
+Skips a media player forward by the number of seconds you give, stopping at the end.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `seconds` (required, number, 1 to 86400 seconds): How many seconds to skip. Example: `30`.
+
+Documentation: https://spook.boo/media-player#seek-forward-and-backward
+
 ### `media_player.stop_fade_volume`: Stop fade volume
 
 Stops the volume fades running on media players, leaving each where it is.

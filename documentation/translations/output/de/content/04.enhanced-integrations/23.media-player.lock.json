@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9d53cc51ab9ad480",
-      "source": "4860f18789b6cd82",
+      "hash": "3b42dd373b7421ee",
+      "source": "4dffecafdf2b276f",
       "glossary": {
         "action": "Aktion"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "533b8311fab05172",
-      "source": "fb9c645dd68e3e28",
+      "hash": "79e2c86c41ee4eee",
+      "source": "47405b0313938f6a",
       "glossary": {
         "integration": "Integration",
         "template": "Template"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "6175596f573ea383",
-      "source": "a8d36b4a3078ab2e",
+      "hash": "fa985ccb1ebfb6d0",
+      "source": "2873007d6bcdb177",
       "glossary": {
         "action": "Aktion"
       },
@@ -201,13 +201,37 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "17d11108c15106ba",
-      "source": "60ceba7f3c402e33",
+      "hash": "da4d9996edc89068",
+      "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
         "Cycle": "Umlaufend",
         "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "seek-forward-and-backward",
+      "hash": "34ac9156a6faab18",
+      "source": "111c4f131a376b54",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
         "Save": "Speichern",
         "Attribute": "Attribut",
         "Type": "Typ",

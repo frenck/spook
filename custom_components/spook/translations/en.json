@@ -4752,6 +4752,26 @@
         }
       }
     },
+    "media_player_seek_forward": {
+      "name": "Seek forward",
+      "description": "Skips a media player forward by the number of seconds you give, stopping at the end.",
+      "fields": {
+        "seconds": {
+          "name": "Seconds",
+          "description": "How many seconds to skip."
+        }
+      }
+    },
+    "media_player_seek_backward": {
+      "name": "Seek backward",
+      "description": "Skips a media player back by the number of seconds you give, stopping at the start.",
+      "fields": {
+        "seconds": {
+          "name": "Seconds",
+          "description": "How many seconds to skip."
+        }
+      }
+    },
     "media_player_fade_volume": {
       "name": "Fade volume",
       "description": "Fades the volume of media players from where it is to a level, in steps, over minutes or hours.",

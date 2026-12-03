@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1d333e00edc3f984",
-      "source": "4860f18789b6cd82",
+      "hash": "9eaa49ec8e47ccde",
+      "source": "4dffecafdf2b276f",
       "glossary": {
         "action": "アクション"
       },
@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "67991fb6b1e72041",
-      "source": "fb9c645dd68e3e28",
+      "hash": "5965a3104eb5fb7f",
+      "source": "47405b0313938f6a",
       "glossary": {
         "integration": "統合",
         "template": "テンプレート"
@@ -26,8 +26,8 @@
     },
     {
       "id": "actions",
-      "hash": "afc07b75401a4cfa",
-      "source": "a8d36b4a3078ab2e",
+      "hash": "b8645a357aaa6ddd",
+      "source": "2873007d6bcdb177",
       "glossary": {
         "action": "アクション"
       },
@@ -312,8 +312,8 @@
     },
     {
       "id": "next-and-previous-sound-mode",
-      "hash": "159133ef54b53a08",
-      "source": "60ceba7f3c402e33",
+      "hash": "de9ce46d05d74dc6",
+      "source": "8009dc6fa6d73b25",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -348,6 +348,46 @@
         "no response": "レスポンスなし",
         "boolean": "ブール値",
         "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "seek-forward-and-backward",
+      "hash": "6c7e8e749ae6f608",
+      "source": "111c4f131a376b54",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "float": "浮動小数点数",
         "try this action": "このアクションを試す"
       },
       "model": "manual",

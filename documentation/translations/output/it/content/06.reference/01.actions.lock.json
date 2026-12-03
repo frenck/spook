@@ -1952,6 +1952,30 @@
       "date": "2026-12-03"
     },
     {
+      "id": "media-player-seek-forward",
+      "hash": "a0144fb31ff5fadb",
+      "source": "4c668bf0d902faf0",
+      "glossary": {
+        "action": "azione",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "68f3b5daf18e4602",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "azione",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "3d93271c61eadb56",
       "source": "9d6830987f3ad331",

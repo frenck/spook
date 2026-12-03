@@ -1765,6 +1765,26 @@
       "date": "2026-12-03"
     },
     {
+      "id": "media-player-seek-forward",
+      "hash": "29ef45f41843a9c5",
+      "source": "4c668bf0d902faf0",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "media-player-seek-backward",
+      "hash": "fed0051a7c714ca9",
+      "source": "eb218db8a0e3365d",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "media-player-turn-on-for",
       "hash": "024e1fd87a9272e6",
       "source": "9d6830987f3ad331",
