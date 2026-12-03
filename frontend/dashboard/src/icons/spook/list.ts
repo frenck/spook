@@ -11,6 +11,7 @@
  * itself, and the one of the user load. A language without a translation
  * yet gets English, and nothing is said about it.
  */
+import { list } from "virtual:spook-icons";
 import type { IconListItem } from "../../icon-loader";
 
 // Weblate writes these, from `en.json` next to them. English comes from the
@@ -97,8 +98,7 @@ export const withLanguage = (
   });
 
 export const iconList = async (): Promise<IconListItem[]> => {
-  const { default: names } =
-    await import("../../../../../custom_components/spook/icon_sets/spook.json");
+  const names = await list();
 
   let translated: Record<string, string> = {};
   try {
@@ -108,5 +108,5 @@ export const iconList = async (): Promise<IconListItem[]> => {
     // still a list to pick from.
   }
 
-  return withLanguage(names.icons, translated);
+  return withLanguage(names, translated);
 };

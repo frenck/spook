@@ -1,0 +1,12 @@
+garage-50
+garage-closing
+garage-opening
+garage-variant-50
+roller-shade-closing
+roller-shade-opening
+window-shutter-25
+window-shutter-50
+window-shutter-75
+window-shutter-closing
+window-shutter-opening
+window-tilted

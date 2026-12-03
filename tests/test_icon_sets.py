@@ -1,15 +1,17 @@
 """Tests for Spook's own icons: how they are made, and how repairs judge them.
 
 The `spook:` icons are generated from the drawing of the ghost and the SVG
-files in `design/icons`, into a list of names the integration reads and the
-paths the dashboard bundle draws. Both are committed, so the bundle builds
-without Python. They are only worth something while they match what the
-script makes, and the drawings only while they keep the rules.
+files in the family folders of `design/icons`, into the names the
+integration reads and the paths the dashboard bundle draws, a file a family.
+Both are committed, so the bundle builds without Python. They are only worth
+something while they match what the script makes, and the drawings only
+while they keep the rules, on their own and next to each other.
 """
 
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
+import functools
 import importlib.util
 import json
 from pathlib import Path
@@ -47,22 +49,29 @@ def _generator() -> ModuleType:
     return module
 
 
+@functools.cache
+def _the_set() -> tuple[ModuleType, list]:
+    """Return the generator and the drawings of the set, read once for all tests.
+
+    At thousands of drawings a read takes seconds, and three tests want it.
+    """
+    generator = _generator()
+    return generator, generator.drawings()
+
+
 def test_icons_are_up_to_date() -> None:
     """Generating again changes nothing, so nobody forgot to run the script."""
-    generator = _generator()
-    outputs = generator.outputs()
+    generator, drawings = _the_set()
+    outputs = generator.outputs(drawings)
 
     stale = [
         str(path.relative_to(ROOT))
         for path, content in outputs.items()
         if not path.is_file() or path.read_text(encoding="utf-8") != content
     ]
-    # A picture of an icon that is no longer made, left behind.
-    stale += [
-        str(path.relative_to(ROOT))
-        for path in generator.PICTURES.iterdir()
-        if path not in outputs
-    ]
+    # A picture of an icon that is no longer made, or a family that moved,
+    # left behind.
+    stale += [str(path.relative_to(ROOT)) for path in generator.leftovers(outputs)]
     assert not stale, (
         f"out of date, run `python3 design/icons/icons.py`: {', '.join(stale)}"
     )
@@ -87,14 +96,22 @@ def test_every_ghost_is_one_path_in_the_box() -> None:
 
 def test_every_drawing_keeps_the_rules() -> None:
     """Each SVG file in `design/icons` is a drawing the set can ship."""
-    generator = _generator()
-    drawings = generator.drawings()
+    generator, drawings = _the_set()
 
     assert drawings
     broken = {
         drawing.name: drawing.problems for drawing in drawings if drawing.problems
     }
     assert not broken
+    assert not generator.batch_problems(drawings)
+
+
+def test_every_drawing_is_on_a_contact_sheet() -> None:
+    """A drawing nobody listed on a sheet never got looked at next to its row."""
+    generator, drawings = _the_set()
+    listed = {name for names in generator.batches().values() for name in names}
+
+    assert {drawing.name for drawing in drawings} <= listed
 
 
 def _drawing(tmp_path: Path, name: str, svg: str) -> tuple[str, ...]:
@@ -106,18 +123,10 @@ def _drawing(tmp_path: Path, name: str, svg: str) -> tuple[str, ...]:
     return generator.read_drawing(file, ghost, generator.mdi_names()).problems
 
 
-def _svg(
-    body: str,
-    *,
-    grid: int = 24,
-    words: bool = True,
-    root: str = "",
-    group: str = "lights",
-) -> str:
-    """Return an SVG file of a drawing, with keywords, a neighbour and a group."""
+def _svg(body: str, *, grid: int = 24, words: bool = True, root: str = "") -> str:
+    """Return an SVG file of a drawing, with keywords and a neighbour."""
     metadata = (
-        "<metadata><keywords>test</keywords><next-to>heat-pump</next-to>"
-        f"<group>{group}</group></metadata>"
+        "<metadata><keywords>test</keywords><next-to>heat-pump</next-to></metadata>"
         if words
         else ""
     )
@@ -178,8 +187,12 @@ _SQUARE = '<path d="M4 4H20V20H4Z"/>'
         # The long way round an arc, over the top.
         ("test-arc", _svg('<path d="M2 12A10.5 10.5 0 1 1 22 12Z"/>'), "outside"),
         ("test-no-words", _svg(_SQUARE, words=False), "no keywords"),
-        ("test-no-group", _svg(_SQUARE, group=""), "the group is missing"),
-        ("test-own-group", _svg(_SQUARE, group="lamps"), "the group is lamps"),
+        # From before the family folder was the group.
+        (
+            "test-group",
+            _svg(_SQUARE).replace("</metadata>", "<group>lights</group></metadata>"),
+            "the family folder is the group",
+        ),
     ],
 )
 def test_the_lint_turns_a_drawing_down(
@@ -206,10 +219,11 @@ def test_an_off_twin_starts_from_our_own_base(
     """A base Material Design Icons never drew is read from this folder."""
     generator = _generator()
     monkeypatch.setattr(generator, "HERE", tmp_path)
-    (tmp_path / "test-lamp.svg").write_text(
+    (tmp_path / "lights").mkdir()
+    (tmp_path / "lights" / "test-lamp.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata>'
         "<keywords>test lamp, light</keywords><next-to>lamp, floor-lamp</next-to>"
-        '<group>lights</group></metadata><path d="M4 4H20V20H4Z"/></svg>',
+        '</metadata><path d="M4 4H20V20H4Z"/></svg>',
         encoding="utf-8",
     )
 
@@ -220,7 +234,8 @@ def test_an_off_twin_starts_from_our_own_base(
     # not a Material Design Icon to stand next to.
     assert "<keywords>test lamp, light, off</keywords>" in metadata
     assert "<next-to>lamp, floor-lamp</next-to>" in metadata
-    assert "<group>lights</group>" in metadata
+    # The twin goes in the family of its base.
+    assert generator.off_file("test-lamp") == tmp_path / "lights" / "test-lamp-off.svg"
 
 
 def test_an_off_twin_starts_from_material_design_icons(
@@ -235,8 +250,6 @@ def test_an_off_twin_starts_from_material_design_icons(
     assert path == generator.mdi_path("heat-pump")
     assert "<keywords>heat pump, off</keywords>" in metadata
     assert "<next-to>heat-pump</next-to>" in metadata
-    # Material Design Icons has no group of ours: the lint asks for one.
-    assert "<group>" not in metadata
 
 
 def _filled(data: str, *points: tuple[float, float]) -> list[bool]:
@@ -271,16 +284,35 @@ def test_the_cut_keeps_corners_sharp() -> None:
     )
 
 
+def test_every_family_is_a_group_of_the_icon_browser() -> None:
+    """The browser on the website shows a family as a group, by its name there.
+
+    A family without a name would be a button without a label. And a family
+    folder without drawings is a group the browser shows empty.
+    """
+    generator, drawings = _the_set()
+    site = json.loads(
+        (ROOT / "documentation" / "locales" / "en.json").read_text(encoding="utf-8")
+    )
+
+    assert set(site["icons"]["groups"]) == set(generator.GROUPS)
+    assert {drawing.family for drawing in drawings} == set(generator.GROUPS)
+
+
 def test_names_are_the_moods_of_the_sensor() -> None:
     """Each mood the sensor can be in has an icon, by the same name."""
-    names = {
-        icon["name"]
-        for icon in json.loads(
+    names = set(
+        json.loads(
             (
-                ROOT / "custom_components" / "spook" / "icon_sets" / "spook.json"
+                ROOT
+                / "custom_components"
+                / "spook"
+                / "icon_sets"
+                / "spook"
+                / "ghost.json"
             ).read_text(encoding="utf-8")
-        )["icons"]
-    }
+        )
+    )
     moods = json.loads(
         (ROOT / "custom_components" / "spook" / "translations" / "en.json").read_text(
             encoding="utf-8"
@@ -415,3 +447,312 @@ def test_keywords_in_other_languages_are_one_string_an_icon() -> None:
             isinstance(name, str) and isinstance(keywords, str)
             for name, keywords in words.items()
         ), file.name
+
+
+def _set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, files: dict[str, str]
+) -> ModuleType:
+    """Return the generator, reading the drawings given by `family/name`."""
+    generator = _generator()
+    monkeypatch.setattr(generator, "HERE", tmp_path)
+    monkeypatch.setattr(generator, "SHEETS", tmp_path / "sheets")
+    for where, svg in files.items():
+        file = tmp_path / f"{where}.svg"
+        file.parent.mkdir(exist_ok=True)
+        file.write_text(svg, encoding="utf-8")
+    return generator
+
+
+def _problems(generator: ModuleType) -> dict[str, tuple[str, ...]]:
+    """Return what the lint says about each drawing."""
+    return {drawing.name: drawing.problems for drawing in generator.drawings()}
+
+
+def _words_svg(keywords: str, body: str, *, same_as: str = "") -> str:
+    """Return a drawing with its own keywords, and what it says it looks like."""
+    same = f"<same-as>{same_as}</same-as>" if same_as else ""
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><metadata>'
+        f"<keywords>{keywords}</keywords><next-to>heat-pump</next-to>{same}"
+        f"</metadata>{body}</svg>"
+    )
+
+
+def test_the_path_comes_in_parts() -> None:
+    """A part starts at each move, and at a draw right after a close."""
+    generator = _generator()
+
+    assert generator.path_parts("M4 4H8V8ZM10 10h2v2zl1 1") == [
+        [(4, 4), (8, 4), (8, 8), (4, 4)],
+        [(10, 10), (12, 10), (12, 12), (10, 10)],
+        [(10, 10), (11, 11)],
+    ]
+
+
+def test_coverage_fills_the_way_the_browser_does() -> None:
+    """Inside by the nonzero rule: a part wound the other way is a hole."""
+    generator = _generator()
+    samples = generator.SAMPLES
+
+    def filled(bits: int, x: float, y: float) -> bool:
+        column, row = int(x * samples / 24), int(y * samples / 24)
+        return bool(bits >> (row * samples + column) & 1)
+
+    square = generator.coverage("M4 4H20V20H4Z")
+    # Two samples a unit: 16 units wide and high.
+    assert square.bit_count() == (16 * samples // 24) ** 2
+    assert filled(square, 12, 12)
+    assert not filled(square, 2, 12)
+
+    ring = generator.coverage("M4 4H20V20H4ZM8 8V16H16V8Z")
+    assert filled(ring, 5, 5)
+    assert not filled(ring, 12, 12)
+
+    # Wound the same way, the inner part fills rather than cuts.
+    assert generator.coverage("M4 4H20V20H4ZM8 8H16V16H8Z") == square
+
+
+def test_a_name_is_drawn_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Names are global: the family is where an icon is listed, not its name."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {
+            "lights/test-twice": _words_svg("light", _SQUARE),
+            "rooms/test-twice": _words_svg("room", '<path d="M4 4H12V12H4Z"/>'),
+        },
+    )
+
+    problems = _problems(generator)["test-twice"]
+    assert any("drawn in lights, rooms" in problem for problem in problems)
+
+
+@pytest.mark.parametrize(
+    ("other", "flagged"),
+    [
+        # The same path.
+        (_SQUARE, True),
+        # The same shape, written another way round.
+        ('<path d="M4 4V20H20V4Z"/>', True),
+        # A speck more: a quarter unit by a quarter unit at one corner.
+        ('<path d="M4 4H20V20H4ZM20 20H20.5V20.5H20Z"/>', True),
+        # A detail more, the size a digit differs by.
+        ('<path d="M4 4H20V20H4ZM20 10H22V12H20Z"/>', False),
+    ],
+)
+def test_two_drawings_of_the_same_are_caught(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, other: str, *, flagged: bool
+) -> None:
+    """Two threads drawing the same thing under two names get told."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {
+            "lights/test-one": _words_svg("one", _SQUARE),
+            "rooms/test-two": _words_svg("two", other),
+        },
+    )
+
+    problems = _problems(generator)
+    for name, other_name in (("test-one", "test-two"), ("test-two", "test-one")):
+        said = any(
+            f"draws the same as spook:{other_name}" in problem
+            for problem in problems[name]
+        )
+        assert said is flagged
+
+
+def test_a_drawing_says_what_it_looks_the_same_as(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Meant to look alike, like a quarter that looks like its step of ten."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {
+            "covers/test-20": _words_svg("shutter, 20", _SQUARE),
+            "covers/test-25": _words_svg("shutter, 25", _SQUARE, same_as="test-20"),
+            "covers/test-30": _words_svg(
+                "shutter, 30", '<path d="M4 4H12V12H4Z"/>', same_as="test-20"
+            ),
+            "covers/test-40": _words_svg(
+                "shutter, 40", '<path d="M4 4H12V20H4Z"/>', same_as="test-gone"
+            ),
+        },
+    )
+
+    problems = _problems(generator)
+    assert problems["test-20"] == ()
+    assert problems["test-25"] == ()
+    assert problems["test-30"] == ("same as test-20, but draws differently",)
+    assert problems["test-40"] == ("same as test-gone, which is not drawn",)
+
+
+def test_a_drawing_of_material_design_icons_is_caught(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """What `mdi:` has already gets a keyword, not an icon."""
+    generator = _generator()
+    heat_pump = generator.mdi_path("heat-pump")
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {"air-and-heat/test-pump": _words_svg("pump", f'<path d="{heat_pump}"/>')},
+    )
+
+    assert _problems(generator)["test-pump"] == (
+        "draws the same as mdi:heat-pump: give that one a keyword instead",
+    )
+
+
+def test_two_drawings_a_search_cannot_tell_apart(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The same keywords, in any order, find both or neither."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {
+            "lights/test-one": _words_svg("lamp, light", _SQUARE),
+            "rooms/test-two": _words_svg("light, lamp", '<path d="M4 4H12V12H4Z"/>'),
+        },
+    )
+
+    problems = _problems(generator)
+    assert problems["test-one"] == (
+        "the same keywords as test-two: a search cannot tell them apart",
+    )
+    assert problems["test-two"] == (
+        "the same keywords as test-one: a search cannot tell them apart",
+    )
+
+
+def test_a_drawing_goes_in_a_family(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A drawing left in the folder itself, from before families, says where to."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {
+            "test-loose": _words_svg("loose", _SQUARE),
+            "Odd_Family/test-odd": _words_svg("odd", '<path d="M4 4H12V12H4Z"/>'),
+            "ghost/test-boo": _words_svg("boo", '<path d="M4 4H12V20H4Z"/>'),
+            # A folder the icon browser has no group for.
+            "lamps/test-lamp": _words_svg("lamp", '<path d="M4 4H20V12H4Z"/>'),
+        },
+    )
+
+    problems = _problems(generator)
+    assert any("not in a family: git mv" in found for found in problems["test-loose"])
+    for name in ("test-odd", "test-boo", "test-lamp"):
+        assert any("which is not a family" in found for found in problems[name])
+
+
+def test_a_family_is_one_icon_a_line(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two pull requests adding to a family change different lines."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {
+            "lights/test-b": _words_svg("bee", _SQUARE),
+            "lights/test-a": _words_svg("ay", '<path d="M4 4H12V12H4Z"/>'),
+        },
+    )
+    monkeypatch.setattr(generator, "ghost_icons", list)
+
+    names = generator.outputs()[generator.NAMES / "lights.json"]
+    lines = names.splitlines()
+    assert lines[1:3] == ['  "test-a": ["ay"],', '  "test-b": ["bee"],']
+    # The notice last, so a name added at the end changes no line before it.
+    assert lines[3].startswith('  "_generated": ')
+    assert json.loads(names)["test-b"] == ["bee"]
+
+
+def test_a_contact_sheet_is_one_batch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A sheet shows the icons its list names, and says which it cannot."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {
+            "lights/test-one": _words_svg("one", _SQUARE),
+            "rooms/test-two": _words_svg("two", '<path d="M4 4H12V12H4Z"/>'),
+        },
+    )
+    sheets = tmp_path / "sheets"
+    sheets.mkdir()
+    (sheets / "test-batch.txt").write_text("test-two\n", encoding="utf-8")
+    (sheets / "test-stale.txt").write_text("test-gone\n", encoding="utf-8")
+
+    drawn = generator.drawings()
+    sheet = generator.outputs(drawn)[sheets / "test-batch.svg"]
+    assert "test-two" in sheet
+    assert "test-one" not in sheet
+    assert generator.batch_problems(drawn) == [
+        "sheets/test-stale.txt: test-gone is not drawn"
+    ]
+
+
+def test_have_says_who_has_a_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    """A drawing thread asks before it draws, and is told by whom."""
+    generator = _set(
+        tmp_path,
+        monkeypatch,
+        {"lights/test-coach": _words_svg("coach lamp, lantern", _SQUARE)},
+    )
+    monkeypatch.setattr(
+        generator,
+        "drawn_on_branches",
+        lambda: {"test-busy": ["origin/frenck/icons-test"]},
+    )
+
+    generator.have(
+        ["test-coach", "happy", "heat-pump", "test-busy", "lantern", "test-free"]
+    )
+
+    assert capsys.readouterr().out.splitlines() == [
+        "test-coach: drawn, lights/test-coach.svg",
+        "happy: the ghost's",
+        f"heat-pump: Material Design Icons {generator.MDI_VERSION} has it",
+        "test-busy: being drawn on origin/frenck/icons-test",
+        "lantern: free, but a keyword of spook:test-coach: look at that first",
+        "test-free: free",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("path", "name"),
+    [
+        ("design/icons/lights/pendant-lights.svg", "pendant-lights"),
+        # From before families, on a branch that has not moved on.
+        ("design/icons/pendant-lights.svg", "pendant-lights"),
+        ("design/icons/contact-sheet.svg", None),
+        ("design/icons/mdi/heat-pump.svg", None),
+        ("design/icons/sheets/lights.svg", None),
+        ("design/icons/icons.py", None),
+        ("documentation/public/images/icons/spook/ghost.svg", None),
+    ],
+)
+def test_a_drawing_is_known_by_its_path(path: str, name: str | None) -> None:
+    """On a branch, or changed since main: which files are drawings."""
+    assert _generator().drawing_name(path) == name
+
+
+def test_an_off_twin_of_material_design_icons_names_its_family(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A base of `mdi:` is in no family of ours, so the family is given."""
+    generator = _set(tmp_path, monkeypatch, {})
+
+    assert (
+        generator.off_file("air-and-heat/heat-pump")
+        == tmp_path / "air-and-heat" / "heat-pump-off.svg"
+    )
+    with pytest.raises(SystemExit):
+        generator.off_file("heat-pump")
