@@ -766,6 +766,7 @@ async def test_diagnostics_judge_named_tuples_and_logins_with_an_at(
         {
             "client": _Client("hub.local", "hunter2"),
             "stream": "http://admin:s3cr3t@tailsecret@hub/live",
+            "camera": "rtsp://admin:pa#ss?word@cam/stream",
         },
     )
 
@@ -776,6 +777,7 @@ async def test_diagnostics_judge_named_tuples_and_logins_with_an_at(
     assert result.data["diagnostics"] == {
         "client": {"host": "hub.local", "password": REDACTED},
         "stream": f"http://{REDACTED}@hub/live",
+        "camera": f"rtsp://{REDACTED}@cam/stream",
     }
 
 
