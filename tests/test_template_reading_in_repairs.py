@@ -454,6 +454,21 @@ _HANDED_ON = {
         },
         set(),
     ),
+    # Jinja's lexer turns a number into an int, and Python refuses one
+    # this long. Unreadable, so nothing, and the rest is still read.
+    "never from an item picked by a number too long to read": (
+        {
+            "sequence": [
+                _loop(
+                    _LIGHTS,
+                    _lamp("{{ repeat.item[" + "9" * 4301 + "] }}"),
+                    _turn_on("{{ lamp }}"),
+                    _turn_on("{{ repeat.item }}"),
+                )
+            ]
+        },
+        set(_LIGHTS),
+    ),
     "stripped, the way Home Assistant renders it": (
         {
             "sequence": [

@@ -5241,7 +5241,9 @@ def template_tree(template: str) -> nodes.Template | None:
         if environment.preprocess(template) != template:
             return None
         return environment.parse(template)
-    except RecursionError, TemplateError:
+    # The lexer turns a number into an int, which Python refuses past 4300
+    # digits. Home Assistant cannot compile that template either.
+    except RecursionError, TemplateError, ValueError:
         return None
 
 
