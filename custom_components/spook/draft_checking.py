@@ -479,6 +479,20 @@ async def async_describe_unknown_entities(
     return described
 
 
+def draft_entity(
+    hass: HomeAssistant,
+    domain: str,
+    config: dict[str, Any],
+    blueprint: str | None = None,
+) -> Any:
+    """Return what the readers read off an automation or script, made from a config.
+
+    For reading one again the way the usage search read it, before it is
+    saved. Raises `DraftError` when its steps do not validate.
+    """
+    return _DraftEntity(hass, domain, config, blueprint)
+
+
 def draft_config(config: dict[str, Any]) -> dict[str, Any]:
     """Return the draft to check, also when it came in as a JSON string.
 

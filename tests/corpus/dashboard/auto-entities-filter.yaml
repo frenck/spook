@@ -1,4 +1,4 @@
-source: custom_components/spook/dashboard_extraction.py (_MATCHER_KEYS, #1514 and #1468)
+source: custom_components/spook/dashboard_extraction.py (MATCHER_KEYS, #1514 and #1468)
 note: >-
   An auto-entities card: the filter says which entities to pick, by area
   pattern, domain and state, and names none. `this.entity_id` stands for

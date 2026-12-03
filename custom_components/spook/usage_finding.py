@@ -950,6 +950,45 @@ def _named_by_view_with_what_it_draws(
     return {kind: found | also_named[kind] for kind, found in named.items()}
 
 
+def _named_by_dashboard(
+    config: dict[str, Any], wanted: tuple[ReferenceType, ...]
+) -> list[tuple[int | str, dict[ReferenceType, set[str]]]]:
+    """Return what each view of one dashboard names, see `_async_read_dashboards`."""
+    views: list[tuple[int | str, dict[ReferenceType, set[str]]]] = []
+    templates = config.get(_DECLUTTERING_TEMPLATES)
+    for view_index, view in enumerate(config.get("views") or []):
+        if isinstance(view, dict):
+            views.append(
+                (
+                    view.get("path") or view_index,
+                    _named_by_view_with_what_it_draws(view, templates, wanted),
+                )
+            )
+    if isinstance(strategy := config.get("strategy"), dict):
+        views.append((0, _named_by_view(strategy, wanted)))
+
+    # A card template is kept under a name of its own choosing, and a
+    # name like `filter` reads as an auto-entities matcher. So each
+    # template is read by itself too, without the name above it.
+    rest_of_root = [
+        value for key, value in config.items() if key not in ("views", "strategy")
+    ]
+    templates = [
+        template
+        for value in rest_of_root
+        if isinstance(value, dict)
+        for template in value.values()
+    ]
+
+    # Put together for this one reading, so not remembered: it would
+    # only pile up with the dashboard until that changes.
+    if rest_of_root:
+        with read_once():
+            views.append((0, _named_by_view([*rest_of_root, *templates], wanted)))
+
+    return views
+
+
 async def _async_read_dashboards(
     hass: HomeAssistant,
     wanted: tuple[ReferenceType, ...],
@@ -985,42 +1024,8 @@ async def _async_read_dashboards(
         if not isinstance(config, dict):
             continue
 
-        views: list[tuple[int | str, dict[ReferenceType, set[str]]]] = []
-        templates = config.get(_DECLUTTERING_TEMPLATES)
         with reading_dashboard(dashboard):
-            for view_index, view in enumerate(config.get("views") or []):
-                if isinstance(view, dict):
-                    views.append(
-                        (
-                            view.get("path") or view_index,
-                            _named_by_view_with_what_it_draws(view, templates, wanted),
-                        )
-                    )
-            if isinstance(strategy := config.get("strategy"), dict):
-                views.append((0, _named_by_view(strategy, wanted)))
-
-            # A card template is kept under a name of its own choosing, and a
-            # name like `filter` reads as an auto-entities matcher. So each
-            # template is read by itself too, without the name above it.
-            rest_of_root = [
-                value
-                for key, value in config.items()
-                if key not in ("views", "strategy")
-            ]
-            templates = [
-                template
-                for value in rest_of_root
-                if isinstance(value, dict)
-                for template in value.values()
-            ]
-
-            # Put together for this one reading, so not remembered: it would
-            # only pile up with the dashboard until that changes.
-            if rest_of_root:
-                with read_once():
-                    views.append(
-                        (0, _named_by_view([*rest_of_root, *templates], wanted))
-                    )
+            views = _named_by_dashboard(config, wanted)
 
         yield dashboard, url_path, views
 
@@ -1077,6 +1082,7 @@ async def _async_named_by_helper(
     entry: ConfigEntry,
     wanted: tuple[ReferenceType, ...],
     known_services: set[str],
+    registry_options: dict[str, Any] | None = None,
 ) -> dict[ReferenceType, set[str]]:
     """Return what one helper names, read the way its repairs read it.
 
@@ -1106,7 +1112,9 @@ async def _async_named_by_helper(
             )
         # The copy the template repairs read, and remember what they read of:
         # the areas, floors and labels are asked about after every reload.
-        named.update(registry_names_in_configuration(options_to_read(entry), wanted))
+        if registry_options is None:
+            registry_options = options_to_read(entry)
+        named.update(registry_names_in_configuration(registry_options, wanted))
         return named
 
     # Every other helper only ever holds entities.
@@ -1311,6 +1319,72 @@ async def async_find_usages(
     )
 
     return usages
+
+
+@dataclass(frozen=True, slots=True)
+class Reread:
+    """One place as it would be saved, to read again for a reference.
+
+    What it is read from depends on what it is: a stand-in for an
+    automation or script (`draft_checking.async_draft_entity`), the
+    configuration of a scene or dashboard, or a stand-in for the config
+    entry of a helper or group, holding the options it would get.
+    """
+
+    kind: str
+    read: Any
+
+
+async def async_still_names(
+    hass: HomeAssistant,
+    reread: Reread,
+    reference: str,
+    reference_types: tuple[ReferenceType, ...] | Literal["device"],
+) -> bool:
+    """Return whether a place, as it would be saved, still names the reference.
+
+    By every route the search found it by: with the very same readers, an
+    area by its name or an alias included. A fix that leaves the reference
+    standing somewhere in a place is no fix of that place.
+    """
+    read = reread.read
+    with read_once():
+        if reference_types == "device":
+            return reference in device_ids_named_in(read)
+
+        also_called = {
+            kind: names
+            for kind in reference_types
+            if (names := async_names_it_goes_by(hass, kind, reference))
+        }
+        known_services = async_get_all_services(hass)
+        named: dict[ReferenceType, set[str]]
+
+        if reread.kind in (automation.DOMAIN, script.DOMAIN):
+            reader = (
+                _async_named_by_automation
+                if reread.kind == automation.DOMAIN
+                else _async_named_by_script
+            )
+            named = await reader(hass, read, reference_types, known_services)
+        elif reread.kind == "scene":
+            entities = read.get("entities") if isinstance(read, dict) else None
+            return isinstance(entities, dict) and reference in entities
+        elif reread.kind == "dashboard":
+            views = _named_by_dashboard(read, reference_types)
+            return bool(_matched_in_views(views, reference, also_called))
+        elif reread.kind == "group":
+            return reference in (read.options.get("entities") or [])
+        else:
+            named = await _async_named_by_helper(
+                hass,
+                read,
+                reference_types,
+                known_services,
+                registry_options=dict(read.options),
+            )
+
+    return bool(_matches(named, reference, also_called))
 
 
 def _add_named(

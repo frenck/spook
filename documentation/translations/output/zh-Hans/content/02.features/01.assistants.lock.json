@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "4fb7934fbde78f87",
-      "source": "db8983a612f5f8cd",
+      "hash": "b8fe6e3bbdc822c8",
+      "source": "c6cc4cc45ea879bf",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -58,6 +58,7 @@
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "floor": "楼层",
         "helper": "辅助元素",
         "icon": "图标",
@@ -74,7 +75,7 @@
         "optional": "可选",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

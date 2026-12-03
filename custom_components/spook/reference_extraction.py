@@ -77,7 +77,7 @@ _REFERENCE_KEYS = (
 # ``event_data`` matches event payloads (an ``area_id`` in there filters
 # incoming events); ``variables`` hold user-defined values that only become
 # references where they are used.
-_EXCLUDED_KEYS = frozenset(
+EXCLUDED_KEYS = frozenset(
     {
         "event_data",
         "event_data_template",
@@ -471,7 +471,7 @@ def _walk(config: Any, targets: ExtractedTargets) -> None:
         getattr(targets, f"{key}s").update(ids)
 
     for key, value in config.items():
-        if key in _EXCLUDED_KEYS:
+        if key in EXCLUDED_KEYS:
             continue
         _walk(value, targets)
 
@@ -492,7 +492,7 @@ def extract_targets_from_config(config: Any) -> ExtractedTargets:
 # Keys whose value is payload, not steps: service data, variables and event
 # data hold whatever somebody put there, and an `enabled: false` in them is
 # theirs, not a parked step.
-_PAYLOAD_KEYS = _EXCLUDED_KEYS | frozenset({"data", "data_template", "service_data"})
+_PAYLOAD_KEYS = EXCLUDED_KEYS | frozenset({"data", "data_template", "service_data"})
 
 # Keys whose value holds values, never a trigger or a condition: the payloads
 # above, and the items a repeat goes over. A dictionary in there shaped like a
@@ -680,7 +680,7 @@ def only_in_disabled_steps(config: Any, extract: Callable[[Any], set[str]]) -> s
 # The items a repeat goes over are data, rendered and handed to the steps as
 # `repeat.item`, whatever their keys are called: a `condition` in there is
 # somebody's own field, not a condition.
-PLATFORM_KEY_EXCLUDED_KEYS = _EXCLUDED_KEYS | frozenset(
+PLATFORM_KEY_EXCLUDED_KEYS = EXCLUDED_KEYS | frozenset(
     {
         "data",
         "data_template",

@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "f29d8fc546f8d269",
-      "source": "db8983a612f5f8cd",
+      "hash": "22c897b23e478f6d",
+      "source": "c6cc4cc45ea879bf",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -55,6 +55,7 @@
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "floor": "verdieping",
         "helper": "helper",
         "icon": "icoon",
@@ -68,7 +69,7 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-03"
     },
     {

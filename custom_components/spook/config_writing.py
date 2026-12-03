@@ -378,7 +378,7 @@ def hand_written(entity_id: str, where: str) -> ToolResult:
     )
 
 
-async def _async_as_run(
+async def async_as_run(
     hass: HomeAssistant, kind: Kind, key: str, config: dict[str, Any]
 ) -> tuple[dict[str, Any], str | None]:
     """Return the configuration the way it runs, and the blueprint it is from.
@@ -412,7 +412,7 @@ async def async_new_findings(
     caller's doing. One made from a blueprint is checked filled in, while
     the file keeps it the way it was given.
     """
-    after, blueprint = await _async_as_run(hass, kind, key, after)
+    after, blueprint = await async_as_run(hass, kind, key, after)
     try:
         found = await async_check_draft(hass, kind.domain, after, blueprint=blueprint)
     except DraftError as err:
@@ -422,7 +422,7 @@ async def async_new_findings(
     # be fixing. It then had no references worth holding against the fix.
     had: dict[str, list[str]] = {}
     if isinstance(before, dict):
-        before, blueprint = await _async_as_run(hass, kind, key, before)
+        before, blueprint = await async_as_run(hass, kind, key, before)
         with suppress(DraftError):
             had = await async_check_draft(
                 hass, kind.domain, before, blueprint=blueprint
