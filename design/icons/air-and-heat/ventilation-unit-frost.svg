@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>mvhr, heat recovery, wtw, ventilation unit, frost protection, preheater</keywords>
+    <next-to>hvac, snowflake-thermometer, air-filter</next-to>
+  </metadata>
+  <path d="M5 5V2H9V5H15V2H19V5H20C21.1 5 22 5.9 22 7V12.53Q21.08 11.69 20 11.26V7H4V17H10.82Q10.8 17.25 10.8 17.5Q10.8 18.28 10.96 19H9V22H5V19H4C2.9 19 2 18.1 2 17V7C2 5.9 2.9 5 4 5ZM16.7 12.3H18.3V16.11L21.6 14.21L22.4 15.59L19.1 17.5L22.4 19.41L21.6 20.79L18.3 18.89V22.7H16.7V18.89L13.4 20.79L12.6 19.41L15.9 17.5L12.6 15.59L13.4 14.21L16.7 16.11ZM9.8 12L11.94 13.75Q11.33 14.62 11.05 15.63L6.6 12L12 7.6L16.09 10.94Q14.94 11.17 13.95 11.8L12 10.2Z"/>
+</svg>

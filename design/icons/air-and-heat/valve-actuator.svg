@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>valve actuator, thermal actuator, underfloor, stellantrieb, heating, valve</keywords>
+    <next-to>valve, radiator</next-to>
+  </metadata>
+  <path d="M8 2H16C17.1 2 18 2.9 18 4V10C18 11.1 17.1 12 16 12H14V14H16C16.55 14 17 14.45 17 15V15.5H22V19.5H17V20C17 20.55 16.55 21 16 21H8C7.45 21 7 20.55 7 20V19.5H2V15.5H7V15C7 14.45 7.45 14 8 14H10V12H8C6.9 12 6 11.1 6 10V4C6 2.9 6.9 2 8 2ZM14 7C14 5.9 13.1 5 12 5C10.9 5 10 5.9 10 7C10 8.1 10.9 9 12 9C13.1 9 14 8.1 14 7Z"/>
+</svg>

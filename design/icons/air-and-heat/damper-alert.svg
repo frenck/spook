@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>damper, air damper, vent, duct, cover, alert, fault, stuck</keywords>
+    <next-to>valve, valve-closed, fan-alert</next-to>
+  </metadata>
+  <path d="M2 3H18V5H11V7.06C11.45 7.38 11.75 7.91 11.75 8.5C11.75 9.09 11.45 9.62 11 9.94V14.06C11.45 14.38 11.75 14.91 11.75 15.5C11.75 16.09 11.45 16.62 11 16.94V19H18V21H2V19H9V16.94C8.55 16.62 8.25 16.09 8.25 15.5C8.25 14.91 8.55 14.38 9 14.06V9.94C8.55 9.62 8.25 9.09 8.25 8.5C8.25 7.91 8.55 7.38 9 7.06V5H2ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

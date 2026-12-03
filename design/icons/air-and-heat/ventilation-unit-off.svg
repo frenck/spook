@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>mvhr, heat recovery, wtw, ventilation unit, off</keywords>
+    <next-to>hvac-off, air-filter, heat-pump</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L19 20.89V22H15V19H9V22H5V19H4C2.9 19 2 18.1 2 17V7C2 6.16 2.52 5.44 3.25 5.14ZM10.2 7L5.2 2H9V5H15V2H19V5H20C21.1 5 22 5.9 22 7V17C22 17.5 21.81 17.96 21.51 18.31L20 16.8V7ZM4 17H15.11L13.38 15.27L12 16.4L6.6 12L8.53 10.42L5.11 7H4ZM17.4 12L16.19 12.99L12.47 9.27Q12.29 9.09 12.29 8.91Q12.29 8.73 12.47 8.56Q12.79 8.24 13.14 8.53Z"/>
+</svg>

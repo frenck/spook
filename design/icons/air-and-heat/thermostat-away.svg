@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>thermostat, climate, away, absent, vacation, preset</keywords>
+    <next-to>thermostat, thermostat-auto, account-arrow-right</next-to>
+  </metadata>
+  <path d="M12 2C17.5 2 22 6.47 22 12C22 12.96 21.86 13.9 21.61 14.78L19.41 12.59Q19.22 12.39 19 12.26V12C19 10.43 18.5 9 17.6 7.81L15.43 10C15.79 10.57 16 11.26 16 12C16 12.73 15.8 13.41 15.46 14H14Q12 14 12 16V18Q12 20 14 20H16Q16 20.58 16.29 21.04C14.99 21.65 13.53 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2ZM12 5C8.13 5 5 8.13 5 12C5 13.93 5.78 15.68 7.05 16.95L9.17 14.83C8.45 14.1 8 13.1 8 12C8 9.79 9.79 8 12 8C12.74 8 13.43 8.21 14 8.56L16.19 6.4C15 5.5 13.57 5 12 5ZM18 16V14L21 17L18 20V18H14V16Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>dehumidifier, luchtontvochtiger, auto, automatic, mode</keywords>
+    <next-to>air-humidifier, fan-auto, water-percent</next-to>
+  </metadata>
+  <path d="M6 2H16C17.1 2 18 2.9 18 4V13.08C17.28 13.2 16.61 13.45 16 13.8V4H6V17H13.34C13.17 17.48 13.06 17.98 13.02 18.5H6V20H13.08C13.2 20.72 13.45 21.39 13.8 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2ZM18 15H20C21.1 15 22 15.9 22 17V23H20V21H18V23H16V17C16 15.9 16.89 15 18 15ZM11 10L12.78 13.49C13.21 14.33 12.99 15.36 12.26 15.95C11.52 16.55 10.48 16.55 9.74 15.95C9.01 15.36 8.79 14.33 9.22 13.49ZM7 5H15V6.5H7ZM7 7.5H15V9H7ZM18 17V19H20V17Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>furnace, forced air, gas furnace, heating, off</keywords>
+    <next-to>water-boiler, radiator, fireplace</next-to>
+  </metadata>
+  <path d="M4.01 5.9L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L19.76 21.65C19.58 21.86 19.3 22 19 22H5C4.45 22 4 21.55 4 21V6C4 5.96 4 5.93 4.01 5.9ZM7 2H17V5H19C19.55 5 20 5.45 20 6V16.8L18 14.8V7H10.2L7 3.8ZM7 18H16.11L14.86 16.75H7V15.5H13.61L6 7.89V20H18V19.89L17 18.89V19.25H7Z"/>
+</svg>

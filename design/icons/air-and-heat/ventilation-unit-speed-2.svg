@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ventilation, mechanische ventilatie, lüftung, speed, stand 2</keywords>
+    <next-to>hvac, fan-speed-2, air-filter</next-to>
+  </metadata>
+  <path d="M5 5V2H9V5H15V2H19V5H20C21.1 5 22 5.9 22 7V13.8C21.39 13.45 20.72 13.2 20 13.08V7H4V17H13.34C13.12 17.63 13 18.3 13 19H9V22H5V19H4C2.9 19 2 18.1 2 17V7C2 5.9 2.9 5 4 5ZM17.4 12L12 16.4L6.6 12L12 7.6ZM16 14H19C20.11 14 21 14.9 21 16V17C21 18.11 20.11 19 19 19H18V20H21V22H16V19C16 17.9 16.9 17 18 17H19V16H16ZM9.8 12L12 13.8L14.2 12L12 10.2Z"/>
+</svg>

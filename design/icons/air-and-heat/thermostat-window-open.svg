@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>thermostat, climate, open window, window detection, fensterkontakt</keywords>
+    <next-to>thermostat, thermostat-auto, window-open-variant</next-to>
+  </metadata>
+  <path d="M12 2C17.5 2 22 6.47 22 12C22 12.21 21.99 12.41 21.98 12.61L20.49 11.76Q20.03 11.5 19.5 11.5H18.98C18.89 10.13 18.4 8.87 17.6 7.81L15.43 10C15.71 10.44 15.9 10.95 15.97 11.5H14Q12 11.5 12 13.5V22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2ZM14 13.5H19.5L23 15.5V23L19.5 21.5V22.5H14ZM12 5C8.13 5 5 8.13 5 12C5 13.93 5.78 15.68 7.05 16.95L9.17 14.83C8.45 14.1 8 13.1 8 12C8 9.79 9.79 8 12 8C12.74 8 13.43 8.21 14 8.56L16.19 6.4C15 5.5 13.57 5 12 5ZM15.5 15V21H18V15Z"/>
+</svg>
