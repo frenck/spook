@@ -2279,6 +2279,57 @@
       "date": "2026-11-25"
     },
     {
+      "id": "script-run-in",
+      "hash": "5a6ca05148ca0918",
+      "source": "db34f6c0ea315560",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-run-at",
+      "hash": "6a5e7df9489a3379",
+      "source": "d32f2c37ab231350",
+      "glossary": {
+        "action": "动作",
+        "restart": "重启",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-cancel-scheduled-run",
+      "hash": "e3a5e248860badaa",
+      "source": "37e77bc9f5b39b6c",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "script-list-scheduled-runs",
+      "hash": "43046965a31cb4f7",
+      "source": "82e93aaf4b1cb276",
+      "glossary": {
+        "action": "动作",
+        "script": "脚本",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "select-select-random-option",
       "hash": "ebf3bde736988c63",
       "source": "b6d353c408aa135a",

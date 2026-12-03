@@ -1180,6 +1180,15 @@
     "schedule_blocks_invalid": {
       "message": "Those time blocks do not work for {entity_id}: {error}. Nothing has been changed."
     },
+    "script_run_at_in_the_past": {
+      "message": "Cannot start a script at {at}: that time is not ahead. To start it now, use Script: Turn on."
+    },
+    "script_run_nonexistent_time": {
+      "message": "Cannot start a script at a time that does not exist."
+    },
+    "script_variables_not_storable": {
+      "message": "Cannot schedule a run with these variables, because Spook cannot write them down to keep across a restart: {variables}. Pass plain values, like text, numbers, lists and mappings."
+    },
     "search_entities_without_filters": {
       "message": "Search by at least one thing: an area, floor, label, device, domain, device class or integration."
     },
@@ -4495,6 +4504,50 @@
         "blocks": {
           "name": "Time blocks",
           "description": "The time blocks the schedule is on during those days, each with a from and a to time, and optional data it shows as attributes while it is on. These replace the blocks the days had. An empty list leaves the days off all day."
+        }
+      }
+    },
+    "script_cancel_scheduled_run": {
+      "name": "Cancel scheduled run",
+      "description": "Drops the run Run in or Run at scheduled for a script. A script without one is left alone."
+    },
+    "script_list_scheduled_runs": {
+      "name": "List scheduled runs",
+      "description": "Lists the script runs Run in and Run at scheduled: when each starts, the variables it hands the script, and the user who scheduled it. First run first."
+    },
+    "script_run_at": {
+      "name": "Run at",
+      "description": "Starts a script once, at a time. It survives a restart of Home Assistant, and a script that already has a run scheduled gets this one instead.",
+      "fields": {
+        "at": {
+          "name": "At",
+          "description": "When to start the script. A time without a time zone is in the time zone of Home Assistant."
+        },
+        "variables": {
+          "name": "Variables",
+          "description": "Variables to hand the script when it starts."
+        },
+        "skip_if_missed": {
+          "name": "Skip if missed",
+          "description": "Drops the run when Home Assistant was not running at its time, rather than starting the script once Home Assistant is back."
+        }
+      }
+    },
+    "script_run_in": {
+      "name": "Run in",
+      "description": "Starts a script once, after a while. It survives a restart of Home Assistant, and a script that already has a run scheduled gets this one instead.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How long from now to start the script."
+        },
+        "variables": {
+          "name": "Variables",
+          "description": "Variables to hand the script when it starts."
+        },
+        "skip_if_missed": {
+          "name": "Skip if missed",
+          "description": "Drops the run when Home Assistant was not running at its time, rather than starting the script once Home Assistant is back."
         }
       }
     },

@@ -2989,6 +2989,88 @@ scene_forget:
       selector:
         text:
 
+script_run_in:
+  name: Run in 👻
+  description: >-
+    Starts a script once, after a while. Spook writes the run down, so it
+    survives a restart of Home Assistant. A script that already has a run
+    scheduled gets this one instead.
+  target:
+    entity:
+      domain: script
+  fields:
+    duration:
+      name: Duration
+      description: How long from now to start the script.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+    variables:
+      name: Variables
+      description: Variables to hand the script when it starts.
+      example: '{"message": "The dryer is done"}'
+      selector:
+        object:
+    skip_if_missed:
+      name: Skip if missed
+      description: >-
+        Drops the run when Home Assistant was not running at its time, rather
+        than starting the script once Home Assistant is back.
+      default: false
+      selector:
+        boolean:
+
+script_run_at:
+  name: Run at 👻
+  description: >-
+    Starts a script once, at a time. Spook writes the run down, so it
+    survives a restart of Home Assistant. A script that already has a run
+    scheduled gets this one instead.
+  target:
+    entity:
+      domain: script
+  fields:
+    at:
+      name: At
+      description: >-
+        When to start the script. A time without a time zone is in the time
+        zone of Home Assistant.
+      required: true
+      example: "2026-12-24 18:00:00"
+      selector:
+        datetime:
+    variables:
+      name: Variables
+      description: Variables to hand the script when it starts.
+      example: '{"message": "Dinner is ready"}'
+      selector:
+        object:
+    skip_if_missed:
+      name: Skip if missed
+      description: >-
+        Drops the run when Home Assistant was not running at its time, rather
+        than starting the script once Home Assistant is back.
+      default: false
+      selector:
+        boolean:
+
+script_cancel_scheduled_run:
+  name: Cancel scheduled run 👻
+  description: >-
+    Drops the run Run in or Run at scheduled for a script. A script without
+    one is left alone.
+  target:
+    entity:
+      domain: script
+
+script_list_scheduled_runs:
+  name: List scheduled runs 👻
+  description: >-
+    Lists the script runs Run in and Run at scheduled: when each starts, the
+    variables it hands the script, and the user who scheduled it. First run
+    first.
+
 select_random:
   name: Select random option 👻
   description: >-

@@ -46,6 +46,7 @@ from .local_icons import async_setup_local_icons
 from .panel import async_setup_panel
 from .repairs import SpookRepairManager
 from .run_history import async_setup_run_history
+from .scheduled_runs import async_setup_scheduled_runs
 from .services import SpookServiceManager
 from .settings import async_remove_settings, async_setup_settings
 from .setup_helpers import async_forward_setup_entry
@@ -155,6 +156,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Before the services as well, for the same reason: `scene.snapshot`
     # and `scene.restore` reach for the snapshots the moment they are called.
     entry.async_on_unload(await async_setup_scene_snapshots(hass))
+
+    # And the scripts `script.run_in` and `script.run_at` start later. This
+    # also starts the runs whose time passed while Home Assistant was down,
+    # once it has finished starting.
+    entry.async_on_unload(await async_setup_scheduled_runs(hass))
 
     # And the fades `light.fade` and `media_player.fade_volume` start.
     # Unloading stops them where they are: one that carried on after Spook
