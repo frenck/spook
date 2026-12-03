@@ -754,8 +754,23 @@
     "tod_set_times": {
       "service": "mdi:clock-time-ten-outline"
     },
+    "todo_add_items": {
+      "service": "mdi:playlist-plus"
+    },
+    "todo_copy_items": {
+      "service": "mdi:clipboard-multiple-outline"
+    },
     "todo_move_item": {
       "service": "mdi:swap-vertical-bold"
+    },
+    "todo_move_items": {
+      "service": "mdi:clipboard-arrow-right-outline"
+    },
+    "todo_set_items_status": {
+      "service": "mdi:checkbox-multiple-marked-outline"
+    },
+    "todo_shift_due": {
+      "service": "mdi:calendar-arrow-right"
     },
     "trend_set_sampling": {
       "service": "mdi:trending-up"

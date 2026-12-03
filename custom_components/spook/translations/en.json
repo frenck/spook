@@ -363,6 +363,12 @@
         "exact": "Exactly"
       }
     },
+    "todo_item_status": {
+      "options": {
+        "needs_action": "Not completed",
+        "completed": "Completed"
+      }
+    },
     "todo_move_position": {
       "options": {
         "bottom": "Bottom",
@@ -1250,11 +1256,26 @@
     "timer_set_remaining_too_long": {
       "message": "That is more time than {entity_id} can count down: it would finish past the last date there is."
     },
+    "todo_copy_to_itself": {
+      "message": "{entity_id} is one of the lists the items come from, so they cannot go to it as well."
+    },
+    "todo_due_whole_days": {
+      "message": "{item} in {entity_id} is due on a date without a time, so it can only be moved by whole days."
+    },
+    "todo_field_not_supported": {
+      "message": "{entity_id} cannot keep a {field} on its items."
+    },
     "todo_item_after_itself": {
       "message": "An item cannot be moved after itself."
     },
     "todo_item_not_found": {
       "message": "There is no item {item} in {entity_id}."
+    },
+    "todo_list_cannot_add": {
+      "message": "{entity_id} cannot add items, so nothing can go to it."
+    },
+    "todo_list_not_found": {
+      "message": "There is no to-do list {entity_id}, or it is unavailable right now."
     },
     "todo_last_item_after": {
       "message": "Nothing can be moved after the last item in {entity_id}."
@@ -5179,6 +5200,54 @@
         }
       }
     },
+    "todo_add_items": {
+      "name": "Add items",
+      "description": "Adds many items to to-do lists at once, in the order given, optionally skipping what is already on the list.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "The titles of the items to add, in the order they go on the list."
+        },
+        "due_date": {
+          "name": "Due date",
+          "description": "The date every one of these items is due."
+        },
+        "due_datetime": {
+          "name": "Due date and time",
+          "description": "The date and time every one of these items is due."
+        },
+        "description": {
+          "name": "Description",
+          "description": "A description that goes with every one of these items."
+        },
+        "skip_existing": {
+          "name": "Skip existing",
+          "description": "Leave out an item the list already has as not completed, compared without capitals and surrounding spaces. An item given twice is added once."
+        }
+      }
+    },
+    "todo_copy_items": {
+      "name": "Copy items",
+      "description": "Copies items from to-do lists to another to-do list, as items still to do.",
+      "fields": {
+        "to": {
+          "name": "Destination list",
+          "description": "The to-do list the copies go to."
+        },
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items to copy. Leave this out to copy every item."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Only copy items with this status. Leave this out to copy them all."
+        },
+        "skip_existing": {
+          "name": "Skip existing",
+          "description": "Leave out an item the other list already has as not completed, compared without capitals and surrounding spaces."
+        }
+      }
+    },
     "todo_move_item": {
       "name": "Move item",
       "description": "Moves an item in a to-do list to the top, the bottom, or after another item.",
@@ -5194,6 +5263,60 @@
         "position": {
           "name": "Position",
           "description": "Move it to the top or the bottom of the list. Give this or an item to put it after."
+        }
+      }
+    },
+    "todo_move_items": {
+      "name": "Move items",
+      "description": "Moves items from to-do lists to another to-do list, as items still to do.",
+      "fields": {
+        "to": {
+          "name": "Destination list",
+          "description": "The to-do list the items go to."
+        },
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items to move. Leave this out to move every item."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Only move items with this status. Leave this out to move them all."
+        },
+        "skip_existing": {
+          "name": "Skip existing",
+          "description": "Do not add an item the other list already has as not completed, compared without capitals and surrounding spaces. It still leaves the list it came from."
+        }
+      }
+    },
+    "todo_set_items_status": {
+      "name": "Set items status",
+      "description": "Marks many items in to-do lists as completed, or as needing action again, at once.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items. Leave this out for every item on the list."
+        },
+        "status": {
+          "name": "Status",
+          "description": "The status the items get."
+        }
+      }
+    },
+    "todo_shift_due": {
+      "name": "Shift due",
+      "description": "Moves when items in to-do lists are due, later or earlier, by the same amount of time.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How much later they are due, or earlier when negative. An item due on a date without a time moves by whole days only."
+        },
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items. Leave this out for every item that has a due."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Only move the due of items with this status. Not completed when left out, so what is done keeps its date."
         }
       }
     },

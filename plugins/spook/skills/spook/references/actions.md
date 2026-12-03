@@ -2714,6 +2714,41 @@ Documentation: https://spook.boo/tod#set-times
 
 ## todo
 
+### `todo.add_items`: Add items
+
+Adds many items to to-do lists at once, in the order given, optionally skipping what is already on the list.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `items` (required, text, one or a list): The titles of the items to add, in the order they go on the list. Example: `['Flour', 'Eggs', 'Milk']`.
+- `due_date` (optional, date): The date every one of these items is due. Example: `2026-12-24`.
+- `due_datetime` (optional, datetime): The date and time every one of these items is due. Example: `2026-12-24 18:00:00`.
+- `description` (optional, text): A description that goes with every one of these items. Example: `For the pancakes`.
+- `skip_existing` (optional, boolean): Leave out an item the list already has as not completed, compared without capitals and surrounding spaces. An item given twice is added once. Default: `false`.
+
+Documentation: https://spook.boo/todo#add-items
+
+### `todo.copy_items`: Copy items
+
+Copies items from to-do lists to another to-do list, as items still to do.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `to` (required, entity): The to-do list the copies go to. Example: `todo.shopping_list`.
+- `items` (optional, text, one or a list): The titles or uids of the items to copy. Leave this out to copy every item. Example: `['Toothbrush', 'Passport']`.
+- `status` (optional, list, each one of `needs_action`, `completed`): Only copy items with this status. Leave this out to copy them all. Example: `['needs_action']`.
+- `skip_existing` (optional, boolean): Leave out an item the other list already has as not completed, compared without capitals and surrounding spaces. Default: `false`.
+
+Documentation: https://spook.boo/todo#copy-items
+
 ### `todo.move_item`: Move item
 
 Moves an item in a to-do list to the top, the bottom, or after another item.
@@ -2727,6 +2762,54 @@ Data:
 - `position` (optional, one of `top`, `bottom`): Move it to the top or the bottom of the list. Give this or an item to put it after.
 
 Documentation: https://spook.boo/todo#move-item
+
+### `todo.move_items`: Move items
+
+Moves items from to-do lists to another to-do list, as items still to do.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `to` (required, entity): The to-do list the items go to. Example: `todo.tomorrow`.
+- `items` (optional, text, one or a list): The titles or uids of the items to move. Leave this out to move every item. Example: `['Call the plumber']`.
+- `status` (optional, list, each one of `needs_action`, `completed`): Only move items with this status. Leave this out to move them all. Example: `['needs_action']`.
+- `skip_existing` (optional, boolean): Do not add an item the other list already has as not completed, compared without capitals and surrounding spaces. It still leaves the list it came from. Default: `false`.
+
+Documentation: https://spook.boo/todo#move-items
+
+### `todo.set_items_status`: Set items status
+
+Marks many items in to-do lists as completed, or as needing action again, at once.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `items` (optional, text, one or a list): The titles or uids of the items. Leave this out for every item on the list. Example: `['Toothbrush', 'Passport']`.
+- `status` (required, one of `needs_action`, `completed`): The status the items get. Example: `needs_action`.
+
+Documentation: https://spook.boo/todo#set-items-status
+
+### `todo.shift_due`: Shift due
+
+Moves when items in to-do lists are due, later or earlier, by the same amount of time.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How much later they are due, or earlier when negative. An item due on a date without a time moves by whole days only. Example: `{'days': 7}`.
+- `items` (optional, text, one or a list): The titles or uids of the items. Leave this out for every item that has a due. Example: `['Clean the gutters']`.
+- `status` (optional, list, each one of `needs_action`, `completed`): Only move the due of items with this status. Not completed when left out, so what is done keeps its date. Default: `['needs_action']`.
+
+Documentation: https://spook.boo/todo#shift-due
 
 ## trend
 
