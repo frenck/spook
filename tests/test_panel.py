@@ -183,6 +183,23 @@ async def test_an_unload_removes_the_panel(
     assert _spook_panel(hass) is None
 
 
+async def test_taking_the_panel_away_twice_is_fine(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test what takes the panel away can be called again without a complaint."""
+    _ = set_up_spook
+    _build(static_path)
+    remove = await panel.async_setup_panel(hass)
+    assert _spook_panel(hass) is not None
+
+    remove()
+    remove()
+
+    assert _spook_panel(hass) is None
+
+
 async def test_an_unload_without_a_build_has_nothing_to_remove(
     hass: HomeAssistant,
     set_up_spook: MockConfigEntry,

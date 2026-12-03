@@ -103,8 +103,13 @@ async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
 
     @callback
     def _async_remove() -> None:
-        """Take the panel away, if it is there."""
-        if registered:
-            frontend.async_remove_panel(hass, PANEL_URL_PATH)
+        """Take the panel away, if it is there. Asked twice, the second is a no-op."""
+        nonlocal registered
+
+        if not registered:
+            return
+
+        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+        registered = False
 
     return _async_remove
