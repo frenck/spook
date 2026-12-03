@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 
-import { pages, retiredPosts, wantsTranslation } from "./config.ts";
+import { wantsTranslation } from "../../shared/utils/translation.ts";
+import { pages, retiredPosts } from "./config.ts";
 
 // A small site of its own, so the tests do not depend on what the blog has.
 const root = mkdtempSync(join(tmpdir(), "spook-pipeline-"));

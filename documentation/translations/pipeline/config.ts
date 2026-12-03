@@ -4,7 +4,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "yaml";
+import { parse, YAMLError } from "yaml";
+import { wantsTranslation } from "../../shared/utils/translation.ts";
 
 const PIPELINE = dirname(fileURLToPath(import.meta.url));
 
@@ -114,28 +115,12 @@ export function isBlogPost(page: string): boolean {
 }
 
 /**
- * Whether a post asks to be translated: `translate: true` in its front matter.
- *
- * Most posts are news that goes stale in weeks, and a translation of one
- * adds pages, not readers. So a post is English unless it says otherwise.
- */
-export function wantsTranslation(text: string): boolean {
-  const frontMatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
-  if (frontMatter === undefined) {
-    return false;
-  }
-
-  const data = parse(frontMatter) as { translate?: unknown } | null;
-  return data?.translate === true;
-}
-
-/**
  * The English pages to translate, as paths relative to `content/`.
  *
  * The `docs` collection in `content.config.ts`, and the posts of the blog
  * that ask for it. The landing page is a page of its own kind, and `data/`
- * holds data, not pages. A post without `translate: true` is never read
- * further than its front matter: not segmented, not counted, not sent.
+ * holds data, not pages. A post without `translate: true` is read for its
+ * front matter only: not segmented, not counted, not sent.
  */
 export function pages(content: string = CONTENT): string[] {
   return files(content, ".md").filter((page) => {
@@ -144,7 +129,19 @@ export function pages(content: string = CONTENT): string[] {
     }
 
     if (isBlogPost(page)) {
-      return wantsTranslation(readFileSync(join(content, page), "utf8"));
+      // A post with broken front matter stops the run, by name. Skipping it
+      // quietly would leave it English without anybody knowing why.
+      try {
+        return wantsTranslation(readFileSync(join(content, page), "utf8"));
+      } catch (error) {
+        if (!(error instanceof YAMLError)) {
+          throw error;
+        }
+
+        throw new Error(`${page}: the front matter is not valid YAML`, {
+          cause: error,
+        });
+      }
     }
 
     return true;

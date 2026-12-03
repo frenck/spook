@@ -1,8 +1,8 @@
 import { addTemplate, addTypeTemplate, defineNuxtModule } from "@nuxt/kit";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, sep } from "node:path";
-import { parse as parseYaml } from "yaml";
 import { TRANSLATED_LANGUAGES } from "../shared/utils/languages";
+import { wantsTranslation } from "../shared/utils/translation";
 
 /** Every Markdown file below a directory. */
 function markdownIn(directory: string): string[] {
@@ -64,19 +64,6 @@ function pathOf(file: string): string | undefined {
   return readFileSync(file, "utf-8").match(/^path:\s*(\S+)\s*$/m)?.[1];
 }
 
-/** Whether an English post asks to be translated: `translate: true`. */
-function wantsTranslation(file: string): boolean {
-  if (!existsSync(file)) {
-    return false;
-  }
-
-  const text = readFileSync(file, "utf-8");
-  const frontMatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
-  return (
-    frontMatter !== undefined && parseYaml(frontMatter)?.translate === true
-  );
-}
-
 /**
  * The translated posts of the blog, at `/blog/<slug>`: the name of the file,
  * like the English post. Only those whose English post still asks for a
@@ -86,7 +73,12 @@ function wantsTranslation(file: string): boolean {
 function translatedPosts(output: string, blog: string): string[] {
   return markdownIn(join(output, "content", "blog"))
     .map((file) => basename(file, ".md"))
-    .filter((slug) => wantsTranslation(join(blog, `${slug}.md`)))
+    .filter((slug) => {
+      const english = join(blog, `${slug}.md`);
+      return (
+        existsSync(english) && wantsTranslation(readFileSync(english, "utf-8"))
+      );
+    })
     .map((slug) => `/blog/${slug}`);
 }
 
