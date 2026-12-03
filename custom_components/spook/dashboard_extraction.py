@@ -44,7 +44,7 @@ if TYPE_CHECKING:
 # dashboard configuration. Values may be a single entity ID, a
 # comma-separated list, or a list of entity IDs; entity IDs nested inside
 # dicts (like entities-card rows) are reached by the recursion instead.
-_ENTITY_REFERENCE_KEYS = frozenset(
+ENTITY_REFERENCE_KEYS = frozenset(
     {
         "badges",
         "camera_image",
@@ -235,7 +235,7 @@ def _walk(node: Any, entities: set[str]) -> None:
 
 def _walk_node(node: dict[str, Any], entities: set[str]) -> None:
     """Collect entity references from one dashboard node and what it holds."""
-    for key in _ENTITY_REFERENCE_KEYS:
+    for key in ENTITY_REFERENCE_KEYS:
         if key in node:
             _collect_strings(node[key], entities)
 

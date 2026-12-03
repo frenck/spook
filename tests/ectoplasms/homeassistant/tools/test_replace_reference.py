@@ -862,3 +862,68 @@ async def test_a_name_of_the_template_own_is_never_swapped(
     own_name = _automation(hass, "own_name")
     assert own_name["triggers"][0]["entity_id"] == _OLD
     assert own_name["actions"][0]["data"]["message"] == template
+
+
+async def test_a_state_that_looks_like_the_id_keeps_the_place_whole(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the ID as a state to compare with is no reference to swap.
+
+    A select can have entity IDs as its options. Swapping the state a
+    condition compares with changes what the condition asks, and leaving
+    it while the trigger is swapped is half a fix.
+    """
+    condition = {
+        "condition": "state",
+        "entity_id": "input_select.source",
+        "state": _OLD,
+    }
+    await _add_automation(
+        hass,
+        {
+            "id": "as_state",
+            "alias": "As state",
+            "triggers": [{"trigger": "state", "entity_id": _OLD}],
+            "conditions": [condition],
+            "actions": [],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["automation", "automation.as_state"]
+    assert place["status"] == "left_alone"
+    assert "not a reference" in place["why"]
+    as_state = _automation(hass, "as_state")
+    assert as_state["triggers"][0]["entity_id"] == _OLD
+    assert as_state["conditions"] == [condition]
+
+
+async def test_a_variable_named_states_is_no_lookup(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test `states.sensor.old_temperature` reading a variable of its own stays.
+
+    The automation sets a variable called `states`, so the template reads
+    that, not the state machine. Swapping it there breaks the template.
+    """
+    template = "{{ states.sensor.old_temperature.state }}"
+    await _add_automation(
+        hass,
+        {
+            "id": "own_states",
+            "alias": "Own states",
+            "variables": {"states": {"sensor": {"old_temperature": {"state": 5}}}},
+            "triggers": [{"trigger": "state", "entity_id": _OLD}],
+            "actions": [{"action": "notify.notify", "data": {"message": template}}],
+        },
+    )
+
+    result = await call(_NAME, hass_admin_user, old=_OLD, new=_NEW, confirm=True)
+
+    place = _by_place(result.data)["automation", "automation.own_states"]
+    assert place["status"] == "left_alone"
+    assert "not a reference" in place["why"]
+    own_states = _automation(hass, "own_states")
+    assert own_states["triggers"][0]["entity_id"] == _OLD
+    assert own_states["actions"][0]["data"]["message"] == template

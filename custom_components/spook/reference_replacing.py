@@ -9,14 +9,17 @@ sensor of an area: the devices, entities and areas in an old area, on an
 old floor or carrying an old label are listed, never moved. Moving them
 would merge two, which is not swapping a reference.
 
-A swap only happens where the ID is written out as itself. Inside a
-template, an entity ID or a device ID is swapped only where the template
-reader says it is one: looked up, compared, handed on or written out. The
-same text can be something else there, like `sensor.x` reading the member
-`x` of a namespace called `sensor`. A template naming it that way as well
-leaves the place alone whole. The ID of an area, floor or label is a plain
-word, like `kitchen`, that a template can use for anything, so it is only
-swapped where a setting holds one of those by its key.
+A swap only happens where the ID is a reference: under a key the readers
+that found it take a reference from, like `entity_id`, `device_id`, a card's
+`entity` or a scene's entities. The same text under any other key is
+something else, like the state a condition compares with, and a place
+writing it out like that is left alone whole. Inside a template, it is
+swapped only where the template reader says it is a reference: looked up,
+compared, handed on or written out. Read with the names the configuration
+gives its templates, so `sensor.x` reading the member `x` of a variable
+called `sensor` is not taken for one. The ID of an area, floor or label is
+a plain word, like `kitchen`, that can mean anything anywhere else, so it
+is only swapped under its own keys, and left be everywhere else.
 
 After the swap, the place is read again with the readers that found it.
 One that still names the old ID by any route, like a template looking an
@@ -42,8 +45,14 @@ from homeassistant.helpers import (
 )
 
 from .config_writing import async_as_run, kind_of
+from .dashboard_extraction import ENTITY_REFERENCE_KEYS
 from .draft_checking import DraftError, draft_entity
-from .helper_sources import MIN_MAX_ENTITY_IDS, MIN_MAX_MINIMUM_MEMBERS
+from .helper_sources import (
+    MIN_MAX_ENTITY_IDS,
+    MIN_MAX_MINIMUM_MEMBERS,
+    SOURCE_OPTION_KEYS,
+)
+from .reference_extraction import names_given_to_templates
 from .reference_fixing import (
     Change,
     Changed,
@@ -86,6 +95,20 @@ _REGISTRY_KEYS: Final[dict[str, frozenset[str]]] = {
     "floor": frozenset({"floor_id", "floor"}),
     "label": frozenset({"label_id", "label"}),
 }
+
+# The keys an entity is held under: the ones the dashboard reader takes one
+# from, which hold those of automations and scripts too, and the zone of a
+# zone trigger or condition.
+_ENTITY_KEYS: Final = ENTITY_REFERENCE_KEYS | {"zone"}
+
+# A helper holds its entities under the keys of its own settings.
+_HELPER_ENTITY_KEYS: Final = frozenset(
+    {key for keys in SOURCE_OPTION_KEYS.values() for key in keys}
+    | {MIN_MAX_ENTITY_IDS, "entities"}
+)
+
+# A scene keeps its entities as keys, in these.
+_SCENE_ENTITY_MAPPINGS: Final = frozenset({"entities", "metadata"})
 
 # A helper's name is what it is called, like "Rate of sensor.temperature".
 # Nothing reads a reference from it.
@@ -189,8 +212,12 @@ class Swap:
     conflicts: int = 0
     #: Device steps that also name an entity of the old device.
     device_steps: int = 0
-    #: Templates writing the old ID out as something else too, like the
-    #: member of a namespace of their own.
+    #: The keys a value is a reference under.
+    reference_keys: frozenset[str] = frozenset()
+    #: The names the configuration gives its templates.
+    shadowed: frozenset[str] = frozenset()
+    #: Where the old ID is written out as something else, like the state a
+    #: condition compares with, or a member of a template's own variable.
     not_references: int = 0
     _pattern: re.Pattern[str] = field(init=False)
 
@@ -205,17 +232,29 @@ class Swap:
         if isinstance(node, list):
             return self._list(node, key)
         if isinstance(node, dict):
-            return self._mapping(node)
+            return self._mapping(node, key)
         return node
 
     def _exactly(self, value: str, key: Any) -> str | None:
-        """Return what a value written out as the old ID becomes."""
+        """Return what a value written out as the old ID becomes.
+
+        Under a key holding a reference only. An action keeps the name it
+        has: a script is run by its own ID, which is not its entity ID.
+        Written out under any other key, an entity or device ID is something
+        else that looks the same, and is counted, so the place is left alone.
+        An area, floor or label ID there is a plain word, and is left be.
+        """
         if key in _ACTION_KEYS:
             return None
-        if value == self.old:
-            keys = _REGISTRY_KEYS.get(self.kind)
-            return self.new if keys is None or key in keys else None
-        return self.also.get(value)
+
+        swapped = self.new if value == self.old else self.also.get(value)
+        if swapped is None:
+            return None
+        if key in self.reference_keys:
+            return swapped
+        if self.kind not in _REGISTRY_KEYS:
+            self.not_references += 1
+        return None
 
     def _text(self, value: str, key: Any) -> str:
         """Return a value with the old ID swapped, a template included.
@@ -250,7 +289,7 @@ class Swap:
         if not written_out:
             return template
 
-        reading = read_template(template)
+        reading = read_template(template, self.shadowed)
         found = [
             finding
             for finding in (*reading.findings, *reading.written)
@@ -294,10 +333,11 @@ class Swap:
             swapped.append(new_value)
         return swapped
 
-    def _mapping(self, mapping: dict[Any, Any]) -> dict[Any, Any]:
+    def _mapping(self, mapping: dict[Any, Any], held_under: Any) -> dict[Any, Any]:
         """Return a mapping with the old ID swapped, in its keys too.
 
-        A scene keeps its entities by their entity ID, as keys.
+        A scene keeps its entities by their entity ID, as keys. A key that
+        is the old ID anywhere else is something else that looks the same.
         """
         if (
             self.kind == "device"
@@ -310,7 +350,9 @@ class Swap:
         for key, value in mapping.items():
             new_key = key
             if self.kind == "entity" and key == self.old:
-                if self.new in mapping:
+                if held_under not in _SCENE_ENTITY_MAPPINGS:
+                    self.not_references += 1
+                elif self.new in mapping:
                     self.conflicts += 1
                 else:
                     new_key = self.new
@@ -323,11 +365,11 @@ class Swap:
         if self.not_references:
             return Changed(
                 refusal=(
-                    f"A template writes out {self.old} as something that is "
-                    "not a reference to it, like the member of a namespace "
-                    "of its own. Swapping it there would break the template, "
-                    "and half a fix is no fix, so nothing in it was changed. "
-                    "Change it by hand."
+                    f"It writes out {self.old} where it is not a reference "
+                    "to it: like the state a condition compares with, or a "
+                    "member of a variable a template sets itself. Swapping "
+                    "it there changes what it means, and leaving it is half "
+                    "a fix, so nothing in it was changed. Change it by hand."
                 )
             )
         if self.conflicts:
@@ -365,8 +407,8 @@ class Replacing:
     old: str
     new: str
 
-    def swap(self, hass: HomeAssistant) -> Swap:
-        """Return a fresh swap, for one place.
+    def swap(self, hass: HomeAssistant, usage: Usage, config: Any) -> Swap:
+        """Return a fresh swap, for the configuration of one place.
 
         A helper can keep an entity by its entity registry ID rather than
         its entity ID: while the old entity is still registered, that is
@@ -379,7 +421,24 @@ class Replacing:
             new_entry = registry.async_get(self.new)
             if old_entry is not None and new_entry is not None:
                 also[old_entry.id] = new_entry.id
-        return Swap(self.kind, self.old, self.new, also)
+
+        if self.kind == "entity":
+            keys = _ENTITY_KEYS
+            if usage.kind in _ENTRY_KINDS:
+                keys |= _HELPER_ENTITY_KEYS
+        elif self.kind == "device":
+            keys = frozenset({"device_id"})
+        else:
+            keys = _REGISTRY_KEYS[self.kind]
+
+        return Swap(
+            self.kind,
+            self.old,
+            self.new,
+            also,
+            reference_keys=keys,
+            shadowed=names_given_to_templates(config),
+        )
 
     def old_registry_ids(self, hass: HomeAssistant) -> frozenset[str]:
         """Return the entity registry IDs the old entity has, or had.
@@ -423,7 +482,7 @@ class Replacing:
         """
 
         async def _change(config: Any) -> Changed:
-            swap = self.swap(hass)
+            swap = self.swap(hass, usage, config)
             if usage.kind in _ENTRY_KINDS:
                 swapped: Any = {
                     key: value if key == _HELPER_NAME else swap.apply(value, key)
