@@ -1,0 +1,211 @@
+"""Spook - Your homie. What the tools about voice and exposure share.
+
+The assistants entities are exposed to, and the voice pipelines of Assist.
+Assist's modules are imported where they are used, not here: they need
+libraries (like hassil) that are only there once Assist is, and Spook loads
+its tools on every Home Assistant.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.components.homeassistant.const import DATA_EXPOSED_ENTITIES
+from homeassistant.const import Platform
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+if TYPE_CHECKING:
+    from homeassistant.components.homeassistant.exposed_entities import (
+        ExposedEntities,
+    )
+    from homeassistant.core import HomeAssistant
+    from homeassistant.util.json import JsonObjectType
+
+ASSIST = "conversation"
+
+# How the settings name the assistants.
+ASSISTANT_NAMES = {
+    ASSIST: "Assist",
+    "cloud.alexa": "Amazon Alexa, through Home Assistant Cloud",
+    "cloud.google_assistant": "Google Assistant, through Home Assistant Cloud",
+}
+
+ASSISTANT_DESCRIPTION = (
+    "'conversation' is Assist, and every conversation agent and the MCP "
+    "server with it. 'cloud.alexa' and 'cloud.google_assistant' are Alexa and "
+    "Google Assistant through Home Assistant Cloud."
+)
+
+
+# Whether an assistant gets what is exposed to it. Assist always does. The
+# two of Home Assistant Cloud only once the cloud is signed in and they are
+# switched on, and not at all by these settings when YAML decides for them.
+IN_USE = "in_use"
+CLOUD_NOT_SET_UP = "cloud_not_set_up"
+NOT_SIGNED_IN = "not_signed_in"
+SWITCHED_OFF = "switched_off"
+YAML_FILTER = "yaml_filter"
+
+STATUS_NOTES = {
+    CLOUD_NOT_SET_UP: "Home Assistant Cloud is not set up, so this assistant "
+    "reaches nothing.",
+    NOT_SIGNED_IN: "Home Assistant Cloud is not signed in, so this assistant "
+    "reaches nothing now. What is exposed to it applies once it is.",
+    SWITCHED_OFF: "This assistant is switched off in Home Assistant Cloud, so "
+    "it reaches nothing now. What is exposed to it applies once it is on.",
+    YAML_FILTER: "A filter in the YAML configuration of Home Assistant Cloud "
+    "decides what this assistant reaches, not the exposure settings. Only "
+    "that YAML can change it.",
+}
+
+
+def assistant_status(hass: HomeAssistant, assistant: str) -> str:
+    """Return whether an assistant gets what is exposed to it, or why not.
+
+    Loaded is not set up: the cloud comes with the default configuration,
+    signed in or not.
+    """
+    if assistant == ASSIST:
+        return IN_USE
+    if "cloud" not in hass.config.components:
+        return CLOUD_NOT_SET_UP
+
+    # Imported here: the cloud's modules need its library, which is only
+    # there once the cloud is.
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.cloud.const import (  # noqa: PLC0415
+        CONF_FILTER,
+        DATA_CLOUD,
+    )
+
+    if (cloud := hass.data.get(DATA_CLOUD)) is None:
+        return CLOUD_NOT_SET_UP
+    if not cloud.is_logged_in:
+        return NOT_SIGNED_IN
+
+    client = cloud.client
+    if assistant == "cloud.alexa":
+        enabled, yaml_config = client.prefs.alexa_enabled, client.alexa_user_config
+    else:
+        enabled, yaml_config = client.prefs.google_enabled, client.google_user_config
+
+    if not enabled:
+        return SWITCHED_OFF
+    return IN_USE if yaml_config[CONF_FILTER].empty_filter else YAML_FILTER
+
+
+def exposed_entities(hass: HomeAssistant) -> ExposedEntities:
+    """Return what Home Assistant keeps on which entity each assistant gets."""
+    return hass.data[DATA_EXPOSED_ENTITIES]
+
+
+def is_exposed(hass: HomeAssistant, assistant: str, entity_id: str) -> bool:
+    """Return whether an assistant gets an entity.
+
+    Read without storing anything. Home Assistant's own check stores the
+    default it worked out for an entity nobody set, which a question should
+    not do.
+    """
+    return exposed_entities(hass).async_get_should_expose(assistant, entity_id)
+
+
+def pipeline_data(hass: HomeAssistant) -> Any:
+    """Return what Assist keeps of its pipelines: the store, runs and devices."""
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.assist_pipeline.pipeline import (  # noqa: PLC0415
+        KEY_ASSIST_PIPELINE,
+    )
+
+    return hass.data[KEY_ASSIST_PIPELINE]
+
+
+def pipelines(hass: HomeAssistant) -> list[Any]:
+    """Return the Assist pipelines, in the order Assist lists them."""
+    return pipeline_data(hass).pipeline_store.async_items()
+
+
+def preferred_pipeline_id(hass: HomeAssistant) -> str:
+    """Return the ID of the pipeline used where nothing else was chosen."""
+    return pipeline_data(hass).pipeline_store.async_get_preferred_item()
+
+
+def find_pipeline(hass: HomeAssistant, wanted: str) -> Any | None:
+    """Return the pipeline with this ID, or else with this name, None if none.
+
+    A model gets both from spook__list_pipelines and hands back either.
+    """
+    found = pipelines(hass)
+    by_id = next((pipeline for pipeline in found if pipeline.id == wanted), None)
+    if by_id is not None:
+        return by_id
+
+    wanted = wanted.casefold()
+    return next(
+        (pipeline for pipeline in found if pipeline.name.casefold() == wanted), None
+    )
+
+
+def _chosen_pipeline_ids(
+    hass: HomeAssistant, device_id: str, device: Any
+) -> set[str | None]:
+    """Return the IDs of the pipelines a voice device has chosen, None for preferred.
+
+    A device can have more than one pipeline select, one per wake word, so
+    each of them is read. One left on "preferred", or on a name no pipeline
+    has (anymore), gets the preferred pipeline, as Assist picks it then.
+    """
+    names = {pipeline.name: pipeline.id for pipeline in pipelines(hass)}
+    prefix = f"{device.unique_id_prefix}-pipeline"
+    chosen: set[str | None] = set()
+
+    for entity in er.async_entries_for_device(er.async_get(hass), device_id):
+        if (
+            entity.domain != Platform.SELECT
+            or entity.platform != device.domain
+            or not (
+                entity.unique_id == prefix or entity.unique_id.startswith(f"{prefix}_")
+            )
+        ):
+            continue
+
+        state = hass.states.get(entity.entity_id)
+        chosen.add(None if state is None else names.get(state.state))
+
+    return chosen or {None}
+
+
+def pipeline_devices(hass: HomeAssistant) -> dict[str, list[JsonObjectType]]:
+    """Return the voice devices per pipeline they use, by pipeline ID.
+
+    A device that left a pipeline select on "preferred" uses the preferred
+    one, and is listed under it.
+    """
+    preferred = preferred_pipeline_id(hass)
+    device_registry = dr.async_get(hass)
+    devices: dict[str, list[JsonObjectType]] = {}
+
+    for device_id, device in pipeline_data(hass).pipeline_devices.items():
+        registered = device_registry.async_get(device_id)
+        name = (
+            None if registered is None else registered.name_by_user or registered.name
+        )
+
+        # Sorted so a device with a select on "preferred" and another one
+        # chosen is listed the same way every time.
+        listed: set[str] = set()
+        for chosen in sorted(
+            _chosen_pipeline_ids(hass, device_id, device), key=lambda id_: id_ or ""
+        ):
+            pipeline_id = chosen or preferred
+            if pipeline_id in listed:
+                continue
+            listed.add(pipeline_id)
+            devices.setdefault(pipeline_id, []).append(
+                {
+                    "device_id": device_id,
+                    "name": name,
+                    "follows_preferred": chosen is None,
+                }
+            )
+
+    return devices
