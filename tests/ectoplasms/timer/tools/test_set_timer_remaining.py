@@ -220,3 +220,22 @@ async def test_no_user_no_change(
 
     assert result.error
     assert hass.states.get(OVEN).attributes["remaining"] == "0:10:00"
+
+
+async def test_more_than_a_day_left_reads_in_hours(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_admin_user: MockUser,
+) -> None:
+    """Test a day or more left reads the way the timer writes it, in hours.
+
+    Not as "1 day, 1:00:00", which the action would not take back.
+    """
+    await _start_with_eight_left(hass, freezer)
+
+    result = await async_call_tool(
+        hass, TOOL, hass_admin_user, entity_id=OVEN, remaining="25:00:00"
+    )
+
+    assert not result.error
+    assert result.data["remaining"] == "25:00:00"

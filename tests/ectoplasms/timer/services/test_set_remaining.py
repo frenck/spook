@@ -599,3 +599,45 @@ async def test_the_timer_still_has_what_the_action_reaches_for(
 
     await _timer_action(hass, "pause", HALLWAY)
     check("paused")
+
+
+async def test_all_timers_but_one_left_out(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    changed: list[Event],
+) -> None:
+    """Test `all` with a timer excluded leaves that one alone."""
+    await _started_with_left(hass, freezer)
+    await _started_with_left(hass, freezer, KITCHEN)
+
+    await _set_remaining(
+        hass,
+        {"minutes": 3},
+        target={ATTR_ENTITY_ID: "all", "exclude": {ATTR_ENTITY_ID: KITCHEN}},
+    )
+
+    assert _attributes(hass)["remaining"] == "0:03:00"
+    assert _attributes(hass, KITCHEN)["remaining"] == "0:10:00"
+    assert [event.data for event in changed] == [{ATTR_ENTITY_ID: HALLWAY}]
+
+
+async def test_more_time_than_a_date_holds_is_refused(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    finished: list[Event],
+) -> None:
+    """Test a time past the last date refuses, and the timer keeps its moment.
+
+    Found out before anything changes: otherwise the timer would have lost
+    the moment it was going to finish, and never finish at all.
+    """
+    await _started_with_left(hass, freezer)
+    before = _attributes(hass)
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await _set_remaining(hass, {"days": 3_000_000})
+
+    assert raised.value.translation_domain == SPOOK_DOMAIN
+    assert raised.value.translation_key == "timer_set_remaining_too_long"
+    assert _attributes(hass) == before
+    await _assert_finishes_after(hass, freezer, finished, timedelta(minutes=_LEFT))

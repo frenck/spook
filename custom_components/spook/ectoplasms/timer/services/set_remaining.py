@@ -23,7 +23,7 @@ from homeassistant.util import dt as dt_util
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookService
-from ....targets import async_ensure_may_control, async_targets
+from ....targets import async_ensure_may_control, async_excluded, async_targets
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall
@@ -163,8 +163,23 @@ class SpookService(AbstractSpookService):
                 remaining = min(time_left, asked)
 
             # Already there: no change to tell anybody about.
-            if remaining != time_left:
-                changes.append((timer, remaining))
+            if remaining == time_left:
+                continue
+
+            # A duration can be longer than any date goes. Found out here,
+            # before a timer has lost the moment it was going to finish.
+            try:
+                _ = now + remaining
+            except OverflowError as err:
+                raise ServiceValidationError(
+                    translation_domain=SPOOK_DOMAIN,
+                    translation_key="timer_set_remaining_too_long",
+                    translation_placeholders={
+                        "entity_id": timer.entity_id,
+                    },
+                ) from err
+
+            changes.append((timer, remaining))
 
         for timer, remaining in changes:
             _set_time_left(timer, remaining, now)
@@ -193,7 +208,9 @@ class SpookService(AbstractSpookService):
 
         if call.data.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
             named: set[str] = set()
-            aimed_at = {timer.entity_id for timer in component.entities}
+            aimed_at = {
+                timer.entity_id for timer in component.entities
+            } - async_excluded(self.hass, call)
         else:
             named, everything = async_targets(self.hass, call)
             aimed_at = {

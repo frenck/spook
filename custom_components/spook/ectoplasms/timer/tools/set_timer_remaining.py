@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 import voluptuous as vol
 
-from homeassistant.components.timer import DOMAIN
+from homeassistant.components.timer import DOMAIN, _format_timedelta
 from homeassistant.components.timer.const import (
     STATUS_ACTIVE,
     STATUS_IDLE,
@@ -41,7 +41,7 @@ def _time_left(state: State) -> str | None:
     """
     if state.state == STATUS_ACTIVE and (end := state.attributes.get("finishes_at")):
         left = dt_util.parse_datetime(end) - dt_util.utcnow().replace(microsecond=0)
-        return str(max(left, timedelta()))
+        return _format_timedelta(max(left, timedelta()))
 
     return state.attributes.get("remaining")
 
@@ -83,10 +83,10 @@ class SpookTool(AbstractSpookTool):
         "hallway timer run at least another ten minutes'. An idle timer has "
         "no time left to set: start it with the timer.start action instead."
     )
-    # Only the moment the timer finishes moves, and asking again for the
-    # same time changes nothing.
+    # Only the moment the timer finishes moves. Not idempotent: the same
+    # call a few seconds later moves that moment again.
     annotations = ToolAnnotations(
-        read_only=False, destructive=False, idempotent=True, open_world=False
+        read_only=False, destructive=False, idempotent=False, open_world=False
     )
     parameters = probatio.Schema(
         {

@@ -1211,6 +1211,9 @@
     "timer_set_remaining_idle": {
       "message": "{entity_id} is not running or paused, so it has no remaining time to set. Start it with the timer.start action instead."
     },
+    "timer_set_remaining_too_long": {
+      "message": "That is more time than {entity_id} can count down: it would finish past the last date there is."
+    },
     "todo_item_after_itself": {
       "message": "An item cannot be moved after itself."
     },
