@@ -35,6 +35,7 @@ from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.ulid import ulid_now
 
 from .const import DOMAIN, LOGGER
+from .core_compat import async_get_panel_changes, async_set_panel_changes
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
@@ -405,6 +406,14 @@ class SidebarShortcuts:
             return
 
         self._registered.add(shortcut.shortcut_id)
+
+        # Home Assistant keeps changes to a panel by path, and puts them over
+        # the panel's own. Any here were made for what had this path before,
+        # like a `panel_custom` since removed. An old `require_admin: false`
+        # would open an admin only shortcut to everybody. A shortcut changes
+        # through Spook, never through those, so they go.
+        if stale := async_get_panel_changes(self._hass, shortcut.path):
+            async_set_panel_changes(self._hass, shortcut.path, dict.fromkeys(stale))
 
     @callback
     def _async_unregister(self, shortcut: SidebarShortcut) -> None:

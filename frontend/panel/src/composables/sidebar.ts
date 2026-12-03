@@ -8,7 +8,9 @@
  * uses. What it changes is for everybody, not for one user.
  *
  * The shortcuts are Spook's, asked with `spook/sidebar_shortcuts/list`.
- * Every change answers with all of them, so it shows at once.
+ * Every change answers with all of them, so it shows at once. One made
+ * elsewhere, by an assistant or in another tab, is a panel too: Home
+ * Assistant sends new `hass.panels` for it, and they are asked again.
  */
 import {
   fetchSpookSidebarShortcuts,
@@ -20,7 +22,7 @@ import {
 } from "@spook/shared/websocket/sidebar-shortcuts-create";
 import { deleteSpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-delete";
 import { updateSpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-update";
-import { computed, onScopeDispose, ref, shallowRef } from "vue";
+import { computed, onScopeDispose, ref, shallowRef, watch } from "vue";
 import { useHass } from "../hass";
 import { sidebarItems } from "../sidebar";
 import { problemOf, RETRY_AFTER, type RulesProblem } from "./rules";
@@ -119,6 +121,16 @@ export const useSidebar = () => {
     });
 
   void read();
+
+  // Home Assistant sends new panels when one comes, goes or changes, and
+  // after the connection is back. A shortcut is a panel, so that is when
+  // one may have been made, changed or removed somewhere else. Any other
+  // `hass` keeps the same panels, and asks nothing.
+  watch(
+    () => hass.value.panels,
+    () => void read(),
+  );
+
   onScopeDispose(() => {
     stopped = true;
     clearTimeout(retryTimer);

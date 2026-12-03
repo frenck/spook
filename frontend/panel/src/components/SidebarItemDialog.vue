@@ -28,6 +28,12 @@ const icon = ref("");
 const shown = ref(true);
 const requireAdmin = ref(false);
 
+// What the fields opened with. A change is measured against this, not the
+// item as it is now: when another administrator changes the item while
+// this dialog is open, a field this one never touched would otherwise send
+// the old value back over theirs.
+const opened = ref({ name: "", icon: "", shown: true, requireAdmin: false });
+
 // Filled in again for each item the dialog opens on. By its path, not the
 // item itself: that is made again with every `hass` Home Assistant sends,
 // for any state that changes, and would wipe what somebody is typing.
@@ -38,10 +44,16 @@ watch(
     if (!isOpen || !item) {
       return;
     }
-    name.value = item.name;
-    icon.value = item.icon ?? "";
-    shown.value = item.shown;
-    requireAdmin.value = item.requireAdmin;
+    opened.value = {
+      name: item.name,
+      icon: item.icon ?? "",
+      shown: item.shown,
+      requireAdmin: item.requireAdmin,
+    };
+    name.value = opened.value.name;
+    icon.value = opened.value.icon;
+    shown.value = opened.value.shown;
+    requireAdmin.value = opened.value.requireAdmin;
   },
   { immediate: true },
 );
@@ -56,19 +68,20 @@ const changes = computed((): SidebarItemChanges => {
     return {};
   }
 
+  const before = opened.value;
   const changed: SidebarItemChanges = {};
   const newName = name.value.trim();
-  if (!item.fixedName && newName !== item.name) {
+  if (!item.fixedName && newName !== before.name) {
     changed.title = newName || null;
   }
   const newIcon = icon.value.trim();
-  if (newIcon !== (item.icon ?? "")) {
+  if (newIcon !== before.icon) {
     changed.icon = newIcon || null;
   }
-  if (shown.value !== item.shown) {
+  if (shown.value !== before.shown) {
     changed.show_in_sidebar = shown.value;
   }
-  if (requireAdmin.value !== item.requireAdmin) {
+  if (requireAdmin.value !== before.requireAdmin) {
     changed.require_admin = requireAdmin.value;
   }
   return changed;

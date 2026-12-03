@@ -594,9 +594,12 @@ async def test_a_path_somebody_else_has_stays_theirs(
         },
     }
 
+    hass.data[frontend.DATA_PANELS_CONFIG]["config/logs"] = {"icon": "mdi:file"}
+
     entry: MockConfigEntry = await set_up_spook()
 
     assert _panels(hass)["config/logs"].sidebar_title == "Theirs"
+    assert hass.data[frontend.DATA_PANELS_CONFIG]["config/logs"] == {"icon": "mdi:file"}
     assert "something else has a page at /config/logs" in caplog.text
     client = await hass_ws_client(hass)
     [shortcut] = (await _ask(client, {"type": LIST}))["result"]["shortcuts"]
@@ -605,6 +608,50 @@ async def test_a_path_somebody_else_has_stays_theirs(
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
     assert _panels(hass)["config/logs"].sidebar_title == "Theirs"
+
+
+async def test_changes_left_at_a_free_path_do_not_change_a_shortcut(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    set_up_spook: Any,
+) -> None:
+    """Test changes made for a panel that had the path before are let go.
+
+    Home Assistant keeps them by path after that panel is gone, like a
+    `panel_custom` taken out of YAML, and puts them over a new panel there.
+    The admin only shortcut stays admin only, and shows under its own name.
+    """
+    await set_up_spook()
+    admin = await hass_ws_client(hass)
+    frontend.async_register_built_in_panel(
+        hass, "custom", "Theirs", "mdi:math-log", frontend_url_path="config/tools"
+    )
+    response = await _ask(
+        admin,
+        {
+            "type": "frontend/update_panel",
+            "url_path": "config/tools",
+            "title": "Old",
+            "require_admin": False,
+            "show_in_sidebar": False,
+        },
+    )
+    assert response["success"], response
+    frontend.async_remove_panel(hass, "config/tools")
+
+    response = await _create(admin)
+
+    assert response["success"], response
+    assert "config/tools" not in hass.data[frontend.DATA_PANELS_CONFIG]
+    panel = (await _get_panels(admin))["config/tools"]
+    assert (panel["title"], panel["require_admin"], panel["show_in_sidebar"]) == (
+        "Tools",
+        True,
+        True,
+    )
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    assert "config/tools" not in await _get_panels(user)
 
 
 async def test_removing_spook_removes_the_shortcuts(

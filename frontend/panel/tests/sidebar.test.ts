@@ -237,6 +237,64 @@ describe("the sidebar page", () => {
     expect(input.value).toBe("Graphs");
   });
 
+  it("sends only what was changed here, over a change made elsewhere", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper, hassRef } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Graphs");
+
+    // Another administrator changes the icon and makes it admin only,
+    // while this dialog is open.
+    const panels = structuredClone(PANELS);
+    panels.history = {
+      ...panels.history!,
+      icon: "mdi:chart-line",
+      require_admin: true,
+    };
+    hassRef.value = { ...hassRef.value, panels };
+    await flushPromises();
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "history",
+      title: "Graphs",
+    });
+  });
+
+  it("shows a shortcut made elsewhere, once Home Assistant sends its panel", async () => {
+    const { hass, state } = homeAssistant();
+    const { wrapper, hassRef } = await mountPanel(withPanels(hass), "/sidebar");
+    expect(wrapper.find("[data-no-shortcuts]").exists()).toBe(true);
+
+    // An assistant adds one: Spook has it, and Home Assistant a new panel.
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: true,
+        registered: true,
+      },
+    ];
+    hassRef.value = {
+      ...hassRef.value,
+      panels: {
+        ...structuredClone(PANELS),
+        "config/logs": panel("config/logs", {
+          component_name: "spook-shortcut",
+          title: "Logs",
+        }),
+      },
+    };
+    await flushPromises();
+
+    expect(wrapper.find('[data-shortcut="one"]').exists()).toBe(true);
+  });
+
   it("keeps the Marketplace's name, and changes the rest", async () => {
     const { hass, callWS } = homeAssistant();
     const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
