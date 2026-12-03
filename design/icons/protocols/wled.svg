@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>wled, led strip, ws2812, neopixel, esp, esp32, esp8266, light, firmware</keywords>
+    <next-to>led-strip-variant, home-assistant, zigbee</next-to>
+  </metadata>
+  <path d="M15.33 7V13.67H12V17H8.67V10.33H12V7H15.33ZM2 17H8.67V20.33H2ZM15.33 7V3.67H22V7H15.33Z"/>
+</svg>

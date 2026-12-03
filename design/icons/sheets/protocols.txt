@@ -1,0 +1,16 @@
+dali
+enocean
+frigate
+hacs
+homekit
+knx
+lorawan
+meshtastic
+node-red
+open-home-foundation
+tasmota
+thread
+thread-border-router
+wled
+z-wave-js
+zigbee2mqtt
