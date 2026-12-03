@@ -4810,3 +4810,130 @@ derivative_set_time_window:
       example: "00:05:00"
       selector:
         duration:
+
+history_stats_set_period:
+  name: Set period 👻
+  description: >-
+    Changes the period history stats sensors measure, like their options
+    dialog does: when it starts, when it ends, and how long it lasts. A
+    sensor has exactly two of the three. What you leave out stays as it is.
+    Each sensor that changes reloads.
+  fields:
+    entity_id:
+      name: History stats sensors
+      description: The history stats sensors to change, made in the UI.
+      required: true
+      example: sensor.console_time
+      selector:
+        entity:
+          filter:
+            - integration: history_stats
+              domain: sensor
+          multiple: true
+    start:
+      name: Start
+      description: >-
+        When the period starts, as a template. Your automation renders it
+        before the sensor gets it: wrap a template that has to stay one in
+        raw tags. Use null in YAML to clear it.
+      example: "{% raw %}{{ today_at() }}{% endraw %}"
+      selector:
+        template:
+    end:
+      name: End
+      description: >-
+        When the period ends, as a template. Your automation renders it
+        before the sensor gets it: wrap a template that has to stay one in
+        raw tags. Use null in YAML to clear it.
+      example: "{% raw %}{{ now() }}{% endraw %}"
+      selector:
+        template:
+    duration:
+      name: Duration
+      description: >-
+        How long the period lasts. Use null in YAML to clear it.
+      example: "24:00:00"
+      selector:
+        duration:
+          enable_day: true
+
+filter_set_options:
+  name: Set options 👻
+  description: >-
+    Changes the settings of filter sensors, like their options dialog does.
+    Which settings a filter has depends on its kind. What you leave out
+    stays as it is. Each sensor that changes reloads.
+  fields:
+    entity_id:
+      name: Filter sensors
+      description: The filter sensors to change, made in the UI.
+      required: true
+      example: sensor.kitchen_temperature_filtered
+      selector:
+        entity:
+          filter:
+            - integration: filter
+              domain: sensor
+          multiple: true
+    window_size:
+      name: Window size
+      description: >-
+        How many samples the filter looks at, as a number, for a low-pass,
+        outlier or throttle filter. How long, as a duration like "00:05:00",
+        for a time based moving average or time throttle filter.
+      example: 5
+      selector:
+        object:
+    radius:
+      name: Radius
+      description: >-
+        How far a value of an outlier filter may be from the median of its
+        window before the filter replaces it with that median.
+      example: 2
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    time_constant:
+      name: Time constant
+      description: >-
+        How slowly a low-pass filter follows its source. The higher, the
+        smoother.
+      example: 10
+      selector:
+        number:
+          min: 1
+          mode: box
+          step: 1
+    lower_bound:
+      name: Lower bound
+      description: >-
+        A range filter turns anything below it into this value. No higher
+        than the upper bound. Use null in YAML to clear it.
+      example: 0
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    upper_bound:
+      name: Upper bound
+      description: >-
+        A range filter turns anything above it into this value. Use null in
+        YAML to clear it.
+      example: 100
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    precision:
+      name: Precision
+      description: The number of decimals the filter rounds its value to.
+      example: 2
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: 1

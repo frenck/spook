@@ -318,6 +318,24 @@ Data:
 
 Documentation: https://spook.boo/fan#turn-on-for
 
+## filter
+
+### `filter.set_options`: Set options
+
+Changes the settings of filter sensors, like their options dialog does. Which settings a filter has depends on its kind. What you leave out stays as it is. Each sensor that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The filter sensors to change, made in the UI. Example: `sensor.kitchen_temperature_filtered`.
+- `window_size` (optional, object): How many samples the filter looks at, as a number, for a low-pass, outlier or throttle filter. How long, as a duration like "00:05:00", for a time based moving average or time throttle filter. Example: `5`.
+- `radius` (optional, number): How far a value of an outlier filter may be from the median of its window before the filter replaces it with that median. Example: `2`.
+- `time_constant` (optional, number): How slowly a low-pass filter follows its source. The higher, the smoother. Example: `10`.
+- `lower_bound` (optional, number): A range filter turns anything below it into this value. No higher than the upper bound. Use null in YAML to clear it. Example: `0`.
+- `upper_bound` (optional, number): A range filter turns anything above it into this value. Use null in YAML to clear it. Example: `100`.
+- `precision` (optional, number): The number of decimals the filter rounds its value to. Example: `2`.
+
+Documentation: https://spook.boo/filter#set-options
+
 ## generic_hygrostat
 
 ### `generic_hygrostat.set_tolerances`: Set tolerances
@@ -380,6 +398,21 @@ Data:
 - `members` (required, entity, one or a list): The entities the group should hold from now on.
 
 Documentation: https://spook.boo/group#set-the-members-of-a-group
+
+## history_stats
+
+### `history_stats.set_period`: Set period
+
+Changes the period history stats sensors measure, like their options dialog does: when it starts, when it ends, and how long it lasts. A sensor has exactly two of the three. What you leave out stays as it is. Each sensor that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The history stats sensors to change, made in the UI. Example: `sensor.console_time`.
+- `start` (optional, template): When the period starts, as a template. Your automation renders it before the sensor gets it: wrap a template that has to stay one in raw tags. Use null in YAML to clear it. Example: `{% raw %}{{ today_at() }}{% endraw %}`.
+- `end` (optional, template): When the period ends, as a template. Your automation renders it before the sensor gets it: wrap a template that has to stay one in raw tags. Use null in YAML to clear it. Example: `{% raw %}{{ now() }}{% endraw %}`.
+- `duration` (optional, duration): How long the period lasts. Use null in YAML to clear it. Example: `24:00:00`.
+
+Documentation: https://spook.boo/history-stats#set-period
 
 ## homeassistant
 

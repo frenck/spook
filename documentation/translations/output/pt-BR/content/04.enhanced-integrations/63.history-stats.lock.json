@@ -1,0 +1,73 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/63.history-stats.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/63.history-stats.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fe74dc4ff5443d32",
+      "source": "7917b43138f47ec3",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "helper": "helper",
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "dc60d4d6e14a608e",
+      "source": "918cdae7cea26031",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "helper": "helper",
+        "state": "estado"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "9dad56df5eecf4b2",
+      "source": "8feca966ef2adb01",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-period",
+      "hash": "c694405f28d28361",
+      "source": "7b3f160fd4c5ee51",
+      "glossary": {
+        "Duration": "Duração",
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "helper": "helper",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "user": "usuário",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

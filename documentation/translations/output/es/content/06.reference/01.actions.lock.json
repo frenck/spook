@@ -728,6 +728,18 @@
       "date": "2026-11-29"
     },
     {
+      "id": "filter-set-options",
+      "hash": "de052db84972f559",
+      "source": "7b26006fb9ad7e1c",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "98804c0c0fa405a3",
       "source": "f013fde69736ec00",
@@ -882,6 +894,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "history-stats-set-period",
+      "hash": "32c638ca5364194d",
+      "source": "993c2929d4f474a5",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "restart",

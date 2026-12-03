@@ -169,6 +169,9 @@
     "fan_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "filter_set_options": {
+      "service": "mdi:filter-cog-outline"
+    },
     "generic_hygrostat_set_tolerances": {
       "service": "mdi:water-percent"
     },
@@ -183,6 +186,9 @@
     },
     "group_set_members": {
       "service": "mdi:playlist-edit"
+    },
+    "history_stats_set_period": {
+      "service": "mdi:calendar-clock"
     },
     "homeassistant_add_alias_to_area": {
       "service": "mdi:text-box-plus"

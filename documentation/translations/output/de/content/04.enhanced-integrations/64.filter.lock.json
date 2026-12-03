@@ -1,0 +1,66 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/64.filter.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/64.filter.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "00f599674c359a2c",
+      "source": "6bb80a89ca91b342",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "helper": "Helfer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "efa9b2aa26699e78",
+      "source": "f2df9c6428c45e6f",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "helper": "Helfer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "740685a9aa8c827c",
+      "source": "fc8923861904c0fe",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-options",
+      "hash": "b874828f7d8f8b8f",
+      "source": "1a817b8ef722360a",
+      "glossary": {
+        "Radius": "Radius",
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}
