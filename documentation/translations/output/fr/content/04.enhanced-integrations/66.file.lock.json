@@ -1,0 +1,128 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/66.file.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/66.file.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a91200dc1029f36f",
+      "source": "6f833ac880150e6d",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "logs": "journaux",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "3c9603dce2ae51ff",
+      "source": "88ed8a9e76ae42c4",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "action": "action",
+        "device": "appareil",
+        "integration": "intégration",
+        "logs": "journaux",
+        "restart": "redémarrer",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "07dd6098ff986d16",
+      "source": "d79132cad7edbc33",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-files",
+      "hash": "b38c5c01bf10e4dd",
+      "source": "76100b3465e8bd35",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "integration": "intégration",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "integer": "entier",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-files",
+      "hash": "0649fbcb9493130d",
+      "source": "6848090371e6b9cd",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

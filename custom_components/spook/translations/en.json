@@ -1009,6 +1009,33 @@
     "fade_volume_not_a_media_player": {
       "message": "Cannot fade the volume of {entity_id}: only media players have a volume to fade."
     },
+    "file_check_failed": {
+      "message": "Nothing is deleted. {path} could not be checked: {error}."
+    },
+    "file_delete_failed": {
+      "message": "These files could not be deleted: {failures}. The others are deleted, or were not there to begin with."
+    },
+    "file_is_a_link": {
+      "message": "Nothing is deleted. {path} is a link: Spook deletes neither a link nor what it points at. Give the file it points at instead."
+    },
+    "file_not_a_file": {
+      "message": "Nothing is deleted. {path} is a folder, or something else that is not a file. Give the files in it instead."
+    },
+    "file_not_a_folder": {
+      "message": "There is no folder {path}."
+    },
+    "file_path_in_config": {
+      "message": "{path} is in the configuration folder of Home Assistant. Spook only goes in there for a folder that is in allowlist_external_dirs by its own name, like www, and never into .storage."
+    },
+    "file_path_not_absolute": {
+      "message": "{path} is not a full path. Give the whole path, starting with /, like /share/nvr-exports."
+    },
+    "file_path_not_allowed": {
+      "message": "{path} is not in a folder Home Assistant is allowed to use, also not where a link points or .. leads. Add its folder to allowlist_external_dirs in your configuration."
+    },
+    "file_read_failed": {
+      "message": "The folder {path} could not be read: {error}. Nothing is listed, rather than a list that misses its files."
+    },
     "fade_volume_not_supported": {
       "message": "Cannot fade the volume of {entity_id}: it cannot be set to a volume level."
     },
@@ -3766,6 +3793,38 @@
         "media_content_id": {
           "name": "File",
           "description": "The files to delete, by their media source ID. The List media action gives them."
+        }
+      }
+    },
+    "file_list": {
+      "name": "List files",
+      "description": "Lists the files in a folder Home Assistant is allowed to use, oldest first: with their path, their size, and when they last changed.",
+      "fields": {
+        "path": {
+          "name": "Folder",
+          "description": "The full path of the folder to list. It has to be in one of the folders under allowlist_external_dirs in your configuration."
+        },
+        "recursive": {
+          "name": "Recursive",
+          "description": "Also list the files in the folders inside it, all the way down."
+        },
+        "pattern": {
+          "name": "Name pattern",
+          "description": "Only list the files whose name fits this pattern, like *.mp4. Upper and lower case are the same."
+        },
+        "older_than": {
+          "name": "Older than",
+          "description": "Only list the files that last changed longer ago than this."
+        }
+      }
+    },
+    "file_delete": {
+      "name": "Delete files",
+      "description": "Deletes files from a folder Home Assistant is allowed to use. Never a folder. A file that is not there is skipped.",
+      "fields": {
+        "path": {
+          "name": "File",
+          "description": "The full paths of the files to delete. The List files action gives them."
         }
       }
     },

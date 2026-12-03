@@ -1,0 +1,88 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/66.file.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/66.file.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "31e7c689fbeb0341",
+      "source": "6f833ac880150e6d",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "logs": "Protokolle"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "2c912a62915f75d2",
+      "source": "88ed8a9e76ae42c4",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "action": "Aktion",
+        "device": "Gerät",
+        "integration": "Integration",
+        "logs": "Protokolle",
+        "restart": "neu starten"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "83f337219453fda6",
+      "source": "d79132cad7edbc33",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-files",
+      "hash": "9af66dcd4eb7a7e8",
+      "source": "76100b3465e8bd35",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-files",
+      "hash": "27780659f8a2541b",
+      "source": "6848090371e6b9cd",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

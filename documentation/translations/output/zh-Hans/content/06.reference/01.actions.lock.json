@@ -860,6 +860,29 @@
       "date": "2026-11-29"
     },
     {
+      "id": "file-list-files",
+      "hash": "af6b12f9901db6ce",
+      "source": "8973e8d2ff0df8de",
+      "glossary": {
+        "action": "动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "file-delete-files",
+      "hash": "342362c210833b63",
+      "source": "03350483171c3a6d",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "filter-set-options",
       "hash": "64ac2554278f9129",
       "source": "7b26006fb9ad7e1c",

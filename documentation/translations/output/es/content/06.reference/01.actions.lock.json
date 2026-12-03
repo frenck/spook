@@ -860,6 +860,29 @@
       "date": "2026-11-29"
     },
     {
+      "id": "file-list-files",
+      "hash": "a840e6cb84e81644",
+      "source": "8973e8d2ff0df8de",
+      "glossary": {
+        "action": "acción",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "file-delete-files",
+      "hash": "11078b8f58c999ad",
+      "source": "03350483171c3a6d",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "filter-set-options",
       "hash": "de052db84972f559",
       "source": "7b26006fb9ad7e1c",
