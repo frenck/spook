@@ -207,8 +207,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "62f546e763c8d808",
-      "source": "a3839bfa1f05ae3a",
+      "hash": "47073f337ea041c7",
+      "source": "fc45f6a817548208",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Response variable": "Variabile di risposta",
@@ -223,6 +223,7 @@
         "device": "dispositivo",
         "entity": "entità",
         "entity ID": "ID entità",
+        "floor": "piano",
         "integration": "integrazione",
         "label": "etichetta",
         "script": "script",

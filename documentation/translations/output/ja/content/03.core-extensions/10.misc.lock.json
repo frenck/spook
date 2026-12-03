@@ -209,8 +209,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "a9b826e31db6c962",
-      "source": "a3839bfa1f05ae3a",
+      "hash": "e0fda29ca98c89c4",
+      "source": "fc45f6a817548208",
       "glossary": {
         "Add action": "アクションを追加",
         "Response variable": "応答変数",
@@ -225,6 +225,7 @@
         "device": "デバイス",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
+        "floor": "フロア",
         "integration": "統合",
         "label": "ラベル",
         "script": "スクリプト",

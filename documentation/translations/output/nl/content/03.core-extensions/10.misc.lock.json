@@ -142,8 +142,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "1f1f172eb2b27991",
-      "source": "a3839bfa1f05ae3a",
+      "hash": "75475fc89bd7ed7d",
+      "source": "fc45f6a817548208",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Response variable": "Antwoord-variabele",
@@ -158,6 +158,7 @@
         "device": "apparaat",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
+        "floor": "verdieping",
         "integration": "integratie",
         "label": "label",
         "script": "script",

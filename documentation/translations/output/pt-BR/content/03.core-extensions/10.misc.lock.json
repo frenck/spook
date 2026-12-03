@@ -150,8 +150,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "fd44f03670257fce",
-      "source": "a3839bfa1f05ae3a",
+      "hash": "2c77bc750d14b473",
+      "source": "fc45f6a817548208",
       "glossary": {
         "Add action": "Adicionar ação",
         "Response variable": "Variável de resposta",
@@ -166,6 +166,7 @@
         "device": "dispositivo",
         "entity": "entidade",
         "entity ID": "ID da entidade",
+        "floor": "andar",
         "integration": "integração",
         "label": "etiqueta",
         "script": "script",
