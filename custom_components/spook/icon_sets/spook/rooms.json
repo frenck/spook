@@ -1,5 +1,12 @@
 {
   "conservatory": ["conservatory", "sunroom", "sun room", "garden room", "orangery", "serre", "wintergarten", "glass", "extension", "area", "room"],
+  "home-level-attic": ["floor", "level", "storey", "story", "home", "house", "attic", "loft", "top floor", "zolder", "dachboden"],
+  "home-level-basement": ["floor", "level", "storey", "story", "home", "house", "basement", "cellar", "underground", "kelder", "keller", "below ground"],
+  "home-level-down": ["floor", "level", "storey", "story", "home", "house", "downstairs", "down", "go down", "stairs", "arrow"],
+  "home-level-first": ["floor", "level", "storey", "story", "home", "house", "first floor", "upstairs", "eerste verdieping", "level 1"],
+  "home-level-ground": ["floor", "level", "storey", "story", "home", "house", "ground floor", "downstairs", "begane grond", "erdgeschoss", "level 0"],
+  "home-level-second": ["floor", "level", "storey", "story", "home", "house", "second floor", "upstairs", "tweede verdieping", "level 2"],
+  "home-level-up": ["floor", "level", "storey", "story", "home", "house", "upstairs", "up", "go up", "stairs", "arrow"],
   "pantry": ["pantry", "larder", "food storage", "provisions", "shelves", "jars", "voorraadkast", "speis", "vorratskammer", "kitchen", "area", "room"],
   "porch": ["porch", "veranda", "stoop", "stoep", "front porch", "entrance", "entry", "front door", "portico", "vordach", "area", "room", "outdoor"],
   "sauna": ["sauna", "cabin", "steam room", "heat", "wellness", "spa", "saunakabine", "area", "room"],
