@@ -958,6 +958,33 @@ async def test_spook_upload_refuses_more_pixels_than_pillow_reads(
     assert not _images(hass)
 
 
+@pytest.mark.usefixtures("upload")
+@pytest.mark.parametrize("file", [None, "not a file"])
+async def test_spook_upload_refuses_a_form_without_a_file(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+    file: str | None,
+) -> None:
+    """Test a form without a file in it is refused, not a server error.
+
+    Home Assistant's image upload refuses it, and Home Assistant answers
+    that refusal as a bad request.
+    """
+    await set_up_spook()
+    client = await hass_client()
+    form = aiohttp.FormData()
+    form.add_field("name", "icon.png")
+    if file is not None:
+        form.add_field("file", file)
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.BAD_REQUEST
+    assert not _images(hass)
+    assert not async_get_settings(hass).icon_uploads
+
+
 def _image_as(image_format: str) -> bytes:
     """Return a square image of 512 pixels, in a format Pillow writes."""
     with BytesIO() as file:
