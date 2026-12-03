@@ -7,6 +7,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
+from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_area_references import (
     SpookRepair,
 )
@@ -598,3 +599,58 @@ async def test_a_markdown_card_outside_the_views_is_not_read(
         async_issue_about(issue_registry, "lovelace_unknown_area_references_lovelace")
         is None
     )
+
+
+async def test_a_draft_markdown_card_is_checked_for_areas(
+    hass: HomeAssistant, area_registry: ar.AreaRegistry
+) -> None:
+    """Test a draft markdown card gets the same answer as the repair.
+
+    A template finds an area by its ID, name or alias, so only the one it
+    finds nothing for is reported.
+    """
+    area_registry.async_create("Living Room", aliases={"Lounge"})
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {
+            "type": "vertical-stack",
+            "cards": [
+                _markdown("{{ area_entities('living_room') }}"),
+                _markdown("{{ area_entities('Living Room') }}"),
+                _markdown("{{ area_devices('Lounge') }}"),
+                _markdown("{{ area_entities('Attic') }}"),
+            ],
+        },
+    )
+
+    assert found["areas"] == ["Attic"]
+
+
+@pytest.mark.parametrize(
+    "root",
+    [
+        {"views": [{"path": "home", "cards": []}]},
+        {"strategy": {"type": "original-states"}},
+    ],
+    ids=["views", "strategy"],
+)
+async def test_a_draft_dashboard_reads_only_its_views_for_markdown_areas(
+    hass: HomeAssistant, root: dict[str, Any]
+) -> None:
+    """Test a markdown card kept at the root of a draft dashboard is not judged there.
+
+    Like decluttering-card's `decluttering_templates`: only drawn, and read,
+    where a view uses it. The same card on its own is judged.
+    """
+    template = _markdown("{{ area_entities('Attic') }}")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {"decluttering_templates": {"hall": {"card": template}}, **root},
+    )
+
+    assert "areas" not in found
+    assert (await async_check_draft(hass, "dashboard", template))["areas"] == ["Attic"]

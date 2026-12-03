@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_entity_references import (
     SpookRepair,
 )
@@ -1302,3 +1303,92 @@ async def test_a_markdown_card_outside_the_views_is_not_read(
         async_issue_about(issue_registry, "lovelace_unknown_entity_references_lovelace")
         is None
     )
+
+
+async def test_a_draft_markdown_card_is_checked_for_entities(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft markdown card gets the same answer as the repair."""
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {
+            "type": "vertical-stack",
+            "cards": [
+                _markdown("{{ states('sensor.gone') }}"),
+                _markdown("{{ states('cover.blind.current_position') }}"),
+            ],
+        },
+    )
+
+    assert found["entities"] == ["sensor.gone"]
+    assert found["not_entity_ids"] == ["cover.blind.current_position"]
+
+
+async def test_capitals_in_a_draft_markdown_template_are_fine(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft template naming an entity with capitals is not miscased.
+
+    Only the entity the template cannot find at all is reported, like the
+    repair does.
+    """
+    hass.states.async_set("sensor.temperature", "21")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        _markdown("{{ states('Sensor.Temperature') }} {{ states('sensor.gone') }}"),
+    )
+
+    assert found["entities"] == ["sensor.gone"]
+
+
+async def test_a_draft_card_with_capitals_is_reported_as_written(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft card naming an existing entity with capitals is reported.
+
+    The saved dashboard gets a repair for it, so the draft may not pass.
+    """
+    hass.states.async_set("cover.bedroom_blind", "open")
+
+    found = await async_check_draft(
+        hass, "dashboard", {"type": "tile", "entity": "Cover.Bedroom_Blind"}
+    )
+
+    assert found["entities"] == ["Cover.Bedroom_Blind"]
+
+
+@pytest.mark.parametrize(
+    "root",
+    [
+        {"views": [{"path": "home", "cards": []}]},
+        {"strategy": {"type": "original-states"}},
+    ],
+    ids=["views", "strategy"],
+)
+async def test_a_draft_dashboard_reads_only_its_views_for_markdown_entities(
+    hass: HomeAssistant, root: dict[str, Any]
+) -> None:
+    """Test a markdown card kept at the root of a draft dashboard is not judged there.
+
+    Like decluttering-card's `decluttering_templates`: only drawn, and read,
+    where a view uses it. The same card on its own is judged.
+    """
+    template = _markdown(
+        "{{ states('sensor.gone') }}{{ states('cover.blind.current_position') }}"
+    )
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {"decluttering_templates": {"hall": {"card": template}}, **root},
+    )
+
+    assert "entities" not in found
+    assert "not_entity_ids" not in found
+    assert await async_check_draft(hass, "dashboard", template) == {
+        "entities": ["sensor.gone"],
+        "not_entity_ids": ["cover.blind.current_position"],
+    }
