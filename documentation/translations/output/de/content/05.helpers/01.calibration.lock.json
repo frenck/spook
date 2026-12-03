@@ -5,13 +5,13 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5a74e184254ea777",
-      "source": "7ee70232759ea1ff",
+      "hash": "dd970bea047aacd4",
+      "source": "11e9c7b001deb6cd",
       "glossary": {
         "helper": "Helfer"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

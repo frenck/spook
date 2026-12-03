@@ -5,14 +5,14 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1baee73be5fe1f37",
-      "source": "4f5a7ec27860a5ee",
+      "hash": "a819ef625a852a09",
+      "source": "b013f22654b09f85",
       "glossary": {
         "action": "动作",
         "integration": "集成"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

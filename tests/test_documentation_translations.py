@@ -39,6 +39,7 @@ _TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$", re.MULTILINE)
 
 # The front matter a translation rewrites. Everything else is the site's.
 _TEXT_KEYS = ("title", "description", "subtitle")
+_SEO_TEXT_KEYS = ("title", "description")
 
 # The component props a translation rewrites.
 _TEXT_PROPS = re.compile(r'\b(label|title|alt)="[^"]*"')
@@ -143,6 +144,13 @@ def test_a_translated_page_keeps_the_front_matter(path: Path) -> None:
             assert translated[key].strip()
             assert "\n" not in translated[key].strip()
 
+    # The search title and description, nested under `seo`, are text too.
+    for key in _SEO_TEXT_KEYS:
+        if key in english.get("seo", {}):
+            assert isinstance(translated["seo"][key], str)
+            assert translated["seo"][key].strip()
+            assert "\n" not in translated["seo"][key].strip()
+
     # The site reads up to the first colon and space in some places.
     assert ": " not in translated.get("description", "")
 
@@ -151,6 +159,9 @@ def test_a_translated_page_keeps_the_front_matter(path: Path) -> None:
             data.pop(key, None)
         if isinstance(data.get("navigation"), dict):
             data["navigation"].pop("title", None)
+        if isinstance(data.get("seo"), dict):
+            for key in _SEO_TEXT_KEYS:
+                data["seo"].pop(key, None)
     assert translated == english
 
 

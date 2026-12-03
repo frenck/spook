@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d3140a4f8c9cf192",
-      "source": "44a04a3de339f918",
+      "hash": "e287edd84ae323d1",
+      "source": "ced6d933048f3357",
       "glossary": {
         "action": "アクション",
         "area": "エリア",
@@ -15,8 +15,8 @@
         "snooze": "スヌーズ",
         "trigger": "トリガー"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

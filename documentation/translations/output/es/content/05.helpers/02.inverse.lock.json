@@ -5,15 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d33e82a9c01d41a0",
-      "source": "13d8d3cb28d1b955",
+      "hash": "8170613a3ae069cf",
+      "source": "146d08d3695b4994",
       "glossary": {
         "action": "acción",
         "cover": "persiana",
         "helper": "ayudante"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

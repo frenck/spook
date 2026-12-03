@@ -5,16 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "7ed05820f39e48e6",
-      "source": "2fcc9262fc71298c",
+      "hash": "e69e1466f32da12f",
+      "source": "8d59276789c5ff51",
       "glossary": {
         "action": "azione",
         "issue": "problema",
         "repair": "riparazione",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
