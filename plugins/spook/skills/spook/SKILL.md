@@ -57,7 +57,7 @@ Every trigger and condition, with its options: [references/triggers.md](referenc
 
 ## Helpers
 
-Spook ships helpers of its own, each an integration: calibration, inverse, time in state, read-only copy and attribute as sensor. Make one under Settings > Devices & services > Helpers. Every helper, with its options: [references/helpers.md](references/helpers.md).
+Spook ships helpers of its own, each an integration: calibration, inverse, time in state, read-only copy, attribute as sensor, count and recurring task. Make one under Settings > Devices & services > Helpers. Every helper, with its options: [references/helpers.md](references/helpers.md).
 
 ## Repairs
 

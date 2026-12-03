@@ -27,8 +27,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: CountConfigEntry) -> boo
     entry.async_on_unload(counter.async_start())
     entry.async_on_unload(_async_follow_renames(hass, entry))
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Listening before the platforms are set up: a rename saved to the
+    # options in between still reloads the entry.
     entry.async_on_unload(entry.add_update_listener(_async_options_changed))
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
 
 

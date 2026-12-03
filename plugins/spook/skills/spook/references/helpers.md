@@ -44,7 +44,7 @@ Options:
 - `number`: Number. For above or below a number.
 - `rule`: Counts when it.
 - `states`: States. For is one of these states, like `on` or `open`.
-- `target`: What to count. Entities, devices, areas, floors or labels. Hidden, config and diagnostic entities only count when picked by hand. A group counts its members, never itself.
+- `target`: What to count. Entities, devices, areas, floors or labels. Hidden, config and diagnostic entities only count when picked by hand, or as a member of a group in the selection. A group counts its members, never itself.
 
 Documentation: https://spook.boo/count
 
