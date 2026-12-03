@@ -746,6 +746,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "generic-hygrostat-set-tolerances",
+      "hash": "5a336cb4550dcd2e",
+      "source": "98de5b03d908d285",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "generic-thermostat-set-preset-temperature",
+      "hash": "3206d30a0ddf0a7a",
+      "source": "1770a881fb08799f",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "group-add-members",
       "hash": "05598dcdb55f58c0",
       "source": "f71df2953fa7d168",
@@ -1902,6 +1924,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "times-of-the-day-set-times",
+      "hash": "c6345153cdc15a83",
+      "source": "cb687cd624cb35d4",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "helper": "Helfer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "to-do-list-move-item",

@@ -318,6 +318,16 @@
         "unload_in_progress": "Unloading"
       }
     },
+    "generic_thermostat_preset": {
+      "options": {
+        "away": "Away",
+        "comfort": "Comfort",
+        "eco": "Eco",
+        "home": "Home",
+        "sleep": "Sleep",
+        "activity": "Activity"
+      }
+    },
     "repair_issue_severity": {
       "options": {
         "critical": "Critical",
@@ -4526,6 +4536,60 @@
         "hysteresis": {
           "name": "Hysteresis",
           "description": "How far past a limit the source has to go before the helper turns on or off."
+        }
+      }
+    },
+    "tod_set_times": {
+      "name": "Set times",
+      "description": "Changes when Times of the Day helpers turn on and off, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "Times of the Day helpers",
+          "description": "The Times of the Day helpers to change, made in the UI."
+        },
+        "after": {
+          "name": "On after",
+          "description": "The time the helper turns on. A time later than the off time spans midnight."
+        },
+        "before": {
+          "name": "Off before",
+          "description": "The time the helper turns off. A time earlier than the on time is on the next day."
+        }
+      }
+    },
+    "generic_thermostat_set_preset_temperature": {
+      "name": "Set preset temperature",
+      "description": "Changes the temperature of one preset of generic thermostat helpers, like their options dialog does. The rest of their settings stay as they are. Each helper that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "Generic thermostats",
+          "description": "The generic thermostat helpers to change, made in the UI."
+        },
+        "preset": {
+          "name": "Preset",
+          "description": "The preset to change the temperature of."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "The new temperature of the preset. Use null in YAML to remove the preset from the thermostat."
+        }
+      }
+    },
+    "generic_hygrostat_set_tolerances": {
+      "name": "Set tolerances",
+      "description": "Changes the dry and wet tolerance of generic hygrostat helpers, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.",
+      "fields": {
+        "entity_id": {
+          "name": "Generic hygrostats",
+          "description": "The generic hygrostat helpers to change, made in the UI."
+        },
+        "dry_tolerance": {
+          "name": "Dry tolerance",
+          "description": "How far below the target the humidity may drop before the humidifier turns on, or the dehumidifier turns off."
+        },
+        "wet_tolerance": {
+          "name": "Wet tolerance",
+          "description": "How far above the target the humidity may rise before the dehumidifier turns on, or the humidifier turns off."
         }
       }
     }

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, patch
 
+from homeassistant.core import Context
 from homeassistant.exceptions import (
     HomeAssistantError,
     ServiceValidationError,
@@ -18,6 +19,7 @@ import pytest
 import voluptuous as vol
 
 from custom_components.spook.ectoplasms.threshold.services import set_limits
+from tests.helper_options_helpers import reloads_that_wait
 
 from .conftest import (
     HUMIDITY,
@@ -416,3 +418,25 @@ async def test_waits_for_threshold(hass: HomeAssistant) -> None:
 
     assert not service.async_register()
     assert not hass.services.has_service(THRESHOLD, "set_limits")
+
+
+async def test_the_next_step_sees_the_new_limit(
+    hass: HomeAssistant, humid: MockConfigEntry, hass_admin_user: MockUser
+) -> None:
+    """The action returns once the helper is back, not while it reloads.
+
+    Read right after the call, before anything else gets to run.
+    """
+    _ = humid
+    with reloads_that_wait(hass):
+        await hass.services.async_call(
+            THRESHOLD,
+            "set_limits",
+            {"entity_id": HUMID, "upper": 45},
+            blocking=True,
+            context=Context(user_id=hass_admin_user.id),
+        )
+
+    state = hass.states.get(HUMID)
+    assert state is not None
+    assert (state.state, state.attributes.get("upper")) == ("off", 45.0)
