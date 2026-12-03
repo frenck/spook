@@ -1,0 +1,215 @@
+"""Spook - Your homie. What the tools that change a dashboard share.
+
+Only a dashboard Home Assistant stores, through `async_save`: the same
+method the dashboard editor saves with. A YAML dashboard is read from a
+file nobody but its author writes, and is left alone.
+
+A change goes like this, under one lock: load the dashboard, find what is
+changed, check that it is still what the caller saw, check the new card or
+view the way Spook's repairs would, and load it once more right before the
+save. Anything saved meanwhile, in the UI or anywhere else, and nothing is
+saved: the caller looks again rather than overwrite what somebody else did.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.llm import ToolResult
+from homeassistant.util.hass_dict import HassKey
+
+from .dashboard_tools import (
+    YAML,
+    async_load,
+    async_load_or_refuse,
+    lookup,
+    mode_of,
+    url_path_of,
+    yaml_file_of,
+)
+from .draft_checking import (
+    DraftError,
+    async_check_draft,
+    async_describe_unknown_entities,
+)
+from .llm_tools import error
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+    from .ectoplasms.lovelace.dashboards import Dashboard
+
+_WRITING: HassKey[asyncio.Lock] = HassKey("spook_dashboard_writing")
+
+SAVE_ANYWAY_DESCRIPTION: Final = (
+    "Save even though the check found something that does not exist. Only "
+    "when the person said so."
+)
+
+CHANGED_MEANWHILE: Final = (
+    "The dashboard changed since it was read, in the UI or by somebody "
+    "else. Nothing was saved. Read it again with spook__get_dashboard."
+)
+
+
+def writing(hass: HomeAssistant) -> asyncio.Lock:
+    """Return the lock the dashboard tools hold from reading to saving."""
+    return hass.data.setdefault(_WRITING, asyncio.Lock())
+
+
+async def async_writable(
+    hass: HomeAssistant, url_path: str
+) -> tuple[Dashboard, dict[str, Any]] | ToolResult:
+    """Return a dashboard Spook may save, and what it holds now.
+
+    Or why not: a YAML dashboard only its file changes, and a dashboard run
+    by a strategy draws its views itself, so a view stored next to it is
+    never shown.
+    """
+    if isinstance(dashboard := lookup(hass, url_path), ToolResult):
+        return dashboard
+
+    name = url_path_of(dashboard)
+    if mode_of(dashboard) == YAML:
+        return error(
+            f"The dashboard {name} is a YAML dashboard, read from "
+            f"{yaml_file_of(hass, dashboard)}. Only that file changes it, "
+            "and Spook leaves hand-written YAML alone. Nothing changed."
+        )
+
+    if isinstance(config := await async_load_or_refuse(hass, dashboard), ToolResult):
+        return error(f"{config.data['error']} Nothing changed.")  # type: ignore[index]
+
+    if "strategy" in config:
+        return error(
+            f"The dashboard {name} is drawn by a strategy, which makes its "
+            "views as it opens. A card or view saved in it would never show. "
+            "It can be changed by hand once somebody takes control of it, in "
+            "its edit menu. Nothing changed."
+        )
+
+    return dashboard, config
+
+
+async def async_new_findings(
+    hass: HomeAssistant, before: Any, after: dict[str, Any]
+) -> dict[str, list[Any]] | ToolResult:
+    """Return what the new card or view names that does not exist.
+
+    With the same check spook__check_references runs, the way the repairs
+    look at a saved dashboard. Only what is new: a ghost the card or view
+    had already is not the caller's doing, and should not stop a change
+    that has nothing to do with it.
+    """
+    try:
+        found = await async_check_draft(hass, "dashboard", after)
+        had = await async_check_draft(hass, "dashboard", before) if before else {}
+    except DraftError as err:
+        return error(f"The new configuration could not be checked: {err}")
+
+    new: dict[str, list[Any]] = {}
+    for label, references in found.items():
+        if fresh := [ref for ref in references if ref not in had.get(label, [])]:
+            new[label] = fresh
+
+    # Like spook__check_references: a missing entity with what Spook knows
+    # of it, like the entity it was most likely renamed to.
+    if entities := new.get("entities"):
+        new["entities"] = await async_describe_unknown_entities(hass, entities)
+    return new
+
+
+def refuse_findings(found: dict[str, list[Any]]) -> ToolResult:
+    """Return the refusal for a draft that names what does not exist."""
+    return ToolResult(
+        data={
+            "error": (
+                "Nothing was saved: this names things that do not exist, "
+                "and Spook would report it as a repair the moment it is "
+                "saved. Fix it, or ask the person whether to save it anyway "
+                "with save_anyway."
+            ),
+            "found": found,
+        },
+        error=True,
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class Edit:
+    """One change of a dashboard, worked out and ready to check and save."""
+
+    dashboard: Dashboard
+    #: The configuration as it was read, to tell whether it changed since.
+    read: dict[str, Any]
+    #: The configuration to save: what was read, with the change in it.
+    config: dict[str, Any]
+    #: The card or view as it was, None for a new one.
+    before: dict[str, Any] | None
+    #: The card or view as it will be.
+    after: dict[str, Any]
+
+
+async def async_save(hass: HomeAssistant, edit: Edit) -> ToolResult | None:
+    """Save the change, unless the dashboard changed since it was read.
+
+    Home Assistant hands out the configuration it holds, and a save puts a
+    new one in its place. So the very same object means nothing was saved
+    in between, and anything else means something was. A dashboard removed
+    meanwhile, or made again under the same URL path, is not saved to.
+    """
+    if lookup(hass, url_path_of(edit.dashboard)) is not edit.dashboard:
+        return error(CHANGED_MEANWHILE)
+
+    try:
+        current = await async_load(edit.dashboard)
+    except HomeAssistantError:
+        current = None
+    if current is not edit.read:
+        return error(CHANGED_MEANWHILE)
+
+    try:
+        await edit.dashboard.async_save(edit.config)
+    except HomeAssistantError as err:
+        return error(f"Home Assistant did not save the dashboard: {err}")
+    return None
+
+
+async def async_check_and_save(
+    hass: HomeAssistant, edit: Edit, *, save_anyway: bool
+) -> dict[str, list[Any]] | ToolResult:
+    """Check the new card or view, then save the dashboard holding it.
+
+    Returns what the check found that does not exist, saved anyway because
+    the caller said so. Or why nothing was saved.
+    """
+    if isinstance(
+        findings := await async_new_findings(hass, edit.before, edit.after),
+        ToolResult,
+    ):
+        return findings
+    if findings and not save_anyway:
+        return refuse_findings(findings)
+
+    if (failed := await async_save(hass, edit)) is not None:
+        return failed
+    return findings
+
+
+def unchanged(answer: dict[str, Any], what: str) -> ToolResult:
+    """Return the answer for a change that is there already."""
+    return ToolResult(
+        data={
+            "action": "unchanged",
+            **answer,
+            "note": f"The {what} is like this already. Nothing was saved.",
+        }
+    )
+
+
+SAVED_ANYWAY: Final = (
+    " Saved anyway, naming what does not exist: Spook reports it as a repair."
+)
