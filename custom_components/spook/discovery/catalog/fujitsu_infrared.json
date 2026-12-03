@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 2,
+  "domain": "fujitsu_infrared",
+  "name": "Fujitsu Infrared",
+  "device": "Air conditioner (Fujitsu protocol)",
+  "reviewed": {
+    "ref": "2026.12.0",
+    "manifest_sha256": "bed79ea959614d97d6c6c0b11f1787a3e8e74e9203afb1c16e104240555dec4f",
+    "config_flow_sha256": "73f5c55b1207b992019204a5798d84f620e41af143019a74b4a766d7cfb7c6f3",
+    "other_files_sha256": {
+      "climate.py": "6861c84c05be5e986964f5abb13dbc747384a54f9180206849ba1557cafb2d01"
+    },
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py:98-103 sets up from the user step and aborts without an infrared emitter. climate.py:307 and climate.py:311 decode what a receiver hears with FujitsuAcCommand and FujitsuAcFixedCommand. O General Infrared is a virtual integration supported by this one"
+  },
+  "rules": [
+    {
+      "protocol": "infrared",
+      "kind": "F",
+      "match": {
+        "decoders": ["FujitsuAcCommand", "FujitsuAcFixedCommand"]
+      },
+      "evidence": "FujitsuAcCommand/FujitsuAcFixedCommand accepts 20 SmartIR@3dca407 climate files (4 makers: fujitsu 16, generalelectric 2, teco 1, hisense 1) and 2 Flipper-IRDB@d126fb1 AC files (fujitsu 2), 0 outside air conditioners. Rule F, 1 frame. infrared-protocols 10.8.0."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 2,
+  "domain": "daikin_infrared",
+  "name": "Daikin Infrared",
+  "device": "Air conditioner (Daikin protocol)",
+  "reviewed": {
+    "ref": "2026.12.0",
+    "manifest_sha256": "aa1182279edb5791aefd3eb3e46df8e5980dc567339180a6686ac179673c772d",
+    "config_flow_sha256": "92060e1221445dde3155ff80f38e081b16d54a92650dff19c5b8df1cc86161e0",
+    "other_files_sha256": {
+      "climate.py": "643c3213faeae03abeceb6729a798a4ab555c46bfb0fe4f1f51d3139e55d4db1"
+    },
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py:36-41 sets up from the user step and aborts without an infrared emitter. climate.py:480 decodes what a receiver hears with DaikinAcFrames"
+  },
+  "rules": [
+    {
+      "protocol": "infrared",
+      "kind": "F",
+      "match": {
+        "decoders": ["DaikinAcFrames"]
+      },
+      "evidence": "DaikinAcFrames accepts 18 SmartIR@3dca407 climate files (1 maker: daikin 18) and 6 Flipper-IRDB@d126fb1 AC files (daikin 6), 0 outside air conditioners. Rule F, 1 frame. infrared-protocols 10.8.0."
+    }
+  ]
+}
