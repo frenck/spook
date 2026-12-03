@@ -133,6 +133,19 @@ def test_a_missing_key_with_the_words_after_it_inside() -> None:
     assert message == "'dict object' has no attribute <name>"
 
 
+def test_a_state_holding_the_words_of_a_missing_key() -> None:
+    """Test a state that reads like a missing key still goes whole."""
+    message = safe_error_message(
+        "entity sensor.code state 'hunter2 has no attribute x' cannot be "
+        "processed as a number"
+    )
+
+    assert "hunter2" not in message
+    assert message == (
+        "entity sensor.code state <value> cannot be processed as a number"
+    )
+
+
 def test_an_ordinary_message_stays_readable() -> None:
     """Test a message without anything a template read is left as it is."""
     assert safe_error_message("Nobody home") == "Nobody home"
