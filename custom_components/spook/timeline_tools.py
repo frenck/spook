@@ -352,8 +352,9 @@ def _next(left_out: int, oldest_shown: dict[str, Any], window: _Window) -> str:
     day back from its own end, and leave the window that was asked about.
     """
     moment = _exact_time(_not_after(oldest_shown["when"]))
+    entries = "entry is" if left_out == 1 else "entries are"
     return (
-        f"{left_out} earlier entries are left out, the most recent are shown. "
+        f"{left_out} earlier {entries} left out, the most recent are shown. "
         f"Ask again with start_time '{_exact_time(window.start)}' and end_time "
         f"'{moment}' for the ones before these, or narrow the window."
     )
@@ -452,6 +453,11 @@ async def async_timeline(  # noqa: PLR0913 # pylint: disable=too-many-arguments
 
     if cut:
         answer["next"] = _next(cut, shown[0], window)
+        # The same two moments, for whoever pages on without reading.
+        answer["next_page"] = {
+            "start_time": _exact_time(window.start),
+            "end_time": _exact_time(_not_after(shown[0]["when"])),
+        }
 
     if len(shown) > limit:
         answer["over_limit"] = (

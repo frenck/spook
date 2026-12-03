@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
-import re
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.components.recorder.common import (
@@ -335,8 +334,10 @@ async def _pages(
         pages.append([entry["state"] for entry in result.data["entries"]])
         if "next" not in result.data:
             return pages
-        [start_time] = re.findall(r"start_time '([^']+)'", result.data["next"])
-        [end_time] = re.findall(r"end_time '([^']+)'", result.data["next"])
+        start_time = result.data["next_page"]["start_time"]
+        end_time = result.data["next_page"]["end_time"]
+        assert f"start_time '{start_time}'" in result.data["next"]
+        assert f"end_time '{end_time}'" in result.data["next"]
         tool_args["start_time"] = start_time
         tool_args["end_time"] = end_time
 
@@ -372,7 +373,8 @@ async def test_next_keeps_the_start_of_the_window(
         hass, _TIMELINE, hass_admin_user, entity_id="sensor.word", limit=1
     )
 
-    [start_time] = re.findall(r"start_time '([^']+)'", result.data["next"])
+    start_time = result.data["next_page"]["start_time"]
+    assert f"start_time '{start_time}'" in result.data["next"]
     start = dt_util.parse_datetime(start_time)
     assert start is not None
     assert start.replace(microsecond=0) == dt_util.parse_datetime(
