@@ -107,10 +107,10 @@ export default defineNuxtConfig({
     asyncContext: true,
   },
 
-  // The CSS goes in a file of its own, not into every page. With the font
-  // rules for Chinese and Japanese it is over 600 KB, and inlined it made each
-  // of the 800 pages that much bigger: the built site came close to the 1 GB
-  // GitHub Pages allows. As a file, a browser fetches it once and caches it.
+  // The CSS goes in a file of its own, not into every page. It is close to
+  // 300 KB, and inlined it made every page that much bigger: the built site
+  // came close to the 1 GB GitHub Pages allows. As a file, a browser fetches
+  // it once and caches it.
   features: {
     inlineStyles: false,
   },
@@ -257,8 +257,8 @@ export default defineNuxtConfig({
       // The last resort on a Chinese page without a Chinese font, and the
       // font of the Chinese share cards. Google serves it in slices of a few
       // hundred characters each, so a page or a card only gets the slices
-      // with its own characters, never the whole font. Nothing on a page in
-      // another language asks for it.
+      // with its own characters, never the whole font. Its rules are in a
+      // stylesheet that only Chinese pages load: `modules/cjk-fonts.ts`.
       { name: "Noto Sans SC", weights: [400, 500, 700], global: true },
       // Japanese, see `app/assets/css/japanese.css`, the same way. After the
       // Chinese one on purpose: a card takes kanji from the first font that
