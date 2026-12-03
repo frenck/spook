@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>gate, left open, alert, warning</keywords>
+    <next-to>gate-open, gate-alert, gate</next-to>
+  </metadata>
+  <path d="M7 21H5V19H3V21H1V9H3V11H5V7H7ZM15 9H17V21H15V19H13V21H11V7H13V11H15ZM19 9H21V15H19ZM3 17H5V13H3ZM15 17V13H13V17ZM19 17H21V19H19Z"/>
+</svg>

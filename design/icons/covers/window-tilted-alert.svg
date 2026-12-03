@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>tilted window, kipp, rain, alert</keywords>
+    <next-to>window-closed-variant, window-open-variant, window-shutter-alert</next-to>
+  </metadata>
+  <path d="M3 2H18V20H20V23H1V20H3ZM6.38 20H14.62L13.25 10H7.75ZM4.67 4V20L6.33 8H14.67L16.33 20V4ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

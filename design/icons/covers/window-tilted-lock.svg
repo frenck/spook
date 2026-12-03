@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>tilted window, locked, secure</keywords>
+    <next-to>window-closed-variant, window-open-variant, lock-outline</next-to>
+  </metadata>
+  <path d="M3 2H21V12Q20.27 11.27 19 11.07V4H5V20L7 8H17L17.5 11.02Q16.34 11.1 15.56 11.57L15.3 10H8.7L7.06 20H13V21.5Q13 22.42 13.34 23H1V20H3ZM20.5 16.5C21.05 16.5 21.5 16.95 21.5 17.5V21.5C21.5 22.05 21.05 22.5 20.5 22.5H15.5C14.95 22.5 14.5 22.05 14.5 21.5V17.5C14.5 16.95 14.95 16.5 15.5 16.5V15C15.5 13.62 16.62 12.5 18 12.5C19.38 12.5 20.5 13.62 20.5 15ZM19.5 16.5V15C19.5 14.17 18.83 13.5 18 13.5C17.17 13.5 16.5 14.17 16.5 15V16.5Z"/>
+</svg>

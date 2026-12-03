@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>dormer, dakkapel, gaube, roof</keywords>
+    <next-to>home-roof, window-closed-variant, home</next-to>
+  </metadata>
+  <path d="M2 22L6.5 7H17.5L22 22ZM6.25 20Q6.25 21.25 7.5 21.25H16.5Q17.75 21.25 17.75 20V13Q17.75 12.48 17.38 12.12L12.88 7.62Q12 6.73 11.12 7.62L6.62 12.12Q6.25 12.48 6.25 13ZM7.5 20V13L12 8.5L16.5 13V20ZM9.5 13.5V18H14.5V13.5Z"/>
+</svg>

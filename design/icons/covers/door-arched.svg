@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>arched door, front door, closed</keywords>
+    <next-to>door-closed, door-open, door</next-to>
+  </metadata>
+  <path d="M2 19H10V8.5C10 5.46 12.46 3 15.5 3C18.54 3 21 5.46 21 8.5V19H22V21H2ZM19 19V8.5C19 6.57 17.43 5 15.5 5C13.57 5 12 6.57 12 8.5V19ZM16 11H18V13H16Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>sliding gate, schuifpoort, schiebetor, driveway, closing</keywords>
+    <next-to>gate, gate-open, gate-arrow-right</next-to>
+  </metadata>
+  <path d="M1.5 5H13V17H10.5C11.33 17 12 17.67 12 18.5C12 19.33 11.33 20 10.5 20H21V3H23V22H1V20H4C3.17 20 2.5 19.33 2.5 18.5C2.5 17.67 3.17 17 4 17H1.5ZM8 7V15H11V7ZM3.5 7V15H6V7ZM14.5 10H17.5V8L20.5 11L17.5 14V12H14.5ZM4 20H10.5C9.67 20 9 19.33 9 18.5C9 18.12 9.14 17.77 9.38 17.5H5.12C5.36 17.77 5.5 18.12 5.5 18.5C5.5 19.33 4.83 20 4 20Z"/>
+</svg>

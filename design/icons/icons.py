@@ -64,7 +64,7 @@ Helpers for whoever draws:
         contact sheet. Needs skia-pathops, which `uv run` brings along.
     uv run design/icons/icons.py positions
         Draws every position of the covers in `COVERS` again, like
-        `covers/window-shutter-30`, from their closed icon in `mdi/`.
+        `covers/window-shutter-30`, from their closed icon.
 
 `mdi` and `off` fetch from the npm registry.
 """
@@ -1383,32 +1383,58 @@ QUARTERS = (25, 50, 75)
 COVERS_FAMILY = "covers"
 
 
+# Left, top, right, bottom, on the grid.
+Box = tuple[float, float, float, float]
+
+
 @dataclass(frozen=True)
 class Cover:  # pylint: disable=too-many-instance-attributes
-    """A cover of Material Design Icons, drawn at the positions in between.
+    """A cover, drawn at the positions in between closed and open.
 
-    Its closed icon is position 0, its open icon 100: those stay `mdi:`.
-    In between, the curtain of the closed drawing rises into the top of
-    the opening, by whole units, so every edge lands on a pixel at 24.
+    Its closed icon is position 0, its open icon 100: those stay what they
+    are. In between, the curtain of the closed drawing rises into the top
+    of the opening, by whole units, so every edge lands on a pixel at 24.
     """
 
-    # The Material Design Icons of the cover closed and open. The positions
-    # are named after the closed one, like `window-shutter-30`. Without an
-    # open one in Material Design Icons, fully open is the last rise drawn.
-    closed: str
+    # The icons of the cover closed and open: Material Design Icons, or
+    # drawings here where Material Design Icons has none. The positions are
+    # named after the closed one, like `window-shutter-30`. Without an open
+    # one, fully open is the last rise drawn.
+    closed: str | None
     open: str | None
-    # Where the curtain hangs in the closed drawing: left, top, right, bottom.
-    opening: tuple[float, float, float, float]
+    # Where the curtain hangs in the closed drawing: left, top, right,
+    # bottom. A double garage has two, one for each door.
+    openings: tuple[Box, ...]
     # How far the curtain rises from closed to open, in whole units.
     travel: int
     positions: tuple[int, ...]
     keywords: str
     next_to: str
     # What the drawing gets deeper at the top, to take in what rolled up.
-    housing: tuple[float, float, float, float] | None = None
+    housing: Box | None = None
     # Left and right of a pole under the curtain, like the one a projector
     # screen stands on. It reaches up to the bottom edge, wherever that went.
     stem: tuple[float, float] | None = None
+    # The way the curtain goes as it opens, a unit at a time: up, or to the
+    # left like a sliding gate. What goes past the edge of the opening on
+    # that side is out of sight.
+    direction: tuple[int, int] = (0, -1)
+    # An awning comes out of its cassette as it opens, where a shutter goes
+    # into its box. Its positions are drawn from the open icon, all the way
+    # out, which went in by as much as is still to come out.
+    extends: bool = False
+    # The slats of a pergola turn, where a curtain moves: each corner goes
+    # a share of the way to where the open drawing has it. Its travel is 0.
+    tilts: bool = False
+    # The name of the positions, when there is no closed icon to name them.
+    name: str | None = None
+
+    @property
+    def series(self) -> str:
+        """Return the name the positions go by, like `window-shutter`."""
+        name = self.name or self.closed
+        assert name is not None  # noqa: S101
+        return name
 
 
 # The window shutter of Material Design Icons travels 9 units, too few for
@@ -1417,11 +1443,16 @@ class Cover:  # pylint: disable=too-many-instance-attributes
 # A garage door travels 6, which is enough for quarters, not for tens.
 # A projector screen travels 9 and gets quarters too. Material Design Icons
 # has no rolled up screen, so fully open is the bar on its pole.
+#
+# An awning has no closed icon. It comes out of a cassette above it, a unit
+# for every ten, so there is something to see at 10 already. The louvres of
+# a pergola turn from flat to open. A double garage door travels 6, like
+# the single one, and a sliding gate 7, as far as its open drawing slid.
 COVERS = (
     Cover(
         "window-shutter",
         "window-shutter-open",
-        opening=(7, 8, 17, 21),
+        openings=((7, 8, 17, 21),),
         housing=(3, 4, 21, 10),
         travel=10,
         positions=(*TENS, *QUARTERS),
@@ -1431,7 +1462,7 @@ COVERS = (
     Cover(
         "garage",
         "garage-open",
-        opening=(7, 11, 17, 21),
+        openings=((7, 11, 17, 21),),
         travel=6,
         positions=QUARTERS,
         keywords="garage door, cover, position",
@@ -1440,7 +1471,7 @@ COVERS = (
     Cover(
         "garage-variant",
         "garage-open-variant",
-        opening=(4, 11, 20, 21),
+        openings=((4, 11, 20, 21),),
         travel=6,
         positions=QUARTERS,
         keywords="garage door, double garage, cover, position",
@@ -1449,17 +1480,66 @@ COVERS = (
     Cover(
         "projector-screen",
         None,
-        opening=(5, 5, 19, 14),
+        openings=((5, 5, 19, 14),),
         stem=(11, 13),
         travel=9,
         positions=QUARTERS,
         keywords="projector screen, motorized, cover, position",
         next_to="projector-screen, projector-screen-off, projector-screen-outline",
     ),
+    Cover(
+        None,
+        "awning",
+        name="awning",
+        openings=((1, 7, 23, 18),),
+        housing=(2, 5, 22, 7),
+        extends=True,
+        travel=10,
+        positions=TENS,
+        keywords="awning, markise, zonnescherm, sun shade, cover, position",
+        next_to="awning, awning-outline, window-shutter-open",
+    ),
+    Cover(
+        "pergola",
+        "pergola-open",
+        openings=((1, 2, 23, 8.5),),
+        tilts=True,
+        travel=0,
+        positions=QUARTERS,
+        keywords="pergola, louvred roof, lamellendach, terrasoverkapping, cover, tilt",
+        next_to="awning, awning-outline, window-shutter",
+    ),
+    Cover(
+        "garage-double",
+        "garage-double-open",
+        openings=((4, 11, 11, 20), (13, 11, 20, 20)),
+        travel=6,
+        positions=(50,),
+        keywords="garage door, double garage, two doors, cover, position",
+        next_to="garage-variant, garage-open-variant, garage-variant-lock",
+    ),
+    Cover(
+        "gate-sliding",
+        "gate-sliding-open",
+        openings=((1.5, 4, 21, 20),),
+        direction=(-1, 0),
+        travel=7,
+        positions=(50,),
+        keywords="gate, sliding gate, driveway, schuifpoort, cover, position",
+        next_to="gate, gate-open, gate-arrow-left",
+    ),
 )
 
 
-def _pole(cover: Cover, rise: int) -> tuple[float, float, float, float]:
+def icon_path(name: str) -> str | None:
+    """Return the path of a Material Design Icon in `mdi/`, or of a drawing."""
+    if data := mdi_path(name):
+        return data
+    file = find_drawing(name)
+    return _svg_path(file) if file else None
+
+
+def _pole(cover: Cover, rise: int) -> Box:
     """Return the pole under a curtain that rose, as left, top, right, bottom.
 
     It grows down from the bottom edge as far as the curtain rose, so the
@@ -1467,49 +1547,132 @@ def _pole(cover: Cover, rise: int) -> tuple[float, float, float, float]:
     """
     assert cover.stem is not None  # noqa: S101
     left, right = cover.stem
-    bottom = cover.opening[3]
+    bottom = cover.openings[0][3]
     return (left, bottom - rise, right, bottom)
+
+
+def _moved(cover: Cover, position: int) -> int:
+    """Return how many units the curtain moved from where it was drawn."""
+    # Half a unit renders as a grey line at 24 pixels, so the rise is rounded
+    # to whole units, a half down: a quarter between two tens looks like the
+    # one further closed, and 75 keeps a slat hanging.
+    opened = math.ceil(cover.travel * position / 100 - 0.5)
+    return cover.travel - opened if cover.extends else opened
+
+
+def _shape(pathops: ModuleType, name: str) -> Any:
+    """Return an icon or a drawing as a skia-pathops path, holes wound right."""
+    # Only here, so writing the set needs nothing but Python.
+    # pylint: disable-next=import-error,import-outside-toplevel
+    from fontTools.svgLib.path import parse_path  # noqa: PLC0415
+
+    data = icon_path(name)
+    assert data is not None  # noqa: S101
+    shape = pathops.Path()
+    parse_path(data, shape.getPen())
+    return pathops.simplify(shape, fix_winding=True)
+
+
+def _rectangles(pathops: ModuleType, *boxes: Box) -> Any:
+    """Return boxes as one skia-pathops path."""
+    first, *others = (
+        _polygon(pathops, (left, top), (right, top), (right, bottom), (left, bottom))
+        for left, top, right, bottom in boxes
+    )
+    for other in others:
+        first = pathops.op(first, other, pathops.PathOp.UNION)
+    return first
+
+
+def _corners(contour: Any) -> list[tuple[float, float]]:
+    """Return the corners of a contour of straight lines, in drawing order."""
+    corners = [points[0] for verb, points in contour if verb.name in {"MOVE", "LINE"}]
+    return corners[:-1] if corners[0] == corners[-1] else corners
+
+
+def _same_corners(
+    start: list[tuple[float, float]], end: list[tuple[float, float]]
+) -> list[tuple[float, float]]:
+    """Return the corners of the end shape, lined up with those of the start.
+
+    The same corner in both is the one the shape turns least to reach.
+    """
+    turns = [end[shift:] + end[:shift] for shift in range(len(end))]
+    return min(
+        turns, key=lambda turned: sum(map(math.dist, start, turned, strict=True))
+    )
+
+
+def _tilted(pathops: ModuleType, closed: Any, opened: Any, share: float) -> Any:
+    """Return slats a share of the way from their closed to their open drawing.
+
+    Slats are matched left to right, and each corner goes in a straight line
+    to the same corner of the open slat.
+    """
+
+    def left(contour: Any) -> float:
+        return min(x for x, _ in _corners(contour))
+
+    tilted = pathops.Path()
+    for shut, turned in zip(
+        sorted(closed.contours, key=left),
+        sorted(opened.contours, key=left),
+        strict=True,
+    ):
+        start = _corners(shut)
+        end = _same_corners(start, _corners(turned))
+        slat = _polygon(
+            pathops,
+            *(
+                (x + share * (to_x - x), y + share * (to_y - y))
+                for (x, y), (to_x, to_y) in zip(start, end, strict=True)
+            ),
+        )
+        tilted = pathops.op(tilted, slat, pathops.PathOp.UNION)
+    return tilted
+
+
+def _curtain_at(pathops: ModuleType, cover: Cover, curtain: Any, position: int) -> Any:
+    """Return the curtain of a cover at a position, before it is cut to the opening."""
+    if cover.tilts:
+        assert cover.open is not None  # noqa: S101
+        opened = pathops.op(
+            _shape(pathops, cover.open),
+            _rectangles(pathops, *cover.openings),
+            pathops.PathOp.INTERSECTION,
+        )
+        return _tilted(pathops, curtain, opened, position / 100)
+
+    moved = _moved(cover, position)
+    across, down = cover.direction
+    return curtain.transform(1, 0, 0, 1, across * moved, down * moved)
 
 
 def draw_position(cover: Cover, position: int) -> str:
     """Return path data of a cover at a position, in percent open."""
     # Only here, so writing the set needs nothing but Python.
-    # pylint: disable-next=import-error,import-outside-toplevel
-    from fontTools.svgLib.path import parse_path  # noqa: PLC0415
     import pathops  # noqa: PLC0415  # pylint: disable=import-error,import-outside-toplevel
 
-    def rectangle(left: float, top: float, right: float, bottom: float) -> Any:
-        return _polygon(
-            pathops, (left, top), (right, top), (right, bottom), (left, bottom)
-        )
-
-    data = mdi_path(cover.closed)
-    assert data is not None  # noqa: S101
-    closed = pathops.Path()
-    parse_path(data, closed.getPen())
-    closed = pathops.simplify(closed, fix_winding=True)
-
     operation = pathops.PathOp
-    opening = rectangle(*cover.opening)
-    frame = pathops.op(closed, opening, operation.DIFFERENCE)
-    curtain = pathops.op(closed, opening, operation.INTERSECTION)
+    base = _shape(pathops, (cover.open if cover.extends else cover.closed) or "")
+    opening = _rectangles(pathops, *cover.openings)
+    frame = pathops.op(base, opening, operation.DIFFERENCE)
+    curtain = pathops.op(base, opening, operation.INTERSECTION)
     if cover.housing:
-        frame = pathops.op(frame, rectangle(*cover.housing), operation.UNION)
-        opening = pathops.op(opening, rectangle(*cover.housing), operation.DIFFERENCE)
-
-    # Half a unit renders as a grey line at 24 pixels, so the rise is rounded
-    # to whole units, a half down: a quarter between two tens looks like the
-    # one further closed, and 75 keeps a slat hanging.
-    rise = math.ceil(cover.travel * position / 100 - 0.5)
-    risen = curtain.transform(1, 0, 0, 1, 0, -rise)
+        housing = _rectangles(pathops, cover.housing)
+        frame = pathops.op(frame, housing, operation.UNION)
+        opening = pathops.op(opening, housing, operation.DIFFERENCE)
 
     # What rose past the top of the opening is rolled in. A slat halfway
     # there touches the top, and becomes one shape with it.
-    shown = pathops.op(risen, opening, operation.INTERSECTION)
+    shown = pathops.op(
+        _curtain_at(pathops, cover, curtain, position), opening, operation.INTERSECTION
+    )
     drawing = pathops.op(frame, shown, operation.UNION)
 
-    if cover.stem and rise:
-        drawing = pathops.op(drawing, rectangle(*_pole(cover, rise)), operation.UNION)
+    if cover.stem and (moved := _moved(cover, position)):
+        pole = _rectangles(pathops, _pole(cover, moved))
+        drawing = pathops.op(drawing, pole, operation.UNION)
     return "".join(_path_data(part) for part in drawing.contours)
 
 
@@ -1527,7 +1690,7 @@ def derive_positions() -> None:
     """Draw every position of every cover again, keeping the words in the files."""
     for cover in COVERS:
         for position in cover.positions:
-            file = HERE / COVERS_FAMILY / f"{cover.closed}-{position}.svg"
+            file = HERE / COVERS_FAMILY / f"{cover.series}-{position}.svg"
             metadata = _metadata(
                 f"{cover.keywords}, {_position_words(position)}", cover.next_to
             )

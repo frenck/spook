@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>rising bollard, automatic bollard, poller, paal, up, blocked, road blocker</keywords>
+    <next-to>boom-gate, boom-gate-up, traffic-cone</next-to>
+  </metadata>
+  <path d="M2 19H9V14.5H15V19H22V21H2ZM9 9V7C9 5.34 10.34 4 12 4C13.66 4 15 5.34 15 7V9ZM9 13V11H15V13Z"/>
+</svg>

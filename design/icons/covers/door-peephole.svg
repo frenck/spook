@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>peephole, door viewer, spion, spyhole</keywords>
+    <next-to>door-closed, doorbell-video, eye</next-to>
+  </metadata>
+  <path d="M12 3H19C20.11 3 21 3.89 21 5V19H22V21H2V19H10V5C10 3.89 10.89 3 12 3ZM12 5V19H19V5ZM16.9 7.75C16.9 8.52 16.27 9.15 15.5 9.15C14.73 9.15 14.1 8.52 14.1 7.75C14.1 6.98 14.73 6.35 15.5 6.35C16.27 6.35 16.9 6.98 16.9 7.75ZM16 11H18V13H16ZM16.1 7.75C16.1 7.42 15.83 7.15 15.5 7.15C15.17 7.15 14.9 7.42 14.9 7.75C14.9 8.08 15.17 8.35 15.5 8.35C15.83 8.35 16.1 8.08 16.1 7.75Z"/>
+</svg>

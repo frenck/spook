@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>shutter, rolladen, rolluik, locked, wind lock, child lock</keywords>
+    <next-to>window-shutter, garage-lock, window-shutter-open</next-to>
+  </metadata>
+  <path d="M3 4H21V8H19V11H17V8H7V20H5V8H3ZM21.8 17C22.4 17 23 17.6 23 18.3V21.8C23 22.4 22.4 23 21.7 23H16.2C15.6 23 15 22.4 15 21.7V18.2C15 17.6 15.6 17 16.2 17V15.5C16.2 14.1 17.6 13 19 13C20.4 13 21.8 14.1 21.8 15.5ZM8 9H16V11H8ZM8 12H14.37Q14.2 12.41 14.2 13V14H8ZM8 15H14.2V15.1Q13 15.45 13 17H8ZM8 18H13V20H8ZM20.5 17V15.5C20.5 14.7 19.8 14.2 19 14.2C18.2 14.2 17.5 14.7 17.5 15.5V17Z"/>
+</svg>

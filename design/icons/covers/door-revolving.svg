@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>revolving door, draaideur, drehtür, entrance</keywords>
+    <next-to>door, door-sliding, rotate-3d-variant</next-to>
+  </metadata>
+  <path d="M7.41 5.99L12 10.59L16.59 5.99L18.01 7.41L13.41 12L18.01 16.59L16.59 18.01L12 13.41L7.41 18.01L5.99 16.59L10.59 12L5.99 7.41ZM22 12C22 14.25 21.26 16.33 20 18H17.29C18.95 16.53 20 14.39 20 12C20 9.61 18.95 7.47 17.29 6H20C21.26 7.67 22 9.75 22 12ZM4 18C2.74 16.33 2 14.25 2 12C2 9.75 2.74 7.67 4 6H6.71C5.05 7.47 4 9.61 4 12C4 14.39 5.05 16.53 6.71 18Z"/>
+</svg>

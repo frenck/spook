@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>shutter, rolladen, rolluik, off, disabled, manual</keywords>
+    <next-to>window-shutter, window-shutter-auto, window-shutter-open</next-to>
+  </metadata>
+  <path d="M3 4.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.11 20H17V18.89L15.11 17H8V15H13.11L12.11 14H8V12H10.11L9.11 11H8V9.89L7 8.89V20H5V8H3ZM11.2 8L7.2 4H21V8H19V15.8L17 13.8V8ZM8 18H16V20H8ZM14.2 11L12.2 9H16V11ZM16 12.8L15.2 12H16Z"/>
+</svg>
