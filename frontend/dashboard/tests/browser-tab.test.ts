@@ -5,6 +5,7 @@ import {
   followBrowserTab,
   ownTitle,
   RETRY_AFTER,
+  startBrowserTab,
 } from "../src/browser-tab";
 
 // An image uploaded as the icon, and where Home Assistant serves its copies.
@@ -123,6 +124,41 @@ describe("the browser tab", () => {
     expect(writes).toHaveBeenCalledTimes(2);
     expect(document.title).toBe(`Settings ${DASH} Beach house`);
     tab.stop();
+  });
+
+  it("settles on a title with spaces the browser collapses", async () => {
+    // A browser reads `document.title` back with its runs of spaces
+    // collapsed. happy-dom does not, so the test does it the browser's way.
+    let owner: object | null = document;
+    while (owner && !Object.prototype.hasOwnProperty.call(owner, "title")) {
+      owner = Object.getPrototypeOf(owner) as object | null;
+    }
+    const native = Object.getOwnPropertyDescriptor(owner ?? {}, "title");
+    Object.defineProperty(document, "title", {
+      configurable: true,
+      get: () => (native?.get?.call(document) as string).replace(/ {2,}/g, " "),
+      set: (value: string) => native?.set?.call(document, value),
+    });
+
+    try {
+      const tab = new BrowserTab();
+      tab.set({ title: "Beach  house", icon: null });
+      const writes = vi.spyOn(document, "title", "set");
+
+      await navigate("Settings");
+      await observed();
+      await observed();
+
+      expect(writes).toHaveBeenCalledTimes(2);
+      expect(document.title).toBe(`Settings ${DASH} Beach house`);
+
+      tab.set({ title: null, icon: null });
+      expect(document.title).toBe(`Settings ${DASH} Home Assistant`);
+      tab.stop();
+    } finally {
+      // @ts-expect-error The instance property goes, the prototype's stays.
+      delete document.title;
+    }
   });
 
   it("swaps the icon of the tab, and leaves the home screen's alone", () => {
@@ -271,5 +307,29 @@ describe("following Spook's settings", () => {
     expect(fake.stops[0]).toHaveBeenCalled();
     expect(document.title).toBe("Home Assistant");
     expect(icon()).toBe("/static/icons/favicon.ico");
+  });
+});
+
+describe("starting", () => {
+  it("follows once, with the bundle on the page twice", async () => {
+    const fake = fakeConnection();
+    const page = window as unknown as {
+      hassConnection?: Promise<{ conn: HomeAssistant["connection"] }>;
+    };
+    page.hassConnection = Promise.resolve({ conn: fake.connection });
+
+    try {
+      // The bundle of the page, and the one of a dashboard resource.
+      startBrowserTab();
+      startBrowserTab();
+      await observed();
+
+      expect(fake.subscribeMessage).toHaveBeenCalledTimes(1);
+    } finally {
+      delete page.hassConnection;
+      delete (window as unknown as Record<symbol, unknown>)[
+        Symbol.for("spook.browser-tab")
+      ];
+    }
   });
 });

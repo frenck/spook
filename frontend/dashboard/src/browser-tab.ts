@@ -68,8 +68,9 @@ export class BrowserTab {
   // set, or to put back once none is.
   private _frontendTitle: string;
 
-  // The newest title Spook wrote. Writing it is a change of the title too,
-  // and this tells that one apart from one of the frontend.
+  // The newest title Spook wrote, as the browser reads it back: with its
+  // runs of spaces collapsed. Writing it is a change of the title too, and
+  // this tells that one apart from one of the frontend.
   private _written?: string;
 
   // The icons of the page as Home Assistant had them, to put back.
@@ -134,8 +135,8 @@ export class BrowserTab {
     }
 
     if (this._document.title !== wanted) {
-      this._written = wanted;
       this._document.title = wanted;
+      this._written = this._document.title;
     }
   }
 
@@ -260,11 +261,24 @@ export const followBrowserTab = (
   };
 };
 
+// Shared by every copy of the bundle on the page: `Symbol.for` hands each
+// the same one.
+const STARTED = Symbol.for("spook.browser-tab");
+
 /**
  * Starts following, over the connection the frontend opens for every page.
  * The bundle has no `hass` of its own: that only reaches elements.
  */
 export const startBrowserTab = (): void => {
+  // The bundle can be on a page twice, like from the page and from a
+  // dashboard resource. A second follower would take the first one's title
+  // and icon for Home Assistant's own, and put those back.
+  const page = window as unknown as Record<symbol, boolean | undefined>;
+  if (page[STARTED]) {
+    return;
+  }
+  page[STARTED] = true;
+
   // The `my:` icons declare it with the one method they use. This needs the
   // connection as `hass` has it, which is the same object.
   const connection = (
