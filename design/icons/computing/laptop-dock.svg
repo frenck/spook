@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>docking station, dock, laptop, usb c, thunderbolt, hub, desk, dockingstation</keywords>
+    <next-to>laptop, cellphone-dock, usb-port</next-to>
+  </metadata>
+  <path d="M18.72 13.72H22.08V15.4H1.92V13.72H5.28C4.35 13.72 3.6 12.97 3.6 12.04V3.64C3.6 2.71 4.35 1.96 5.28 1.96H18.72C19.64 1.96 20.4 2.71 20.4 3.64V12.04C20.4 12.97 19.65 13.72 18.72 13.72ZM5.28 3.64V12.04H18.72V3.64ZM6 18H18C18.55 18 19 18.45 19 19V21C19 21.55 18.55 22 18 22H6C5.45 22 5 21.55 5 21V19C5 18.45 5.45 18 6 18ZM7 19.5V20.5H9.5V19.5ZM14.5 19.5V20.5H17V19.5ZM11 19.5V20.5H13V19.5Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>nas, storage, fault, degraded, alert, error, disk failure, storage pool</keywords>
+    <next-to>nas, server, database-alert</next-to>
+  </metadata>
+  <path d="M2.7 5H16.3C17.24 5 18 5.89 18 7V17C18 18.11 17.24 19 16.3 19H2.7C1.76 19 1 18.11 1 17V7C1 5.89 1.76 5 2.7 5ZM5.25 7V17H16.3V7ZM6.1 8H8.65V16H6.1ZM9.5 8H12.05V16H9.5ZM12.9 8H15.45V16H12.9ZM20.5 7H22.5V13H20.5ZM20.5 15H22.5V17H20.5ZM3.12 7C2.66 7 2.28 7.45 2.28 8C2.28 8.55 2.66 9 3.12 9C3.59 9 3.98 8.55 3.98 8C3.98 7.45 3.59 7 3.12 7ZM10.35 9V10H11.2V9ZM6.95 9V10H7.8V9ZM13.75 9V10H14.6V9Z"/>
+</svg>

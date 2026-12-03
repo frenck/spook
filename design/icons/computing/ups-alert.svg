@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ups, alarm, fault, replace battery, uninterruptible power supply, alert</keywords>
+    <next-to>battery-alert, power-plug-battery, server</next-to>
+  </metadata>
+  <path d="M6 2H16C17.1 2 18 2.9 18 4V20C18 21.1 17.1 22 16 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2ZM7.5 5C7.22 5 7 5.22 7 5.5V7.5C7 7.78 7.22 8 7.5 8H14.5C14.78 8 15 7.78 15 7.5V5.5C15 5.22 14.78 5 14.5 5ZM12 10L8 16H10.5L10 20L14 14H11.5ZM21 9H23V15H21ZM21 17H23V19H21Z"/>
+</svg>

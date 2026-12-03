@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>mouse, battery low, alert</keywords>
+    <next-to>mouse, mouse-off, battery-alert</next-to>
+  </metadata>
+  <path d="M2 15V11H18V15C18 19.42 14.42 23 10 23C5.58 23 2 19.42 2 15ZM9 1.07V9H2C2 4.92 5.05 1.56 9 1.07ZM11 1.07C14.94 1.56 18 4.92 18 9H11ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

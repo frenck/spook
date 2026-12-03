@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>hotend, heater block, nozzle, heatsink, 3d printer, hot end</keywords>
+    <next-to>printer-3d-nozzle, printer-3d-nozzle-heat, printer-3d</next-to>
+  </metadata>
+  <path d="M6 2H18V3.5H13V4.5H18V6H13V7H18V8.5H13V11H19C19.55 11 20 11.45 20 12V16C20 16.55 19.55 17 19 17H15L12.75 21.5H11.25L9 17H5C4.45 17 4 16.55 4 16V12C4 11.45 4.45 11 5 11H11V8.5H6V7H11V6H6V4.5H11V3.5H6ZM6.5 14C6.5 14.83 7.17 15.5 8 15.5C8.83 15.5 9.5 14.83 9.5 14C9.5 13.17 8.83 12.5 8 12.5C7.17 12.5 6.5 13.17 6.5 14Z"/>
+</svg>

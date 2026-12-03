@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>sd card, corrupt, alert</keywords>
+    <next-to>sd, sim-alert, database-alert</next-to>
+  </metadata>
+  <path d="M18 2C19.1 2 20 2.9 20 4V20C20 21.1 19.1 22 18 22H6C4.9 22 4 21.1 4 20V8L10 2ZM11.5 10.5V16H13.5V10.5ZM12 8V4H10V8ZM15 8V4H13V8ZM18 8V4H16V8ZM11.5 17V19H13.5V17Z"/>
+</svg>

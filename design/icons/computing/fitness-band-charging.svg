@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fitness band, fitness tracker, charging, battery, wearable</keywords>
+    <next-to>watch-variant, battery-charging, cellphone-charging</next-to>
+  </metadata>
+  <path d="M11.5 18.12V21C11.5 21.55 11.05 22 10.5 22H7.5C6.95 22 6.5 21.55 6.5 21V18.12C5.59 17.39 5 16.26 5 15V9C5 7.74 5.59 6.61 6.5 5.88V3C6.5 2.45 6.95 2 7.5 2H10.5C11.05 2 11.5 2.45 11.5 3V5.88C12.41 6.61 13 7.74 13 9V15C13 16.26 12.41 17.39 11.5 18.12ZM9 7.5C7.9 7.5 7 8.4 7 9.5V14.5C7 15.6 7.9 16.5 9 16.5C10.1 16.5 11 15.6 11 14.5V9.5C11 8.4 10.1 7.5 9 7.5ZM16.5 13H21L19 16.5H21.5L16 22.5L17 18.5H14.5Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>trackball, mouse, ergonomic</keywords>
+    <next-to>mouse, mouse-variant, trackpad</next-to>
+  </metadata>
+  <path d="M12.75 2.03C16.82 2.41 20 5.83 20 10V14C20 18.42 16.42 22 12 22C7.58 22 4 18.42 4 14V10C4 5.83 7.18 2.41 11.25 2.03V8H12.75ZM12 8C8.69 8 6 10.69 6 14C6 17.31 8.69 20 12 20C15.31 20 18 17.31 18 14C18 10.69 15.31 8 12 8ZM12 9.5C14.49 9.5 16.5 11.51 16.5 14C16.5 16.49 14.49 18.5 12 18.5C9.51 18.5 7.5 16.49 7.5 14C7.5 11.51 9.51 9.5 12 9.5Z"/>
+</svg>

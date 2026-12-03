@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>port forwarding, nat, router, open port</keywords>
+    <next-to>router-network, lan-connect, arrow-right-bottom</next-to>
+  </metadata>
+  <path d="M3 15H21C21.55 15 22 15.45 22 16V20C22 20.55 21.55 21 21 21H3C2.45 21 2 20.55 2 20V16C2 15.45 2.45 15 3 15ZM3 4H17V9.5H19L16 13L13 9.5H15V6H3ZM5 17V19H7V17ZM9 17V19H11V17Z"/>
+</svg>

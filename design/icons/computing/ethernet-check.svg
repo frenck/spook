@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ethernet, port, link up, connected</keywords>
+    <next-to>ethernet, lan-check, ethernet-off</next-to>
+  </metadata>
+  <path d="M4.38 3H19.63C20.94 3 22 4.06 22 5.38V13.58Q21.8 13.5 21.59 13.5Q21.06 13.5 20.53 14.03L19 15.56V9H15V6H9V9H5V18H7V15H9V18H11V15H13V18H13.91Q13.91 18.53 14.44 19.06L17.38 22H4.38C3.06 22 2 20.94 2 19.63V5.38C2 4.06 3.06 3 4.38 3ZM23 16.5L18.5 21L15.5 18L16.91 16.59L18.5 18.18L21.59 15.09ZM22 19.62V19.63C22 20.94 20.94 22 19.63 22H19.62ZM16.86 15Q16.36 15.02 15.85 15.53L15 16.38V15Z"/>
+</svg>

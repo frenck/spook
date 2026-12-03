@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>access point, ceiling, offline, wifi, off</keywords>
+    <next-to>access-point-off, access-point, access-point-network-off</next-to>
+  </metadata>
+  <path d="M12.2 9L5.2 2H22V4H18V6C18 7.66 16.66 9 15 9ZM13.89 15.78L11.6 13.49C10.4 13.4 9.32 12.94 8.46 12.21L9.31 11.2L2.11 4H2V3.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L15.48 17.37C14.4 17.78 13.23 18 12 18C10.05 18 8.24 17.44 6.7 16.48L7.76 14.79C8.99 15.56 10.44 16 12 16C12.65 16 13.28 15.92 13.89 15.78ZM15.54 12.21C15.52 12.23 15.49 12.25 15.47 12.27L14.04 10.84C14.11 10.79 14.18 10.74 14.25 10.68Z"/>
+</svg>

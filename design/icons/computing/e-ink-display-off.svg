@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>e-ink, e-paper, epaper, display, off</keywords>
+    <next-to>monitor-off, tablet-dashboard, monitor-dashboard</next-to>
+  </metadata>
+  <path d="M2.09 3.98L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.11 20H3.5C2.67 20 2 19.33 2 18.5V4.5C2 4.32 2.03 4.14 2.09 3.98ZM8.2 5L6.2 3H20.5C21.33 3 22 3.67 22 4.5V18.5C22 18.59 21.99 18.69 21.97 18.77L19.2 16H20V5ZM5.5 10.5C5.5 9.65 5.92 8.91 6.56 8.45L4 5.89V16H14.11L10.05 11.94C9.59 12.58 8.85 13 8 13C6.62 13 5.5 11.88 5.5 10.5ZM12.5 7.5H18V9H12.5ZM14.7 11.5L13.2 10H18V11.5ZM7.48 9.37C7.05 9.56 6.75 10 6.75 10.5C6.75 11.19 7.31 11.75 8 11.75C8.5 11.75 8.94 11.45 9.13 11.02Z"/>
+</svg>

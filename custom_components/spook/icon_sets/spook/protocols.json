@@ -12,6 +12,8 @@
   "tasmota": ["tasmota", "firmware", "esp", "esp8266", "esp32", "open source", "wifi", "smart plug", "flash"],
   "thread": ["thread", "openthread", "thread group", "mesh", "matter", "ipv6", "802.15.4", "protocol"],
   "thread-border-router": ["thread border router", "border router", "otbr", "openthread", "thread", "router", "matter", "hub"],
+  "thread-border-router-alert": ["thread", "border router", "alert", "otbr", "offline", "warning"],
+  "thread-border-router-off": ["thread", "border router", "offline", "off", "otbr"],
   "wled": ["wled", "led strip", "ws2812", "neopixel", "esp", "esp32", "esp8266", "light", "firmware"],
   "z-wave-js": ["z-wave js", "zwave js", "zwavejs", "zwave-js", "z-wave", "zwave", "zwave js ui", "zwavejs2mqtt"],
   "zigbee2mqtt": ["zigbee2mqtt", "z2m", "zigbee", "mqtt", "bee", "bridge"],

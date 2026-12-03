@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>phone, silent, ringer off, mute</keywords>
+    <next-to>cellphone-sound, volume-off, bell-off</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16 17.89V21C16 22.1 15.1 23 14 23H4C2.9 23 2 22.1 2 21V3.89ZM14 20V15.89L4 5.89V20ZM14 1C15.1 1 16 1.9 16 3V12.8L14 10.8V4H7.2L4.2 1ZM19.1 8.7L20.1 7.7C22.6 10.1 22.6 13.9 20.1 16.2L19.1 15.2C20.9 13.3 20.9 10.5 19.1 8.7ZM18 9.8C19.2 11.1 19.2 12.9 18 14.1L17 13.1C17.5 12.4 17.5 11.5 17 10.8Z"/>
+</svg>

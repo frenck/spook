@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ssd, solid state, failing, wearout, alert</keywords>
+    <next-to>harddisk, database-alert, sd</next-to>
+  </metadata>
+  <path d="M4 2H16C17.1 2 18 2.9 18 4V20C18 21.1 17.1 22 16 22H15V19H9.5V22H8.5V19H5V22H4C2.9 22 2 21.1 2 20V4C2 2.9 2.9 2 4 2ZM4 4V16H16V4ZM6 6H9.25V14H6ZM10.75 6H14V14H10.75ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

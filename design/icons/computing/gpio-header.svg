@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>gpio, header, pins, raspberry pi</keywords>
+    <next-to>developer-board, raspberry-pi, serial-port</next-to>
+  </metadata>
+  <path d="M2.5 13H3.7V4H5.3V13H7.45V4H9.05V13H11.2V4H12.8V13H14.95V4H16.55V13H18.7V4H20.3V13H21.5C21.78 13 22 13.22 22 13.5V16.5C22 16.78 21.78 17 21.5 17H20.3V21H18.7V17H16.55V21H14.95V17H12.8V21H11.2V17H9.05V21H7.45V17H5.3V21H3.7V17H2.5C2.22 17 2 16.78 2 16.5V13.5C2 13.22 2.22 13 2.5 13Z"/>
+</svg>

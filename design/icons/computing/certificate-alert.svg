@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>certificate, expired, ssl, tls, https, alert</keywords>
+    <next-to>certificate, certificate-outline, alert</next-to>
+  </metadata>
+  <path d="M2.65 3H15.85C16.76 3 17.5 3.9 17.5 5V15C17.5 16.1 16.76 17 15.85 17H14.2V22L11.73 19L9.25 22V17H2.65C1.74 17 1 16.1 1 15V5C1 3.89 1.73 3 2.65 3ZM9.25 5V8.5L6.77 10L9.25 11.5V15L11.73 13L14.2 15V11.5L16.67 10L14.2 8.5V5L11.73 7ZM20 7H22V13H20ZM2.65 5V7H6.77V5ZM2.65 13V15H6.77V13ZM2.65 9V11H5.12V9ZM20 17V15H22V17Z"/>
+</svg>
