@@ -34,6 +34,7 @@ declare module 'vue' {
     SidebarRow: typeof import('./src/components/SidebarRow.vue')['default']
     SidebarShortcutDialog: typeof import('./src/components/SidebarShortcutDialog.vue')['default']
     SpookGhost: typeof import('./src/components/SpookGhost.vue')['default']
+    StarAsk: typeof import('./src/components/StarAsk.vue')['default']
     UAlert: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Alert.vue')['default']
     UApp: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/App.vue')['default']
     UBadge: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Badge.vue')['default']

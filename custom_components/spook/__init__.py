@@ -57,6 +57,7 @@ from .sidebar_shortcuts import (
     async_remove_sidebar_shortcuts,
     async_setup_sidebar_shortcuts,
 )
+from .star_ask import async_remove_star_ask, async_setup_star_ask
 from .static_files import async_setup_static_files
 from .statistics_sources import async_setup_abandoned_statistics_watching
 from .themes import async_setup_themes
@@ -198,6 +199,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
 
     # Before the repairs as well: a rule that is switched off is never set up.
     await async_setup_settings(hass)
+
+    # Who the panel asked for a star already, for the panel to ask nobody twice.
+    await async_setup_star_ask(hass)
 
     # Following renames from the start. Home Assistant tells about one only in
     # the moment it happens, so one missed here is not coming back.
@@ -345,6 +349,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     await hass.async_add_executor_job(unlink_sub_integrations, hass)
     await async_remove_dismissals(hass)
     await async_remove_settings(hass)
+    await async_remove_star_ask(hass)
     await async_remove_sidebar_shortcuts(hass)
     await async_remove_entity_renames(hass)
     await async_remove_lasts(hass)

@@ -5478,6 +5478,11 @@
         "error": "Errors",
         "warning": "Warnings",
         "ignored": "Ignored"
+      },
+      "star_ask": {
+        "text": "If Spook earned his keep around here, a star on GitHub helps other people find him.",
+        "star": "Star on GitHub",
+        "no_thanks": "No thanks"
       }
     },
     "repairs": {
