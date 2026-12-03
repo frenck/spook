@@ -26,10 +26,9 @@ if TYPE_CHECKING:
 
 
 class HumidThermostat(Thermostat):
-    """A thermostat that keeps the air in a range as well, between 30 and 70."""
+    """A thermostat that keeps the air in a range as well, from 30 to 70 by default."""
 
     _attr_min_humidity = 30
-    _attr_max_humidity = 70
 
     def __init__(
         self,
@@ -38,13 +37,15 @@ class HumidThermostat(Thermostat):
         step: int | None = None,
         *,
         mode: HVACMode = HVACMode.HEAT,
-        features: ClimateEntityFeature = SWITCHES
-        | ClimateEntityFeature.TARGET_HUMIDITY,
+        highest: float = 70,
     ) -> None:
         """Initialize the thermostat."""
-        super().__init__(name, mode, features=features)
+        super().__init__(
+            name, mode, features=SWITCHES | ClimateEntityFeature.TARGET_HUMIDITY
+        )
         self._attr_target_humidity = target
         self._attr_target_humidity_step = step
+        self._attr_max_humidity = highest
         self.told: list[int] = []
 
     async def async_set_humidity(self, humidity: int) -> None:
@@ -145,7 +146,7 @@ async def test_a_thermostat_without_a_humidity_target_refuses(
     hass: HomeAssistant,
 ) -> None:
     """Test a thermostat that only does temperature says so."""
-    await _setup(hass, HumidThermostat("plain", 45, features=SWITCHES))
+    await _setup(hass, Thermostat("plain", HVACMode.HEAT))
 
     with pytest.raises(ServiceNotSupported):
         await _step(hass, "increase_humidity", "climate.plain")
@@ -168,3 +169,30 @@ async def test_a_step_with_a_fraction_is_refused(hass: HomeAssistant) -> None:
 
     with pytest.raises(vol.Invalid):
         await _step(hass, "increase_humidity", "climate.bedroom", step=5.9)
+
+
+async def test_a_fractional_limit_is_not_rounded_past(hass: HomeAssistant) -> None:
+    """Test a step stops at the last whole percentage inside the limit.
+
+    Stopped at 69.5 and then rounded, it would land on 70, which the
+    thermostat does not take.
+    """
+    almost = HumidThermostat("almost", 68, step=5, highest=69.5)
+    maxed = HumidThermostat("maxed", 69, step=5, highest=69.5)
+    await _setup(hass, almost, maxed)
+
+    await _step(hass, "increase_humidity", "climate.almost")
+    await _step(hass, "increase_humidity", "climate.maxed")
+
+    assert almost.told == [69]
+    assert not maxed.told
+
+
+async def test_a_target_just_past_a_limit_is_left_alone(hass: HomeAssistant) -> None:
+    """Test 70.4 against a maximum of 70 counts as past it, not as 70."""
+    beyond = HumidThermostat("beyond", 70.4)
+    await _setup(hass, beyond)
+
+    await _step(hass, "decrease_humidity", "climate.beyond")
+
+    assert not beyond.told

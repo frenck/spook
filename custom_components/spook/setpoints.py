@@ -9,6 +9,7 @@ back, and get the limits wrong in its own way.
 from __future__ import annotations
 
 from decimal import Decimal
+import math
 from typing import TYPE_CHECKING, Any, Protocol
 
 import voluptuous as vol
@@ -133,15 +134,24 @@ def moved_humidity(
     that is not whole, like half a percent, would round to a whole step one
     time and to no step at all the next, so every step is a whole percentage,
     at least one.
+
+    The limits can be fractions, like 69.5, while the target is sent whole.
+    So the step stays within the whole percentages inside them: rounded
+    after stopping at 69.5, a step would land on 70, past the limit. A
+    target already past a limit is left alone, the same as any setpoint.
     """
     if (target := entity.target_humidity) is None:
         return None
 
-    size = max(round(step or entity.target_humidity_step or _DEFAULT_HUMIDITY_STEP), 1)
+    lowest, highest = entity.min_humidity, entity.max_humidity
+    if not inside(target, lowest, highest):
+        return None
 
-    moved = moved_setpoint(
-        round(target), direction * size, entity.min_humidity, entity.max_humidity
-    )
+    size = max(round(step or entity.target_humidity_step or _DEFAULT_HUMIDITY_STEP), 1)
+    lowest, highest = math.ceil(lowest), math.floor(highest)
+    start = min(max(round(target), lowest), highest)
+
+    moved = moved_setpoint(start, direction * size, lowest, highest)
     return None if moved is None else round(moved)
 
 
