@@ -7,7 +7,9 @@ Assistant checks the new settings the way it checks what a person fills
 in, and reloads the helper the way the dialog does.
 
 A subclass says which integration, which fields of the action change
-which settings, and which of those a helper can be without.
+which settings, and which of those a helper can be without. One whose
+fields do not map to settings one to one, like a field that picks which
+setting another field changes, gives its own schema and `_settings`.
 """
 
 from __future__ import annotations
@@ -89,8 +91,9 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
     Every entity is looked up and checked before the first helper changes.
     Then each helper goes through its own options flow, one after the
     other, so a helper the flow refuses stops the rest, and the ones before
-    it keep their change. A helper that already has the settings is left
-    alone, without a reload.
+    it keep their change. The action returns once the helpers it changed
+    are reloaded. A helper that already has the settings is left alone,
+    without a reload.
 
     An admin action: it changes how something is set up.
     """
@@ -104,6 +107,9 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
     def __init_subclass__(cls, **kwargs: Any) -> None:
         """Build the schema from the fields: entities, and what to change."""
         super().__init_subclass__(**kwargs)
+        if "schema" in cls.__dict__:
+            return
+
         cls.schema = {
             vol.Required(CONF_ENTITY_ID): cv.entity_ids,
             **{
@@ -116,13 +122,17 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
             },
         }
 
+    def _settings(self, data: Mapping[str, Any]) -> dict[str, Any]:
+        """Return the settings the call changes, by key, with None to clear one."""
+        return {
+            option.key: data[name]
+            for name, option in self.fields.items()
+            if name in data
+        }
+
     async def async_handle_service(self, call: ServiceCall) -> None:
         """Handle the service call."""
-        given = {
-            option.key: call.data[name]
-            for name, option in self.fields.items()
-            if name in call.data
-        }
+        given = self._settings(call.data)
         if not given:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
@@ -222,6 +232,13 @@ class AbstractSpookHelperOptionsService(AbstractSpookAdminService):
         )
         if isinstance(outcome, FlowStopped):
             raise self._refused(change.entity_id, outcome)
+
+        # Home Assistant reloads the helper in a task of its own. That task
+        # starts at once and holds the setup lock until the helper is set up
+        # again, so taking the lock waits for it: the next step of an
+        # automation sees the new helper, not the old one going away.
+        async with change.entry.setup_lock:
+            pass
 
     def _refused(self, entity_id: str, stopped: FlowStopped) -> HomeAssistantError:
         """Return the error for a helper its options flow did not change."""

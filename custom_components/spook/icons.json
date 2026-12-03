@@ -166,6 +166,12 @@
     "fan_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "generic_hygrostat_set_tolerances": {
+      "service": "mdi:water-percent"
+    },
+    "generic_thermostat_set_preset_temperature": {
+      "service": "mdi:thermometer-lines"
+    },
     "group_add_members": {
       "service": "mdi:playlist-plus"
     },
@@ -609,6 +615,9 @@
     },
     "timer_set_duration": {
       "service": "mdi:timer-edit"
+    },
+    "tod_set_times": {
+      "service": "mdi:clock-time-ten-outline"
     },
     "todo_move_item": {
       "service": "mdi:swap-vertical-bold"

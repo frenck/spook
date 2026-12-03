@@ -4538,3 +4538,128 @@ threshold_set_limits:
         number:
           mode: box
           step: any
+
+tod_set_times:
+  name: Set times 👻
+  description: >-
+    Changes when Times of the Day helpers turn on and off, like their options
+    dialog does. What you leave out stays as it is. Each helper that changes
+    reloads.
+  fields:
+    entity_id:
+      name: Times of the Day helpers
+      description: The Times of the Day helpers to change, made in the UI.
+      required: true
+      example: binary_sensor.quiet_hours
+      selector:
+        entity:
+          filter:
+            - integration: tod
+              domain: binary_sensor
+          multiple: true
+    after:
+      name: On after
+      description: >-
+        The time the helper turns on. A time earlier than the off time spans
+        midnight.
+      example: "22:00:00"
+      selector:
+        time:
+    before:
+      name: Off before
+      description: >-
+        The time the helper turns off. A time earlier than the on time is on
+        the next day.
+      example: "07:00:00"
+      selector:
+        time:
+
+generic_thermostat_set_preset_temperature:
+  name: Set preset temperature 👻
+  description: >-
+    Changes the temperature of one preset of generic thermostat helpers, like
+    their options dialog does. The rest of their settings stay as they are.
+    Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Generic thermostats
+      description: The generic thermostat helpers to change, made in the UI.
+      required: true
+      example: climate.living_room
+      selector:
+        entity:
+          filter:
+            - integration: generic_thermostat
+              domain: climate
+          multiple: true
+    preset:
+      name: Preset
+      description: The preset to change the temperature of.
+      required: true
+      example: away
+      selector:
+        select:
+          translation_key: generic_thermostat_preset
+          options:
+            - away
+            - comfort
+            - eco
+            - home
+            - sleep
+            - activity
+    temperature:
+      name: Temperature
+      description: >-
+        The new temperature of the preset. Use null in YAML to remove the
+        preset from the thermostat.
+      required: true
+      example: 16
+      selector:
+        number:
+          mode: box
+          step: 0.1
+
+generic_hygrostat_set_tolerances:
+  name: Set tolerances 👻
+  description: >-
+    Changes the dry and wet tolerance of generic hygrostat helpers, like their
+    options dialog does. What you leave out stays as it is. Each helper that
+    changes reloads.
+  fields:
+    entity_id:
+      name: Generic hygrostats
+      description: The generic hygrostat helpers to change, made in the UI.
+      required: true
+      example: humidifier.bedroom
+      selector:
+        entity:
+          filter:
+            - integration: generic_hygrostat
+              domain: humidifier
+          multiple: true
+    dry_tolerance:
+      name: Dry tolerance
+      description: >-
+        How far below the target the humidity may drop before the humidifier
+        turns on, or the dehumidifier turns off.
+      example: 3
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          mode: box
+          unit_of_measurement: "%"
+    wet_tolerance:
+      name: Wet tolerance
+      description: >-
+        How far above the target the humidity may rise before the
+        dehumidifier turns on, or the humidifier turns off.
+      example: 3
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          mode: box
+          unit_of_measurement: "%"

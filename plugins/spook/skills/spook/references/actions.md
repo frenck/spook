@@ -305,6 +305,34 @@ Data:
 
 Documentation: https://spook.boo/fan#turn-on-for
 
+## generic_hygrostat
+
+### `generic_hygrostat.set_tolerances`: Set tolerances
+
+Changes the dry and wet tolerance of generic hygrostat helpers, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The generic hygrostat helpers to change, made in the UI. Example: `humidifier.bedroom`.
+- `dry_tolerance` (optional, number, 0 to 100 %): How far below the target the humidity may drop before the humidifier turns on, or the dehumidifier turns off. Example: `3`.
+- `wet_tolerance` (optional, number, 0 to 100 %): How far above the target the humidity may rise before the dehumidifier turns on, or the humidifier turns off. Example: `3`.
+
+Documentation: https://spook.boo/generic-hygrostat#set-tolerances
+
+## generic_thermostat
+
+### `generic_thermostat.set_preset_temperature`: Set preset temperature
+
+Changes the temperature of one preset of generic thermostat helpers, like their options dialog does. The rest of their settings stay as they are. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The generic thermostat helpers to change, made in the UI. Example: `climate.living_room`.
+- `preset` (required, one of `away`, `comfort`, `eco`, `home`, `sleep`, `activity`): The preset to change the temperature of. Example: `away`.
+- `temperature` (required, number): The new temperature of the preset. Use null in YAML to remove the preset from the thermostat. Example: `16`.
+
+Documentation: https://spook.boo/generic-thermostat#set-preset-temperature
+
 ## group
 
 ### `group.add_members`: Add members to a group
@@ -2106,6 +2134,20 @@ Data:
 - `duration` (required, text): New duration for the timer, as a timedelta string. Example: `00:01:00, 60`.
 
 Documentation: https://spook.boo/timer#set-duration
+
+## tod
+
+### `tod.set_times`: Set times
+
+Changes when Times of the Day helpers turn on and off, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The Times of the Day helpers to change, made in the UI. Example: `binary_sensor.quiet_hours`.
+- `after` (optional, time): The time the helper turns on. A time earlier than the off time spans midnight. Example: `22:00:00`.
+- `before` (optional, time): The time the helper turns off. A time earlier than the on time is on the next day. Example: `07:00:00`.
+
+Documentation: https://spook.boo/tod#set-times
 
 ## todo
 
