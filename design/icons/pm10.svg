@@ -2,6 +2,7 @@
   <metadata>
     <keywords>particulate matter, pm10, pm 10, fine dust, coarse dust, particulate, particles, feinstaub, fijnstof, air quality</keywords>
     <next-to>blur, molecule-co2, weather-dust</next-to>
+    <group>measurements</group>
   </metadata>
   <path d="M13.38 11.5H15.38C16.48 11.5 17.38 12.4 17.38 13.5V19.5C17.38 20.6 16.48 21.5 15.38 21.5H13.38C12.27 21.5 11.38 20.6 11.38 19.5V13.5C11.38 12.4 12.27 11.5 13.38 11.5ZM12.38 2.5H16.88C17.7 2.5 18.38 3.17 18.38 4V10H16.88V4H15.38V9.25H13.88V4H12.38V10H10.88V4C10.88 3.17 11.55 2.5 12.38 2.5ZM6.62 11.5H10.62V21.5H8.62V13.5H6.62ZM5.62 2.5H8.62C9.45 2.5 10.12 3.17 10.12 4V5.5C10.12 6.33 9.45 7 8.62 7H7.12V10H5.62ZM13.38 13.5V19.5H15.38V13.5ZM7.12 4V5.5H8.62V4Z"/>
 </svg>

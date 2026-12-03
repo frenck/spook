@@ -157,3 +157,14 @@ test("the nodes it was given are left alone", () => {
 
   assert.deepEqual(nodes, [["p", {}, ["term", {}, "entity"]]]);
 });
+
+test("the icon browser is a list of the icons, with their keywords", () => {
+  const copy = markdown([["icon-browser", {}]]);
+
+  assert.match(copy, /^- `spook:\S+`: \S/);
+  assert.match(copy, /`spook:heat-pump-off`: heat pump, hvac, heating/);
+});
+
+test("a link to a group of icons has nothing to say in a copy", () => {
+  assert.equal(markdown([["icon-group-link", { group: "cleaning" }]]), "");
+});

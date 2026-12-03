@@ -2,6 +2,7 @@
   <metadata>
     <keywords>window shutter, roller shutter, rolladen, cover, opening, moving up, raising</keywords>
     <next-to>window-shutter, window-shutter-auto, folder-arrow-up</next-to>
+    <group>covers</group>
   </metadata>
   <path d="M2 4H20V8H18V13H16V8H6V20H4V8H2ZM16 18L19 15L22 18H20V22H18V18ZM7 10H15V12H7ZM7 13H15V15H7Z"/>
 </svg>

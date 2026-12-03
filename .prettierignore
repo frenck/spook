@@ -18,6 +18,10 @@ documentation/screenshots/.state/
 documentation/translations/output/
 documentation/translations/corpus/*/glossary.generated.yml
 
+# Written by design/icons/icons.py, one icon a line and no spaces, for the
+# icon browser on the website. A test compares it with what the script writes.
+documentation/public/data/icons.json
+
 # Written by the scripts in design/spook from spook.svg and spook.css. The next
 # run writes them again, so formatting them here only adds churn.
 design/spook/preview.html

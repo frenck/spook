@@ -2,6 +2,7 @@
   <metadata>
     <keywords>roller shade, roller blind, shade, blind, cover, opening, moving up, raising</keywords>
     <next-to>roller-shade, roller-shade-closed, folder-arrow-up</next-to>
+    <group>covers</group>
   </metadata>
   <path d="M3 3H19V13H12V14.8C12.5 15.1 12.8 15.6 12.8 16.2C12.8 17.2 12 18 11 18C10 18 9.2 17.2 9.2 16.2C9.2 15.6 9.6 15.1 10 14.8V13H5V19H14V21H1V19H3ZM16 18L19 15L22 18H20V22H18V18Z"/>
 </svg>

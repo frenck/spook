@@ -2,6 +2,7 @@
   <metadata>
     <keywords>window, tilted, tilt and turn, ajar, kiepstand, gekippt, ventilating, contact sensor</keywords>
     <next-to>window-closed-variant, window-open-variant, window-open</next-to>
+    <group>covers</group>
   </metadata>
   <path d="M3 2H21V20H23V23H1V20H3ZM7.06 20H16.94L15.3 10H8.7ZM5 4V20L7 8H17L19 20V4Z"/>
 </svg>

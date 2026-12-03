@@ -181,6 +181,38 @@
     "logo": "{title} logo",
     "none": "No integration matches that. Spook might not do anything with it yet."
   },
+  "icons": {
+    "label": "Spook's icons",
+    "searchLabel": "Find an icon",
+    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "groupsLabel": "Show a group",
+    "all": "All",
+    "groups": {
+      "lights": "Lights",
+      "air-and-heat": "Air and heat",
+      "covers": "Shutters, shades and doors",
+      "rooms": "Rooms",
+      "water": "Water",
+      "outdoors": "Garden and pool",
+      "power": "Power",
+      "appliances": "Appliances",
+      "cleaning": "Cleaning",
+      "sensors": "Sensors",
+      "measurements": "Measurements"
+    },
+    "count": "{count} icon | {count} icons",
+    "shown": "{shown} of {total} icons",
+    "loading": "Loading the icons",
+    "failed": "The icons did not load. Reload the page to try again.",
+    "none": "No icon matches that. Missing one? Ask for it, the link is below.",
+    "hint": "Select an icon to see it large, with its name to copy.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyName": "Copy {name}",
+    "keywords": "Found by",
+    "nextTo": "In a row with Material Design Icons",
+    "showGroup": "Show them in the browser above"
+  },
   "blueprints": {
     "automation": "Automation",
     "script": "Script",
