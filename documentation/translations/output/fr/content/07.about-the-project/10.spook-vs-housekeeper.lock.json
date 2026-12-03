@@ -1,0 +1,166 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/07.about-the-project/10.spook-vs-housekeeper.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/07.about-the-project/10.spook-vs-housekeeper.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f9cf321e3e6a4fbb",
+      "source": "2d34a7d935069888",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "2361a1dadb092766",
+      "source": "61b635009031f874",
+      "glossary": {
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-housekeeper-does",
+      "hash": "526363c541cb9413",
+      "source": "08d8eb06677cf246",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "d16a4302156af428",
+      "source": "2a5d62edf5cbafc6",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "floor": "étage",
+        "helper": "entrée",
+        "icon": "icône",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "user": "utilisateur",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-housekeeper-compared",
+      "hash": "0d9ca9500ba6756d",
+      "source": "c36412128705fc38",
+      "glossary": {
+        "Ignore": "Ignorer",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "helper": "entrée",
+        "icon": "icône",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-housekeeper-is-the-better-pick",
+      "hash": "e9bb411868da5251",
+      "source": "f6c4c09b6e6fa9f3",
+      "glossary": {
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "repair": "correction",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "31e4229b4f3c84fe",
+      "source": "03b49f888a933d2f",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "helper": "entrée",
+        "icon": "icône",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "a4198831530af8fa",
+      "source": "bad2b889ab0394ab",
+      "glossary": {
+        "automation": "automatisation",
+        "entity": "entité",
+        "repair": "correction"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "463994627878b010",
+      "source": "a28da8bd68c44598",
+      "glossary": {
+        "repair": "correction",
+        "user": "utilisateur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
