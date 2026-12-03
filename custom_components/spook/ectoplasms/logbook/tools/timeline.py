@@ -62,8 +62,10 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "limit",
                 description=(
-                    "Maximum number of entries "
-                    f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
+                    "How many entries to show "
+                    f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT}). Entries "
+                    "of one and the same moment are never split, so there "
+                    "can be more; 'over_limit' then says so."
                 ),
                 default=DEFAULT_LIMIT,
             ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),

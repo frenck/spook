@@ -17,17 +17,43 @@ from .house_diagnostics import without_secrets
 # Long enough for what went wrong, short enough not to fill an answer.
 _MESSAGE_LENGTH: Final = 300
 
-_TEMPLATE_SOURCE: Final = re.compile(r"\{\{.*?\}\}|\{%.*?%\}|\{#.*?#\}", re.DOTALL)
-_INPUT_VALUE: Final = re.compile(
-    r"(?P<lead>got invalid input |could not convert string to \w+: "
-    r"|invalid literal for \w+\(\) with base \d+: )(?P<quote>['\"]).*?(?P=quote)"
-    r"(?=[\s,.;)]|$)",
+# Home Assistant's own words when a template function gets a value it has
+# no use for. Neither the value nor the template is escaped, so a quote or
+# a "}}" in them says nothing about where they end. The words that follow
+# each one do: the value runs up to " when rendering template '", the
+# template up to "' but no default was specified".
+_NO_DEFAULT: Final = re.compile(
+    r"got invalid input '.*' when (?P<action>rendering or compiling|rendering"
+    r"|compiling) template '.*' but no default was specified",
+    re.DOTALL,
+)
+# The same words, cut short or worded otherwise: the rest of the message
+# goes, rather than guess where the value ends.
+_NO_DEFAULT_UNSURE: Final = re.compile(r"got invalid input '.*", re.DOTALL)
+
+# Template source anywhere else, from its first opening to its last closing
+# mark: a closing mark inside a string in it is no end. Without a closing
+# mark, the rest of the message goes.
+_TEMPLATE_SOURCE: Final = re.compile(r"\{[{%#](?:.*[}%#]\}|.*)", re.DOTALL)
+
+# What Python says of a value it cannot convert. It quotes the value the
+# way Python writes a string, with a quote inside it escaped.
+_PYTHON_VALUE: Final = re.compile(
+    r"(?P<lead>could not convert string to \w+: "
+    r"|invalid literal for \w+\(\) with base \d+: )"
+    r"(?:'(?:[^'\\]|\\.)*(?:'|$)|\"(?:[^\"\\]|\\.)*(?:\"|$))",
     re.DOTALL,
 )
 
 
 def safe_error_message(message: str) -> str:
     """Return an error message, without what a template read, and short."""
+    message = _NO_DEFAULT.sub(
+        "got invalid input <value> when \\g<action> template <template> "
+        "but no default was specified",
+        message,
+    )
+    message = _NO_DEFAULT_UNSURE.sub("got invalid input <value>", message)
     message = _TEMPLATE_SOURCE.sub("<template>", message)
-    message = _INPUT_VALUE.sub(r"\g<lead><value>", message)
+    message = _PYTHON_VALUE.sub(r"\g<lead><value>", message)
     return str(without_secrets(message))[:_MESSAGE_LENGTH]

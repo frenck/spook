@@ -21,6 +21,7 @@ from homeassistant.components.trace.util import async_restore_traces
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.util import dt as dt_util
 
+from .llm_tools import MAX_LIMIT
 from .run_history import DATA_RUN_HISTORY, MAX_RUNS_REMEMBERED, TRACKED_ENTITIES
 from .trace_errors import safe_error_message
 from .why_tools import as_time
@@ -98,9 +99,10 @@ def _run_row(trace: BaseTrace) -> JsonObjectType:
     if short.get("state") == "running":
         row["ended"] = "still_running"
     elif stop is not None:
-        # A stop action, which says why in its own words.
+        # A stop action, which says why in its own words. Those words can
+        # quote what went wrong, a URL with a login in it among them.
         row["ended"] = "stopped"
-        row["reason"] = stop["stop"]
+        row["reason"] = safe_error_message(str(stop["stop"]))
         if stop.get("error"):
             row["as_error"] = True
     elif error or execution == "error":
@@ -110,8 +112,12 @@ def _run_row(trace: BaseTrace) -> JsonObjectType:
 
     if error:
         row["error"] = safe_error_message(str(error))
+
+        # The last step with an error ended the run. An earlier one can have
+        # an error too, when it was set to continue on error.
         if failed_at := next(
-            (step.get("path") for step in steps if step.get("error")), None
+            (step.get("path") for step in reversed(steps) if step.get("error")),
+            None,
         ):
             row["at_step"] = failed_at
 
@@ -213,7 +219,16 @@ async def async_automation_runs(
         )
 
     if len(traces) > limit:
-        answer["next"] = (
-            f"{len(traces) - limit} older runs are kept. Ask again with a higher limit."
-        )
+        answer["next"] = _next(len(traces) - limit, limit)
     return answer
+
+
+def _next(older: int, limit: int) -> str:
+    """Return how to read the older runs, which a higher limit reaches until the cap."""
+    if limit < MAX_LIMIT:
+        return f"{older} older runs are kept. Ask again with a higher limit."
+    return (
+        f"{older} older runs are kept, past the most that can be asked for at "
+        f"once ({MAX_LIMIT}). The automation's traces in Home Assistant show "
+        "them all."
+    )

@@ -5,7 +5,11 @@ from __future__ import annotations
 
 import asyncio
 from datetime import timedelta
+import math
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
+
+from pytest_homeassistant.common import MockConfigEntry
 
 from pytest_homeassistant.components.recorder.common import (
     async_recorder_block_till_done,
@@ -16,12 +20,25 @@ from homeassistant.components.person import async_create_person
 from homeassistant.components.trace.const import DATA_TRACE
 from homeassistant.components.trace.models import RestoredTrace
 from homeassistant.core import Context
-from homeassistant.helpers import area_registry as ar, entity_registry as er
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
+from homeassistant.helpers.entityfilter import generate_filter
 from homeassistant.helpers.llm import ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import llm_tools, trace_errors
+from sqlalchemy.exc import OperationalError
+
+from custom_components.spook import (
+    automation_run_tools,
+    llm_tools,
+    timeline_tools,
+    trace_errors,
+)
 from custom_components.spook.run_history import async_setup_run_history
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import llm_context
@@ -269,7 +286,8 @@ async def test_a_quiet_window_says_it_looked(
 
     assert not result.error
     assert result.data["entries"] == []
-    assert "nothing in this window" in result.data["hint"]
+    assert "no entries in this window" in result.data["hint"]
+    assert "not proof nothing changed" in result.data["hint"]
 
 
 async def test_a_window_the_recorder_no_longer_keeps(
@@ -467,6 +485,152 @@ async def test_an_entity_home_assistant_does_not_know(
     assert "does not know light.halway" in note
 
 
+async def test_an_area_leaves_out_what_the_logbook_leaves_out(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test an area does not show an entity the logbook is set to leave out."""
+    monkeypatch.setattr(
+        hass.data["logbook"], "entity_filter", generate_filter([], [], [], [_MOTION])
+    )
+    area = ar.async_get(hass).async_create("Bedroom")
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test", "bedroom")}
+    )
+    dr.async_get(hass).async_update_device(device.id, area_id=area.id)
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "binary_sensor",
+        "test",
+        "motion",
+        suggested_object_id="hallway_motion",
+        device_id=device.id,
+    )
+    registry.async_get_or_create("switch", "test", "fan", suggested_object_id="fan")
+    registry.async_update_entity("switch.fan", area_id=area.id)
+
+    hass.states.async_set(_MOTION, "off")
+    hass.states.async_set("switch.fan", "off")
+    await hass.async_block_till_done()
+    hass.states.async_set(_MOTION, "on")
+    hass.states.async_set("switch.fan", "on")
+    # Found by its device, about the entity that is left out.
+    hass.bus.async_fire(
+        "logbook_entry",
+        {
+            "name": "Motion",
+            "message": "saw someone",
+            "entity_id": _MOTION,
+            "device_id": device.id,
+        },
+    )
+    await async_recorded(hass)
+
+    result = await _call(hass, _TIMELINE, hass_admin_user, area="Bedroom")
+
+    assert not result.error
+    entity_ids = {entry.get("entity_id") for entry in result.data["entries"]}
+    assert entity_ids == {"switch.fan"}
+
+
+async def test_an_area_of_only_what_the_logbook_leaves_out(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test an area with nothing the logbook keeps is refused, not read."""
+    monkeypatch.setattr(
+        hass.data["logbook"], "entity_filter", generate_filter([], [], [], [_MOTION])
+    )
+    area = ar.async_get(hass).async_create("Landing")
+    registry = er.async_get(hass)
+    registry.async_get_or_create(
+        "binary_sensor", "test", "motion", suggested_object_id="hallway_motion"
+    )
+    registry.async_update_entity(_MOTION, area_id=area.id)
+
+    result = await _call(hass, _TIMELINE, hass_admin_user, area="Landing")
+
+    assert result.error
+    assert "left out of the logbook" in result.data["error"]
+
+
+async def test_an_end_with_no_day_before_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an end in the first day there is gives an error, not a crash."""
+    result = await _call(
+        hass, _TIMELINE, hass_admin_user, end_time="0001-01-01T00:00:00+00:00"
+    )
+
+    assert result.error
+    assert "too far back" in result.data["error"]
+
+
+async def test_an_entry_on_the_edge_of_two_windows_is_in_one(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an entry right on the moment two windows meet is in the later one."""
+    hass.states.async_set("sensor.word", "before")
+    await hass.async_block_till_done()
+    edge = dt_util.utcnow() - timedelta(minutes=1)
+    hass.states.async_set("sensor.word", "edge", timestamp=edge.timestamp())
+    await async_recorded(hass)
+
+    later = await _call(
+        hass,
+        _TIMELINE,
+        hass_admin_user,
+        entity_id="sensor.word",
+        start_time=edge.isoformat(),
+    )
+    earlier = await _call(
+        hass,
+        _TIMELINE,
+        hass_admin_user,
+        entity_id="sensor.word",
+        start_time=(edge - timedelta(hours=1)).isoformat(),
+        end_time=edge.isoformat(),
+    )
+
+    assert [entry["state"] for entry in later.data["entries"]] == ["edge"]
+    assert "edge" not in [entry["state"] for entry in earlier.data["entries"]]
+
+
+def test_entries_in_one_microsecond_are_one_moment() -> None:
+    """Test two entries the next page cannot tell apart are not split."""
+    moment = dt_util.utcnow().replace(microsecond=500).timestamp()
+    entries = [{"when": moment}, {"when": math.nextafter(moment, math.inf)}]
+    assert entries[0]["when"] != entries[1]["when"]
+
+    # pylint: disable-next=protected-access
+    assert timeline_tools._cut(entries, 1) == 0  # noqa: SLF001
+
+
+async def test_a_database_error_stays_in_the_log(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test what the database said is not handed over, it can hold the query."""
+    failure = OperationalError("SELECT * FROM states WHERE state = 'hunter2'", {}, None)
+    with patch.object(timeline_tools, "async_ask_in_time", side_effect=failure):
+        result = await _call(hass, _TIMELINE, hass_admin_user, entity_id=_HALLWAY)
+
+    assert result.error
+    assert "the database gave an error" in result.data["error"]
+    assert "hunter2" not in result.data["error"]
+
+
+def test_the_limit_says_a_moment_can_go_over_it(hass: HomeAssistant) -> None:
+    """Test the limit is described as one a moment can go over."""
+    tool = next(
+        tool for tool in llm_tools.async_get_spook_tools(hass) if tool.name == _TIMELINE
+    )
+
+    [description] = [
+        key.description for key in tool.parameters.schema if str(key) == "limit"
+    ]
+    assert "over_limit" in description
+
+
 # Automation runs.
 
 
@@ -545,6 +709,88 @@ async def test_runs_that_went_wrong(
     assert failed["ended"] == "error"
     assert failed["error"]
     assert failed["at_step"].startswith("action/0")
+
+
+@pytest.mark.usefixtures("hallway")
+async def test_a_stop_loses_a_secret_in_its_reason(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a stop reason with a login in a URL loses the password."""
+    await async_automations(
+        hass,
+        {
+            "id": "stopper",
+            "alias": "Stopper",
+            "triggers": [{"trigger": "event", "event_type": "stopper"}],
+            "actions": [
+                {
+                    "stop": "Cannot reach http://admin:hunter2@192.168.1.2/api",
+                    "error": True,
+                }
+            ],
+        },
+    )
+    hass.bus.async_fire("stopper")
+    await hass.async_block_till_done()
+
+    result = await _call(hass, _RUNS, hass_admin_user, entity_id="automation.stopper")
+
+    [stopped] = result.data["runs"]
+    assert stopped["ended"] == "stopped"
+    assert stopped["as_error"] is True
+    assert "hunter2" not in stopped["reason"]
+    assert stopped["reason"].startswith("Cannot reach http://")
+
+
+async def test_the_step_that_ended_the_run(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the failed step is the one that ended the run, not an earlier one."""
+
+    async def _fail(call: Any) -> None:
+        raise HomeAssistantError(call.data["what"])
+
+    hass.services.async_register("test", "fail", _fail)
+    await async_automations(
+        hass,
+        {
+            "id": "twice",
+            "alias": "Twice",
+            "triggers": [{"trigger": "event", "event_type": "twice"}],
+            "actions": [
+                {
+                    "action": "test.fail",
+                    "data": {"what": "first"},
+                    "continue_on_error": True,
+                },
+                {"action": "test.fail", "data": {"what": "second"}},
+            ],
+        },
+    )
+    hass.bus.async_fire("twice")
+    await hass.async_block_till_done()
+
+    result = await _call(hass, _RUNS, hass_admin_user, entity_id="automation.twice")
+
+    [failed] = result.data["runs"]
+    assert failed["error"] == "second"
+    assert failed["at_step"] == "action/1"
+
+
+async def test_more_runs_than_can_be_asked_for(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test at the most that can be asked for, a higher limit is not suggested."""
+    monkeypatch.setattr(automation_run_tools, "MAX_LIMIT", 2)
+    await async_automations(hass, _MOTION_AUTOMATION)
+    for state in ("on", "off", "on", "off", "on"):
+        hass.states.async_set(_MOTION, state)
+        await hass.async_block_till_done()
+
+    result = await _call(hass, _RUNS, hass_admin_user, entity_id=_AUTOMATION, limit=2)
+
+    assert "higher limit" not in result.data["next"]
+    assert "most that can be asked for at once (2)" in result.data["next"]
 
 
 @pytest.mark.usefixtures("hallway")

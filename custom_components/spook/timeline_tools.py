@@ -47,6 +47,8 @@ from .recorder_questions import (
 from .why_tools import DEFAULT_WINDOW, as_time
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
@@ -80,6 +82,9 @@ class _Subject:
     known: bool = True
     # How long a window is read at once, None for as long as is kept.
     max_window: timedelta | None = MAX_WIDE_WINDOW
+    # The entities the logbook is set to keep, when Spook has to apply that
+    # itself. The logbook only does so for the whole house.
+    logbook_filter: Callable[[str], bool] | None = None
 
 
 @callback
@@ -146,10 +151,19 @@ def _area_subject(hass: HomeAssistant, area: str) -> _Subject:
 
     device_ids = [device.id for device in devices]
     kept_entity_ids = async_filter_entities(hass, sorted(entity_ids))
+
+    # The logbook reads the entities it is asked for, also the ones it is
+    # set to leave out. Asked for one, Spook refuses; in an area, they go.
+    if (logbook_filter := hass.data[LOGBOOK_DOMAIN].entity_filter) is not None:
+        kept_entity_ids = [
+            entity_id for entity_id in kept_entity_ids if logbook_filter(entity_id)
+        ]
+
     if not kept_entity_ids and not device_ids:
         msg = (
             f"Nothing in {entry.name} is in the logbook: it has no devices, "
-            "and its entities, if any, all measure continuously."
+            "and its entities, if any, all measure continuously or are left "
+            "out of the logbook."
         )
         raise TimelineError(msg)
 
@@ -157,6 +171,7 @@ def _area_subject(hass: HomeAssistant, area: str) -> _Subject:
         entity_ids=kept_entity_ids or None,
         device_ids=device_ids or None,
         about={"area_id": entry.id, "name": entry.name},
+        logbook_filter=logbook_filter,
     )
 
 
@@ -182,7 +197,14 @@ def _window(
     """
     now = dt_util.utcnow()
     end = min(end or now, now)
-    start = start or end - DEFAULT_WINDOW
+    if start is None:
+        try:
+            start = end - DEFAULT_WINDOW
+        except OverflowError as err:
+            # An end in the first day of the year 1 has no day before it.
+            msg = "The end of the window is too far back to look before it."
+            raise TimelineError(msg) from err
+
     if start >= end:
         msg = "The start of the window has to be before its end, and before now."
         raise TimelineError(msg)
@@ -331,8 +353,12 @@ def _cut(entries: list[dict[str, Any]], limit: int) -> int:
     if len(entries) <= limit:
         return 0
 
+    # A moment as the next page sees it: to the microsecond. Two entries
+    # apart by less than that are one moment to it.
+    moments = [_not_after(entry["when"]) for entry in entries]
+
     cut = len(entries) - limit
-    while cut < len(entries) and entries[cut]["when"] == entries[cut - 1]["when"]:
+    while cut < len(entries) and moments[cut] == moments[cut - 1]:
         cut += 1
     if cut < len(entries):
         return cut
@@ -340,7 +366,7 @@ def _cut(entries: list[dict[str, Any]], limit: int) -> int:
     # The most recent moment alone has more entries than the limit. All of
     # it, then, over the limit: half of it would be lost to every page.
     cut = len(entries) - limit
-    while cut > 0 and entries[cut]["when"] == entries[cut - 1]["when"]:
+    while cut > 0 and moments[cut] == moments[cut - 1]:
         cut -= 1
     return cut
 
@@ -381,6 +407,10 @@ async def _async_read(
 
     Built on the event loop and read in the recorder's threads, the way the
     logbook's own websocket does it.
+
+    The logbook leaves out both ends of a window. An entry right on the
+    start goes to this window, then, and not to the one before it, which
+    ends there: read from a microsecond earlier, and drop what is before.
     """
     processor = EventProcessor(
         hass,
@@ -392,13 +422,33 @@ async def _async_read(
     )
     try:
         entries = await async_ask_in_time(
-            hass, processor.get_events, window.start, window.end
+            hass,
+            processor.get_events,
+            window.start - timedelta(microseconds=1),
+            window.end,
         )
-    # A database error is logged by the recorder already.
-    except (SQLAlchemyError, RecorderDidNotAnswer) as err:
+    except RecorderDidNotAnswer as err:
         LOGGER.debug("Spook could not read the logbook", exc_info=True)
         msg = f"The logbook could not be read: {err}"
         raise TimelineError(msg) from err
+    # A database error is logged by the recorder already. Its text can hold
+    # the query and what was in it, so it stays in the log.
+    except SQLAlchemyError as err:
+        LOGGER.debug("Spook could not read the logbook", exc_info=True)
+        msg = "The logbook could not be read: the database gave an error."
+        raise TimelineError(msg) from err
+
+    start = window.start.timestamp()
+    entries = [entry for entry in entries if entry["when"] >= start]
+
+    # What a device did can be about an entity the logbook leaves out.
+    if (logbook_filter := subject.logbook_filter) is not None:
+        entries = [
+            entry
+            for entry in entries
+            if (entity_id := entry.get(ATTR_ENTITY_ID)) is None
+            or logbook_filter(entity_id)
+        ]
 
     entries.sort(key=lambda entry: entry["when"])
     return entries
@@ -447,8 +497,9 @@ async def async_timeline(  # noqa: PLR0913 # pylint: disable=too-many-arguments
         )
     elif not entries:
         answer["hint"] = (
-            "The logbook has nothing in this window: no state changed and "
-            "nothing was logged."
+            "The logbook has no entries in this window. That is not proof "
+            "nothing changed: sensors that measure continuously, and "
+            "entities left out of the logbook, never show in it."
         )
 
     if cut:
