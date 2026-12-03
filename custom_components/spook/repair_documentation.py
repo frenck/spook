@@ -121,6 +121,9 @@ REPAIR_DOCUMENTATION: Final = {
     "unknown_engines": "assist-pipeline#unknown-engines",
     "unknown_helper_source_references": "homeassistant#unknown-helper-sources",
     "unknown_icons": "homeassistant#unknown-icons",
+    "unknown_integration_entities": (
+        "homeassistant#entities-of-an-unknown-integration"
+    ),
     "unknown_integration_option_references": (
         "homeassistant#unknown-entities-in-integration-options"
     ),

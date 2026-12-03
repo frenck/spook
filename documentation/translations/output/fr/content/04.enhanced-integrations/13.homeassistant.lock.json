@@ -67,8 +67,8 @@
     },
     {
       "id": "repairs",
-      "hash": "718535aa6a665738",
-      "source": "0a703f86035f177f",
+      "hash": "9d53feb964c3d1f2",
+      "source": "07209c41a22e6eb7",
       "glossary": {
         "Settings": "Paramètres",
         "area": "pièce",
@@ -83,7 +83,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-area-sensors",
@@ -200,6 +200,30 @@
         "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "ecc7ae010d8d1060",
+      "source": "05d7d05e68957845",
+      "glossary": {
+        "Delete": "Supprimer",
+        "custom integration": "intégration personnalisée",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "repair": "correction",
+        "repairs dashboard": "page des corrections",
+        "restart": "redémarrer",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
       },
       "model": "manual",
       "date": "2026-12-03"

@@ -64,8 +64,8 @@
     },
     {
       "id": "repairs",
-      "hash": "d2f23ff5d7e87077",
-      "source": "0a703f86035f177f",
+      "hash": "18862adbdacdffae",
+      "source": "07209c41a22e6eb7",
       "glossary": {
         "Settings": "Configurações",
         "area": "área",
@@ -79,7 +79,7 @@
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-area-sensors",
@@ -182,6 +182,27 @@
         "label": "etiqueta",
         "repair": "reparo",
         "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "e0146354bbee49ba",
+      "source": "05d7d05e68957845",
+      "glossary": {
+        "Delete": "Excluir",
+        "custom integration": "integração personalizada",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos",
+        "restart": "reiniciar"
       },
       "model": "manual",
       "date": "2026-12-03"
