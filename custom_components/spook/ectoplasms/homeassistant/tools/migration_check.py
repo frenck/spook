@@ -103,7 +103,10 @@ class SpookTool(AbstractSpookTool):
             "total": len(findings),
             "counts": dict(Counter(row["rule"] for row in findings)),
             "findings": shown,
-            "rules": {row["rule"]: RULES_BY_ID[row["rule"]].as_dict() for row in shown},
+            "rules": {
+                rule_id: RULES_BY_ID[rule_id].as_dict()
+                for rule_id in {row["rule"] for row in shown}
+            },
         }
 
         # A rule that cannot see a saved configuration is said, not passed:

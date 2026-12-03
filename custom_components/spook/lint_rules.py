@@ -837,7 +837,7 @@ RULES: tuple[Rule, ...] = (
 
 RULES_BY_ID: dict[str, Rule] = {rule.id: rule for rule in RULES}
 
-FAMILIES: tuple[str, ...] = tuple(Family)
+FAMILIES: tuple[str, ...] = tuple(family.value for family in Family)
 
 TOPICS: tuple[str, ...] = tuple(sorted({rule.topic for rule in RULES}))
 
@@ -888,7 +888,7 @@ def lint_rows(found: list[tuple[Rule, Hit]]) -> dict[str, Any]:
             {"rule": rule.id, "where": hit.where, "found": hit.found}
             for rule, hit in found
         ],
-        "rules": {rule.id: rule.as_dict() for rule, _ in found},
+        "rules": {rule.id: rule.as_dict() for rule in {rule for rule, _ in found}},
     }
 
 
