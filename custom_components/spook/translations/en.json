@@ -7509,6 +7509,11 @@
       "open_spook": "Open Spook",
       "open_sidebar": "Open the sidebar",
       "whole_home": "Whole home",
+      "views": {
+        "label": "How X-ray shows your home",
+        "picture": "Picture",
+        "list": "List"
+      },
       "picture": {
         "label": "The picture of your home. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
         "zoom_in": "Zoom in",
@@ -7686,6 +7691,42 @@
         "list": "{list}.",
         "list_more": "{list}, and {count} more.",
         "services_text": "Services: {count}. Like the weather forecast, they live nowhere, so I leave them out of the picture."
+      },
+      "list": {
+        "title": "Your home as a list.",
+        "intro": "Floors, then areas, then devices. The same as the picture, in words, for a screen reader or a small screen.",
+        "label": "Your home: floors, areas and devices",
+        "summary": "Devices: {devices}. Areas: {areas}.",
+        "more": "and {count} more",
+        "branch": {
+          "floor": "Areas: {areas}. Devices: {devices}.",
+          "empty": "No devices yet.",
+          "unreachable_one": "One device is not reachable.",
+          "unreachable_many": "Not reachable: {count}.",
+          "low_one": "One battery is low.",
+          "low_many": "Batteries low: {count}.",
+          "off_one": "One device is switched off.",
+          "off_many": "Switched off: {count}."
+        },
+        "device": {
+          "unreachable": "Not reachable right now.",
+          "low": "Battery at {level}%, that is low.",
+          "low_no_level": "The battery is low.",
+          "off": "Switched off.",
+          "hub": "A hub. Devices that connect through it: {count}.",
+          "hub_elsewhere": "A hub. Devices that connect through it: {count}. In other rooms: {elsewhere}.",
+          "via": "Connects through {hub}.",
+          "via_elsewhere": "Connects through {hub}, in {area}.",
+          "twin": "One thing, seen by {integrations}.",
+          "room_from_twin": "Home Assistant has it in no room. I put it here, where its twin is.",
+          "twin_without_room": "In Home Assistant, its {integration} side has no room. I go by this one."
+        },
+        "badge": {
+          "unreachable": "Not reachable",
+          "low": "Low",
+          "level": "{level}%",
+          "off": "Off"
+        }
       },
       "placeholder": {
         "text": "I cannot step inside yet. That part of X-ray is still on my drawing board.",
