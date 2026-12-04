@@ -20,22 +20,33 @@ from unittest.mock import patch
 from typing import TYPE_CHECKING, Any
 
 import custom_components
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockUser
 
 from homeassistant import config as conf_util, loader
 from homeassistant.components.marketplace.base import MarketplaceManager
 from homeassistant.components.marketplace.enums import RepositoryCategory
 from homeassistant.components.marketplace.repositories import REPOSITORY_CLASSES
+from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.config_entries import (
     SOURCE_IGNORE,
     ConfigEntryDisabler,
     ConfigEntryState,
 )
+from homeassistant.core import Context
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
+from custom_components.spook import llm_tools, repairs as spook_repairs
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.custom_integration_usage import (
+    SPOOK_FOLDER,
+    FolderRemoval,
+    remove_custom_integration_folder,
+)
 from custom_components.spook.ectoplasms.homeassistant.repairs import (
     unused_custom_integrations,
 )
@@ -60,8 +71,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
     from freezegun.api import FrozenDateTimeFactory
+    from homeassistant.components.repairs import RepairsFlowResult
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import issue_registry as ir
 
 SpookRepair = unused_custom_integrations.SpookRepair
 
@@ -213,7 +224,7 @@ async def test_unused_integration_is_reported_after_the_grace(
     await _look(hass)
     issue = issue_registry.async_get_issue(DOMAIN, _issue_id("ghost"))
     assert issue
-    assert not issue.is_fixable
+    assert issue.is_fixable
     assert issue.issue_domain == "homeassistant"
     assert issue.translation_key == f"{_REPAIR}_by_hand"
     assert issue.translation_placeholders == {
@@ -221,6 +232,10 @@ async def test_unused_integration_is_reported_after_the_grace(
         "domain": "ghost",
         "since": installed_on,
         "folder": "custom_components/ghost",
+    }
+    assert issue.data == {
+        "unused_custom_integration_domain": "ghost",
+        **issue.translation_placeholders,
     }
 
 
@@ -1118,3 +1133,419 @@ async def test_a_missing_yaml_configuration_is_no_look(
 
     with pytest.raises(CouldNotLook):
         await _look(hass)
+
+
+# The fix: remove it. Through Home Assistant's own repairs flow manager, the
+# way the dialog runs it, so what the button does is pinned, not a method.
+
+
+@pytest.fixture(name="repairs")
+async def repairs_fixture(hass: HomeAssistant) -> None:
+    """Set up Home Assistant's repairs, with Spook's fix flows in reach."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "repairs", {})
+    hass.config.components.add(DOMAIN)
+
+
+async def _press_remove(hass: HomeAssistant, domain: str) -> RepairsFlowResult:
+    """Open the repair of an integration, and select its remove option."""
+    manager = repairs_flow_manager(hass)
+    assert manager is not None
+    issue_id = _issue_id(domain)
+    started = await manager.async_init(
+        DOMAIN, context={"issue_id": issue_id}, data={"issue_id": issue_id}
+    )
+    assert started["type"] is FlowResultType.MENU
+    assert list(started["menu_options"]) == ["remove", "manage", "ignore"]
+
+    return await manager.async_configure(started["flow_id"], {"next_step_id": "remove"})
+
+
+def _remove_folder(folder: Path) -> None:
+    """Remove a folder of an integration by hand."""
+    for file in folder.iterdir():
+        file.unlink()
+    folder.rmdir()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_deletes_the_folder_of_an_install_by_hand(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test removing takes the folder away, and says a restart finishes it."""
+    folder = install("ghost")
+    install("phantom")
+    await _look_past_the_grace(hass, freezer)
+
+    result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["description"] == "removed"
+    assert result["description_placeholders"]
+    assert result["description_placeholders"]["folder"] == "custom_components/ghost"
+    assert result["description_placeholders"]["integration"] == "Ghost"
+    assert not folder.exists()
+    assert not _reported(issue_registry, "ghost")
+    # Only the one it was about.
+    assert (folder.parent / "phantom").is_dir()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_leaves_an_integration_used_since_alone(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test Spook looks again at the press of the button, not at the issue.
+
+    Added on the Integrations page after the issue was raised: the issue
+    still says unused, the integration is not.
+    """
+    folder = install("ghost")
+    await _look_past_the_grace(hass, freezer)
+    assert _reported(issue_registry, "ghost")
+    MockConfigEntry(domain="ghost").add_to_hass(hass)
+
+    result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert (folder / "manifest.json").is_file()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_leaves_alone_when_the_yaml_cannot_be_read(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    configuration: Callable[[str], None],
+    install: Install,
+) -> None:
+    """Test a YAML configuration Spook cannot read is no reason to remove."""
+    folder = install("ghost")
+    await _look_past_the_grace(hass, freezer)
+    configuration("sensor: [\n")
+
+    result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert (folder / "manifest.json").is_file()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_of_a_folder_that_is_gone_says_so(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+) -> None:
+    """Test a folder removed by hand since leaves nothing to remove.
+
+    The loader still lists it until a restart. Installed from the
+    Marketplace too: the Marketplace is not asked to uninstall it.
+    """
+    ghost = install("ghost")
+    phantom = install("phantom")
+    marketplace = await _marketplace(hass)
+    repository = _from_the_marketplace(marketplace, "1234", "phantom")
+    await _look_past_the_grace(hass, freezer)
+    _remove_folder(ghost)
+    _remove_folder(phantom)
+    assert {"ghost", "phantom"} <= set(await loader.async_get_custom_components(hass))
+
+    with patch.object(repository, "uninstall") as uninstall:
+        for domain in ("ghost", "phantom"):
+            result = await _press_remove(hass, domain)
+
+            assert result["type"] is FlowResultType.ABORT
+            assert result["reason"] == "gone"
+
+    uninstall.assert_not_called()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_takes_only_the_link_away(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    tmp_path: Path,
+) -> None:
+    """Test a link in `custom_components` is removed, never what it points at."""
+    folder = install("ghost")
+    elsewhere = tmp_path / "elsewhere" / "ghost"
+    elsewhere.parent.mkdir()
+    folder.rename(elsewhere)
+    folder.symlink_to(elsewhere, target_is_directory=True)
+    loader.async_clear_custom_components_cache(hass)
+    await _look_past_the_grace(hass, freezer)
+
+    result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert not folder.exists(follow_symlinks=False)
+    assert (elsewhere / "manifest.json").is_file()
+    assert (elsewhere / "__init__.py").is_file()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_never_touches_spooks_own_folder(
+    hass: HomeAssistant,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a link into Spook is never removed, whatever an issue says.
+
+    The repair never reports one, so this is an issue it did not file, the
+    way a stale or edited one would look.
+    """
+    install("ghost")
+    spooks_own = SPOOK_FOLDER / "integrations" / "spook_inverse"
+    link = Path(hass.config.config_dir) / "custom_components" / "spook_inverse"
+    link.symlink_to(spooks_own, target_is_directory=True)
+    loader.async_clear_custom_components_cache(hass)
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        _issue_id("spook_inverse"),
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=f"{_REPAIR}_by_hand",
+        data={"unused_custom_integration_domain": "spook_inverse"},
+    )
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id("spook_inverse"))
+
+    result = await _press_remove(hass, "spook_inverse")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "not_removable"
+    assert link.is_symlink()
+    assert (spooks_own / "manifest.json").is_file()
+
+
+def test_only_a_folder_right_in_custom_components_is_removed(tmp_path: Path) -> None:
+    """Test what Spook refuses to remove, whatever it is asked.
+
+    Spook itself, a link into it, and anything that is not right in
+    `custom_components` of the configuration.
+    """
+    custom = tmp_path / "custom_components"
+    custom.mkdir()
+    nested = custom / "ghost" / "nested"
+    nested.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (custom / "spook").symlink_to(SPOOK_FOLDER, target_is_directory=True)
+    (custom / "inverse").symlink_to(
+        SPOOK_FOLDER / "integrations" / "spook_inverse", target_is_directory=True
+    )
+    (custom / "file.py").write_text("")
+
+    for folder in (
+        custom / "spook",
+        custom / "inverse",
+        nested,
+        outside,
+        custom / "file.py",
+    ):
+        assert remove_custom_integration_folder(str(tmp_path), folder) == (
+            FolderRemoval.REFUSED
+        ), folder
+
+    assert SPOOK_FOLDER.is_dir()
+    assert nested.is_dir()
+    assert outside.is_dir()
+    assert remove_custom_integration_folder(str(tmp_path), custom / "nope") == (
+        FolderRemoval.GONE
+    )
+    assert remove_custom_integration_folder(str(tmp_path), custom / "ghost") == (
+        FolderRemoval.REMOVED
+    )
+    assert not (custom / "ghost").exists()
+
+
+def _from_the_marketplace(
+    marketplace: MarketplaceManager, repository_id: str, domain: str
+) -> Any:
+    """Have the Marketplace hold an integration it installed, where it put it."""
+    # What setting the Marketplace up does, it tells the category of a change.
+    marketplace.enable_category(RepositoryCategory.INTEGRATION)
+    _installed_from(marketplace, repository_id, RepositoryCategory.INTEGRATION, domain)
+    repository = marketplace.repositories.get_by_id(repository_id)
+    assert repository
+    # Where it reads it from, when it reads what it installed.
+    repository.content.path.local = repository.localpath
+    return repository
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_uninstalls_through_the_marketplace(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an install of the Marketplace is uninstalled by the Marketplace.
+
+    Its own uninstall, the one its uninstall button runs, so it knows the
+    integration is gone. Spook removes nothing itself.
+    """
+    folder = install("ghost")
+    marketplace = await _marketplace(hass)
+    repository = _from_the_marketplace(marketplace, "1234", "ghost")
+    await _look_past_the_grace(hass, freezer)
+    issue = issue_registry.async_get_issue(DOMAIN, _issue_id("ghost"))
+    assert issue
+    assert issue.translation_key == _REPAIR
+
+    with (
+        patch.object(repository, "uninstall", wraps=repository.uninstall) as uninstall,
+        patch.object(
+            spook_repairs, "remove_custom_integration_folder"
+        ) as remove_folder,
+    ):
+        result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["description"] == "removed"
+    uninstall.assert_awaited_once()
+    remove_folder.assert_not_called()
+    assert not repository.data.installed
+    assert not folder.exists()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_leaves_a_marketplace_spook_cannot_read_alone(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+) -> None:
+    """Test a Marketplace that changed shape keeps its folders.
+
+    The issue was raised with the Marketplace readable. A Marketplace Spook
+    cannot read may own any folder, also one the issue says was copied in by
+    hand, so neither is removed.
+    """
+    ghost = install("ghost")
+    phantom = install("phantom")
+    marketplace = await _marketplace(hass)
+    _from_the_marketplace(marketplace, "1234", "ghost")
+    await _look_past_the_grace(hass, freezer)
+
+    entry = hass.config_entries.async_loaded_entries("marketplace")[0]
+    entry.runtime_data = object()
+
+    for domain, folder in (("ghost", ghost), ("phantom", phantom)):
+        result = await _press_remove(hass, domain)
+
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "marketplace"
+        assert (folder / "manifest.json").is_file()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_leaves_alone_without_the_marketplace(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+) -> None:
+    """Test an install of the Marketplace is never removed behind its back.
+
+    Not loaded at the press of the button, so Spook does not remove it.
+    """
+    folder = install("ghost")
+    marketplace = await _marketplace(hass)
+    _from_the_marketplace(marketplace, "1234", "ghost")
+    await _look_past_the_grace(hass, freezer)
+
+    entry = hass.config_entries.async_entries("marketplace")[0]
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "marketplace"
+    assert (folder / "manifest.json").is_file()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_leaves_alone_what_the_marketplace_installed_since(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+) -> None:
+    """Test a folder from by hand, now the Marketplace's, is not Spook's to remove."""
+    folder = install("ghost")
+    marketplace = await _marketplace(hass)
+    await _look_past_the_grace(hass, freezer)
+    _from_the_marketplace(marketplace, "1234", "ghost")
+
+    result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert (folder / "manifest.json").is_file()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_remove_through_the_marketplace_minds_an_ignored_entry(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+) -> None:
+    """Test the Marketplace's own rule: it keeps an integration with an entry.
+
+    An ignored entry is no use to Spook, the Marketplace still refuses.
+    """
+    folder = install("ghost")
+    marketplace = await _marketplace(hass)
+    repository = _from_the_marketplace(marketplace, "1234", "ghost")
+    MockConfigEntry(domain="ghost", source=SOURCE_IGNORE).add_to_hass(hass)
+    await _look_past_the_grace(hass, freezer)
+
+    result = await _press_remove(hass, "ghost")
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "ignored_entry"
+    assert repository.data.installed
+    assert (folder / "manifest.json").is_file()
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_the_assistant_removes_it_the_same_way(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    install: Install,
+    hass_admin_user: MockUser,
+) -> None:
+    """Test Spook's fix tool for assistants runs this fix like any other."""
+    folder = install("ghost")
+    await _look_past_the_grace(hass, freezer)
+    hass.config.components.add(DOMAIN)
+    await llm_tools.async_setup_spook_tools(hass)
+    tool = next(
+        tool
+        for tool in llm_tools.async_get_spook_tools(hass)
+        if tool.name == "spook__fix_ghost"
+    )
+    issue_id = _issue_id("ghost")
+
+    result = await tool.async_call(
+        hass,
+        ToolInput(
+            tool_name=tool.name,
+            tool_args={"issue_id": issue_id, "option": "remove"},
+        ),
+        LLMContext(
+            platform="test",
+            context=Context(user_id=hass_admin_user.id),
+            language="en",
+            assistant="conversation",
+            device_id=None,
+        ),
+    )
+
+    assert result.data == {"issue_id": issue_id, "outcome": "fixed"}
+    assert not folder.exists()

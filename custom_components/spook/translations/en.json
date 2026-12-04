@@ -2236,11 +2236,58 @@
     },
     "unused_custom_integrations": {
       "title": "Unused custom integration: {integration}",
-      "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nYou installed it from the Marketplace. No longer need it? Remove it on [its page in the Marketplace](/marketplace/repository/{repository_id}).\n\nStill planning to use it? Ignore this repair and Spook will leave this integration alone.\n\nSpook 👻 Your homie."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Unused custom integration: {integration}",
+            "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nYou installed it from the Marketplace. No longer need it? Select **Remove it through the Marketplace**. Spook checks once more that nothing uses it, and then has the Marketplace uninstall it, the same as the uninstall on [its page in the Marketplace](/marketplace/repository/{repository_id}).\n\nStill planning to use it? Keep it, and Spook will leave this integration alone.\n\nSpook 👻 Your homie.",
+            "menu_options": {
+              "remove": "Remove it through the Marketplace",
+              "ignore": "Keep it, stop telling me",
+              "manage": "Let me do it myself"
+            }
+          }
+        },
+        "abort": {
+          "issue_ignored": "Spook will keep quiet about {integration} from now on.",
+          "manage": "You can uninstall {integration} yourself on [its page in the Marketplace](/marketplace/repository/{repository_id}).",
+          "changed": "{integration} is in use again since Spook looked, or the Marketplace no longer lists it as installed. So it has been left alone. Spook looks again on its own and updates this repair.",
+          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. Spook looks again on its own and takes this repair away.",
+          "marketplace": "Spook could not have the Marketplace uninstall {integration}. The Marketplace is not loaded, is busy with it, or did not uninstall it. Uninstall it on [its page in the Marketplace](/marketplace/repository/{repository_id}) instead.",
+          "ignored_entry": "{integration} still has an ignored entry on the [Integrations page](/config/integrations/dashboard), and the Marketplace keeps an integration that has an entry of any kind. Delete that ignored entry first, then try again."
+        },
+        "create_entry": {
+          "removed": "The Marketplace uninstalled {integration}. When Home Assistant needs a restart to finish, the Marketplace asks for one under Repairs.\n\nSpook 👻 Your homie."
+        }
+      }
     },
     "unused_custom_integrations_by_hand": {
       "title": "Unused custom integration: {integration}",
-      "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nIt lives in the folder `{folder}` of your configuration. No longer need it? Remove that folder, and restart Home Assistant.\n\nStill planning to use it? Ignore this repair and Spook will leave this integration alone.\n\nSpook 👻 Your homie."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Unused custom integration: {integration}",
+            "description": "Spook has found a ghost in your custom integrations 👻\n\nThe custom integration {integration} (`{domain}`) has been installed since {since}, or longer, and nothing uses it. It is not added on the Integrations page, not set up in your YAML configuration, and no other integration needs it.\n\nIt lives in the folder `{folder}` of your configuration. No longer need it? Select **Remove this folder**. Spook checks once more that nothing uses it, and then removes the folder. A restart of Home Assistant finishes the job.\n\nStill planning to use it? Keep it, and Spook will leave this integration alone.\n\nSpook 👻 Your homie.",
+            "menu_options": {
+              "remove": "Remove this folder",
+              "ignore": "Keep it, stop telling me",
+              "manage": "Let me do it myself"
+            }
+          }
+        },
+        "abort": {
+          "issue_ignored": "Spook will keep quiet about {integration} from now on.",
+          "manage": "You can remove the folder `{folder}` of your configuration yourself. Restart Home Assistant afterwards.",
+          "changed": "{integration} is in use again since Spook looked, or it is installed from the Marketplace now. So it has been left alone. Spook looks again on its own and updates this repair.",
+          "gone": "The folder of {integration} is gone already, so there is nothing left to remove. Spook looks again on its own and takes this repair away.",
+          "marketplace": "Spook could not read what the Marketplace installed, and the Marketplace may own the folder `{folder}`. So Spook leaves it alone. Look for {integration} on the [Marketplace page](/marketplace), or remove the folder yourself.",
+          "not_removable": "Spook does not remove `{folder}`: it is not a folder right in `custom_components` of your configuration, or it belongs to Spook. Remove it yourself, if it has to go.",
+          "failed": "Spook could not remove the folder `{folder}`. The log says why. Remove it yourself, and restart Home Assistant."
+        },
+        "create_entry": {
+          "removed": "Spook removed the folder `{folder}`. Restart Home Assistant to finish: until then, Home Assistant still lists {integration} as installed.\n\nSpook 👻 Your homie."
+        }
+      }
     },
     "unused_labels": {
       "title": "Unused label: {label}",

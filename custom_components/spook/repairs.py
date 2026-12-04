@@ -13,11 +13,13 @@ from enum import StrEnum
 import hashlib
 import importlib
 import json
+import os
 from pathlib import Path
 import time
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, final
 
+from homeassistant import loader
 from homeassistant.components import blueprint, lovelace as lovelace_const
 from homeassistant.components.automation import DOMAIN as AUTOMATION_DOMAIN
 from homeassistant.components.energy.data import (
@@ -71,6 +73,13 @@ from .attribute_checking import (
 from .attribute_value_checking import as_yaml, async_unknown_attribute_values
 from .configuration_cache import reading_for
 from .const import DOMAIN, LOGGER, YIELD_AFTER
+from .custom_integration_usage import (
+    MARKETPLACE,
+    FolderRemoval,
+    async_used_custom_integrations,
+    marketplace_installs,
+    remove_custom_integration_folder,
+)
 from .dashboard_resources import (
     find_duplicates,
     is_yaml_managed,
@@ -2900,6 +2909,180 @@ class UnusedBlueprintFixFlow(_RemoveOrIgnoreFixFlow):
         return self.async_create_entry(data={})
 
 
+class _LeftAlone(StrEnum):
+    """Why removing a custom integration left it alone, its abort reason."""
+
+    GONE = "gone"
+    CHANGED = "changed"
+    MARKETPLACE = "marketplace"
+    IGNORED_ENTRY = "ignored_entry"
+    NOT_REMOVABLE = "not_removable"
+    FAILED = "failed"
+
+
+class _LeftAloneError(Exception):
+    """Raised by a fix that leaves things alone, with the reason it shows."""
+
+    def __init__(self, reason: _LeftAlone) -> None:
+        """Hold the abort reason, the key of its text in the fix flow."""
+        super().__init__(reason)
+        self.reason = reason
+
+
+class UnusedCustomIntegrationFixFlow(_RemoveOrIgnoreFixFlow):
+    """Handler for an unused custom integration: remove it, or keep it.
+
+    Removing deletes code from disk, so nothing the issue says is taken for
+    granted. At the press of the button, Spook looks again whether anything
+    uses it, the same way the repair does, and how it was installed. One
+    installed from the Marketplace is uninstalled by the Marketplace, so it
+    knows. Spook never deletes a folder the Marketplace keeps behind its back.
+    """
+
+    _key = "integration"
+    _id_key = "unused_custom_integration_domain"
+
+    def _menu_placeholders(self) -> dict[str, str]:
+        """Name the integration, and where it came from, in the menu step."""
+        data = self.data or {}
+        return {
+            key: str(data.get(key, ""))
+            for key in ("integration", "domain", "since", "folder", "repository_id")
+        }
+
+    async def async_step_remove(
+        self,
+        _: dict[str, str] | None = None,
+    ) -> FlowResult:
+        """Remove the integration, if nothing uses it right now.
+
+        The issue can be days old. Set up since, needed by another
+        integration, or installed some other way: then it is left alone, and
+        the dialog says why. Spook looks again on its own and updates the
+        issue.
+        """
+        data = self.data or {}
+        domain = str(data.get(self._id_key, ""))
+        try:
+            folder = await self._async_unused_folder(domain)
+            repository = self._marketplace_repository(
+                domain, str(data.get("repository_id", ""))
+            )
+            if repository is None:
+                await self._async_remove_folder(folder)
+            else:
+                await self._async_uninstall(domain, repository)
+        except _LeftAloneError as left_alone:
+            return self.async_abort(reason=left_alone.reason)
+
+        # Unlike the other steps, the dialog fills in the text that closes
+        # the flow from the flow alone, not from the issue.
+        return self.async_create_entry(
+            data={},
+            description="removed",
+            description_placeholders=self._menu_placeholders(),
+        )
+
+    async def _async_unused_folder(self, domain: str) -> Path:
+        """Return the folder of the integration, if nothing uses it right now."""
+        hass = self.hass
+
+        # The loader only looks again at a restart, so a folder it lists can
+        # be gone. The folder itself is asked too.
+        custom_integrations = await loader.async_get_custom_components(hass)
+        if (integration := custom_integrations.get(domain)) is None:
+            raise _LeftAloneError(_LeftAlone.GONE)
+        folder = Path(integration.file_path)
+        if not await hass.async_add_executor_job(os.path.lexists, folder):
+            raise _LeftAloneError(_LeftAlone.GONE)
+
+        used = await async_used_custom_integrations(hass, custom_integrations)
+        if used is None or domain in used:
+            raise _LeftAloneError(_LeftAlone.CHANGED)
+
+        return folder
+
+    def _marketplace_repository(self, domain: str, repository_id: str) -> Any | None:
+        """Return the Marketplace repository to uninstall, or None for a folder.
+
+        Installed the way the issue said, or left alone: installed from the
+        Marketplace since, removing it is not what somebody agreed to.
+        """
+        # A Marketplace Spook cannot read may well own this folder.
+        if (installs := marketplace_installs(self.hass)) is None:
+            raise _LeftAloneError(_LeftAlone.MARKETPLACE)
+        repository = installs.get(domain)
+
+        if not repository_id:
+            if repository is not None:
+                raise _LeftAloneError(_LeftAlone.CHANGED)
+            return None
+
+        if not self.hass.config_entries.async_loaded_entries(MARKETPLACE):
+            raise _LeftAloneError(_LeftAlone.MARKETPLACE)
+        if repository is None or str(repository.data.id) != repository_id:
+            raise _LeftAloneError(_LeftAlone.CHANGED)
+        return repository
+
+    async def _async_remove_folder(self, folder: Path) -> None:
+        """Remove a folder copied in by hand."""
+        removal = await self.hass.async_add_executor_job(
+            remove_custom_integration_folder, self.hass.config.config_dir, folder
+        )
+        if removal is FolderRemoval.GONE:
+            raise _LeftAloneError(_LeftAlone.GONE)
+        if removal is FolderRemoval.REFUSED:
+            raise _LeftAloneError(_LeftAlone.NOT_REMOVABLE)
+        if removal is FolderRemoval.FAILED:
+            raise _LeftAloneError(_LeftAlone.FAILED)
+
+        LOGGER.info("Spook removed the unused custom integration in %s", folder)
+
+    async def _async_uninstall(self, domain: str, repository: Any) -> None:
+        """Uninstall it the way the Marketplace's own uninstall button does.
+
+        The steps of its `marketplace/repository/uninstall` command. The
+        Marketplace removes the folder, forgets the install, and asks for a
+        restart under Repairs when one is needed.
+        """
+        hass = self.hass
+        try:
+            entry = hass.config_entries.async_loaded_entries(MARKETPLACE)[0]
+            marketplace = entry.runtime_data
+            installing = repository.installing
+            github_connected = marketplace.github_connected
+            refresh = repository.update_repository
+            uninstall = repository.uninstall
+            write = marketplace.data.async_write
+        except AttributeError, IndexError:
+            LOGGER.debug("Spook could not find how the Marketplace uninstalls")
+            raise _LeftAloneError(_LeftAlone.MARKETPLACE) from None
+
+        if installing:
+            raise _LeftAloneError(_LeftAlone.MARKETPLACE)
+
+        # The Marketplace keeps an integration that has an entry, an ignored
+        # one too. Spook does not count an ignored one as use.
+        if hass.config_entries.async_entries(domain):
+            raise _LeftAloneError(_LeftAlone.IGNORED_ENTRY)
+
+        repository.data.new = False
+        # The Marketplace freshens up what it knows first, when it can.
+        if github_connected:
+            try:
+                await refresh(ignore_issues=True, force=True)
+            except HomeAssistantError as err:
+                LOGGER.debug("The Marketplace could not refresh: %s", err)
+
+        try:
+            await uninstall()
+        except HomeAssistantError as err:
+            LOGGER.debug("The Marketplace did not uninstall: %s", err)
+            raise _LeftAloneError(_LeftAlone.MARKETPLACE) from err
+
+        await write()
+
+
 class DuplicateResourceFixFlow(_RemoveOrIgnoreFixFlow):
     """Handler for a dashboard resource listed more than once.
 
@@ -3645,6 +3828,7 @@ _REMOVE_OR_IGNORE_FLOWS: dict[str, type[_RemoveOrIgnoreFixFlow]] = {
     "empty_floor_id": EmptyFloorFixFlow,
     "unused_label_id": UnusedLabelFixFlow,
     "unused_blueprint_path": UnusedBlueprintFixFlow,
+    "unused_custom_integration_domain": UnusedCustomIntegrationFixFlow,
     "duplicate_resource_url": DuplicateResourceFixFlow,
     "person_entity_id": PersonUnknownDeviceTrackerFixFlow,
     "group_entity_id": GroupUnknownMembersFixFlow,

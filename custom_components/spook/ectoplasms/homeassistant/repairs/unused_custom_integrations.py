@@ -2,25 +2,22 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import datetime, timedelta
 import os
 from pathlib import Path
-import sys
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING
 
-import voluptuous as vol
-
-from homeassistant import config as conf_util, loader
+from homeassistant import loader
 from homeassistant.components import automation
-from homeassistant.const import CONF_PACKAGES, EVENT_COMPONENT_LOADED
-from homeassistant.core import DOMAIN as HOMEASSISTANT_DOMAIN
-from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import config_validation as cv
+from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.util import dt as dt_util
-from homeassistant.util.yaml import Secrets
 
 from ....const import LOGGER
+from ....custom_integration_usage import (
+    SPOOK_FOLDER,
+    async_used_custom_integrations,
+    marketplace_installs,
+)
 from ....happiness.lasts import async_load_lasts
 from ....repairs import AbstractSpookRepair, CouldNotLook
 from ....settings import UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS, async_get_settings
@@ -30,13 +27,6 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
     from homeassistant.loader import Integration
-
-
-_MARKETPLACE: Final = "marketplace"
-
-# Spook's own folder. It links its sub integrations into `custom_components`
-# whether they are used or not: they are part of Spook, not an install.
-_SPOOK_FOLDER: Final = Path(__file__).parents[3]
 
 
 def _change_time(folder: Path) -> float | None:
@@ -68,7 +58,7 @@ def _read_folders(
     This does I/O. Spook's own sub integrations are left out, and so is a
     folder that is gone.
     """
-    spook_folder = _SPOOK_FOLDER.resolve()
+    spook_folder = SPOOK_FOLDER.resolve()
     change_times: dict[str, float | None] = {}
     for integration in integrations:
         folder = Path(integration.file_path)
@@ -85,54 +75,6 @@ def _read_folders(
     return change_times
 
 
-def _named_in_yaml(config: Mapping[str, Any]) -> set[str]:
-    """Return every integration the YAML configuration sets up.
-
-    As a domain of its own, like `my_integration:`, and as a platform under
-    another one, like `sensor: - platform: my_integration`. Read from the
-    YAML and not from what loaded: a setup that failed leaves nothing
-    behind, while the integration is not unused, it is broken. Packages
-    too, as written: Home Assistant leaves an integration it cannot load
-    out of what it merges, and a package with a mistake in it altogether.
-    """
-    sections = [config]
-    core = config.get(HOMEASSISTANT_DOMAIN)
-    packages = core.get(CONF_PACKAGES) if isinstance(core, Mapping) else None
-    if isinstance(packages, Mapping):
-        sections.extend(
-            package for package in packages.values() if isinstance(package, Mapping)
-        )
-
-    named: set[str] = set()
-    for section in sections:
-        # A key that is no domain, like one with a space at the end or one
-        # that is not text, has Home Assistant drop it, or the package it
-        # is in. Spook reads the rest all the same.
-        domains: set[str] = set()
-        for key in section:
-            try:
-                domains.add(cv.domain_key(key))
-            except vol.Invalid:
-                continue
-
-        platforms = conf_util.extract_platform_integrations(section, domains)
-        named |= domains.union(*platforms.values())
-
-    return named
-
-
-def _read_yaml_configuration(config_dir: str) -> dict[str, Any]:
-    """Return the YAML configuration as written, secrets filled in.
-
-    This does I/O. Packages are not merged: merging leaves out what Home
-    Assistant cannot load, and logs it again at every look.
-    """
-    return conf_util.load_yaml_config_file(
-        os.path.join(config_dir, conf_util.YAML_CONFIG_FILE),  # noqa: PTH118
-        Secrets(Path(config_dir)),
-    )
-
-
 def _installed_since(seen: datetime, changed: float | None) -> datetime:
     """Return the earliest moment an integration is known to be here.
 
@@ -147,25 +89,16 @@ def _installed_since(seen: datetime, changed: float | None) -> datetime:
 
 
 def _marketplace_installs(hass: HomeAssistant) -> dict[str, str]:
-    """Return the Marketplace repository of each integration it installed.
+    """Return the ID of the Marketplace repository of each install it made.
 
-    The ID of the repository, by domain. The way Home Assistant's own
-    frontend tells one from a folder copied by hand. Without the Marketplace
-    loaded, or with one Spook cannot read, every integration is named by
-    its folder instead, which is just as true.
+    By domain. Without the Marketplace loaded, or with one Spook cannot
+    read, every integration is named by its folder instead, which is just
+    as true.
     """
-    if not (entries := hass.config_entries.async_loaded_entries(_MARKETPLACE)):
-        return {}
-
-    try:
-        return {
-            repository.data.domain: str(repository.data.id)
-            for repository in entries[0].runtime_data.repositories.list_installed
-            if repository.data.category == "integration" and repository.data.domain
-        }
-    except AttributeError:
-        LOGGER.debug("Spook could not read what the Marketplace installed")
-        return {}
+    return {
+        domain: str(repository.data.id)
+        for domain, repository in (marketplace_installs(hass) or {}).items()
+    }
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -229,7 +162,14 @@ class SpookRepair(AbstractSpookRepair):
             self.async_found_nothing_to_look_at()
             return
 
-        used = await self._async_used(custom_integrations)
+        # A YAML configuration Spook cannot read is no reason to call
+        # anything unused, so the look stops there.
+        if (
+            used := await async_used_custom_integrations(self.hass, custom_integrations)
+        ) is None:
+            msg = "the YAML configuration could not be read"
+            raise CouldNotLook(msg)
+
         marketplace = _marketplace_installs(self.hass)
 
         now = dt_util.utcnow()
@@ -247,78 +187,41 @@ class SpookRepair(AbstractSpookRepair):
             if now - installed_since < grace:
                 continue
 
-            integration = custom_integrations[domain]
-            placeholders = {
-                "integration": integration.name,
-                "domain": domain,
-                "since": dt_util.as_local(installed_since).date().isoformat(),
-            }
-            if (repository_id := marketplace.get(domain)) is not None:
-                self.async_create_issue(
-                    issue_id=domain,
-                    translation_placeholders={
-                        **placeholders,
-                        "repository_id": repository_id,
-                    },
-                )
-                continue
-
-            self.async_create_issue(
-                issue_id=domain,
-                translation_key=f"{self.repair}_by_hand",
-                translation_placeholders={
-                    **placeholders,
-                    "folder": f"custom_components/{Path(integration.file_path).name}",
-                },
+            self._async_create_unused_issue(
+                custom_integrations[domain],
+                installed_since,
+                marketplace.get(domain),
             )
 
-    async def _async_used(
-        self, custom_integrations: Mapping[str, Integration]
-    ) -> set[str]:
-        """Return every integration something uses.
+    def _async_create_unused_issue(
+        self,
+        integration: Integration,
+        installed_since: datetime,
+        repository_id: str | None,
+    ) -> None:
+        """Raise the issue for one custom integration that nothing uses."""
+        domain = integration.domain
+        placeholders = {
+            "integration": integration.name,
+            "domain": domain,
+            "since": dt_util.as_local(installed_since).date().isoformat(),
+        }
 
-        What has a config entry that is not ignored, a disabled one too.
-        What is loaded, or set up from YAML. What has its code imported: set
-        up as a platform, or only used for a trigger or condition, which
-        Home Assistant imports without setting the integration up. And
-        whatever one of those names as a dependency or an after dependency. A YAML
-        configuration Spook cannot read is no reason to call anything
-        unused, so the look stops there.
-        """
-        hass = self.hass
-        try:
-            config = await hass.async_add_executor_job(
-                _read_yaml_configuration, hass.config.config_dir
+        # The fix flow names it from the data, and tells from the
+        # repository ID which way it was installed.
+        if repository_id is not None:
+            placeholders["repository_id"] = repository_id
+            translation_key = self.repair
+        else:
+            placeholders["folder"] = (
+                f"custom_components/{Path(integration.file_path).name}"
             )
-        except (HomeAssistantError, OSError) as error:
-            msg = "the YAML configuration could not be read"
-            raise CouldNotLook(msg) from error
+            translation_key = f"{self.repair}_by_hand"
 
-        # Built-in integrations count too: what they name as a dependency
-        # can be a custom integration that takes the place of a built-in
-        # one. Whatever has a config entry, is loaded, or is set up in YAML,
-        # also when that did not work out.
-        used = _named_in_yaml(config)
-        used.update(hass.config_entries.async_domains(include_disabled=True))
-        used.update(domain for domain in hass.config.components if "." not in domain)
-        used.update(
-            domain
-            for domain, integration in custom_integrations.items()
-            if integration.pkg_path in sys.modules
+        self.async_create_issue(
+            issue_id=domain,
+            is_fixable=True,
+            translation_key=translation_key,
+            data={"unused_custom_integration_domain": domain, **placeholders},
+            translation_placeholders=placeholders,
         )
-
-        # Through dependencies, until nothing new turns up. A name the
-        # loader does not know leads nowhere.
-        needing = set(used)
-        while needing:
-            integrations = await loader.async_get_integrations(hass, needing)
-            needing = set()
-            for integration in integrations.values():
-                if not isinstance(integration, loader.Integration):
-                    continue
-
-                needed = {*integration.dependencies, *integration.after_dependencies}
-                needing |= needed - used
-                used |= needed
-
-        return used
