@@ -182,12 +182,14 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
             ),
         )
 
+    # Read before the verdicts taint what this call changes.
+    changed_before = walk.taint.read([walk.entity_id]) if walk.entity_id else None
     if reached:
         _judge_entities(walk, row, call, reached)
     else:
         _judge_without_entities(walk, row, call)
 
-    _end_if_it_stops_itself(walk, call, set(reached), path)
+    _end_if_it_stops_itself(walk, call, set(reached), path, changed_before)
 
     if response_variable := config.get(CONF_RESPONSE_VARIABLE):
         walk.variables[response_variable] = Unknown(
@@ -331,12 +333,18 @@ def _as_the_schema_splits_it(
 
 
 def _end_if_it_stops_itself(
-    walk: Walk, call: _Call, entity_ids: set[str], path: str
+    walk: Walk,
+    call: _Call,
+    entity_ids: set[str],
+    path: str,
+    changed_before: str | None,
 ) -> None:
     """End the walk when this call turns off the automation that runs it.
 
-    Home Assistant stops the automation's runs on turn_off, unless it is
-    told not to with stop_actions. A toggle only turns it off when it is on.
+    Home Assistant stops the automation's runs on turn_off, also when it is
+    asked through homeassistant.turn_off, unless stop_actions says not to.
+    A toggle only turns it off when it is on, and after an earlier step
+    changed it, whether it is on is not known: `changed_before` says why.
     """
     if walk.entity_id not in entity_ids or (call.domain, call.service) not in (
         _TURNS_OFF
@@ -344,10 +352,16 @@ def _end_if_it_stops_itself(
         return
 
     if call.service == "toggle":
+        if changed_before is not None:
+            raise Ended(
+                CANNOT_TELL,
+                at=path,
+                why=f"it toggles this automation, and {changed_before}",
+            )
         state = walk.hass.states.get(walk.entity_id)
         if state is None or state.state != "on":
             return
-    elif call.domain == "automation":
+    else:
         if call.data_unknown is not None:
             raise Ended(
                 CANNOT_TELL,

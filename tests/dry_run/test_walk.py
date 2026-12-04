@@ -998,22 +998,25 @@ async def test_a_random_decision_is_not_predicted(
     assert answer["at"].startswith(at)
 
 
+@pytest.mark.parametrize("domain", ["automation", "homeassistant"])
 @pytest.mark.parametrize(
     ("data", "ends"),
     [({}, "stopped"), ({"stop_actions": False}, "finished")],
 )
 async def test_an_automation_turning_itself_off_stops_its_run(
-    hass: HomeAssistant, house: Calls, data: dict[str, Any], ends: str
+    hass: HomeAssistant, house: Calls, domain: str, data: dict[str, Any], ends: str
 ) -> None:
     """Test turning itself off ends the run, unless told not to stop it."""
     hass.states.async_set("automation.evening", "on")
     async_mock_service(hass, "automation", "turn_off")
+    if domain == "homeassistant":
+        async_mock_service(hass, "homeassistant", "turn_off")
 
     answer = await dry_run(
         hass,
         automation(
             {
-                "action": "automation.turn_off",
+                "action": f"{domain}.turn_off",
                 "target": {"entity_id": "automation.evening"},
                 "data": data,
             },
@@ -1084,3 +1087,32 @@ async def test_a_value_template_of_a_numeric_state_is_not_bounded(
 
     assert answer["ends"] == "cannot_tell"
     assert "value template of a numeric_state" in answer["why"]
+
+
+async def test_toggling_itself_after_a_change_is_not_predicted(
+    hass: HomeAssistant, house: Calls
+) -> None:
+    """Test a toggle of itself, after a step turned it off, cannot be told."""
+    hass.states.async_set("automation.evening", "on")
+    async_mock_service(hass, "automation", "turn_off")
+    async_mock_service(hass, "automation", "toggle")
+    myself = {"entity_id": "automation.evening"}
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "automation.turn_off",
+                "target": myself,
+                "data": {"stop_actions": False},
+            },
+            {"action": "automation.toggle", "target": myself},
+            HALL_ON,
+        ),
+        entity_id="automation.evening",
+        trigger={"index": 0},
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/1"
+    assert not any(house.values())
