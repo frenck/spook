@@ -158,6 +158,34 @@ async def async_settled_orphaned_statistic_ids(hass: HomeAssistant) -> set[str]:
 
 
 @callback
+def async_settled_among(
+    hass: HomeAssistant, abandoned: set[str], among: set[str]
+) -> set[str]:
+    """Return which of these abandoned statistics have looked that way long enough.
+
+    The same wait as `async_settled_orphaned_statistic_ids`, from an answer
+    the caller already has, and nothing awaited: a fix decides on it right
+    away. Only the statistics in `among` are looked at. The waits of every
+    other statistic are left as they are, as this says nothing about them.
+    """
+    now = dt_util.utcnow()
+    since = _async_abandoned_since(hass)
+
+    # Turned up again: its wait starts from scratch if it goes missing later.
+    for statistic_id in among - abandoned:
+        since.pop(statistic_id, None)
+
+    for statistic_id in abandoned:
+        since.setdefault(statistic_id, now)
+
+    return {
+        statistic_id
+        for statistic_id in abandoned
+        if now - since[statistic_id] >= _SETTLING_TIME
+    }
+
+
+@callback
 def async_statistics_still_settling(hass: HomeAssistant) -> bool:
     """Return whether anything that looks abandoned is still being waited on.
 

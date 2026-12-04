@@ -206,14 +206,18 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "cacd15236bfc5b04",
-      "source": "ce0e3b9d3243c45e",
+      "hash": "0309a028fc4eaee7",
+      "source": "c5c9a41fbef33461",
       "glossary": {
+        "Statistics": "Statistik",
+        "Settings": "Einstellungen",
         "dashboard": "Dashboard",
         "diagnostics": "Diagnosedaten",
-        "integration": "Integration"
+        "entity": "Entität",
+        "integration": "Integration",
+        "state": "Zustand"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

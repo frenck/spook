@@ -228,14 +228,19 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "8b3a6ffbd264a5a2",
-      "source": "ce0e3b9d3243c45e",
+      "hash": "4ab99d346876aa73",
+      "source": "c5c9a41fbef33461",
       "glossary": {
+        "Statistics": "統計",
+        "Settings": "設定",
         "dashboard": "ダッシュボード",
         "diagnostics": "診断",
-        "integration": "統合"
+        "entity": "エンティティ",
+        "integration": "統合",
+        "state": "状態",
+        "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

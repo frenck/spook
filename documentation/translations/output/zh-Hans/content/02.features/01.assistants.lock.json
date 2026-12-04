@@ -225,14 +225,19 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "d584cdd6dbda2969",
-      "source": "ce0e3b9d3243c45e",
+      "hash": "c98cacda2f7c805b",
+      "source": "c5c9a41fbef33461",
       "glossary": {
+        "Statistics": "统计列表",
+        "Settings": "设置",
         "dashboard": "仪表盘",
         "diagnostics": "诊断信息",
-        "integration": "集成"
+        "entity": "实体",
+        "integration": "集成",
+        "state": "状态",
+        "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
