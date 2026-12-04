@@ -81,12 +81,12 @@ def hallway() -> dict[str, Any]:
     }
 
 
-def _stored(key: str, data: dict[str, Any]) -> dict[str, Any]:
+def stored(key: str, data: dict[str, Any]) -> dict[str, Any]:
     """Return a file in `.storage`, the way Home Assistant writes one."""
     return {"version": 1, "minor_version": 1, "key": key, "data": data}
 
 
-def _dashboard_entry(name: str, title: str) -> dict[str, Any]:
+def dashboard_entry(name: str, title: str) -> dict[str, Any]:
     """Return a stored dashboard, the way the dashboards page makes one."""
     return {
         "id": name,
@@ -105,26 +105,22 @@ async def async_set_up_house(
 ) -> None:
     """Set up Lovelace with its dashboards and resources, and Spook's tools."""
     assert await async_setup_component(hass, "homeassistant", {})
-    hass_storage["lovelace_dashboards"] = _stored(
+    hass_storage["lovelace_dashboards"] = stored(
         "lovelace_dashboards",
         {
             "items": [
-                _dashboard_entry("kitchen", "Kitchen"),
-                _dashboard_entry("map", "Map"),
-                _dashboard_entry("hallway", "Hallway"),
+                dashboard_entry("kitchen", "Kitchen"),
+                dashboard_entry("map", "Map"),
+                dashboard_entry("hallway", "Hallway"),
             ]
         },
     )
-    hass_storage["lovelace.kitchen"] = _stored(
-        "lovelace.kitchen", {"config": kitchen()}
-    )
-    hass_storage["lovelace.map"] = _stored(
+    hass_storage["lovelace.kitchen"] = stored("lovelace.kitchen", {"config": kitchen()})
+    hass_storage["lovelace.map"] = stored(
         "lovelace.map", {"config": {"strategy": {"type": "map"}}}
     )
-    hass_storage["lovelace.hallway"] = _stored(
-        "lovelace.hallway", {"config": hallway()}
-    )
-    hass_storage["lovelace_resources"] = _stored(
+    hass_storage["lovelace.hallway"] = stored("lovelace.hallway", {"config": hallway()})
+    hass_storage["lovelace_resources"] = stored(
         "lovelace_resources",
         {
             "items": [
@@ -137,6 +133,16 @@ async def async_set_up_house(
             ]
         },
     )
+    await async_set_up_lovelace(hass, lovelace_config)
+
+
+async def async_set_up_lovelace(
+    hass: HomeAssistant, lovelace_config: dict[str, Any] | None = None
+) -> None:
+    """Set up Lovelace on what is in storage, with a YAML dashboard, and the tools.
+
+    The storage goes in first: Lovelace reads it as it sets up.
+    """
     assert await async_setup_component(
         hass,
         "lovelace",
