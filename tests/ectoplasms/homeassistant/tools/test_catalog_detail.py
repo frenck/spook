@@ -5,7 +5,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.helpers import condition, config_validation as cv, trigger
+from homeassistant.util.yaml import parse_yaml
+
 from custom_components.spook import llm_tools
+from custom_components.spook.catalog_detail import async_example
 from custom_components.spook.catalog_search import DATA_CATALOG_SEARCH
 from custom_components.spook.const import DOMAIN
 import pytest
@@ -20,12 +24,17 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
+    from custom_components.spook.catalog_search import CatalogItem
+
     from .conftest import CallTool
 
 # A few of the integrations poll their entities on an interval.
 pytestmark = pytest.mark.parametrize("expected_lingering_timers", [True])
 
 _TOOL = "spook__catalog_detail"
+
+# Fewer examples than this in the whole catalog, and something is off.
+_SOME_EXAMPLES = 50
 
 
 @pytest.fixture
@@ -139,12 +148,19 @@ async def test_a_target_with_supported_features(
 async def test_an_action_that_only_answers(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:
-    """Test an action that returns a response says so, and asks for it."""
-    answer = _data(await call(_TOOL, hass_admin_user, id="calendar.get_events"))
+    """Test an action that returns a response says so, and asks for it.
 
+    Getting events needs an end or a duration, which its description does
+    not say: Home Assistant turns the example down, so there is none.
+    """
+    answer = _data(await call(_TOOL, hass_admin_user, id="calendar.get_events"))
     assert answer["response"] == "only"
     assert _field(answer, "start_date_time")["selector"] == {"datetime": {}}
     assert _field(answer, "start_date_time")["example"] == "2022-03-22 20:00:00"
+    assert "example_yaml" not in answer
+
+    answer = _data(await call(_TOOL, hass_admin_user, id="todo.get_items"))
+    assert answer["response"] == "only"
     assert "response_variable: response" in answer["example_yaml"]
 
 
@@ -288,3 +304,89 @@ async def test_every_search_row_points_here(
         arguments = tool.parameters(row["next"]["arguments"])
         answer = _data(await call(_TOOL, hass_admin_user, **arguments))
         assert (answer["kind"], answer["id"]) == (row["kind"], row["id"])
+
+
+@pytest.mark.usefixtures("catalog")
+async def test_an_example_home_assistant_turns_down_is_left_out(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an example is only shown when Home Assistant takes it.
+
+    A time pattern needs one of hours, minutes or seconds, and creating a
+    scene needs entities or a snapshot of them: neither rule is in the
+    description, so neither example is made. The documented entities of
+    applying a scene are a block of YAML, shown as the mapping it is.
+    """
+    pattern = _data(
+        await call(_TOOL, hass_admin_user, id="time_pattern", kind="trigger")
+    )
+    assert "example_yaml" not in pattern
+
+    create = _data(await call(_TOOL, hass_admin_user, id="scene.create"))
+    assert "example_yaml" not in create
+    assert _field(create, "scene_id")["required"] is True
+
+    apply = _data(await call(_TOOL, hass_admin_user, id="scene.apply"))
+    written = parse_yaml(apply["example_yaml"])
+    assert written["data"]["entities"]["light.ceiling"] == {
+        "state": "on",
+        "brightness": 80,
+    }
+
+    assert "example_yaml" in _data(
+        await call(_TOOL, hass_admin_user, id="light.turn_on")
+    )
+
+
+async def _async_home_assistant_takes(
+    hass: HomeAssistant, item: CatalogItem, written: dict[str, Any]
+) -> None:
+    """Check an example the way an automation or a script would, or raise.
+
+    With a stand-in area for what wants a target: the example leaves the
+    target to the model.
+    """
+    stand_in = {"area_id": "kitchen"}
+    if item.kind == "trigger":
+        if item.target is not None:
+            written = {**written, "target": stand_in}
+        await trigger.async_validate_trigger_config(hass, cv.TRIGGER_SCHEMA([written]))
+    elif item.kind == "condition":
+        if item.target is not None:
+            written = {**written, "target": stand_in}
+        await condition.async_validate_condition_config(
+            hass, cv.CONDITION_SCHEMA(written)
+        )
+    else:
+        cv.script_action(written)
+        domain, _, action = written["action"].partition(".")
+        schema = hass.services.async_services_for_domain(domain)[action].schema
+        if schema is not None:
+            data = written.get("data", {})
+            if item.target is not None:
+                data = {**data, **stand_in}
+            schema(data)
+
+
+@pytest.mark.usefixtures("catalog")
+async def test_every_example_is_taken_by_home_assistant(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test every example of the whole catalog, read back, passes Home Assistant.
+
+    Read back from the YAML a model gets to see, so what is written down
+    is what is checked.
+    """
+    await call(_TOOL, hass_admin_user, id="light.turn_on")
+    index = await hass.data[DATA_CATALOG_SEARCH].async_index()
+
+    checked = 0
+    for item in index.items:
+        if (example := await async_example(hass, item)) is None:
+            continue
+        written = parse_yaml(example)
+        await _async_home_assistant_takes(hass, item, written)
+        checked += 1
+
+    # Most of the catalog has an example: this is not a check of nothing.
+    assert checked > _SOME_EXAMPLES

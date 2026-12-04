@@ -14,16 +14,25 @@ known by the list kept by hand: its keys, and which of those it needs.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from copy import deepcopy
 from enum import IntFlag
-import json
 import sys
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.helpers import selector as selector_helper, translation
+import yaml
+
+from homeassistant.helpers import (
+    condition as condition_helper,
+    config_validation as cv,
+    selector as selector_helper,
+    translation,
+    trigger as trigger_helper,
+)
 from homeassistant.util.yaml import dump
 
 from .catalog_search import target_summary
-from .catalog_search_words import ACTION, HELPER
+from .catalog_search_words import ACTION, CONDITION, HELPER, TRIGGER
+from .const import LOGGER
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
@@ -47,6 +56,10 @@ _EXACT_FLOAT: Final = 2**53
 _EXAMPLE_HEADER: Final = (
     "# An example, from the examples and defaults Home Assistant documents.\n"
 )
+# What an example is checked with when its item wants a target: one the
+# model fills in, never shown.
+_STAND_IN_TARGET: Final = {"area_id": "example"}
+
 _TARGET_NOTE: Final = (
     "# Add a target: entity_id, device_id, area_id, floor_id or label_id.\n"
 )
@@ -221,14 +234,19 @@ def _target(target: Mapping[str, Any], domains: Sequence[str]) -> JsonObjectType
 def _value(example: Any) -> Any:
     """Return an example as the value it shows.
 
-    A description writes a list or a mapping as text, like
-    `"[255, 100, 100]"`. Other text stays text: `00:05:00` is a duration.
+    A description writes a list or a mapping as text: `"[255, 100, 100]"`,
+    or a block of YAML. That is read as YAML. Text that reads as anything
+    else stays the text it is: `00:05:00` is a duration, not a number.
     """
-    if isinstance(example, str) and example.strip()[:1] in ("[", "{"):
-        try:
-            return json.loads(example)
-        except ValueError:
-            return example
+    if not isinstance(example, str):
+        return example
+    # Plain text: a description hands over its own kind of string.
+    try:
+        parsed = yaml.safe_load(str(example))
+    except yaml.YAMLError:
+        return example
+    if isinstance(parsed, (dict, list)):
+        return parsed
     return example
 
 
@@ -242,6 +260,7 @@ def _required_values(item: CatalogItem) -> dict[str, Any] | None:
     for field in item.fields:
         if not field.required:
             continue
+
         if "example" in field.config:
             values[field.key] = _value(field.config["example"])
         elif "default" in field.config:
@@ -251,7 +270,7 @@ def _required_values(item: CatalogItem) -> dict[str, Any] | None:
     return values
 
 
-def _example(item: CatalogItem) -> str | None:
+def _written(item: CatalogItem) -> dict[str, Any] | None:
     """Return how to write an item, from documented values only.
 
     A building block is a step of its own shape, and a helper is not
@@ -277,6 +296,79 @@ def _example(item: CatalogItem) -> str | None:
             written["options"] = values
         else:
             written.update(values)
+    return written
+
+
+async def _async_check(hass: HomeAssistant, kind: str, written: dict[str, Any]) -> None:
+    """Check a written item the way Home Assistant does, or raise.
+
+    An action as a step of a script, its data by the action's own schema.
+    A trigger or condition by Home Assistant's own validators, which load
+    the integration's platform when it is not loaded yet.
+    """
+    if kind == TRIGGER:
+        await trigger_helper.async_validate_trigger_config(
+            hass, cv.TRIGGER_SCHEMA([written])
+        )
+        return
+    if kind == CONDITION:
+        await condition_helper.async_validate_condition_config(
+            hass, cv.CONDITION_SCHEMA(written)
+        )
+        return
+
+    cv.script_action(written)
+    domain, _, action = written["action"].partition(".")
+    service = hass.services.async_services_for_domain(domain).get(action)
+    if service is not None and service.schema is not None:
+        service.schema(written.get("data", {}))
+
+
+async def _async_passes(
+    hass: HomeAssistant, item: CatalogItem, written: dict[str, Any]
+) -> bool:
+    """Return whether Home Assistant takes an example, as written.
+
+    One that acts on a target may need one: the example leaves it to the
+    model, so it is checked with a stand-in area too.
+    """
+    attempts = [written]
+    if item.target is not None:
+        if item.kind == ACTION:
+            data = {**written.get("data", {}), **_STAND_IN_TARGET}
+            attempts.append({**written, "data": data})
+        else:
+            attempts.append({**written, "target": _STAND_IN_TARGET})
+
+    for attempt in attempts:
+        try:
+            # A schema may change what it checks in place, like the media
+            # player turning `media` into its content ID and type.
+            await _async_check(hass, item.kind, deepcopy(attempt))
+        # Whatever the validator of an integration raises, the example is
+        # wrong to show.
+        # pylint: disable-next=broad-exception-caught
+        except Exception as err:  # noqa: BLE001
+            LOGGER.debug(
+                "Home Assistant turns down the example of %s: %s", item.id, err
+            )
+            continue
+        return True
+    return False
+
+
+async def async_example(hass: HomeAssistant, item: CatalogItem) -> str | None:
+    """Return an example in YAML, only when Home Assistant takes it.
+
+    Built from the documented examples and defaults of the required fields.
+    A description does not say which fields are needed together, or one of
+    which: Home Assistant's own validators do. An example they turn down is
+    not shown at all.
+    """
+    if (written := _written(item)) is None:
+        return None
+    if not await _async_passes(hass, item, written):
+        return None
 
     text = _EXAMPLE_HEADER + dump(written)
     if item.target is not None:
@@ -301,7 +393,9 @@ async def async_selector_labels(hass: HomeAssistant, domain: str) -> dict[str, s
     return {**labels, **translated}
 
 
-def detail(item: CatalogItem, labels: Mapping[str, str]) -> JsonObjectType:
+def detail(
+    item: CatalogItem, labels: Mapping[str, str], example: str | None
+) -> JsonObjectType:
     """Return all there is to know of an item, to write it right."""
     domains = [item.domain]
     if item.target is not None:
@@ -331,6 +425,6 @@ def detail(item: CatalogItem, labels: Mapping[str, str]) -> JsonObjectType:
             for section in item.sections
         ]
 
-    if (example := _example(item)) is not None:
+    if example is not None:
         answer["example_yaml"] = example
     return answer

@@ -10,7 +10,7 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....catalog_detail import async_selector_labels, detail
+from ....catalog_detail import async_example, async_selector_labels, detail
 from ....catalog_search import KINDS
 from ....catalog_search_words import ACTION, HELPER
 from ....const import LOGGER
@@ -86,8 +86,9 @@ class SpookTool(AbstractSpookTool):
         "its selector: the type of value with its range, unit, step or "
         "choices. A filter on a field says which entities it applies to. An "
         "action says whether it answers: none, optional or only. Where every "
-        "required field has a documented example or default, an example in "
-        "YAML comes along. A classic trigger or condition, like state, and "
+        "required field has a documented example or default, and Home "
+        "Assistant accepts the result, an example in YAML comes along. It "
+        "leaves the target out. A classic trigger or condition, like state, and "
         "a building block, like delay, only come with their keys."
     )
     prompt_hint = (
@@ -152,4 +153,5 @@ class SpookTool(AbstractSpookTool):
             if item.kind != HELPER
             else {}
         )
-        return ToolResult(data={**detail(item, labels), "next": _next(item)})
+        example = await async_example(hass, item)
+        return ToolResult(data={**detail(item, labels, example), "next": _next(item)})
