@@ -40,8 +40,8 @@
     },
     {
       "id": "ignore-one",
-      "hash": "51f7ad81ed37efc2",
-      "source": "c56751f5978f9d79",
+      "hash": "15afb726b327fb46",
+      "source": "c4d1cc5fb40ff6cb",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -52,7 +52,7 @@
         "restart": "neu starten"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-them-all-at-once",

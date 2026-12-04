@@ -41,8 +41,8 @@
     },
     {
       "id": "ignore-one",
-      "hash": "27b0f6c4dcc0fa3b",
-      "source": "c56751f5978f9d79",
+      "hash": "f383fd01e8382946",
+      "source": "c4d1cc5fb40ff6cb",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -53,7 +53,7 @@
         "restart": "reiniciar"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-them-all-at-once",
