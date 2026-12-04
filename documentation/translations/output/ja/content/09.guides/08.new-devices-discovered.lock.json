@@ -93,15 +93,16 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "b4b153e388a0443b",
-      "source": "065d3a8cd6caeb5d",
+      "hash": "ac72fdefa27ce8aa",
+      "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "automation": "オートメーション",
         "device": "デバイス",
         "integration": "統合",
-        "restart": "再起動"
+        "restart": "再起動",
+        "list": "リスト"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-04"

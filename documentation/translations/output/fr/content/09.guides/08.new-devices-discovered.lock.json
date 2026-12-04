@@ -93,15 +93,16 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "68f808e245a6e48c",
-      "source": "065d3a8cd6caeb5d",
+      "hash": "11fdc0f8f65c314f",
+      "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
         "automation": "automatisation",
         "device": "appareil",
         "integration": "intégration",
-        "restart": "redémarrer"
+        "restart": "redémarrer",
+        "list": "liste"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-04"

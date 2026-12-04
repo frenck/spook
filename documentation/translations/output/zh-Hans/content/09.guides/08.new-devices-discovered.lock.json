@@ -93,15 +93,16 @@
     },
     {
       "id": "get-an-ignored-one-back",
-      "hash": "cd5d9d790728848f",
-      "source": "065d3a8cd6caeb5d",
+      "hash": "df52dbff5f8e2e0c",
+      "source": "896e2827f044ffdf",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "automation": "自动化",
         "device": "设备",
         "integration": "集成",
-        "restart": "重启"
+        "restart": "重启",
+        "list": "列表"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-04"
