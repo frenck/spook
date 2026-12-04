@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "9880ce0b18e5b3f4",
-      "source": "04d06347d8b98fb4",
+      "hash": "2bdec8cd2e18882b",
+      "source": "c137bab2cb705141",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -56,6 +56,7 @@
         "action": "action",
         "area": "pièce",
         "automation": "automatisation",
+        "blueprint": "blueprint",
         "condition": "condition",
         "dashboard": "tableau de bord",
         "device": "appareil",
@@ -78,7 +79,7 @@
         "tools": "outils",
         "list": "liste"
       },
-      "model": "claude-opus-5-5",
+      "model": "claude-fable-5-2 (manual)",
       "date": "2026-12-04"
     },
     {

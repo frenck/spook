@@ -32,9 +32,13 @@ from ....config_writing import (
     stored,
     writing,
 )
+from ....configuration_cache import read_once
+from ....const import LOGGER
 from ....draft_checking import DraftError, draft_config
 from ....draft_findings import refuse_findings
+from ....guide import best_practices_for
 from ....helper_writing import caller
+from ....lint_rules import lint
 from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -137,6 +141,31 @@ async def _async_plan(
     return _Save(kind, key, stored(hass, kind, current, key), config)
 
 
+def _where_to_read(hass: HomeAssistant, save: _Save) -> str | None:
+    """Return where the guide says how to write what Home Assistant refused.
+
+    Home Assistant says where it stopped reading, not how to write it. Where
+    a rule of the linter is about that, the guide says how.
+
+    This is extra on top of the refusal, and it reads a draft Home Assistant
+    just refused, so anything can be in it. A linter that trips over that
+    must not cost the assistant the refusal itself.
+    """
+    try:
+        with read_once():
+            broken = lint(hass, save.kind.domain, save.config)
+        return best_practices_for(rule for rule, _ in broken)
+    # pylint: disable-next=broad-exception-caught
+    except Exception:  # noqa: BLE001
+        LOGGER.exception(
+            "Spook could not look up advice for the %s Home Assistant refused; "
+            "the refusal was returned without it. Please report this issue "
+            "at https://github.com/frenck/spook/issues",
+            save.kind.domain,
+        )
+        return None
+
+
 async def _async_checked(
     hass: HomeAssistant, save: _Save, *, save_anyway: bool
 ) -> dict[str, list[Any]] | ToolResult:
@@ -147,10 +176,14 @@ async def _async_checked(
     """
     kind = save.kind
     if (invalid := await async_validate(hass, kind, save.key, save.config)) is not None:
-        return error(
+        message = (
             f"Home Assistant does not take this {kind.domain}: {invalid}. "
             "Nothing was saved."
         )
+
+        if read := _where_to_read(hass, save):
+            message += f" {read}"
+        return error(message)
 
     findings = await async_new_findings(hass, kind, save.key, save.before, save.config)
     if isinstance(findings, ToolResult):
@@ -231,7 +264,10 @@ class SpookTool(AbstractSpookTool):
         "replaces the old one. Leave entity_id out to make a new one. It is "
         "checked the way Spook's repairs check it first: one naming "
         "something that does not exist is not saved, and what was found "
-        "comes back. After saving, says whether it loaded, or why not. One "
+        "comes back. What Home Assistant does not take is not saved either, "
+        "and where a rule of spook__check_draft says why, the error names "
+        "the topic of spook__best_practices to read. After saving, says "
+        "whether it loaded, or why not. One "
         "written by hand in YAML elsewhere is refused, with where it is. "
         "Its entity ID never changes."
     )

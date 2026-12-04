@@ -12,6 +12,8 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.llm import ToolResult
 
+from ....configuration_cache import read_once
+from ....guide import best_practices_for
 from ....house_ideas import (
     Filling,
     async_energy_names,
@@ -25,6 +27,7 @@ from ....house_ideas import (
 )
 from ....house_matching import area_id_of, describe
 from ....idea_catalogue import HouseLook, async_catalogue, fits_an_area
+from ....lint_rules import lint, lint_rows
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -239,6 +242,23 @@ def _ask_first(data: dict[str, Any]) -> str:
         f" First ask the person which entity is {roles}, and start again "
         "with it in entities: the pick is a guess."
     )
+
+
+def _add_what_the_linter_finds(
+    hass: HomeAssistant, kind: str, data: dict[str, Any]
+) -> None:
+    """Add what the linter finds in a started draft, and where to read on.
+
+    A draft is written to pass the linter. Some rules go by what this house
+    has, though, like the actions that answer: what one of those finds is
+    told here, with the topic that says how to write it.
+    """
+    with read_once():
+        found = lint(hass, kind, data["draft"])
+
+    if read := best_practices_for(rule for rule, _ in found):
+        data |= lint_rows(found)
+        data["next"] += f" The draft breaks a rule in this house, see lint. {read}"
 
 
 def _credit(idea: CatalogueIdea) -> str:
@@ -489,4 +509,6 @@ class SpookTool(AbstractSpookTool):
             f"as kind {idea.kind}, then save it with spook__save_config once "
             "they agree." + _ask_first(data)
         )
+
+        _add_what_the_linter_finds(hass, idea.kind, data)
         return ToolResult(data=data)

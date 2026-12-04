@@ -26,6 +26,7 @@ from homeassistant.util.yaml import load_yaml
 
 from custom_components.spook import config_writing, llm_tools
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.lint_rules import RULES_BY_ID
 import pytest
 from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 
@@ -332,6 +333,120 @@ async def test_what_home_assistant_does_not_take_is_not_saved(
 
     assert result.error
     assert "does not take" in result.data["error"]
+    assert _text(hass, "automations.yaml") == before
+
+
+async def test_what_is_refused_for_what_a_rule_is_about_says_where_to_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a refusal the linter can explain names the topic of its rule."""
+    before = _text(hass, "automations.yaml")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Never",
+            "triggers": [
+                {
+                    "trigger": "numeric_state",
+                    "entity_id": "sensor.outside",
+                    "above": 30,
+                    "below": 10,
+                }
+            ],
+            "actions": [],
+        },
+    )
+
+    assert result.error
+    assert "does not take" in result.data["error"]
+    assert result.data["error"].endswith(
+        "Read spook__best_practices for how to write this today: "
+        f"topic {RULES_BY_ID['numeric_state_never'].topic} for numeric_state_never."
+    )
+    assert _text(hass, "automations.yaml") == before
+
+
+async def test_what_is_refused_for_another_reason_sends_nowhere(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a refusal no rule is about stays what Home Assistant said."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={"alias": "Broken", "triggers": [{"trigger": "nope"}], "actions": []},
+    )
+
+    assert result.error
+    assert result.data["error"].endswith("Nothing was saved.")
+    assert "spook__best_practices" not in result.data["error"]
+
+
+async def test_what_is_refused_and_no_trigger_at_all_is_still_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a refusal comes back as one, however odd what was handed in."""
+    before = _text(hass, "automations.yaml")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Odd",
+            "triggers": [
+                {"trigger": ["state"]},
+                {"trigger": "time_pattern", "minutes": "/5"},
+            ],
+            "actions": [{"action": "light.toggle"}],
+        },
+    )
+
+    assert result.error
+    assert "does not take" in result.data["error"]
+    assert _text(hass, "automations.yaml") == before
+
+
+async def test_what_is_refused_stays_refused_when_the_linter_fails(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the refusal comes back without advice when the linter trips.
+
+    The advice is extra. A draft Home Assistant refused can hold anything,
+    and a rule that cannot read it must not turn the refusal into a crash.
+    """
+    before = _text(hass, "automations.yaml")
+
+    def _trips(*_: Any) -> None:
+        message = "A rule that cannot read this"
+        raise TypeError(message)
+
+    monkeypatch.setattr(
+        "custom_components.spook.ectoplasms.homeassistant.tools.save_config.lint",
+        _trips,
+    )
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={"alias": "Broken", "triggers": [{"trigger": "nope"}], "actions": []},
+    )
+
+    assert result.error
+    assert "does not take" in result.data["error"]
+    assert result.data["error"].endswith("Nothing was saved.")
+    assert "could not look up advice for the automation" in caplog.text
     assert _text(hass, "automations.yaml") == before
 
 

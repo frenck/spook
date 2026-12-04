@@ -28,8 +28,10 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
+from custom_components.spook.ectoplasms.homeassistant.tools import start_idea
 from custom_components.spook.house_ideas import IDEAS_PATH, load_ideas
 from custom_components.spook.house_matching import wanted_states
+from custom_components.spook.lint_rules import RULES_BY_ID, Hit
 from custom_components.spook.integrations.spook_calibration.config_flow import (
     CONFIG_SCHEMA as CALIBRATION_SCHEMA,
 )
@@ -383,6 +385,33 @@ async def test_limit_and_offset(hass_admin_user: MockUser, call: CallTool) -> No
     assert "offset" not in last.data["next"]
 
 
+@pytest.mark.usefixtures("house")
+async def test_a_draft_that_breaks_a_rule_in_this_house_says_where_to_read(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test what the linter finds in a started draft names the topic of its rule.
+
+    No draft breaks a rule in the house of these tests, the test below holds
+    them to that. So the linter is told to find one.
+    """
+    rule = RULES_BY_ID["light_mireds"]
+    found = [(rule, Hit("actions[0]", "color_temp"))]
+
+    with patch.object(start_idea, "lint", return_value=found):
+        result = await call(_START, hass_admin_user, idea="lights_off_when_empty")
+
+    assert not result.error, result.data
+    assert result.data["lint"] == [
+        {"rule": "light_mireds", "where": "actions[0]", "found": "color_temp"}
+    ]
+    assert set(result.data["rules"]) == {"light_mireds"}
+    assert result.data["next"].endswith(
+        "The draft breaks a rule in this house, see lint. "
+        "Read spook__best_practices for how to write this today: "
+        f"topic {rule.topic} for light_mireds."
+    )
+
+
 @pytest.mark.parametrize(
     "idea_id", sorted(idea.id for idea in IDEAS.values() if idea.kind != "helper")
 )
@@ -396,6 +425,10 @@ async def test_every_draft_passes_check_draft(
     assert not result.error, result.data
     assert "${" not in str(result.data["draft"])
     assert "spook__check_draft" in result.data["next"]
+
+    # Nothing found, so nothing to read up on, and no rows about it.
+    assert "spook__best_practices" not in result.data["next"]
+    assert "lint" not in result.data
 
     checked = await call(
         "spook__check_draft",

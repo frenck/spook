@@ -1,0 +1,146 @@
+title: Scripts
+summary: >-
+  When steps belong in a script, how fields and answers work, and the
+  difference between calling a script and turning it on.
+docs:
+  - https://www.home-assistant.io/docs/script/
+  - https://www.home-assistant.io/integrations/script/
+tools:
+  - spook__save_config
+  - spook__find_usages
+  - spook__schedule_script_run
+  - spook__exposure_audit
+see_also:
+  - actions
+  - modes
+  - naming
+lines:
+  - write: >-
+      Move steps into a script when more than one automation, button or voice
+      command needs them, or when a person starts them by hand.
+    not: >-
+      A script for steps one automation uses once. And automation.trigger to
+      borrow the steps of another automation.
+    why: >-
+      A script is steps without a trigger: one place to change them, and a
+      thing with a name to put on a dashboard. Used once, it is only a second
+      place to look.
+    docs: https://www.home-assistant.io/docs/script/#when-to-use-a-script
+  - write: >-
+      A script has a sequence, not actions. Its steps are written like the
+      actions of an automation.
+    why: >-
+      That is the one key that differs from an automation.
+    docs: https://www.home-assistant.io/integrations/script/#scripts-in-yaml
+  - write: >-
+      Say what a script takes with fields, each with a name, a description
+      and a selector. Give every field a fallback where it is read:
+      "{{ minutes | default(5) }}".
+    not: >-
+      Relying on required or default of a field when the script runs.
+    why: >-
+      required and default are for the editor. Nothing checks them at run
+      time, so a caller that leaves a value out gets a template error without
+      the fallback.
+    docs: https://www.home-assistant.io/docs/script/#good-to-know-about-fields
+  - write: >-
+      Call the script directly, action: script.<key>, when the caller has to
+      wait for it or needs its answer. Values go under data.
+    why: >-
+      A direct call runs the script as part of the caller: the next step
+      waits, and response_variable takes what the script returns.
+    docs: https://www.home-assistant.io/docs/script/#starting-a-script-from-an-automation-or-another-script
+    kind: actions
+    example: |
+      - alias: "Ask the script, and wait for its answer"
+        action: script.count_open_windows
+        data:
+          floor: upstairs
+        response_variable: windows
+      - if:
+          - "{{ windows.open | default(0) > 0 }}"
+        then:
+          - action: notify.send_message
+            target:
+              entity_id: notify.kitchen_display
+            data:
+              message: "{{ windows.open }} windows are open upstairs."
+  - write: >-
+      Use script.turn_on to start a script and move on. Its values go under
+      data, in variables.
+    not: >-
+      response_variable on script.turn_on, or values straight under its
+      data. And several scripts in one script.turn_on when the order matters.
+    why: >-
+      script.turn_on does not wait and returns nothing, so the step fails
+      when it asks for an answer.
+    docs: https://www.home-assistant.io/integrations/script/#passing-values-to-a-script-in-yaml
+  - write: >-
+      Pass everything a script needs as values. Return an answer as a
+      mapping: build it with variables, then stop with response_variable.
+    not: >-
+      Reading the trigger or a variable of the caller inside the script. And
+      returning a bare text or number.
+    why: >-
+      Nothing is passed by itself: the script does not see the caller's
+      variables or trigger data. The answer has to be a mapping.
+    docs: https://www.home-assistant.io/docs/script/#starting-a-script-from-an-automation-or-another-script
+    kind: script
+    example: |
+      alias: "Count open windows"
+      description: >-
+        Says how many windows are open on a floor. Returns the number
+        under open.
+      mode: parallel
+      fields:
+        floor:
+          name: Floor
+          description: The ID of the floor to count on.
+          required: true
+          selector:
+            floor:
+      sequence:
+        - variables:
+            result:
+              open: >-
+                {{ floor_entities(floor | default(''))
+                   | select('is_state', 'on')
+                   | select('is_state_attr', 'device_class', 'window')
+                   | list | count }}
+        - stop: "Counted"
+          response_variable: result
+  - write: >-
+      Read the answer of a script with a default, like windows.open |
+      default(0), and choose the default for what no answer should do. Give
+      a script that only answers mode: parallel.
+    not: >-
+      A default that reads as good news where it matters: no answer is not
+      zero open windows before the alarm is armed.
+    why: >-
+      A script that was skipped by its mode, or that did not reach its stop,
+      answers with an empty mapping. In single, the default, a second caller
+      during a run is skipped. A script that changes nothing can run side by
+      side, so parallel lets it answer max callers at once, ten by default.
+      Beyond that a caller is skipped again, which is why the default stays.
+    docs: https://www.home-assistant.io/docs/script/#script-modes
+  - write: >-
+      Choose the name of a new script with care. Lowercase letters, numbers
+      and underscores, and not reload, turn_on, turn_off or toggle.
+    not: >-
+      Counting on a rename later to fix the action name.
+    why: >-
+      The key a script is first saved with becomes the name of its action
+      for good: script.<key> stays, also after its entity ID is changed.
+    docs: https://www.home-assistant.io/docs/script/#changing-the-entity-id
+  - write: >-
+      For a script an AI assistant or a voice command will use, write the
+      description for that reader: what it does, when to use it, and for each
+      field its meaning and the values it takes. Let it return what
+      happened.
+    not: >-
+      set_conversation_response inside the script. Set the response in the
+      automation with the sentence trigger.
+    why: >-
+      The description is all an assistant knows of a script. A response set
+      inside a script is never used.
+    docs: https://www.home-assistant.io/voice_control/exposing_scripts_to_llms/

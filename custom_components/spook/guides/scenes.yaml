@@ -1,0 +1,101 @@
+title: Scenes
+summary: >-
+  When a scene, a script or a plain action fits, and how to save the state
+  of things and put it back, with what that loses.
+docs:
+  - https://www.home-assistant.io/docs/scene/
+  - https://www.home-assistant.io/actions/scene.create/
+tools:
+  - spook__save_config
+  - spook__check_draft
+see_also:
+  - actions
+  - scripts
+  - lights
+lines:
+  - write: >-
+      Use a scene for a set of states that is used more than once. Use
+      scene.apply for states only one automation needs. Use a script when
+      order or waiting matters. Use a light action on an area when the wish
+      is "all lights here, this way".
+    not: >-
+      A scene for "everything in the room": it lists entities by ID, so a
+      new lamp is not in it until somebody edits it.
+    why: >-
+      A scene stores the states things should have, not the steps to get
+      there. It always sets the same states and checks nothing first, which
+      makes it safe to activate again.
+    docs: https://www.home-assistant.io/docs/scene/#how-a-scene-works
+  - write: >-
+      Activate a scene with scene.turn_on. A transition on it reaches the
+      lights in the scene only.
+    not: >-
+      Looking for a way to turn a scene off. There is none: activate another
+      scene, or set the states.
+    why: >-
+      A scene has no on or off. Its state is the moment it was last
+      activated.
+    docs: https://www.home-assistant.io/actions/scene.turn_on/
+  - write: >-
+      To change something for a while and put it back: scene.create with
+      snapshot_entities, the change, then scene.turn_on of that scene. Give
+      it a scene_id that only this automation uses.
+    not: >-
+      The same scene_id in two automations. mode: restart or parallel on
+      the automation that does this: a second run takes its snapshot of the
+      changed state before the first put it back. And the same entity under
+      both entities and snapshot_entities: the action fails.
+    why: >-
+      A snapshot stores the states as they are at that moment. A second
+      snapshot under the same ID overwrites the first, with the changed state
+      when the first is still in use.
+    docs: https://www.home-assistant.io/actions/scene.create/#good-to-know
+    kind: actions
+    example: |
+      - alias: "Remember how the lights are"
+        action: scene.create
+        data:
+          scene_id: before_doorbell_flash
+          snapshot_entities:
+            - light.hallway
+            - light.living_room
+      - alias: "Flash them"
+        action: light.turn_on
+        target:
+          entity_id:
+            - light.hallway
+            - light.living_room
+        data:
+          brightness_pct: 100
+          flash: short
+      - delay:
+          seconds: 3
+      - alias: "Put them back"
+        action: scene.turn_on
+        target:
+          entity_id: scene.before_doorbell_flash
+  - write: >-
+      Keep a snapshot short. Create it and use it within one short run.
+    not: >-
+      A snapshot kept over a long wait, or made in one automation and used
+      hours later in another.
+    why: >-
+      A scene made with scene.create is gone after a restart and after a
+      reload of scenes. scene.turn_on on a scene that is gone is skipped with
+      a warning, and nothing is put back.
+    docs: https://www.home-assistant.io/actions/scene.create/#good-to-know
+  - write: >-
+      Know what a snapshot puts back: lights, switches, covers, climate,
+      fans, media players, locks and the helpers that store a value. Not a
+      valve, a siren or a button.
+    why: >-
+      A scene sets states through what each kind of entity can reproduce, and
+      not every kind can.
+    docs: https://www.home-assistant.io/actions/scene.create/
+  - write: >-
+      Do not report a scene as missing when a scene.create with that scene_id
+      runs before it.
+    why: >-
+      It is made when the automation runs, so no list of entities has it
+      beforehand.
+    docs: https://www.home-assistant.io/docs/scene/#creating-a-temporary-scene-from-an-automation

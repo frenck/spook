@@ -17,7 +17,8 @@ from ....draft_checking import (
     async_describe_unknown_entities,
     draft_config,
 )
-from ....lint_rules import lint, lint_rows
+from ....guide import best_practices_for
+from ....lint_rules import Family, lint, lint_rows
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -45,8 +46,11 @@ class SpookTool(AbstractSpookTool):
         "Then how it is written, under lint: steps that fail every time, "
         "settings that do nothing, and what Home Assistant removed, "
         "deprecated or renamed, each with where it is and the rule it "
-        "breaks, explained once under rules. Clean means neither found "
-        "anything."
+        "breaks, explained once under rules, with a link to the docs. "
+        "Advice, what works but the docs write another way, is listed too "
+        "and never makes a draft unclean. Clean means neither found "
+        "anything else. When a rule was found, next names the topic of "
+        "spook__best_practices that says how to write it."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -88,10 +92,16 @@ class SpookTool(AbstractSpookTool):
         if entities := unknown.get("entities"):
             unknown["entities"] = await async_describe_unknown_entities(hass, entities)
 
-        return ToolResult(
-            data={
-                "clean": not unknown and not found,
-                "unknown": unknown,
-                **lint_rows(found),
-            }
-        )
+        # Advice is for writing it better: what works is no reason to hold
+        # the draft back.
+        wrong = [rule for rule, _ in found if rule.family is not Family.ADVICE]
+        data: dict[str, Any] = {
+            "clean": not unknown and not wrong,
+            "unknown": unknown,
+            **lint_rows(found),
+        }
+
+        # Where the guide tells the rules that were found, advice too.
+        if read := best_practices_for(rule for rule, _ in found):
+            data["next"] = read
+        return ToolResult(data=data)

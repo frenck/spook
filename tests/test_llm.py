@@ -439,7 +439,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__find_usages",
         "spook__check_draft",
         "spook__migration_check",
-        "spook__get_guide",
+        "spook__best_practices",
         "spook__search",
         "spook__search_catalog",
         "spook__catalog_detail",

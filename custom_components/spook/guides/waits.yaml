@@ -1,0 +1,117 @@
+title: Waits and delays
+summary: >-
+  What a restart, a reload and a save do to a delay, a wait and a for
+  duration, what survives, and what to write so the wait cannot be lost.
+docs:
+  - https://www.home-assistant.io/docs/automation/modes/
+  - https://www.home-assistant.io/docs/automation/troubleshooting/
+tools:
+  - spook__create_helper
+  - spook__schedule_script_run
+  - spook__set_timer_remaining
+see_also:
+  - idempotent
+  - modes
+  - helpers
+lines:
+  - write: >-
+      Know what ends a wait. A restart of Home Assistant stops every run. A
+      reload, or a save in the editor, stops the runs of the automations that
+      changed. A delay, a wait_for_trigger, a wait_template, a repeat and a
+      for duration that was counting are gone with it, and do not continue.
+    not: >-
+      A light that goes off "ten minutes later" through a delay, with nothing
+      else that would ever turn it off.
+    why: >-
+      The steps after the wait never run. The light stays on, and nothing in
+      a log says why.
+    docs: https://www.home-assistant.io/docs/automation/modes/#when-a-run-stops-before-it-finishes
+  - write: >-
+      Before a wait, reach for a second trigger. "Off two minutes after the
+      last motion" is a trigger on motion off with for, not a delay after
+      turning on.
+    not: >-
+      Turn on, delay, turn off, in one run.
+    why: >-
+      With a trigger the automation is not running while it waits, so there
+      is no run to lose and no mode to get wrong. New motion simply does not
+      meet the duration. A restart or a reload still ends the counting, and
+      it only starts again at the next change: where the light has to end up
+      off whatever happens, see idempotent.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-that-was-waiting-in-a-delay-wait-or-for-at-least-duration-didnt-finish-after-a-restart
+    kind: automation
+    example: |
+      alias: "Pantry light off after motion stops"
+      description: >-
+        Event. Turns the pantry light off two minutes after the last motion.
+      triggers:
+        - alias: "No motion for two minutes"
+          trigger: state
+          entity_id: binary_sensor.pantry_motion
+          to: "off"
+          for:
+            minutes: 2
+      actions:
+        - action: light.turn_off
+          target:
+            entity_id: light.pantry
+  - write: >-
+      Replace a long delay with a timer helper: start the timer, and let a
+      second automation act on timer.finished. Turn on the timer's restore
+      setting.
+    not: >-
+      A delay of hours. And a timer left at its default: it is idle after a
+      restart.
+    why: >-
+      A timer that restores keeps counting over a restart. It fits when the
+      automation waits once at a time, and what follows needs nothing from
+      the trigger.
+    docs: https://www.home-assistant.io/docs/automation/modes/#replacing-a-long-delay-with-a-timer
+  - write: >-
+      Cover the one hole a restoring timer has: add a trigger on Home
+      Assistant start, and a condition that the timer is idle while the work
+      is still to do.
+    why: >-
+      A timer that runs out while Home Assistant is down becomes idle at
+      start, and timer.finished does not fire for it.
+    docs: https://www.home-assistant.io/triggers/timer.finished/#good-to-know
+  - write: >-
+      For a moment later today or this week, set a date and time helper and
+      use it as the at of a time trigger. To start a script once, later,
+      spook__schedule_script_run keeps it over a restart.
+    why: >-
+      The helper keeps its value over a restart, and the trigger is set up
+      again at start. A time that passed while Home Assistant was down is
+      missed, so add the start trigger and a condition when that matters.
+    docs: https://www.home-assistant.io/triggers/time/#good-to-know
+  - write: >-
+      Give every wait a timeout, and say what happens after it: check
+      wait.completed, or wait.trigger for a wait_for_trigger, or set
+      continue_on_timeout: false to stop there.
+    not: >-
+      A wait_for_trigger with no timeout for an answer that may never come.
+      And reading wait.trigger.id without checking that wait.trigger is set.
+    why: >-
+      Without a timeout the run waits until the next restart, and with mode:
+      single it blocks every later trigger. After a timeout the run continues
+      by default, with wait.trigger empty.
+    docs: https://www.home-assistant.io/building-blocks/wait_for_trigger/#wait-variable
+  - write: >-
+      Know that wait_template continues at once when the template is already
+      true, and that wait_for_trigger only reacts to a change after the wait
+      started.
+    not: >-
+      wait_for_trigger for a door that may already be open.
+    why: >-
+      A trigger reacts to a change. The door that was already open does not
+      change, so the wait runs into its timeout.
+    docs: https://www.home-assistant.io/building-blocks/wait_for_trigger/#good-to-know
+  - write: >-
+      When a run with a delay is the right form after all, like a short
+      sequence that new activity should start over, use mode: restart.
+    not: >-
+      The default mode with a delay that later triggers should extend.
+    why: >-
+      With single, a trigger during the delay is dropped, and the light goes
+      off five minutes after the first motion, with someone in the room.
+    docs: https://www.home-assistant.io/building-blocks/delay/#good-to-know

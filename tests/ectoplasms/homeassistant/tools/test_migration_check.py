@@ -18,7 +18,12 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import migration_checking
-from custom_components.spook.migration_checking import Saved
+from custom_components.spook.lint_rules import RULES, Family
+from custom_components.spook.migration_checking import (
+    WITHOUT_ADVICE,
+    Saved,
+    async_migration_check,
+)
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered
 
@@ -244,7 +249,7 @@ async def test_a_house_with_nothing_saved(
 
 def test_offered_while_home_assistant_is(hass: HomeAssistant) -> None:
     """Test the linting tools go with Home Assistant's own integration."""
-    tools = {"spook__check_draft", "spook__migration_check", "spook__get_guide"}
+    tools = {"spook__check_draft", "spook__migration_check", "spook__best_practices"}
     assert tools <= offered(hass)
 
     hass.config.components.remove("homeassistant")
@@ -311,3 +316,143 @@ async def test_what_a_blueprint_switches_off_is_left_alone(
         ("automation.on", "response_required")
     ]
     assert result.data["findings"][0]["blueprint"] == "motion_light.yaml"
+
+
+async def test_advice_is_only_checked_when_asked_for(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test advice is left out, unless asked for by family or by rule.
+
+    Counted only when checked: the counts and the total follow what was
+    looked at.
+    """
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "advice",
+                    "alias": "Advice",
+                    "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
+                    "conditions": ["{{ is_state('light.kitchen', 'on') }}"],
+                    "actions": [],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user)
+    assert result.data["findings"] == []
+    assert result.data["total"] == 0
+    assert result.data["counts"] == {}
+
+    for asked in ({"family": "advice"}, {"rule": "template_condition_is_state"}):
+        result = await call(_NAME, hass_admin_user, **asked)
+        assert _found(result.data) == {
+            ("automation.advice", "template_condition_is_state", "conditions[0]")
+        }, asked
+        assert result.data["total"] == 1
+        assert result.data["rules"]["template_condition_is_state"]["family"] == (
+            "advice"
+        )
+
+    # Another family keeps it out too.
+    result = await call(_NAME, hass_admin_user, family="mistake")
+    assert result.data["findings"] == []
+
+    # And so does the check itself, for whoever asks it without naming rules:
+    # what turns its findings into things to do has no place for advice.
+    assert (await async_migration_check(hass)).findings == []
+    assert not any(rule.family is Family.ADVICE for rule in WITHOUT_ADVICE)
+    assert [
+        row["rule"] for row in (await async_migration_check(hass, rules=RULES)).findings
+    ] == ["template_condition_is_state"]
+
+
+async def test_advice_on_what_a_blueprint_made_is_left_alone(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test advice is not given on a blueprint's work: that is its author's.
+
+    What is wrong in it still is found.
+    """
+    owner = SimpleNamespace(referenced_blueprint="motion_light.yaml")
+    config = {
+        "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
+        "conditions": ["{{ is_state('light.kitchen', 'on') }}"],
+        "actions": [],
+        "max": 5,
+    }
+    saved = [
+        Saved(
+            kind="automation",
+            id="automation.made",
+            name="made",
+            config=config,
+            blueprint="motion_light.yaml",
+            owner=owner,
+        ),
+        Saved(kind="automation", id="automation.own", name="own", config=config),
+    ]
+
+    async def _saved(*_args: Any) -> AsyncIterator[Saved]:
+        for item in saved:
+            yield item
+
+    with patch.object(migration_checking, "_async_saved", _saved):
+        result = await call(_NAME, hass_admin_user, family="advice")
+        assert [row["id"] for row in result.data["findings"]] == ["automation.own"]
+
+        result = await call(_NAME, hass_admin_user, rule="mode_setting_unused")
+        assert {row["id"] for row in result.data["findings"]} == {
+            "automation.made",
+            "automation.own",
+        }
+
+
+async def test_an_old_trigger_behavior_is_seen_when_saved(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test what Home Assistant keeps of an automation still says any.
+
+    Home Assistant turns any into each as it validates the trigger, into a
+    copy. Should it ever change what it keeps, this fails, and the rule has
+    to say it cannot see saved automations.
+    """
+    assert await async_setup_component(hass, "light", {})
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "lights",
+                    "alias": "Lights",
+                    "triggers": [
+                        {
+                            "trigger": "light.turned_on",
+                            "target": {"entity_id": ["light.a", "light.b"]},
+                            "options": {"behavior": "any"},
+                        }
+                    ],
+                    "actions": [],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    automation = hass.data[DATA_INSTANCES]["automation"].get_entity("automation.lights")
+    assert automation.raw_config["triggers"][0]["options"]["behavior"] == "any"
+
+    result = await call(_NAME, hass_admin_user, rule="trigger_behavior_renamed")
+    assert _found(result.data) == {
+        (
+            "automation.lights",
+            "trigger_behavior_renamed",
+            "triggers[0].options.behavior",
+        )
+    }
+    assert "not_checked" not in result.data

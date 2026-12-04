@@ -1,0 +1,192 @@
+title: Dashboards
+summary: >-
+  How a view is built today: sections, heading and tile cards, features,
+  badges, visibility and actions, and what Spook's tools can and cannot do.
+docs:
+  - https://www.home-assistant.io/dashboards/sections/
+  - https://www.home-assistant.io/dashboards/cards/
+  - https://www.home-assistant.io/dashboards/features/
+tools:
+  - spook__list_dashboards
+  - spook__get_dashboard
+  - spook__save_view
+  - spook__save_card
+  - spook__list_resources
+  - spook__check_draft
+see_also:
+  - scripts
+  - templates
+lines:
+  - write: >-
+      Give a new view type: sections, with its cards in sections. Each
+      section is a grid that opens with a heading card.
+    not: >-
+      A new view with only cards: it is drawn the old way, as masonry. And
+      stacks or a grid card to lay a view out.
+    why: >-
+      Sections are the default layout. They group cards without stacks, and
+      rearrange themselves for a small screen while the cards inside a
+      section stay where they are.
+    docs: https://www.home-assistant.io/dashboards/sections/#adding-sections-and-cards-to-a-sections-view
+    kind: view
+    example: |
+      type: sections
+      title: Living room
+      path: living-room
+      icon: mdi:sofa
+      badges:
+        - type: entity
+          entity: sensor.living_room_temperature
+      sections:
+        - type: grid
+          cards:
+            - type: heading
+              heading: Lights
+              icon: mdi:lightbulb-group
+            - type: tile
+              entity: light.living_room_ceiling
+              features:
+                - type: light-brightness
+  - write: >-
+      Order sections by how much they matter. One section is one group a
+      person thinks in: a room, or a task.
+    why: >-
+      A phone shows the sections one under the other, so their order is the
+      order of scrolling.
+    docs: https://www.home-assistant.io/dashboards/sections/#creating-a-sections-view
+  - write: >-
+      Reach for the tile card first, and add a feature to it before adding a
+      separate card to control the same thing.
+    not: >-
+      A card type that is not in the card picker, or one made up.
+    why: >-
+      A tile shows a state and takes a tap, and with a feature it carries the
+      slider or the buttons too. The list of card types is closed: an unknown
+      one draws an error card.
+    docs: https://www.home-assistant.io/dashboards/cards/#adding-cards-to-your-dashboard
+  - write: >-
+      Add features only to a tile, area, humidifier or thermostat card, and
+      only one that fits the entity: light-brightness on a light,
+      cover-open-close on a cover, target-temperature on a climate entity.
+      toggle works on a switch, a toggle helper, a light, a fan, a siren and
+      an automation.
+    not: >-
+      features on another card. And toggle on a cover, a lock, a climate
+      entity or a media player.
+    why: >-
+      A feature that does not fit the entity is not drawn, without an error.
+      The card looks fine and the control is missing.
+    docs: https://www.home-assistant.io/dashboards/features/#toggle
+  - write: >-
+      Size a card in a sections view with grid_options, with columns in
+      steps of three, or full. A section is twelve columns wide, a tile takes
+      six, and a tile with its features inline needs all twelve.
+    not: >-
+      grid_options on a card inside a stack or a grid card. It does nothing
+      there.
+    why: >-
+      Two tiles of six sit next to each other on every screen, a phone
+      included.
+    docs: https://www.home-assistant.io/dashboards/cards/#resizing-a-card
+  - write: >-
+      Use badges for the few states worth seeing without opening anything,
+      each written as an object with type: entity. Use the badges of a
+      heading card for the one or two readings that belong to that section.
+    not: >-
+      Badges on a panel or sidebar view. And a bare entity ID in a list of
+      badges.
+    why: >-
+      Badges sit above the cards and are the glance. A view that is one big
+      card has no room for them.
+    docs: https://www.home-assistant.io/dashboards/badges/#entity-badge
+  - write: >-
+      Show or hide a card, a badge or a section with visibility: a list of
+      conditions that all have to pass, with entity_id as in an automation.
+    not: >-
+      A conditional card around a card only to hide it. And condition:
+      trigger, which a dashboard does not know.
+    why: >-
+      Every card takes visibility itself. A dashboard also has conditions of
+      its own: screen for the width of the display, user for who looks.
+    docs: https://www.home-assistant.io/dashboards/cards/#showing-or-hiding-a-card-or-badge-conditionally
+    kind: card
+    example: |
+      type: tile
+      entity: sensor.washing_machine_remaining
+      visibility:
+        - condition: state
+          entity_id: binary_sensor.washing_machine_running
+          state: "on"
+  - write: >-
+      Write an action as action: perform-action, with perform_action, target
+      and data. Add a confirmation to one that is hard to undo, like a
+      garage door or a lock.
+    why: >-
+      A tap on a dashboard is easy to make by mistake. A confirmation costs
+      one more tap, and only where it matters.
+    docs: https://www.home-assistant.io/dashboards/actions/#options-for-confirmation
+    kind: card
+    example: |
+      type: tile
+      entity: cover.garage_door
+      tap_action:
+        action: perform-action
+        perform_action: cover.toggle
+        target:
+          entity_id: cover.garage_door
+        confirmation:
+          text: Move the garage door?
+  - write: >-
+      Keep templates to the content of a markdown card. For an action that
+      has to decide something, call a script. For a value that has to be
+      worked out, make a helper and show that.
+    not: >-
+      A template in a name, an icon, an entity or an action of a built-in
+      card.
+    why: >-
+      Of the built-in cards only the markdown card renders templates.
+      Anywhere else the template is shown as the text it is.
+    docs: https://www.home-assistant.io/dashboards/actions/#limitations
+  - write: >-
+      Before a custom card, check with spook__list_resources that its
+      resource is loaded. Built-in first.
+    not: >-
+      A custom: card because another home has it.
+    why: >-
+      A custom card whose resource is missing draws an error card. Spook has
+      no tool that installs one.
+    docs: https://www.home-assistant.io/integrations/marketplace/#dashboards
+  - write: >-
+      Read before writing. spook__save_card changes exactly one card and
+      replaces all of it, so send the whole card, with the keys you do not
+      know, and the hash you read. spook__save_view adds a view, or changes
+      the settings of one.
+    not: >-
+      Half a card: what is left out is gone. A hash that was guessed. And
+      save_anyway, unless the person said so.
+    why: >-
+      A dashboard is saved as a whole, and other people edit it too. The
+      hash makes sure nothing they changed in between is lost.
+    docs: https://www.home-assistant.io/dashboards/cards/
+  - write: >-
+      Say what the tools cannot do, and that the dashboard editor can: move
+      or delete a card, change a section's own settings, create a dashboard,
+      add a resource.
+    not: >-
+      Writing to a dashboard kept in YAML, or to one drawn by a strategy,
+      like the built-in Overview. And calling "take control" harmless.
+    why: >-
+      A YAML dashboard is a file only its owner changes. Taking control of a
+      strategy dashboard saves a copy that never updates by itself again:
+      that is the person's decision. A dashboard next to Overview is the
+      better place for something new.
+    docs: https://www.home-assistant.io/dashboards/dashboards/#editing-a-new-dashboard
+  - write: >-
+      Keep the path of a view to one word that does not start with a number,
+      and tell the person when it changes.
+    not: >-
+      visible on a view to keep someone out.
+    why: >-
+      Links and navigate actions point at the path. visible only hides the
+      tab: the address still opens the view.
+    docs: https://www.home-assistant.io/dashboards/views/#url-of-a-view

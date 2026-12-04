@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from .configuration_cache import read_once, reading_for
 from .ectoplasms.lovelace.dashboards import async_dashboard_configs
-from .lint_rules import RULES, LintKind, Rule, lint
+from .lint_rules import RULES, Family, LintKind, Rule, lint
 from .reference_extraction import config_to_judge
 from .repairs import INSPECTION_YIELD_INTERVAL
 
@@ -156,17 +156,28 @@ async def _async_saved(
             yield saved
 
 
+# What everything saved is held to when nobody says which rules: what is
+# wrong or outdated. Advice is for whoever asks for it by name. In a house
+# of hundreds of automations it would bury the rest, and what reads these
+# findings to say what needs doing has no place for "works, but".
+WITHOUT_ADVICE: tuple[Rule, ...] = tuple(
+    rule for rule in RULES if rule.family is not Family.ADVICE
+)
+
+
 async def async_migration_check(
     hass: HomeAssistant,
     kinds: tuple[LintKind, ...] = MIGRATION_KINDS,
-    rules: tuple[Rule, ...] = RULES,
+    rules: tuple[Rule, ...] = WITHOUT_ADVICE,
 ) -> MigrationCheck:
     """Return what the rules find in everything saved of these kinds.
 
     A rule that cannot see what it looks for in a saved configuration is
-    skipped: it would only ever say everything is fine.
+    skipped: it would only ever say everything is fine. So is advice on one
+    a blueprint made: that is for the blueprint's author, who is not here.
     """
     rules = tuple(rule for rule in rules if rule.seen_when_saved)
+    without_advice = tuple(rule for rule in rules if rule.family is not Family.ADVICE)
     result = MigrationCheck()
     unreadable: set[str] = set()
 
@@ -179,7 +190,9 @@ async def async_migration_check(
         # the repairs leave it out: those steps never run.
         with reading_for(saved.owner) if saved.owner is not None else read_once():
             config = config_to_judge(saved.owner, saved.config)
-            found = lint(hass, saved.kind, config, rules)
+            found = lint(
+                hass, saved.kind, config, without_advice if saved.blueprint else rules
+            )
 
         for rule, hit in found:
             row: dict[str, Any] = {
