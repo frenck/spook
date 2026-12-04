@@ -361,12 +361,17 @@ def async_get_panel_changes(hass: HomeAssistant, url_path: str) -> dict[str, Any
 @callback
 def async_set_panel_changes(
     hass: HomeAssistant, url_path: str, changes: Mapping[str, Any]
-) -> None:
+) -> bool:
     """Change a panel for everybody, the way `frontend/update_panel` does.
 
     A part that is None goes back to what the panel came with, a part left
     out stays as it is. Every open frontend hears of it, and redraws its
     sidebar.
+
+    Unlike the command, a change that changes nothing writes nothing and
+    tells nobody: an automation setting the same thing every evening would
+    otherwise redraw every open sidebar every evening. Returns whether it
+    changed anything.
     """
     panels_config = hass.data[DATA_PANELS_CONFIG]
     panel_config = dict(panels_config.get(url_path, {}))
@@ -375,6 +380,9 @@ def async_set_panel_changes(
             panel_config.pop(key, None)
         else:
             panel_config[key] = value
+
+    if panel_config == panels_config.get(url_path, {}):
+        return False
 
     if panel_config:
         panels_config[url_path] = panel_config
@@ -385,3 +393,5 @@ def async_set_panel_changes(
         lambda: hass.data[DATA_PANELS_CONFIG], PANELS_SAVE_DELAY
     )
     hass.bus.async_fire(EVENT_PANELS_UPDATED)
+
+    return True

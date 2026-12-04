@@ -5,15 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b213a277333e317b",
-      "source": "8d59276789c5ff51",
+      "hash": "8a1ae8d0f40dd171",
+      "source": "917dbf6d2b7c5037",
       "glossary": {
         "action": "actie",
         "issue": "probleem",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "snooze": "snoozen"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
@@ -102,14 +103,14 @@
     },
     {
       "id": "actions",
-      "hash": "da1029d824ea2925",
-      "source": "d2dd50a2ec9951a9",
+      "hash": "d00d703311c1aa45",
+      "source": "616d1b777487f601",
       "glossary": {
         "action": "actie",
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-issue",
@@ -226,6 +227,38 @@
       "date": "2026-11-25"
     },
     {
+      "id": "snooze-issue",
+      "hash": "70ef77ef1f578368",
+      "source": "2e4e58b46a3a210c",
+      "glossary": {
+        "Repairs: List issues 👻": "Repairs: Problemen opsommen 👻",
+        "Add action": "Actie toevoegen",
+        "Domain": "Domein",
+        "Issue ID": "Probleem-ID",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Ignore": "Negeer",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "integration": "integratie",
+        "issue": "probleem",
+        "label": "label",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "restart": "herstarten",
+        "script": "script",
+        "snooze": "snoozen",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "unignore-all-issues",
       "hash": "dedacd837d5c077b",
       "source": "b7c2c0316c026170",
@@ -254,16 +287,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "bf9044e24b00b325",
-      "source": "b198df650cc0ff75",
+      "hash": "71f2196f7f72aefa",
+      "source": "be5592f5e5848954",
       "glossary": {
         "dashboard": "dashboard",
         "device": "apparaat",
         "issue": "probleem",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "snooze": "snoozen"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

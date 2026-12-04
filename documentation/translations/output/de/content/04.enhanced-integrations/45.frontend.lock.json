@@ -5,22 +5,64 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "76b27d4bf02ef7be",
-      "source": "31d74d5934c1e2b2",
-      "glossary": {},
+      "hash": "663cb810b185775b",
+      "source": "8da8a62b8b82b864",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "sidebar": "Seitenleiste"
+      },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "806e66f637410d51",
-      "source": "4806fee7f35059f5",
+      "hash": "6a14999a0f7d12fd",
+      "source": "d310799271a7e592",
       "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
         "dashboard": "Dashboard",
         "sidebar": "Seitenleiste"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "676612dda0bc4d01",
+      "source": "20c0dc24df924e20",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-panel",
+      "hash": "aafddbc283dd2eb4",
+      "source": "bbfc298139c87d20",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "Energy": "Energie",
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "icon": "Symbol",
+        "label": "Label",
+        "script": "Skript",
+        "sidebar": "Seitenleiste",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

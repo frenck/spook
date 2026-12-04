@@ -156,18 +156,19 @@ def async_describe_sidebar_items(hass: HomeAssistant) -> list[dict[str, Any]]:
 
 
 @callback
-def async_update_sidebar_item(
+def async_check_sidebar_item_changes(
     hass: HomeAssistant, url_path: str, changes: Mapping[str, Any]
 ) -> dict[str, Any]:
-    """Change a sidebar item for everybody, and return what it is now.
+    """Return the changes to a sidebar item the way they are kept.
 
-    A part that is None, an empty name or icon, or a switch set to what the
+    A part that is None, an empty name or icon, or anything set to what the
     item came with goes back to what it came with. That leaves nothing
     behind for a later Home Assistant to keep, should it change what the
     item comes with. A part left out stays as it is.
 
-    Raises `SidebarItemError` for a change the item cannot take, and
-    nothing changes.
+    Raises `SidebarItemError` for a change the item cannot take. Changes
+    nothing either way, so a caller with several items to change can check
+    every one of them before it changes the first.
     """
     if (panel := async_get_panels(hass).get(url_path)) is None:
         raise SidebarItemError(NOT_FOUND)
@@ -183,7 +184,9 @@ def async_update_sidebar_item(
         value = changes[field]
         if isinstance(value, str):
             value = value.strip() or None
-        if isinstance(value, bool) and value == own[field]:
+        # The panel's own name or icon as well: kept as a change, it would
+        # hide the panel's own once that changes, like a dashboard renamed.
+        if value == own[field]:
             value = None
         tidied[field] = value
 
@@ -193,7 +196,34 @@ def async_update_sidebar_item(
     if (icon := tidied.get("icon")) is not None:
         tidied["icon"] = _check_icon(hass, panel, icon)
 
-    if tidied:
-        async_set_panel_changes(hass, url_path, tidied)
+    return tidied
 
-    return _describe(hass, panel)
+
+@callback
+def async_set_sidebar_item_changes(
+    hass: HomeAssistant, url_path: str, tidied: Mapping[str, Any]
+) -> bool:
+    """Change a sidebar item for everybody, with changes checked before.
+
+    Returns whether anything changed. Setting what it is already writes
+    nothing and tells no frontend.
+    """
+    if not tidied:
+        return False
+
+    return async_set_panel_changes(hass, url_path, tidied)
+
+
+@callback
+def async_update_sidebar_item(
+    hass: HomeAssistant, url_path: str, changes: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Change a sidebar item for everybody, and return what it is now.
+
+    Raises `SidebarItemError` for a change the item cannot take, and
+    nothing changes.
+    """
+    tidied = async_check_sidebar_item_changes(hass, url_path, changes)
+    async_set_sidebar_item_changes(hass, url_path, tidied)
+
+    return _describe(hass, async_get_panels(hass)[url_path])

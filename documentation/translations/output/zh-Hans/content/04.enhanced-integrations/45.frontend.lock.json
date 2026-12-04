@@ -5,22 +5,84 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "76b27d4bf02ef7be",
-      "source": "31d74d5934c1e2b2",
-      "glossary": {},
+      "hash": "e63508533c7f280e",
+      "source": "8da8a62b8b82b864",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "sidebar": "侧边栏"
+      },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "963da9513024d266",
-      "source": "4806fee7f35059f5",
+      "hash": "177c2c609e19b3b4",
+      "source": "d310799271a7e592",
       "glossary": {
+        "action": "动作",
+        "automation": "自动化",
         "dashboard": "仪表盘",
         "sidebar": "侧边栏"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "2bb47a4f04be0b6c",
+      "source": "20c0dc24df924e20",
+      "glossary": {
+        "action": "动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-panel",
+      "hash": "3051bf23d1a92d56",
+      "source": "bbfc298139c87d20",
+      "glossary": {
+        "Settings": "设置",
+        "Dashboards": "仪表盘",
+        "Energy": "能源",
+        "Add action": "添加动作",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "label": "标签",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "no targets": "无目标",
+        "string": "字符串",
+        "list of strings": "字符串列表",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

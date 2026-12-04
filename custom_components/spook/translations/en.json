@@ -1493,6 +1493,42 @@
     },
     "filter_lower_bound_above_upper": {
       "message": "{entity_id} would have a lower bound of {lower_bound}, above its upper bound of {upper_bound}. It would only ever give one bound or the other. Keep the lower bound at or below the upper bound."
+    },
+    "frontend_update_panel_nothing_to_change": {
+      "message": "Nothing to change: give a title, an icon, show in sidebar, or administrators only."
+    },
+    "frontend_update_panel_not_found": {
+      "message": "Home Assistant has no panel at {url_path}. Nothing was changed."
+    },
+    "frontend_update_panel_fixed": {
+      "message": "The sidebar always shows {url_path} the same way, so it cannot be changed. Nothing was changed."
+    },
+    "frontend_update_panel_shortcut": {
+      "message": "{url_path} is one of Spook's sidebar shortcuts. Change it on the Sidebar page of Spook's panel instead. Nothing was changed."
+    },
+    "frontend_update_panel_fixed_name": {
+      "message": "Home Assistant always calls the Marketplace Marketplace, so another name for {url_path} would not show. Nothing was changed."
+    },
+    "frontend_update_panel_invalid_icon": {
+      "message": "That is not an icon for {url_path}: give a set and a name, like mdi:hammer. Nothing was changed."
+    },
+    "repairs_snooze_unknown_issue": {
+      "message": "There is no open issue {issue_id} of {domain}. The List issues action lists the open issues, with their domain and ID."
+    },
+    "repairs_snooze_is_fixable": {
+      "message": "Cannot snooze {issue_id} of {domain}: it comes with a fix, and the repairs dashboard has no ignore for it either. Run the fix instead."
+    },
+    "repairs_snooze_own_dialog": {
+      "message": "Cannot snooze {issue_id} of {domain}: the repairs dashboard handles it in a dialog of its own, which has no ignore either. Open it in the repairs dashboard instead."
+    },
+    "repairs_snooze_in_the_past": {
+      "message": "Cannot snooze {issue_id} of {domain} until a time that is not ahead. To ignore it for good, use the repairs dashboard."
+    },
+    "repairs_snooze_nonexistent_time": {
+      "message": "Cannot snooze {issue_id} of {domain} until a time that does not exist."
+    },
+    "repairs_snooze_no_end": {
+      "message": "Cannot snooze {issue_id} of {domain} without an end: give a duration, or a time until when."
     }
   },
   "issues": {
@@ -4116,6 +4152,32 @@
         }
       }
     },
+    "frontend_update_panel": {
+      "name": "Update panel",
+      "description": "Changes a panel of the sidebar for everybody: its name, its icon, whether it shows in the sidebar, and whether only administrators have it in their sidebar. Give at least one of those, the rest stays as it is. The same as editing it under Settings > Dashboards, from an automation.",
+      "fields": {
+        "url_path": {
+          "name": "Panel",
+          "description": "The panels to change, by the path after the address of Home Assistant, like energy, logbook or dashboard-halloween."
+        },
+        "title": {
+          "name": "Title",
+          "description": "The name it shows in the sidebar. Empty, or null in YAML, for the name it comes with."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The icon it shows in the sidebar. Empty, or null in YAML, for the icon it comes with."
+        },
+        "show_in_sidebar": {
+          "name": "Show in sidebar",
+          "description": "Whether it shows in the sidebar. Hidden, its page still opens by its address. Null in YAML for what it comes with."
+        },
+        "require_admin": {
+          "name": "Administrators only",
+          "description": "Whether only administrators have it in their sidebar. It protects nothing: for everybody else Home Assistant only leaves it out of the sidebar, and what is on it can still be read. Null in YAML for what it comes with."
+        }
+      }
+    },
     "persistent_notification_list": {
       "name": "List notifications",
       "description": "Lists the persistent notifications, oldest first: the ones under Notifications in the sidebar, with their ID, title, message and when they were created."
@@ -4945,6 +5007,28 @@
         "issue_id": {
           "name": "Issue ID",
           "description": "The issue ID to remove."
+        }
+      }
+    },
+    "repairs_snooze": {
+      "name": "Snooze issue",
+      "description": "Ignores an issue for a while, and brings it back when the time is up. Give how long, or until when, one of them. It survives a restart of Home Assistant, so a snooze does not quietly become an ignore for good.",
+      "fields": {
+        "domain": {
+          "name": "Domain",
+          "description": "The integration that raised the issue. The List issues action gives it."
+        },
+        "issue_id": {
+          "name": "Issue ID",
+          "description": "The ID of the issue. The List issues action gives it."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long the issue stays ignored. Give this or Until, not both."
+        },
+        "until": {
+          "name": "Until",
+          "description": "When the issue comes back. Give this or Duration, not both."
         }
       }
     },
