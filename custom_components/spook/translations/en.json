@@ -876,6 +876,18 @@
     "amount_not_a_multiple_of_step": {
       "message": "Amount {amount} does not fit {entity_id}, which moves in steps of {step}. Use a multiple of {step}, or leave the amount out to move one step."
     },
+    "announce_everything": {
+      "message": "Cannot make an announcement on every media player at once: name the media players, areas, devices, floors or labels."
+    },
+    "announce_not_a_media_player": {
+      "message": "Cannot make an announcement on {entity_id}: only media players can play one."
+    },
+    "announce_not_supported": {
+      "message": "Cannot make an announcement on {entity_id}: it cannot play media."
+    },
+    "announce_unavailable": {
+      "message": "Cannot make an announcement on {entity_id}: it is unavailable, or does not exist."
+    },
     "area_cannot_update": {
       "message": "Area {area_id} cannot be changed like that: {error}."
     },
@@ -5905,6 +5917,24 @@
     "media_player_stop_fade_volume": {
       "name": "Stop fade volume",
       "description": "Stops the volume fades running on media players, leaving each where it is."
+    },
+    "media_player_announce": {
+      "name": "Announce",
+      "description": "Plays a chime or a spoken message on media players at a volume of its own, and puts each player's volume back once it is done.",
+      "fields": {
+        "media": {
+          "name": "Media",
+          "description": "What to play, like a sound from your media, or a text-to-speech message."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "The volume to play it at, from 0 for silent to 1 for full volume. Leave it out to play it at the volume each player has."
+        },
+        "timeout": {
+          "name": "Timeout",
+          "description": "How long to wait for a player to say it is done, in seconds. After that, its volume is put back anyway."
+        }
+      }
     },
     "media_player_next_source": {
       "name": "Next source",

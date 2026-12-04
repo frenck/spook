@@ -2020,6 +2020,16 @@
       "date": "2026-11-30"
     },
     {
+      "id": "media-player-announce",
+      "hash": "797ca83d8e7d018d",
+      "source": "e4340d953af7e59e",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "media-player-next-source",
       "hash": "2c1220ae6b8ca8b9",
       "source": "f9118870d2b5e9eb",

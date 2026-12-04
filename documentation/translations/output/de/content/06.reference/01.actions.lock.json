@@ -2012,6 +2012,16 @@
       "date": "2026-11-30"
     },
     {
+      "id": "media-player-announce",
+      "hash": "69cf3348173f6fe3",
+      "source": "e4340d953af7e59e",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "media-player-next-source",
       "hash": "9c330a1946c25511",
       "source": "f9118870d2b5e9eb",

@@ -5,35 +5,35 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "26bdaa067a501371",
-      "source": "4dffecafdf2b276f",
+      "hash": "cc92452bc373ebfc",
+      "source": "dc948c6d7d50a9db",
       "glossary": {
         "action": "azione",
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "05f99cda135f8d69",
-      "source": "47405b0313938f6a",
+      "hash": "8a76236327f64d4a",
+      "source": "bef5bed5588d0362",
       "glossary": {
         "integration": "integrazione",
         "template": "modello"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "2c947a6c871a6c56",
-      "source": "2873007d6bcdb177",
+      "hash": "bdf6b1574e0a38bb",
+      "source": "7a643cefd5bd3cd9",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "increase-volume",
@@ -186,6 +186,50 @@
       },
       "model": "manual",
       "date": "2026-12-01"
+    },
+    {
+      "id": "announce",
+      "hash": "e18d910cd4e13770",
+      "source": "c486ff0179b1a484",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Timeout": "Tempo massimo",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "newly added action": "nuova azione aggiunta",
+        "optional": "facoltativo",
+        "float": "decimale",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "turn-on-for",

@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "eea1c2d562b925cb",
-      "source": "4dffecafdf2b276f",
+      "hash": "966a4d3e73396282",
+      "source": "dc948c6d7d50a9db",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "db62cece372e16d4",
-      "source": "47405b0313938f6a",
+      "hash": "57f9c4d8eb37560e",
+      "source": "bef5bed5588d0362",
       "glossary": {
         "integration": "集成",
         "template": "模板"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "7402fa5d46766b2e",
-      "source": "2873007d6bcdb177",
+      "hash": "865ba7debfc43091",
+      "source": "7a643cefd5bd3cd9",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "increase-volume",
@@ -184,6 +184,49 @@
       },
       "model": "manual",
       "date": "2026-12-01"
+    },
+    {
+      "id": "announce",
+      "hash": "46ce62001e7d5ba1",
+      "source": "c486ff0179b1a484",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Timeout": "超时",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "area": "区域",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "optional": "可选",
+        "float": "浮点数",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "turn-on-for",

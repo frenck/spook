@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c88b8bb64c507e5f",
-      "source": "4dffecafdf2b276f",
+      "hash": "3a6602f6979a53c2",
+      "source": "dc948c6d7d50a9db",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "0515d01a07dac078",
-      "source": "47405b0313938f6a",
+      "hash": "866ceab8153f3e0c",
+      "source": "bef5bed5588d0362",
       "glossary": {
         "integration": "integração",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "726205d9e510cce9",
-      "source": "2873007d6bcdb177",
+      "hash": "9df122404b1ab771",
+      "source": "7a643cefd5bd3cd9",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "increase-volume",
@@ -127,6 +127,34 @@
       },
       "model": "manual",
       "date": "2026-12-01"
+    },
+    {
+      "id": "announce",
+      "hash": "5f33d7e1019f44b9",
+      "source": "c486ff0179b1a484",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Timeout": "Tempo limite",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "turn-on-for",

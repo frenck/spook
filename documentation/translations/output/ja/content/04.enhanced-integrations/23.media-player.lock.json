@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9eaa49ec8e47ccde",
-      "source": "4dffecafdf2b276f",
+      "hash": "55c8310f164fb5d1",
+      "source": "dc948c6d7d50a9db",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "5965a3104eb5fb7f",
-      "source": "47405b0313938f6a",
+      "hash": "d886141a216cfc62",
+      "source": "bef5bed5588d0362",
       "glossary": {
         "integration": "統合",
         "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b8645a357aaa6ddd",
-      "source": "2873007d6bcdb177",
+      "hash": "c94b7a40c3a6c500",
+      "source": "7a643cefd5bd3cd9",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "increase-volume",
@@ -184,6 +184,49 @@
       },
       "model": "manual",
       "date": "2026-12-01"
+    },
+    {
+      "id": "announce",
+      "hash": "7b585bc19c70a70a",
+      "source": "c486ff0179b1a484",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Timeout": "タイムアウト",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "optional": "任意",
+        "float": "浮動小数点数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "turn-on-for",

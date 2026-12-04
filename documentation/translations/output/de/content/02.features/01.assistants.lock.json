@@ -209,12 +209,12 @@
     },
     {
       "id": "voice",
-      "hash": "7e2cf74817bf616b",
-      "source": "f83cbe172b0655f9",
+      "hash": "01d51d06cdc8477d",
+      "source": "de03cabd7bbfa21c",
       "glossary": {
         "device": "Gerät"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

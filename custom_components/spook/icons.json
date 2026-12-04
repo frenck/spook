@@ -637,6 +637,9 @@
     "light_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "media_player_announce": {
+      "service": "mdi:bullhorn"
+    },
     "media_player_decrease_volume": {
       "service": "mdi:volume-minus"
     },

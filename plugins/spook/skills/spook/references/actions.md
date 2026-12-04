@@ -2304,6 +2304,22 @@ Documentation: https://spook.boo/logger#set-integration-log-level
 
 ## media_player
 
+### `media_player.announce`: Announce
+
+Plays a chime or a spoken message on media players at a volume of its own, and puts each player's volume back once it is done.
+
+Response: on request.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `media` (required, media): What to play, like a sound from your media, or a text-to-speech message. Example: `{"media_content_id": "media-source://media_source/local/doorbell.mp3", "media_content_type": "audio/mpeg"}`.
+- `volume` (optional, number, 0 to 1): The volume to play it at, from 0 for silent to 1 for full volume. Leave it out to play it at the volume each player has. Example: `0.6`.
+- `timeout` (optional, number, 1 to 300 seconds): How long to wait for a player to say it is done, in seconds. After that, its volume is put back anyway. Default: `30`. Example: `30`.
+
+Documentation: https://spook.boo/media-player#announce
+
 ### `media_player.decrease_volume`: Decrease volume
 
 Turns a media player's volume down by the step you give, stopping at silent.
