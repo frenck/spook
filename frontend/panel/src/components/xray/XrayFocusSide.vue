@@ -1,0 +1,519 @@
+<script setup lang="ts">
+/**
+ * Beside the walk: what I know of the thing, in words. The way home step by
+ * step, what connects through it, who sees it, its parts, and the way into
+ * Home Assistant, one select away. Only what the answer says.
+ */
+import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+import { areaIcon } from "../../area-icons";
+import { useStrings } from "../../composables/strings";
+import {
+  navigateInHomeAssistant,
+  openEntitySettingsInHomeAssistant,
+  useHass,
+} from "../../hass";
+import { batteryWords } from "../../xray-area-words";
+import { focusPath, type FocusRead, type FocusStop } from "../../xray-focus";
+import {
+  sinceWords,
+  stopSentence,
+  walkSummary,
+  type FocusNames,
+} from "../../xray-focus-words";
+import { devicePath } from "../../xray-no-room";
+import SpookGhost from "../SpookGhost.vue";
+
+const props = defineProps<{
+  focus: XrayFocus;
+  read: FocusRead;
+  names: FocusNames;
+  when: (at: string) => string;
+  /** The level a battery is low at, by Spook's setting, once known. */
+  lowAt: number | undefined;
+}>();
+const t = useStrings();
+const hass = useHass();
+const route = useRoute();
+
+const list = (items: string[]) =>
+  new Intl.ListFormat(hass.value.language || "en", {
+    type: "conjunction",
+  }).format(items);
+
+const entity = computed(() => props.focus.entity);
+const picked = computed(() => props.read.picked);
+
+/**
+ * Where it is drawn in a room: a twin is drawn as its leader, in the
+ * leader's room, so that is where "show it" goes.
+ */
+const drawnAs = computed(() => {
+  const stop = picked.value;
+  if (!stop) {
+    return undefined;
+  }
+  const leader =
+    stop.device.twin_of === null
+      ? undefined
+      : props.focus.others[stop.device.twin_of];
+  return leader
+    ? { id: leader.id, area: leader.area }
+    : { id: stop.id, area: stop.area };
+});
+
+const title = computed(() => entity.value?.name ?? picked.value?.name ?? "");
+
+const where = computed(() =>
+  [
+    entity.value && picked.value
+      ? t("xray.focus.entity.on_device", { device: picked.value.name })
+      : undefined,
+    props.focus.area ? props.focus.area.name : t("xray.room.door.no_room"),
+    props.focus.floor?.name,
+  ]
+    .filter(Boolean)
+    .join(" · "),
+);
+
+const toFocus = (id: string) => ({
+  path: focusPath(id),
+  query: route.query.view ? { view: route.query.view } : {},
+});
+
+const routeOf = (area: string | null) =>
+  area === null ? "/xray/no-room" : `/xray/area/${encodeURIComponent(area)}`;
+
+/** What I tell first, beside the ghost. */
+const said = computed((): string[] => {
+  const read = props.read;
+  const stop = picked.value;
+  if (!stop) {
+    return [t("xray.focus.say.no_device")];
+  }
+
+  const said = walkSummary(read, props.names, t, list);
+  if (stop.mark === "unreachable") {
+    said.unshift(sinceWords(stop.unavailableSince, props.when, t));
+  }
+  if (read.cause) {
+    said.push(
+      read.cause.via === "part_of"
+        ? t("xray.focus.say.cause_part_of", { device: read.cause.name })
+        : t("xray.focus.say.cause", { hub: read.cause.name }),
+    );
+  }
+  if (read.behindCount > 0) {
+    said.push(t("xray.focus.say.hub", { count: read.behindCount }));
+  }
+  if (read.cutOff.length > 0) {
+    said.push(t("xray.focus.say.cut_off", { count: read.cutOff.length }));
+  }
+  if (read.twins.length > 0) {
+    said.push(t("xray.focus.say.twin", { count: read.twins.length + 1 }));
+  }
+  return said;
+});
+
+interface Row {
+  key: string;
+  icon: string;
+  tone: "bad" | "warn" | "neutral";
+  title: string;
+  text?: string;
+}
+
+const BUBBLES = {
+  bad: "bg-error/12 text-error",
+  warn: "bg-warning/12 text-warning",
+  neutral: "bg-elevated text-muted",
+} as const;
+
+const known = computed((): Row[] => {
+  const device = props.focus.device;
+  const stop = picked.value;
+  if (!device || !stop) {
+    return [];
+  }
+
+  const rows: Row[] = [];
+  if (device.manufacturer || device.model) {
+    rows.push({
+      key: "maker",
+      icon: "i-mdi-tag-outline",
+      tone: "neutral",
+      title: device.manufacturer
+        ? t("xray.room.side.made_by", { manufacturer: device.manufacturer })
+        : t("xray.room.side.model_only", { model: device.model ?? "" }),
+      text:
+        device.manufacturer && device.model
+          ? t("xray.room.side.model", { model: device.model })
+          : undefined,
+    });
+  }
+  if (stop.mark === "unreachable") {
+    rows.push({
+      key: "unreachable",
+      icon: "i-mdi-lan-disconnect",
+      tone: "bad",
+      title: t("xray.room.side.unreachable_title"),
+      text: sinceWords(stop.unavailableSince, props.when, t),
+    });
+  }
+  if (stop.mark === "off") {
+    rows.push({
+      key: "off",
+      icon: "i-mdi-power-plug-off-outline",
+      tone: "neutral",
+      title: t("xray.room.side.off_title"),
+      text: t("xray.room.side.off"),
+    });
+  }
+  const battery = batteryWords(
+    stop.device.battery,
+    stop.device.battery_low,
+    props.lowAt,
+    t,
+  );
+  if (battery) {
+    rows.push({
+      key: "battery",
+      icon: stop.device.battery_low
+        ? "i-mdi-battery-alert-variant-outline"
+        : "i-mdi-battery-outline",
+      tone: stop.device.battery_low ? "warn" : "neutral",
+      ...battery,
+    });
+  }
+  for (const each of [device, ...props.read.twins]) {
+    if (each.area_inherited) {
+      rows.push({
+        key: `inherited-${each.id}`,
+        icon: "i-mdi-home-import-outline",
+        tone: "neutral",
+        title: t("xray.room.side.inherited_title"),
+        text: t("xray.focus.side.inherited", { device: each.name }),
+      });
+    }
+  }
+  return rows;
+});
+
+/** Who sees it: the device itself and its twins, by integration. */
+const seenBy = computed(() =>
+  props.read.twins.length === 0 || !props.focus.device
+    ? []
+    : [props.focus.device, ...props.read.twins].map((each) => ({
+        id: each.id,
+        integration:
+          each.integration_name ??
+          each.integration ??
+          t("xray.room.side.integration_unknown"),
+        name: each.name,
+      })),
+);
+
+/** The names in a room behind it: a few, and how many more. */
+const behindText = (devices: FocusStop[]) => {
+  const shown = devices.slice(0, 4).map((stop) => stop.name);
+  const more = devices.length - shown.length;
+  return more > 0
+    ? t("xray.focus.side.behind_more", { list: list(shown), count: more })
+    : t("xray.focus.side.behind", { list: list(shown) });
+};
+
+const alone = computed(
+  () =>
+    props.read.behindCount === 0 &&
+    props.read.parts.length === 0 &&
+    props.read.twins.length === 0 &&
+    picked.value !== undefined &&
+    picked.value.device.part_of === null,
+);
+
+/** Opens a page of Home Assistant in the main window, if it is there. */
+const openPage = (event: MouseEvent, path: string) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+    return;
+  }
+  if (navigateInHomeAssistant(path)) {
+    event.preventDefault();
+  }
+};
+
+const openEntity = (event: MouseEvent, entityId: string) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+    return;
+  }
+  if (openEntitySettingsInHomeAssistant(entityId)) {
+    event.preventDefault();
+  }
+};
+
+const entityPage = computed(() =>
+  entity.value ? props.focus.pages.entities[entity.value.entity_id] : undefined,
+);
+</script>
+
+<template>
+  <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-focus-side>
+    <header>
+      <h2 class="font-display text-2xl font-bold break-words text-highlighted">
+        {{ title }}
+      </h2>
+      <p class="mt-1 text-sm text-muted">{{ where }}</p>
+    </header>
+
+    <div
+      class="flex items-start gap-3 rounded-xl border border-default bg-elevated/40 p-4"
+      data-xray-focus-said
+    >
+      <SpookGhost
+        :light="!hass.themes.darkMode"
+        :mood="picked?.mark === 'unreachable' ? 'uneasy' : 'happy'"
+        :size="44"
+        class="shrink-0"
+      />
+      <p class="text-[13.5px] leading-snug text-default">
+        {{ said.join(" ") }}
+      </p>
+    </div>
+
+    <section v-if="read.stops.length > 1" data-xray-focus-way>
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.focus.side.way_home") }}
+      </h3>
+      <ol class="divide-y divide-default">
+        <li
+          v-for="(stop, index) in read.stops.slice(1)"
+          :key="stop.id"
+          :data-xray-focus-step="stop.id"
+        >
+          <RouterLink
+            :to="toFocus(stop.id)"
+            class="group flex items-start gap-3 rounded-md py-3 hover:bg-elevated/50"
+          >
+            <span
+              class="grid size-7.5 shrink-0 place-items-center rounded-lg text-[12px] font-bold tabular-nums"
+              :class="
+                stop.mark === 'unreachable' ? BUBBLES.bad : BUBBLES.neutral
+              "
+              aria-hidden="true"
+            >
+              {{ index + 1 }}
+            </span>
+            <span class="min-w-0 flex-1 text-[13px] leading-snug">
+              <strong class="block font-semibold text-highlighted">
+                {{ stop.name }}
+              </strong>
+              <span class="text-muted">
+                {{ stopSentence(read.stops, index + 1, names, t) }}
+                <template v-if="stop.mark === 'unreachable'">
+                  {{ sinceWords(stop.unavailableSince, when, t) }}
+                </template>
+              </span>
+            </span>
+            <UIcon
+              name="i-mdi-chevron-right"
+              class="mt-2 size-4 shrink-0 text-dimmed group-hover:text-default"
+            />
+          </RouterLink>
+        </li>
+      </ol>
+    </section>
+
+    <section v-if="read.behind.length > 0" data-xray-focus-behind-side>
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.focus.side.through_it", { count: read.behindCount }) }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li v-for="group in read.behind" :key="group.area?.id ?? ''">
+          <RouterLink
+            :to="routeOf(group.area?.id ?? null)"
+            class="group flex items-start gap-3 rounded-md py-3 hover:bg-elevated/50"
+          >
+            <span
+              class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
+            >
+              <UIcon
+                :name="
+                  group.area
+                    ? areaIcon(group.area.icon)
+                    : 'i-mdi-help-circle-outline'
+                "
+                class="size-4"
+              />
+            </span>
+            <span class="min-w-0 flex-1 text-[13px] leading-snug">
+              <strong class="block font-semibold text-highlighted">
+                {{
+                  t("xray.focus.side.room_count", {
+                    area: [
+                      group.area?.name ?? t("xray.room.door.no_room"),
+                      group.floor?.name,
+                    ]
+                      .filter(Boolean)
+                      .join(", "),
+                    count: group.devices.length,
+                  })
+                }}
+              </strong>
+              <span class="text-muted">{{ behindText(group.devices) }}</span>
+            </span>
+            <UIcon
+              name="i-mdi-chevron-right"
+              class="mt-2 size-4 shrink-0 text-dimmed group-hover:text-default"
+            />
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="seenBy.length > 0" data-xray-focus-seen-by>
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.focus.side.seen_by") }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li v-for="each in seenBy" :key="each.id">
+          <a
+            :href="devicePath(each.id)"
+            class="group flex items-start gap-3 rounded-md py-3 hover:bg-elevated/50"
+            @click="openPage($event, devicePath(each.id))"
+          >
+            <span
+              class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
+            >
+              <UIcon name="i-mdi-transit-connection-variant" class="size-4" />
+            </span>
+            <span class="min-w-0 flex-1 text-[13px] leading-snug">
+              <strong class="block font-semibold text-highlighted">
+                {{ each.integration }}
+              </strong>
+              <span class="text-muted">
+                {{ t("xray.focus.side.seen_as", { device: each.name }) }}
+              </span>
+            </span>
+            <UIcon
+              name="i-mdi-open-in-new"
+              class="mt-2 size-4 shrink-0 text-dimmed group-hover:text-default"
+            />
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="read.parts.length > 0" data-xray-focus-parts-side>
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.focus.side.parts", { count: read.parts.length }) }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li v-for="part in read.parts" :key="part.id">
+          <RouterLink
+            :to="toFocus(part.id)"
+            class="group flex items-center gap-3 rounded-md py-2.5 text-[13px] hover:bg-elevated/50"
+          >
+            <UIcon
+              :name="
+                part.mark === 'unreachable'
+                  ? 'i-mdi-lan-disconnect'
+                  : 'i-mdi-puzzle-outline'
+              "
+              class="size-4 shrink-0"
+              :class="part.mark === 'unreachable' ? 'text-error' : 'text-muted'"
+            />
+            <span class="min-w-0 flex-1 font-semibold text-highlighted">
+              {{ part.name }}
+            </span>
+            <UIcon
+              name="i-mdi-chevron-right"
+              class="size-4 shrink-0 text-dimmed group-hover:text-default"
+            />
+          </RouterLink>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="known.length > 0" data-xray-know>
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.room.side.what_i_know") }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li
+          v-for="row in known"
+          :key="row.key"
+          class="flex items-start gap-3 py-3"
+          :data-xray-know="row.key"
+        >
+          <span
+            class="grid size-7.5 shrink-0 place-items-center rounded-lg"
+            :class="BUBBLES[row.tone]"
+          >
+            <UIcon :name="row.icon" class="size-4" />
+          </span>
+          <span class="min-w-0 flex-1 text-[13px] leading-snug">
+            <strong class="block font-semibold text-highlighted">
+              {{ row.title }}
+            </strong>
+            <span v-if="row.text" class="text-muted">{{ row.text }}</span>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <div class="flex flex-wrap gap-2">
+      <UButton
+        v-if="focus.pages.device"
+        :href="focus.pages.device"
+        external
+        icon="i-mdi-open-in-new"
+        :label="t('xray.room.side.open_in')"
+        data-xray-open-device
+        @click="openPage($event, focus.pages.device)"
+      />
+      <UButton
+        v-if="entity && entityPage"
+        :href="entityPage"
+        external
+        :color="focus.pages.device ? 'neutral' : 'primary'"
+        :variant="focus.pages.device ? 'outline' : 'solid'"
+        icon="i-mdi-cog-outline"
+        :label="t('xray.focus.side.entity_settings')"
+        data-xray-open-entity
+        @click="openEntity($event, entity.entity_id)"
+      />
+      <UButton
+        v-if="drawnAs"
+        :to="{
+          path: routeOf(drawnAs.area),
+          query: drawnAs.area === null ? {} : { device: drawnAs.id },
+        }"
+        color="neutral"
+        variant="outline"
+        icon="i-mdi-door-open"
+        :label="
+          t('xray.focus.side.show_in_room', { area: names.area(drawnAs.area) })
+        "
+        data-xray-show-in-room
+      />
+    </div>
+
+    <p
+      v-if="alone"
+      class="border-t border-default pt-4 text-[12px] text-dimmed"
+      data-xray-note="alone"
+    >
+      {{ t("xray.focus.side.alone") }}
+    </p>
+  </aside>
+</template>

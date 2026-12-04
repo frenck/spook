@@ -12,8 +12,9 @@ import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, nextTick, provide, ref, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useStrings } from "../../composables/strings";
-import { navigateInHomeAssistant, useHass } from "../../hass";
+import { useHass } from "../../hass";
 import type { Home } from "../../xray";
+import { focusPath } from "../../xray-focus";
 import {
   isBranch,
   listHome,
@@ -101,9 +102,9 @@ const activate = (key: string) => {
       void router.push(`/xray/area/${encodeURIComponent(node.id)}`);
       return;
     case "device":
-      navigateInHomeAssistant(
-        `/config/devices/device/${encodeURIComponent(node.id)}`,
-      );
+      // Its walk, which keeps the way back to this list and has its page
+      // in Home Assistant one select away.
+      void router.push({ path: focusPath(node.id), query: { view: "list" } });
       return;
     case "more": {
       unfolded.value = new Set(unfolded.value).add(node.key);

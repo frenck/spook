@@ -7,7 +7,9 @@ import { computed } from "vue";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { useStrings } from "../../composables/strings";
 import type { Room, RoomDevice } from "../../xray-area";
-import type { RoomNames } from "../../xray-area-words";
+import { focusPath } from "../../xray-focus";
+import { XRAY_ICON } from "../../spook-icons";
+import { batteryWords, type RoomNames } from "../../xray-area-words";
 
 const props = defineProps<{
   room: Room;
@@ -144,35 +146,15 @@ const rows = computed((): Row[] => {
     });
   }
 
-  const low = device.low;
-  if (device.battery !== null || low) {
-    const lowAt = props.lowAt;
-    // Whether the level alone makes it low. The level does not decide for
-    // a device with a low sensor of its own, even one that cannot say right
-    // now, or one that charges itself, like a phone.
-    const underLevel =
-      device.battery !== null && lowAt !== undefined && device.battery <= lowAt;
-    let text: string | undefined;
-    if (low) {
-      text = underLevel
-        ? t("xray.room.side.battery_low", { low: lowAt })
-        : t("xray.room.side.battery_low_itself");
-    } else if (underLevel) {
-      text = t("xray.room.side.battery_not_low");
-    } else if (lowAt !== undefined) {
-      text = t("xray.room.side.battery_fine", { low: lowAt });
-    }
+  const battery = batteryWords(device.battery, device.low, props.lowAt, t);
+  if (battery) {
     rows.push({
       key: "battery",
-      icon: low
+      icon: device.low
         ? "i-mdi-battery-alert-variant-outline"
         : "i-mdi-battery-outline",
-      tone: low ? "warn" : "neutral",
-      title:
-        device.battery === null
-          ? t("xray.room.side.battery_low_title")
-          : t("xray.room.side.battery", { level: device.battery }),
-      text,
+      tone: device.low ? "warn" : "neutral",
+      ...battery,
     });
   }
 
@@ -335,15 +317,24 @@ const notes = computed((): { key: string; text: string }[] => {
       >
         {{ t("xray.room.side.no_entities") }}
       </p>
-      <UButton
-        :href="devicePath"
-        external
-        icon="i-mdi-open-in-new"
-        :label="t('xray.room.side.open_in')"
-        class="mt-3"
-        data-xray-open-device
-        @click="openDevice"
-      />
+      <div class="mt-3 flex flex-wrap gap-2">
+        <UButton
+          :to="focusPath(open.id)"
+          :icon="XRAY_ICON"
+          :label="t('xray.room.side.way_home')"
+          data-xray-focus-device
+        />
+        <UButton
+          :href="devicePath"
+          external
+          color="neutral"
+          variant="outline"
+          icon="i-mdi-open-in-new"
+          :label="t('xray.room.side.open_in')"
+          data-xray-open-device
+          @click="openDevice"
+        />
+      </div>
     </section>
 
     <section data-xray-links>

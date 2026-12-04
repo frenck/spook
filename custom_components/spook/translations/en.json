@@ -8087,6 +8087,7 @@
           "inherited_title": "Its room comes from its twin",
           "inherited": "{device} has no room in Home Assistant. Its twin is in this room, so I put it here too.",
           "open_in": "Open in Home Assistant",
+          "way_home": "Show its way home",
           "close": "Close {device}",
           "no_entities": "It has no main entities in this room.",
           "links": "Links out of {area}",
@@ -8119,6 +8120,7 @@
         "group_label": "{integration}. Devices: {count}.",
         "give": "Give it a room",
         "give_label": "Give {device} a room, on its page in Home Assistant.",
+        "way_home": "Show the way home of {device}",
         "made": "{manufacturer}, {model}.",
         "made_one": "{made}.",
         "through": "Connects through {hub}, which is in {area}.",
@@ -8139,6 +8141,97 @@
         "parts_title": "Parts follow the whole",
         "parts_text": "A part of a device, like one outlet of a power strip, is where the strip is. Unless you give the part a room of its own.",
         "open_areas": "Areas in Home Assistant"
+      },
+      "focus": {
+        "home_side": "Home Assistant's side",
+        "picked": "What you picked",
+        "walk": {
+          "label": "The way home of {device}",
+          "picked": "{device}, in {area}.",
+          "picked_no_room": "{device}, in no room yet.",
+          "through": "{from} connects through {device}, in {area}.",
+          "through_no_room": "{from} connects through {device}, which has no room yet.",
+          "part_of": "{from} is part of {device}, in {area}.",
+          "part_of_no_room": "{from} is part of {device}, which has no room yet.",
+          "home": "{device} talks to Home Assistant itself.",
+          "home_short": "Home Assistant"
+        },
+        "link": {
+          "through": "Connects through",
+          "part_of": "Part of"
+        },
+        "beyond": {
+          "title": "Then another network",
+          "text": "{integration} sees {device} too. That way it goes on through:",
+          "text_end": "{integration} sees {device} too."
+        },
+        "tile": {
+          "hub": "a hub",
+          "since": "not reachable since {when}",
+          "at_least": "not reachable, at least since {when}"
+        },
+        "device": {
+          "hub": "A hub."
+        },
+        "since": {
+          "exact": "Home Assistant has not reached it since {when}.",
+          "at_least": "Home Assistant has not reached it, at least since {when}.",
+          "unknown": "Home Assistant cannot reach it. I do not know since when yet."
+        },
+        "say": {
+          "itself": "{device} talks to Home Assistant itself. Nothing in between.",
+          "first": "I see {device} through {hub}, in {area}.",
+          "first_no_room": "I see {device} through {hub}, which has no room yet.",
+          "next": "{device} hands it on to {hub}, in {area}.",
+          "next_no_room": "{device} hands it on to {hub}, which has no room yet.",
+          "part_of": "{device} is part of {hub}, in {area}.",
+          "part_of_no_room": "{device} is part of {hub}, which has no room yet.",
+          "steps": "Steps home: {count}.",
+          "goes_on": "{integration} sees {device} too, and from there it goes on through {list}.",
+          "hub": "Devices that reach Home Assistant through it: {count}.",
+          "cut_off": "Not reachable with it: {count}.",
+          "twin": "Integrations that see it: {count}. It is one thing, so I draw it once.",
+          "no_device": "It belongs to no device, so there is no way home to walk.",
+          "cause": "{hub} on the way is not reachable either, and nothing behind it is. That is probably why.",
+          "cause_part_of": "{device} on the way is not reachable either, and its parts go with it. That is probably why."
+        },
+        "entity": {
+          "on_device": "On {device}",
+          "no_device": "It belongs to no device, like a helper. Its settings are in Home Assistant."
+        },
+        "entities": {
+          "label": "The entities of {device}",
+          "title": "On it: {count}",
+          "none": "It has no main entities.",
+          "elsewhere": "Placed in another room: {count}",
+          "in": "in {area}",
+          "not_shown": "Not shown here: {count}. Settings, diagnostics and hidden ones are on its page in Home Assistant."
+        },
+        "behind": {
+          "unreachable": "{device}, not reachable.",
+          "low": "{device}, battery low.",
+          "off": "{device}, switched off.",
+          "more": "And {count} more"
+        },
+        "side": {
+          "way_home": "The way home",
+          "through_it": "Connects through it: {count}",
+          "room_count": "{area}: {count}",
+          "behind": "{list}.",
+          "behind_more": "{list}, and {count} more.",
+          "seen_by": "Seen by",
+          "seen_as": "As {device}. Open it in Home Assistant.",
+          "parts": "Its parts: {count}",
+          "inherited": "{device} has no room in Home Assistant. Its twin has one, so I put it there too.",
+          "entity_settings": "Open its settings",
+          "show_in_room": "Show it in {area}",
+          "alone": "Nothing connects through it. It is not part of anything, and nothing else sees it twice."
+        },
+        "missing": {
+          "device_title": "There is no such device",
+          "entity_title": "There is no such entity",
+          "text": "I looked through every wall, and it is not there. It may have been removed."
+        }
       },
       "hero": {
         "title": "Most of your home has no room yet.",

@@ -346,6 +346,9 @@ describe("inside a room", () => {
     expect(know.find("[data-xray-open-device]").attributes("href")).toBe(
       "/config/devices/device/climate",
     );
+    expect(know.find("[data-xray-focus-device]").attributes("href")).toBe(
+      "/xray/device/climate",
+    );
 
     // Selected again, it closes.
     await climate.trigger("click");

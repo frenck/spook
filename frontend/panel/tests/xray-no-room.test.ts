@@ -593,6 +593,12 @@ describe("the list of No room yet", () => {
     expect(motion.attributes("aria-label")).toContain(
       'xray.no_room.give_label {"device":"Motion sensor"}',
     );
+    // Its way home is a separate link next to it.
+    const walk = wrapper.find('[data-no-room-focus="motion"]');
+    expect(walk.attributes("href")).toBe("/xray/device/motion");
+    expect(walk.attributes("aria-label")).toContain(
+      'xray.no_room.way_home {"device":"Motion sensor"}',
+    );
     // The sentence under it describes it, with the room by its name now.
     const described = wrapper.find(`#${motion.attributes("aria-describedby")}`);
     expect(described.text()).toContain(
