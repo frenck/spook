@@ -1,0 +1,29 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/32.hanukkah-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/32.hanukkah-theme.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ae2d16ee3aef9349",
+      "source": "255e220afb45defa",
+      "glossary": {
+        "dashboard": "plancia"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "fb3c50a50f576472",
+      "source": "868c21453fc1be72",
+      "glossary": {
+        "dashboard": "plancia",
+        "scene": "scena",
+        "template": "modello"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

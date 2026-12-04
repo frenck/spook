@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 import itertools
 import re
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import (
@@ -116,6 +117,9 @@ _WHOLE_NAME = 0.2
 _SHORT_DESCRIPTION = 160
 _SENTENCE_END = re.compile(r"(?<=[.!?])\s")
 
+# What an item or a field without more to say holds: nothing, shared.
+_NOTHING: Mapping[str, Any] = MappingProxyType({})
+
 _VOCABULARY = Vocabulary.from_tables(
     synonyms=CATALOG_SYNONYMS,
     generic=CATALOG_GENERIC,
@@ -133,6 +137,20 @@ class Field:
     #: Its name and description, in the house's language and in English.
     names: tuple[str, ...] = ()
     descriptions: tuple[str, ...] = ()
+    #: What Home Assistant describes of it, as it does: its selector,
+    #: default, example and filter. Shown in detail, never searched.
+    config: Mapping[str, Any] = _NOTHING
+    #: The section of the form it is in, by key, if any.
+    section: str | None = None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Section:
+    """A group of fields of an action, folded away or not in the editor."""
+
+    key: str
+    name: str
+    collapsed: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -164,6 +182,11 @@ class CatalogItem:
     building_block: bool = False
     #: The kinds of entity a helper makes, like `sensor` or `switch`.
     makes: tuple[str, ...] = ()
+    #: The sections its fields are grouped in, in their order.
+    sections: tuple[Section, ...] = ()
+    #: A trigger or condition Home Assistant describes, written with its
+    #: options under `options:`. A classic one has them next to its ID.
+    described: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,16 +253,20 @@ def target_summary(target: Mapping[str, Any]) -> dict[str, list[str]]:
 
 
 def _flat_fields(
-    fields: Mapping[str, Any],
-) -> Iterator[tuple[str, Mapping[str, Any]]]:
-    """Yield the fields of a description, including those inside sections."""
+    fields: Mapping[str, Any], section: str | None = None
+) -> Iterator[tuple[str, Mapping[str, Any], str | None]]:
+    """Yield the fields of a description, including those inside sections.
+
+    Each with the section it is in: a section only groups fields in the
+    editor, the action takes them all side by side.
+    """
     for key, config in fields.items():
         if not isinstance(config, Mapping):
             continue
         if "fields" in config:
-            yield from _flat_fields(config["fields"])
+            yield from _flat_fields(config["fields"], key)
         else:
-            yield key, config
+            yield key, config, section
 
 
 # What a classic trigger is listed under by Home Assistant, where that is not
@@ -306,7 +333,7 @@ class _Reader:
     ) -> tuple[Field, ...]:
         """Return the fields of a description, with their texts."""
         fields = []
-        for key, config in _flat_fields(description.get("fields") or {}):
+        for key, config, section in _flat_fields(description.get("fields") or {}):
             names = self._text(
                 category,
                 f"{prefix}.fields.{key}.name",
@@ -325,9 +352,35 @@ class _Reader:
                     required=bool(config.get("required")),
                     names=_texts(*names),
                     descriptions=_texts(*descriptions),
+                    config=config,
+                    section=section,
                 )
             )
         return tuple(fields)
+
+    def _sections(
+        self,
+        category: str,
+        prefix: str,
+        description: Mapping[str, Any],
+        placeholders: Mapping[str, str],
+    ) -> tuple[Section, ...]:
+        """Return the sections of a description, named in the house's language."""
+        return tuple(
+            Section(
+                key=key,
+                name=self._text(
+                    category,
+                    f"{prefix}.sections.{key}.name",
+                    config.get("name"),
+                    placeholders,
+                )[0]
+                or key,
+                collapsed=bool(config.get("collapsed")),
+            )
+            for key, config in (description.get("fields") or {}).items()
+            if isinstance(config, Mapping) and "fields" in config
+        )
 
     # pylint: disable-next=too-many-arguments
     def _item(  # noqa: PLR0913
@@ -339,6 +392,7 @@ class _Reader:
         category: str,
         prefix: str,
         description: Mapping[str, Any],
+        described: bool = False,
     ) -> CatalogItem:
         """Return an item of a description Home Assistant has of it."""
         placeholders = description.get("description_placeholders", {})
@@ -368,6 +422,8 @@ class _Reader:
             fields=self._fields(category, prefix, description, placeholders),
             target=target if isinstance(target, Mapping) else None,
             response=_response(description),
+            sections=self._sections(category, prefix, description, placeholders),
+            described=described,
         )
 
     def actions(self) -> Iterator[CatalogItem]:
@@ -411,6 +467,7 @@ class _Reader:
                 category=category,
                 prefix=f"component.{domain}.{category}.{relative}",
                 description=description or {},
+                described=description is not None,
             )
 
     def classics(self) -> Iterator[CatalogItem]:

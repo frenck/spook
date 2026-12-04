@@ -34,8 +34,12 @@ if TYPE_CHECKING:
 _DEFAULT_LIMIT = 10
 _MAX_LIMIT = 50
 
+# The tool that tells all of one item, named on each row.
+_DETAIL = "spook__catalog_detail"
+
 _NEXT = (
-    "Call an action with homeassistant__call_action. A trigger or condition "
+    "Before writing one, get its fields, their choices and ranges, and an "
+    "example from spook__catalog_detail. Call an action with homeassistant__call_action. A trigger or condition "
     "goes in an automation by its ID, its options next to it. A building "
     "block is a step of a script, written as its ID: 'delay: 5'. A helper "
     "is made under Settings > Devices & services > Helpers."
@@ -48,7 +52,7 @@ _PARTIAL = (
 
 
 @callback
-def _async_catalog_search(hass: HomeAssistant) -> CatalogSearch:
+def async_catalog_search(hass: HomeAssistant) -> CatalogSearch:
     """Return the search of the catalog, started at the first search.
 
     Not when Spook sets up: a house whose catalog is never searched gets no
@@ -93,6 +97,8 @@ def _row(hit: Hit[CatalogItem]) -> JsonObjectType:
         row["partial"] = True
 
     row["why"] = ", ".join(hit.why)
+    # The kind too: an ID like `state` is a trigger and a condition.
+    row["next"] = {"tool": _DETAIL, "arguments": {"id": item.id, "kind": item.kind}}
     return row
 
 
@@ -121,7 +127,8 @@ class SpookTool(AbstractSpookTool):
         "the home, like the kitchen light, use spook__search. When nothing "
         "matches every word, what matches all but one is returned, marked "
         "partial. Each result has its ID, its target, its fields or "
-        "options, and why it matched."
+        "options, why it matched, and the call to spook__catalog_detail "
+        "that tells what each field takes."
     )
     prompt_hint = (
         "Use spook__search_catalog to find the action, trigger or condition for a task."
@@ -178,7 +185,7 @@ class SpookTool(AbstractSpookTool):
             )
 
         try:
-            index = await _async_catalog_search(hass).async_index()
+            index = await async_catalog_search(hass).async_index()
         # Reading every description can fail in an integration's files, and
         # the model is better off told than left waiting.
         # pylint: disable-next=broad-exception-caught
