@@ -3,8 +3,8 @@
  * One of Spook's own settings that is text: what it is, and its field.
  *
  * Saved once the field takes it, on Enter or when it loses focus (the
- * browser's `change`), never while it is typed. Empty unsets it. Every save of the page waits its
- * turn, like the numbers do, and what comes back never overwrites an edit
+ * browser's `change`), never while it is typed. Empty unsets it. Every save
+ * of the page waits its turn, like the numbers do, and what comes back never overwrites an edit
  * that is newer. Spook refusing it says why, in Spook's words. Too long
  * too: the field has no limit of its own, a browser counts an emoji as two
  * characters where Spook counts one.
@@ -143,6 +143,17 @@ const typed = (value: string | number) => {
   retryTimer = undefined;
 };
 
+// Enter takes the title, without leaving the field. Not while a word is
+// still composed, in Japanese for one: there Enter picks the characters.
+// A browser that sends `change` on Enter too saves once: the second finds
+// Spook holds it already.
+const entered = (event: KeyboardEvent) => {
+  if (event.isComposing) {
+    return;
+  }
+  void save();
+};
+
 // Left before the field took it: what was typed is still meant.
 onScopeDispose(() => {
   gone = true;
@@ -179,6 +190,7 @@ onScopeDispose(() => {
         spellcheck="false"
         @update:model-value="typed"
         @change="save"
+        @keydown.enter="entered"
       />
       <UIcon
         name="i-mdi-loading"

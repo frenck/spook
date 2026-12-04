@@ -889,6 +889,42 @@ describe("the browser tab", () => {
     expect(title(wrapper).element.value).toBe("Beach house");
   });
 
+  it("saves a title on Enter, without leaving the field", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "Beach house");
+    await title(wrapper).trigger("keydown", { key: "Enter" });
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Beach house");
+
+    // A browser that sends `change` on Enter as well: still one save.
+    await title(wrapper).trigger("change");
+    await flushPromises();
+
+    expect(updates(callWS)).toHaveLength(1);
+  });
+
+  it("leaves Enter alone while a word is still being composed", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // Japanese, among others: Enter picks the characters, it is not the
+    // title being done.
+    await typeInto(title(wrapper), "ビーチ");
+    await title(wrapper).trigger("keydown", {
+      key: "Enter",
+      isComposing: true,
+    });
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([]);
+  });
+
   it("tidies a title the way Spook does, not the way a browser does", async () => {
     const { hass, callWS, state } = homeAssistant();
     state.settings = { ...state.settings, browser_tab_title: "Beach house" };
