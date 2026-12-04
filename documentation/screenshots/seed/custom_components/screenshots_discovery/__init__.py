@@ -21,6 +21,7 @@ DOMAIN = "screenshots_discovery"
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Find the TV, under the name the seed gives it."""
+    # A callback, not a coroutine: it starts the flow once Home Assistant runs.
     discovery_flow.async_create_flow(
         hass,
         DOMAIN,

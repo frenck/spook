@@ -95,8 +95,11 @@ function fillSeed(language: string, options: { asIds: boolean }): void {
 
   for (const file of readdirSync(FILLED_SEED, { recursive: true })) {
     const path = join(FILLED_SEED, String(file));
-    // The PNG icons stay as they are: read as text, they come out broken.
-    if (statSync(path).isFile() && !path.endsWith(".png")) {
+    // Images stay as they are: read as text, they come out broken. A list of
+    // what to skip, not of what to fill: the files in `.storage` have no
+    // extension at all.
+    const isImage = /\.(png|jpe?g|webp|gif|ico)$/i.test(path);
+    if (statSync(path).isFile() && !isImage) {
       writeFileSync(path, fill(readFileSync(path, "utf-8"), options));
     }
   }
