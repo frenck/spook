@@ -70,6 +70,11 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     if: github.ref == 'refs/heads/main'
+    # Pages takes one deployment at a time, and refuses a second while one
+    # runs. Wait for it instead; of the ones waiting, the newest goes.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write
