@@ -445,6 +445,33 @@ describe("reading the walk", () => {
     });
   });
 
+  it("says since when by the last twin to go, or not at all when one is unknown", () => {
+    const answer = climate();
+    answer.device!.state = "disabled";
+    answer.device!.same_as = ["climate-wifi", "climate-matter"];
+    answer.others["climate-wifi"] = row("climate-wifi", {
+      twin_of: "climate",
+      state: "unavailable",
+      unavailable_since: { at: "2026-11-01T08:00:00Z", exact: true },
+    });
+    answer.others["climate-matter"] = row("climate-matter", {
+      twin_of: "climate",
+      state: "unavailable",
+      unavailable_since: { at: "2026-11-02T20:14:00Z", exact: false },
+    });
+
+    expect(readFocus(answer).picked?.unavailableSince).toEqual({
+      at: "2026-11-02T20:14:00Z",
+      exact: false,
+    });
+
+    answer.others["climate-matter"]!.unavailable_since = {
+      at: null,
+      exact: false,
+    };
+    expect(readFocus(answer).picked?.unavailableSince).toBeNull();
+  });
+
   it("draws a thing behind it the way its twins say it is", () => {
     const answer = focusOf({
       device: device("bridge", { kind: "hub" }),

@@ -144,6 +144,26 @@ export const devicesBehind = (
 const thingsIn = (rows: readonly XrayDevice[]): number =>
   new Set(rows.map((row) => row.twin_of ?? row.id)).size;
 
+/** When the last of the twins that are not reachable went, if known. */
+const lastGone = (
+  twins: readonly XrayFocusOther[],
+): XrayUnavailableSince | null => {
+  let last: XrayUnavailableSince | null = null;
+  for (const twin of twins) {
+    if (twin.state !== "unavailable") {
+      continue;
+    }
+    const since = twin.unavailable_since;
+    if (since?.at == null) {
+      return null;
+    }
+    if (last === null || Date.parse(since.at) > Date.parse(last.at!)) {
+      last = since;
+    }
+  }
+  return last;
+};
+
 const stopOf = (
   row: XrayFocusOther | XrayFocusDevice,
   twins: readonly XrayFocusOther[],
@@ -151,13 +171,11 @@ const stopOf = (
   behind = 0,
 ): FocusStop => {
   const device = withTwins(row, twins);
-  // A switched off device that is not reachable through a twin: since when
-  // is the twin's to say.
+  // A switched off device that is not reachable through its twins: it went
+  // when the last of them went. A twin nobody knows the moment of could be
+  // that one, so then nobody knows.
   const unavailableSince =
-    row.state === "unavailable"
-      ? row.unavailable_since
-      : (twins.find((twin) => twin.state === "unavailable")
-          ?.unavailable_since ?? null);
+    row.state === "unavailable" ? row.unavailable_since : lastGone(twins);
   return {
     id: row.id,
     name: row.name,
