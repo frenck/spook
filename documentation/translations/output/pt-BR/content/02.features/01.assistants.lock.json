@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "a952cbfea72c121a",
-      "source": "ee4df0edc759c550",
+      "hash": "f9c39562f6f896a8",
+      "source": "ddede9a5924522b5",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -69,8 +69,8 @@
         "template": "template",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "an-agent-skill-too",

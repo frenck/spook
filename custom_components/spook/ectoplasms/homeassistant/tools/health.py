@@ -9,14 +9,13 @@ import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
-from homeassistant.util import dt as dt_util
 
 from ....house_tools import (
     async_failed_entries,
     async_failed_entry_row,
     async_low_batteries,
-    async_oldest_state,
     async_unavailable,
+    async_unavailable_note,
 )
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....settings import async_get_settings
@@ -147,21 +146,8 @@ class SpookTool(AbstractSpookTool):
             section["for_at_least_hours"] = args["unavailable_for_hours"]
             section["per_integration"] = dict(unavailable.per_integration)
 
-            # A state that changed within the window says nothing about how
-            # long it was unavailable before. When every state did, which a
-            # restart causes but so does a busy house, nothing older can be
-            # told. Said as that, not as a restart: Home Assistant keeps no
-            # start time to check it against.
-            oldest = async_oldest_state(hass)
-            if oldest is not None and dt_util.utcnow() - oldest < longer_than:
-                section["note"] = (
-                    "Every state in this house changed within that window, the "
-                    f"oldest at {oldest.isoformat()}. A restart does that, as "
-                    "every state starts over then. How long an entity was "
-                    "unavailable before its last change cannot be told, so "
-                    "this list can be short or empty for that reason alone. "
-                    "Ask with fewer hours."
-                )
+            if (note := async_unavailable_note(hass, longer_than)) is not None:
+                section["note"] = note
             data[_UNAVAILABLE] = section
 
         if _BATTERIES in sections:

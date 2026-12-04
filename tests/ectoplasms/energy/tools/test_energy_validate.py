@@ -12,6 +12,7 @@ from homeassistant.components.energy.validate import (
 )
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook import energy_findings
 from custom_components.spook.ectoplasms.energy.tools import energy_validate
 import pytest
 from tests.ectoplasms.energy.tools.conftest import ENERGY, set_sensor
@@ -162,8 +163,8 @@ async def test_a_check_the_recorder_does_not_answer_in_time(
         asked += 1
         await held.wait()
 
-    monkeypatch.setattr(energy_validate, "async_validate", _async_validate)
-    monkeypatch.setattr(energy_validate, "RECORDER_ANSWERS_WITHIN", 0.01)
+    monkeypatch.setattr(energy_findings, "async_validate", _async_validate)
+    monkeypatch.setattr(energy_findings, "RECORDER_ANSWERS_WITHIN", 0.01)
 
     result = await call(_NAME, hass_admin_user)
 
@@ -225,8 +226,8 @@ async def test_a_check_waited_for_is_about_the_settings_it_checked(
             device_consumption_water=[],
         )
 
-    monkeypatch.setattr(energy_validate, "async_validate", _async_validate)
-    monkeypatch.setattr(energy_validate, "RECORDER_ANSWERS_WITHIN", 0.01)
+    monkeypatch.setattr(energy_findings, "async_validate", _async_validate)
+    monkeypatch.setattr(energy_findings, "RECORDER_ANSWERS_WITHIN", 0.01)
     result = await call(_NAME, hass_admin_user)
     assert result.error
 
@@ -238,7 +239,7 @@ async def test_a_check_waited_for_is_about_the_settings_it_checked(
             ]
         }
     )
-    monkeypatch.setattr(energy_validate, "RECORDER_ANSWERS_WITHIN", 5)
+    monkeypatch.setattr(energy_findings, "RECORDER_ANSWERS_WITHIN", 5)
     hass.loop.call_soon(held.set)
 
     result = await call(_NAME, hass_admin_user)
@@ -259,7 +260,7 @@ async def test_settings_that_change_during_the_check_are_checked_again(
     The check reads the settings itself, a moment after the tool does. Saved
     in between, the results would be about other settings than the tool's.
     """
-    real_validate = energy_validate.async_validate
+    real_validate = energy_findings.async_validate
     runs = 0
 
     async def _async_validate(hass: HomeAssistant) -> EnergyPreferencesValidation:
@@ -276,7 +277,7 @@ async def test_settings_that_change_during_the_check_are_checked_again(
             )
         return await real_validate(hass)
 
-    monkeypatch.setattr(energy_validate, "async_validate", _async_validate)
+    monkeypatch.setattr(energy_findings, "async_validate", _async_validate)
 
     result = await call(_NAME, hass_admin_user)
 
