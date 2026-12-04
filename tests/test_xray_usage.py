@@ -737,7 +737,7 @@ async def test_a_change_while_first_read_is_looked_at_after(
 ) -> None:
     """Test a helper changed after the first read took it, but before done, ticks.
 
-    And the next ask reads it again.
+    The tick reads the places again itself, before anybody asks.
     """
     told: list[list[str]] = []
     async_dispatcher_connect(
@@ -746,9 +746,12 @@ async def test_a_change_while_first_read_is_looked_at_after(
     usage = async_get_xray_usage(hass)
     taken = asyncio.Event()
     go_on = asyncio.Event()
+    collected = 0
 
     async def _sources_then_wait(*args: Any, **kwargs: Any) -> Any:
+        nonlocal collected
         sources = await async_sources(*args, **kwargs)
+        collected += 1
         taken.set()
         await go_on.wait()
         return sources
@@ -766,16 +769,73 @@ async def test_a_change_while_first_read_is_looked_at_after(
         )
         go_on.set()
         await first
+        assert collected == 1
+        collected = 0
 
-    for _ in range(2):
-        freezer.tick(timedelta(seconds=2))
-        async_fire_time_changed(hass)
-        await hass.async_block_till_done()
+        for _ in range(2):
+            freezer.tick(timedelta(seconds=2))
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
 
+        # The tick read the places again itself.
+        assert collected == 1
     assert told == [["usages"]]
     assert ("config_entry", words.entry_id) not in (await usage.async_usages()).naming(
         "entity", home["kitchen_lamp"]
     )
+
+
+async def test_a_change_while_a_check_runs_is_checked_after(
+    hass: HomeAssistant, home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a change heard while a check runs gets a check of its own.
+
+    The debouncer drops a call that comes due while one runs.
+    """
+    told: list[list[str]] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed)
+    )
+    usage = async_get_xray_usage(hass)
+    await usage.async_usages()
+    held = asyncio.Event()
+    go_on = asyncio.Event()
+
+    async def _sources_then_wait(*args: Any, **kwargs: Any) -> Any:
+        sources = await async_sources(*args, **kwargs)
+        if not go_on.is_set():
+            held.set()
+            await go_on.wait()
+        return sources
+
+    async def set_members(entity_id: str) -> None:
+        await hass.services.async_call(
+            "group",
+            "set",
+            {"object_id": "downstairs", "entities": [entity_id]},
+            blocking=True,
+        )
+
+    def time_passes() -> None:
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass)
+
+    with patch("custom_components.spook.xray_usage.async_sources", _sources_then_wait):
+        await set_members(home["plug_switch"])
+        time_passes()
+        await held.wait()
+        # The check took its sources; this one comes due while it runs.
+        await set_members(home["kitchen_lamp"])
+        time_passes()
+        for _ in range(5):
+            await asyncio.sleep(0)
+        go_on.set()
+        await hass.async_block_till_done()
+        for _ in range(2):
+            time_passes()
+            await hass.async_block_till_done()
+
+    assert told == [["usages"], ["usages"]]
 
 
 async def test_a_template_entity_from_yaml_says_what_it_works_out(
@@ -1066,6 +1126,20 @@ def _turn_on(target: dict[str, Any]) -> dict[str, Any]:
             ],
             {UNSURE_WORKED_OUT},
         ),
+        (
+            [
+                {
+                    "repeat": {
+                        "for_each": [
+                            "light.kitchen",
+                            "{{ states('input_text.lamp') }}",
+                        ],
+                        "sequence": [_turn_on({"entity_id": "{{ repeat.item }}"})],
+                    }
+                }
+            ],
+            {UNSURE_WORKED_OUT},
+        ),
         # An area, device, floor or label to act on, written out.
         ([_turn_on({"area_id": "{{ trigger.event.data.area }}"})], {UNSURE_WORKED_OUT}),
         ([_turn_on({"floor_id": "{{ trigger.payload }}"})], {UNSURE_WORKED_OUT}),
@@ -1093,6 +1167,8 @@ def test_what_a_configuration_leaves_to_running(
         ("{{ states['light.kitchen'].state }}", set()),
         ("{{ states.light | count }}", {UNSURE_GOES_THROUGH_MANY}),
         ("{{ states['light'] | list }}", {UNSURE_GOES_THROUGH_MANY}),
+        ("{{ states['li' ~ 'ght'] | list }}", {UNSURE_GOES_THROUGH_MANY}),
+        ("{{ states['light.' ~ 'kitchen'].state }}", set()),
         (
             "{{ states.light.kitchen.state }}{{ states.light | count }}",
             {UNSURE_GOES_THROUGH_MANY},
@@ -1129,6 +1205,21 @@ def _markdown(content: str) -> dict[str, Any]:
         (_markdown("{{ states('light.kitchen') }}"), set()),
         (_markdown("{{ states.light | count }}"), {UNSURE_GOES_THROUGH_MANY}),
         (_markdown("{{ states(states('input_text.lamp')) }}"), {UNSURE_WORKED_OUT}),
+        # A decluttering template no card uses draws nothing.
+        (
+            {
+                "decluttering_templates": {
+                    "note": {
+                        "card": {
+                            "type": "markdown",
+                            "content": "{{ states(states('input_text.lamp')) }}",
+                        }
+                    }
+                },
+                "views": [{"cards": []}],
+            },
+            set(),
+        ),
         # Its content filled in by a decluttering card.
         (
             {

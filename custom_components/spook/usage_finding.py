@@ -1805,11 +1805,13 @@ def _unsure_in_dashboard(config: Any) -> frozenset[str]:
     """Return why part of what a dashboard uses is not told, its decluttering cards filled in.
 
     A markdown card can be a decluttering template, its content a
-    placeholder that each card using it fills in.
+    placeholder that each card using it fills in. Only the views: a
+    template no card uses draws nothing.
     """
+    views = config.get("views")
     with read_once():
-        drawn = decluttering_cards_drawn_in(config.get("views"), config)
-        return unsure_in_markdown(config) | unsure_in_markdown(drawn)
+        drawn = decluttering_cards_drawn_in(views, config)
+        return unsure_in_markdown(views) | unsure_in_markdown(drawn)
 
 
 def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:

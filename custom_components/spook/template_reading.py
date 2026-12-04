@@ -3015,12 +3015,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and _is_name(node.node, _STATES)
             and states_is_home_assistants
         ):
-            # `states['light']` is a whole domain, like `states.light`.
-            if not (
-                isinstance(node.arg, nodes.Const)
-                and isinstance(node.arg.value, str)
-                and "." not in node.arg.value
-            ):
+            # `states['light']` is a whole domain, like `states.light`, and
+            # so is `states['li' ~ 'ght']`.
+            key = (
+                node.arg.value
+                if isinstance(node.arg, nodes.Const)
+                else _folded(node.arg)
+            )
+            if not (isinstance(key, str) and "." not in key):
                 self._states_naming_one.add(id(node.node))
             self._reference(node.arg, env, _STATES_SUBSCRIPT)
             return [node.node, node.arg]
@@ -6548,14 +6550,25 @@ def _collect_handed_on(
 def _loop_items(for_each: Any) -> tuple[Any, ...]:
     """Return the items a repeat goes over, as far as the configuration says.
 
-    Only a list written out. A template, or a blueprint input, is whatever
-    it renders to; a repeat that counts or waits has no items at all.
-    Either way the loop still has a `repeat` of its own, with no item
-    anybody can tell.
+    Only a list written out, without a template in it. A template, or a
+    blueprint input, is whatever it renders to; a repeat that counts or
+    waits has no items at all. Either way the loop still has a `repeat` of
+    its own, with no item anybody can tell.
     """
-    if isinstance(for_each, list):
+    if isinstance(for_each, list) and not _holds_a_template(for_each):
         return tuple(for_each)
     return ()
+
+
+def _holds_a_template(value: Any) -> bool:
+    """Return whether a value has a template in it anywhere, rendered before it is used."""
+    if isinstance(value, str):
+        return is_template_string(value)
+    if isinstance(value, dict):
+        return any(_holds_a_template(item) for item in (*value, *value.values()))
+    if isinstance(value, (list, tuple)):
+        return any(_holds_a_template(item) for item in value)
+    return False
 
 
 def _given_in_loop(

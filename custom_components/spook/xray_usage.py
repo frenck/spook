@@ -207,6 +207,8 @@ class _Telling:
     #: reaches, switching an automation off or disabling a helper why it is
     #: off. Said in the next tick, once.
     untold: bool = False
+    #: How many changes were heard, to tell one heard while a check runs.
+    heard: int = 0
 
 
 class XrayUsage:
@@ -345,6 +347,7 @@ class XrayUsage:
     def _async_heard(self, *_: Any) -> None:
         """Check in a moment whether a place changed, once somebody asked."""
         if self._telling.asked:
+            self._telling.heard += 1
             self._tick.async_schedule_call()
 
     @callback
@@ -355,7 +358,7 @@ class XrayUsage:
         """
         if self._telling.asked:
             self._telling.untold = True
-            self._tick.async_schedule_call()
+            self._async_heard()
 
     @callback
     def _async_entry_changed(self, _change: Any, entry: ConfigEntry) -> None:
@@ -370,10 +373,17 @@ class XrayUsage:
         if not self._telling.asked:
             return
 
+        heard = self._telling.heard
         await self.async_usages()
         if self._telling.untold:
             self._telling.untold = False
             async_get_xray(self.hass).async_note_usages_changed()
+
+        # Heard while this check ran: it may have read the place before the
+        # change. The debouncer drops a call that comes due while a check
+        # runs, so ask for one more.
+        if self._telling.heard != heard:
+            self._tick.async_schedule_call()
 
 
 @callback
