@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>anemometer, wind speed, wind meter, windmeter, windmesser, cups</keywords>
+    <next-to>weather-windy, windsock, fan</next-to>
+  </metadata>
+  <path d="M3 8H9.71C10.09 7.12 10.97 6.5 12 6.5C13.03 6.5 13.91 7.12 14.29 8H15.5C15.5 6.07 17.07 4.5 19 4.5C20.93 4.5 22.5 6.07 22.5 8H21V10H14.29C14.04 10.58 13.58 11.04 13 11.29V20H16.5C16.78 20 17 20.22 17 20.5V21.5C17 21.78 16.78 22 16.5 22H7.5C7.22 22 7 21.78 7 21.5V20.5C7 20.22 7.22 20 7.5 20H11V11.29C10.42 11.04 9.96 10.58 9.71 10H8.5C8.5 11.93 6.93 13.5 5 13.5C3.07 13.5 1.5 11.93 1.5 10H3Z"/>
+</svg>
