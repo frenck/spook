@@ -1,14 +1,15 @@
-"""Spook - Your homie. What the tools about Spook's own repair issues share.
+"""Spook - Your homie. What the tools about repair issues share.
 
 The tools that list, explain, ignore and fix a ghost, and the overview that
 counts them, all read the same issues in the same words. Kept here rather
-than in one of those tools, so none of them imports another.
+than in one of those tools, so none of them imports another. Ignoring works
+for the issues of any integration, Spook's own included.
 """
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager, suppress
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
@@ -18,6 +19,7 @@ from homeassistant.data_entry_flow import UnknownFlow, UnknownStep
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from .const import DOMAIN
 from .core_compat import async_is_issue_hidden
@@ -133,8 +135,20 @@ def async_ghosts(hass: HomeAssistant) -> list[ir.IssueEntry]:
 @callback
 def async_ghost(hass: HomeAssistant, issue_id: str) -> ir.IssueEntry | None:
     """Return one of Spook's issues that is up, by ID."""
+    return async_visible_issue(hass, DOMAIN, issue_id)
+
+
+@callback
+def async_visible_issue(
+    hass: HomeAssistant, domain: str, issue_id: str
+) -> ir.IssueEntry | None:
+    """Return the issue of any integration, by ID, if the dashboard shows it.
+
+    The same issues as `async_ghosts` and Home Assistant's own
+    `repairs__get_issues`: up, and not hidden with a disabled config entry.
+    """
     issue_registry = ir.async_get(hass)
-    issue = issue_registry.async_get_issue(DOMAIN, issue_id)
+    issue = issue_registry.async_get_issue(domain, issue_id)
     if (
         issue is None
         or not issue.active
@@ -206,10 +220,114 @@ async def async_fix_flow(
             manager.async_abort(result["flow_id"])
 
 
+# The Repairs dashboard hands these to a dialog of their own, rather than to
+# its plain issue dialog, and only the plain one has an ignore button. Read
+# from `_openShowMoreDialog` in the frontend's `ha-config-repairs.ts`.
+_ISSUES_WITH_A_DIALOG_OF_THEIR_OWN: Final = frozenset(
+    {
+        ("homeassistant", "config_entry_reauth"),
+        ("vacuum", "segments_changed"),
+        ("sensor", "entity_not_recorded"),
+        ("sensor", "entity_no_longer_recorded"),
+        ("sensor", "state_class_removed"),
+        ("sensor", "units_changed"),
+        ("sensor", "mean_type_changed"),
+        ("sensor", "no_state"),
+    }
+)
+
+
+def _why_it_cannot_be_ignored(issue: ir.IssueEntry) -> str | None:
+    """Return why the Repairs dashboard offers no ignore, or None if it does.
+
+    Home Assistant itself would ignore any issue it is asked to. The
+    dashboard is pickier, and an assistant gets no more than a person
+    selecting buttons does.
+    """
+    if issue.is_fixable:
+        return (
+            "The Repairs dashboard has no ignore for an issue that comes with "
+            "a fix. Run the fix with repairs__start_fix_flow instead."
+        )
+
+    if (issue.domain, issue.translation_key) in _ISSUES_WITH_A_DIALOG_OF_THEIR_OWN:
+        return (
+            "The Repairs dashboard handles this issue in a dialog of its own, "
+            "which has no ignore. Open it in the Repairs dashboard instead."
+        )
+
+    return None
+
+
+async def _async_issue_title(
+    hass: HomeAssistant, llm_context: LLMContext, issue: ir.IssueEntry
+) -> str | None:
+    """Return the title of any integration's issue, in the conversation's language.
+
+    Spook's own come in the words every other ghost tool uses. Another
+    integration's are filled in the way the dashboard fills them in.
+    """
+    if issue.domain == DOMAIN:
+        strings = await IssueStrings.async_load(hass, llm_context)
+        return strings.title(issue)
+
+    language = conversation_language(hass, llm_context)
+    translations = await async_get_translations(
+        hass, language, "issues", {issue.domain}
+    )
+    key = (
+        f"component.{issue.domain}.issues."
+        f"{issue.translation_key or issue.issue_id}.title"
+    )
+    if (template := translations.get(key)) is None:
+        return None
+    return render(template, issue.translation_placeholders or {})
+
+
+async def _async_integration_name(hass: HomeAssistant, domain: str) -> str:
+    """Return the name of an integration, or its domain if it is gone.
+
+    An issue can outlive its integration: a persistent one stays after the
+    integration is removed, and can still be ignored.
+    """
+    try:
+        integration = await async_get_integration(hass, domain)
+    except IntegrationNotFound:
+        return domain
+    return integration.name
+
+
+def _unknown_issue(hass: HomeAssistant, domain: str, issue_id: str) -> ToolResult:
+    """Return the answer for an issue that is not there to ignore."""
+    if domain == DOMAIN:
+        return error(
+            f"There is no open Spook issue with the ID {issue_id!r}. Use "
+            "spook__list_ghosts to see which ones there are. For another "
+            "integration's issue, pass its domain as well, from "
+            "repairs__get_issues."
+        )
+
+    if not any(issue_domain == domain for issue_domain, _ in ir.async_get(hass).issues):
+        return error(
+            f"The integration {domain!r} has no repair issues. Use "
+            "repairs__get_issues to see which issues there are, and the "
+            "domain of each."
+        )
+
+    return error(
+        f"There is no open repair issue of {domain!r} with the ID "
+        f"{issue_id!r}. Use repairs__get_issues to see which ones there are."
+    )
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class AbstractSpookIgnoreTool(AbstractSpookTool):
-    """Ignore or stop ignoring one issue, like the Repairs dashboard does."""
+    """Ignore or stop ignoring one issue, like the Repairs dashboard does.
+
+    Any integration's issue, not only Spook's: Home Assistant can list them
+    and fix them, but has no tool to ignore one.
+    """
 
     annotations = ToolAnnotations(
         read_only=False, destructive=False, idempotent=True, open_world=False
@@ -217,7 +335,20 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
     parameters = probatio.Schema(
         {
             probatio.Required(
-                "issue_id", description="The ID of the issue, from spook__list_ghosts."
+                "issue_id",
+                description=(
+                    "The ID of the issue, from spook__list_ghosts, or from "
+                    "repairs__get_issues for another integration's issue."
+                ),
+            ): str,
+            probatio.Optional(
+                "domain",
+                description=(
+                    "The integration the issue belongs to: its 'domain' in "
+                    "repairs__get_issues, like 'hue' or 'homeassistant'. "
+                    f"Leave it out for one of Spook's own (default: '{DOMAIN}')."
+                ),
+                default=DOMAIN,
             ): str,
         }
     )
@@ -225,18 +356,59 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
     #: Whether this tool ignores the issue, or takes that back.
     ignore: bool
 
+    #: The tool that undoes what this one did.
+    undo_tool: str
+
     @override
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Ignore the issue, or take that back.
 
-        Done through Home Assistant, as the dashboard does it. Spook follows
-        the issue registry and writes the decision down itself, so it holds
-        even when the issue changes or comes back later.
+        Done through Home Assistant, as the dashboard does it. For one of
+        Spook's own issues, Spook follows the issue registry and writes the
+        decision down itself, so it holds even when the issue changes or
+        comes back later.
         """
-        if (issue := async_ghost(hass, args["issue_id"])) is None:
-            return unknown_ghost(args["issue_id"])
+        # Tidied up here rather than in the schema: validators that do it there
+        # come out as a JSON Schema some models cannot read.
+        domain: str = args["domain"].strip().lower()
+        issue_id: str = args["issue_id"]
 
-        ir.async_ignore_issue(hass, DOMAIN, issue.issue_id, ignore=self.ignore)
-        return ToolResult(data={"issue_id": issue.issue_id, "ignored": self.ignore})
+        if (issue := async_visible_issue(hass, domain, issue_id)) is None:
+            return _unknown_issue(hass, domain, issue_id)
+
+        # Spook's own issues could always be ignored here, fix or no fix.
+        # That stays: it is what this tool did before it took any integration.
+        reason = None if domain == DOMAIN else _why_it_cannot_be_ignored(issue)
+        if self.ignore and reason is not None:
+            return error(f"Not ignored. {reason}")
+
+        # Only when it changes: ignoring again would move the version it was
+        # ignored in to this one, and that version is what Home Assistant
+        # keeps of the person's first decision.
+        changed = (issue.dismissed_version is not None) != self.ignore
+        if changed:
+            ir.async_ignore_issue(hass, domain, issue_id, ignore=self.ignore)
+
+        # Worked out after the change, so nothing waits between the last look
+        # at the issue and acting on it.
+        answer: JsonObjectType = {
+            "domain": domain,
+            "integration": await _async_integration_name(hass, domain),
+            "issue_id": issue_id,
+            "severity": str(issue.severity),
+            "ignored": self.ignore,
+            "changed": changed,
+            "undo": (
+                f"{self.undo_tool} with domain {domain!r} and issue_id {issue_id!r}"
+            ),
+        }
+
+        # Taking an ignore back is always allowed, ignoring it again is not:
+        # the undo would only be refused, so say why instead.
+        if reason is not None:
+            answer["undo"] = f"Not possible: it cannot be ignored again. {reason}"
+        if (title := await _async_issue_title(hass, llm_context, issue)) is not None:
+            answer["title"] = title
+        return ToolResult(data=answer)
