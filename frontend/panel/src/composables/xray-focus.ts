@@ -29,8 +29,16 @@ export interface XrayFocusView {
   overview: XrayOverview;
 }
 
-/** The areas of everything the page of a focus shows, null for no room. */
-export const areasShown = (focus: XrayFocus): Set<string | null> => {
+/**
+ * The areas a state change there can change the page of a focus: of what
+ * it shows, null for no room, and of everything behind a hub on its way.
+ * Those are not on the page, but whether they still report says whether
+ * that hub is the likely cause.
+ */
+export const areasShown = (
+  focus: XrayFocus,
+  overview?: XrayOverview,
+): Set<string | null> => {
   const areas = new Set<string | null>();
   areas.add(focus.area?.id ?? null);
   if (focus.device) {
@@ -41,6 +49,21 @@ export const areasShown = (focus: XrayFocus): Set<string | null> => {
   }
   for (const other of Object.values(focus.others)) {
     areas.add(other.area);
+  }
+
+  if (overview) {
+    const onTheWay = new Set(focus.way_home.map((step) => step.to));
+    const areaOf = new Map<string, string>();
+    for (const area of overview.areas) {
+      for (const device of area.devices) {
+        areaOf.set(device, area.id);
+      }
+    }
+    for (const device of overview.devices) {
+      if (device.hub !== null && onTheWay.has(device.hub)) {
+        areas.add(areaOf.get(device.id) ?? null);
+      }
+    }
   }
   return areas;
 };
@@ -59,7 +82,7 @@ export const focusTickMatters = (
     return true;
   }
 
-  const shown = areasShown(view.focus);
+  const shown = areasShown(view.focus, view.overview);
   return tick.areas.some((area) => shown.has(area));
 };
 

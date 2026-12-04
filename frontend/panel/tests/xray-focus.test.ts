@@ -390,6 +390,22 @@ describe("reading the walk", () => {
     expect(readFocus(answer, behindPlug("disabled")).cause?.id).toBe("plug");
   });
 
+  it("names no hub while a twin behind it still reports", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.others.plug!.state = "unavailable";
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("climate", { hub: "plug", state: "unavailable" }),
+        overviewRow("motion", { hub: "plug", state: "unavailable" }),
+        overviewRow("motion-twin", { hub: "plug", twin_of: "motion" }),
+        overviewRow("plug", { hub: "coordinator", state: "unavailable" }),
+      ],
+    });
+
+    expect(readFocus(answer, overview).cause).toBeUndefined();
+  });
+
   it("names no cause without the overview to weigh it", () => {
     const answer = climate();
     answer.device!.state = "unavailable";
@@ -452,6 +468,54 @@ describe("reading the walk", () => {
     const read = readFocus(climate(), overview);
 
     expect(read.stops.map((stop) => stop.behind)).toEqual([0, 1, 2]);
+  });
+
+  it("counts two twins behind a hub their leader does not use once", () => {
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("bridge", { hub: null }),
+        overviewRow("bridge-wifi", { hub: "plug", twin_of: "bridge" }),
+        overviewRow("bridge-matter", { hub: "plug", twin_of: "bridge" }),
+        overviewRow("plug", { hub: "coordinator" }),
+      ],
+    });
+    const read = readFocus(climate(), overview);
+
+    expect(read.stops[1]?.behind).toBe(1);
+  });
+
+  it("draws a thing behind it once over all rooms, and drops a room left empty", () => {
+    const answer = focusOf({
+      device: device("bridge", { kind: "hub" }),
+      behind: [
+        {
+          area: area("living", "Living room"),
+          floor: null,
+          devices: ["lamp-wifi", "floor"],
+        },
+        {
+          area: area("hallway", "Hallway"),
+          floor: null,
+          devices: ["lamp-matter"],
+        },
+      ],
+      others: {
+        "lamp-wifi": row("lamp-wifi", { twin_of: "lamp", area: "living" }),
+        floor: row("floor", { area: "living" }),
+        "lamp-matter": row("lamp-matter", {
+          twin_of: "lamp",
+          area: "hallway",
+        }),
+      },
+    });
+    const read = readFocus(answer);
+
+    expect(read.behind.map((group) => group.area?.id)).toEqual(["living"]);
+    expect(read.behind[0]?.devices.map((stop) => stop.id)).toEqual([
+      "lamp-wifi",
+      "floor",
+    ]);
+    expect(read.behindCount).toBe(2);
   });
 
   it("has no walk for an entity without a device", () => {
@@ -577,6 +641,28 @@ describe("which ticks ask again", () => {
     expect(
       focusTickMatters({ changed: ["states"], areas: ["bedroom"] }, view),
     ).toBe(false);
+  });
+
+  it("asks again for a state behind a hub on the way: it weighs the cause", () => {
+    const behind = {
+      focus: climate(),
+      overview: xrayOverview({
+        areas: [
+          {
+            id: "bedroom",
+            name: "Bedroom",
+            floor: null,
+            icon: null,
+            devices: ["motion"],
+          },
+        ],
+        devices: [overviewRow("motion", { hub: "plug" })],
+      }),
+    };
+
+    expect(
+      focusTickMatters({ changed: ["states"], areas: ["bedroom"] }, behind),
+    ).toBe(true);
   });
 
   it("asks again for anything while the thing is not there", () => {
@@ -766,6 +852,28 @@ describe("the page of a device", () => {
     expect(missing.text()).toContain("xray.focus.missing.device_title");
     expect(wrapper.find("[data-xray-retry]").exists()).toBe(false);
     expect(missing.find("a").attributes("href")).toBe("/xray?view=list");
+  });
+
+  it("puts the keyboard on the heading that says it is not there", async () => {
+    const { hass } = withFocus("not_found");
+    await mountPanel(hass, "/xray/device/gone");
+    await flushPromises();
+
+    const landed = document.activeElement as HTMLElement;
+    expect(landed.tagName).toBe("H2");
+    expect(landed.closest("[data-xray-missing]")).not.toBeNull();
+  });
+
+  it("does not call a part of a device alone", async () => {
+    const { hass } = withFocus(() => {
+      const answer = climate();
+      answer.device!.part_of = "plug";
+      answer.way_home[0]!.kind = "part_of";
+      return answer;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find('[data-xray-note="alone"]').exists()).toBe(false);
   });
 
   it("lands on the name of the thing after a retry", async () => {

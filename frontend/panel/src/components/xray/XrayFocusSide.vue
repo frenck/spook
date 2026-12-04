@@ -216,7 +216,8 @@ const alone = computed(
     props.read.behindCount === 0 &&
     props.read.parts.length === 0 &&
     props.read.twins.length === 0 &&
-    picked.value !== undefined,
+    picked.value !== undefined &&
+    picked.value.device.part_of === null,
 );
 
 /** Opens a page of Home Assistant in the main window, if it is there. */

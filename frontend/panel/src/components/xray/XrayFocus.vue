@@ -59,19 +59,34 @@ const title = computed(
   () => focus.value?.entity?.name ?? read.value?.picked?.name ?? "",
 );
 
-// On arrival the keyboard goes to the name of the thing, unless it is
-// somewhere on purpose already. A link that brought it here is gone with
-// the page it was on.
+// On arrival the keyboard goes to the name of the thing, or to the heading
+// that says it is not there, unless it is somewhere on purpose already. A
+// link that brought it here is gone with the page it was on.
+const page = useTemplateRef<HTMLElement>("page");
 watch(
-  () => focus.value !== undefined,
-  (shown, before) => {
-    if (!shown || before) {
+  () => {
+    if (!view.value) {
+      return undefined;
+    }
+    return focus.value ? "shown" : "missing";
+  },
+  (state, before) => {
+    if (!state || state === before) {
       return;
     }
     void nextTick(() => {
       const active = document.activeElement;
-      if (!active || active === document.body || !active.isConnected) {
+      if (active && active !== document.body && active.isConnected) {
+        return;
+      }
+      if (state === "shown") {
         side.value?.focusHeading();
+      } else {
+        page.value
+          ?.querySelector<HTMLElement>(
+            "[data-xray-missing] [data-xray-landing]",
+          )
+          ?.focus();
       }
     });
   },
@@ -156,7 +171,7 @@ const behindLabel = (stop: FocusStop) =>
 </script>
 
 <template>
-  <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
+  <div ref="page" class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
     <XrayProblem
       v-if="problem"
       :problem="problem"

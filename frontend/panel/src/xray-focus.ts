@@ -97,20 +97,14 @@ export interface FocusRead {
 }
 
 /**
- * What connects through each hub, by the overview: one row per thing. A twin
- * counts when its leader connects through another hub, or none: a Hue Bridge
- * the router sees is something behind that access point too.
+ * What connects through each hub, by the overview. Every row, twins too: a
+ * twin that still reports says the hub works. Counted per physical thing,
+ * so twins count once, the way the whole home counts them.
  */
 const behindByHub = (overview: XrayOverview | undefined) => {
-  const hubOf = new Map(
-    (overview?.devices ?? []).map((device) => [device.id, device.hub]),
-  );
   const behind = new Map<string, XrayDevice[]>();
   for (const device of overview?.devices ?? []) {
     if (device.hub === null) {
-      continue;
-    }
-    if (device.twin_of !== null && hubOf.get(device.twin_of) === device.hub) {
       continue;
     }
     const rows = behind.get(device.hub) ?? [];
@@ -119,6 +113,10 @@ const behindByHub = (overview: XrayOverview | undefined) => {
   }
   return behind;
 };
+
+/** How many physical things the rows are: twins once. */
+const thingsIn = (rows: readonly XrayDevice[]): number =>
+  new Set(rows.map((row) => row.twin_of ?? row.id)).size;
 
 const stopOf = (
   row: XrayFocusOther | XrayFocusDevice,
@@ -189,7 +187,7 @@ export const readFocus = (
   }
 
   const hubs = behindByHub(overview);
-  const countBehind = (id: string) => hubs.get(id)?.length ?? 0;
+  const countBehind = (id: string) => thingsIn(hubs.get(id) ?? []);
   const twins = othersOf(focus, device.same_as);
   const picked = stopOf(device, twins, undefined, countBehind(device.id));
 
@@ -244,19 +242,31 @@ export const readFocus = (
     beyond = { twin, stops: further };
   }
 
-  // Twins that both connect through it are one thing: the leader stands
-  // for it, like on the whole home.
-  const behind = focus.behind.map((group) => {
-    const listed = new Set(group.devices);
-    const rows = othersOf(focus, group.devices).filter(
-      (row) => row.twin_of === null || !listed.has(row.twin_of),
-    );
-    return {
-      area: group.area,
-      floor: group.floor,
-      devices: rows.map((row) => stopOf(row, [])),
-    };
-  });
+  // A physical thing is drawn once, in the first room it is listed in: the
+  // leader when it is listed, or else its first twin. A room left empty
+  // goes.
+  const listed = new Set(focus.behind.flatMap((group) => group.devices));
+  const seen = new Set<string>();
+  const behind = focus.behind
+    .map((group) => {
+      const rows = othersOf(focus, group.devices).filter((row) => {
+        const thing = row.twin_of ?? row.id;
+        if (row.twin_of !== null && listed.has(row.twin_of)) {
+          return false;
+        }
+        if (seen.has(thing)) {
+          return false;
+        }
+        seen.add(thing);
+        return true;
+      });
+      return {
+        area: group.area,
+        floor: group.floor,
+        devices: rows.map((row) => stopOf(row, [])),
+      };
+    })
+    .filter((group) => group.devices.length > 0);
   const behindStops = behind.flatMap((group) => group.devices);
 
   // A hub on the way that is gone, with everything behind it, is the likely
