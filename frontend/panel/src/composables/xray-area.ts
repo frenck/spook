@@ -12,6 +12,7 @@
  * names the devices there), asks again.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
+import { isNotFound } from "@spook/shared/websocket/command";
 import { xrayArea, type XrayArea } from "@spook/shared/websocket/xray-area";
 import {
   fetchXrayOverview,
@@ -19,14 +20,6 @@ import {
 } from "@spook/shared/websocket/xray-overview";
 import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
 import { useXrayFollow } from "./xray-follow";
-
-/** The error code of an area that does not exist. */
-const ERR_NOT_FOUND = "not_found";
-
-const isNotFound = (error: unknown): boolean =>
-  typeof error === "object" &&
-  error !== null &&
-  (error as { code?: unknown }).code === ERR_NOT_FOUND;
 
 export interface XrayAreaView {
   /** The room, or undefined when there is no such area. */

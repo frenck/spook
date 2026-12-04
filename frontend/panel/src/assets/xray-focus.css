@@ -1,0 +1,301 @@
+/*
+ * X-ray's focus on one thing: the walk home, a card per room on the way,
+ * and the badges that link them. The colours are those of `xray.css`, the
+ * tiles those of `xray-area.css`.
+ */
+
+/*
+ * The walk. On a phone a stack, the picked thing on top. Wider, a row with
+ * the picked thing on the right: the list stays in the order it is heard
+ * in, only the row turns around.
+ */
+.xray-walk {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.xray-walk-step {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  /* A long walk on a narrow screen scrolls sideways, never squeezes. */
+  .xray-walk {
+    flex-direction: row-reverse;
+    align-items: stretch;
+    overflow-x: auto;
+    padding: 6px;
+    margin: -6px;
+  }
+
+  .xray-walk-step {
+    flex: 1 1 0;
+    flex-direction: row-reverse;
+    min-width: auto;
+    max-width: 380px;
+  }
+
+  .xray-walk-step .xray-walk-card {
+    min-width: 172px;
+  }
+
+  .xray-walk-step[data-xray-walk-home] {
+    flex: none;
+  }
+}
+
+/* Between two cards: the line home, and the badge on it. */
+.xray-walk-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex: none;
+  min-height: 52px;
+  padding-left: 22px;
+}
+
+.xray-walk-link::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 28px;
+  width: 2px;
+  background: var(--xray-primary);
+  opacity: 0.7;
+}
+
+@media (min-width: 768px) {
+  /* As wide as its badge, so a long integration name widens the link. */
+  .xray-walk-link {
+    min-height: 0;
+    min-width: 56px;
+    padding: 0 10px;
+    justify-content: center;
+  }
+
+  .xray-walk-link .xray-walk-badge {
+    max-width: 150px;
+  }
+
+  .xray-walk-link::before {
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    width: auto;
+    height: 2px;
+  }
+}
+
+.xray-walk-badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1.5px solid var(--xray-primary);
+  background: var(--xray-panel);
+  color: var(--xray-primary);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+/* An integration with a long name takes two lines, not an ellipsis. */
+.xray-walk-badge span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.xray-walk-badge[data-kind="beyond"] {
+  border-style: dashed;
+}
+
+/* A room on the way: a card, the picked one lit. */
+.xray-walk-card {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px 16px;
+  border-radius: 18px;
+  border: 1.6px solid var(--xray-border);
+  background: var(--xray-panel);
+  box-shadow: var(--xray-shadow);
+}
+
+.xray-walk-card[data-picked] {
+  border-color: color-mix(in oklab, var(--xray-primary) 70%, transparent);
+  box-shadow: var(--xray-glow);
+}
+
+.xray-walk-card[data-no-room],
+.xray-walk-card[data-kind="beyond"] {
+  border-style: dashed;
+  background: color-mix(in oklab, var(--xray-panel) 60%, transparent);
+  box-shadow: none;
+}
+
+.xray-walk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  min-width: 0;
+  font-size: 14.5px;
+}
+
+.xray-walk-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px 0 4px;
+}
+
+@media (min-width: 768px) {
+  .xray-walk-tiles {
+    flex-direction: row-reverse;
+  }
+}
+
+/* A device on the walk: the tile of a room, in the flow of the card. */
+.xray-focus-node {
+  position: relative;
+  width: 128px;
+  text-decoration: none;
+}
+
+.xray-focus-node[data-picked] {
+  cursor: default;
+}
+
+.xray-focus-node[data-picked] .xray-node-box {
+  width: 64px;
+  height: 64px;
+  border-color: var(--xray-primary);
+  box-shadow: var(--xray-glow);
+}
+
+.xray-focus-node[data-picked][data-mark="unreachable"] .xray-node-box {
+  border-color: var(--xray-bad);
+  border-style: dashed;
+}
+
+/* The end of the walk: Home Assistant itself. */
+.xray-walk-home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  color: var(--xray-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .xray-walk-home {
+    flex-direction: column;
+    justify-content: center;
+    width: 84px;
+    text-align: center;
+  }
+}
+
+.xray-walk-home-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 99px;
+  border: 1.5px dashed var(--xray-border-2);
+  background: var(--xray-panel);
+  color: var(--xray-primary);
+}
+
+/* A device further on, over another network: a row, not a card. */
+.xray-walk-further {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--xray-highlighted);
+}
+
+.xray-walk-further:hover {
+  background: var(--xray-panel-2);
+}
+
+.xray-walk-further:focus-visible,
+.xray-focus-chip:focus-visible,
+.xray-focus-room a:focus-visible {
+  outline: 2px solid var(--xray-primary);
+  outline-offset: 2px;
+}
+
+/* A box under the walk: the entities, what connects through it, its parts. */
+.xray-focus-box {
+  border-radius: 16px;
+  border: 1px solid var(--xray-border);
+  background: var(--xray-panel);
+  padding: 14px 16px 16px;
+}
+
+.xray-focus-box-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--xray-dimmed);
+}
+
+/* An entity, a link to its settings in Home Assistant. */
+.xray-focus-chip {
+  text-decoration: none;
+}
+
+.xray-focus-chip:hover {
+  border-color: color-mix(in oklab, var(--xray-primary) 60%, transparent);
+}
+
+.xray-focus-chip[aria-current] {
+  border-color: var(--xray-primary);
+  box-shadow: var(--xray-glow);
+}
+
+.xray-focus-chip[data-unavailable] b {
+  color: var(--xray-bad);
+}
+
+/* What connects through it: a card per room. */
+.xray-focus-room {
+  border-radius: 14px;
+  border: 1.5px solid var(--xray-border);
+  background: var(--xray-panel);
+  padding: 12px 14px 14px;
+}
+
+.xray-focus-room[data-no-room] {
+  border-style: dashed;
+  background: color-mix(in oklab, var(--xray-panel) 60%, transparent);
+}
