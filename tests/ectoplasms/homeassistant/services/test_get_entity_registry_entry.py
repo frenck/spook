@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.const import EntityCategory
 from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import entity_registry as er, label_registry as lr
 from homeassistant.setup import async_setup_component
 import pytest
 
@@ -68,7 +68,9 @@ def assert_plain_json(value: Any, path: str = "response") -> None:
 
 
 @pytest.fixture(name="battery")
-def fixture_battery(entity_registry: er.EntityRegistry) -> er.RegistryEntry:
+def fixture_battery(
+    entity_registry: er.EntityRegistry, label_registry: lr.LabelRegistry
+) -> er.RegistryEntry:
     """Return an entity with something in every field that is not plain JSON.
 
     Its labels are a set, its options read-only mappings, its category and
@@ -86,6 +88,8 @@ def fixture_battery(entity_registry: er.EntityRegistry) -> er.RegistryEntry:
         capabilities={"state_class": "measurement", "modes": {"a"}, "range": (1, 2)},
         disabled_by=er.RegistryEntryDisabler.USER,
     )
+    label_registry.async_create("Night")
+    label_registry.async_create("Attic")
     entity_registry.async_update_entity(
         "sensor.attic_smoke_battery",
         labels={"night", "attic"},
