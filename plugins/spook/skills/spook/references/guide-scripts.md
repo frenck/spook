@@ -99,7 +99,7 @@ See also: [Actions](guide-actions.md), [Modes](guide-modes.md), [Naming](guide-n
 
   **Not:** A default that reads as good news where it matters: no answer is not zero open windows before the alarm is armed.
 
-  **Why:** A script that was skipped by its mode, or that did not reach its stop, answers with an empty mapping. In single, the default, a second caller during a run is skipped. A script that changes nothing can run side by side, so parallel lets it answer every caller.
+  **Why:** A script that was skipped by its mode, or that did not reach its stop, answers with an empty mapping. In single, the default, a second caller during a run is skipped. A script that changes nothing can run side by side, so parallel lets it answer max callers at once, ten by default. Beyond that a caller is skipped again, which is why the default stays.
 
   Documentation: https://www.home-assistant.io/docs/script/#script-modes
 
