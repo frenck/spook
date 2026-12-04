@@ -840,7 +840,19 @@ async def test_ignore_and_unignore(
     result = await _call(
         hass, "spook__ignore_ghost", hass_admin_user, issue_id=_AUTOMATION_ISSUE
     )
-    assert result.data == {"issue_id": _AUTOMATION_ISSUE, "ignored": True}
+    assert result.data == {
+        "domain": DOMAIN,
+        "integration": "Spook",
+        "issue_id": _AUTOMATION_ISSUE,
+        "title": "Unknown entities used in: Wake up",
+        "severity": "warning",
+        "ignored": True,
+        "changed": True,
+        "undo": (
+            f"spook__unignore_ghost with domain 'spook' and issue_id "
+            f"'{_AUTOMATION_ISSUE}'"
+        ),
+    }
     issue = registry.async_get_issue(DOMAIN, _AUTOMATION_ISSUE)
     assert issue is not None
     assert issue.dismissed_version is not None
@@ -848,8 +860,237 @@ async def test_ignore_and_unignore(
     result = await _call(
         hass, "spook__unignore_ghost", hass_admin_user, issue_id=_AUTOMATION_ISSUE
     )
-    assert result.data == {"issue_id": _AUTOMATION_ISSUE, "ignored": False}
+    assert result.data["ignored"] is False
+    assert result.data["changed"] is True
+    assert result.data["undo"].startswith("spook__ignore_ghost with domain 'spook'")
     issue = registry.async_get_issue(DOMAIN, _AUTOMATION_ISSUE)
+    assert issue is not None
+    assert issue.dismissed_version is None
+
+    # Asked twice, the second time changes nothing, and says so.
+    result = await _call(
+        hass, "spook__unignore_ghost", hass_admin_user, issue_id=_AUTOMATION_ISSUE
+    )
+    assert not result.error
+    assert result.data["changed"] is False
+
+
+async def test_spook_ignores_its_own_issue_with_a_fix(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a Spook issue with a fix can still be ignored, as it always could."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "unused_labels_holiday",
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="unused_labels",
+    )
+
+    result = await _call(
+        hass, "spook__ignore_ghost", hass_admin_user, issue_id="unused_labels_holiday"
+    )
+
+    assert not result.error
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "unused_labels_holiday")
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+
+async def test_ignore_and_unignore_another_integrations_issue(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an issue of Home Assistant itself is ignored, in its own words."""
+    registry = ir.async_get(hass)
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "country_not_configured",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="country_not_configured",
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="country_not_configured",
+    )
+
+    assert result.data == {
+        "domain": "homeassistant",
+        "integration": "Home Assistant Core Integration",
+        "issue_id": "country_not_configured",
+        "title": "The country has not been configured",
+        "severity": "warning",
+        "ignored": True,
+        "changed": True,
+        "undo": (
+            "spook__unignore_ghost with domain 'homeassistant' and issue_id "
+            "'country_not_configured'"
+        ),
+    }
+    issue = registry.async_get_issue("homeassistant", "country_not_configured")
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+    result = await _call(
+        hass,
+        "spook__unignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="country_not_configured",
+    )
+
+    assert not result.error
+    assert result.data["ignored"] is False
+    issue = registry.async_get_issue("homeassistant", "country_not_configured")
+    assert issue is not None
+    assert issue.dismissed_version is None
+
+
+async def test_ignore_an_issue_of_an_integration_that_is_gone(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an issue that outlived its integration is ignored all the same.
+
+    Without a translation to give it a title, the answer leaves the title
+    out, and names the integration by its domain.
+    """
+    ir.async_create_issue(
+        hass,
+        "long_gone",
+        "old_hub",
+        is_fixable=False,
+        is_persistent=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="old_hub",
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="long_gone",
+        issue_id="old_hub",
+    )
+
+    assert not result.error
+    assert result.data["integration"] == "long_gone"
+    assert result.data["severity"] == "error"
+    assert "title" not in result.data
+    issue = ir.async_get(hass).async_get_issue("long_gone", "old_hub")
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+
+@pytest.mark.parametrize(
+    ("translation_key", "is_fixable", "expected"),
+    [
+        # The dashboard opens the fix flow for these, which has no ignore.
+        ("deprecated_yaml", True, "comes with a fix"),
+        # And a sign-in again in a config flow dialog for this one.
+        ("config_entry_reauth", False, "dialog of its own"),
+    ],
+)
+async def test_an_issue_the_dashboard_cannot_ignore_is_refused(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    translation_key: str,
+    *,
+    is_fixable: bool,
+    expected: str,
+) -> None:
+    """Test an assistant cannot ignore what the Repairs dashboard has no ignore for."""
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "some_issue",
+        is_fixable=is_fixable,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=translation_key,
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="some_issue",
+    )
+
+    assert result.error
+    assert expected in result.data["error"]
+    issue = ir.async_get(hass).async_get_issue("homeassistant", "some_issue")
+    assert issue is not None
+    assert issue.dismissed_version is None
+
+
+async def test_unknown_domain_or_issue_of_another_integration(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an unknown domain or issue ID points at Home Assistant's list."""
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "country_not_configured",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="country_not_configured",
+    )
+
+    for name in ("spook__ignore_ghost", "spook__unignore_ghost"):
+        result = await _call(
+            hass, name, hass_admin_user, domain="nothing_here", issue_id="nope"
+        )
+        assert result.error
+        assert "'nothing_here' has no repair issues" in result.data["error"]
+        assert "repairs__get_issues" in result.data["error"]
+
+        result = await _call(
+            hass, name, hass_admin_user, domain="homeassistant", issue_id="nope"
+        )
+        assert result.error
+        assert "'nope'" in result.data["error"]
+        assert "repairs__get_issues" in result.data["error"]
+
+    # An issue of another integration, asked for as if it were Spook's.
+    result = await _call(
+        hass, "spook__ignore_ghost", hass_admin_user, issue_id="country_not_configured"
+    )
+    assert result.error
+    assert "spook__list_ghosts" in result.data["error"]
+    assert "repairs__get_issues" in result.data["error"]
+
+
+async def test_ignoring_another_integrations_issue_needs_an_admin(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test nobody but a signed-in administrator ignores any issue."""
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "country_not_configured",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="country_not_configured",
+    )
+    args = {"domain": "homeassistant", "issue_id": "country_not_configured"}
+
+    result = await _call(hass, "spook__ignore_ghost", hass_read_only_user, **args)
+    assert result.error
+    assert "administrators" in result.data["error"]
+
+    result = await _call(hass, "spook__ignore_ghost", None, **args)
+    assert result.error
+    assert "no user" in result.data["error"]
+
+    issue = ir.async_get(hass).async_get_issue(
+        "homeassistant", "country_not_configured"
+    )
     assert issue is not None
     assert issue.dismissed_version is None
 
