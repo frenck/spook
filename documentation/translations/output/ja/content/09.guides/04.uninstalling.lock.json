@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "5392a13e6ef72ea9",
-      "source": "bdf4695a2d27fee4",
+      "hash": "60089b54a5b33601",
+      "source": "28ef7a60f8166f22",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -22,13 +22,13 @@
         "integration": "統合",
         "integration entry": "統合エントリ"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "3fbdf3ff7700244f",
-      "source": "65be3552ba538762",
+      "hash": "f3570d976700fc68",
+      "source": "a05300a8df69fb99",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -41,13 +41,15 @@
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "helper": "ヘルパー",
+        "icon": "アイコン",
         "script": "スクリプト",
+        "snooze": "スヌーズ",
         "state": "状態",
         "trigger": "トリガー",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "remove-spook",
@@ -76,8 +78,8 @@
     },
     {
       "id": "id-2-remove-the-integration",
-      "hash": "1aecf173f54cc49f",
-      "source": "c88e49099e34854b",
+      "hash": "fef8f7b53f2a8979",
+      "source": "640216e121550854",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -85,10 +87,11 @@
         "action": "アクション",
         "device": "デバイス",
         "integration": "統合",
-        "integration entry": "統合エントリ"
+        "integration entry": "統合エントリ",
+        "repair": "修復"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "id-3-remove-the-files",
@@ -119,42 +122,51 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "d47d3f631730c21f",
-      "source": "3cf941060ae06233",
+      "hash": "41ef074c147b3c16",
+      "source": "6bb11d0172d1416e",
       "glossary": {
         "action": "アクション",
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "helper": "ヘルパー",
+        "icon": "アイコン",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
         "repair": "修復",
         "repairs dashboard": "修復ページ",
-        "restart": "再起動",
+        "sidebar": "サイドバー",
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-stays",
-      "hash": "c218ea16da2a12dc",
-      "source": "37704d26f6f15e19",
+      "hash": "24ccae3e8233fc65",
+      "source": "61f8e681e9897fff",
       "glossary": {
+        "Settings": "設定",
+        "Areas, labels & zones": "エリア、ラベル、ゾーン",
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "label": "ラベル",
         "repair": "修復",
-        "script": "スクリプト"
+        "scene": "シーン",
+        "script": "スクリプト",
+        "state": "状態",
+        "zone": "ゾーン"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-breaks",
-      "hash": "8568b12b6bf7e1b2",
-      "source": "05e831f887eb74f5",
+      "hash": "1abe2cc7ad8926ca",
+      "source": "539368079f1e44fc",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -162,12 +174,12 @@
         "dashboard": "ダッシュボード",
         "entity": "エンティティ",
         "helper": "ヘルパー",
+        "icon": "アイコン",
         "script": "スクリプト",
-        "snooze": "スヌーズ",
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "273d1c9327b60510",
-      "source": "bdf4695a2d27fee4",
+      "hash": "52b21dd06401e9b6",
+      "source": "28ef7a60f8166f22",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -23,13 +23,13 @@
         "integration": "integração",
         "integration entry": "entrada da integração"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "e9b64ca8d7caac37",
-      "source": "65be3552ba538762",
+      "hash": "24acddd7cdad093d",
+      "source": "a05300a8df69fb99",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -42,12 +42,14 @@
         "dashboard": "dashboard",
         "device": "dispositivo",
         "helper": "helper",
+        "icon": "ícone",
         "script": "script",
+        "snooze": "adiar",
         "state": "estado",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "remove-spook",
@@ -73,8 +75,8 @@
     },
     {
       "id": "id-2-remove-the-integration",
-      "hash": "561f8932e2ce4427",
-      "source": "c88e49099e34854b",
+      "hash": "bed9a4727cd4536d",
+      "source": "640216e121550854",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -83,10 +85,11 @@
         "action": "ação",
         "device": "dispositivo",
         "integration": "integração",
-        "integration entry": "entrada da integração"
+        "integration entry": "entrada da integração",
+        "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "id-3-remove-the-files",
@@ -117,42 +120,50 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "fb8f07714726a25b",
-      "source": "3cf941060ae06233",
+      "hash": "c7391e4e7cf13a14",
+      "source": "6bb11d0172d1416e",
       "glossary": {
         "action": "ação",
         "condition": "condição",
         "dashboard": "dashboard",
         "device": "dispositivo",
         "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
-        "restart": "reiniciar",
+        "sidebar": "barra lateral",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-stays",
-      "hash": "362e9ec66c591ca1",
-      "source": "37704d26f6f15e19",
+      "hash": "791abce28c3f2db1",
+      "source": "61f8e681e9897fff",
       "glossary": {
+        "Settings": "Configurações",
+        "Areas, labels & zones": "Áreas, etiquetas e zonas",
         "action": "ação",
         "area": "área",
         "automation": "automação",
         "dashboard": "dashboard",
         "device": "dispositivo",
+        "label": "etiqueta",
         "repair": "reparo",
-        "script": "script"
+        "scene": "cena",
+        "script": "script",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-breaks",
-      "hash": "996c4b87a6aaec68",
-      "source": "05e831f887eb74f5",
+      "hash": "936fd08e3cbe41f0",
+      "source": "539368079f1e44fc",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -160,12 +171,12 @@
         "dashboard": "dashboard",
         "entity": "entidade",
         "helper": "helper",
+        "icon": "ícone",
         "script": "script",
-        "snooze": "adiar",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

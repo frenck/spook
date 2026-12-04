@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "dcc0983a980a8fa0",
-      "source": "bdf4695a2d27fee4",
+      "hash": "7a3d591756d87ff0",
+      "source": "28ef7a60f8166f22",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -22,13 +22,13 @@
         "integration": "integración",
         "integration entry": "entrada de integración"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "3c95ac3bc1f6053b",
-      "source": "65be3552ba538762",
+      "hash": "9c97635c36056762",
+      "source": "a05300a8df69fb99",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -41,13 +41,15 @@
         "dashboard": "panel de control",
         "device": "dispositivo",
         "helper": "ayudante",
+        "icon": "icono",
         "script": "script",
+        "snooze": "posponer",
         "state": "estado",
         "trigger": "disparador",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "remove-spook",
@@ -76,8 +78,8 @@
     },
     {
       "id": "id-2-remove-the-integration",
-      "hash": "814c66c9e3c3116d",
-      "source": "c88e49099e34854b",
+      "hash": "82e921ef94334e8d",
+      "source": "640216e121550854",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -85,10 +87,11 @@
         "action": "acción",
         "device": "dispositivo",
         "integration": "integración",
-        "integration entry": "entrada de integración"
+        "integration entry": "entrada de integración",
+        "repair": "reparación"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "id-3-remove-the-files",
@@ -119,42 +122,50 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "1996a53688d8ff15",
-      "source": "3cf941060ae06233",
+      "hash": "d47c0132b5f7360e",
+      "source": "6bb11d0172d1416e",
       "glossary": {
         "action": "acción",
         "condition": "condición",
         "dashboard": "panel de control",
         "device": "dispositivo",
         "helper": "ayudante",
+        "icon": "icono",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
-        "restart": "reiniciar",
+        "sidebar": "panel lateral",
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-stays",
-      "hash": "7ac30857948ff3db",
-      "source": "37704d26f6f15e19",
+      "hash": "636fc8c93f921d78",
+      "source": "61f8e681e9897fff",
       "glossary": {
+        "Settings": "Configuración",
+        "Areas, labels & zones": "Áreas, etiquetas y zonas",
         "action": "acción",
         "area": "área",
         "automation": "automatización",
         "dashboard": "panel de control",
         "device": "dispositivo",
+        "label": "etiqueta",
         "repair": "reparación",
-        "script": "script"
+        "scene": "escena",
+        "script": "script",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-breaks",
-      "hash": "6e2bc7159e3cc01c",
-      "source": "05e831f887eb74f5",
+      "hash": "00c7be1573e99d28",
+      "source": "539368079f1e44fc",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -162,12 +173,12 @@
         "dashboard": "panel de control",
         "entity": "entidad",
         "helper": "ayudante",
+        "icon": "icono",
         "script": "script",
-        "snooze": "posponer",
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }
