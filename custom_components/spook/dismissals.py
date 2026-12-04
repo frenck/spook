@@ -462,6 +462,13 @@ def async_get_dismissals(hass: HomeAssistant) -> Dismissals:
     return dismissals
 
 
+@callback
+def async_dismissals_loaded(hass: HomeAssistant) -> bool:
+    """Return whether what was ignored before has been read back."""
+    dismissals = hass.data.get(DATA_DISMISSALS)
+    return dismissals is not None and dismissals.is_written_down
+
+
 async def _async_take_over_kept_statistics(
     hass: HomeAssistant,
     dismissals: Dismissals,

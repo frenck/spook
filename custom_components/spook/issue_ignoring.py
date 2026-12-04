@@ -21,7 +21,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, LOGGER
 from .core_compat import async_is_issue_hidden
-from .dismissals import async_get_dismissals
+from .dismissals import async_dismissals_loaded, async_get_dismissals
 from .repairs import is_issue_about
 from .timed_states import read_stored_time
 
@@ -427,36 +427,10 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
                 created=None if issue is None else issue.created.isoformat(),
             )
 
-        if domain == DOMAIN:
-            self._async_hand_over(key, snooze)
-
         self._snoozes[key] = snooze
         self._ignored.add(key)
         self._async_arm(key)
         self._async_schedule_save()
-
-    @callback
-    def _async_hand_over(self, key: _IssueKey, snooze: _Snooze) -> None:
-        """Take the findings of a new snooze out of an older one they overlap.
-
-        Snoozing the issue that took the place of a snoozed one: the new end
-        counts for what the new issue holds. What only the older one held
-        keeps the older end, and an older one left with nothing goes.
-        """
-        for other in self._async_snoozes_of(*key):
-            if other == key:
-                continue
-
-            older = self._snoozes[other]
-            if older.about is None or snooze.about is None:
-                self._async_forget(other)
-                continue
-
-            repair, owner, findings = older.about
-            if rest := findings - snooze.about[2]:
-                self._async_replace(other, replace(older, about=(repair, owner, rest)))
-            else:
-                self._async_forget(other)
 
     @callback
     def async_let_go(self, domain: str, issue_id: str) -> bool:
@@ -606,7 +580,15 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
 
     @callback
     def _async_wake(self, key: _IssueKey, snooze: _Snooze) -> None:
-        """Take the ignore back, the snooze being up."""
+        """Take the ignore back, the snooze being up.
+
+        Not before Spook read back what was ignored of its own issues: what
+        this took back would be put back by that. The snooze stays, and the
+        catch-up after reading it back brings it back.
+        """
+        if not async_dismissals_loaded(self._hass):
+            return
+
         self._async_forget(key)
 
         domain, issue_id = key
@@ -634,6 +616,16 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
         """
         repair, owner, findings = about
         dismissals = async_get_dismissals(self._hass)
+
+        # What another snooze of the same thing still holds stays ignored,
+        # until that one ends.
+        held = frozenset().union(
+            *(
+                snooze.about[2]
+                for snooze in self._snoozes.values()
+                if snooze.about is not None and snooze.about[:2] == (repair, owner)
+            )
+        )
         dismissals.async_undismiss(repair, owner, findings)
 
         issue_registry = ir.async_get(self._hass)
@@ -644,7 +636,16 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
             if other_id != issue_id and not _covers(about, other_id, dismissals):
                 continue
 
+            offered = dismissals.async_offered(other_id)
+            if offered is not None and offered[2] <= held:
+                continue
+
             ir.async_ignore_issue(self._hass, DOMAIN, other_id, ignore=False)
+
+        # Taken back above, and by Spook for every issue whose ignore was
+        # taken back, what another snooze holds included. That is written
+        # down again, for that snooze to take back when it ends.
+        dismissals.async_dismiss(repair, owner, findings & held)
 
     @callback
     def _async_forget(self, key: _IssueKey) -> None:
