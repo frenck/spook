@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>propane tank, lpg, low, refill, alert, gastank</keywords>
+    <next-to>propane-tank, alert</next-to>
+  </metadata>
+  <path d="M15.75 13H1.75V10C1.75 8.14 2.87 6.59 4.38 6.14V4C4.38 2.9 5.16 2 6.12 2H11.38C12.34 2 13.12 2.9 13.12 4V6.14C14.63 6.59 15.75 8.14 15.75 10ZM1.75 15H15.75V18C15.75 20.21 14.18 22 12.25 22H5.25C3.32 22 1.75 20.21 1.75 18ZM19.75 7H21.75V13H19.75ZM6.12 4V6H7.88C7.88 5.45 8.27 5 8.75 5C9.23 5 9.62 5.45 9.62 6H11.38V4ZM19.75 15H21.75V17H19.75Z"/>
+</svg>

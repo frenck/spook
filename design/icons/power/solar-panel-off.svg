@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>solar panel, pv, zonnepaneel, off, not producing, night</keywords>
+    <next-to>solar-panel, power-plug-off, solar-power-variant</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L15 16.89V20H18V22H13V16H11V22H6V20H9V16H4C2.9 16 2 15.1 2 14V3.89ZM20 14V10H13.2L11 7.8V4H7.2L5.2 2H20C21.1 2 22 2.9 22 4V14C22 15.1 21.1 16 20 16H19.2L17.2 14ZM20 4H13V8H20ZM4 14H11V12.89L8.11 10H4ZM6.11 8L4 5.89V8Z"/>
+</svg>

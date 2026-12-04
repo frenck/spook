@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>home battery, alert, fault, battery storage, warning</keywords>
+    <next-to>home-battery, battery-alert, home-alert</next-to>
+  </metadata>
+  <path d="M12 20H5V12H2L12 3L14.78 5.5H14V7.17C12.84 7.58 12 8.7 12 10ZM15 9H16V7.5H20V9H21C21.55 9 22 9.45 22 10V21C22 21.55 21.55 22 21 22H15C14.45 22 14 21.55 14 21V10C14 9.45 14.45 9 15 9ZM17 11V16.5H19V11ZM17 18V20H19V18Z"/>
+</svg>

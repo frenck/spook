@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>surge protector, spd, overvoltage, lightning protection, overspanningsbeveiliging</keywords>
+    <next-to>fuse, flash</next-to>
+  </metadata>
+  <path d="M8 2H16C16.55 2 17 2.45 17 3V21C17 21.55 16.55 22 16 22H8C7.45 22 7 21.55 7 21V3C7 2.45 7.45 2 8 2ZM9.5 9.75V15.25H11V19.75L14.5 13.75H12.5L14.5 9.75ZM9.5 4.5C9.22 4.5 9 4.72 9 5V7C9 7.28 9.22 7.5 9.5 7.5H14.5C14.78 7.5 15 7.28 15 7V5C15 4.72 14.78 4.5 14.5 4.5Z"/>
+</svg>

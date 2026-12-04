@@ -268,6 +268,7 @@
   "raid-check": ["raid", "healthy", "ok"],
   "raid-refresh": ["raid", "rebuilding", "resilver", "resync"],
   "relay-module": ["relay", "relay board", "gpio", "diy"],
+  "relay-module-off": ["relay", "off", "open contact", "relay module"],
   "resin-bottle": ["resin", "bottle", "photopolymer", "uv resin", "resin printer"],
   "resin-bottle-alert": ["resin", "low", "refill", "empty", "bottle", "alert"],
   "resin-vat": ["resin vat", "resin tank", "vat", "fep", "msla", "resin", "resin level", "resin printer", "3d print", "maker", "harsbak"],
