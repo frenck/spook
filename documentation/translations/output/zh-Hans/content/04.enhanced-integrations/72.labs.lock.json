@@ -1,0 +1,146 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/72.labs.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/72.labs.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "bfa1f27afcda058a",
+      "source": "eca9da19e614f52e",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "acbd44ff360bace8",
+      "source": "ce8a31805e225780",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "action": "动作",
+        "automation": "自动化",
+        "integration": "集成",
+        "script": "脚本",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "9d04d6076b01d34a",
+      "source": "c43e6b54f8212f93",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "enable-preview-feature",
+      "hash": "03c2d28c09c66e2f",
+      "source": "9920e37488088378",
+      "glossary": {
+        "Add action": "添加动作",
+        "Create backup": "创建备份",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "Settings": "设置",
+        "System": "系统",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "no targets": "无目标",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "disable-preview-feature",
+      "hash": "088a6c4a5013fb6c",
+      "source": "14a1212519c2b30b",
+      "glossary": {
+        "Add action": "添加动作",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "no targets": "无目标",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "when-a-preview-feature-is-switched",
+      "hash": "ad7cb7079a526550",
+      "source": "b183c6cde09337ec",
+      "glossary": {
+        "action": "动作",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "ed6239ca6c3452b6",
+      "source": "64ee6f41f15e4fce",
+      "glossary": {
+        "use cases": "使用场景"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

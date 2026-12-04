@@ -790,6 +790,12 @@
     "alarm_control_panel_set_default_code": {
       "service": "mdi:shield-key"
     },
+    "labs_enable_preview_feature": {
+      "service": "mdi:flask"
+    },
+    "labs_disable_preview_feature": {
+      "service": "mdi:flask-off"
+    },
     "siren_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },

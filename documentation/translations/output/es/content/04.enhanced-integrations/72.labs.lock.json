@@ -1,0 +1,145 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/72.labs.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/72.labs.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f2c60d16ae9c492b",
+      "source": "eca9da19e614f52e",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "1c553dad2999a772",
+      "source": "ce8a31805e225780",
+      "glossary": {
+        "Settings": "Configuración",
+        "System": "Sistema",
+        "action": "acción",
+        "automation": "automatización",
+        "integration": "integración",
+        "script": "script",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "9f9822ac412b4090",
+      "source": "c43e6b54f8212f93",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "enable-preview-feature",
+      "hash": "a43215e266dacb49",
+      "source": "9920e37488088378",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Create backup": "Crear copia de seguridad",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Settings": "Configuración",
+        "System": "Sistema",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "entity": "entidad",
+        "integration": "integración",
+        "label": "etiqueta",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "boolean": "booleano",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "disable-preview-feature",
+      "hash": "58a4d562f94d2204",
+      "source": "14a1212519c2b30b",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "integration": "integración",
+        "label": "etiqueta",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "when-a-preview-feature-is-switched",
+      "hash": "c14b946e3328e396",
+      "source": "b183c6cde09337ec",
+      "glossary": {
+        "action": "acción",
+        "trigger": "disparador",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "2ede7125351763ca",
+      "source": "64ee6f41f15e4fce",
+      "glossary": {
+        "use cases": "casos de uso"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

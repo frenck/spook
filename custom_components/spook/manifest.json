@@ -30,6 +30,7 @@
     "input_button",
     "input_datetime",
     "input_text",
+    "labs",
     "light",
     "lock",
     "logger",

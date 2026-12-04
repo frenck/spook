@@ -1928,6 +1928,29 @@
       "date": "2026-11-25"
     },
     {
+      "id": "labs-enable-preview-feature",
+      "hash": "18afa0b769583f01",
+      "source": "6b08d2d32be8fdb8",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "labs-disable-preview-feature",
+      "hash": "cd0a85f583a3a9be",
+      "source": "a26ddb1242de0172",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "light-set-brightness",
       "hash": "3a828f2270df7eac",
       "source": "68a205bacaf6b2fc",

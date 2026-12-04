@@ -1935,6 +1935,29 @@
       "date": "2026-11-25"
     },
     {
+      "id": "labs-enable-preview-feature",
+      "hash": "528e142de3bb094e",
+      "source": "6b08d2d32be8fdb8",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "labs-disable-preview-feature",
+      "hash": "fba3a186b3835b15",
+      "source": "a26ddb1242de0172",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "light-set-brightness",
       "hash": "389e2ef15b05a8e7",
       "source": "68a205bacaf6b2fc",

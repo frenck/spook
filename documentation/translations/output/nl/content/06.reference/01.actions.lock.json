@@ -1752,6 +1752,27 @@
       "date": "2026-11-25"
     },
     {
+      "id": "labs-enable-preview-feature",
+      "hash": "1fa465769729f354",
+      "source": "6b08d2d32be8fdb8",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "labs-disable-preview-feature",
+      "hash": "a9ca5837572502be",
+      "source": "a26ddb1242de0172",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "light-set-brightness",
       "hash": "b0d50462d5c9129a",
       "source": "68a205bacaf6b2fc",

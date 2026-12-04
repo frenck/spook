@@ -1230,6 +1230,18 @@
     "label_nothing_to_update": {
       "message": "Nothing to update on label {label_id}: give at least one of {fields}."
     },
+    "labs_backup_failed": {
+      "message": "The backup before switching on {preview_feature} failed: {error}. The preview feature stays off."
+    },
+    "labs_backup_not_available": {
+      "message": "No backup could be made before switching on {preview_feature}: the backup integration of Home Assistant is not loaded. The preview feature stays off."
+    },
+    "labs_preview_feature_not_found": {
+      "message": "Home Assistant Labs has no preview feature {preview_feature}. Use its full name: the integration, a dot, and the feature, like frontend.winter_mode."
+    },
+    "labs_preview_feature_not_loaded": {
+      "message": "{preview_feature} is a preview feature of {integration}, which is not loaded. The Labs page only shows it once {integration} is set up, so it is not switched on before that."
+    },
     "maximum_not_above_minimum": {
       "message": "The maximum ({maximum}) has to be above the minimum ({minimum})."
     },
@@ -5137,6 +5149,30 @@
         "default_code": {
           "name": "Default code",
           "description": "The code to use when none is given. Empty or null takes it away."
+        }
+      }
+    },
+    "labs_enable_preview_feature": {
+      "name": "Enable preview feature",
+      "description": "Switches a preview feature of Home Assistant Labs on, like its switch on the Labs page. One that is on already is left alone.",
+      "fields": {
+        "preview_feature": {
+          "name": "Preview feature",
+          "description": "The full name of the preview feature: its integration, a dot, and the feature."
+        },
+        "create_backup": {
+          "name": "Create backup",
+          "description": "Make a backup with the automatic backup settings first. If it fails, the preview feature stays off. Like every automatic backup, it follows those settings, so the oldest automatic backups beyond the number they keep may be deleted."
+        }
+      }
+    },
+    "labs_disable_preview_feature": {
+      "name": "Disable preview feature",
+      "description": "Switches a preview feature of Home Assistant Labs off, like its switch on the Labs page. One that is off already is left alone.",
+      "fields": {
+        "preview_feature": {
+          "name": "Preview feature",
+          "description": "The full name of the preview feature: its integration, a dot, and the feature."
         }
       }
     },

@@ -14,7 +14,7 @@ from homeassistant.helpers.hassio import is_hassio
 from ....backups import BACKUP_DOMAIN
 from ....const import DOMAIN
 from ....services import AbstractSpookAdminService
-from ..managing import get_manager, raise_if_busy
+from ..managing import get_manager, known_backup_ids, new_backup_id, raise_if_busy
 
 if TYPE_CHECKING:
     from homeassistant.components.backup.manager import BackupManager
@@ -110,11 +110,7 @@ class SpookService(AbstractSpookAdminService):
         locations = self._locations(manager, call)
         password = self._password(manager, call)
 
-        # The manager does not hand back the ID of the new backup: with a
-        # Supervisor, it only knows it once the backup is done. It does keep
-        # track of every backup it made, so the new one is the one it did
-        # not know before.
-        known_before = {known["backup_id"] for known in manager.known_backups.to_list()}
+        known_before = known_backup_ids(manager)
 
         # pylint: disable-next=import-outside-toplevel
         from homeassistant.components.backup.models import Folder  # noqa: PLC0415
@@ -140,43 +136,7 @@ class SpookService(AbstractSpookAdminService):
                 translation_placeholders={"error": str(err) or type(err).__name__},
             ) from err
 
-        backup_id = next(
-            (
-                known["backup_id"]
-                for known in manager.known_backups.to_list()
-                if known["backup_id"] not in known_before
-            ),
-            None,
-        )
-
-        # The manager does not raise when the backup could not be stored:
-        # the backup page shows it, an automation would not know.
-        known = None if backup_id is None else manager.known_backups.get(backup_id)
-        if known is not None and known.failed_agent_ids:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="backup_not_stored",
-                translation_placeholders={
-                    "backup_id": known.backup_id,
-                    "locations": ", ".join(known.failed_agent_ids),
-                },
-            )
-
-        # With a Supervisor, an app or folder that could not be backed up
-        # leaves it out, and the backup is made all the same. Not a backup
-        # to update on.
-        if known is not None and (known.failed_addons or known.failed_folders):
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="backup_incomplete",
-                translation_placeholders={
-                    "backup_id": known.backup_id,
-                    "missing": ", ".join(
-                        [addon.name or addon.slug for addon in known.failed_addons]
-                        + [str(folder) for folder in known.failed_folders]
-                    ),
-                },
-            )
+        backup_id = new_backup_id(manager, known_before)
 
         if not call.return_response:
             return None

@@ -1747,6 +1747,27 @@
       "date": "2026-11-25"
     },
     {
+      "id": "labs-enable-preview-feature",
+      "hash": "8a121e73b8040e5e",
+      "source": "6b08d2d32be8fdb8",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "labs-disable-preview-feature",
+      "hash": "f6471192659b5330",
+      "source": "a26ddb1242de0172",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "light-set-brightness",
       "hash": "efa4b3da05d72b00",
       "source": "68a205bacaf6b2fc",
