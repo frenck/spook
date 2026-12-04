@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.helpers import entity_registry as er
 import pytest
 
 from custom_components.spook.xray import DATA_XRAY
@@ -121,6 +122,24 @@ async def test_impact_of_an_entity_found_another_way(
     assert result.data["thing"] == {"entity_id": home["lamp_signal"]}
     # Naming the kitchen lamp is no use of its signal.
     assert "automation.lamp_on_motion" not in {row["id"] for row in result.data["uses"]}
+
+
+@pytest.mark.usefixtures("home")
+async def test_impact_of_an_entity_without_a_device_in_another_case(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an entity without a device is found by its ID in another case too."""
+    loose = (
+        er.async_get(hass)
+        .async_get_or_create("switch", "demo", "loose", suggested_object_id="loose")
+        .entity_id
+    )
+
+    for asked in (loose, loose.upper()):
+        result = await call(IMPACT, hass_admin_user, thing=asked)
+
+        assert not result.error, result.data
+        assert result.data["thing"] == {"entity_id": loose}
 
 
 async def test_reach_of_an_automation(

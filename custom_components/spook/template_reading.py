@@ -4786,7 +4786,7 @@ _HANDS_BACK_THINGS = frozenset(
 
 
 # The filters that hand back some of what they are handed, or in another
-# order, or one attribute of each.
+# order, or the entity ID of each (`_picks_or_orders`).
 _PICKS_OR_ORDERS = frozenset(
     {
         "first",
@@ -4804,6 +4804,25 @@ _PICKS_OR_ORDERS = frozenset(
 )
 
 
+def _picks_or_orders(node: nodes.Filter) -> bool:
+    """Return whether a filter hands back some of what it is handed, or in another order.
+
+    `map` only for the entity ID of each: `map(attribute='state')` hands
+    back what each holds, which can name any entity.
+    """
+    if node.name not in _PICKS_OR_ORDERS:
+        return False
+    if node.name != "map":
+        return True
+    return not node.args and [
+        (
+            keyword.key,
+            keyword.value.value if isinstance(keyword.value, nodes.Const) else None,
+        )
+        for keyword in node.kwargs
+    ] == [("attribute", _ENTITY_ID_KEY)]
+
+
 def _hands_back_things(node: nodes.Node) -> bool:
     """Return whether an expression is a lookup that hands back things, or `states`.
 
@@ -4811,7 +4830,7 @@ def _hands_back_things(node: nodes.Node) -> bool:
     and those through filters that only pick or order what they hand back:
     `expand('group.x') | map(attribute='entity_id') | list`.
     """
-    while isinstance(node, nodes.Filter) and node.name in _PICKS_OR_ORDERS:
+    while isinstance(node, nodes.Filter) and _picks_or_orders(node):
         node = node.node
     if isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
         return node.node.name in _HANDS_BACK_THINGS
@@ -6302,6 +6321,9 @@ _PAYLOAD_KEYS = frozenset(
 
 # Where Home Assistant takes what a template writes out as entity IDs.
 _ENTITY_ID_KEY = "entity_id"
+# Where it takes what a template writes out as other things to act on. Not
+# entities for the readers of entity IDs, but a target all the same.
+_THING_ID_KEYS = frozenset({"area_id", "device_id", "floor_id", "label_id"})
 # A repeat, the items it goes over, and the name each item gets: `repeat.item`
 # (`_async_do_step_repeat`, helpers/script.py). Its steps, and its `while` and
 # `until`, are run with the `repeat` of the loop; its `for_each` and `count`
@@ -6358,12 +6380,16 @@ class _TemplatesInLoops:
     `handed_on` are the variables a step in a loop sets from a template:
     the loop, the name, and the template. One that is `repeat.item` and
     nothing else holds the items of that loop (`_handed_on_in_loop`).
+
+    `targets` are the templates written out as an area, device, floor or
+    label to act on, with their loop, for what only running tells.
     """
 
     found: list[tuple[str, bool, int | None]] = field(default_factory=list)
     loops: list[tuple[Any, ...]] = field(default_factory=list)
     around: list[int | None] = field(default_factory=list)
     handed_on: list[tuple[int, str, str]] = field(default_factory=list)
+    targets: set[tuple[str, int | None]] = field(default_factory=set)
 
 
 @per_configuration
@@ -6418,6 +6444,17 @@ class _Collecting:
     loop: int | None = None
 
 
+def _collect_template(value: str, key: Any, collecting: _Collecting) -> None:
+    """Collect one value when it is a template, and whether it writes out a reference."""
+    if not is_template_string(value):
+        return
+
+    reference = key == _ENTITY_ID_KEY or collecting.handed_out
+    collecting.into.found.append((value, reference, collecting.loop))
+    if key in _THING_ID_KEYS:
+        collecting.into.targets.add((value, collecting.loop))
+
+
 def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
     """Collect the templates of a part of a configuration, and what their key says.
 
@@ -6428,9 +6465,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
         collecting = replace(collecting, handed_out=True)
 
     if isinstance(node, str):
-        if is_template_string(node):
-            reference = key == _ENTITY_ID_KEY or collecting.handed_out
-            collecting.into.found.append((node, reference, collecting.loop))
+        _collect_template(node, key, collecting)
     elif isinstance(node, dict):
         in_data = collecting.in_data or key in _DATA_KEYS
 
@@ -6761,7 +6796,12 @@ type _View[Found] = Callable[
 
 
 def _read_one_by_one[T](
-    config: Any, shadowed: frozenset[str], view: _View[T], found: set[T]
+    config: Any,
+    shadowed: frozenset[str],
+    view: _View[T],
+    found: set[T],
+    *,
+    targets_are_references: bool = False,
 ) -> Iterator[None]:
     """Read each template of a configuration, and add what a view finds to `found`.
 
@@ -6773,6 +6813,9 @@ def _read_one_by_one[T](
     Yields before each templated variable, and before each template: a
     point where the one going through it may hand the event loop back, see
     `async_entity_ids_in_configuration`.
+
+    With `targets_are_references`, what a template writes out as an area,
+    device, floor or label to act on is a reference too.
     """
     # A templated variable is read before the templates that use it, one
     # at a time like them, so that is a point to hand the loop back too.
@@ -6795,7 +6838,10 @@ def _read_one_by_one[T](
     ]
 
     read: set[tuple[str, bool, int | None]] = set()
-    for template, written_is_reference, loop in in_loops.found:
+    for template, reference, loop in in_loops.found:
+        written_is_reference = reference or (
+            targets_are_references and (template, loop) in in_loops.targets
+        )
         # The same template under the same kind of key, in the same loop,
         # says the same, and a large configuration repeats itself a lot.
         if (template, written_is_reference, loop) in read:
@@ -7119,6 +7165,10 @@ def _named_by_the_configuration(finding: Finding) -> bool:
     too, can name any entity.
     """
     path = finding.path
+    # The items of a repeat are given to its loop when the configuration
+    # lists them. Left here, they are what its `for_each` renders to.
+    if finding.value == _REPEAT:
+        return path[:1] != (_Key(_ITEM),)
     if finding.value == "wait" and path[:1] == (_Key("trigger"),):
         path = path[1:]
     elif finding.value != "trigger":
@@ -7208,12 +7258,12 @@ def _worked_out_variable(
 ) -> bool:
     """Return whether what a variable holds is worked out only when it runs.
 
-    Not when reading tells what it holds. Otherwise when one of the
-    templates it is given is unsure itself, read as what it writes out:
-    `lamp: "{{ trigger.event.data.entity_id }}"` is, `{{ lit }}` of a
-    variable given a literal is not.
+    When one of the templates it is given is unsure itself, read as what
+    it writes out: `lamp: "{{ trigger.event.data.entity_id }}"` is, `{{ lit }}`
+    of a variable given a literal is not. Also when another block gives it
+    a literal, or one branch of the template does: the other may win.
     """
-    if any(True for _ in given[name]) or name in asked:
+    if name in asked:
         return False
     return any(
         _unsure_in_reading(
@@ -7266,7 +7316,9 @@ def unsure_in_configuration(
         )
         view = partial(_unsure_in_reading, defined=defined)
         found: set[str] = set()
-        for _ in _read_one_by_one(config, shadowed, view, found):
+        for _ in _read_one_by_one(
+            config, shadowed, view, found, targets_are_references=True
+        ):
             pass
         known = found_in[key] = frozenset(found)
     return known

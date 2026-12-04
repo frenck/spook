@@ -7,9 +7,11 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.core import callback
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....thing_tools import ThingNotFoundError, async_find_thing
 from ....xray import async_get_xray
 from ....xray_tools import (
     THING_DESCRIPTION,
@@ -23,6 +25,8 @@ from ....xray_usage import async_get_xray_usage, async_impact
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+
+    from ....xray import Model
 
 _NEXT = (
     "Use spook__automation_reach for everything one automation touches, and "
@@ -42,6 +46,21 @@ def _behind(gone_too: dict[str, Any], limit: int) -> dict[str, Any]:
         "reached_total": len(reached),
         "reached": reached[:limit],
     }
+
+
+@callback
+def _entity_id(hass: HomeAssistant, model: Model, reference: str) -> str | None:
+    """Return the entity a reference is the ID of, if X-ray knows it.
+
+    Never by its name: two entities sharing a friendly name is ordinary.
+    """
+    if reference in model.entities:
+        return reference
+    try:
+        found = async_find_thing(hass, reference, "entity")
+    except ThingNotFoundError:
+        return None
+    return found.id if found.id in model.entities else None
 
 
 # A tool does one thing, so it has one method to show.
@@ -106,20 +125,16 @@ class SpookTool(AbstractSpookTool):
         model = await async_get_xray(hass).async_index()
         usages = await async_get_xray_usage(hass).async_usages()
 
-        # An entity is asked about as that entity, not as its device: by its
-        # ID, or by its name.
-        if reference in model.entities:
-            thing: dict[str, Any] = {"entity_id": reference}
-            impact = async_impact(hass, model, usages, entity_id=reference)
+        # An entity is asked about as that entity, not as its device, also
+        # one without a device, and by its ID in another case.
+        if (entity_id := _entity_id(hass, model, reference)) is not None:
+            thing: dict[str, Any] = {"entity_id": entity_id}
+            impact = async_impact(hass, model, usages, entity_id=entity_id)
         else:
             if isinstance(found := async_find_device(hass, model, reference), str):
                 return error(found)
-            if (entity_id := found.thing.get("entity_id")) is not None:
-                thing = {"entity_id": entity_id}
-                impact = async_impact(hass, model, usages, entity_id=entity_id)
-            else:
-                thing = found.thing
-                impact = async_impact(hass, model, usages, device_id=found.device_id)
+            thing = found.thing
+            impact = async_impact(hass, model, usages, device_id=found.device_id)
 
         if impact is None:
             return error(f"X-ray does not know {reference!r} yet. Ask again.")

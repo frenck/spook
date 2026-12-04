@@ -34,7 +34,12 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.components import automation, script
 from homeassistant.components.automation import EVENT_AUTOMATION_RELOADED
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
-from homeassistant.const import EVENT_LOVELACE_UPDATED, EVENT_STATE_CHANGED, STATE_OFF
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    EVENT_LOVELACE_UPDATED,
+    EVENT_STATE_CHANGED,
+    STATE_OFF,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import (
     area_registry as ar,
@@ -68,7 +73,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import CALLBACK_TYPE
+    from homeassistant.core import CALLBACK_TYPE, State
 
     from .usage_finding import Source
 
@@ -288,6 +293,14 @@ class XrayUsage:
             bus.async_listen(EVENT_AUTOMATION_RELOADED, self._async_heard),
             bus.async_listen("scene_reloaded", self._async_heard),
             bus.async_listen(EVENT_LOVELACE_UPDATED, self._async_heard),
+            # Template entities from YAML are sensors and the like, not
+            # `template.` anything, so their reload is the one to hear.
+            bus.async_listen("event_template_reloaded", self._async_heard),
+            bus.async_listen(
+                EVENT_STATE_CHANGED,
+                self._async_heard,
+                event_filter=_members_changed,
+            ),
             bus.async_listen(
                 EVENT_STATE_CHANGED,
                 self._async_heard,
@@ -369,6 +382,30 @@ def _place_came_or_went(event_data: Mapping[str, Any]) -> bool:
     if event_data["old_state"] is not None and event_data["new_state"] is not None:
         return False
     return event_data["entity_id"].partition(".")[0] in _PLACE_DOMAINS
+
+
+def _members_of(state: State | None) -> list[Any] | tuple[Any, ...] | None:
+    """Return the members a group's state lists, if it lists any.
+
+    Like the repair about unknown members reads them: another entity can
+    have an `entity_id` of a single one, and that is no list of members.
+    """
+    if state is None:
+        return None
+    members = state.attributes.get(ATTR_ENTITY_ID)
+    return members if isinstance(members, (list, tuple)) else None
+
+
+@callback
+def _members_changed(event_data: Mapping[str, Any]) -> bool:
+    """Return whether a group lists other members now, like after `group.set`."""
+    old_members = _members_of(event_data["old_state"])
+    new_members = _members_of(event_data["new_state"])
+    return (
+        old_members is not None
+        and new_members is not None
+        and old_members != new_members
+    )
 
 
 @callback

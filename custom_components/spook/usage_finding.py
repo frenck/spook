@@ -1801,6 +1801,17 @@ YAML_TEMPLATE_ENTITIES_NOT_READ: Final = (
 )
 
 
+def _unsure_in_dashboard(config: Any) -> frozenset[str]:
+    """Return why part of what a dashboard uses is not told, its decluttering cards filled in.
+
+    A markdown card can be a decluttering template, its content a
+    placeholder that each card using it fills in.
+    """
+    with read_once():
+        drawn = decluttering_cards_drawn_in(config.get("views"), config)
+        return unsure_in_markdown(config) | unsure_in_markdown(drawn)
+
+
 def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:
     """Return what one dashboard names, view by view, the way `async_find_usages` reads it."""
     with reading_dashboard(dashboard):
@@ -1816,7 +1827,7 @@ def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:
         name=(dashboard.config or {}).get("title", url_path),
         named=_frozen(named),
         views=tuple(views),
-        unsure=unsure_in_markdown(config)
+        unsure=_unsure_in_dashboard(config)
         | (
             frozenset({UNSURE_DRAWN_WHEN_OPENED})
             if _drawn_when_opened(config)
