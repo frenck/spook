@@ -152,7 +152,13 @@ async def test_one_thing_in_focus(
     response = await _call(client, type=FOCUS, device_id=lamp_id)
     assert response["success"], response
     model = async_read_model(hass, await async_integration_names(hass))
-    assert response["result"] == async_focus(hass, model, device_id=lamp_id)
+    # No network X-ray reads knows the lamp: no real route.
+    assert response["result"] == {
+        **async_focus(hass, model, device_id=lamp_id),
+        "route": [],
+        "route_known": False,
+        "links": [],
+    }
     assert response["result"]["area"]["id"] == kitchen_id
 
     response = await _call(client, type=FOCUS, entity_id=light.entity_id)
