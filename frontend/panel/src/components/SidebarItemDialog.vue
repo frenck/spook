@@ -58,8 +58,14 @@ watch(
   { immediate: true },
 );
 
+// Only an icon that changes is checked. One the item has already, like
+// `legacy-bell` from an integration, is not sent at all, so it should not
+// stand in the way of a new name.
 const iconInvalid = computed(
-  () => icon.value.trim() !== "" && !isIcon(icon.value.trim()),
+  () =>
+    icon.value !== opened.value.icon &&
+    icon.value.trim() !== "" &&
+    !isIcon(icon.value.trim()),
 );
 
 const changes = computed((): SidebarItemChanges => {

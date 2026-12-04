@@ -7475,6 +7475,7 @@
         "add": "Add shortcut",
         "add_title": "Add a shortcut",
         "edit_title": "Edit shortcut",
+        "edit_label": "Edit shortcut {name}",
         "dialog_description": "Pick a page, or write the path of any page inside Home Assistant.",
         "ready_made": "Ready-made",
         "path_help": "The path, the way the address bar shows it. Open the page and copy everything after the address of your Home Assistant.",

@@ -47,8 +47,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "7c620fbaaddfb307",
-      "source": "c137bab2cb705141",
+      "hash": "25f1993c0883feaa",
+      "source": "4098d63ce92c4c96",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -59,6 +59,7 @@
         "automation": "オートメーション",
         "blueprint": "ブループリント",
         "condition": "条件",
+        "cover": "カバー",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "entity": "エンティティ",
@@ -81,7 +82,171 @@
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "claude-fable-5-2 (manual)",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "d7582a81085a7438",
+      "source": "9de6facf7dbfde60",
+      "glossary": {
+        "area": "エリア",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "integration": "統合",
+        "issue": "問題",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "b9471362b15b6a94",
+      "source": "8cf2e137b6656d85",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "repair": "修復",
+        "restart": "再起動",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "5b96c6958f5935a1",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "99793de38f0849df",
+      "source": "12c0cc713d923258",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "repair": "修復",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "8436c6112cc7e455",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "5c8c0e8a6f0595dc",
+      "source": "99fc777658d742c5",
+      "glossary": {
+        "device": "デバイス",
+        "integration": "統合",
+        "restart": "再起動",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "7d3701608c9e83c8",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "カスタム統合",
+        "integration": "統合",
+        "template": "テンプレート",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "be7edde684e70b11",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "デバイス",
+        "person": "人",
+        "user": "ユーザー",
+        "zone": "ゾーン",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "8a0944b21fa11bdd",
+      "source": "e40d583e03cc5805",
+      "glossary": {
+        "cover": "カバー"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "33c10dd54f639397",
+      "source": "4f76ad79f0985cce",
+      "glossary": {
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "8b3a6ffbd264a5a2",
+      "source": "ce0e3b9d3243c45e",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "diagnostics": "診断",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "2bc8e4845348d3e0",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "設定",
+        "System": "システム",
+        "list": "リスト"
+      },
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

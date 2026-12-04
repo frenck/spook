@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { parse } from "yaml";
 import { OWNER, readState } from "./home-assistant";
@@ -1540,6 +1540,11 @@ function movieNightRepair(page: Page, language: string): Locator {
     .first();
 }
 
+/** What Spook's panel shows: it runs in an iframe of its own. */
+function spookPanel(page: Page) {
+  return page.locator("ha-panel-custom iframe").contentFrame();
+}
+
 const shots: Shot[] = [
   ...actions,
   ...triggers,
@@ -1651,6 +1656,25 @@ const shots: Shot[] = [
         .getByRole("button")
         .filter({ hasText: "Inverse" }),
     cutout: true,
+  },
+  {
+    // The Browser tab card on the Settings page of Spook's panel, with a
+    // title and an uploaded icon.
+    name: "panel-settings-browser-tab",
+    path: "/spook/settings",
+    prepare: async (page, language) => {
+      const card = spookPanel(page).locator("[data-browser-tab]");
+      await expect(card.locator("input").first()).toHaveValue(
+        names(language).name("examples.browser_tab"),
+      );
+      await card
+        .locator("img")
+        .evaluate((image: HTMLImageElement) => image.decode());
+      // The last card on the page, below the fold of the window.
+      await card.scrollIntoViewIfNeeded();
+    },
+    target: (page) => spookPanel(page).locator("[data-browser-tab]"),
+    padding: 0,
   },
   {
     // The devices Spook adds, as their pages show them.

@@ -291,7 +291,9 @@ const removeShortcut = async () => {
         :path="shortcut.path"
         :require-admin="shortcut.require_admin"
         :not-in-sidebar="!shortcut.registered"
-        :edit-label="t('sidebar_page.shortcuts.edit_title')"
+        :edit-label="
+          t('sidebar_page.shortcuts.edit_label', { name: shortcut.title })
+        "
         :data-shortcut="shortcut.shortcut_id"
         @edit="shortcutEditing = shortcut"
       />

@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "29d97283c6ade655",
-      "source": "c137bab2cb705141",
+      "hash": "f89211e4193403a9",
+      "source": "4098d63ce92c4c96",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -74,7 +74,156 @@
         "template": "Template",
         "trigger": "Auslöser"
       },
-      "model": "claude-fable-5-2 (manual)",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "ca92d5fc05c288a5",
+      "source": "9de6facf7dbfde60",
+      "glossary": {
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "integration": "Integration",
+        "issue": "Problem",
+        "label": "Label",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "3297e5c3490bff82",
+      "source": "8cf2e137b6656d85",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "scene": "Szene",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "c0f0fc5f542f22e3",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "efcb6e3c4b7270ec",
+      "source": "12c0cc713d923258",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "icon": "Symbol",
+        "repair": "Reparatur"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "905ae678bbe80a41",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "device": "Gerät"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "d5bf660b809a3c9e",
+      "source": "99fc777658d742c5",
+      "glossary": {
+        "device": "Gerät",
+        "integration": "Integration",
+        "restart": "neu starten"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "e4c27a43e323c571",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "benutzerdefinierte Integration",
+        "integration": "Integration",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "19ef0226e8f9230d",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "Gerät",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "27d02c9bf2e97650",
+      "source": "e40d583e03cc5805",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "93625ee7964c779a",
+      "source": "4f76ad79f0985cce",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "cacd15236bfc5b04",
+      "source": "ce0e3b9d3243c45e",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "diagnostics": "Diagnosedaten",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "12f62f278196f389",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "System": "System"
+      },
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
