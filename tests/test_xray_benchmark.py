@@ -24,10 +24,13 @@ from homeassistant.helpers import (
 from homeassistant.helpers.json import json_bytes
 
 from custom_components.spook.xray import (
+    KIND_HUB,
     async_area,
+    async_focus,
     async_integration_names,
     async_overview,
     async_read_model,
+    between,
 )
 
 if TYPE_CHECKING:
@@ -61,6 +64,12 @@ _OVERVIEW_SECONDS = 0.1
 _OVERVIEW_BYTES = 160_000
 _OVERVIEW_GZIPPED_BYTES = 30_000
 _AREA_BYTES = 50_000
+# The focus of the busiest hub names every device behind it, with its row.
+_FOCUS_SECONDS = 0.01
+_FOCUS_BYTES = 30_000
+# The slowest chain there is: two devices that do not hang together, so
+# all that hangs together with the first is walked.
+_BETWEEN_SECONDS = 0.002
 
 
 def _time(function: Callable[[], Any], rounds: int) -> float:
@@ -156,7 +165,7 @@ def large_home(hass: HomeAssistant) -> list[str]:  # pylint: disable=too-many-lo
     return area_ids
 
 
-async def test_large_home(hass: HomeAssistant) -> None:
+async def test_large_home(hass: HomeAssistant) -> None:  # pylint: disable=too-many-locals
     """Test a large home is read, shown and sized well within its ceilings."""
     area_ids = large_home(hass)
 
@@ -179,12 +188,25 @@ async def test_large_home(hass: HomeAssistant) -> None:
     )
     no_room_bytes = len(json_bytes(async_area(hass, model, None)))
 
+    # The busiest hub, and a device behind another hub, which it does not
+    # hang together with.
+    hubs = sorted(
+        (device for device in model.devices.values() if device.kind == KIND_HUB),
+        key=lambda device: -len(device.behind),
+    )
+    busiest, other = hubs[0], hubs[1]
+    focus = _time(lambda: json_bytes(async_focus(hass, model, device_id=busiest.id)), 5)
+    focus_bytes = len(json_bytes(async_focus(hass, model, device_id=busiest.id)))
+    apart = _time(lambda: between(model, busiest.behind[0], other.behind[0]), 5)
+
     report = (
         f"{len(model.devices)} devices, {len(model.entities)} entities, "
         f"{len(model.areas)} areas: read {cold * 1000:.1f} ms cold, "
         f"{read * 1000:.1f} ms again, overview call {warm * 1000:.1f} ms warm, "
         f"overview {len(overview):,} bytes, {overview_gzipped:,} gzipped, "
-        f"largest area {area_bytes:,} bytes, no room {no_room_bytes:,} bytes"
+        f"largest area {area_bytes:,} bytes, no room {no_room_bytes:,} bytes, "
+        f"focus of a hub of {len(busiest.behind)} {focus * 1000:.1f} ms "
+        f"{focus_bytes:,} bytes, between hubs {apart * 1000:.2f} ms"
     )
     print(report)  # noqa: T201
 
@@ -195,3 +217,7 @@ async def test_large_home(hass: HomeAssistant) -> None:
     assert len(overview) < _OVERVIEW_BYTES, report
     assert overview_gzipped < _OVERVIEW_GZIPPED_BYTES, report
     assert area_bytes < _AREA_BYTES, report
+    assert between(model, busiest.behind[0], other.behind[0]) is None
+    assert focus < _FOCUS_SECONDS, report
+    assert focus_bytes < _FOCUS_BYTES, report
+    assert apart < _BETWEEN_SECONDS, report

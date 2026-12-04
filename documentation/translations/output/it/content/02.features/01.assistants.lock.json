@@ -88,8 +88,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "16e6aabbdf81cbdb",
-      "source": "9de6facf7dbfde60",
+      "hash": "ec0af2f1660e40df",
+      "source": "a540d1e620df4519",
       "glossary": {
         "area": "area",
         "automation": "automazione",
@@ -106,7 +106,7 @@
         "trigger": "attivazione",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
