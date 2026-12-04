@@ -105,6 +105,14 @@ def not_blank(value: str) -> str:
     return value
 
 
+def trimmed(value: str) -> str:
+    """Return a name without spaces around it, the way a dialog saves it.
+
+    One of only spaces is refused, as `not_blank` refuses it.
+    """
+    return not_blank(value).strip()
+
+
 def checked(domain: str, helper: dict[str, Any]) -> dict[str, Any]:
     """Run the checks the collection of a helper domain skips.
 
@@ -143,6 +151,9 @@ class AbstractSpookCreateHelperService(AbstractSpookAdminService):
     service = "create"
     supports_response = SupportsResponse.OPTIONAL
     fields: VolDictType
+    # Whether `<domain>_id` picks the entity ID. Not for a domain that has a
+    # field by that name of its own, like the ID of a tag.
+    picks_entity_id = True
 
     # Checks a domain needs that its collection does not run itself before
     # storing. A helper that fails one of those after it is stored stays
@@ -157,11 +168,29 @@ class AbstractSpookCreateHelperService(AbstractSpookAdminService):
         entity ID rather than have it follow the name.
         """
         super().__init_subclass__(**kwargs)
-        cls.schema = {vol.Optional(f"{cls.domain}_id"): cv.slug, **cls.fields}
+        cls.schema = dict(cls.fields)
+        if cls.picks_entity_id:
+            cls.schema = {vol.Optional(f"{cls.domain}_id"): cv.slug, **cls.schema}
+
+    async def _async_checked(self, data: dict[str, Any]) -> dict[str, Any]:
+        """Return the new helper, after the checks a domain has beyond its fields.
+
+        Nothing by default. Raise for one Home Assistant would refuse, or
+        should, with nothing made yet.
+        """
+        return data
+
+    def _response(
+        self,
+        item: dict[str, Any],  # noqa: ARG002  # pylint: disable=unused-argument
+        entity_id: str | None,
+    ) -> dict[str, Any]:
+        """Return what the call hands back about the new helper."""
+        return {CONF_ENTITY_ID: entity_id}
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Handle the service call."""
-        id_field = f"{self.domain}_id"
+        id_field = f"{self.domain}_id" if self.picks_entity_id else None
         data = {key: value for key, value in call.data.items() if key != id_field}
         collection = async_get_storage_collection(self.hass, self.domain)
         entity_registry = er.async_get(self.hass)
@@ -173,7 +202,7 @@ class AbstractSpookCreateHelperService(AbstractSpookAdminService):
         ):
             wanted_entity_id = (
                 f"{self.domain}.{call.data[id_field]}"
-                if id_field in call.data
+                if id_field and id_field in call.data
                 else None
             )
             # The state machine also holds entity IDs reserved for entities
@@ -190,15 +219,24 @@ class AbstractSpookCreateHelperService(AbstractSpookAdminService):
                     },
                 )
 
+            data = await self._async_checked(data)
             try:
                 for validator in self.validators:
                     data = validator(data)
                 item = await collection.async_create_item(data)
-            except vol.Invalid as err:
+            except (vol.Invalid, ValueError) as err:
                 # Some helpers check more than their fields, like a minimum
-                # length above the maximum. That refusal comes from inside the
-                # collection, and would otherwise surface as an unknown error.
-                raise HomeAssistantError(str(err)) from err
+                # length above the maximum, and a person checks its user.
+                # That refusal comes from inside the collection, and would
+                # otherwise surface as an unknown error.
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="helper_create_refused",
+                    translation_placeholders={
+                        "domain": self.domain,
+                        "error": str(err),
+                    },
+                ) from err
             entity_id = entity_registry.async_get_entity_id(
                 self.domain, self.domain, item[CONF_ID]
             )
@@ -225,7 +263,7 @@ class AbstractSpookCreateHelperService(AbstractSpookAdminService):
                 entity_id = wanted_entity_id
 
         if call.return_response:
-            return {CONF_ENTITY_ID: entity_id}
+            return self._response(item, entity_id)
         return None
 
 
@@ -513,10 +551,10 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
             # many helpers must not change before the last is known to pass.
             # pylint: disable-next=protected-access
             after = await collection._update_data(stored, changed)  # noqa: SLF001
-        except (vol.Invalid, HomeAssistantError) as err:
+        except (vol.Invalid, ValueError, HomeAssistantError) as err:
             # Some helpers check more than their fields, like a minimum above
-            # the maximum, and an input select raises its own error for an
-            # option twice.
+            # the maximum, an input select raises its own error for an option
+            # twice, and a person one for a user linked to another person.
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key="helper_options_refused",

@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6fed1f4357218620",
-      "source": "83cc650f7e75f40e",
+      "hash": "02298c0efec6bb70",
+      "source": "0fd21457a39a1b30",
       "glossary": {
         "action": "actie",
         "device": "apparaat"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "b676128df4c4f7ba",
-      "source": "95990e131e14122d",
+      "hash": "a8ea7e0a8e2674c0",
+      "source": "e6dd8ead7315fb71",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -27,17 +27,17 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "bf79d6f66e7434f5",
-      "source": "bc268b8dec90236b",
+      "hash": "5d337437da9c51b0",
+      "source": "eda8c7a063b37a8c",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-a-device-tracker",
@@ -86,6 +86,83 @@
       "date": "2026-11-25"
     },
     {
+      "id": "create-a-person",
+      "hash": "ee6fd4b730935398",
+      "source": "2ab20826aa54a53b",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Name": "Naam",
+        "User ID": "Gebruiker-ID",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "logs": "logboeken",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-person",
+      "hash": "5785ca1652a62dd9",
+      "source": "40bbf2a04cacb04d",
+      "glossary": {
+        "Users": "Gebruikers",
+        "Add action": "Actie toevoegen",
+        "Entity ID": "Entiteit-ID",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-person",
+      "hash": "dcd8fa0e9f3f2748",
+      "source": "5de33a718d0248d3",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "User ID": "Gebruiker-ID",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "repairs",
       "hash": "7d28ec228de1114b",
       "source": "255e97737016a6a7",
@@ -119,13 +196,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "f4dad7cd0e2767da",
-      "source": "f3a5dca341347a82",
+      "hash": "ab4cf8cc45e95559",
+      "source": "d3ad8da6952521e2",
       "glossary": {
-        "device": "apparaat"
+        "device": "apparaat",
+        "script": "script",
+        "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

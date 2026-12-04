@@ -39,7 +39,8 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
 # The helpers that live in a storage collection, each with Spook's create
-# and delete actions on top.
+# and delete actions on top. Persons and tags are no helpers, but are kept
+# and changed the same way, so these tools take them too.
 UI_HELPER_DOMAINS: Final = (
     "counter",
     "input_boolean",
@@ -48,7 +49,9 @@ UI_HELPER_DOMAINS: Final = (
     "input_number",
     "input_select",
     "input_text",
+    "person",
     "schedule",
+    "tag",
     "timer",
 )
 

@@ -2402,6 +2402,43 @@
       "date": "2026-12-02"
     },
     {
+      "id": "person-create",
+      "hash": "54752b0171e8c230",
+      "source": "24834a5c4dfca1bf",
+      "glossary": {
+        "action": "acción",
+        "user": "usuario",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-delete",
+      "hash": "de93cec0802cfa73",
+      "source": "6dbff5a9f76b9fea",
+      "glossary": {
+        "action": "acción",
+        "user": "usuario",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-update",
+      "hash": "062be78fc90409b2",
+      "source": "3c131ef362102c48",
+      "glossary": {
+        "action": "acción",
+        "device": "dispositivo",
+        "user": "usuario",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "2391ef3d329b8229",
       "source": "49e6c182192889dc",
@@ -2853,6 +2890,39 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "tag-create",
+      "hash": "6960279d394fbbb1",
+      "source": "95baca64b93c1be8",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-delete",
+      "hash": "a4eed5789fb97535",
+      "source": "7c04f0d524433724",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-update",
+      "hash": "f49d4240fa326cc6",
+      "source": "ed76a34b27cd88a9",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "threshold-set-limits",

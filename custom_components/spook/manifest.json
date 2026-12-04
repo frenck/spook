@@ -50,6 +50,7 @@
     "statistics",
     "switch",
     "system_log",
+    "tag",
     "template",
     "threshold",
     "timer",
