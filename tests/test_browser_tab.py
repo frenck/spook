@@ -161,6 +161,47 @@ async def test_a_replaced_icon_is_deleted(
     assert MANIFEST_JSON["icons"][0]["src"].startswith(f"/api/image/serve/{second}/")
 
 
+@pytest.mark.parametrize("replacement", ["another", None])
+async def test_a_replaced_icon_goes_only_once_the_replacement_is_on_disk(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    set_up_spook: Any,
+    upload: Upload,
+    replacement: str | None,
+) -> None:
+    """Test the settings on disk never point at an icon already deleted.
+
+    The settings wait a moment before they are written down. Home Assistant
+    stopping in that moment would start with the old icon set, its files
+    gone, and a broken image in every tab.
+    """
+    await set_up_spook()
+    settings = async_get_settings(hass)
+    first = await upload()
+    settings.async_set_texts({BROWSER_TAB_ICON: first})
+    await hass.async_block_till_done()
+    second = await upload() if replacement else None
+
+    images = hass.data[IMAGE_UPLOAD_DOMAIN]
+    delete = images.async_delete_item
+    # What the settings on disk say is set, each time an image is deleted.
+    on_disk: list[str | None] = []
+
+    async def _delete(image_id: str) -> None:
+        if STORAGE_KEY not in hass_storage:
+            on_disk.append("nothing on disk")
+        else:
+            on_disk.append(hass_storage[STORAGE_KEY]["data"].get(BROWSER_TAB_ICON))
+        await delete(image_id)
+
+    with patch.object(images, "async_delete_item", _delete):
+        settings.async_set_texts({BROWSER_TAB_ICON: second})
+        await hass.async_block_till_done()
+
+    assert on_disk == [second]
+    assert first not in _images(hass)
+
+
 async def test_an_upload_not_set_yet_stays_while_another_icon_changes(
     hass: HomeAssistant, set_up_spook: Any, upload: Upload
 ) -> None:

@@ -810,6 +810,17 @@ class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-
         await store.async_save(self._data_to_save())
         await store.async_remove()
 
+    async def async_write_down(self) -> None:
+        """Write it down now, not in a moment, and wait for it to land.
+
+        For a change that something on disk is about to follow, like a
+        deleted icon: Home Assistant stopping in between must not find the
+        settings pointing at what is gone. Takes the place of a save that
+        was waiting.
+        """
+        if self._store is not None:
+            await self._store.async_save(self._data_to_save())
+
     @callback
     def _async_schedule_save(self) -> None:
         """Write it down, soon."""

@@ -175,12 +175,27 @@ async def _async_delete_replaced_icon(
 
     Not every other upload of the panel: another panel can have one up that
     it is about to set. Set again meanwhile, it stays.
+
+    Only once the settings say so on disk: Home Assistant stopping before
+    they do would start with this icon set, and its files gone.
     """
-    if (
-        image_id is None
-        or settings.text(BROWSER_TAB_ICON) == image_id
-        or image_id not in settings.icon_uploads
-    ):
+    if image_id is None:
+        return
+
+    @callback
+    def _still_replaced() -> bool:
+        return (
+            settings.text(BROWSER_TAB_ICON) != image_id
+            and image_id in settings.icon_uploads
+        )
+
+    if not _still_replaced():
+        return
+
+    await settings.async_write_down()
+
+    # Set again while the settings were written down.
+    if not _still_replaced():
         return
 
     await _async_delete_icon(hass, settings, image_id)
