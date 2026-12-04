@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "92fc4a44da491559",
-      "source": "c137bab2cb705141",
+      "hash": "6e8df12b14c6515c",
+      "source": "4098d63ce92c4c96",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -58,6 +58,7 @@
         "automation": "自动化",
         "blueprint": "蓝图",
         "condition": "条件",
+        "cover": "卷帘",
         "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
@@ -80,7 +81,169 @@
         "optional": "可选",
         "list": "列表"
       },
-      "model": "claude-fable-5-2 (manual)",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "5528b901fc90cfb7",
+      "source": "9de6facf7dbfde60",
+      "glossary": {
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "integration": "集成",
+        "issue": "问题",
+        "label": "标签",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "53f039e30b9bcbb6",
+      "source": "8cf2e137b6656d85",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "repair": "修复",
+        "restart": "重启",
+        "scene": "场景",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "c35f9dc50560a2a7",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "b58f2ef76af9949f",
+      "source": "12c0cc713d923258",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "76e2b2cdbeb63fce",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "a6fc1401f7e56cfc",
+      "source": "99fc777658d742c5",
+      "glossary": {
+        "device": "设备",
+        "integration": "集成",
+        "restart": "重启",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "caff63fc91afdb94",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "自定义集成",
+        "integration": "集成",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "062b8e0327af00b8",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "设备",
+        "user": "用户",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "f3fa3cda37d7d6f5",
+      "source": "e40d583e03cc5805",
+      "glossary": {
+        "cover": "卷帘"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "8f0db58065f56f29",
+      "source": "4f76ad79f0985cce",
+      "glossary": {
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "d584cdd6dbda2969",
+      "source": "ce0e3b9d3243c45e",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "diagnostics": "诊断信息",
+        "integration": "集成"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "218a3c839bcbf502",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "list": "列表"
+      },
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

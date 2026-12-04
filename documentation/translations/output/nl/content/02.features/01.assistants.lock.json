@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "b93e9821a111cbda",
-      "source": "c137bab2cb705141",
+      "hash": "404dc5b0295d1926",
+      "source": "4098d63ce92c4c96",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -55,6 +55,7 @@
         "automation": "automatisering",
         "blueprint": "blueprint",
         "condition": "voorwaarde",
+        "cover": "bedekking",
         "dashboard": "dashboard",
         "device": "apparaat",
         "entity": "entiteit",
@@ -74,7 +75,158 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "claude-fable-5-2 (manual)",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "68b400f0e331256c",
+      "source": "9de6facf7dbfde60",
+      "glossary": {
+        "area": "ruimte",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "issue": "probleem",
+        "label": "label",
+        "script": "script",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "c647a6b14b6cd508",
+      "source": "8cf2e137b6656d85",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "scene": "scène",
+        "script": "script",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "4d964b81a6143024",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "d5076821882b9f78",
+      "source": "12c0cc713d923258",
+      "glossary": {
+        "dashboard": "dashboard",
+        "icon": "icoon",
+        "repair": "reparatie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "11b526171ae5a567",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "872635a617a7db4f",
+      "source": "99fc777658d742c5",
+      "glossary": {
+        "device": "apparaat",
+        "integration": "integratie",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "0935ff592f7bdde4",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "aangepaste integratie",
+        "integration": "integratie",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "7e4ffbb88fdb2d14",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "apparaat",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "d4a98656d5e6f0f4",
+      "source": "e40d583e03cc5805",
+      "glossary": {
+        "cover": "bedekking"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "93625ee7964c779a",
+      "source": "4f76ad79f0985cce",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "36d65c7ebae359df",
+      "source": "ce0e3b9d3243c45e",
+      "glossary": {
+        "dashboard": "dashboard",
+        "diagnostics": "diagnostische gegevens",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "b8185100ff2b1628",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem"
+      },
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
