@@ -87,7 +87,7 @@ export interface Home {
  * the backend says so: the level that counts as low is Spook's setting, not
  * the page's to guess.
  */
-const markOf = (device: XrayDevice): Mark => {
+export const markOf = (device: XrayDevice): Mark => {
   if (device.state === "disabled") {
     return "off";
   }
@@ -125,7 +125,7 @@ const drawDevice = (device: XrayDevice): DrawnDevice => ({
  *   its twin still works: then the square says what the twin is doing.
  * - The battery is the emptiest of them, and low when any of them is.
  */
-const withTwins = (
+export const withTwins = (
   device: XrayDevice,
   twins: readonly XrayDevice[],
 ): XrayDevice => {

@@ -14,7 +14,7 @@ import type {
 import type { XrayKind } from "@spook/shared/websocket/xray-overview";
 import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
 import type { Translate } from "./composables/strings";
-import type { Home } from "./xray";
+import { markOf, withTwins, type Home, type Mark } from "./xray";
 
 /** Where a device opens in Home Assistant: the page its area is set on. */
 export const devicePath = (deviceId: string): string =>
@@ -43,6 +43,10 @@ export interface NoRoomRow {
   manufacturer: string | null;
   model: string | null;
   off: boolean;
+  /** What needs a look, the way the picture marks it. */
+  mark: Mark;
+  /** How full its emptiest battery is, of every half, when it says. */
+  battery: number | null;
   /** The device it connects through, like a Zigbee coordinator. */
   through: Neighbour | null;
   /** The device it is a part of, for a child device. */
@@ -69,18 +73,12 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
     }
   }
 
-  const halvesOf = (device: XrayAreaDevice): XrayAreaDevice[] => [
-    device,
-    ...(twinsOf.get(device.id) ?? []),
-  ];
-
   // The thing is what its halves are together, the way the picture reads
-  // it: a hub when any half is one, and off only when every half is. A
-  // disabled leader whose twin still works is a thing that works.
-  const kindOf = (device: XrayAreaDevice): XrayKind =>
-    halvesOf(device).some((half) => half.kind === "hub") ? "hub" : device.kind;
-  const isOff = (device: XrayAreaDevice): boolean =>
-    halvesOf(device).every((half) => half.state === "disabled");
+  // it: a hub when any half is one, off only when every half is, and the
+  // emptiest battery of them. A disabled leader whose twin still works is a
+  // thing that works.
+  const thingOf = (device: XrayAreaDevice) =>
+    withTwins(device, twinsOf.get(device.id) ?? []);
 
   const neighbour = (id: string | null): Neighbour | null => {
     if (id === null) {
@@ -97,18 +95,24 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
 
   return answer.devices
     .filter((device) => device.twin_of === null && device.kind !== "service")
-    .map((device: XrayAreaDevice): NoRoomRow => ({
-      id: device.id,
-      name: device.name,
-      domain: device.domain,
-      kind: kindOf(device),
-      integration: device.integration_name,
-      manufacturer: device.manufacturer,
-      model: device.model,
-      off: isOff(device),
-      through: neighbour(device.hub),
-      partOf: neighbour(device.part_of),
-    }));
+    .map((device: XrayAreaDevice): NoRoomRow => {
+      const thing = thingOf(device);
+      const mark = markOf(thing);
+      return {
+        id: device.id,
+        name: device.name,
+        domain: device.domain,
+        kind: thing.kind,
+        integration: device.integration_name,
+        manufacturer: device.manufacturer,
+        model: device.model,
+        off: mark === "off",
+        mark,
+        battery: thing.battery,
+        through: neighbour(device.hub),
+        partOf: neighbour(device.part_of),
+      };
+    });
 };
 
 /**
@@ -118,8 +122,9 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
 const withoutStop = (text: string): string => text.replace(/\.+$/, "");
 
 /**
- * What a row says under the name: who made it, and what it hangs on, with
- * where that is. Whole sentences, one after the other.
+ * What a row says under the name: what needs a look, in the words of the
+ * list, then who made it, and what it hangs on, with where that is. Whole
+ * sentences, one after the other. Switched off says it on its badge alone.
  */
 export const sentenceOf = (
   row: NoRoomRow,
@@ -127,6 +132,16 @@ export const sentenceOf = (
   areaName: (areaId: string) => string,
 ): string => {
   const sentences: string[] = [];
+
+  if (row.mark === "unreachable") {
+    sentences.push(t("xray.list.device.unreachable"));
+  } else if (row.mark === "low") {
+    sentences.push(
+      row.battery === null
+        ? t("xray.list.device.low_no_level")
+        : t("xray.list.device.low", { level: row.battery }),
+    );
+  }
 
   if (row.manufacturer && row.model) {
     sentences.push(
