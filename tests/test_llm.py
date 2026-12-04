@@ -469,6 +469,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__rename_impact",
         "spook__replace_reference",
         "spook__remove_reference",
+        "spook__remove_config_entry",
+        "spook__remove_device",
         "spook__save_config",
         "spook__delete_config",
         "spook__test_condition",
@@ -499,6 +501,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_config",
         "spook__replace_reference",
         "spook__remove_reference",
+        "spook__remove_config_entry",
+        "spook__remove_device",
         "spook__set_exposure",
         "spook__update_sidebar_item",
         "spook__create_sidebar_shortcut",
@@ -522,6 +526,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     assert tools["spook__delete_note"].annotations.destructive
     # Clearing the icon deletes the image uploaded for it.
     assert tools["spook__set_browser_tab"].annotations.destructive
+    # A removed entry or device only comes back by adding it again.
+    assert tools["spook__remove_config_entry"].annotations.destructive
+    assert tools["spook__remove_device"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:
