@@ -272,7 +272,8 @@ export const mostHaveNoRoom = (home: Home): boolean =>
 /**
  * The row to stand on, now that the list changed: the same one while it is
  * there, else the first after it that is still there, else the first before
- * it. Undefined when none of them is left.
+ * it. With none of those left, the first row there is now. Undefined only
+ * for an empty list.
  */
 export const standIn = (
   before: readonly string[],
@@ -285,14 +286,13 @@ export const standIn = (
   }
 
   const index = before.indexOf(id);
-  if (index === -1) {
-    return undefined;
-  }
-  return (
-    before.slice(index + 1).find((other) => present.has(other)) ??
-    before
-      .slice(0, index)
-      .reverse()
-      .find((other) => present.has(other))
-  );
+  const neighbour =
+    index === -1
+      ? undefined
+      : (before.slice(index + 1).find((other) => present.has(other)) ??
+        before
+          .slice(0, index)
+          .reverse()
+          .find((other) => present.has(other)));
+  return neighbour ?? now[0];
 };

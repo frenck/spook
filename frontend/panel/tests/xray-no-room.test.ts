@@ -393,6 +393,13 @@ describe("standing in for a row that went", () => {
     expect(standIn(["a", "b", "c"], ["a"], "c")).toBe("a");
   });
 
+  it("goes to the first row when none of the old ones is left", () => {
+    // Every row it knew got a room, and new ones came in at the same time.
+    expect(standIn(["a", "b"], ["c", "d"], "a")).toBe("c");
+    // A place kept from a list that looked different altogether.
+    expect(standIn([], ["c", "d"], "a")).toBe("c");
+  });
+
   it("has nowhere to go in an empty list", () => {
     expect(standIn(["a"], [], "a")).toBeUndefined();
   });

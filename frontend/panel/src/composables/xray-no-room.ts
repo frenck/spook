@@ -76,7 +76,10 @@ export const useKeptPlace = (
       `[data-no-room-row="${CSS.escape(id)}"]`,
     ) ?? null;
 
-  /** The row to land on, or, with none left, what says the list is done. */
+  /**
+   * The row to land on, or, with no row left at all, what says the list is
+   * done. `standIn` only has no row for an empty list.
+   */
   const landing = (id: string | undefined): HTMLElement | null =>
     id === undefined
       ? (list.value?.querySelector<HTMLElement>("[data-no-room-done]") ?? null)
