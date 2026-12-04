@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import argparse
 import ast
+import importlib
 import importlib.util
 import json
 from pathlib import Path
 import re
+import sys
 from typing import Any
 
 import yaml
@@ -535,6 +537,118 @@ def render_helpers() -> str:
     )
 
 
+def _guide() -> Any:
+    """Return the guide, read the way the integration reads it.
+
+    Imported, where everything else here is read straight from a file. The
+    guide is its files plus the rules of the linter, put together by one
+    function, and a second one here would be a second guide to keep the same.
+    It costs importing the integration, and with it Home Assistant.
+    """
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    return importlib.import_module("custom_components.spook.guide").load_guide()
+
+
+def guide_file(topic: str) -> str:
+    """Return the name of the reference file of one topic of the guide."""
+    return f"guide-{topic}.md"
+
+
+def _guide_line(line: dict[str, Any]) -> list[str]:
+    """Return one line of the guide: what to write, what not to, and why.
+
+    Each part is a paragraph of the same list item, so the example that
+    belongs to a line stays with it.
+    """
+    parts = [f"- **Write:** {line['write']}"]
+    if avoid := line.get("not"):
+        parts.append(f"  **Not:** {avoid}")
+    parts.append(f"  **Why:** {line['why']}")
+
+    source = []
+    if since := line.get("since"):
+        source.append(f"Since Home Assistant {since}.")
+    if rule := line.get("rule"):
+        source.append(
+            f"Rule `{rule}` ({line['family']}): `spook__check_draft` finds it."
+        )
+    source.append(f"Documentation: {line['docs']}")
+    parts.append(f"  {' '.join(source)}")
+
+    if example := line.get("example"):
+        code = "\n".join(
+            f"  {row}" if row else "" for row in example.rstrip().splitlines()
+        )
+        parts.append(f"  ```yaml\n{code}\n  ```")
+
+    return [part for item in parts for part in (item, "")]
+
+
+def _render_guide_topic(topic: Any, titles: dict[str, str]) -> str:
+    """Return the reference of one topic of the guide."""
+    lines = [f"Documentation: {' and '.join(topic.docs)}", ""]
+    if topic.tools:
+        tools = ", ".join(f"`{tool}`" for tool in topic.tools)
+        lines += [f"Spook's tools for this: {tools}.", ""]
+    if topic.see_also:
+        related = ", ".join(
+            f"[{titles[other]}]({guide_file(other)})" for other in topic.see_also
+        )
+        lines += [f"See also: {related}.", ""]
+
+    for line in topic.lines:
+        lines += _guide_line(line)
+
+    return _page(topic.title, topic.summary, lines)
+
+
+def _render_guide_start(guide: Any) -> str:
+    """Return where to start: the card, and what each topic covers."""
+    start = dict(guide.start)
+    lines = ["## The first decision", "", start.pop("first"), ""]
+
+    for key, rows in start.items():
+        lines += [f"## {key.replace('_', ' ').capitalize()}", ""]
+        lines += [f"- {row}" for row in rows]
+        lines.append("")
+
+    lines += ["## Topics", ""]
+    lines += [
+        f"- [{topic.title}]({guide_file(topic.id)}): {topic.summary}"
+        for topic in guide.topics.values()
+    ]
+    lines.append("")
+
+    return _page(
+        "Writing for Home Assistant",
+        "How to write an automation, script, scene, template or dashboard "
+        "well for the Home Assistant of today: what to write, what not to, "
+        "why, and the page of the documentation that says so. It is the guide "
+        "`spook__best_practices` serves, word for word. Read this page first, then "
+        "the topic the work needs. A line that names a rule is one "
+        "`spook__check_draft` holds a draft to. The `spook__` tools it names "
+        "are there when Spook's own API is selected. Without them, the "
+        "advice holds just the same.",
+        lines,
+    )
+
+
+def render_guide() -> dict[str, str]:
+    """Return the reference files of the guide: where to start, and a topic each."""
+    guide = _guide()
+    titles = {topic.id: topic.title for topic in guide.topics.values()}
+
+    return {
+        "guide.md": _render_guide_start(guide),
+        **{
+            guide_file(topic.id): _render_guide_topic(topic, titles)
+            for topic in guide.topics.values()
+        },
+    }
+
+
 def render() -> dict[str, str]:
     """Return every reference file, by file name."""
     return {
@@ -543,6 +657,7 @@ def render() -> dict[str, str]:
         "helpers.md": render_helpers(),
         "repairs.md": render_repairs(),
         "triggers.md": render_triggers(),
+        **render_guide(),
     }
 
 

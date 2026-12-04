@@ -1,0 +1,166 @@
+title: Templates
+summary: >-
+  When not to write one, how to read a state safely, what unavailable does to
+  a number, and the mistakes templates are known for.
+docs:
+  - https://www.home-assistant.io/docs/templating/introduction/
+  - https://www.home-assistant.io/docs/templating/states/
+  - https://www.home-assistant.io/docs/templating/errors/
+tools:
+  - spook__helper_candidates
+  - spook__suggest_helper
+  - spook__check_draft
+see_also:
+  - conditions
+  - helpers
+  - template_entities
+lines:
+  - write: >-
+      Write a template only when nothing plain does the job. A trigger or
+      condition named after the thing, state, numeric_state, time, a for
+      duration, a target with an area, or a helper come first.
+    not: >-
+      A template that compares a sensor with a number, checks one state,
+      does time math on last_changed, or lists the entities of an area.
+    why: >-
+      Plain configuration shows in the editor, is validated when it is
+      saved, and reads back without knowing Jinja. A template fails when it
+      runs.
+    docs: https://www.home-assistant.io/docs/templating/introduction/#you-probably-dont-need-templates
+  - write: >-
+      Read a state with states('sensor.x'), an attribute with
+      state_attr('sensor.x', 'name'), and check with is_state, is_state_attr
+      and has_value. is_state takes a list of states.
+    not: >-
+      states.sensor.x.state and states.sensor.x.attributes.name.
+    why: >-
+      The function gives the text unknown for an entity that is not there.
+      The dotted form gives nothing, and reading further into it is an
+      error, at start most of all.
+    docs: https://www.home-assistant.io/docs/templating/states/#reading-the-state-object
+  - write: >-
+      Convert a state before comparing or calculating:
+      states('sensor.x') | float(0) > 20.
+    not: >-
+      states('sensor.x') > 20, or '6' < '10'.
+    why: >-
+      Every state is text. Text compares letter by letter, so '6' < '10' is
+      false.
+    docs: https://www.home-assistant.io/docs/templating/states/#every-state-is-text
+  - write: >-
+      Decide what a number does when its source is unavailable. In an
+      automation: guard with has_value first, or give float and int a
+      default that is safe for this decision.
+    not: >-
+      float or int without a default on a state: the template fails with an
+      error. And float(0) out of habit: zero degrees is a real reading.
+    why: >-
+      A default of 0 fits a counter or a power draw and misleads for a
+      temperature. Think about what should happen when the sensor is gone.
+    docs: https://www.home-assistant.io/docs/templating/patterns/#safe-numbers-from-a-sensor
+  - write: >-
+      Catch a missing value with default(value, true), or with has_value for
+      a state.
+    not: >-
+      default(value) after state_attr, and default on states() at all.
+    why: >-
+      default alone only replaces a value that is undefined. state_attr gives
+      none, which is defined, and states gives the text unknown.
+    docs: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
+  - write: >-
+      Quote a template that fits on one line with double quotes, and use
+      single quotes inside it. Put a longer one in a > or | block, without
+      quotes around it.
+    not: >-
+      An unquoted {{ at the start of a value, and a backslash inside a
+      template in double quotes.
+    why: >-
+      YAML reads an unquoted { as the start of a mapping. In double quotes a
+      backslash is an escape, and the file no longer loads.
+    docs: https://www.home-assistant.io/docs/templating/yaml/#the-quoting-rule
+  - write: >-
+      Know what type a result becomes. Home Assistant turns a result that
+      looks like a number, a list or True into that. A template that renders
+      a real list of entity IDs works as a target.
+    not: >-
+      Counting on text: 22, 54 becomes a pair of numbers.
+    why: >-
+      The result is stripped and read as the type it looks like. Lowercase
+      true and a number with a leading zero stay text.
+    docs: https://www.home-assistant.io/docs/templating/types/#what-type-does-my-template-return
+  - write: >-
+      Know the three rules for "true". A template condition passes on true
+      only. A template trigger and a template binary sensor also take a
+      number that is not zero, yes, on and enable.
+    why: >-
+      The same template can pass as a trigger and fail as a condition.
+    docs: https://www.home-assistant.io/triggers/template/#good-to-know
+  - write: >-
+      Use only limited templates where a trigger is set up: trigger_variables,
+      the enabled of a trigger or condition, the event_type, event_data and
+      context of an event trigger, the topic of an MQTT trigger, the at of a
+      time trigger.
+    not: >-
+      states(), is_state(), state_attr(), has_value(), now() or area_name()
+      in one of those.
+    why: >-
+      They are rendered once, when the trigger is set up, without the state
+      machine and without a clock. Home Assistant refuses the others there.
+    docs: https://www.home-assistant.io/docs/templating/limited-templates/#fields-that-use-limited-templates
+  - write: >-
+      For anything on a schedule, use a time or time_pattern trigger. A
+      template that Home Assistant watches and that uses now() is rendered
+      once a minute, at second zero.
+    not: >-
+      now() in a template trigger for something exact to the second.
+    why: >-
+      A template in an action is rendered when the action runs. One that is
+      watched, in a trigger or a template entity, follows its entities, and
+      with now() the minute.
+    docs: https://www.home-assistant.io/docs/templating/dates-and-times/#now-and-utcnow
+  - write: >-
+      Name the entities a watched template reads. Looping over all states,
+      or over one domain, is rate limited.
+    not: >-
+      states | selectattr(...) in a template that has to react at once.
+    why: >-
+      A template over all states is rendered at most once a minute, over one
+      domain at most once a second. An entity it names is followed right
+      away.
+    docs: https://www.home-assistant.io/integrations/template/#rate-limiting-updates
+  - write: >-
+      Carry a value out of a loop with namespace(), and add | list after
+      map, select, reject, selectattr and rejectattr before counting or
+      indexing.
+    not: >-
+      {% set %} inside a for loop for a total, and | count straight after
+      selectattr.
+    why: >-
+      A set inside a loop does not leave it. Those filters hand back a
+      generator, which has no length.
+    docs: https://www.home-assistant.io/docs/templating/loops-and-conditions/#a-common-gotcha-variables-and-loops
+  - write: >-
+      Put math in parentheses before a filter: (a / b) | round(2).
+    not: >-
+      a / b | round(2). That rounds b.
+    why: >-
+      A filter binds tighter than math.
+    docs: https://www.home-assistant.io/docs/templating/syntax/#watch-out-filters-run-before-math
+  - write: >-
+      Write Jinja, not Python: no append or update on a list or a mapping,
+      no f-strings, no while, and "is none" in lowercase.
+    why: >-
+      Templates run in a sandbox that refuses methods that change a value,
+      and Jinja has its own tests.
+    docs: https://www.home-assistant.io/docs/templating/debugging/#common-python-mistakes
+  - write: >-
+      Read a name with entity_name(), device_name() and area_name() in new
+      work. Never compare the result of state_translated(): it is for
+      showing.
+    not: >-
+      state_attr('light.x', 'friendly_name') in something new.
+    why: >-
+      Home Assistant announced that the friendly_name attribute is going to
+      be deprecated. A translated state follows the language of the system.
+    since: "2026.11"
+    docs: https://www.home-assistant.io/template-functions/state_translated/

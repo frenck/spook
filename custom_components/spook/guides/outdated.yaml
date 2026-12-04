@@ -1,0 +1,90 @@
+title: Outdated habits
+summary: >-
+  What Home Assistant no longer reads the way older examples write it:
+  removed, deprecated and renamed, each with what to write today and since
+  when.
+docs:
+  - https://www.home-assistant.io/docs/automation/yaml/
+tools:
+  - spook__migration_check
+  - spook__check_draft
+see_also:
+  - style
+  - triggers
+  - template_entities
+lines:
+  # What a check can find comes after these, from the rules of the linter:
+  # every rule that is removed, deprecated or renamed, wherever else the
+  # guide tells it. These are the ones no rule holds.
+  - write: >-
+      Use zone.entered, zone.left, zone.in_zone and zone.not_in_zone for a
+      person coming, going or being somewhere.
+    not: >-
+      entered_home, left_home, is_home and is_not_home on a person or a
+      device tracker.
+    why: >-
+      They were removed. The zone ones take the zone as an option, so "home"
+      is one zone among others.
+    since: "2026.5"
+    docs: https://www.home-assistant.io/docs/automation/trigger/#choosing-a-trigger
+  - write: >-
+      Use the names of 2026.7: battery.became_low and battery.no_longer_low,
+      returned_to_dock for a vacuum and a lawn mower, schedule.block_started
+      and schedule.block_ended, timer.remaining_time_reached,
+      update.became_available, and the climate conditions
+      is_target_temperature and is_target_humidity.
+    not: >-
+      battery.low, vacuum.docked, schedule.turned_on, timer.time_remaining,
+      update.update_became_available, climate.target_temperature.
+    why: >-
+      They were renamed when these triggers and conditions became the
+      default, and the old names are gone. Look a name up, never type one
+      from memory.
+    since: "2026.7"
+    docs: https://www.home-assistant.io/docs/automation/trigger/#choosing-a-trigger
+  - write: >-
+      Trust variables across building blocks: a variables step inside an if
+      or a choose changes a variable defined before it.
+    not: >-
+      "A variable set inside an if is lost", and the workarounds built on
+      it.
+    why: >-
+      True until 2025.4, and still what many examples assume.
+    since: "2025.4"
+    docs: https://www.home-assistant.io/building-blocks/variables/#good-to-know
+  - write: >-
+      Write template entities under template:.
+    not: >-
+      platform: template under sensor:, binary_sensor:, cover:, switch: and
+      the like.
+    why: >-
+      Removed. It makes no entities, only a repair.
+    since: "2026.6"
+    docs: https://www.home-assistant.io/integrations/template/#yaml-configuration
+  - write: >-
+      Declare a dashboard kept in YAML under dashboards, each with its own
+      mode: yaml, and resources with resource_mode: yaml.
+    not: >-
+      mode: yaml straight under lovelace.
+    why: >-
+      That key was removed.
+    since: "2026.12"
+    docs: https://www.home-assistant.io/dashboards/dashboards/#adding-yaml-dashboards
+  - write: >-
+      Send to a notify entity with notify.send_message, and speak with
+      tts.speak.
+    not: >-
+      notify.notify, and a tts action that ends in _say.
+    why: >-
+      Both old forms still work for what was set up in YAML long ago. Neither
+      is what a notifier or a voice set up today offers.
+    docs: https://www.home-assistant.io/actions/notify.send_message/
+  - write: >-
+      Read the battery of a vacuum from its battery sensor, and where a
+      person is from the in_zones attribute.
+    not: >-
+      The battery_level attribute of a vacuum.
+    why: >-
+      The attribute was removed in favour of a sensor of its own.
+    since: "2026.9"
+    docs: https://www.home-assistant.io/docs/templating/states/#reading-an-attribute

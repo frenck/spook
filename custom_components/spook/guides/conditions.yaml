@@ -1,0 +1,132 @@
+title: Conditions
+summary: >-
+  When a condition is checked, which one to reach for, how any and all read
+  targets that are offline, and what a template condition has to render.
+docs:
+  - https://www.home-assistant.io/docs/automation/condition/
+  - https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/
+tools:
+  - spook__search_catalog
+  - spook__test_condition
+  - spook__check_draft
+see_also:
+  - triggers
+  - templates
+  - idempotent
+lines:
+  - write: >-
+      Remember that a condition is checked once, at the moment a trigger
+      reacts. It reads the state as it is then.
+    not: >-
+      A condition as something that waits until it becomes true. That is a
+      trigger, or a wait.
+    why: >-
+      For "both things true", trigger on each change and check both
+      situations.
+    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#conditions-check-the-current-state
+  - write: >-
+      Reach for the condition named after the thing first: light.is_on,
+      door.is_open, sun.is_set, zone.in_zone, schedule.is_on. Then state,
+      numeric_state and time. A template last.
+    not: >-
+      condition: sun and condition: zone in a new automation. They still
+      work, and the documentation points new work at sun.is_set, sun.is_up
+      and zone.in_zone.
+    why: >-
+      A condition that names what it checks is easier to read back later, and
+      takes areas, floors and labels as a target.
+    docs: https://www.home-assistant.io/docs/automation/condition/#built-in-and-integration-conditions
+  - write: >-
+      For a condition named after a thing: target at the top level, its own
+      settings under options. behavior is any (the default) or all.
+    why: >-
+      The same shape as the triggers named after a thing. The values of
+      behavior differ: a trigger takes each, first or all.
+    docs: https://www.home-assistant.io/docs/automation/targets/#conditions-any-and-all
+    kind: conditions
+    example: |
+      - alias: "Every light upstairs is off"
+        condition: light.is_off
+        target:
+          floor_id: upstairs
+        options:
+          behavior: all
+      - alias: "The sun is down"
+        condition: sun.is_set
+  - write: >-
+      Do not lean on behavior: all for a safety check when the sensors can be
+      offline. Check that they report first, or count what is open.
+    not: >-
+      "All windows closed" as the only gate before arming or heating.
+    why: >-
+      Targets that are unavailable or unknown are skipped. When every target
+      is, any fails and all passes: "all windows closed" is true with every
+      sensor offline.
+    docs: https://www.home-assistant.io/docs/automation/targets/#conditions-any-and-all
+  - write: >-
+      In a state condition, list several entities with match: any for "at
+      least one of these", and several states as a list.
+    not: >-
+      An or of copies that differ only in the entity.
+    why: >-
+      One condition says it in three lines, and stays right when an entity is
+      added.
+    docs: https://www.home-assistant.io/conditions/state/
+  - write: >-
+      Use for on a state condition for "has been so for a while", and know
+      that after a restart the time counts from the moment Home Assistant
+      started.
+    not: >-
+      for together with attribute, or with a helper entity as the state. Not
+      since 2026.10.
+    why: >-
+      A restart resets when an entity last changed. "Off for ten minutes" is
+      false for the first ten minutes after one.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#state-condition-with-for-at-least-doesnt-pass-after-a-restart
+  - write: >-
+      Write a template condition in its short form, a bare "{{ ... }}" in the
+      list, and make it render true or false: a comparison, a test, or a
+      function like is_state.
+    not: >-
+      A template that renders 1, on, yes, a list or a text. None of them
+      passes.
+    why: >-
+      A template condition passes on true only. An and or an or can hand back
+      its last value and not a boolean, so end on a comparison.
+    docs: https://www.home-assistant.io/conditions/template/#good-to-know
+  - write: >-
+      Know that above and below in numeric_state are both strict, and that an
+      entity that is unavailable or unknown does not pass.
+    why: >-
+      A value exactly on the limit does not pass. For measurements with a
+      unit, a condition named after the measurement converts the unit, and
+      numeric_state does not.
+    docs: https://www.home-assistant.io/conditions/numeric_state/
+  - write: >-
+      Quote the times of a time condition: after: "22:00:00". A window over
+      midnight works with after later than before.
+    not: >-
+      A template with now().hour for a time window.
+    why: >-
+      The time condition reads the clock, takes weekdays, and takes a date
+      and time helper where the person wants to change the hour without
+      editing the automation.
+    docs: https://www.home-assistant.io/conditions/time/
+  - write: >-
+      Put a decision that has to hold at the moment the actions run in the
+      actions: a choose, an if, or a condition as a step.
+    not: >-
+      Top-level conditions for that in an automation with mode: queued.
+    why: >-
+      Top-level conditions are checked when the trigger reacts, before the
+      run is queued. A queued run does not check them again when its turn
+      comes.
+    docs: https://www.home-assistant.io/docs/automation/modes/#the-modes
+  - write: >-
+      Know that a condition as a step stops only the sequence it is in: one
+      round of a repeat, one option of a choose, one branch of a parallel.
+      To end the whole run, use stop.
+    why: >-
+      At the top of the actions the two look the same. Inside a building
+      block they do not.
+    docs: https://www.home-assistant.io/building-blocks/stop/

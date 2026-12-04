@@ -1,0 +1,94 @@
+title: YAML style
+summary: >-
+  The official YAML style of Home Assistant, for what you write: quotes,
+  lists, what to leave out. And why the editor's own style is not a mistake.
+docs:
+  - https://www.home-assistant.io/docs/configuration/yaml/
+  - https://developers.home-assistant.io/docs/documenting/yaml-style-guide
+tools:
+  - spook__check_draft
+see_also:
+  - templates
+  - automations
+lines:
+  - write: >-
+      Follow the style guide of Home Assistant itself when showing YAML to a
+      person: two spaces, list items indented under their key, true and
+      false in lowercase, a comment on the line above with a capital first
+      letter.
+    why: >-
+      It is what the documentation uses, so what you write reads like what
+      the person finds there.
+    docs: https://www.home-assistant.io/docs/configuration/yaml/#yaml-style-guide
+  - write: >-
+      Put free text in double quotes: aliases, messages, titles, times,
+      states. Leave entity IDs, action names, the kind of a trigger or a
+      condition, device classes and fixed values like a mode without quotes.
+    not: >-
+      Single quotes around text, and quotes around an entity ID.
+    why: >-
+      Quotes then mean "this is text a person wrote", and everything else is
+      a name Home Assistant knows.
+    docs: https://developers.home-assistant.io/docs/documenting/yaml-style-guide#strings-continued
+  - write: >-
+      Always quote a state and a time: "on", "off", "home", "07:00:00".
+    not: >-
+      state: on, or at: 16:00:00.
+    why: >-
+      YAML reads a bare on, off, yes or no as a boolean, and a bare
+      16:00:00 as the number 57600. Only a leading zero saves 07:00:00.
+    docs: https://www.home-assistant.io/docs/configuration/yaml/#booleans
+  - write: >-
+      Write one value plain and several as a list, one per line. Write
+      triggers, conditions, actions and sequence as a list, also with one
+      item.
+    not: >-
+      A list with one item for an entity, a list in square brackets, a
+      mapping in braces, and a comma separated text.
+    why: >-
+      A list down the page shows a change as one line, and reads the same
+      everywhere.
+    docs: https://developers.home-assistant.io/docs/documenting/yaml-style-guide#properties-that-accept-a-scalar-or-a-list-of-scalars
+  - write: >-
+      Leave out what is the default or empty: mode: single, an empty
+      description, an empty conditions list, an empty data.
+    why: >-
+      What is written is then what was chosen.
+    docs: https://developers.home-assistant.io/docs/documenting/yaml-style-guide#default-values
+  - write: >-
+      Write a template on one line in double quotes, with single quotes
+      inside and spaces around a filter: "{{ states('sensor.x') | float(0)
+      }}". Put a longer one in a > or | block.
+    not: >-
+      A line break written as backslash n inside a text.
+    why: >-
+      A block keeps a long template readable, and needs no quotes at all.
+    docs: https://www.home-assistant.io/docs/templating/yaml/#multi-line-templates
+  - write: >-
+      Write to: null on a state trigger out in full, where it means "any
+      change of the state".
+    why: >-
+      The style guide prefers an empty value for null. Here the word carries
+      the meaning, and the documentation of the state trigger writes it so.
+    docs: https://www.home-assistant.io/triggers/state/#good-to-know
+  - write: >-
+      Do not judge the style of what Home Assistant hands back. Its editor
+      writes single quotes, bare times where they are safe, defaults, and in
+      its files list items that are not indented.
+    not: >-
+      Reporting that as a mistake, or saving a configuration again only to
+      restyle it.
+    why: >-
+      It is the same data, and the editor writes its own style again on the
+      next save. Through a tool a configuration travels as data anyway:
+      quotes and indentation do not exist there.
+    docs: https://www.home-assistant.io/docs/automation/yaml/#older-yaml-syntax
+  - write: >-
+      Keep a remark in the description of an automation, or in the alias or
+      note of a step.
+    not: >-
+      A YAML comment in something the editor saves.
+    why: >-
+      The editor writes the file from the data it read, and a comment is not
+      data.
+    docs: https://www.home-assistant.io/docs/automation/editor/#adding-notes-to-an-automation

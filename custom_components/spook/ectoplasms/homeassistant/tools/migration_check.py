@@ -10,13 +10,30 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....lint_rules import FAMILIES, RULES, RULES_BY_ID
+from ....lint_rules import FAMILIES, RULES, RULES_BY_ID, Family, Rule
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....migration_checking import MIGRATION_KINDS, async_migration_check
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+
+
+def _rules_asked_for(args: dict[str, Any]) -> tuple[Rule, ...]:
+    """Return the rules to check by, narrowed by family and rule.
+
+    Advice is for whoever asks for it, by its family or by one of its
+    rules: in a house of hundreds of automations it would bury what is
+    wrong.
+    """
+    with_advice = args.get("family") == Family.ADVICE or "rule" in args
+    return tuple(
+        rule
+        for rule in RULES
+        if args.get("family") in (None, rule.family)
+        and args.get("rule") in (None, rule.id)
+        and (with_advice or rule.family is not Family.ADVICE)
+    )
 
 
 # A tool does one thing, so it has one method to show.
@@ -35,10 +52,10 @@ class SpookTool(AbstractSpookTool):
         "ID, name), the rule, where in it, and what was found. A row marked "
         "yaml was written in YAML without an ID, and only the YAML can "
         "change it; one with a blueprint is the blueprint's to fix. A "
-        "dashboard is only checked for its markdown card templates. Each "
-        "rule is explained "
-        "once under rules, and counts says how often each was found. Changes "
-        "nothing."
+        "dashboard is checked for its markdown card templates, and how its "
+        "views, sections, cards and tap actions are written. Each rule is "
+        "explained once under rules, with a link to the docs, and counts "
+        "says how often each was found. Changes nothing."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -50,8 +67,10 @@ class SpookTool(AbstractSpookTool):
                 "family",
                 description=(
                     "Only rules of this family: mistake (does not do what it "
-                    "says), removed, deprecated, or renamed (an old name Home "
-                    "Assistant still reads)."
+                    "says), removed, deprecated, renamed (an old name Home "
+                    "Assistant still reads), or advice (works, but the docs "
+                    "write it another way). Advice is only checked when asked "
+                    "for here, or by rule."
                 ),
             ): probatio.In(FAMILIES),
             probatio.Optional(
@@ -81,12 +100,7 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Check everything saved, worst first."""
-        rules = tuple(
-            rule
-            for rule in RULES
-            if args.get("family") in (None, rule.family)
-            and args.get("rule") in (None, rule.id)
-        )
+        rules = _rules_asked_for(args)
         kinds = (args["kind"],) if "kind" in args else MIGRATION_KINDS
 
         result = await async_migration_check(hass, kinds, rules)

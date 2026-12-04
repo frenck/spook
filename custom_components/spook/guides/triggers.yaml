@@ -1,0 +1,190 @@
+title: Triggers
+summary: >-
+  Which trigger to reach for, how the ones named after a thing are written,
+  what they skip, and how the state trigger reads to, from and for.
+docs:
+  - https://www.home-assistant.io/docs/automation/trigger/
+  - https://www.home-assistant.io/docs/automation/targets/
+  - https://www.home-assistant.io/docs/automation/trigger-data/
+tools:
+  - spook__search_catalog
+  - spook__test_trigger
+  - spook__check_draft
+see_also:
+  - idempotent
+  - conditions
+  - targets
+  - waits
+lines:
+  - write: >-
+      Reach for the trigger named after the thing first: door.opened,
+      motion.detected, light.turned_on, temperature.crossed_threshold,
+      zone.entered. Then state and numeric_state, for an exact state, an
+      attribute, or a thing without a trigger of its own. A template trigger
+      last.
+    not: >-
+      trigger: state with to: "on" on a door sensor, out of habit.
+    why: >-
+      These are the first choice in Home Assistant since 2026.7. They read as
+      what they mean, take areas, floors and labels as a target, and convert
+      units for measurements.
+    since: "2026.7"
+    docs: https://www.home-assistant.io/docs/automation/trigger/#choosing-a-trigger
+  - write: >-
+      Look a trigger up with spook__search_catalog before writing it. Never
+      guess its name.
+    not: >-
+      binary_sensor.turned_on, sensor.changed or person.came_home. None of
+      them exists.
+    why: >-
+      The names follow the thing, not the kind of entity, and they are not
+      regular: battery.became_low, vacuum.returned_to_dock,
+      schedule.block_started, update.became_available. Several were renamed
+      in 2026.7.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#choosing-a-trigger
+  - write: >-
+      For a trigger named after a thing: target at the top level, next to
+      trigger, id, alias and enabled. Its own settings, like behavior, for,
+      threshold or zone, under options.
+    not: >-
+      entity_id next to such a trigger, or for and behavior beside it.
+    why: >-
+      That is the shape these triggers are read in. The generic ones (state,
+      numeric_state, time, template, event) keep their settings at the top
+      level, and take no target and no options.
+    docs: https://www.home-assistant.io/docs/automation/targets/#targets-in-yaml
+    kind: triggers
+    example: |
+      - alias: "A door on the ground floor opened"
+        trigger: door.opened
+        target:
+          floor_id: ground_floor
+        options:
+          behavior: first
+      - alias: "Colder than 18 degrees for five minutes"
+        trigger: temperature.crossed_threshold
+        target:
+          entity_id: sensor.living_room_temperature
+        options:
+          threshold:
+            type: below
+            value:
+              number: 18
+              unit_of_measurement: "°C"
+          for: "00:05:00"
+  - write: >-
+      With several targets, choose behavior on purpose. each (the default)
+      fires for every target that changes. first fires for the first one, and
+      again only after none is in that state. all fires when the last one
+      makes the change.
+    why: >-
+      "When a light turns on" and "when the first light turns on" are
+      different automations. With each, a for duration counts per target.
+      With first and all it counts once for the set.
+    docs: https://www.home-assistant.io/docs/automation/targets/#triggers-each-first-and-all
+  - write: >-
+      Know what a trigger named after a thing skips: an entity coming back
+      from unavailable or unknown, and a change of only an attribute. Pick on
+      purpose. For an event that is what you want. To keep a state, use
+      trigger: state with to: null, or add a state trigger with
+      from: [unavailable, unknown].
+    not: >-
+      light.turned_on alone in an automation that has to set a device right
+      when it returns.
+    why: >-
+      A light that drops off the network and comes back on did not "turn
+      on", so these triggers stay quiet. The state trigger reacts to that
+      change.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#unavailable-and-unknown-state-behavior-in-triggers
+  - write: >-
+      On a state trigger, say which change you mean. to: "on" for one state.
+      to: null for any change of the state. not_from and not_to with
+      unavailable and unknown to skip dropouts and recoveries.
+    not: >-
+      A state trigger with no to, from, not_to, not_from or attribute, unless
+      every change of every attribute should start a run. And from together
+      with not_from, or to with not_to: they cannot be combined.
+    why: >-
+      Without any of them the trigger also fires on every attribute change:
+      the elevation of the sun, the position of a media player. And
+      unavailable to on matches to: "on", so a sensor that reconnects looks
+      like an event.
+    docs: https://www.home-assistant.io/triggers/state/#good-to-know
+  - write: >-
+      Write states as text in quotes: to: "on", to: "off", to: "0".
+    not: >-
+      to: on. YAML reads that as true, and no state is ever true.
+    why: >-
+      Every state is text. An unquoted on, off, yes or no becomes a boolean
+      before Home Assistant sees it.
+    docs: https://www.home-assistant.io/docs/configuration/yaml/#booleans
+  - write: >-
+      Use for when the state has to hold for a while. Know that the count is
+      lost at a restart, and for a changed automation at a reload, and only
+      starts again after a new change.
+    not: >-
+      A template in for under options: only the state, numeric_state and
+      template triggers take one there.
+    why: >-
+      A for that was counting does not continue by itself. For a long one,
+      read the waits topic.
+    docs: https://www.home-assistant.io/docs/automation/durations/#templates-in-durations
+  - write: >-
+      Keep the target of a trigger plain: entity IDs, devices, areas, floors,
+      labels, and exclude for what to leave out.
+    not: >-
+      A template, all or none in a trigger target. And exclude with nothing
+      to include.
+    why: >-
+      A trigger is set up before anything is rendered, so its target takes no
+      template. Only actions accept all and none.
+    docs: https://www.home-assistant.io/docs/automation/targets/#targeting-all-entities-or-no-entities-in-yaml
+  - write: >-
+      Give triggers an id when one automation handles several, and branch on
+      it with condition: trigger. Set the id yourself when a template reads
+      trigger.id.
+    not: >-
+      A condition: trigger with an id no trigger has. It never passes.
+    why: >-
+      Without an id the position is the id, starting at 0, and that changes
+      when a trigger is added above it.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#trigger-id
+  - write: >-
+      Use a template trigger only when no single entity tells what to react
+      to. It fires when its result goes from false to true, and not again
+      while it stays true.
+    not: >-
+      Expecting it to fire at start when it is already true, or every second
+      because it reads now().
+    why: >-
+      Home Assistant watches the template and reacts to the change of its
+      result. A template with now() is rendered once a minute.
+    docs: https://www.home-assistant.io/triggers/template/#good-to-know
+  - write: >-
+      Quote a time: at: "07:00:00". Write time_pattern with a step in quotes:
+      minutes: "/5".
+    not: >-
+      at: 16:00:00 without quotes: YAML reads it as the number 57600. And
+      minutes: 5 for "every five minutes": that is once an hour.
+    why: >-
+      YAML turns an unquoted time into a base 60 number unless it starts with
+      a zero. A plain number in time_pattern is the minute to fire at.
+    docs: https://www.home-assistant.io/docs/automation/durations/#duration-formats-in-yaml
+  - write: >-
+      Prefer an entity or a trigger named after the thing over a device
+      trigger.
+    not: >-
+      A device trigger where one of the others does the job.
+    why: >-
+      A replaced device gets a new ID, and an automation with the old one in
+      a device trigger stops loading. Some devices only offer device
+      triggers: then it is the right one.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-with-a-device-trigger-condition-or-action-is-unavailable-after-replacing-the-device-unknown-device
+  - write: >-
+      Read trigger data with care. trigger.to_state is none when the entity
+      was removed, trigger.from_state when it was just created, and there is
+      no trigger data at all when a person runs the actions by hand.
+    why: >-
+      A template that reads trigger.to_state.state fails in exactly those
+      cases.
+    docs: https://www.home-assistant.io/docs/automation/trigger-data/#state-triggers

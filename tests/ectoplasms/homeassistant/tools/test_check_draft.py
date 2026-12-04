@@ -8,14 +8,16 @@ The reference half is tested in `tests/test_llm.py`.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 from homeassistant.core import SupportsResponse
+from homeassistant.loader import async_get_integration
 
 from custom_components.spook import lint_rules
 from custom_components.spook.configuration_cache import read_once
-from custom_components.spook.lint_rules import RULES
+from custom_components.spook.lint_rules import RULES, RULES_BY_ID, Family
 from custom_components.spook.template_reading import templates_in_configuration
 import pytest
 
@@ -49,13 +51,39 @@ def _markdown(content: str) -> dict[str, Any]:
     return {"type": "markdown", "content": content}
 
 
+def _with_conditions(*conditions: Any, **extra: Any) -> dict[str, Any]:
+    """Return a draft automation, written today, with these conditions."""
+    return _automation(conditions=list(conditions), **extra)
+
+
+def _light_on(behavior: Any) -> dict[str, Any]:
+    """Return a light trigger of Home Assistant's, with this behavior."""
+    return {
+        "trigger": "light.turned_on",
+        "target": {"entity_id": ["light.kitchen", "light.hall"]},
+        "options": {"behavior": behavior},
+    }
+
+
+def _started() -> dict[str, Any]:
+    """Return the trigger of Home Assistant starting."""
+    return {"trigger": "homeassistant", "event": "start"}
+
+
+def _view(*sections: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    """Return a draft dashboard of one sections view, holding these sections."""
+    return {"views": [{"type": "sections", "sections": list(sections), **extra}]}
+
+
 @pytest.fixture(autouse=True)
-def actions(hass: HomeAssistant) -> None:
+async def actions(hass: HomeAssistant) -> None:
     """Register an action of every kind of response, and the light ones.
 
     Without these, an action called in a draft is unknown, and that is the
-    reference check's to say.
+    reference check's to say. And know the light integration, the way a
+    house with lights does: whose its triggers are is asked of it.
     """
+    await async_get_integration(hass, "light")
 
     def _nothing(_call: ServiceCall) -> None:
         return None
@@ -223,6 +251,104 @@ _FOUND: list[tuple[str, str, dict[str, Any], str, str]] = [
         "sequence[0]",
         "data_template (now data)",
     ),
+    (
+        "trigger_behavior_renamed",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [_light_on("last")],
+            "actions": [],
+        },
+        "triggers[0].options.behavior",
+        "behavior: last (now all)",
+    ),
+    (
+        "states_object",
+        "dashboard",
+        _markdown("It is {{ states.sensor.outside.state }} outside"),
+        "markdown card 0",
+        "states.sensor.outside.state",
+    ),
+    (
+        "template_condition_is_state",
+        "automation",
+        _with_conditions("{{ is_state('light.kitchen', 'on') }}"),
+        "conditions[0]",
+        "{{ is_state('light.kitchen', 'on') }}",
+    ),
+    (
+        "start_without_reload",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                _started(),
+                {"trigger": "state", "entity_id": "sensor.outside"},
+            ],
+            "actions": [],
+        },
+        "triggers[0]",
+        "homeassistant start, without automation_reloaded",
+    ),
+    (
+        "toggle_when_reevaluating",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {"trigger": "state", "entity_id": "binary_sensor.motion"},
+                {"trigger": "time_pattern", "minutes": "/5"},
+            ],
+            "actions": [
+                {"action": "light.toggle", "target": {"entity_id": "light.porch"}}
+            ],
+        },
+        "actions[0]",
+        "light.toggle",
+    ),
+    (
+        "dashboard_call_service",
+        "dashboard",
+        {
+            "type": "button",
+            "entity": "light.kitchen",
+            "tap_action": {"action": "call-service", "service": "light.toggle"},
+        },
+        "tap_action",
+        "action: call-service",
+    ),
+    (
+        "card_layout_options",
+        "dashboard",
+        _view(
+            {
+                "type": "grid",
+                "cards": [
+                    {
+                        "type": "tile",
+                        "entity": "light.kitchen",
+                        "layout_options": {"grid_columns": 2},
+                    }
+                ],
+            }
+        ),
+        "views[0].sections[0].cards[0].layout_options",
+        "layout_options",
+    ),
+    (
+        "view_panel",
+        "dashboard",
+        {"title": "Map", "panel": True, "cards": [{"type": "map"}]},
+        "panel",
+        "panel: true",
+    ),
+    (
+        "section_title",
+        "dashboard",
+        _view({"type": "grid", "title": "Kitchen", "cards": []}),
+        "views[0].sections[0].title",
+        "title: Kitchen",
+    ),
 ]
 
 _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
@@ -317,6 +443,90 @@ _CLEAN: list[tuple[str, str, dict[str, Any]]] = [
         "script",
         _script({"action": "spook.nothing", "data": {"x": "{{ 1 }}"}}),
     ),
+    (
+        "trigger_behavior_renamed",
+        "automation",
+        {"alias": "Draft", "triggers": [_light_on("all")], "actions": []},
+    ),
+    (
+        "states_object",
+        "dashboard",
+        _markdown("It is {{ states('sensor.outside') }} outside"),
+    ),
+    (
+        "template_condition_is_state",
+        "automation",
+        _with_conditions(
+            {"condition": "state", "entity_id": "light.kitchen", "state": "on"}
+        ),
+    ),
+    (
+        "start_without_reload",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                _started(),
+                {"trigger": "event", "event_type": "automation_reloaded"},
+                {"trigger": "state", "entity_id": "sensor.outside"},
+            ],
+            "actions": [],
+        },
+    ),
+    (
+        "toggle_when_reevaluating",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {"trigger": "state", "entity_id": "binary_sensor.motion"},
+                {"trigger": "time_pattern", "minutes": "/5"},
+            ],
+            "actions": [
+                {"action": "light.turn_on", "target": {"entity_id": "light.porch"}}
+            ],
+        },
+    ),
+    (
+        "dashboard_call_service",
+        "dashboard",
+        {
+            "type": "button",
+            "entity": "light.kitchen",
+            "tap_action": {
+                "action": "perform-action",
+                "perform_action": "light.toggle",
+                "data": {},
+            },
+        },
+    ),
+    (
+        "card_layout_options",
+        "dashboard",
+        _view(
+            {
+                "type": "grid",
+                "cards": [
+                    {
+                        "type": "tile",
+                        "entity": "light.kitchen",
+                        "grid_options": {"columns": 6},
+                    }
+                ],
+            }
+        ),
+    ),
+    ("view_panel", "dashboard", {"title": "Map", "type": "panel", "cards": []}),
+    (
+        "section_title",
+        "dashboard",
+        _view(
+            {
+                "type": "grid",
+                "cards": [{"type": "heading", "heading": "Kitchen"}],
+            }
+        ),
+    ),
 ]
 
 
@@ -329,14 +539,44 @@ def test_every_rule_is_pinned_both_ways() -> None:
 
 
 def test_every_rule_says_where_home_assistant_does_it() -> None:
-    """Test every rule points at Home Assistant's code, and has a guide line."""
+    """Test every rule points at Home Assistant's code, and has a guide line.
+
+    A rule about dashboards points at the frontend, which reads them.
+    """
     assert len({rule.id for rule in RULES}) == len(RULES)
 
     for rule in RULES:
-        assert rule.core.startswith("homeassistant/"), rule.id
+        if rule.applies_to == {"dashboard"}:
+            assert rule.core.startswith("frontend: src/"), rule.id
+        else:
+            assert rule.core.startswith("homeassistant/"), rule.id
         assert rule.says, rule.id
         assert rule.instead, rule.id
         assert rule.avoid, rule.id
+
+
+# A page of Home Assistant's documentation, and the anchor of a heading on
+# it as the website makes them: lowercase, digits, hyphens and underscores.
+_DOCS = re.compile(r"https://www\.home-assistant\.io/[a-z0-9_./-]+/(#[a-z0-9_-]+)?")
+
+
+def test_every_rule_links_to_the_docs() -> None:
+    """Test every rule names the page that says how to write it, and hands it out."""
+    for rule in RULES:
+        assert _DOCS.fullmatch(rule.docs), rule.id
+        assert rule.as_dict()["docs"] == rule.docs
+
+
+def test_the_rules_come_worst_first() -> None:
+    """Test the rules are in family order, advice last.
+
+    The tools hand findings out in the order of the rules.
+    """
+    order = list(Family)
+    families = [order.index(rule.family) for rule in RULES]
+
+    assert families == sorted(families)
+    assert RULES[-1].family is Family.ADVICE
 
 
 @pytest.mark.parametrize(
@@ -353,9 +593,47 @@ async def test_a_rule_finds_what_it_is_about(
     result = await call(_NAME, hass_admin_user, kind=kind, config=config)
 
     assert not result.error, result.data
-    assert result.data["clean"] is False
     assert {"rule": rule, "where": where, "found": found} in result.data["lint"]
-    assert set(result.data["rules"][rule]) >= {"family", "says", "instead"}
+    assert set(result.data["rules"][rule]) >= {"family", "says", "instead", "docs"}
+    if result.data["rules"][rule]["family"] != Family.ADVICE:
+        assert result.data["clean"] is False
+
+
+async def test_advice_never_makes_a_draft_unclean(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a draft with nothing wrong but advice is clean, the advice listed."""
+    hass.states.async_set("sensor.outside", "12")
+    hass.states.async_set("light.kitchen", "on")
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config=_with_conditions(
+            "{{ is_state('light.kitchen', 'on') }}",
+            "{{ states.sensor.outside.state | float(0) > 10 }}",
+        ),
+    )
+
+    assert result.data["clean"] is True
+    assert result.data["unknown"] == {}
+    assert {row["rule"] for row in result.data["lint"]} == {
+        "template_condition_is_state",
+        "states_object",
+    }
+    assert result.data["rules"]["states_object"]["family"] == Family.ADVICE
+
+    # Next to a finding of any other family, it is not.
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config=_with_conditions(
+            "{{ is_state('light.kitchen', 'on') }}", hide_entity=True
+        ),
+    )
+    assert result.data["clean"] is False
 
 
 @pytest.mark.parametrize(
@@ -529,6 +807,54 @@ async def test_a_linted_draft_is_not_kept(
         assert templates_in_configuration(linted[0]) is not first
 
 
+async def test_what_was_found_says_which_topic_to_read(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a finding sends the assistant to the topic of its rule, advice too."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Draft",
+            "triggers": [{"platform": "state", "entity_id": "light.porch"}],
+            "conditions": ["{{ is_state('light.porch', 'on') }}"],
+            "actions": [],
+        },
+    )
+
+    found = {row["rule"] for row in result.data["lint"]}
+    assert found == {"trigger_platform", "template_condition_is_state"}
+    assert result.data["next"] == (
+        "Read spook__best_practices for how to write this today: "
+        f"topic {RULES_BY_ID['trigger_platform'].topic} for trigger_platform; "
+        f"topic {RULES_BY_ID['template_condition_is_state'].topic} "
+        "for template_condition_is_state."
+    )
+
+    # Every topic it names is one the tool takes.
+    for rule_id in found:
+        served = await call(
+            "spook__best_practices", hass_admin_user, topic=RULES_BY_ID[rule_id].topic
+        )
+        assert any(line.get("rule") == rule_id for line in served.data["guide"])
+
+
+async def test_nothing_found_sends_nowhere(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a draft the linter has no words for is not sent off to read."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        kind="automation",
+        config={"alias": "Draft", "triggers": [], "actions": []},
+    )
+
+    assert result.data["lint"] == []
+    assert "next" not in result.data
+
+
 async def _lint(
     call: CallTool, user: MockUser, kind: str, config: dict[str, Any]
 ) -> list[dict[str, str]]:
@@ -651,3 +977,647 @@ async def test_a_plain_service_template_is_the_action_it_names(
         ("template_keys", "sequence[0]"),
         ("template_keys", "sequence[1]"),
     }
+
+
+def _toggling(*triggers: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    """Return a draft automation toggling the porch light on these triggers."""
+    return {
+        "alias": "Draft",
+        "triggers": list(triggers),
+        "actions": [{"action": "light.toggle", "target": {"entity_id": "light.porch"}}],
+        **extra,
+    }
+
+
+def _starting(*others: dict[str, Any]) -> dict[str, Any]:
+    """Return a draft automation on Home Assistant starting, and these triggers."""
+    return {"alias": "Draft", "triggers": [_started(), *others], "actions": []}
+
+
+# What each new rule has to leave alone, and why, by the name of the case.
+_SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
+    (
+        "trigger_behavior_renamed",
+        "a condition, where any is a value of today",
+        "automation",
+        _with_conditions(
+            {
+                "condition": "light.is_on",
+                "target": {"entity_id": ["light.kitchen", "light.hall"]},
+                "options": {"behavior": "any"},
+            }
+        ),
+    ),
+    (
+        "trigger_behavior_renamed",
+        "a template",
+        "automation",
+        {"alias": "Draft", "triggers": [_light_on("{{ 'any' }}")], "actions": []},
+    ),
+    (
+        "trigger_behavior_renamed",
+        "a value of today",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [_light_on("each"), _light_on("first"), _light_on(["any"])],
+            "actions": [],
+        },
+    ),
+    (
+        "trigger_behavior_renamed",
+        "a custom integration's trigger",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {"trigger": "spook.something", "options": {"behavior": "any"}}
+            ],
+            "actions": [],
+        },
+    ),
+    (
+        "states_object",
+        "what no function gives",
+        "dashboard",
+        _markdown(
+            "{{ states.sensor.x.last_changed }} {{ states.sensor.x.last_updated }}"
+            " {{ states.sensor.x.last_reported }} {{ states.sensor.x.entity_id }}"
+            " {{ states.sensor.x.name }} {{ states.sensor.x.domain }}"
+            " {{ states.sensor.x.object_id }} {{ states.sensor.x.context }}"
+            " {{ states.sensor.x.attributes }}"
+        ),
+    ),
+    (
+        "states_object",
+        "states looped over and filtered",
+        "dashboard",
+        _markdown(
+            "{% for item in states.sensor %}{{ item.state }}{% endfor %}"
+            "{{ states | selectattr('state', 'eq', 'on') | list }}"
+            "{{ states.light | map(attribute='state') | list }}"
+        ),
+    ),
+    (
+        "states_object",
+        "the state object handed on",
+        "dashboard",
+        _markdown("{{ expand(states.sensor.x) }} {{ states.sensor.x }}"),
+    ),
+    (
+        "states_object",
+        "a method of the attributes",
+        "dashboard",
+        _markdown("{{ states.sensor.x.attributes.items() | list }}"),
+    ),
+    (
+        "states_object",
+        "a macro argument named states",
+        "dashboard",
+        _markdown(
+            "{% macro show(states) %}{{ states.sensor.x.state }}{% endmacro %}"
+            "{{ show(some) }}"
+        ),
+    ),
+    (
+        "states_object",
+        "a set named states",
+        "dashboard",
+        _markdown("{% set states = config %}{{ states.sensor.x.state }}"),
+    ),
+    (
+        "states_object",
+        "a variable of the configuration named states",
+        "script",
+        _script(
+            {"variables": {"states": "{{ {} }}"}},
+            {
+                "action": "spook.nothing",
+                "data": {"x": "{{ states.sensor.x.attributes.unit }}"},
+            },
+        ),
+    ),
+    (
+        "template_condition_is_state",
+        "not",
+        "automation",
+        _with_conditions("{{ not is_state('light.kitchen', 'on') }}"),
+    ),
+    (
+        "template_condition_is_state",
+        "and, or",
+        "automation",
+        _with_conditions(
+            "{{ is_state('light.kitchen', 'on') and is_state('light.hall', 'on') }}",
+            "{{ is_state('light.kitchen', 'on') or is_state('light.hall', 'on') }}",
+        ),
+    ),
+    (
+        "template_condition_is_state",
+        "a filter",
+        "automation",
+        _with_conditions("{{ states('light.kitchen') | lower == 'on' }}"),
+    ),
+    (
+        "template_condition_is_state",
+        "a second expression",
+        "automation",
+        _with_conditions(
+            "{{ is_state('light.kitchen', 'on') }}{{ is_state('light.hall', 'on') }}",
+            "{% set x = 1 %}{{ is_state('light.kitchen', 'on') }}",
+        ),
+    ),
+    (
+        "template_condition_is_state",
+        "an attribute",
+        "automation",
+        _with_conditions("{{ is_state_attr('light.kitchen', 'brightness', 255) }}"),
+    ),
+    (
+        "template_condition_is_state",
+        "a variable as entity or state",
+        "automation",
+        _with_conditions(
+            "{{ is_state(trigger.entity_id, 'on') }}",
+            "{{ is_state('light.kitchen', wanted) }}",
+            "{{ states('light.kitchen') == wanted }}",
+            variables={"wanted": "on"},
+        ),
+    ),
+    (
+        "template_condition_is_state",
+        "a state that is the state of an input helper, or unknown",
+        "automation",
+        _with_conditions(
+            "{{ is_state('select.mode', 'input_select.mode') }}",
+            "{{ states('light.kitchen') == 'unknown' }}",
+        ),
+    ),
+    (
+        "template_condition_is_state",
+        "the template's own is_state",
+        "automation",
+        # A variable of that name hides the function from the template.
+        _with_conditions(
+            "{{ is_state('light.kitchen', 'on') }}",
+            variables={"is_state": "{{ 1 }}"},
+        ),
+    ),
+    (
+        "template_condition_is_state",
+        "templates that are no condition",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {
+                    "trigger": "template",
+                    "value_template": "{{ is_state('light.kitchen', 'on') }}",
+                },
+                {
+                    "trigger": "numeric_state",
+                    "entity_id": "sensor.outside",
+                    "value_template": "{{ states('sensor.outside') == '1' }}",
+                    "above": 0,
+                },
+            ],
+            "actions": [
+                {"wait_template": "{{ is_state('light.kitchen', 'on') }}"},
+            ],
+        },
+    ),
+    (
+        "template_condition_is_state",
+        "a blueprint",
+        "automation",
+        {
+            "use_blueprint": {
+                "path": "motion_light.yaml",
+                "input": {"check": "{{ is_state('light.kitchen', 'on') }}"},
+            }
+        },
+    ),
+    (
+        "start_without_reload",
+        "only Home Assistant's own triggers",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [_started(), {"trigger": "homeassistant", "event": "shutdown"}],
+            "actions": [],
+        },
+    ),
+    (
+        "start_without_reload",
+        "the reload in a list of event types",
+        "automation",
+        _starting(
+            {"trigger": "event", "event_type": ["spook_boo", "automation_reloaded"]},
+            {"trigger": "state", "entity_id": "sensor.outside"},
+        ),
+    ),
+    (
+        "start_without_reload",
+        "an event type that is a template",
+        "automation",
+        _starting(
+            {"trigger": "event", "event_type": "{{ 'automation_reloaded' }}"},
+            {"trigger": "state", "entity_id": "sensor.outside"},
+        ),
+    ),
+    (
+        "start_without_reload",
+        "a start a wait waits for",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [{"trigger": "state", "entity_id": "sensor.outside"}],
+            "actions": [{"wait_for_trigger": [_started()]}],
+        },
+    ),
+    (
+        "start_without_reload",
+        "disabled triggers",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                _started(),
+                {"trigger": "state", "entity_id": "sensor.outside", "enabled": False},
+                {**_started(), "id": "off", "enabled": False},
+            ],
+            "actions": [],
+        },
+    ),
+    (
+        "toggle_when_reevaluating",
+        "a trigger condition",
+        "automation",
+        _toggling(
+            _started(),
+            {"trigger": "state", "entity_id": "binary_sensor.button", "id": "press"},
+            conditions=[{"condition": "trigger", "id": "press"}],
+        ),
+    ),
+    (
+        "toggle_when_reevaluating",
+        "a template that reads the trigger",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {"trigger": "state", "entity_id": "binary_sensor.button"},
+                {"trigger": "time_pattern", "minutes": "/5", "id": "tick"},
+            ],
+            "actions": [
+                {
+                    "if": "{{ trigger.id == 'tick' }}",
+                    "then": [{"action": "light.turn_on"}],
+                    "else": [{"action": "light.toggle"}],
+                }
+            ],
+        },
+    ),
+    (
+        "toggle_when_reevaluating",
+        "a templated action",
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {"trigger": "state", "entity_id": "binary_sensor.button"},
+                {"trigger": "time_pattern", "minutes": "/5"},
+            ],
+            "actions": [{"action": "{{ 'light.toggle' }}"}],
+        },
+    ),
+    (
+        "toggle_when_reevaluating",
+        "only a time pattern, which is a clock: a blinking light",
+        "automation",
+        _toggling(
+            {"trigger": "time_pattern", "seconds": "/2"},
+            {"trigger": "time_pattern", "minutes": "/5"},
+        ),
+    ),
+    (
+        "toggle_when_reevaluating",
+        "nothing that runs without a change",
+        "automation",
+        _toggling({"trigger": "state", "entity_id": "binary_sensor.button"}),
+    ),
+    (
+        "toggle_when_reevaluating",
+        "a script",
+        "script",
+        _script({"action": "light.toggle"}),
+    ),
+    (
+        "dashboard_call_service",
+        "a custom card, and what it holds",
+        "dashboard",
+        {
+            "type": "custom:stack-in-card",
+            "tap_action": {"action": "call-service", "service": "light.toggle"},
+            "cards": [
+                {
+                    "type": "button",
+                    "tap_action": {"action": "call-service", "service": "x.y"},
+                }
+            ],
+        },
+    ),
+    (
+        "dashboard_call_service",
+        "the call-service row and the service button, which are no action",
+        "dashboard",
+        {
+            "type": "picture-elements",
+            "image": "/local/house.png",
+            "elements": [
+                {
+                    "type": "service-button",
+                    "service": "light.toggle",
+                    "service_data": {},
+                    "title": "Toggle",
+                }
+            ],
+            "entities": [
+                {
+                    "type": "call-service",
+                    "name": "Toggle",
+                    "service": "light.toggle",
+                    "service_data": {},
+                }
+            ],
+        },
+    ),
+    (
+        "dashboard_call_service",
+        "service on an action that is no action call",
+        "dashboard",
+        {
+            "type": "button",
+            "tap_action": {"action": "navigate", "navigation_path": "/x", "service": 1},
+        },
+    ),
+    (
+        "card_layout_options",
+        "a custom card, and what it holds",
+        "dashboard",
+        _view(
+            {
+                "type": "grid",
+                "cards": [
+                    {"type": "custom:button-card", "layout_options": {}},
+                    {
+                        "type": "custom:stack-in-card",
+                        "cards": [{"type": "tile", "layout_options": {}}],
+                    },
+                ],
+            }
+        ),
+    ),
+    (
+        "view_panel",
+        "a view that says its type",
+        "dashboard",
+        {"views": [{"type": "masonry", "panel": True, "cards": []}]},
+    ),
+    (
+        "view_panel",
+        "a custom view, and a dashboard a strategy makes",
+        "dashboard",
+        {"views": [{"type": "custom:big-view", "panel": True}]},
+    ),
+    (
+        "view_panel",
+        "a dashboard a strategy makes",
+        "dashboard",
+        {"strategy": {"type": "original-states"}, "views": [{"panel": True}]},
+    ),
+    (
+        "section_title",
+        "a grid card, which has a title of its own",
+        "dashboard",
+        {"views": [{"cards": [{"type": "grid", "title": "Kitchen", "cards": []}]}]},
+    ),
+    (
+        "section_title",
+        "a section a strategy makes, and a custom one",
+        "dashboard",
+        _view(
+            {"strategy": {"type": "area", "area": "kitchen"}, "title": "Kitchen"},
+            {"type": "custom:my-section", "title": "Hall"},
+        ),
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("rule", "kind", "config"),
+    [(rule, kind, config) for rule, _, kind, config in _SILENT],
+    ids=[f"{rule}-{case}" for rule, case, *_ in _SILENT],
+)
+async def test_a_rule_stays_silent_where_it_cannot_be_sure(
+    call: CallTool,
+    hass_admin_user: MockUser,
+    rule: str,
+    kind: str,
+    config: dict[str, Any],
+) -> None:
+    """Test a rule says nothing about what only looks like what it is about."""
+    result = await call(_NAME, hass_admin_user, kind=kind, config=config)
+
+    assert not result.error, result.data
+    assert rule not in {row["rule"] for row in result.data["lint"]}
+
+
+async def test_a_trigger_behavior_is_found_where_a_wait_waits_too(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the old behavior is found on a trigger a wait waits for."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "script",
+        _script({"wait_for_trigger": [_light_on("any")]}),
+    )
+
+    assert found == [
+        {
+            "rule": "trigger_behavior_renamed",
+            "where": "sequence[0].wait_for_trigger[0].options.behavior",
+            "found": "behavior: any (now each)",
+        }
+    ]
+
+
+async def test_states_object_reads_are_found_once_each(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a state and an attribute read through the states object are each found."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "script",
+        _script(
+            {
+                "action": "spook.nothing",
+                "data": {
+                    "x": (
+                        "{{ states.sensor.x.state }} {{ states.sensor.x.state }}"
+                        " {{ states.sensor.x.attributes.unit }}"
+                        " {{ states.sensor.x.attributes['friendly_name'] }}"
+                    )
+                },
+            }
+        ),
+    )
+
+    assert [row["found"] for row in found] == [
+        "states.sensor.x.attributes.friendly_name",
+        "states.sensor.x.attributes.unit",
+        "states.sensor.x.state",
+    ]
+
+
+async def test_a_state_check_is_found_wherever_a_condition_sits(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a template condition checking one state is found in every place.
+
+    Written out and in short, in the conditions of an automation, in a
+    choose, an if, a repeat, inside and, or and not, and as a step.
+    """
+    check = "{{ is_state('light.kitchen', 'on') }}"
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "automation",
+        _automation(
+            {
+                "choose": [{"conditions": check, "sequence": []}],
+                "default": [{"condition": check}],
+            },
+            {"if": [check], "then": []},
+            {"repeat": {"while": [check], "sequence": []}},
+            {
+                "repeat": {
+                    "until": ["{{ states('light.kitchen') == 'off' }}"],
+                    "sequence": [],
+                }
+            },
+            conditions=[
+                {"condition": "template", "value_template": check},
+                {"and": [check]},
+                {"or": ["{{ 'on' == states('light.kitchen') }}"]},
+                {"not": ["{{ is_state('light.kitchen', ['on', 'off']) }}"]},
+                {"condition": [check]},
+            ],
+        ),
+    )
+
+    assert sorted(
+        row["where"] for row in found if row["rule"] == "template_condition_is_state"
+    ) == [
+        "actions[0].choose[0].conditions",
+        "actions[0].default[0]",
+        "actions[1].if[0]",
+        "actions[2].repeat.while[0]",
+        "actions[3].repeat.until[0]",
+        "conditions[0]",
+        "conditions[1].and[0]",
+        "conditions[2].or[0]",
+        "conditions[3].not[0]",
+        "conditions[4].condition[0]",
+    ]
+
+
+async def test_toggles_after_a_reload_and_at_start(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a toggle is found next to a start, and next to a reload event."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "automation",
+        _toggling(_started(), {"trigger": "state", "entity_id": "sensor.outside"}),
+    )
+    assert {"rule": "toggle_when_reevaluating", "where": "actions[0]"} in [
+        {"rule": row["rule"], "where": row["where"]} for row in found
+    ]
+
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [{"trigger": "event", "event_type": "automation_reloaded"}],
+            "actions": [{"parallel": [{"action": "homeassistant.toggle"}]}],
+        },
+    )
+    assert found == [
+        {
+            "rule": "toggle_when_reevaluating",
+            "where": "actions[0].parallel[0]",
+            "found": "homeassistant.toggle",
+        }
+    ]
+
+
+async def test_old_action_names_are_found_on_everything_that_taps(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test every old name of an action config is found, wherever it sits."""
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "dashboard",
+        {
+            "views": [
+                {
+                    "badges": [
+                        {
+                            "type": "entity",
+                            "entity": "light.kitchen",
+                            "hold_action": {
+                                "action": "perform-action",
+                                "service": "light.toggle",
+                                "service_data": {"brightness": 1},
+                            },
+                        }
+                    ],
+                    "cards": [
+                        {
+                            "type": "vertical-stack",
+                            "cards": [
+                                {
+                                    "type": "entities",
+                                    "entities": [
+                                        {
+                                            "entity": "light.hall",
+                                            "double_tap_action": {
+                                                "action": "call-service",
+                                                "perform_action": "light.toggle",
+                                            },
+                                        }
+                                    ],
+                                }
+                            ],
+                        }
+                    ],
+                }
+            ]
+        },
+    )
+
+    assert [(row["where"], row["found"]) for row in found] == [
+        ("views[0].badges[0].hold_action", "service: light.toggle"),
+        ("views[0].badges[0].hold_action", "service_data"),
+        (
+            "views[0].cards[0].cards[0].entities[0].double_tap_action",
+            "action: call-service",
+        ),
+    ]

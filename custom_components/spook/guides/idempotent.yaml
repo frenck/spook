@@ -1,0 +1,284 @@
+title: Idempotent automations
+summary: >-
+  The first decision for any automation: idempotent, or an event. How to
+  write one that keeps something in a state and heals after a restart, a
+  reload or a missed change.
+docs:
+  - https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/
+  - https://www.home-assistant.io/docs/automation/modes/
+tools:
+  - spook__check_draft
+  - spook__test_condition
+  - spook__why_not
+see_also:
+  - triggers
+  - waits
+  - modes
+  - helpers
+lines:
+  - write: >-
+      Decide first which kind it is, and say so in the description. Idempotent:
+      "Keeps the hallway light on while there is motion and it is dark." Event:
+      "Sends a notification when the doorbell rings."
+    not: >-
+      An automation that is a bit of both, and a description that only repeats
+      the alias.
+    why: >-
+      Idempotent means: run it at any moment, any number of times, and the home
+      ends up in the same right state. Every other choice on this page follows
+      from it. An event automation reacts to something that happened and is
+      gone, and must not run again by itself.
+    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#triggers-react-to-changes
+  - write: >-
+      Use the test to tell them apart: would this do harm if it ran right now,
+      out of nowhere? No: it is idempotent. Yes: it is an event. A button
+      press, a doorbell, a webhook, a tag, a notification action, a welcome
+      when someone arrives, and anything that starts a process (a vacuum run,
+      a watering cycle) are events.
+    not: >-
+      A start or reload trigger on an event automation. It welcomes people who
+      never left, after every restart and every save.
+    why: >-
+      No state says "the button is pressed now". Something that is only a
+      moment cannot be read back later, so it cannot be re-evaluated.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#triggers-react-at-a-specific-moment
+  - write: >-
+      Decide from the current state, in the actions. The trigger only says
+      "look now". Write one choose, its options in order of priority, each
+      testing states as they are, with a default for the resting state (off,
+      closed, mode off).
+    not: >-
+      Branches that follow which trigger fired, and a choose without a default:
+      that only ever turns things on.
+    why: >-
+      A trigger tells what changed a moment ago. A missed change, a restart or
+      a reload has no trigger to tell. The state is always there to read.
+    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#conditions-check-the-current-state
+  - write: >-
+      Trigger on everything the decision reads: one state trigger listing
+      every input, with to: null. Add a trigger for the moment a duration is
+      over, and time triggers for points in time.
+    not: >-
+      A decision that reads the sun, a mode and a sensor, with a trigger on
+      the sensor only. And a state trigger with no to or from on an entity
+      with busy attributes, like sun.sun.
+    why: >-
+      An input that changes without a trigger leaves the device wrong until
+      something else happens. to: null reacts to every change of the state,
+      a recovery from unavailable included, and skips changes of only an
+      attribute.
+    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#when-two-things-must-both-be-true
+  - write: >-
+      Add trigger: homeassistant with event: start, and trigger: event with
+      event_type: automation_reloaded. Spell that event type exactly so.
+    not: >-
+      Only the start trigger. And not automations_reloaded: that event does
+      not exist, and the trigger never fires.
+    why: >-
+      Start fires once Home Assistant finished starting, and everything that
+      changed while it was down was missed. It does not fire on a reload, a
+      save or when the automation is turned on: automation_reloaded covers
+      those, since a changed rule can mean a changed state.
+    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#startup-reload-and-restart
+  - write: >-
+      Know what automation_reloaded costs: it fires on every reload and every
+      save in the editor, and every automation that listens runs. Only send a
+      command when it changes something: an if on the current state around
+      the action, or a scene.
+    why: >-
+      Home Assistant does not check whether a device is already in the state
+      asked for, so thirty automations that listen send thirty rounds of
+      commands on one save. Guards on the current state keep that silent, and
+      spare batteries, a mesh and a cloud with a rate limit.
+    docs: https://www.home-assistant.io/docs/configuration/events/#automation_reloaded
+  - write: >-
+      Add a trigger for the device coming back: trigger: state on what the
+      automation controls, with from: [unavailable, unknown].
+    not: >-
+      Assuming start means every device is ready, or that a command always
+      arrives.
+    why: >-
+      An action skips a target that is unavailable, without an error. The run
+      looks fine and nothing happened. A device that connects after start, or
+      drops off and returns on an ordinary day, then stays wrong until this
+      trigger sets it right.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#unavailable-and-unknown-state-behavior-in-triggers
+  - write: >-
+      Guard against missing information before the default: when an input is
+      unavailable or unknown, change nothing.
+    not: >-
+      A default that turns the light off because the motion sensor dropped off
+      the network.
+    why: >-
+      Missing information is not "off". Without the guard every outage of a
+      sensor ends in the resting state.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#unavailable-and-unknown-state-behavior-in-triggers
+  - write: >-
+      Use only actions that are safe to repeat: turn_on, turn_off, a scene, a
+      set position, a set temperature, a helper set to a value.
+    not: >-
+      toggle, a notification, speech, increment or decrement, timer.start,
+      button.press, vacuum.start or play_media, unless that branch is gated
+      on the one trigger it belongs to with a condition: trigger.
+    why: >-
+      Each of those does something new on every run. An idempotent automation
+      runs on start, on reload and on every input change, so it would flip,
+      announce or start again each time.
+    docs: https://www.home-assistant.io/actions/light.toggle/#good-to-know
+  - write: >-
+      Read states for anything about time: a time condition for "between 22:00
+      and 07:00", the state of a schedule, sun.is_set, timer.is_idle. Use the
+      time, block, sunset and finished triggers only as the reason to look.
+    not: >-
+      A branch that only runs on the 07:00 trigger. A restart at 07:05 skips
+      it for the day.
+    why: >-
+      A thing with a state can be read after a restart. A moment that passed
+      while Home Assistant was down is gone.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-that-was-waiting-in-a-delay-wait-or-for-at-least-duration-didnt-finish-after-a-restart
+  - write: >-
+      For a hold time, pair a for trigger (when to look again) with a for
+      condition (what is true now), and cover the restart: a heartbeat with
+      trigger: time_pattern, a timer helper that restores, or a helper that
+      carries the hold time itself.
+    not: >-
+      Trusting a for duration across a restart. And time_pattern with
+      minutes: 5 for "every five minutes": that is once an hour, at five past.
+      Write minutes: "/5".
+    why: >-
+      After a restart a for trigger does not resume: it needs a new change to
+      start counting. A for condition counts from the restart. So "off for
+      two minutes" is false at first, and nothing looks again by itself.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#state-condition-with-for-at-least-doesnt-pass-after-a-restart
+  - write: >-
+      Use mode: queued with max_exceeded: silent, and keep the runs short: no
+      delay, no wait. Keep the decision in the actions. Use top-level
+      conditions only for what does not go stale in a second.
+    not: >-
+      mode: single for an automation that keeps a state.
+    why: >-
+      With single, a change that arrives during a run is dropped, and the run
+      in flight decided on older state. Queued drops nothing, and the last run
+      reads the final state. Top-level conditions are checked when the trigger
+      reacts, before the run is queued, so a choose in the actions reads the
+      state at the moment the run executes. This is reasoning from how runs
+      work, not a rule from the documentation, which says single fits most
+      automations.
+    docs: https://www.home-assistant.io/docs/automation/modes/#the-modes
+  - write: >-
+      Plan for the person in the room. Either accept that the automation
+      undoes a manual change at its next trigger, or add an override: a toggle
+      helper, set when the device changes with a user in the context
+      (trigger.to_state.context.user_id), tested as the first option, reset
+      at a fixed time or when a mode takes over.
+    why: >-
+      An automation that keeps a state does so against people too. Deciding
+      that on purpose beats a light that fights back.
+    docs: https://www.home-assistant.io/docs/automation/trigger-data/#context-of-the-run
+  - write: >-
+      Write one automation per thing that is controlled, not one per event.
+      Split a mixed wish: the porch light follows state (someone is home and
+      it is dark), the welcome message follows the event of arriving.
+    not: >-
+      "On at sunset", "off at 23:00" and "off when away" as three automations
+      for one light.
+    why: >-
+      Three automations cannot agree on what the light should be right now.
+      One rule in one place can, and it is the one place to read when it
+      misbehaves.
+    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#when-two-things-must-both-be-true
+  - write: >-
+      The whole of it, for one light. The rule: on when it is dark, nobody
+      sleeps, and there is motion or there was less than two minutes ago. Off
+      in every other case.
+    why: >-
+      Every trigger only says "look now", the choose decides from the current
+      state, the first step keeps a dropped sensor from deciding anything, and
+      every action is safe to repeat. A restart, a reload or a missed change
+      heals at the next look.
+    docs: https://www.home-assistant.io/building-blocks/choose/
+    kind: automation
+    example: |
+      alias: "Hallway light"
+      description: >-
+        Idempotent. Keeps the hallway light on while it is dark, nobody
+        sleeps, and there is motion or there was in the last two minutes.
+        Off in every other case.
+      mode: queued
+      max_exceeded: silent
+      triggers:
+        - alias: "Home Assistant started"
+          trigger: homeassistant
+          event: start
+        - alias: "Automations reloaded"
+          trigger: event
+          event_type: automation_reloaded
+        - alias: "An input changed"
+          trigger: state
+          entity_id:
+            - binary_sensor.hallway_motion
+            - input_boolean.sleep_mode
+            - sun.sun
+          to: null
+        - alias: "Two minutes without motion"
+          trigger: state
+          entity_id: binary_sensor.hallway_motion
+          to: "off"
+          for:
+            minutes: 2
+        - alias: "The light came back"
+          trigger: state
+          entity_id: light.hallway
+          from:
+            - unavailable
+            - unknown
+        - alias: "Heartbeat, for the hold time a restart loses"
+          trigger: time_pattern
+          minutes: "/5"
+      actions:
+        - alias: "No reliable information: change nothing"
+          condition: not
+          conditions:
+            - condition: state
+              entity_id:
+                - binary_sensor.hallway_motion
+                - light.hallway
+              match: any
+              state:
+                - unavailable
+                - unknown
+        - choose:
+            - alias: "The light should be on"
+              conditions:
+                - condition: state
+                  entity_id: sun.sun
+                  state: below_horizon
+                - condition: state
+                  entity_id: input_boolean.sleep_mode
+                  state: "off"
+                - alias: "Motion now, or less than two minutes ago"
+                  condition: not
+                  conditions:
+                    - condition: state
+                      entity_id: binary_sensor.hallway_motion
+                      state: "off"
+                      for:
+                        minutes: 2
+              sequence:
+                - if:
+                    - condition: state
+                      entity_id: light.hallway
+                      state: "off"
+                  then:
+                    - action: light.turn_on
+                      target:
+                        entity_id: light.hallway
+          default:
+            - if:
+                - condition: state
+                  entity_id: light.hallway
+                  state: "on"
+              then:
+                - action: light.turn_off
+                  target:
+                    entity_id: light.hallway
