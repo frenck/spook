@@ -69,6 +69,7 @@ _TARGET_KEYS: Final = frozenset(
 _AIM_KEYS: Final = _TARGET_KEYS | {CONF_EXCLUDE}
 _ACTION_KEYS: Final = (CONF_ACTION, CONF_SERVICE_TEMPLATE)
 _AIMED_KEYS: Final = (CONF_TARGET, ATTR_ENTITY_ID)
+_DRAWN: Final = "it is drawn at random"
 _DATA_KEYS: Final = (CONF_SERVICE_DATA, CONF_SERVICE_DATA_TEMPLATE)
 
 # Calls that run another automation or script, or a scene. Following them is
@@ -195,7 +196,7 @@ def _prepare(
         (_AIMED_KEYS, "what it aims at"),
     ):
         try:
-            check_reads(walk.taint, _part(config, keys), walk.variables)
+            _check_known(walk, _part(config, keys))
         except NotKnown as err:
             raise Ended(
                 CANNOT_TELL, at=path, why=f"{what} is not known: {err.why}"
@@ -203,7 +204,7 @@ def _prepare(
 
     data_unknown: str | None = None
     try:
-        check_reads(walk.taint, _part(config, _DATA_KEYS), walk.variables)
+        _check_known(walk, _part(config, _DATA_KEYS))
     except NotKnown as err:
         data_unknown = err.why
         config = _only_what_data_aims_at(walk, config, path, err.why)
@@ -220,6 +221,17 @@ def _prepare(
     if touched:
         raise Ended(CANNOT_TELL, at=path, why=touched[0].reason)
     return params, data_unknown
+
+
+def _check_known(walk: Walk, value: Any) -> None:
+    """Raise `NotKnown` when this reads what is not known, or draws at random.
+
+    One draw is no prediction of the next: a brightness or an entity drawn
+    at random is as good as not known.
+    """
+    check_reads(walk.taint, value, walk.variables)
+    if uses_random(value):
+        raise NotKnown(_DRAWN)
 
 
 def _part(config: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
@@ -255,7 +267,7 @@ def _only_what_data_aims_at(
 
         aims = {inner: value for inner, value in data.items() if inner in _AIM_KEYS}
         try:
-            check_reads(walk.taint, aims, walk.variables)
+            _check_known(walk, aims)
         except NotKnown as err:
             raise Ended(
                 CANNOT_TELL, at=path, why=f"what it aims at is not known: {err.why}"
@@ -266,7 +278,7 @@ def _only_what_data_aims_at(
             if inner in _AIM_KEYS:
                 continue
             try:
-                check_reads(walk.taint, value, walk.variables)
+                _check_known(walk, value)
             except NotKnown:
                 # An entity handed over that is not known can be any entity
                 # the action changes. Spook goes by the name of the field,

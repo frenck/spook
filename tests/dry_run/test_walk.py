@@ -444,6 +444,31 @@ async def test_a_random_draw_makes_the_answer_unsure(hass: HomeAssistant) -> Non
     )
 
     assert _step(answer, "action/0")["random"] is True
+    assert "unknown" in _step(answer, "action/0")["entities"]["light.lounge"]
+    assert answer["changes_nothing"] is None
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        {
+            "action": "light.turn_on",
+            "target": {"entity_id": "{{ ['light.hall', 'light.lounge'] | random }}"},
+        },
+        {
+            "action": "light.turn_on",
+            "data": {"entity_id": "{{ ['light.hall', 'light.lounge'] | random }}"},
+        },
+    ],
+)
+async def test_what_a_call_aims_at_drawn_at_random_is_not_predicted(
+    hass: HomeAssistant, step: dict[str, Any]
+) -> None:
+    """Test a call aimed at a random entity gets no verdict from one draw."""
+    answer = await dry_run(hass, automation(step))
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"].startswith("action/0")
     assert answer["changes_nothing"] is None
 
 
