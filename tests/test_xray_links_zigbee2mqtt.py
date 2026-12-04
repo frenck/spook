@@ -513,8 +513,9 @@ async def test_follows_zigbee2mqtt_installed_later(
     await zigbee2mqtt.async_state("Kitchen sensor", linkquality=230)
     await settle()
 
-    # Once: the device came with its first word, nothing before or after.
-    assert ticks == [{kitchen}]
+    # Zigbee2MQTT came, a network now: that alone. Then the device with its
+    # first word, once.
+    assert ticks == [set(), {kitchen}]
     assert [signal.device for signal in (await readers.async_read()).signals] == [
         kitchen
     ]

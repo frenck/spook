@@ -114,6 +114,11 @@ READERS: Final[dict[str, type[LinkReader]]] = {
     reader.domain: reader for reader in (ZhaLinks, Zigbee2MqttLinks)
 }
 
+# The key of how a read went, next to the links and signals it found: no
+# problem, its problem, or absent, a network the entry holds no more.
+_OUTCOME: Final = ("outcome",)
+_ABSENT: Final = "absent"
+
 # How long a change waits for more. A Zigbee scan goes router by router,
 # a second or two each: one scan is one change.
 _CHANGED_COOLDOWN: Final = 30.0
@@ -368,8 +373,28 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
         self._changed.async_cancel()
         await self._async_compare()
 
+    async def _async_judge(self, entry_id: str) -> _Judged:
+        """Return what an entry's reader found, and how the read went.
+
+        How the read went is a change too, with no devices: a problem that
+        came or went, or a network that is there now.
+        """
+        now: _Judged = {}
+        outcome: str | None = PROBLEM_NOT_LOADED
+        if (reader := self._readers.get(entry_id)) is not None:
+            found = await self._async_read_one(reader)
+            if isinstance(found, Found):
+                now, outcome = _judged(found), None
+            else:
+                outcome = _ABSENT if found is None else found
+        now[_OUTCOME] = ((outcome,), ())
+        return now
+
     async def _async_compare(self) -> None:
         """Tick for the devices whose links, or their strength in words, changed.
+
+        And for how a read went: a problem that came or went, or a network
+        that came, ticks with no devices.
 
         The first comparison of an entry loaded when X-ray started only
         notes what it knows: no page drew anything yet. One that loads or
@@ -384,11 +409,7 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
         for entry_id in dirty:
             first = entry_id not in self._known and entry_id not in loaded_or_went
             before = self._known.pop(entry_id, {})
-            now: _Judged = {}
-            if (reader := self._readers.get(entry_id)) is not None and isinstance(
-                found := await self._async_read_one(reader), Found
-            ):
-                now = _judged(found)
+            now = await self._async_judge(entry_id)
             if self.hass.config_entries.async_get_entry(entry_id) is not None:
                 self._known[entry_id] = now
             if first:

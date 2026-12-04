@@ -42,6 +42,7 @@ from custom_components.spook.xray_links.link import (
     STRONG,
     UNKNOWN,
     WEAK,
+    CouldNotReadError,
     Found,
     Link,
     LinkReader,
@@ -986,6 +987,70 @@ async def test_a_signal_ticks_on_a_new_word(
     zigbee.scanned(HALLWAY_PLUG)
     await settle()
     assert ticks == [{house.sensor}]
+
+
+# How a read can go, for a reader that answers what a test tells it.
+_READ = "read"
+_PROBLEM = "problem"
+_ABSENT = "absent"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        (_READ, _PROBLEM, [set()]),
+        (_PROBLEM, _READ, [set()]),
+        (_ABSENT, _READ, [set()]),
+        (_READ, _READ, []),
+    ],
+)
+async def test_how_a_read_went_ticks_when_it_changes(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+    change: tuple[str, str, list[set[str]]],
+) -> None:
+    """Test a problem that comes or goes, or a network that comes, ticks alone.
+
+    Nothing found either way: no link or signal changed, only how the read
+    went. With no devices, for a page that says so.
+    """
+    outcome, after, ticks = change
+
+    class Told(LinkReader):
+        """A network that reads the way the test says."""
+
+        domain = "told"
+        protocol = "zigbee"
+
+        @override
+        async def async_read(self) -> Found:
+            """Find nothing, have a problem, or have no network."""
+            if outcome == _PROBLEM:
+                raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+            if outcome == _ABSENT:
+                raise NothingHereError
+            return Found()
+
+    monkeypatch.setitem(xray_links.READERS, "told", Told)
+    told = MockConfigEntry(domain="told", title="Told")
+    told.add_to_hass(hass)
+    told.mock_state(hass, ConfigEntryState.LOADED)
+    heard: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, heard.append)
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    await readers.async_note_start()
+    outcome = after
+    readers._async_note(told.entry_id)  # noqa: SLF001 # pylint: disable=protected-access
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    readers.async_stop()
+    told.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    assert heard == ticks
 
 
 async def test_an_entry_without_a_network_is_left_out(
