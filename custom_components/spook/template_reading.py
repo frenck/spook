@@ -39,7 +39,7 @@ import bisect
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from enum import Enum, StrEnum
-from functools import cache, lru_cache
+from functools import cache, lru_cache, partial
 import re
 import time
 from typing import TYPE_CHECKING, Any
@@ -344,6 +344,13 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     `entities_worked_out` are the lookups of an entity handed a value only
     rendering tells, like `states('sensor.' ~ room)`: which entity that is,
     the text does not say. Not a name left open, that is in `names`.
+    `worked_out` says the same for any entity, device, area, floor or
+    label, by how it is used: looked up, like `area_entities('room_' ~ x)`,
+    or written out, like `'light.' ~ x`.
+
+    `states_gone_through` says whether it goes through `states` itself or a
+    domain of it, like `states.light | list`: not only one entity spelled
+    out on it, like `states.light.kitchen`.
 
     `used_as_numbers` are the states it uses as a number as they are, text
     and all: `states('sensor.temperature') > 20`. Like `called`, only where
@@ -377,6 +384,8 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     tested: tuple[str, ...] = ()
     read_deep: tuple[str, ...] = ()
     entities_worked_out: tuple[str, ...] = ()
+    worked_out: tuple[How, ...] = ()
+    states_gone_through: bool = False
     used_as_numbers: tuple[StateAsNumber, ...] = ()
     compared_with_numbers: tuple[StateComparedWithNumber, ...] = ()
     output: Output = Output.WHOLE
@@ -1809,8 +1818,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._filtered: dict[tuple[_Context, str], None] = {}
         self._tested: dict[tuple[_Context, str], None] = {}
         self._read_deep: dict[tuple[_Context, str], None] = {}
-        # The lookups of an entity handed a value only rendering tells.
+        # The lookups of an entity handed a value only rendering tells, and
+        # how any reference to a thing is used that is handed one.
         self._entities_worked_out: dict[tuple[_Context, str], None] = {}
+        self._worked_out_how: dict[tuple[_Context, How], None] = {}
+        # Where `states` is gone through, and the `states` that only spell
+        # out one entity, by identity.
+        self._states_gone_through: dict[_Context, None] = {}
+        self._states_naming_one: set[int] = set()
         self._used_as_numbers: dict[tuple[_Context, StateAsNumber], None] = {}
         self._compared_with_numbers: dict[
             tuple[_Context, StateComparedWithNumber], None
@@ -1868,6 +1883,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     for context, lookup in self._entities_worked_out
                     if context in reached
                 )
+            ),
+            worked_out=tuple(
+                dict.fromkeys(
+                    how for context, how in self._worked_out_how if context in reached
+                )
+            ),
+            states_gone_through=any(
+                context in reached for context in self._states_gone_through
             ),
             used_as_numbers=tuple(
                 dict.fromkeys(
@@ -2399,6 +2422,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         ):
             return
         self._read.setdefault((self._context, name))
+        if name == _STATES and id(node) not in self._states_naming_one:
+            self._states_gone_through.setdefault(self._context)
 
     def _macro_given(self, value: nodes.Node) -> str | None:
         """Return the macro a `set` hands another name, if it hands one.
@@ -2990,6 +3015,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and _is_name(node.node, _STATES)
             and states_is_home_assistants
         ):
+            self._states_naming_one.add(id(node.node))
             self._reference(node.arg, env, _STATES_SUBSCRIPT)
             return [node.node, node.arg]
 
@@ -2997,8 +3023,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             states_is_home_assistants
             and (entity_id := _spelled_out_entity_id(node)) is not None
         ):
+            self._states_naming_one.add(id(node.node.node))  # type: ignore[attr-defined]
             self._found(entity_id, None, _STATES_OBJECT)
         elif states_is_home_assistants and _is_worked_out_on_a_domain(node):
+            self._states_naming_one.add(id(node.node.node))  # type: ignore[attr-defined]
             self._worked_out(_STATES_OBJECT)
 
         return node.iter_child_nodes()
@@ -3021,18 +3049,26 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         parts = self._passed_on(node, env, use)
         if not parts:
-            self._worked_out(use)
+            self._worked_out(use, node)
         for part, part_use in parts:
             self._reference(part, env, part_use)
 
-    def _worked_out(self, use: _Use) -> None:
-        """Note an entity looked up by a value only rendering tells.
+    def _worked_out(self, use: _Use, node: nodes.Node | None = None) -> None:
+        """Note a thing used by a value only rendering tells.
 
         Like `states('sensor.' ~ room)`, or `expand(area_entities('x'))`:
-        which entity that is, nobody can say from the text.
+        which entity that is, nobody can say from the text. Written out,
+        the things a lookup of Home Assistant hands back are no such value:
+        `area_entities('Kitchen')` is the kitchen, and whether its own
+        argument is known, the lookup says. The same for `states`.
         """
         if use.how is How.LOOKED_UP and Kind.ENTITY_ID in use.kinds:
             self._entities_worked_out.setdefault((self._context, use.lookup))
+        if _KINDS_OF_THINGS.isdisjoint(use.kinds):
+            return
+        if use.how is How.WRITTEN and node is not None and _hands_back_things(node):
+            return
+        self._worked_out_how.setdefault((self._context, use.how))
 
     def _literal(self, node: nodes.Node, env: _Env | None, use: _Use) -> bool:
         """Read a literal written here, or the part of it `use.path` takes.
@@ -4724,6 +4760,66 @@ def _spelled_out_entity_id(node: nodes.Getattr | nodes.Getitem) -> str | None:
         return None
 
     return f"{domain}.{object_id}"
+
+
+# The lookups of Home Assistant that hand back the things they look up, by
+# what they are handed: written out, those are known as far as that is.
+_HANDS_BACK_THINGS = frozenset(
+    {
+        "area_devices",
+        "area_entities",
+        "area_id",
+        "device_entities",
+        "device_id",
+        "expand",
+        "floor_areas",
+        "floor_entities",
+        "floor_id",
+        "integration_entities",
+        "label_areas",
+        "label_devices",
+        "label_entities",
+        "label_id",
+        "labels",
+    }
+)
+
+
+# The filters that hand back some of what they are handed, or in another
+# order, or one attribute of each.
+_PICKS_OR_ORDERS = frozenset(
+    {
+        "first",
+        "last",
+        "list",
+        "map",
+        "reject",
+        "rejectattr",
+        "reverse",
+        "select",
+        "selectattr",
+        "sort",
+        "unique",
+    }
+)
+
+
+def _hands_back_things(node: nodes.Node) -> bool:
+    """Return whether an expression is a lookup that hands back things, or `states`.
+
+    `area_entities('Kitchen')`, `'Kitchen' | area_entities`, `states.light`,
+    and those through filters that only pick or order what they hand back:
+    `expand('group.x') | map(attribute='entity_id') | list`.
+    """
+    while isinstance(node, nodes.Filter) and node.name in _PICKS_OR_ORDERS:
+        node = node.node
+    if isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
+        return node.node.name in _HANDS_BACK_THINGS
+    if isinstance(node, nodes.Filter):
+        return node.name in _HANDS_BACK_THINGS
+    while isinstance(node, (nodes.Getattr, nodes.Getitem)):
+        node = node.node
+    return _is_name(node, _STATES)
 
 
 def _is_worked_out_on_a_domain(node: nodes.Getattr | nodes.Getitem) -> bool:
@@ -6986,10 +7082,11 @@ UNSURE_GOES_THROUGH_MANY = "goes_through_many"
 _HANDED_BY_HOME_ASSISTANT = frozenset({"this", "repeat", "wait"})
 
 # What of a trigger holds what the trigger names in the configuration: the
-# entity of a state, numeric state, template or zone trigger, its states,
-# the zone. The rest, like the data of an event, the body of a webhook or
-# an MQTT payload, comes from outside and can name any entity.
-_TRIGGER_NAMES = frozenset({"entity_id", "from_state", "to_state", "zone"})
+# entity of a state, numeric state, template or zone trigger, its states
+# and the zone, see `_named_by_the_configuration`. The rest, like the data
+# of an event, the body of a webhook or an MQTT payload, comes from outside
+# and can name any entity.
+_TRIGGER_STATES = frozenset({"from_state", "to_state", "zone"})
 
 # What a lookup of things can be handed: a template that hands one of these
 # a name it leaves open looks up something only running tells.
@@ -7015,52 +7112,136 @@ _LOOKUPS_OF_MANY = frozenset({"integration_entities"})
 
 
 def _named_by_the_configuration(finding: Finding) -> bool:
-    """Return whether a name Home Assistant hands the template holds what the configuration names."""
+    """Return whether a name Home Assistant hands the template holds what the configuration names.
+
+    Of a trigger only its entity, and the states and the zone it hands on
+    as they are, or their entity ID: what a state holds, its attributes
+    too, can name any entity.
+    """
     path = finding.path
     if finding.value == "wait" and path[:1] == (_Key("trigger"),):
         path = path[1:]
     elif finding.value != "trigger":
         return finding.value in _HANDED_BY_HOME_ASSISTANT
-    return bool(path) and isinstance(path[0], _Key) and path[0].key in _TRIGGER_NAMES
+
+    keys = tuple(step.key if isinstance(step, _Key) else step for step in path)
+    match keys:
+        case ("entity_id",):
+            return True
+        case (holder,) | (holder, "entity_id"):
+            return holder in _TRIGGER_STATES
+    return False
 
 
 def _unsure_in_reading(
     reading: TemplateReading,
     written_is_reference: bool,  # noqa: FBT001 - the shape every view has
     given: Mapping[str, Iterable[Any]],
+    *,
+    defined: Mapping[str, list[Any]],
+    asked: frozenset[str] = frozenset(),
 ) -> set[str]:
-    """Return why what one template names cannot be told from reading it."""
+    """Return why what one template names cannot be told from reading it.
+
+    `defined` are the templates the configuration gives each variable, for
+    one that holds nothing reading can tell: see `_worked_out_variable`.
+    """
     if reading.unread is not None:
         return {UNSURE_NOT_READ}
 
     unsure: set[str] = set()
-    if reading.entities_worked_out:
+    if How.LOOKED_UP in reading.worked_out or (
+        written_is_reference and How.WRITTEN in reading.worked_out
+    ):
         unsure.add(UNSURE_WORKED_OUT)
 
     for finding in reading.names:
-        if finding.in_raw or finding.value in given:
-            continue
-        if _named_by_the_configuration(finding):
-            continue
-        if finding.how is How.LOOKED_UP and not _KINDS_OF_THINGS.isdisjoint(
-            finding.kinds
-        ):
-            unsure.add(UNSURE_WORKED_OUT)
-        elif finding.how is How.WRITTEN and written_is_reference:
-            # `states` written out as a target is every entity there is.
-            unsure.add(
-                UNSURE_GOES_THROUGH_MANY
-                if finding.value == "states"
-                else UNSURE_WORKED_OUT
-            )
+        if (
+            why := _unsure_of_name(finding, written_is_reference, given, defined, asked)
+        ) is not None:
+            unsure.add(why)
 
     # `states.light | ...` and `states | ...` go through the state machine.
-    if "states" in reading.read or any(
+    if reading.states_gone_through or any(
         finding.lookup in _LOOKUPS_OF_MANY for finding in reading.findings
     ):
         unsure.add(UNSURE_GOES_THROUGH_MANY)
 
     return unsure
+
+
+def _unsure_of_name(
+    finding: Finding,
+    written_is_reference: bool,  # noqa: FBT001 - as the view has it
+    given: Mapping[str, Iterable[Any]],
+    defined: Mapping[str, list[Any]],
+    asked: frozenset[str],
+) -> str | None:
+    """Return why a name left open hides what a template names, if it does.
+
+    Only where it is used as a thing: looked up as one, or written out
+    where the output is one.
+    """
+    looked_up = finding.how is How.LOOKED_UP and not _KINDS_OF_THINGS.isdisjoint(
+        finding.kinds
+    )
+    written = finding.how is How.WRITTEN and written_is_reference
+    if finding.in_raw or not (looked_up or written):
+        return None
+
+    if finding.value in given:
+        worked_out = _worked_out_variable(finding.value, given, defined, asked)
+        return UNSURE_WORKED_OUT if worked_out else None
+    if _named_by_the_configuration(finding):
+        return None
+    # `states` written out as a target is every entity there is.
+    if written and finding.value == "states":
+        return UNSURE_GOES_THROUGH_MANY
+    return UNSURE_WORKED_OUT
+
+
+def _worked_out_variable(
+    name: str,
+    given: Mapping[str, Iterable[Any]],
+    defined: Mapping[str, list[Any]],
+    asked: frozenset[str],
+) -> bool:
+    """Return whether what a variable holds is worked out only when it runs.
+
+    Not when reading tells what it holds. Otherwise when one of the
+    templates it is given is unsure itself, read as what it writes out:
+    `lamp: "{{ trigger.event.data.entity_id }}"` is, `{{ lit }}` of a
+    variable given a literal is not.
+    """
+    if any(True for _ in given[name]) or name in asked:
+        return False
+    return any(
+        _unsure_in_reading(
+            _remembered_reading(template, frozenset()),
+            True,  # noqa: FBT003 - what it writes out is what the variable holds
+            given,
+            defined=defined,
+            asked=asked | {name},
+        )
+        for template in defined.get(name, ())
+    )
+
+
+def unsure_in_template(template: str, shadowed: frozenset[str]) -> frozenset[str]:
+    """Return why part of what one template names cannot be told from reading it.
+
+    For a template whose output is no reference, like a markdown card's:
+    see `_unsure_in_reading`. `shadowed` are the names whoever renders it
+    gives it.
+    """
+    return frozenset(
+        _unsure_in_reading(
+            _remembered_reading(template, shadowed),
+            False,  # noqa: FBT003 - its output is text
+            {},
+            defined={},
+        )
+    )
 
 
 def unsure_in_configuration(
@@ -7079,8 +7260,13 @@ def unsure_in_configuration(
     found_in = _found_in(config)
     key = (_unsure_in_reading, (), shadowed)
     if (known := found_in.get(key)) is None:
+        defined: defaultdict[str, list[Any]] = defaultdict(list)
+        _collect_values(
+            config, defined, lambda held: [held] if is_template_string(held) else []
+        )
+        view = partial(_unsure_in_reading, defined=defined)
         found: set[str] = set()
-        for _ in _read_one_by_one(config, shadowed, _unsure_in_reading, found):
+        for _ in _read_one_by_one(config, shadowed, view, found):
             pass
         known = found_in[key] = frozenset(found)
     return known

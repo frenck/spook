@@ -9,6 +9,7 @@ home: the two read with the same readers, and must never disagree.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -22,6 +23,7 @@ from homeassistant.helpers import (
     label_registry as lr,
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.setup import async_setup_component
 from homeassistant.helpers.target import (
     TargetSelection,
     async_extract_referenced_entity_ids,
@@ -34,7 +36,9 @@ from custom_components.spook.usage_finding import (
     async_find_device_usages,
     async_find_usages,
     async_names_it_goes_by,
+    Place,
     async_read_every_place,
+    dashboard_edit_url,
     read_dashboard,
 )
 from custom_components.spook.template_reading import (
@@ -46,6 +50,7 @@ from custom_components.spook.xray import (
     DATA_XRAY,
     SIGNAL_XRAY_CHANGED,
     async_get_xray,
+    entity_page,
 )
 from custom_components.spook.xray_usage import (
     DATA_XRAY_USAGE,
@@ -432,9 +437,14 @@ async def test_of_is_all_a_place_reaches(
 ) -> None:
     """Test a place through two rooms, one behind the hub, counts both rooms.
 
-    The lamp in the kitchen is behind the coordinator, the plug in the shed
-    is not: one of two goes.
+    The lamp in the kitchen is behind the coordinator. The plug in the shed
+    is not, nor an entity without a device in there: one of three goes.
     """
+    entity_registry = er.async_get(hass)
+    loose = entity_registry.async_get_or_create(
+        "switch", "spook", "loose", original_name="Loose"
+    ).entity_id
+    entity_registry.async_update_entity(loose, area_id=home["shed"])
     both = MockConfigEntry(
         domain="template",
         title="Kitchen and shed",
@@ -452,7 +462,7 @@ async def test_of_is_all_a_place_reaches(
     assert row["through"] == [
         {"kind": "area", "id": home["kitchen"], "name": "Kitchen"}
     ]
-    assert (row["behind"], row["of"]) == (1, 2)
+    assert (row["behind"], row["of"]) == (1, 3)
 
 
 async def test_area_counts_go_by_where_each_entity_is(
@@ -477,7 +487,12 @@ async def test_area_counts_go_by_where_each_entity_is(
     async def counts() -> dict[str, dict[str, int]]:
         model = await async_get_xray(hass).async_index()
         usages = await async_get_xray_usage(hass).async_usages()
-        areas = async_usage_counts(hass, model, usages)["areas"]
+        counted = async_usage_counts(hass, model, usages)
+        # What may use more than it names is said with the counts too.
+        assert "automation.every_light" in {
+            place["id"] for place in counted["not_read"]["unsure"]
+        }
+        areas = counted["areas"]
         return {
             area_id: areas.get(area_id, {"direct": 0, "through": 0})
             for area_id in (home["attic"], home["kitchen"], home["shed"])
@@ -700,13 +715,130 @@ async def test_a_change_an_ask_read_first_still_ticks(
 
     dashboard = hass.data["lovelace"].dashboards["dash-home"]
     await dashboard.async_save({"views": [{"cards": []}]})
-    assert (await usage.async_usages()).version == first.version + 1
+    after = await usage.async_usages()
+    assert after.version == first.version + 1
+    # Only the one saved is read again.
+    areas = ("dashboard", "dash-areas")
+    assert after.places[areas] is first.places[areas]
     for _ in range(2):
         freezer.tick(timedelta(seconds=2))
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
 
     assert told == [["usages"]]
+
+
+@pytest.mark.usefixtures("home")
+async def test_a_change_while_first_read_is_looked_at_after(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a helper changed while the first read runs ticks once it is done."""
+    told: list[list[str]] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed)
+    )
+    usage = async_get_xray_usage(hass)
+
+    first = hass.async_create_task(usage.async_usages())
+    # The first read hands the event loop a turn for every dashboard.
+    await asyncio.sleep(0)
+    assert not first.done()
+    words = next(
+        entry
+        for entry in hass.config_entries.async_entries("template")
+        if entry.title == "Lamp in words"
+    )
+    hass.config_entries.async_update_entry(
+        words, options={**words.options, "state": "{{ 1 }}"}
+    )
+    await first
+    for _ in range(2):
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    assert told == [["usages"]]
+
+
+async def test_a_template_entity_from_yaml_says_what_it_works_out(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a template entity from YAML that works out its room says so."""
+    assert await async_setup_component(
+        hass,
+        "template",
+        {
+            "template": [
+                {
+                    "sensor": [
+                        {
+                            "name": "Lights in a room",
+                            "state": (
+                                "{{ area_entities(states('input_text.room')) | count }}"
+                            ),
+                        },
+                        {
+                            "name": "Lights in the kitchen",
+                            "state": "{{ area_entities('Kitchen') | count }}",
+                        },
+                    ]
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    assert usages.places[("yaml_template", "sensor.lights_in_a_room")].unsure == {
+        UNSURE_WORKED_OUT
+    }
+    kitchen = usages.places[("yaml_template", "sensor.lights_in_the_kitchen")]
+    assert not kitchen.unsure
+    # It names the kitchen by its name.
+    assert ("yaml_template", "sensor.lights_in_the_kitchen") in usages.naming(
+        "area",
+        home["kitchen"],
+        async_names_it_goes_by(hass, "area", home["kitchen"]),
+    )
+
+
+def test_a_dashboard_view_named_by_an_alias_is_the_one_to_edit() -> None:
+    """Test the view that names the kitchen by its alias is the one opened."""
+    place = Place(
+        kind="dashboard",
+        id="dash",
+        name="Dash",
+        named={},
+        views=((0, {"area": {"attic"}}), ("kitchen", {"area": {"Cooking"}})),
+    )
+
+    assert (
+        dashboard_edit_url(place, "area", {"kitchen"}, frozenset({"cooking"}))
+        == "/dash/kitchen?edit=1"
+    )
+    assert dashboard_edit_url(place, "area", {"kitchen"}) == "/dash/0?edit=1"
+
+
+async def test_a_helper_of_two_entities_opens_one(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a helper with two entities opens the settings of one, not of both."""
+    trend = MockConfigEntry(domain="trend", options={"entity_id": home["plug_switch"]})
+    trend.add_to_hass(hass)
+    entity_registry = er.async_get(hass)
+    first, second = (
+        entity_registry.async_get_or_create(
+            "binary_sensor", "trend", key, config_entry=trend
+        ).entity_id
+        for key in ("rising", "falling")
+    )
+
+    impact = await _impact(hass, entity_id=home["plug_switch"])
+
+    row = next(row for row in impact["uses"]["helper"] if first in row["id"])
+    assert row["id"] == ", ".join(sorted((first, second)))
+    assert row["edit_url"] == entity_page(min(first, second), None)
 
 
 @pytest.mark.usefixtures("home")
@@ -735,6 +867,9 @@ async def test_the_one_pass_reads_every_place(hass: HomeAssistant) -> None:
         ("{{ trigger.payload }}", {UNSURE_WORKED_OUT}),
         ("{{ wait.trigger.event.data.entity_id }}", {UNSURE_WORKED_OUT}),
         ("{{ states(trigger.event.data.entity_id) }}", {UNSURE_WORKED_OUT}),
+        # What a state holds can name any entity, its attributes too.
+        ("{{ trigger.to_state.attributes.selected }}", {UNSURE_WORKED_OUT}),
+        ("{{ trigger.to_state.state }}", {UNSURE_WORKED_OUT}),
     ],
 )
 def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
@@ -745,6 +880,75 @@ def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
     }
 
     assert unsure_in_configuration(config) == unsure
+
+
+@pytest.mark.parametrize(
+    ("target", "variables", "unsure"),
+    [
+        # Built from what only running tells.
+        ("{{ 'light.' ~ trigger.payload }}", {}, {UNSURE_WORKED_OUT}),
+        ("{{ states('input_text.lamp') }}", {}, {UNSURE_WORKED_OUT}),
+        (
+            "{{ area_entities('room_' ~ trigger.payload) }}",
+            {},
+            {UNSURE_WORKED_OUT},
+        ),
+        # What a lookup hands back is known as far as what it is handed.
+        ("{{ area_entities('Kitchen') }}", {}, set()),
+        ("{{ expand('group.x') | map(attribute='entity_id') | list }}", {}, set()),
+        # A variable is as known as what it is given.
+        ("{{ lamp }}", {"lamp": "light.kitchen"}, set()),
+        ("{{ lamp }}", {"lamp": "{{ area_entities('Kitchen') }}"}, set()),
+        ("{{ b }}", {"a": "light.kitchen", "b": "{{ a }}"}, set()),
+        (
+            "{{ lamp }}",
+            {"lamp": "{{ trigger.event.data.entity_id }}"},
+            {UNSURE_WORKED_OUT},
+        ),
+        (
+            "{{ b }}",
+            {"a": "{{ trigger.payload }}", "b": "{{ a }}"},
+            {UNSURE_WORKED_OUT},
+        ),
+    ],
+)
+def test_what_only_running_tells(
+    target: str, variables: dict[str, str], unsure: set[str]
+) -> None:
+    """Test a target worked out when it runs is said, and a known one is not."""
+    config = {
+        "triggers": [{"trigger": "event", "event_type": "lamp"}],
+        "variables": variables,
+        "actions": [{"action": "light.turn_on", "target": {"entity_id": target}}],
+    }
+
+    assert unsure_in_configuration(config) == unsure
+
+
+@pytest.mark.parametrize(
+    ("template", "unsure"),
+    [
+        ("{{ states.light.kitchen.state }}", set()),
+        ("{{ states['light.kitchen'].state }}", set()),
+        ("{{ states.light | count }}", {UNSURE_GOES_THROUGH_MANY}),
+        (
+            "{{ states.light.kitchen.state }}{{ states.light | count }}",
+            {UNSURE_GOES_THROUGH_MANY},
+        ),
+    ],
+)
+def test_one_entity_on_states_is_not_all_of_them(
+    template: str, unsure: set[str]
+) -> None:
+    """Test `states` spelling out one entity is known, going through it is not."""
+    config = {"conditions": [{"condition": "template", "value_template": template}]}
+
+    assert unsure_in_configuration(config) == unsure
+
+
+def _markdown(content: str) -> dict[str, Any]:
+    """Return a dashboard with one markdown card."""
+    return {"views": [{"cards": [{"type": "markdown", "content": content}]}]}
 
 
 @pytest.mark.parametrize(
@@ -759,6 +963,10 @@ def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
         ),
         # A card of its own making is no strategy, whatever it holds.
         ({"views": [{"cards": [{"type": "custom:x", "strategy": {}}]}]}, set()),
+        # A markdown card's template, read whole.
+        (_markdown("{{ states('light.kitchen') }}"), set()),
+        (_markdown("{{ states.light | count }}"), {UNSURE_GOES_THROUGH_MANY}),
+        (_markdown("{{ states(states('input_text.lamp')) }}"), {UNSURE_WORKED_OUT}),
     ],
 )
 def test_a_strategy_anywhere_is_drawn_when_opened(

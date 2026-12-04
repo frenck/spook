@@ -32,6 +32,7 @@ from .template_reading import (
     not_entity_ids_in_reading,
     read_template,
     registry_lookups_in_reading,
+    unsure_in_template,
     whole_literal_lookups,
 )
 
@@ -675,6 +676,23 @@ def read_markdown_templates(node: Any) -> tuple[TemplateReading, ...]:
         reading
         for card in cards_of_type(node, _MARKDOWN_CARD)
         if (reading := read_markdown_card(card)) is not None
+    )
+
+
+@per_dashboard_node
+def unsure_in_markdown(node: Any) -> frozenset[str]:
+    """Return why part of what the markdown cards in a dashboard node use is not told.
+
+    Their templates read whole, like `states.light | count`, or a lookup of
+    an entity a helper holds: see `template_reading.unsure_in_template`.
+    """
+    return frozenset().union(
+        *(
+            unsure_in_template(card[_MARKDOWN_CONTENT], _MARKDOWN_VARIABLES)
+            for card in cards_of_type(node, _MARKDOWN_CARD)
+            if isinstance(card.get(_MARKDOWN_CONTENT), str)
+            and is_template_string(card[_MARKDOWN_CONTENT])
+        )
     )
 
 

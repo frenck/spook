@@ -339,7 +339,17 @@ async def test_what_changes_an_answer_ticks_too(
     )
     await tick()
     assert await _next_event(client, msg_id) == {"changed": ["usages"], "areas": []}
-    assert await _nothing_sent(client)
+
+    # Hidden, no area or label reaches it any more.
+    er.async_get(hass).async_update_entity(light, hidden_by=er.RegistryEntryHider.USER)
+    await tick()
+    # The model says the entity changed too, in an event of its own.
+    await client.send_json_auto_id({"type": "ping"})
+    changed: set[str] = set()
+    while (message := await client.receive_json())["type"] == "event":
+        changed.update(message["event"]["changed"])
+    assert message["type"] == "pong"
+    assert changed == {"entities", "usages"}
 
 
 async def test_since_when_a_thing_in_focus_is_not_reachable(  # pylint: disable=too-many-locals

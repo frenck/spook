@@ -47,6 +47,7 @@ from .dashboard_extraction import (
     extract_labels_from_dashboard_node,
     extract_markdown_registry_lookups_from_dashboard_node,
     read_markdown_templates,
+    unsure_in_markdown,
 )
 from .device_references import (
     device_ids_named_in,
@@ -56,6 +57,7 @@ from .ectoplasms.automation.repairs.unknown_entity_references import (
 )
 from .ectoplasms.lovelace.dashboards import (
     async_dashboard_configs,
+    async_last_change_of_dashboard,
     async_last_dashboard_change,
 )
 from .ectoplasms.template.configuration import (
@@ -1775,12 +1777,19 @@ def read_yaml_template_entity(
     """Return what one template entity from YAML names, the way `async_find_usages` reads it.
 
     Only the areas, floors and labels: see `YAML_TEMPLATE_ENTITIES_NOT_READ`.
+    What its templates leave to running is said all the same, like an area
+    a trigger hands on.
     """
+    config = template_entity.config
+    # Read without remembering: no one hands this very configuration in again.
+    with read_once():
+        unsure = unsure_in_configuration(config, names_given_to_templates(config))
     return Place(
         kind="template",
         id=template_entity.entity_id,
         name=template_entity.name,
         named=_frozen(_named_by_yaml_template_entity(template_entity, remembered)),
+        unsure=unsure,
     )
 
 
@@ -1807,7 +1816,8 @@ def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:
         name=(dashboard.config or {}).get("title", url_path),
         named=_frozen(named),
         views=tuple(views),
-        unsure=(
+        unsure=unsure_in_markdown(config)
+        | (
             frozenset({UNSURE_DRAWN_WHEN_OPENED})
             if _drawn_when_opened(config)
             else frozenset()
@@ -1864,11 +1874,24 @@ def _drawn_when_opened(config: Any) -> bool:
     return False
 
 
-def dashboard_edit_url(place: Place, kind: ReferenceType, values: Iterable[str]) -> str:
-    """Return where to edit a dashboard: the first view that names one of the values."""
+def dashboard_edit_url(
+    place: Place,
+    kind: ReferenceType,
+    values: Iterable[str],
+    also_called: frozenset[str] = frozenset(),
+) -> str:
+    """Return where to edit a dashboard: the first view that names one of the values.
+
+    By the value, or for an area, floor or label by a name or an alias in
+    `also_called`, normalized, the way `async_find_usages` finds it.
+    """
     wanted = set(values)
     for view_path, named in place.views:
-        if not wanted.isdisjoint(named.get(kind, ())):
+        written = named.get(kind, ())
+        if not wanted.isdisjoint(written) or (
+            also_called
+            and not also_called.isdisjoint(normalize_name(value) for value in written)
+        ):
             return f"/{place.id}/{view_path}?edit=1"
     return f"/{place.id}/0?edit=1"
 
@@ -1957,7 +1980,6 @@ async def _async_dashboard_sources(
         return []
 
     sources: list[Source] = []
-    last_change = async_last_dashboard_change(hass)
     async for dashboard, url_path, config in async_dashboard_configs(
         lovelace_data.dashboards, unreadable=unreadable
     ):
@@ -1965,7 +1987,14 @@ async def _async_dashboard_sources(
             sources.append(
                 Source(
                     ("dashboard", url_path),
-                    (dashboard, config, last_change),
+                    # Saved, a dashboard can keep the very same configuration.
+                    # Home Assistant says which by its own URL path: none
+                    # for the default one.
+                    (
+                        dashboard,
+                        config,
+                        async_last_change_of_dashboard(hass, dashboard.url_path),
+                    ),
                     partial(_async_read_dashboard, dashboard, url_path, config),
                 )
             )
@@ -2047,14 +2076,19 @@ async def async_sources(
         for entry in hass.config_entries.async_entries()
         if reads_helper(entry)
     )
+    yaml_templates = async_yaml_template_sources(hass)
     sources.extend(
         Source(
             ("yaml_template", entity_id),
             made_of,
             partial(shared.async_read_yaml_template_entity, entity_id),
         )
-        for entity_id, made_of in async_yaml_template_sources(hass).items()
+        for entity_id, made_of in yaml_templates.items()
     )
+    # One that is gone is forgotten, what it was read from with it.
+    remembered = hass.data.get(_NAMED_BY_YAML_TEMPLATE_ENTITIES, {})
+    for gone in remembered.keys() - yaml_templates.keys():
+        del remembered[gone]
     return sources
 
 

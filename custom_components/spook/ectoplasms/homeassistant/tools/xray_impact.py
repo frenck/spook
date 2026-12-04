@@ -106,15 +106,20 @@ class SpookTool(AbstractSpookTool):
         model = await async_get_xray(hass).async_index()
         usages = await async_get_xray_usage(hass).async_usages()
 
-        # An entity is asked about as that entity, not as its device.
+        # An entity is asked about as that entity, not as its device: by its
+        # ID, or by its name.
         if reference in model.entities:
             thing: dict[str, Any] = {"entity_id": reference}
             impact = async_impact(hass, model, usages, entity_id=reference)
         else:
             if isinstance(found := async_find_device(hass, model, reference), str):
                 return error(found)
-            thing = found.thing
-            impact = async_impact(hass, model, usages, device_id=found.device_id)
+            if (entity_id := found.thing.get("entity_id")) is not None:
+                thing = {"entity_id": entity_id}
+                impact = async_impact(hass, model, usages, entity_id=entity_id)
+            else:
+                thing = found.thing
+                impact = async_impact(hass, model, usages, device_id=found.device_id)
 
         if impact is None:
             return error(f"X-ray does not know {reference!r} yet. Ask again.")

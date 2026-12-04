@@ -111,6 +111,18 @@ async def test_impact_of_an_entity_and_of_a_hub(
     assert result.error
 
 
+async def test_impact_of_an_entity_found_another_way(
+    call: CallTool, hass_admin_user: MockUser, home: dict[str, str]
+) -> None:
+    """Test an entity found by its ID in another case is that entity, not its device."""
+    result = await call(IMPACT, hass_admin_user, thing=home["lamp_signal"].upper())
+
+    assert not result.error, result.data
+    assert result.data["thing"] == {"entity_id": home["lamp_signal"]}
+    # Naming the kitchen lamp is no use of its signal.
+    assert "automation.lamp_on_motion" not in {row["id"] for row in result.data["uses"]}
+
+
 async def test_reach_of_an_automation(
     call: CallTool, hass_admin_user: MockUser, home: dict[str, str]
 ) -> None:

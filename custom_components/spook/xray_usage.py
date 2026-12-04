@@ -107,9 +107,19 @@ _PLACE_DOMAINS: Final = frozenset(
 )
 
 # What a change to a registry entry has to touch to change who reaches a
-# device through an area, floor or label, or what they are called.
+# device through an area, floor or label, or what they are called. Hidden
+# entities, settings and diagnostics are left out of some of those.
 _WAY_FIELDS: Final = frozenset(
-    {"aliases", "area_id", "floor_id", "labels", "name", "device_id"}
+    {
+        "aliases",
+        "area_id",
+        "device_id",
+        "entity_category",
+        "floor_id",
+        "hidden_by",
+        "labels",
+        "name",
+    }
 )
 
 type PlaceKey = tuple[str, str]
@@ -177,6 +187,23 @@ def _turned_around(
     )
 
 
+@dataclass(slots=True)
+class _Telling:
+    """What the subscribers are told of, and since when there is anything to tell."""
+
+    #: Whether anybody asked yet. Until then nothing is read, and there is
+    #: nothing to tell. From the first ask on, also while that first read
+    #: runs: a change in the middle of it is looked at after.
+    asked: bool = False
+    #: Something changed that the subscribers were not told of yet. A place
+    #: read again, also when an ask got to it before the tick: the
+    #: subscribers that did not ask were not told. Or an answer changed
+    #: without a place changing: a registry change changes who a place
+    #: reaches, switching an automation off or disabling a helper why it is
+    #: off. Said in the next tick, once.
+    untold: bool = False
+
+
 class XrayUsage:
     """The places of the house, read when first asked, checked at every ask."""
 
@@ -194,21 +221,11 @@ class XrayUsage:
             immediate=False,
             function=self._async_check,
         )
-        # Something changed that the subscribers were not told of yet. A
-        # place read again, also when an ask got to it before the tick: the
-        # subscribers that did not ask were not told. Or an answer changed
-        # without a place changing: a registry change changes who a place
-        # reaches, switching an automation off or disabling a helper why it
-        # is off. Said in the next tick, once.
-        self._untold = False
-
-    @property
-    def built(self) -> bool:
-        """Return whether the places were read at least once."""
-        return self._usages is not None
+        self._telling = _Telling()
 
     async def async_usages(self) -> Usages:
         """Return the places of the house, read again where they changed."""
+        self._telling.asked = True
         async with self._lock:
             return await self._async_refresh()
 
@@ -257,7 +274,7 @@ class XrayUsage:
                 drawn_by_home_assistant=frozenset(drawn),
                 version=0 if usages is None else usages.version + 1,
             )
-            self._untold |= self._usages is not None
+            self._telling.untold |= self._usages is not None
 
         self._kept = kept
         self._usages = usages
@@ -307,14 +324,14 @@ class XrayUsage:
         self._tick.async_shutdown()
         self._kept = {}
         self._usages = None
-        self._untold = False
+        self._telling = _Telling()
         if self.hass.data.get(DATA_XRAY_USAGE) is self:
             del self.hass.data[DATA_XRAY_USAGE]
 
     @callback
     def _async_heard(self, *_: Any) -> None:
         """Check in a moment whether a place changed, once somebody asked."""
-        if self.built:
+        if self._telling.asked:
             self._tick.async_schedule_call()
 
     @callback
@@ -323,8 +340,8 @@ class XrayUsage:
 
         Who reaches what through an area, or why a place is off.
         """
-        if self.built:
-            self._untold = True
+        if self._telling.asked:
+            self._telling.untold = True
             self._tick.async_schedule_call()
 
     @callback
@@ -337,12 +354,12 @@ class XrayUsage:
 
     async def _async_check(self) -> None:
         """Tick when a place changed since the last tick, or an answer did."""
-        if self._usages is None:
+        if not self._telling.asked:
             return
 
         await self.async_usages()
-        if self._untold:
-            self._untold = False
+        if self._telling.untold:
+            self._telling.untold = False
             async_get_xray(self.hass).async_note_usages_changed()
 
 
@@ -586,20 +603,28 @@ def _off(hass: HomeAssistant, place: Place) -> str | None:
     return None
 
 
-def _edit_url(place: Place, use: _Use) -> str | None:
+def _edit_url(hass: HomeAssistant, place: Place, use: _Use) -> str | None:
     """Return where to edit a place in Home Assistant."""
     if place.kind == "dashboard":
         if use.entities:
             return dashboard_edit_url(place, "entity", use.entities)
         if use.through:
+            # The view may name it by its name or an alias, like it is found.
             kind, way_id = use.through[0]
-            return dashboard_edit_url(place, kind, {way_id})  # type: ignore[arg-type]
+            entry = _async_way_entry(hass, kind, way_id)
+            return dashboard_edit_url(
+                place,
+                kind,  # type: ignore[arg-type]
+                {way_id},
+                normalized_names_of(entry) if entry is not None else frozenset(),
+            )
         return dashboard_edit_url(place, "entity", ())
     if place.edit_url is not None:
         return place.edit_url
-    # A group or helper with an entity has its settings there.
+    # A group or helper with an entity has its settings there. A helper with
+    # more than one is named by all of them: each has the same settings.
     if "." in place.id:
-        return entity_page(place.id, None)
+        return entity_page(place.id.split(", ")[0], None)
     return None
 
 
@@ -611,7 +636,7 @@ def _async_row(
     return {
         "id": place.id,
         "name": place.name,
-        "edit_url": _edit_url(place, use),
+        "edit_url": _edit_url(hass, place, use),
         "off": _off(hass, place),
         "blueprint": place.blueprint,
         "device": use.device,
@@ -840,15 +865,24 @@ def _async_share(
     """Say for each place how many of the things it reaches go, and of how many.
 
     Every area, floor and label the place names counts for `of`, also those
-    with nothing behind the hub. Each one resolved once.
+    with nothing behind the hub. Each one resolved once. A thing is a
+    device by the one that stands for it, or an entity without a device.
     """
     things_through: dict[tuple[str, str], set[str]] = {}
     for key, use in uses.items():
         reaching: set[str] = set()
         for way in {*use.through, *_async_resolve_ways(hass, usages.places[key])}:
             if way not in things_through:
-                devices, _entities = _async_reached_by_way(hass, model, *way)
-                things_through[way] = {leader_of(model, device) for device in devices}
+                devices, entities = _async_reached_by_way(hass, model, *way)
+                things_through[way] = {
+                    *(leader_of(model, device) for device in devices),
+                    *(
+                        entity_id
+                        for entity_id in entities
+                        if (entity := model.entities.get(entity_id)) is None
+                        or entity.device_id is None
+                    ),
+                }
             reaching |= things_through[way]
         use.devices = reaching & gone_things
         use.share = (len(use.devices), len(reaching))
@@ -1028,7 +1062,13 @@ def async_usage_counts(
         if direct or through:
             areas[area_id] = {"direct": len(direct), "through": len(through)}
 
-    return {"things": things, "areas": areas, "places": len(usages.places)}
+    return {
+        "things": things,
+        "areas": areas,
+        "places": len(usages.places),
+        # A count that is not there may be one that was not read.
+        "not_read": async_not_read(hass, usages).as_dict(),
+    }
 
 
 @callback
