@@ -61,6 +61,15 @@
   touch-action: none;
 }
 
+/*
+ * A canvas that is only the backdrop of something the page scrolls past,
+ * like a list on a phone. Nothing on it pans or zooms, so a swipe that
+ * starts there scrolls the page.
+ */
+.xray-canvas.xray-backdrop {
+  touch-action: auto;
+}
+
 .xray-canvas:focus-visible {
   outline: 2px solid var(--xray-primary);
   outline-offset: -2px;

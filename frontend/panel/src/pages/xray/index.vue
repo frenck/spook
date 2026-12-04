@@ -11,6 +11,7 @@
  */
 import { computed } from "vue";
 import XrayList from "../../components/xray/XrayList.vue";
+import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
 import XrayPicture from "../../components/xray/XrayPicture.vue";
 import XraySide from "../../components/xray/XraySide.vue";
 import XrayViews from "../../components/xray/XrayViews.vue";
@@ -114,47 +115,67 @@ const openAreas = (event: MouseEvent) => {
         {{ t("xray.empty.title") }}
       </h2>
       <p class="text-sm text-muted">{{ t("xray.empty.text") }}</p>
-      <UButton
-        :href="AREAS_PATH"
-        external
-        icon="i-mdi-sofa-outline"
-        :label="t('xray.empty.open_areas')"
-        class="mt-2"
-        @click="openAreas"
-      />
+      <div class="mt-2 flex flex-wrap justify-center gap-2">
+        <UButton
+          :href="AREAS_PATH"
+          external
+          icon="i-mdi-sofa-outline"
+          :label="t('xray.empty.open_areas')"
+          @click="openAreas"
+        />
+        <!-- Without areas, nothing has a room: the list is still the way out. -->
+        <UButton
+          v-if="home.noRoom.length > 0"
+          to="/xray/no-room"
+          color="neutral"
+          variant="outline"
+          icon="i-mdi-arrow-right"
+          :label="t('xray.empty.no_room')"
+          data-xray-empty-no-room
+        />
+      </div>
     </div>
 
     <div
       v-else-if="view === 'list' && overview"
       class="min-h-0 flex-1 overflow-y-auto"
     >
-      <XrayList :home="home" :overview="overview">
-        <template #views>
-          <XrayViews
-            :view="view"
-            class="sm:ms-auto sm:shrink-0"
-            @choose="remember"
-          />
-        </template>
-      </XrayList>
+      <XrayNoRoomHero view="list" :home="home" :overview="overview">
+        <XrayList :home="home" :overview="overview">
+          <template #views>
+            <XrayViews
+              :view="view"
+              class="sm:ms-auto sm:shrink-0"
+              @choose="remember"
+            />
+          </template>
+        </XrayList>
+      </XrayNoRoomHero>
     </div>
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <div
-        class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+      <XrayNoRoomHero
+        class="lg:min-h-0 lg:min-w-0 lg:flex-1"
+        view="picture"
+        :home="home"
+        :overview="overview"
       >
-        <XrayPicture
-          class="min-w-0 flex-1"
-          :home="home"
-          :layout="layout"
-          :heard-of="heardOf"
-        />
-        <XrayViews
-          :view="view"
-          class="xray-float absolute top-4 right-4"
-          @choose="remember"
-        />
-      </div>
+        <div
+          class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+        >
+          <XrayPicture
+            class="min-w-0 flex-1"
+            :home="home"
+            :layout="layout"
+            :heard-of="heardOf"
+          />
+          <XrayViews
+            :view="view"
+            class="xray-float absolute top-4 right-4"
+            @choose="remember"
+          />
+        </div>
+      </XrayNoRoomHero>
       <XraySide
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
         :home="home"
