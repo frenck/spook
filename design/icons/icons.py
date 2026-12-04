@@ -1698,6 +1698,24 @@ def _tilted(pathops: ModuleType, closed: Any, opened: Any, share: float) -> Any:
     return tilted
 
 
+def _turned(cover: Cover, curtain: Any, position: int) -> Any:
+    """Return the disc of a valve, turned a share of a quarter round its middle."""
+    left, top, right, bottom = cover.openings[0]
+    middle_x, middle_y = (left + right) / 2, (top + bottom) / 2
+
+    # Up on the right, the way `valve` leans.
+    angle = math.radians(-90 * position / 100)
+    cos, sin = math.cos(angle), math.sin(angle)
+    return curtain.transform(
+        cos,
+        sin,
+        -sin,
+        cos,
+        middle_x - cos * middle_x + sin * middle_y,
+        middle_y - sin * middle_x - cos * middle_y,
+    )
+
+
 def _curtain_at(pathops: ModuleType, cover: Cover, curtain: Any, position: int) -> Any:
     """Return the curtain of a cover at a position, before it is cut to the opening."""
     if cover.tilts:
@@ -1710,19 +1728,7 @@ def _curtain_at(pathops: ModuleType, cover: Cover, curtain: Any, position: int) 
         return _tilted(pathops, curtain, opened, position / 100)
 
     if cover.turns:
-        left, top, right, bottom = cover.openings[0]
-        middle_x, middle_y = (left + right) / 2, (top + bottom) / 2
-        # Up on the right, the way `valve` leans.
-        angle = math.radians(-90 * position / 100)
-        cos, sin = math.cos(angle), math.sin(angle)
-        return curtain.transform(
-            cos,
-            sin,
-            -sin,
-            cos,
-            middle_x - cos * middle_x + sin * middle_y,
-            middle_y - sin * middle_x - cos * middle_y,
-        )
+        return _turned(cover, curtain, position)
 
     moved = _moved(cover, position)
     across, down = cover.direction
