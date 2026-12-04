@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components import websocket_api
+from homeassistant.const import EntityCategory
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers import (
@@ -350,6 +351,21 @@ async def test_what_changes_an_answer_ticks_too(
         changed.update(message["event"]["changed"])
     assert message["type"] == "pong"
     assert changed == {"entities", "usages"}
+
+    # Shown again, but as a setting: an area leaves those out too.
+    er.async_get(hass).async_update_entity(light, hidden_by=None)
+    await tick()
+    await client.send_json_auto_id({"type": "ping"})
+    while (message := await client.receive_json())["type"] == "event":
+        pass
+    er.async_get(hass).async_update_entity(light, entity_category=EntityCategory.CONFIG)
+    await tick()
+    await client.send_json_auto_id({"type": "ping"})
+    changed = set()
+    while (message := await client.receive_json())["type"] == "event":
+        changed.update(message["event"]["changed"])
+    assert message["type"] == "pong"
+    assert "usages" in changed
 
 
 async def test_since_when_a_thing_in_focus_is_not_reachable(  # pylint: disable=too-many-locals
