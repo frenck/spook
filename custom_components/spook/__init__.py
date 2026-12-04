@@ -18,6 +18,7 @@ from homeassistant.core import (
 from homeassistant.helpers import issue_registry as ir
 
 from .automation_runs import async_setup_automation_runs
+from .browser_tab import async_remove_browser_tab_icons, async_setup_browser_tab
 from .const import DOMAIN, LOGGER, PLATFORMS
 from .core_compat import async_clear_custom_components_cache
 from .dashboard_bundle import async_setup_dashboard_bundle
@@ -226,6 +227,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # went to a list that is never written down.
     entry.async_on_unload(await async_setup_sidebar_shortcuts(hass))
 
+    # The title and icon somebody set for Home Assistant in a browser, in
+    # the manifest an installed app reads. The bundle does the open tabs.
+    # Before the API for assistants and the websocket commands: both change
+    # the icon, and one cleared before this would never be deleted.
+    entry.async_on_unload(await async_setup_browser_tab(hass))
+
     # Spook's own API for assistants, with the tools found once here, for as
     # long as Spook is loaded. Before the repairs: the one about assistants
     # without Spook's tools only speaks once it finds the API registered.
@@ -336,6 +343,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
+async def _async_unlink_sub_integrations(hass: HomeAssistant) -> None:
+    """Remove the links to Spook's sub integrations, off the event loop."""
+    await hass.async_add_executor_job(unlink_sub_integrations, hass)
+
+
 async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     """Remove a config entry, and what Spook wrote down for itself.
 
@@ -345,15 +357,30 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     them to put back. Nor the notes on why things are the way they are:
     somebody wrote those, and added again, Spook still has them to show.
     """
-    await hass.async_add_executor_job(unlink_sub_integrations, hass)
-    await async_remove_dismissals(hass)
-    await async_remove_settings(hass)
-    await async_remove_star_ask(hass)
-    await async_remove_sidebar_shortcuts(hass)
-    await async_remove_entity_renames(hass)
-    await async_remove_lasts(hass)
-    await async_remove_timeline(hass)
-    await async_remove_device_availability(hass)
+    # Each step on its own: one that fails, like a file that will not go, is
+    # no reason to leave the others behind. Home Assistant removes the entry
+    # all the same, and then there is no entry left to try again from.
+    for remove in (
+        _async_unlink_sub_integrations,
+        async_remove_dismissals,
+        async_remove_star_ask,
+        async_remove_sidebar_shortcuts,
+        # The browser tab icon is an uploaded image, which only Spook knows
+        # is its own: left behind, nobody would find it again. Before the
+        # settings go, which hold what Spook uploaded.
+        async_remove_browser_tab_icons,
+        async_remove_settings,
+        async_remove_entity_renames,
+        async_remove_lasts,
+        async_remove_timeline,
+        async_remove_device_availability,
+    ):
+        try:
+            await remove(hass)
+        except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            LOGGER.exception(
+                "Spook could not clean up after itself in %s", remove.__name__
+            )
 
     # Its issues go too, here and not when Spook unloads: a reload keeps
     # them, so that what was ignored stays ignored. Left behind, they would

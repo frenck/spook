@@ -129,6 +129,9 @@ class FakeList(TodoListEntity):
         """Let what changes elsewhere happen, the first time only."""
         if self.meanwhile is not None:
             meanwhile, self.meanwhile = self.meanwhile, None
+            # Pylint sees only the None from __init__, unless the tests that
+            # set one happen to be in the same run.
+            # pylint: disable-next=not-callable
             meanwhile()
 
     def change(self, uid: str, **changes: Any) -> None:

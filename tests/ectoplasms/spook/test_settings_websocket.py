@@ -16,15 +16,20 @@ import pytest
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 
+from custom_components.spook.browser_tab import ICON_SIZES, ICON_UPLOAD_URL
 from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe import (
     async_describe_settings,
 )
 from custom_components.spook.settings import (
+    BROWSER_TAB_ICON,
+    BROWSER_TAB_TITLE,
+    BROWSER_TAB_TITLE_LONGEST,
     DEFAULT_LOW_BATTERY_LEVEL,
     LOW_BATTERY_LEVEL,
     DISCOVERY,
     NUMBER_SETTINGS,
     SWITCH_SETTINGS,
+    TEXT_SETTINGS,
     async_get_settings,
 )
 
@@ -35,6 +40,8 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
+    from tests.conftest import Upload
+
 SUBSCRIBE = "spook/settings/subscribe"
 UPDATE = "spook/settings/update"
 
@@ -42,12 +49,13 @@ UPDATE = "spook/settings/update"
 SET_LEVEL = 30
 
 
-def _settings(**changes: int | bool) -> dict[str, Any]:
+def _settings(**changes: int | bool | str | None) -> dict[str, Any]:
     """Return an event with every setting at its default, but these."""
     return {
         "settings": {
             **{key: setting.default for key, setting in NUMBER_SETTINGS.items()},
             **SWITCH_SETTINGS,
+            **dict.fromkeys(TEXT_SETTINGS),
         }
         | changes
     }
@@ -201,6 +209,29 @@ async def test_a_number_and_a_switch_are_one_change(
     assert await _nothing_sent(client)
 
 
+async def test_a_number_and_a_text_are_one_change(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a number and a text asked together are heard about once, as one."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    await _next_event(client, msg_id)
+
+    await client.send_json_auto_id(
+        {
+            "type": UPDATE,
+            "low_battery_level": SET_LEVEL,
+            BROWSER_TAB_TITLE: "Beach house",
+        }
+    )
+
+    expected = _settings(low_battery_level=SET_LEVEL, browser_tab_title="Beach house")
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+    assert await _nothing_sent(client)
+
+
 @pytest.mark.parametrize("switch", [0, 1, "off", "false", None])
 async def test_a_switch_that_is_no_yes_or_no_is_refused(
     hass: HomeAssistant,
@@ -275,6 +306,126 @@ async def test_a_level_that_makes_no_sense_is_refused(
     assert async_get_settings(hass).low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
 
 
+async def test_an_administrator_sets_a_browser_tab_title_and_icon(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test a title and an uploaded icon are taken, and followed.
+
+    And an empty field clears one: what the panel sends for it.
+    """
+    await set_up_spook()
+    image_id = await upload()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    await _next_event(client, msg_id)
+
+    await client.send_json_auto_id(
+        {
+            "type": UPDATE,
+            BROWSER_TAB_TITLE: " Beach house ",
+            BROWSER_TAB_ICON: image_id,
+        }
+    )
+
+    expected = _settings(browser_tab_title="Beach house", browser_tab_icon=image_id)
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+
+    await client.send_json_auto_id({"type": UPDATE, BROWSER_TAB_TITLE: ""})
+
+    expected = _settings(browser_tab_icon=image_id)
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+
+
+async def test_an_icon_that_is_not_there_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test an icon that is not an uploaded image is refused, and says which.
+
+    It would show as a broken image in every tab, for everybody.
+    """
+    await set_up_spook()
+    await upload()
+    client = await hass_ws_client(hass)
+    nowhere = "0123456789abcdef0123456789abcdef"
+
+    await client.send_json_auto_id(
+        {
+            "type": UPDATE,
+            BROWSER_TAB_TITLE: "Beach house",
+            BROWSER_TAB_ICON: nowhere,
+        }
+    )
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND
+    assert nowhere in response["error"]["message"]
+    # Refused as a whole: the title is not set either.
+    assert async_get_settings(hass).text(BROWSER_TAB_TITLE) is None
+
+
+async def test_an_image_of_somebody_else_is_refused_as_icon(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    upload: Upload,
+) -> None:
+    """Test an uploaded image that Spook did not upload is refused.
+
+    Like the picture of a person, even under the name the panel gives an
+    icon. Spook deletes the icon it replaces, and that is not Spook's to
+    delete.
+    """
+    await set_up_spook()
+    picture = await upload(through_spook=False)
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": UPDATE, BROWSER_TAB_ICON: picture})
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND
+    assert async_get_settings(hass).text(BROWSER_TAB_ICON) is None
+
+
+@pytest.mark.parametrize(
+    "refused",
+    [
+        (BROWSER_TAB_TITLE, "x" * 65, "64 characters"),
+        (BROWSER_TAB_TITLE, 42, "expected text"),
+        (BROWSER_TAB_ICON, "/local/tab.png", "uploaded"),
+        (BROWSER_TAB_ICON, "https://example.com/tab.png", "uploaded"),
+        (BROWSER_TAB_ICON, "../../secrets.yaml", "uploaded"),
+    ],
+)
+async def test_a_text_that_makes_no_sense_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    refused: tuple[str, Any, str],
+) -> None:
+    """Test a title or icon Spook cannot use is refused, and says why."""
+    key, value, reason = refused
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": UPDATE, key: value})
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
+    assert reason in response["error"]["message"]
+    assert async_get_settings(hass).text(key) is None
+
+
 async def test_changing_a_setting_is_for_administrators(
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
@@ -334,10 +485,14 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     subscribe = (shared / "settings-subscribe.ts").read_text(encoding="utf-8")
     update = (shared / "settings-update.ts").read_text(encoding="utf-8")
 
-    # The numbers and the switches each have an interface of their own, and
-    # `SpookSettings` is the two together.
+    # The numbers, the switches and the texts each have an interface of their
+    # own, and `SpookSettings` is the three together.
     keys: list[str] = []
-    for interface in ("SpookNumberSettings", "SpookSwitchSettings"):
+    for interface in (
+        "SpookNumberSettings",
+        "SpookSwitchSettings",
+        "SpookTextSettings",
+    ):
         match = re.search(
             rf"export interface {interface} \{{(.*?)\}}", subscribe, re.DOTALL
         )
@@ -355,3 +510,17 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
         key: (setting.lowest, setting.highest)
         for key, setting in NUMBER_SETTINGS.items()
     }
+
+    longest = re.search(r"BROWSER_TAB_TITLE_LONGEST = (\d+);", update)
+    assert longest
+    assert int(longest.group(1)) == BROWSER_TAB_TITLE_LONGEST
+
+    # Where the panel uploads an icon, the only way Spook takes one, and
+    # the smallest it takes: the biggest copy the manifest names.
+    url = re.search(r'BROWSER_TAB_ICON_UPLOAD = "([^"]+)";', update)
+    assert url
+    assert url.group(1) == ICON_UPLOAD_URL
+
+    smallest = re.search(r"BROWSER_TAB_ICON_SMALLEST = (\d+);", update)
+    assert smallest
+    assert int(smallest.group(1)) == max(ICON_SIZES)

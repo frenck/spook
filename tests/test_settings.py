@@ -3,15 +3,20 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 import pytest
 from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.helpers.storage import Store
 
 from custom_components.spook.settings import (
+    BROWSER_TAB_ICON,
+    BROWSER_TAB_TITLE,
     DATA_SETTINGS,
     DEFAULT_LOW_BATTERY_LEVEL,
     DISCOVERY,
@@ -29,6 +34,12 @@ if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
 
     from homeassistant.core import HomeAssistant
+
+# An image uploaded as the icon, by the ID Home Assistant gave it.
+_IMAGE_ID = "0123456789abcdef0123456789abcdef"
+
+# A level somebody set, other than the default.
+_SET_LEVEL = 30
 
 
 async def _write_it_down(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
@@ -849,7 +860,7 @@ async def test_a_flip_that_is_no_yes_or_no_changes_nothing(
     settings = async_get_settings(hass)
 
     with pytest.raises(TypeError, match="on or off"):
-        settings.async_set({LOW_BATTERY_LEVEL: 30, DISCOVERY: flip})
+        settings.async_set(numbers={LOW_BATTERY_LEVEL: 30}, switches={DISCOVERY: flip})
 
     assert settings.switch(DISCOVERY)
     assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
@@ -898,3 +909,277 @@ async def test_a_number_that_makes_no_sense_changes_nothing(
         settings.async_set_numbers(values)
 
     assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
+
+
+async def test_nothing_sets_a_browser_tab_title_or_icon(hass: HomeAssistant) -> None:
+    """Test a Spook that was never told one has neither: Home Assistant's own."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.text(BROWSER_TAB_TITLE) is None
+    assert settings.text(BROWSER_TAB_ICON) is None
+
+
+async def test_a_browser_tab_title_and_icon_are_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test they go on disk tidied up, are read back, and leave once cleared."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    settings.async_set_texts(
+        {BROWSER_TAB_TITLE: "  Beach house ", BROWSER_TAB_ICON: _IMAGE_ID}
+    )
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {
+        "rules": {},
+        "browser_tab_title": "Beach house",
+        "browser_tab_icon": _IMAGE_ID,
+    }
+
+    hass.data.pop(DATA_SETTINGS)
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    assert settings.text(BROWSER_TAB_TITLE) == "Beach house"
+    assert settings.text(BROWSER_TAB_ICON) == _IMAGE_ID
+
+    # Nothing but spaces is no title, same as none at all.
+    settings.async_set_texts({BROWSER_TAB_TITLE: "   ", BROWSER_TAB_ICON: None})
+    await _write_it_down(hass, freezer)
+    assert hass_storage[STORAGE_KEY]["data"] == {"rules": {}}
+
+
+async def test_a_browser_tab_title_is_one_signal_per_change(
+    hass: HomeAssistant,
+) -> None:
+    """Test a new title tells who follows, and the same title again does not."""
+    heard: list[None] = []
+
+    @callback
+    def _hear() -> None:
+        heard.append(None)
+
+    async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _hear)
+    settings = async_get_settings(hass)
+
+    settings.async_set_texts({BROWSER_TAB_TITLE: "Beach house"})
+    settings.async_set_texts({BROWSER_TAB_TITLE: " Beach house"})
+    settings.async_set_texts({BROWSER_TAB_ICON: None})
+
+    assert heard == [None]
+
+
+async def test_numbers_and_texts_together_are_one_change(
+    hass: HomeAssistant,
+) -> None:
+    """Test a number and a text set together are one save, and one signal."""
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    heard: list[None] = []
+
+    @callback
+    def _hear() -> None:
+        heard.append(None)
+
+    async_dispatcher_connect(hass, SIGNAL_SETTINGS_CHANGED, _hear)
+
+    with patch.object(Store, "async_delay_save") as delay_save:
+        settings.async_set(
+            numbers={LOW_BATTERY_LEVEL: _SET_LEVEL},
+            texts={BROWSER_TAB_TITLE: "Beach house"},
+        )
+
+    assert delay_save.call_count == 1
+    assert heard == [None]
+    assert settings.low_battery_level == _SET_LEVEL
+    assert settings.text(BROWSER_TAB_TITLE) == "Beach house"
+
+
+async def test_a_text_that_makes_no_sense_leaves_the_numbers_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Test one refused value refuses the lot, numbers asked along with it too."""
+    settings = async_get_settings(hass)
+
+    with pytest.raises(ValueError, match="title"):
+        settings.async_set(
+            numbers={LOW_BATTERY_LEVEL: _SET_LEVEL},
+            texts={BROWSER_TAB_TITLE: "x" * 65},
+        )
+
+    assert settings.low_battery_level == DEFAULT_LOW_BATTERY_LEVEL
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"haunting_title": "Boo"},
+        {BROWSER_TAB_TITLE: 42},
+        {BROWSER_TAB_ICON: [_IMAGE_ID]},
+        {BROWSER_TAB_TITLE: "x" * 65},
+        {BROWSER_TAB_TITLE: "Beach\nhouse"},
+        {BROWSER_TAB_ICON: "/local/tab.png"},
+        {BROWSER_TAB_ICON: "https://example.com/tab.png"},
+        {BROWSER_TAB_ICON: _IMAGE_ID.upper()},
+        {BROWSER_TAB_ICON: _IMAGE_ID[:-1]},
+        {BROWSER_TAB_ICON: f"{_IMAGE_ID}/../secrets.yaml"},
+        {BROWSER_TAB_TITLE: "Beach house", BROWSER_TAB_ICON: "/local/tab.png"},
+    ],
+)
+async def test_a_text_that_makes_no_sense_changes_nothing(
+    hass: HomeAssistant, values: dict[str, Any]
+) -> None:
+    """Test an unknown setting or a value Spook cannot use is refused, all of it.
+
+    An icon is the ID of an uploaded image, and nothing that could be another
+    site or a path. Not text at all is the same error as any other value
+    Spook cannot use, not a crash on the way to checking it.
+    """
+    settings = async_get_settings(hass)
+
+    with pytest.raises(ValueError, match=r"no setting|title|icon"):
+        settings.async_set_texts(values)
+
+    assert settings.text(BROWSER_TAB_TITLE) is None
+    assert settings.text(BROWSER_TAB_ICON) is None
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        (BROWSER_TAB_TITLE, 42),
+        (BROWSER_TAB_TITLE, "x" * 65),
+        (BROWSER_TAB_ICON, "/local/tab.png"),
+        (BROWSER_TAB_ICON, [_IMAGE_ID]),
+    ],
+)
+async def test_a_text_on_disk_that_makes_no_sense_is_unset(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+    key: str,
+    value: Any,
+) -> None:
+    """Test a value Spook would not take from a frontend is not read from disk.
+
+    The file can be edited by hand. A path in there is no icon either: that
+    is what an icon was, before it was an upload.
+    """
+    caplog.set_level(logging.DEBUG)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {"empty_areas": {"enabled": False}}, key: value},
+    }
+
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+
+    assert settings.text(key) is None
+    assert not settings.is_enabled("empty_areas")
+    assert f"Spook could not read its {key}, leaving it unset" in caplog.text
+
+
+@pytest.mark.parametrize("value", ["", "   "])
+async def test_a_title_on_disk_of_nothing_but_spaces_is_unset_quietly(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+    value: str,
+) -> None:
+    """Test a title of nothing but spaces is unset, and not a title gone wrong.
+
+    That is how a frontend unsets one too, so there is nothing to tell.
+    """
+    caplog.set_level(logging.DEBUG)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, BROWSER_TAB_TITLE: value},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).text(BROWSER_TAB_TITLE) is None
+    assert "could not read" not in caplog.text
+
+
+async def test_uploaded_icons_on_disk_count_only_what_was_dropped(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the same ID twice is no icon Spook could not read.
+
+    Only the IDs that are not the shape of one are dropped, and counted.
+    """
+    caplog.set_level(logging.DEBUG)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {"rules": {}, "browser_tab_icon_uploads": [_IMAGE_ID, _IMAGE_ID]},
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).icon_uploads == {_IMAGE_ID}
+    assert "uploaded icons it could not read" not in caplog.text
+
+
+async def test_uploaded_icons_on_disk_that_make_no_sense_are_counted(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the IDs Spook drops are counted, next to a duplicate it keeps."""
+    caplog.set_level(logging.DEBUG)
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            "browser_tab_icon_uploads": [_IMAGE_ID, _IMAGE_ID, "../x.yaml", 42],
+        },
+    }
+
+    await async_setup_settings(hass)
+
+    assert async_get_settings(hass).icon_uploads == {_IMAGE_ID}
+    assert "Spook dropped 2 uploaded icons it could not read" in caplog.text
+
+
+async def test_uploaded_icons_are_written_down_and_read_back(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the images Spook uploaded survive a restart, and only real IDs.
+
+    They are what makes an image Spook's to delete. An ID in the file that
+    is not the shape of one is no image Spook ever uploaded.
+    """
+    other = "fedcba9876543210fedcba9876543210"
+    hass_storage[STORAGE_KEY] = {
+        "version": 1,
+        "key": STORAGE_KEY,
+        "data": {
+            "rules": {},
+            "browser_tab_icon_uploads": [_IMAGE_ID, "../../secrets.yaml", 42],
+        },
+    }
+    await async_setup_settings(hass)
+    settings = async_get_settings(hass)
+    assert settings.icon_uploads == {_IMAGE_ID}
+
+    settings.async_add_icon_upload(other)
+    settings.async_forget_icon_upload(_IMAGE_ID)
+    await _write_it_down(hass, freezer)
+
+    assert hass_storage[STORAGE_KEY]["data"]["browser_tab_icon_uploads"] == [other]
+
+    settings.async_forget_icon_upload(other)
+    await _write_it_down(hass, freezer)
+
+    assert "browser_tab_icon_uploads" not in hass_storage[STORAGE_KEY]["data"]

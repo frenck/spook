@@ -52,9 +52,27 @@ export interface SpookSwitchSettings {
   xray_in_sidebar: boolean;
 }
 
+/** Spook's own settings that are text. */
+export interface SpookTextSettings {
+  /**
+   * What a browser tab says in place of "Home Assistant", and the name of
+   * Home Assistant installed as an app. `null` unless set.
+   */
+  browser_tab_title: string | null;
+  /**
+   * The image a browser tab shows, and the icon of Home Assistant installed
+   * as an app: the ID of an image uploaded in Spook's panel, through Home
+   * Assistant's image upload. `null` unless set.
+   */
+  browser_tab_icon: string | null;
+}
+
 /** Spook's own settings. */
 export interface SpookSettings
-  extends SpookNumberSettings, SpookSwitchSettings {}
+  extends SpookNumberSettings, SpookSwitchSettings, SpookTextSettings {}
+
+/** Spook's own settings that are text. */
+export type SpookTextSetting = keyof SpookTextSettings;
 
 /** An event with every setting. */
 export interface SpookSettingsEvent {

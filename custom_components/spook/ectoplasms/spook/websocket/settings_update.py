@@ -6,11 +6,22 @@ from typing import TYPE_CHECKING, Any, override
 
 import voluptuous as vol
 
-from ....settings import NUMBER_SETTINGS, SWITCH_SETTINGS, async_get_settings
+from homeassistant.components import websocket_api
+
+from ....browser_tab import async_icon_image
+from ....settings import (
+    BROWSER_TAB_ICON,
+    NUMBER_SETTINGS,
+    SWITCH_SETTINGS,
+    TEXT_SETTINGS,
+    async_get_settings,
+)
 from ....websocket import AbstractSpookWebSocketCommand
 from .settings_subscribe import async_describe_settings
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
@@ -39,6 +50,31 @@ def _yes_or_no(value: Any) -> bool:
     return value
 
 
+def _text(check: Callable[[str], str]) -> Callable[[Any], str | None]:
+    """Return what takes a text setting, `None` or empty to unset it.
+
+    The reason a value is refused goes back to the frontend, which shows it.
+    """
+
+    def _validate(value: Any) -> str | None:
+        if value is None:
+            return None
+
+        if not isinstance(value, str):
+            msg = "expected text"
+            raise vol.Invalid(msg)
+
+        if not value.strip():
+            return None
+
+        try:
+            return check(value)
+        except ValueError as err:
+            raise vol.Invalid(str(err)) from err
+
+    return _validate
+
+
 # A command does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
@@ -47,7 +83,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
     command = "spook/settings/update"
     admin_only = True
     # Every setting, each optional: a whole number within what it can be,
-    # or a switch.
+    # a switch, or text.
     schema = {
         **{
             vol.Optional(key): vol.All(
@@ -56,6 +92,7 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             for key, setting in NUMBER_SETTINGS.items()
         },
         **{vol.Optional(key): _yes_or_no for key in SWITCH_SETTINGS},
+        **{vol.Optional(key): _text(check) for key, check in TEXT_SETTINGS.items()},
     }
 
     @override
@@ -69,12 +106,24 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         A setting left out stays as it is.
         """
+        # Only an image the panel uploaded as an icon. One that is not there
+        # would be a broken image in every tab. And one of somebody else, like
+        # the picture of a person, Spook would delete once it is replaced.
+        if (icon := msg.get(BROWSER_TAB_ICON)) is not None and (
+            async_icon_image(hass, icon) is None
+        ):
+            connection.send_error(
+                msg["id"],
+                websocket_api.ERR_NOT_FOUND,
+                f"There is no icon {icon} uploaded in Spook's panel",
+            )
+            return
+
+        # One message is one change: one save, and followers hear it once.
         async_get_settings(hass).async_set(
-            {
-                key: msg[key]
-                for key in (*NUMBER_SETTINGS, *SWITCH_SETTINGS)
-                if key in msg
-            }
+            numbers={key: msg[key] for key in NUMBER_SETTINGS if key in msg},
+            switches={key: msg[key] for key in SWITCH_SETTINGS if key in msg},
+            texts={key: msg[key] for key in TEXT_SETTINGS if key in msg},
         )
 
         connection.send_result(msg["id"], {"settings": async_describe_settings(hass)})

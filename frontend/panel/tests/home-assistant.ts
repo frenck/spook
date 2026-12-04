@@ -38,6 +38,21 @@ import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-short
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import {
+  BROWSER_TAB_ICON_UPLOAD,
+  BROWSER_TAB_TITLE_LONGEST,
+} from "@spook/shared/websocket/settings-update";
+
+// What Python's `strip()` takes off both ends, which is a little more than
+// what `trim()` does, like the separators below a space and U+0085. Those
+// are control characters: that is the point.
+const PYTHON_SPACES =
+  // eslint-disable-next-line no-control-regex
+  /^[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
+
+// What Python's `isprintable()` refuses: every control, format and
+// separator character but the plain space. Like U+FEFF.
+const PYTHON_NOT_PRINTABLE = /(?! )[\p{C}\p{Z}]/u;
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -266,12 +281,14 @@ export const homeAssistant = (
       backup_late_days: 1,
       discovery: true,
       xray_in_sidebar: true,
+      browser_tab_title: null,
+      browser_tab_icon: null,
     } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/settings/update` fail with this error. */
     refuseSettingsUpdate: undefined as
-      { code: string; message: string } | undefined,
+      { code: string | number; message: string } | undefined,
     /** Spook's sidebar shortcuts, as `spook/sidebar_shortcuts/list` has them. */
     shortcuts: [] as SpookSidebarShortcut[],
     /** Set to make `spook/sidebar_shortcuts/list` fail with this error. */
@@ -308,6 +325,12 @@ export const homeAssistant = (
     /** Set to make `spook/xray/subscribe` fail with this error. */
     refuseXraySubscribe: undefined as
       { code: string; message: string } | undefined,
+    /** Every image uploaded, by ID, like Home Assistant's image upload. */
+    images: {} as Record<string, { name: string; content_type: string }>,
+    /** Set to make an image upload fail with this HTTP status. */
+    refuseUpload: undefined as number | undefined,
+    /** Set to say why, in the answer of a refused upload, like Spook does. */
+    refuseUploadMessage: undefined as string | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -347,19 +370,52 @@ export const homeAssistant = (
         }
         return null;
       }
+      case "image/delete":
+        delete state.images[message.image_id as string];
+        return null;
       case "spook/settings/update": {
         await holdSettingsUpdate;
         if (state.refuseSettingsUpdate) {
           throw state.refuseSettingsUpdate;
         }
-        // Every setting the message has, like the backend.
+        // Every setting the message has, like the backend: text tidied the
+        // way Python's `strip()` does, and empty is unset. Counted the way
+        // Python counts, by code point, and printable the way Python says.
+        // A change that changes nothing tells nobody.
+        const before = state.settings;
         for (const key of Object.keys(state.settings)) {
+          if (!(key in message)) {
+            continue;
+          }
           const value = message[key];
           if (typeof value === "number" || typeof value === "boolean") {
             state.settings = { ...state.settings, [key]: value };
+          } else if (typeof value === "string" || value === null) {
+            const text = value?.replace(PYTHON_SPACES, "") || null;
+            if (text !== null && [...text].length > BROWSER_TAB_TITLE_LONGEST) {
+              state.settings = before;
+              throw {
+                code: "invalid_format",
+                message: `A title is ${BROWSER_TAB_TITLE_LONGEST} characters at most`,
+              };
+            }
+            if (text !== null && PYTHON_NOT_PRINTABLE.test(text)) {
+              state.settings = before;
+              throw {
+                code: "invalid_format",
+                message: "A title is one line of plain text",
+              };
+            }
+            state.settings = { ...state.settings, [key]: text };
           }
         }
-        onSettings?.({ settings: { ...state.settings } });
+        if (
+          Object.entries(state.settings).some(
+            ([key, value]) => before[key as keyof SpookSettings] !== value,
+          )
+        ) {
+          onSettings?.({ settings: { ...state.settings } });
+        }
         return { settings: { ...state.settings } };
       }
       case "spook/info":
@@ -549,8 +605,34 @@ export const homeAssistant = (
     }
   });
 
+  // Spook's upload, into Home Assistant's image upload: keeps the file under
+  // a new ID, with the name and type it was handed.
+  let uploads = 0;
+  const fetchWithAuth = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path !== BROWSER_TAB_ICON_UPLOAD) {
+      throw new Error(`Not faked: ${path}`);
+    }
+    if (state.refuseUpload) {
+      return new Response(
+        state.refuseUploadMessage === undefined
+          ? ""
+          : JSON.stringify({ message: state.refuseUploadMessage }),
+        { status: state.refuseUpload },
+      );
+    }
+
+    const file = (init?.body as FormData).get("file") as File;
+    const id = String(++uploads).padStart(32, "0");
+    state.images[id] = { name: file.name, content_type: file.type };
+    return new Response(
+      JSON.stringify({ id, name: file.name, content_type: file.type }),
+      { status: 200 },
+    );
+  });
+
   const hass = fakeHass({
     callWS: callWS as unknown as HomeAssistant["callWS"],
+    fetchWithAuth,
     connection: {
       ...fakeHass().connection,
       subscribeEvents: vi.fn(
@@ -630,6 +712,7 @@ export const homeAssistant = (
   return {
     hass,
     callWS,
+    fetchWithAuth,
     state,
     /** Fires the event Home Assistant fires when any issue changes. */
     fireIssueRegistryUpdated: () => listeners.get(ISSUE_REGISTRY_UPDATED)?.(),
