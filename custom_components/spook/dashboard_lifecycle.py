@@ -1,0 +1,409 @@
+"""Spook - Your homie. Reading, replacing, making and deleting whole dashboards.
+
+What the dashboards page does by hand, and the raw configuration editor of
+a dashboard: through the same parts of Home Assistant, so a dashboard made,
+saved or deleted here goes exactly the way it goes there. The lovelace
+actions go through here, and so do the assistant tools that make or delete
+a dashboard.
+
+Everything is checked before anything changes. A refusal is translated, so
+people read it in their own language.
+"""
+
+from __future__ import annotations
+
+from copy import deepcopy
+import re
+from typing import TYPE_CHECKING, Any, Final
+
+import probatio
+import voluptuous as vol
+
+from homeassistant.components.frontend import async_panel_exists
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.llm import ToolResult
+from homeassistant.util import slugify
+
+from .const import DOMAIN
+from .dashboard_tools import (
+    DEFAULT_URL_PATH,
+    YAML,
+    async_load,
+    dashboards,
+    lookup,
+    mode_of,
+    url_path_of,
+    yaml_file_of,
+)
+from .dashboard_writing import writing
+from .helper_collections import async_get_storage_collection
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.collection import DictStorageCollection
+
+    from .ectoplasms.lovelace.dashboards import Dashboard
+
+#: What the dashboards page keeps of a dashboard, besides its URL path.
+SETTINGS: Final = ("title", "icon", "show_in_sidebar", "require_admin")
+
+# What the dashboards page takes for a URL path: letters, digits,
+# underscores and hyphens, with a hyphen that has something on both sides.
+# See `dialog-lovelace-dashboard-detail.ts` in the frontend.
+_URL_PATH: Final = re.compile(r"^[a-zA-Z0-9_-]+-[a-zA-Z0-9_-]+$")
+_URL_PATH_CHARACTERS: Final = re.compile(r"^[a-zA-Z0-9_-]+$")
+
+# The Map Home Assistant makes during onboarding has no hyphen, and is the
+# one dashboard it makes that way. The dashboards page has a delete for it,
+# so it can be made again the way Home Assistant made it.
+THE_MAP: Final = "map"
+
+
+def _found(hass: HomeAssistant, url_path: str | None) -> Dashboard | None:
+    """Return the dashboard by its URL path, None when there is none.
+
+    The default without a URL path is the one Home Assistant's own
+    `lovelace/config` hands out then: the Overview.
+    """
+    if isinstance(dashboard := lookup(hass, url_path or DEFAULT_URL_PATH), ToolResult):
+        return None
+    return dashboard
+
+
+def find_dashboard(hass: HomeAssistant, url_path: str | None) -> Dashboard:
+    """Return the dashboard by its URL path, the Overview when none is given."""
+    if (dashboard := _found(hass, url_path)) is None:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboard_not_found",
+            translation_placeholders={
+                "url_path": (url_path or "").strip().strip("/") or DEFAULT_URL_PATH
+            },
+        )
+    return dashboard
+
+
+def check_config(config: Any) -> None:
+    """Refuse what no dashboard can open with.
+
+    Home Assistant saves whatever object it is handed, and the dashboard
+    then fails in the browser of whoever opens it. A dashboard has its
+    views in a list, or a strategy that makes them as it opens.
+    """
+    if not isinstance(config, dict):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_config_not_a_dashboard",
+        )
+
+    if "views" in config:
+        views = config["views"]
+        if not isinstance(views, list) or not all(
+            isinstance(view, dict) for view in views
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="lovelace_config_views_not_a_list",
+            )
+        return
+
+    if not isinstance(config.get("strategy"), dict):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_config_not_a_dashboard",
+        )
+
+
+async def _async_config_of(dashboard: Dashboard) -> dict[str, Any] | None:
+    """Return what a dashboard holds, None for one Home Assistant makes up."""
+    try:
+        return await async_load(dashboard)
+    except HomeAssistantError as err:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboard_unreadable",
+            translation_placeholders={
+                "url_path": url_path_of(dashboard),
+                "error": str(err),
+            },
+        ) from err
+
+
+async def async_get_config(hass: HomeAssistant, url_path: str | None) -> dict[str, Any]:
+    """Return the configuration of a dashboard, the way the editor reads it.
+
+    A YAML dashboard comes the way Home Assistant reads its file, with its
+    secrets filled in. One that was never saved has none: Home Assistant
+    answers the dashboard there is no configuration, and makes one up as it
+    opens. That is refused here the same way.
+    """
+    dashboard = find_dashboard(hass, url_path)
+    name = url_path_of(dashboard)
+
+    if (config := await _async_config_of(dashboard)) is None:
+        if mode_of(dashboard) == YAML:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="lovelace_yaml_file_not_found",
+                translation_placeholders={
+                    "url_path": name,
+                    "file": yaml_file_of(hass, dashboard),
+                },
+            )
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboard_not_saved",
+            translation_placeholders={"url_path": name},
+        )
+
+    return {"url_path": name, "mode": mode_of(dashboard), "config": deepcopy(config)}
+
+
+def _storage_dashboard(hass: HomeAssistant, url_path: str | None) -> Dashboard:
+    """Return a dashboard Home Assistant stores, or refuse one read from YAML."""
+    dashboard = find_dashboard(hass, url_path)
+    if mode_of(dashboard) == YAML:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboard_in_yaml",
+            translation_placeholders={
+                "url_path": url_path_of(dashboard),
+                "file": yaml_file_of(hass, dashboard),
+            },
+        )
+    return dashboard
+
+
+async def async_save_config(
+    hass: HomeAssistant, url_path: str | None, config: Any
+) -> dict[str, Any]:
+    """Replace the configuration of a dashboard, and return the one it replaced.
+
+    Through the same save the dashboard editor uses, so every open
+    dashboard hears of it and loads it. Under the lock the assistant tools
+    hold from reading a dashboard to saving it, so one of their changes
+    never lands in the middle of this one. The one replaced is None for a
+    dashboard Home Assistant made up as it opened.
+
+    None takes the configuration away again, the way Home Assistant's own
+    `lovelace/config/delete` does: the dashboard is made up as it opens once
+    more. So what came back can always be put back.
+    """
+    if config is not None:
+        check_config(config)
+
+    async with writing(hass):
+        dashboard = _storage_dashboard(hass, url_path)
+        replaced = await _async_config_of(dashboard)
+        if config is None:
+            await dashboard.async_delete()
+        else:
+            await dashboard.async_save(deepcopy(config))
+
+    return {"url_path": url_path_of(dashboard), "config": replaced}
+
+
+def check_url_path(hass: HomeAssistant, url_path: str) -> str:
+    """Return the URL path for a new dashboard, or refuse it.
+
+    The rules of the dashboards page: letters, digits, underscores and
+    hyphens, with a hyphen between two of them, so a dashboard never takes
+    the place of a page of Home Assistant itself, like `config` or
+    `history`. Only the Map goes without, the way Home Assistant makes it.
+    And not one a dashboard or a page has already.
+    """
+    url_path = url_path.strip().strip("/")
+    if not _URL_PATH_CHARACTERS.match(url_path):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_url_path_not_a_slug",
+            translation_placeholders={
+                "url_path": url_path,
+                "suggestion": slugify(url_path, separator="-"),
+            },
+        )
+    if url_path != THE_MAP and not _URL_PATH.match(url_path):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_url_path_without_hyphen",
+            translation_placeholders={"url_path": url_path},
+        )
+    if url_path in (dashboards(hass) or {}) or async_panel_exists(hass, url_path):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_url_path_taken",
+            translation_placeholders={"url_path": url_path},
+        )
+    return url_path
+
+
+def _collection(hass: HomeAssistant) -> DictStorageCollection:
+    """Return the collection the dashboards page keeps its dashboards in."""
+    try:
+        return async_get_storage_collection(hass, "lovelace/dashboards")
+    except HomeAssistantError as err:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboards_unreachable",
+        ) from err
+
+
+def _new_item(hass: HomeAssistant, settings: dict[str, Any]) -> dict[str, Any]:
+    """Return a new dashboard the way the dashboards page sends it, or refuse it."""
+    if not (title := str(settings.get("title") or "").strip()):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboard_without_title",
+        )
+
+    item: dict[str, Any] = {
+        "url_path": check_url_path(hass, settings["url_path"]),
+        "title": title,
+        "show_in_sidebar": settings.get("show_in_sidebar", True),
+        "require_admin": settings.get("require_admin", False),
+        "mode": "storage",
+    }
+    # Asked by Home Assistant for the Map it makes, and only for that one.
+    if item["url_path"] == THE_MAP:
+        item["allow_single_word"] = True
+    # Empty is no icon, like on the dashboards page.
+    if icon := str(settings.get("icon") or "").strip():
+        try:
+            item["icon"] = cv.icon(icon)
+        except vol.Invalid as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="lovelace_invalid_icon",
+                translation_placeholders={"icon": str(icon)},
+            ) from err
+    return item
+
+
+def _described(item: dict[str, Any], config: dict[str, Any] | None) -> dict[str, Any]:
+    """Return a dashboard the way the actions hand one back.
+
+    The same fields lovelace.create_dashboard takes, so what deleting one
+    hands back makes it again.
+    """
+    described = {"url_path": item["url_path"]}
+    described.update({field: item[field] for field in SETTINGS if field in item})
+    described["config"] = config
+    return described
+
+
+def _stored_item(
+    collection: DictStorageCollection, url_path: str
+) -> dict[str, Any] | None:
+    """Return the dashboard the dashboards page keeps under a URL path, if any."""
+    return next(
+        (item for item in collection.async_items() if item["url_path"] == url_path),
+        None,
+    )
+
+
+async def async_create_dashboard(
+    hass: HomeAssistant, settings: dict[str, Any], config: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Make a dashboard, like the dashboards page does, with what it holds.
+
+    Everything is checked first: the URL path, the title, the icon and the
+    configuration. Without a configuration Home Assistant makes one up as
+    it opens, the same as for one made on the dashboards page.
+
+    One the dashboards page has under that URL path already is no change:
+    it comes back as it is, with `created` false. So asked again, nothing
+    changes.
+    """
+    if config is not None:
+        check_config(config)
+    collection = _collection(hass)
+
+    async with writing(hass):
+        url_path = str(settings["url_path"]).strip().strip("/")
+        if (stored := _stored_item(collection, url_path)) is not None:
+            return {
+                **_described(
+                    stored,
+                    await _async_config_of(find_dashboard(hass, url_path)),
+                ),
+                "created": False,
+            }
+
+        item = _new_item(hass, settings)
+        # The collection checks it all once more, and tells Lovelace to set
+        # the dashboard up, the way the dashboards page creates one.
+        try:
+            await collection.async_create_item(item)
+        except (HomeAssistantError, probatio.Invalid) as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="lovelace_dashboard_not_created",
+                translation_placeholders={"error": str(err)},
+            ) from err
+
+        if config is not None:
+            await find_dashboard(hass, item["url_path"]).async_save(deepcopy(config))
+
+    return {**_described(item, config), "created": True}
+
+
+def deletable_dashboard(
+    hass: HomeAssistant, url_path: str
+) -> tuple[Dashboard, DictStorageCollection, str]:
+    """Return a dashboard, its collection and its ID there, or why it stays.
+
+    Only a dashboard made on the dashboards page has a delete: one read
+    from YAML only its file removes, and the Overview is the one Home
+    Assistant opens by default.
+    """
+    dashboard = _storage_dashboard(hass, url_path)
+    name = url_path_of(dashboard)
+    if name == DEFAULT_URL_PATH:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_default_dashboard_kept",
+        )
+
+    collection = _collection(hass)
+    item_id = (dashboard.config or {}).get("id")
+    if item_id is None or item_id not in collection.data:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboard_not_deletable",
+            translation_placeholders={"url_path": name},
+        )
+    return dashboard, collection, item_id
+
+
+async def async_delete_dashboards(
+    hass: HomeAssistant, url_paths: list[str]
+) -> dict[str, list[Any]]:
+    """Delete dashboards, and return each the way it can be made again.
+
+    All of them, or none: every one is checked and read before the first
+    goes. A list half done leaves the sidebar in a state nobody asked for.
+    One that is not there is no change, and is named as not found. So asked
+    again, nothing changes.
+    """
+    async with writing(hass):
+        found: dict[str, tuple[Dashboard, DictStorageCollection, str]] = {}
+        not_found: list[str] = []
+        for url_path in url_paths:
+            if _found(hass, url_path) is None:
+                not_found.append(url_path.strip().strip("/"))
+                continue
+            dashboard, collection, item_id = deletable_dashboard(hass, url_path)
+            found.setdefault(url_path_of(dashboard), (dashboard, collection, item_id))
+
+        described = [
+            _described(collection.data[item_id], await _async_config_of(dashboard))
+            for dashboard, collection, item_id in found.values()
+        ]
+
+        # Through the collection, the way the dashboards page deletes: Home
+        # Assistant takes the panel down and removes what it stored.
+        for _dashboard, collection, item_id in found.values():
+            await collection.async_delete_item(item_id)
+
+    return {"dashboards": described, "not_found": sorted(set(not_found))}

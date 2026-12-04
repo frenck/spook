@@ -668,6 +668,82 @@
       "date": "2026-12-03"
     },
     {
+      "id": "dashboards-get-configuration",
+      "hash": "a803d5cf7f6ff5ec",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "5efb502f6535b273",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "made in the UI": "creato nell'interfaccia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "d0f94aef3938307b",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "a6c72345dcee0d3e",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "made in the UI": "creato nell'interfaccia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "c3bed0c1ea00cad8",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "498fd6384c1cc475",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "derivative-set-time-window",
       "hash": "51653efaa37c29b0",
       "source": "dc9043ce7d261c30",

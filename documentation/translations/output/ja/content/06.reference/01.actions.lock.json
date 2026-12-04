@@ -666,6 +666,80 @@
       "date": "2026-12-03"
     },
     {
+      "id": "dashboards-get-configuration",
+      "hash": "e1ebb45d7fa92bf9",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "2ccf5a7d74ed745a",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "f22e55160ef496e6",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "469bb52ecdde865d",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "2f7b98d4bf35e483",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "8c31f9fdcfe8b0b2",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "derivative-set-time-window",
       "hash": "a13af5faae546af5",
       "source": "dc9043ce7d261c30",

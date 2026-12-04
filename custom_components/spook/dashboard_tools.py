@@ -122,7 +122,13 @@ def lookup(hass: HomeAssistant, url_path: str) -> Dashboard | ToolResult:
     if (found := dashboards(hass)) is None:
         return error("The dashboards of Home Assistant are not loaded.")
 
-    wanted = url_path.strip().strip("/").lower() or DEFAULT_URL_PATH
+    # As written first: the dashboards page takes capitals, like
+    # `Kitchen-Tablet`. Then in lowercase, the way most are written.
+    given = url_path.strip().strip("/")
+    if given and (dashboard := found.get(given)) is not None:
+        return dashboard
+
+    wanted = given.lower() or DEFAULT_URL_PATH
     if (dashboard := found.get(wanted)) is not None:
         return dashboard
     if wanted == DEFAULT_URL_PATH and (dashboard := found.get(None)) is not None:

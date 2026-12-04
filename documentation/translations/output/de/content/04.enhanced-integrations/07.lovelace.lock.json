@@ -5,30 +5,197 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "419daee2c3b8a94d",
-      "source": "a4a0e3456ef3182f",
+      "hash": "945753d0eae1ff96",
+      "source": "b7b995105b2e69e1",
       "glossary": {
         "action": "Aktion",
         "area": "Bereich",
+        "automation": "Automation",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "floor": "Etage",
         "icon": "Symbol",
-        "label": "Label"
+        "label": "Label",
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "ef15a2f35114a087",
-      "source": "f22479c7da53d224",
+      "hash": "82f20635f57f8b40",
+      "source": "e5181d7db896b27a",
       "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
         "dashboard": "Dashboard",
+        "script": "Skript",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "73a1a46d742a87c5",
+      "source": "59d4fd8a14c92e70",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "action": "Aktion",
+        "dashboard": "Dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-configuration",
+      "hash": "9d74a09ad4b409b7",
+      "source": "5a50c1193a766e25",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "save-configuration",
+      "hash": "dcd4a89a77d00fd0",
+      "source": "31d01fcb396e8d56",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Configuration": "Konfiguration",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "label": "Label",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "script": "Skript",
+        "sidebar": "Seitenleiste",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "create-a-dashboard",
+      "hash": "dddfd85cfbb68e4e",
+      "source": "0018ff814ae94c7f",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Title": "Titel",
+        "Icon": "Symbol",
+        "Configuration": "Konfiguration",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "icon": "Symbol",
+        "label": "Label",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "script": "Skript",
+        "sidebar": "Seitenleiste",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-dashboard",
+      "hash": "5f8b9daf6239963b",
+      "source": "4a7d4b5763ecb336",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-a-resource",
+      "hash": "c93bf0d876b4308a",
+      "source": "568082dbc9af434c",
+      "glossary": {
+        "Resources": "Ressourcen",
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "Add action": "Aktion hinzufügen",
+        "URL": "URL",
+        "Type": "Typ",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-a-resource",
+      "hash": "4bf25ed8ec77e01b",
+      "source": "92a29eb9bd9a08e4",
+      "glossary": {
+        "Resources": "Ressourcen",
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "Add action": "Aktion hinzufügen",
+        "URL": "URL",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",

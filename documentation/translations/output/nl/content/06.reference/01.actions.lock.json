@@ -610,6 +610,74 @@
       "date": "2026-12-03"
     },
     {
+      "id": "dashboards-get-configuration",
+      "hash": "56aed65dc8181f16",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "95ed3510d07ea367",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "8ca57ebe41c58a0e",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "1aabe63f6936a448",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "05865de6197f2760",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "efae93bf2f6be8aa",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "derivative-set-time-window",
       "hash": "bbdbce1226b9b0f5",
       "source": "dc9043ce7d261c30",

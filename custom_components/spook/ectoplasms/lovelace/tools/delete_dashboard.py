@@ -17,21 +17,18 @@ from ....dashboard_extraction import (
     extract_navigation_paths_from_dashboard_node,
 )
 from ....dashboard_layout import card_count, cards_in
+from ....dashboard_lifecycle import THE_MAP, deletable_dashboard
 from ....dashboard_tools import (
     DASHBOARD_DESCRIPTION,
-    DEFAULT_URL_PATH,
-    YAML,
     async_load,
     dashboards,
     fingerprint,
     lookup,
-    mode_of,
     title_of,
     url_path_of,
     views_of,
-    yaml_file_of,
 )
-from ....dashboard_writing import async_as_read, dashboards_collection, writing
+from ....dashboard_writing import async_as_read, writing
 from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
 from ....usage_finding import dashboards_not_read, decluttering_cards_drawn_in
 from ..dashboards import async_dashboard_configs
@@ -46,22 +43,14 @@ if TYPE_CHECKING:
 
     from ..dashboards import Dashboard
 
-# The dashboards Home Assistant makes itself, and why Spook leaves them.
-# Both go through the same collection as one made on the dashboards page,
-# so the check for that takes them for one. The Map is made during
-# onboarding, see `_create_map_dashboard` in its lovelace integration. The
-# Overview when the old default dashboard moved to a dashboard of its own.
-_BUILT_IN: Final = {
-    DEFAULT_URL_PATH: (
-        "The Overview is the dashboard Home Assistant opens by default, "
-        "and keeps for itself. Spook does not delete it."
-    ),
-    "map": (
-        "The Map is a dashboard Home Assistant made itself, during "
-        "onboarding. Spook does not delete it: the person can delete it on "
-        "the dashboards page under Settings."
-    ),
-}
+# The Map Home Assistant makes itself, during onboarding. Deleted like any
+# other, the way the dashboards page and the lovelace.delete_dashboard action
+# do, but the person hears what it is before they agree.
+_THE_MAP_NOTE: Final = (
+    "This is the Map, the dashboard Home Assistant made itself during "
+    "onboarding. Tell the person: once deleted, it only comes back when "
+    "somebody makes it again."
+)
 
 _NOT_WHAT_WAS_SHOWN: Final = (
     "The dashboard, or what links to it, is not what the list with this "
@@ -228,33 +217,16 @@ def _deletable(
 ) -> tuple[Dashboard, DictStorageCollection, str] | ToolResult:
     """Return the dashboard, its collection and its ID there, or why it stays.
 
-    Only a dashboard made on the dashboards page has a delete: one read
-    from YAML only its file removes, and the Overview and the Map are
-    Home Assistant's own.
+    What the lovelace.delete_dashboard action deletes. One that is not
+    there is named, with where to find the one meant.
     """
-    if isinstance(dashboard := lookup(hass, wanted), ToolResult):
-        return dashboard
-
-    url_path = url_path_of(dashboard)
-    if mode_of(dashboard) == YAML:
-        return error(
-            f"The dashboard {url_path} is a YAML dashboard, set up in "
-            f"configuration.yaml and read from {yaml_file_of(hass, dashboard)}. "
-            "Only the YAML removes it, and Spook leaves hand-written YAML "
-            "alone. Nothing was deleted."
-        )
-    if (built_in := _BUILT_IN.get(url_path)) is not None:
-        return error(f"{built_in} Nothing was deleted.")
-
-    if isinstance(collection := dashboards_collection(hass), ToolResult):
-        return collection
-    item_id = (dashboard.config or {}).get("id")
-    if item_id is None or item_id not in collection.data:
-        return error(
-            f"The dashboard {url_path} is one Home Assistant set up itself, "
-            "not one made on the dashboards page, so it has no delete. "
-            "Nothing was deleted."
-        )
+    if isinstance(found := lookup(hass, wanted), ToolResult):
+        return found
+    try:
+        dashboard, collection, item_id = deletable_dashboard(hass, wanted)
+    except HomeAssistantError as err:
+        # Home Assistant leaves the full stop off a translated message.
+        return error(f"{str(err).rstrip('.')}. Nothing was deleted.")
     return dashboard, collection, item_id
 
 
@@ -407,18 +379,19 @@ class SpookTool(AbstractSpookTool):
             data = deletion.as_dict(dashboard)
 
             if confirm is None:
-                return ToolResult(
-                    data={
-                        "action": "nothing_deleted",
-                        **data,
-                        "confirm": token,
-                        "next": (
-                            "Show the person the dashboard and what links to "
-                            "it. Only when they agree, call again with "
-                            "confirm set to this confirm token."
-                        ),
-                    }
-                )
+                listed: dict[str, Any] = {
+                    "action": "nothing_deleted",
+                    **data,
+                    "confirm": token,
+                    "next": (
+                        "Show the person the dashboard and what links to "
+                        "it. Only when they agree, call again with "
+                        "confirm set to this confirm token."
+                    ),
+                }
+                if deletion.url_path == THE_MAP:
+                    listed["note"] = _THE_MAP_NOTE
+                return ToolResult(data=listed)
             if confirm != token:
                 return error(_NOT_WHAT_WAS_SHOWN)
 

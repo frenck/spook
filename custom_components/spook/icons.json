@@ -709,6 +709,24 @@
     "frontend_update_panel": {
       "service": "mdi:page-layout-sidebar-left"
     },
+    "lovelace_get_config": {
+      "service": "mdi:code-json"
+    },
+    "lovelace_save_config": {
+      "service": "mdi:view-dashboard-edit-outline"
+    },
+    "lovelace_create_dashboard": {
+      "service": "mdi:view-grid-plus-outline"
+    },
+    "lovelace_delete_dashboard": {
+      "service": "mdi:delete-outline"
+    },
+    "lovelace_add_resource": {
+      "service": "mdi:puzzle-plus-outline"
+    },
+    "lovelace_remove_resource": {
+      "service": "mdi:puzzle-remove-outline"
+    },
     "persistent_notification_list": {
       "service": "mdi:bell-badge"
     },

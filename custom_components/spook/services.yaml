@@ -3267,6 +3267,183 @@ frontend_update_panel:
       selector:
         boolean:
 
+lovelace_get_config:
+  name: Get configuration 👻
+  description: >-
+    Hands back the configuration of a dashboard, the same as its raw
+    configuration editor shows it. For a dashboard made in the UI or one read
+    from YAML. A dashboard nobody took control of yet has none: Home Assistant
+    makes it up each time it opens.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboard, by its URL path: what follows the address of Home
+        Assistant when it is open, like dashboard-kitchen. Leave it out for
+        the Overview.
+      required: false
+      example: dashboard-kitchen
+      selector:
+        text:
+
+lovelace_save_config:
+  name: Save configuration 👻
+  description: >-
+    Replaces the configuration of a dashboard made in the UI, the same as
+    saving its raw configuration editor, and hands back the one it replaced,
+    to put back later. Every open dashboard loads the new one. A dashboard
+    read from YAML is refused.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboard, by its URL path: what follows the address of Home
+        Assistant when it is open, like dashboard-christmas. Leave it out for
+        the Overview.
+      required: false
+      example: dashboard-christmas
+      selector:
+        text:
+    config:
+      name: Configuration
+      description: >-
+        The whole configuration of the dashboard, the same as the raw
+        configuration editor holds it: its views in a list, or a strategy.
+        Null in YAML for none: Home Assistant makes it up as it opens again.
+      required: true
+      example: '{"title": "Christmas", "views": [{"title": "Home", "cards": []}]}'
+      selector:
+        object:
+
+lovelace_create_dashboard:
+  name: Create a dashboard 👻
+  description: >-
+    Makes a new dashboard, the same as adding one under Settings > Dashboards,
+    and hands it back. With a configuration, it holds that right away. Without
+    one, Home Assistant makes one up each time it opens, until somebody takes
+    control of it. One that is there already is no change, so asked again,
+    nothing changes.
+  fields:
+    url_path:
+      name: URL path
+      description: >-
+        Where it opens, after the address of Home Assistant: letters, digits,
+        underscores and hyphens, with a hyphen in between, like
+        dashboard-guest. One that a page of Home Assistant or a dashboard
+        read from YAML has already is refused.
+      required: true
+      example: dashboard-guest
+      selector:
+        text:
+    title:
+      name: Title
+      description: The name it shows in the sidebar.
+      required: true
+      example: Guest
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The icon it shows in the sidebar. Empty for none.
+      required: false
+      example: mdi:account-star
+      selector:
+        icon:
+    show_in_sidebar:
+      name: Show in sidebar
+      description: >-
+        Whether it shows in the sidebar. Hidden, it still opens by its address.
+      required: false
+      default: true
+      selector:
+        boolean:
+    require_admin:
+      name: Administrators only
+      description: Whether only administrators can open it.
+      required: false
+      default: false
+      selector:
+        boolean:
+    config:
+      name: Configuration
+      description: >-
+        The configuration to save into it right away, the same as the raw
+        configuration editor holds it: its views in a list, or a strategy.
+      required: false
+      example: '{"views": [{"title": "Welcome", "cards": []}]}'
+      selector:
+        object:
+
+lovelace_delete_dashboard:
+  name: Delete a dashboard 👻
+  description: >-
+    Deletes dashboards made in the UI, the same as deleting one under
+    Settings > Dashboards, and hands back what it deleted, configuration and
+    all, to make it again. All of them, or none: the Overview and dashboards
+    read from YAML are refused. One that is not there is no change, so asked
+    again, nothing changes.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboards, by their URL path: what follows the address of Home
+        Assistant when one is open, like dashboard-guest.
+      required: true
+      example: dashboard-guest
+      selector:
+        text:
+          multiple: true
+
+lovelace_add_resource:
+  name: Add a resource 👻
+  description: >-
+    Adds files to the dashboard resources, the same as adding one on the
+    Resources page under Settings > Dashboards: the file of a custom card, or a
+    stylesheet. One listed already is no change, so asked again, nothing
+    changes. Resources set in YAML are refused.
+  fields:
+    url:
+      name: URL
+      description: >-
+        The URLs of the files: a path on this Home Assistant, like
+        /local/my-card.js, or an http or https address.
+      required: true
+      example: /local/my-card.js
+      selector:
+        text:
+          multiple: true
+    resource_type:
+      name: Type
+      description: >-
+        How a dashboard loads them. Nearly every custom card is a JavaScript
+        module.
+      required: false
+      default: module
+      selector:
+        select:
+          translation_key: lovelace_resource_type
+          options:
+            - module
+            - js
+            - css
+
+lovelace_remove_resource:
+  name: Remove a resource 👻
+  description: >-
+    Removes files from the dashboard resources, the same as deleting one on the
+    Resources page under Settings > Dashboards. One that is not listed is no
+    change, so asked again, nothing changes. Resources set in YAML are refused.
+  fields:
+    url:
+      name: URL
+      description: >-
+        The URLs of the files, exactly as the Resources page lists them.
+      required: true
+      example: /local/my-card.js
+      selector:
+        text:
+          multiple: true
+
 persistent_notification_list:
   name: List notifications 👻
   description: >-
