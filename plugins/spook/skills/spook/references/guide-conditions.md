@@ -43,11 +43,11 @@ See also: [Triggers](guide-triggers.md), [Templates](guide-templates.md), [Idemp
     condition: sun.is_set
   ```
 
-- **Write:** Do not lean on behavior: all for a safety check when the sensors can be offline. Check that they report first, or count what is open.
+- **Write:** Do not lean on behavior: all for a safety check when the sensors can be offline. Make sure every sensor reports first: a state condition that names the sensors with state: "off" passes only when each one says closed.
 
-  **Not:** "All windows closed" as the only gate before arming or heating.
+  **Not:** "All windows closed" as the only gate before arming or heating, or a count of what is open. Both say nothing is open with every sensor offline.
 
-  **Why:** Targets that are unavailable or unknown are skipped. When every target is, any fails and all passes: "all windows closed" is true with every sensor offline.
+  **Why:** Targets that are unavailable or unknown are skipped. When every target is, any fails and all passes: "all windows closed" is true with every sensor offline. A state condition compares the state itself, and unavailable is not off.
 
   Documentation: https://www.home-assistant.io/docs/automation/targets/#conditions-any-and-all
 

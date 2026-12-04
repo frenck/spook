@@ -55,13 +55,18 @@ lines:
         condition: sun.is_set
   - write: >-
       Do not lean on behavior: all for a safety check when the sensors can be
-      offline. Check that they report first, or count what is open.
+      offline. Make sure every sensor reports first: a state condition that
+      names the sensors with state: "off" passes only when each one says
+      closed.
     not: >-
-      "All windows closed" as the only gate before arming or heating.
+      "All windows closed" as the only gate before arming or heating, or a
+      count of what is open. Both say nothing is open with every sensor
+      offline.
     why: >-
       Targets that are unavailable or unknown are skipped. When every target
       is, any fails and all passes: "all windows closed" is true with every
-      sensor offline.
+      sensor offline. A state condition compares the state itself, and
+      unavailable is not off.
     docs: https://www.home-assistant.io/docs/automation/targets/#conditions-any-and-all
   - write: >-
       In a state condition, list several entities with match: any for "at
