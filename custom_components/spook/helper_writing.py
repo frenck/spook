@@ -282,12 +282,21 @@ def _not_a_helper(entity_id: str, integration: str) -> ToolResult:
 
 
 async def async_used_by(
-    hass: HomeAssistant, entity_ids: list[str]
+    hass: HomeAssistant,
+    entity_ids: list[str],
+    *,
+    unreadable_dashboards: set[str] | None = None,
 ) -> list[dict[str, str]]:
-    """Return what uses any of these entities, the way spook__find_usages does."""
+    """Return what uses any of these entities, the way spook__find_usages does.
+
+    Given `unreadable_dashboards`, the URL path of a dashboard that would not
+    load goes in it, so whoever asked can say it was not read.
+    """
     used_by: dict[tuple[str, str, str], dict[str, str]] = {}
     for entity_id in entity_ids:
-        for usage in await async_find_usages(hass, entity_id, ("entity",)):
+        for usage in await async_find_usages(
+            hass, entity_id, ("entity",), unreadable_dashboards=unreadable_dashboards
+        ):
             used_by.setdefault(
                 (usage.kind, usage.id, entity_id),
                 {**usage.as_dict(), "uses": entity_id},

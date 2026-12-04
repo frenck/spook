@@ -47,11 +47,13 @@
     },
     {
       "id": "the-tools",
-      "hash": "6993633e8395a32d",
-      "source": "ddede9a5924522b5",
+      "hash": "418f29c9b4ee2df1",
+      "source": "917a5d1cc6cbd18e",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Delete": "削除",
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
@@ -63,6 +65,8 @@
         "floor": "フロア",
         "helper": "ヘルパー",
         "icon": "アイコン",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
         "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
@@ -76,7 +80,7 @@
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

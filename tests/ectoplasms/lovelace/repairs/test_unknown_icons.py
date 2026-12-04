@@ -11,7 +11,6 @@ from custom_components.spook.ectoplasms.lovelace.repairs.unknown_icons import (
     SpookRepair,
 )
 from custom_components.spook.repairs import CouldNotLook, LookOutcome
-from homeassistant.const import EVENT_LABS_UPDATED
 import pytest
 from tests.icon_helpers import (
     ICON_NAMES,
@@ -339,11 +338,13 @@ async def test_spook_icons_are_judged_while_the_bundle_draws_them(
     enabled: bool,
     expected: bool,
 ) -> None:
-    """A `spook:` name Spook does not have, while its dashboard bundle is on."""
+    """A `spook:` name Spook does not have, when its dashboard bundle is built."""
+
+    async def _async_has_dashboard_bundle(_hass: HomeAssistant) -> bool:
+        return enabled
+
     monkeypatch.setattr(
-        icon_checking,
-        "async_is_preview_feature_enabled",
-        lambda _hass, _domain, _feature: enabled,
+        icon_checking, "async_has_dashboard_bundle", _async_has_dashboard_bundle
     )
     dashboard = _dashboard(
         {"type": "tile", "entity": "light.a", "icon": "spook:ghost"},
@@ -359,8 +360,3 @@ async def test_spook_icons_are_judged_while_the_bundle_draws_them(
     assert reported["icons"] == (
         "- `spook:gohst` (not one of Spook's icons, did you mean `spook:ghost`?)"
     )
-
-
-def test_switching_the_bundle_brings_a_look() -> None:
-    """Labs switched one way or the other changes what is known."""
-    assert EVENT_LABS_UPDATED in SpookRepair.inspect_events

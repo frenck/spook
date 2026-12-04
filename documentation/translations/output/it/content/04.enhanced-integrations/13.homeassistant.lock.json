@@ -234,11 +234,10 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "118e9cd40b524ca4",
-      "source": "1fed23ec388d16ab",
+      "hash": "f903de6aa732b5ae",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "area",
-        "dashboard": "plancia",
         "entity": "entità",
         "floor": "piano",
         "helper": "aiutante",
@@ -251,8 +250,8 @@
         "known limitations": "limiti noti",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",

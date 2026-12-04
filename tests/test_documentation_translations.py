@@ -135,7 +135,8 @@ def test_a_translated_page_keeps_the_front_matter(path: Path) -> None:
     english = _front_matter(_english(path).read_text())
     translated = _front_matter(path.read_text())
 
-    assert translated["path"] == english["path"]
+    # A post of the blog has no `path`: its address is the name of its file.
+    assert translated.get("path") == english.get("path")
     assert set(translated) == set(english)
 
     for key in _TEXT_KEYS:

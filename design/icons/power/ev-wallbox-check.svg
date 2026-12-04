@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ev charger, wallbox, wall charger, home charger, thuislader, wandladestation, charge complete, finished, volgeladen, ladevorgang beendet</keywords>
+    <next-to>ev-station, check, car-electric</next-to>
+  </metadata>
+  <path d="M4 2H10C11.1 2 12 2.9 12 4V11.5C12 12.6 11.1 13.5 10 13.5H8V16.5Q8 20 11.5 20Q12.08 20 12.56 19.9L14.04 21.4Q12.9 22 11.5 22Q9.22 22 7.61 20.39Q6 18.78 6 16.5V13.5H4C2.9 13.5 2 12.6 2 11.5V4C2 2.9 2.9 2 4 2ZM15 13.9V12L13.9 9.8C13.66 9.62 13.5 9.33 13.5 9V6.5C13.5 6.13 13.7 5.81 14 5.63V3H15.5V5.5H16.5V3H18V5.63C18.3 5.81 18.5 6.13 18.5 6.5V9C18.5 9.33 18.34 9.62 18.1 9.8L17 12V13.79L15.97 14.83L15.32 14.18Q15.31 14.17 15.31 14.17Q15.15 14.02 15 13.9ZM21.1 12.5L22.5 13.91L15.97 20.5L12.5 17L13.9 15.59L15.97 17.67ZM6.25 11.5L9.25 7.12H7.75V4L4.75 8.69H6.25Z"/>
+</svg>

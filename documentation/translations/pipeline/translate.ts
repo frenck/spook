@@ -13,6 +13,7 @@ import Anthropic from "@anthropic-ai/sdk";
 
 import { corpus, language, settings } from "./config.ts";
 import type { Planned } from "./assemble.ts";
+import { usage } from "./usage.ts";
 import { verifySection } from "./verify.ts";
 
 export class MissingKey extends Error {
@@ -130,6 +131,9 @@ async function ask(
     messages: [{ role: "user", content: user }],
   });
   const message = await stream.finalMessage();
+
+  // Counted before anything else: a refused or cut-off answer costs too.
+  usage.record(model, message.usage);
 
   // A refusal or a cut-off answer is a failed section: keep what was there.
   if (message.stop_reason !== "end_turn") {

@@ -2,24 +2,35 @@
 
 from __future__ import annotations
 
+from collections.abc import Awaitable, Callable
+from http import HTTPStatus
+from io import BytesIO
 from itertools import count
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
+import aiohttp
+from PIL import Image
 import pytest
 from pytest_homeassistant.syrupy import HomeAssistantSnapshotExtension
 
 from homeassistant import config_entries, loader, setup
+from homeassistant.components.image_upload import DOMAIN as IMAGE_UPLOAD_DOMAIN
 from homeassistant.helpers import translation
+from homeassistant.setup import async_setup_component
 
+from custom_components import spook
 from custom_components.spook import static_files
+from custom_components.spook.browser_tab import ICON_UPLOAD_URL
 from custom_components.spook.const import DOMAIN
 
 from . import registry_reads
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Coroutine, Iterator
     from pathlib import Path
 
+    from pytest_homeassistant.typing import ClientSessionGenerator
     from syrupy.assertion import SnapshotAssertion
 
     from homeassistant.core import HomeAssistant
@@ -87,6 +98,29 @@ def no_built_frontends(
     monkeypatch.setattr(static_files, "STATIC_PATH", directory)
 
 
+@pytest.fixture(autouse=True)
+def no_listening_discovery(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep a whole Spook set up in a test from listening on the network.
+
+    Discovery is on unless somebody switched it off, so setting Spook up
+    starts it: sockets, and a zeroconf browser of its own. The tests about
+    discovery set it up themselves, with listeners that hear what the test
+    says.
+    """
+
+    async def _async_setup_no_discovery(
+        _hass: HomeAssistant,
+    ) -> Callable[[], Coroutine[Any, Any, None]]:
+        """Set up no discovery."""
+
+        async def _async_unload() -> None:
+            """Stop nothing."""
+
+        return _async_unload
+
+    monkeypatch.setattr(spook, "async_setup_discovery", _async_setup_no_discovery)
+
+
 @pytest.fixture
 def skip_dependency_setup(monkeypatch: pytest.MonkeyPatch) -> None:
     """Skip dependency setup for focused Spook config entry unit tests."""
@@ -139,3 +173,46 @@ def private_config_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
 def hass_config_dir(private_config_dir: Path) -> str:  # pylint: disable=redefined-outer-name
     """Give Home Assistant the config dir of this test process."""
     return str(private_config_dir)
+
+
+#: Uploads an image and returns the ID Home Assistant keeps it under. The
+#: way the panel does, through Spook, unless told otherwise.
+type Upload = Callable[..., Awaitable[str]]
+
+
+def png(width: int = 512, height: int = 512) -> bytes:
+    """Return a PNG, by default square and 512 pixels: the smallest Spook takes."""
+    with BytesIO() as file:
+        Image.new("RGB", (width, height), "purple").save(file, format="PNG")
+        return file.getvalue()
+
+
+@pytest.fixture
+async def upload(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    tmp_path: Path,
+) -> Upload:
+    """Return what uploads an image, the way the panel does.
+
+    Home Assistant's own image upload is set up the way it is next to Spook,
+    with its images in a folder of the test. Through Spook, which only takes
+    one once Spook is set up. Or with `through_spook=False` straight into
+    Home Assistant's, like the picture of a person.
+    """
+    assert await async_setup_component(hass, "http", {})
+    with patch.object(hass.config, "path", return_value=str(tmp_path)):
+        assert await async_setup_component(hass, IMAGE_UPLOAD_DOMAIN, {})
+    client = await hass_client()
+
+    async def _upload(
+        *, through_spook: bool = True, name: str = "spook-browser-tab-icon"
+    ) -> str:
+        form = aiohttp.FormData()
+        form.add_field("file", png(), filename=name, content_type="image/png")
+        url = ICON_UPLOAD_URL if through_spook else "/api/image/upload"
+        response = await client.post(url, data=form)
+        assert response.status == HTTPStatus.OK
+        return str((await response.json())["id"])
+
+    return _upload

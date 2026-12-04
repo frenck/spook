@@ -182,6 +182,13 @@ export interface HomeAssistant {
     parameters?: Record<string, unknown>,
   ): Promise<Result>;
 
+  /**
+   * Fetches a path of Home Assistant with the login of who is looking, like
+   * `fetchWithAuth("/api/image/upload", { method: "POST", body })`. For what
+   * `callApi` cannot send, like a file.
+   */
+  fetchWithAuth(path: string, init?: RequestInit): Promise<Response>;
+
   /** Sends a websocket command, and resolves with its result. */
   callWS<Result>(message: {
     type: string;

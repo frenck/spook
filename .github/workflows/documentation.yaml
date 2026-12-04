@@ -2,8 +2,30 @@
 name: Documentation
 
 on:
+  pull_request:
+    paths:
+      - "documentation/**"
+      - "design/**"
+      # The site reads the minimum Home Assistant version from it.
+      - "hacs.json"
+      - ".github/workflows/documentation.yaml"
   push:
+    branches:
+      - main
+    paths:
+      - "documentation/**"
+      - "design/**"
+      # The site reads the minimum Home Assistant version from it.
+      - "hacs.json"
+      - ".github/workflows/documentation.yaml"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  # A new push to a pull request replaces its runs. Main groups by event and
+  # commit, as one group holds only one waiting run: every commit gets its
+  # own, and a scheduled run never pushes out a push run of the same commit.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -48,6 +70,11 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     if: github.ref == 'refs/heads/main'
+    # Pages takes one deployment at a time, and refuses a second while one
+    # runs. Wait for it instead; of the ones waiting, the newest goes.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
       pages: write
       id-token: write

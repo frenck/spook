@@ -415,12 +415,11 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "7196ec8e25e90a1a",
-      "source": "eb056c7923889415",
+      "hash": "c2c9982965013c49",
+      "source": "faf85b53374f71aa",
       "glossary": {
         "action": "acción",
         "area": "área",
-        "dashboard": "panel de control",
         "helper": "ayudante",
         "icon": "icono",
         "label": "etiqueta",
@@ -433,8 +432,8 @@
         "list": "lista",
         "frontend": "frontend"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-floors",

@@ -253,3 +253,8 @@ screenshots_leftovers:
 valve:
   - platform: screenshots_valve
     name: "${valve.garden_tap}"
+
+# A TV the home finds on its network and nobody set up, for the guide on
+# discovered devices. Our own small integration, in custom_components/.
+screenshots_discovery:
+  name: "${discovered.living_room_tv}"

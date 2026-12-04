@@ -428,13 +428,12 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "01c0ce2d7818b33f",
-      "source": "c4caa506835ad97d",
+      "hash": "d51d9b8f760f8890",
+      "source": "f1cb12c918355291",
       "glossary": {
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
-        "dashboard": "仪表盘",
         "helper": "辅助元素",
         "icon": "图标",
         "label": "标签",
@@ -445,8 +444,8 @@
         "known limitations": "已知限制",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-floors",

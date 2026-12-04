@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import timedelta
+import re
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
@@ -82,7 +83,7 @@ SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
 )
 
 #: Sent after one of Spook's own settings changed, like the level a
-#: battery counts as low at. Not sent for a change that changed nothing.
+#: battery counts as low at, or discovery switched off. Not sent for a change that changed nothing.
 SIGNAL_SETTINGS_CHANGED: SignalType[()] = SignalType(f"{DOMAIN}_settings_changed")
 
 
@@ -153,9 +154,82 @@ NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
 #: A battery at or below this percentage is low, unless somebody set another.
 DEFAULT_LOW_BATTERY_LEVEL: Final = NUMBER_SETTINGS[LOW_BATTERY_LEVEL].default
 
+#: Forever once shipped, like the numbers above.
+#:
+#: Whether Spook listens, on the network, over Bluetooth and to infrared
+#: receivers, for devices that need an integration Home Assistant does not
+#: have set up.
+DISCOVERY: Final = "discovery"
+
+#: Every setting that is a switch, with where it is until somebody flips
+#: it. Adding one here is all it takes to store it, read it back, change it
+#: over the websocket and send it along.
+SWITCH_SETTINGS: Final[Mapping[str, bool]] = {
+    # On: a device that needs a custom integration is only found by who
+    # listens for it. It listens, so somebody can say no.
+    DISCOVERY: True,
+}
+
+#: What a browser tab says in place of "Home Assistant", and the name of
+#: Home Assistant installed as an app. Not set: "Home Assistant".
+BROWSER_TAB_TITLE: Final = "browser_tab_title"
+#: The image a browser tab shows, and the icon of Home Assistant installed
+#: as an app: one uploaded in Spook's panel, by the ID Home Assistant's
+#: image upload keeps it under. Not set: Home Assistant's own.
+BROWSER_TAB_ICON: Final = "browser_tab_icon"
+
+#: Long enough for "Beach house, upstairs tablet", short enough to leave
+#: room for the name of the page in a tab.
+BROWSER_TAB_TITLE_LONGEST: Final = 64
+
+# What Home Assistant's image upload names an image by: 32 hexadecimal
+# characters, from `secrets.token_hex(16)`.
+_IMAGE_ID: Final = re.compile(r"[0-9a-f]{32}")
+
+
+def check_browser_tab_title(title: str) -> str:
+    """Return the title as Spook keeps it, or raise `ValueError` with why not.
+
+    One line of text: it goes into a tab, and into the name of an app.
+    """
+    title = title.strip()
+    if len(title) > BROWSER_TAB_TITLE_LONGEST:
+        msg = f"A title is {BROWSER_TAB_TITLE_LONGEST} characters at most"
+        raise ValueError(msg)
+
+    if not title.isprintable():
+        msg = "A title is one line of plain text"
+        raise ValueError(msg)
+
+    return title
+
+
+def check_browser_tab_icon(image_id: str) -> str:
+    """Return the image ID as Spook keeps it, or raise `ValueError` with why not.
+
+    Only the shape of it. Whether Home Assistant holds that image, and whether
+    it is Spook's, is for who sets it to check: that needs `hass`.
+    """
+    image_id = image_id.strip()
+    if not _IMAGE_ID.fullmatch(image_id):
+        msg = "An icon is an image uploaded in Spook's panel"
+        raise ValueError(msg)
+
+    return image_id
+
+
+#: Every setting that is text, with what makes it one Spook can use. Same as
+#: the numbers: adding one here is all it takes to store it, read it back,
+#: change it over the websocket and send it along. Not set is `None`.
+TEXT_SETTINGS: Final[Mapping[str, Callable[[str], str]]] = {
+    BROWSER_TAB_TITLE: check_browser_tab_title,
+    BROWSER_TAB_ICON: check_browser_tab_icon,
+}
+
 _ENABLED = "enabled"
 _EXCLUSION_LABEL_ID = "exclusion_label_id"
 _EXCLUSIONS = "exclusions"
+_ICON_UPLOADS = "browser_tab_icon_uploads"
 
 
 def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
@@ -241,6 +315,155 @@ def _read_numbers(stored: object) -> dict[str, int]:
     return read
 
 
+def _read_switches(stored: object) -> dict[str, bool]:
+    """Return every setting that is a switch, read back from disk.
+
+    The default for one without a value, or with anything but a yes or a no.
+    """
+    read: dict[str, bool] = {}
+    for key, default in SWITCH_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        if value is None:
+            read[key] = default
+            continue
+
+        if not isinstance(value, bool):
+            LOGGER.debug("Spook could not read its %s, using the default", key)
+            read[key] = default
+            continue
+
+        read[key] = value
+
+    return read
+
+
+def _read_texts(stored: object) -> dict[str, str | None]:
+    """Return every setting that is text, read back from disk.
+
+    Not set for one without a value, or with one Spook would not take from
+    a frontend either.
+    """
+    read: dict[str, str | None] = {}
+    for key, check in TEXT_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        read[key] = None
+        if value is None:
+            continue
+
+        if not isinstance(value, str):
+            LOGGER.debug("Spook could not read its %s, leaving it unset", key)
+            continue
+
+        # Nothing but spaces is unset, same as from a frontend: no word about
+        # that. Only text Spook would refuse is one it could not read.
+        try:
+            read[key] = check(value) or None
+        except ValueError:
+            LOGGER.debug("Spook could not read its %s, leaving it unset", key)
+
+    return read
+
+
+def _read_icon_uploads(stored: object) -> set[str]:
+    """Return the IDs of the images Spook uploaded as an icon, read back from disk.
+
+    An ID that is not the shape of one is no ID Spook ever kept, so it is
+    not Spook's to delete either.
+    """
+    uploads = stored.get(_ICON_UPLOADS) if isinstance(stored, Mapping) else None
+    if uploads is None:
+        return set()
+
+    if not isinstance(uploads, list):
+        LOGGER.debug("Spook could not read its uploaded icons, forgetting them")
+        return set()
+
+    read: set[str] = set()
+    dropped = 0
+    for image_id in uploads:
+        if not isinstance(image_id, str) or not _IMAGE_ID.fullmatch(image_id):
+            dropped += 1
+            continue
+
+        read.add(image_id)
+
+    if dropped:
+        LOGGER.debug("Spook dropped %s uploaded icons it could not read", dropped)
+
+    return read
+
+
+def _check_switches(values: Mapping[str, Any]) -> dict[str, bool]:
+    """Return switch settings as Spook stores them, or refuse them all.
+
+    A key Spook does not have raises `ValueError`, anything but a yes or a
+    no raises `TypeError`.
+    """
+    for key, value in values.items():
+        if key not in SWITCH_SETTINGS:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if not isinstance(value, bool):
+            msg = f"{key} is on or off, not {value!r}"
+            raise TypeError(msg)
+
+    return dict(values)
+
+
+def _check_numbers(values: Mapping[str, Any]) -> dict[str, int]:
+    """Return whole number settings as Spook stores them, or refuse them all.
+
+    A key Spook does not have, or a value outside what it can be, raises
+    `ValueError`.
+    """
+    for key, value in values.items():
+        if (setting := NUMBER_SETTINGS.get(key)) is None:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not setting.lowest <= value <= setting.highest
+        ):
+            msg = (
+                f"{key} is a whole number from {setting.lowest} to "
+                f"{setting.highest}, not {value!r}"
+            )
+            raise ValueError(msg)
+
+    return dict(values)
+
+
+def _check_texts(values: Mapping[str, Any]) -> dict[str, str | None]:
+    """Return text settings as Spook stores them, or refuse them all.
+
+    `None` or nothing but spaces is unset. A key Spook does not have, or a
+    value it cannot use, raises `ValueError`. Not text at all is one it
+    cannot use: a caller that passes a list gets the same error as one that
+    passes a title too long.
+    """
+    checked: dict[str, str | None] = {}
+    for key, value in values.items():
+        if (check := TEXT_SETTINGS.get(key)) is None:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if value is None:
+            checked[key] = None
+            continue
+
+        if not isinstance(value, str):
+            # A value it cannot use, same as the others: one error to catch.
+            msg = f"{key} is text, not {value!r}"
+            raise ValueError(msg)  # noqa: TRY004
+
+        checked[key] = check(value) if value.strip() else None
+
+    return checked
+
+
 def _read_exclusions(
     stored: object,
 ) -> tuple[dict[ExclusionKind, set[str]], dict[str, Any]]:
@@ -289,7 +512,7 @@ def _read_exclusions(
     return read, unknown
 
 
-class Settings:  # pylint: disable=too-many-instance-attributes
+class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
     """What somebody set for Spook: its rules, its exclusions, and its label.
 
     A rule is one repair, named the way the repair names itself. Every rule
@@ -316,6 +539,9 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         self._exclusion_label_id = _read_exclusion_label_id(stored)
         self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
         self._numbers = _read_numbers(stored)
+        self._switches = _read_switches(stored)
+        self._texts = _read_texts(stored)
+        self._icon_uploads = _read_icon_uploads(stored)
 
         #: Since when nothing follows renames for the exclusion list: from
         #: loading it, and again from every time Spook stops following. Only
@@ -432,31 +658,72 @@ class Settings:  # pylint: disable=too-many-instance-attributes
     def async_set_numbers(self, values: Mapping[str, int]) -> None:
         """Set whole number settings, and tell who follows them.
 
-        Several at once are one write and one signal. A value that already is
-        what it is asked to be is no change, and nobody is told. A key Spook
-        does not have, or a value outside what it can be, raises
-        `ValueError`, and nothing changes.
+        The same as `async_set`, with only numbers.
+        """
+        self.async_set(numbers=values)
+
+    @callback
+    def switch(self, key: str) -> bool:
+        """Return a setting that is a switch, by its key: whether it is on."""
+        return self._switches[key]
+
+    @callback
+    def async_set_switches(self, values: Mapping[str, bool]) -> None:
+        """Flip switch settings, and tell who follows them.
+
+        The same as `async_set`, with only switches.
+        """
+        self.async_set(switches=values)
+
+    @callback
+    def text(self, key: str) -> str | None:
+        """Return a setting that is text, by its key, or `None` while unset."""
+        return self._texts[key]
+
+    @callback
+    def async_set_texts(self, values: Mapping[str, str | None]) -> None:
+        """Set text settings, and tell who follows them.
+
+        The same as `async_set`, with only texts.
+        """
+        self.async_set(texts=values)
+
+    @callback
+    def async_set(
+        self,
+        *,
+        numbers: Mapping[str, int] | None = None,
+        switches: Mapping[str, bool] | None = None,
+        texts: Mapping[str, str | None] | None = None,
+    ) -> None:
+        """Set whole number, switch and text settings, and tell who follows them.
+
+        A text of `None` or nothing but spaces unsets it. All of them at once
+        are one write and one signal. A value that already is what it is
+        asked to be is no change, and nobody is told. A key Spook does not
+        have, or a value it cannot use, raises `ValueError`, a switch that
+        gets anything but a yes or a no raises `TypeError`, and nothing
+        changes.
         """
         # Checked before anything changes: all of them, or none.
-        for key, value in values.items():
-            if (setting := NUMBER_SETTINGS.get(key)) is None:
-                msg = f"Spook has no setting {key}"
-                raise ValueError(msg)
-            if (
-                not isinstance(value, int)
-                or isinstance(value, bool)
-                or not setting.lowest <= value <= setting.highest
-            ):
-                msg = (
-                    f"{key} is a whole number from {setting.lowest} to "
-                    f"{setting.highest}, not {value!r}"
-                )
-                raise ValueError(msg)
+        checked_numbers = _check_numbers(numbers or {})
+        checked_switches = _check_switches(switches or {})
+        checked_texts = _check_texts(texts or {})
 
         changed = False
-        for key, value in values.items():
-            if self._numbers[key] != value:
-                self._numbers[key] = value
+        for key, number in checked_numbers.items():
+            if self._numbers[key] != number:
+                self._numbers[key] = number
+                changed = True
+
+        for key, flipped in checked_switches.items():
+            if self._switches[key] != flipped:
+                self._switches[key] = flipped
+                changed = True
+
+        for key, text in checked_texts.items():
+            if self._texts[key] != text:
+                self._texts[key] = text
                 changed = True
 
         if not changed:
@@ -464,6 +731,34 @@ class Settings:  # pylint: disable=too-many-instance-attributes
 
         self._async_schedule_save()
         async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
+
+    @property
+    def icon_uploads(self) -> frozenset[str]:
+        """Return the IDs of the images Spook uploaded as an icon.
+
+        Set or not. The only images Spook takes as an icon, and the only
+        ones it ever deletes: an image is Spook's because Spook uploaded it,
+        not because of its name, which anybody can give an image.
+        """
+        return frozenset(self._icon_uploads)
+
+    @callback
+    def async_add_icon_upload(self, image_id: str) -> None:
+        """Remember an image Spook just uploaded as an icon."""
+        if image_id in self._icon_uploads:
+            return
+
+        self._icon_uploads.add(image_id)
+        self._async_schedule_save()
+
+    @callback
+    def async_forget_icon_upload(self, image_id: str) -> None:
+        """Forget an image Spook uploaded as an icon, once it is deleted."""
+        if image_id not in self._icon_uploads:
+            return
+
+        self._icon_uploads.discard(image_id)
+        self._async_schedule_save()
 
     @callback
     def is_enabled(self, rule_id: str) -> bool:
@@ -515,6 +810,17 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         await store.async_save(self._data_to_save())
         await store.async_remove()
 
+    async def async_write_down(self) -> None:
+        """Write it down now, not in a moment, and wait for it to land.
+
+        For a change that something on disk is about to follow, like a
+        deleted icon: Home Assistant stopping in between must not find the
+        settings pointing at what is gone. Takes the place of a save that
+        was waiting.
+        """
+        if self._store is not None:
+            await self._store.async_save(self._data_to_save())
+
     @callback
     def _async_schedule_save(self) -> None:
         """Write it down, soon."""
@@ -544,6 +850,17 @@ class Settings:  # pylint: disable=too-many-instance-attributes
         for key, setting in NUMBER_SETTINGS.items():
             if (value := self._numbers[key]) != setting.default:
                 data[key] = value
+
+        for key, default in SWITCH_SETTINGS.items():
+            if (flipped := self._switches[key]) != default:
+                data[key] = flipped
+
+        data.update(
+            {key: value for key, value in self._texts.items() if value is not None}
+        )
+
+        if self._icon_uploads:
+            data[_ICON_UPLOADS] = sorted(self._icon_uploads)
 
         return data
 
@@ -579,6 +896,20 @@ async def async_setup_settings(hass: HomeAssistant) -> None:
 
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     hass.data[DATA_SETTINGS] = Settings(hass, store, await store.async_load())
+
+
+async def async_read_settings(hass: HomeAssistant) -> Settings:
+    """Return the settings, read from disk if this run did not load them.
+
+    Like for Spook being removed while it was disabled: what it uploaded is
+    on disk only. Read, not loaded: nothing of it is ever written back.
+    """
+    settings = hass.data.get(DATA_SETTINGS)
+    if settings is not None and settings.is_written_down:
+        return settings
+
+    store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+    return Settings(hass, stored=await store.async_load())
 
 
 async def async_remove_settings(hass: HomeAssistant) -> None:

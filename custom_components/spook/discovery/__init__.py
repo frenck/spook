@@ -8,9 +8,10 @@ discovered card in Devices and services. Its flow explains what was found,
 installs the integration from the Marketplace once somebody asks for it, and
 hands the device over to that integration's own flow.
 
-Suggesting code Spook did not write is a promise of its own, so it is a
-preview first, off until somebody switches it on under Settings, System,
-Labs. Switching it is followed while Home Assistant runs, both ways.
+It listens on the network, over Bluetooth and to infrared receivers, so
+somebody must be able to say no: discovery is one of Spook's own settings,
+on until somebody switches it off on the Settings page of the panel.
+Switching it is followed while Home Assistant runs, both ways.
 """
 
 from __future__ import annotations
@@ -19,10 +20,6 @@ import asyncio
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
-from homeassistant.components.labs import (
-    async_is_preview_feature_enabled,
-    async_subscribe_preview_feature,
-)
 from homeassistant.config_entries import (
     SOURCE_BLUETOOTH,
     SOURCE_DHCP,
@@ -47,6 +44,7 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from homeassistant.util.hass_dict import HassKey
 
 from ..const import DOMAIN, LOGGER
+from ..settings import DISCOVERY, SIGNAL_SETTINGS_CHANGED, async_get_settings
 from .entries import CatalogEntry, load_catalog
 from .guards import (
     async_candidates_to_offer,
@@ -75,16 +73,12 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Coroutine
 
     from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
-    from homeassistant.components.labs import EventLabsUpdatedData
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
     from homeassistant.setup import EventComponentLoaded
 
     from .listeners import Listener
     from .listeners.bluetooth import BluetoothListener
-
-# Forever once shipped: Labs remembers who switched it on by this key.
-PREVIEW_FEATURE: Final = "discovery"
 
 DATA_DISCOVERY: HassKey[SpookDiscovery] = HassKey(f"{DOMAIN}_discovery")
 
@@ -325,7 +319,7 @@ class SpookDiscovery:
 
         # Devices handed to their integration's own flow, by unique ID, with
         # that flow's ID. Its card is the one to look at while it is open,
-        # also after Labs switched discovery off and on: that card stays.
+        # also after discovery was switched off and on: that card stays.
         self.handed_off: dict[str, str] = {}
 
         # Offers still deciding whether to put up a card, by integration and
@@ -432,7 +426,7 @@ class SpookDiscovery:
             ),
         ]
 
-        # A preview that cannot start, a zeroconf that cannot bind for one,
+        # Discovery that cannot start, a zeroconf that cannot bind for one,
         # stays off. It never takes the rest of Spook down with it.
         try:
             for listener in self._listeners:
@@ -966,35 +960,45 @@ class SpookDiscovery:
 async def async_setup_discovery(
     hass: HomeAssistant,
 ) -> Callable[[], Coroutine[Any, Any, None]]:
-    """Follow the switch in Labs, listening while it is on.
+    """Follow the switch in Spook's settings, listening while it is on.
 
     Returns what stops it all again, for when Spook unloads.
     """
     discovery = hass.data[DATA_DISCOVERY] = SpookDiscovery(hass)
+    settings = async_get_settings(hass)
     await async_remember_installed(hass)
 
-    async def _async_switched(event_data: EventLabsUpdatedData) -> None:
-        """Follow the switch in Labs."""
-        await discovery.async_switch(enabled=event_data["enabled"])
+    # Whether the setting is still followed. A change that was sent out just
+    # before the unload can arrive after it, and would start the listening
+    # again on a discovery nobody stops any more.
+    following = True
 
-    unsubscribe = async_subscribe_preview_feature(
-        hass, DOMAIN, PREVIEW_FEATURE, _async_switched
+    async def _async_settings_changed() -> None:
+        """Follow the switch. Any other setting changing is a no-op here."""
+        if not following:
+            return
+
+        await discovery.async_switch(enabled=settings.switch(DISCOVERY))
+
+    unsubscribe = async_dispatcher_connect(
+        hass, SIGNAL_SETTINGS_CHANGED, _async_settings_changed
     )
 
     # A setup that does not get to the end undoes itself: nobody else gets
     # the unload below to do it.
     try:
-        await discovery.async_switch(
-            enabled=async_is_preview_feature_enabled(hass, DOMAIN, PREVIEW_FEATURE)
-        )
+        await discovery.async_switch(enabled=settings.switch(DISCOVERY))
     except BaseException:
+        following = False
         unsubscribe()
         hass.data.pop(DATA_DISCOVERY, None)
         await discovery.async_switch(enabled=False)
         raise
 
     async def _async_unload() -> None:
-        """Stop following Labs, and stop listening."""
+        """Stop following the setting, and stop listening."""
+        nonlocal following
+        following = False
         unsubscribe()
         hass.data.pop(DATA_DISCOVERY, None)
         await discovery.async_switch(enabled=False)

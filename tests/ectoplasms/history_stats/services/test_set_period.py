@@ -41,6 +41,11 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
+# The console time counts from midnight, and the tests play hours on it. On
+# the real clock, a test that starts at 23:12 in the tests' time zone counts
+# only the twelve minutes before midnight. Noon on a fixed day, Pacific time.
+pytestmark = pytest.mark.freeze_time("2026-06-15 19:00:00+00:00")
+
 TWO_HOURS = {"days": 0, "hours": 2, "minutes": 0, "seconds": 0}
 
 # The console time of the last two hours: no start, so the period ends now.

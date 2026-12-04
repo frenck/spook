@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>thermometer, temperature, temperature sensor, climate, temperatuur, temperatur, off, disabled</keywords>
+    <next-to>thermometer-lines, thermometer-off</next-to>
+  </metadata>
+  <path d="M9 10.89L7 8.89V9H3V7H5.11L3.11 5H3V4.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16.73 18.62C16.42 19.54 15.83 20.37 15 21C12.79 22.66 9.66 22.21 8 20C6.34 17.79 6.79 14.66 9 13V10.89ZM12 4C11.45 4 11 4.45 11 5V7.8L9 5.8V5C9 3.34 10.34 2 12 2C13.66 2 15 3.34 15 5V11.8L11.2 8H13V5C13 4.45 12.55 4 12 4ZM17 3H21V5H17V3ZM17 7H21V9H17V7ZM7 11V12.1L6.25 13H3V11H7ZM17 11H21V13H17.75L17 12.1V11ZM3 15H5.29C5.1 15.63 5 16.31 5 17H3V15ZM21 15V17H20.2L18.88 15.68C18.83 15.45 18.78 15.22 18.71 15H21Z"/>
+</svg>

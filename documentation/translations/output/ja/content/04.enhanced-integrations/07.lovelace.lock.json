@@ -109,8 +109,8 @@
     },
     {
       "id": "unknown-referenced-floors",
-      "hash": "b871298c63ab7ec2",
-      "source": "57fa1e3f846856e8",
+      "hash": "b3a33e0faca41e3b",
+      "source": "1577c0e2d114e3a9",
       "glossary": {
         "Save": "保存",
         "action": "アクション",
@@ -119,6 +119,7 @@
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "entity": "エンティティ",
         "floor": "フロア",
         "label": "ラベル",
         "repair": "修復",
@@ -127,8 +128,8 @@
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-labels",
@@ -239,8 +240,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "f6ebbbc01e0c1ef0",
-      "source": "1abc1cd2e0f2a687",
+      "hash": "0bbd2b7ef228e8fe",
+      "source": "66abd725571328ca",
       "glossary": {
         "Save": "保存",
         "Settings": "設定",
@@ -258,8 +259,8 @@
         "known limitations": "既知の制限",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "removed-users",

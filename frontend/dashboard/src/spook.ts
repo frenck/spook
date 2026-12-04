@@ -10,6 +10,11 @@
  * when it first loads, and a feature that registers after that is missing
  * from it until the page reloads.
  */
+import { isNotLoaded } from "@spook/shared/websocket/command";
+import {
+  isSettingsNotLoaded,
+  subscribeSpookSettings,
+} from "@spook/shared/websocket/settings-subscribe";
 import { openBrowserDashboard } from "./browser-dashboard";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
@@ -44,3 +49,19 @@ registerAll(
     import: "default",
   }),
 );
+
+// The title and icon of the browser tab, if somebody set them for Spook.
+// Last, and loaded on its own: the elements matter more to a page than its
+// tab, and the tab waits for the page's connection anyway. With the calls
+// to Spook the bundle has already: see `SettingsCalls`.
+import("./browser-tab")
+  .then(({ startBrowserTab }) =>
+    startBrowserTab({
+      subscribeSpookSettings,
+      isSettingsNotLoaded,
+      isNotLoaded,
+    }),
+  )
+  .catch(() => {
+    // Not loaded, nothing followed: the tab stays Home Assistant's own.
+  });

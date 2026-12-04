@@ -48,12 +48,9 @@ async def test_config_flow_creates_entry_without_asking_for_a_restart(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Your homie"
     assert result["data"] == {}
-    assert result["description"] == "spooked"
+    assert result["description"] == "welcome"
     assert result["description_placeholders"] == {
         "documentation_url": "https://spook.boo",
-        "newsletter_url": "https://frenck.dev/newsletter/",
-        "repository_url": "https://github.com/frenck/spook",
-        "sponsor_url": "https://github.com/sponsors/frenck",
     }
     assert DOMAIN not in hass.data
 

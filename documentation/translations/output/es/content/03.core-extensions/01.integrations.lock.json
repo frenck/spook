@@ -210,8 +210,8 @@
     },
     {
       "id": "ignore-all-discovered-devices-services",
-      "hash": "c6e56c5ac77093d2",
-      "source": "50bc805c2d017647",
+      "hash": "83742c02e8327172",
+      "source": "d6650b068f51a14c",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -245,8 +245,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "list-integrations",

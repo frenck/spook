@@ -15,6 +15,7 @@ from homeassistant.helpers.translation import async_get_translations
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigFlowResult
     from homeassistant.core import ServiceCall
 
 
@@ -50,27 +51,39 @@ class SpookService(AbstractSpookAdminService):
 
         tasks = []
         for flow in flows_to_ignore:
-            title = "Ignored by Spook"
-            if flow_title := translations.get(
-                f"component.{flow['handler']}.config.flow_title",
-            ):
-                title = flow_title.format(**flow["context"]["title_placeholders"])
-            elif (
-                "title_placeholders" in flow["context"]
-                and "name" in flow["context"]["title_placeholders"]
-            ):
-                title = flow["context"]["title_placeholders"]["name"]
+            # Without a unique ID there is nothing to ignore by. Home Assistant
+            # offers no ignore button for these either.
+            if not (unique_id := flow["context"].get("unique_id")):
+                continue
 
+            title = _title(flow, translations)
             tasks.append(
                 self.hass.config_entries.flow.async_init(
                     flow["handler"],
                     context={"source": SOURCE_IGNORE},
-                    data={
-                        "unique_id": flow["context"]["unique_id"],
-                        "title": f"{title} 👻",
-                    },
+                    data={"unique_id": unique_id, "title": f"{title} 👻"},
                 ),
             )
 
         if tasks:
             await asyncio.gather(*tasks)
+
+
+def _title(flow: ConfigFlowResult, translations: dict[str, str]) -> str:
+    """Return the title for the ignored entry of a discovery."""
+    placeholders = flow["context"].get("title_placeholders") or {}
+
+    if flow_title := translations.get(
+        f"component.{flow['handler']}.config.flow_title",
+    ):
+        # A discovery can leave out a placeholder its flow title asks for.
+        # That is no reason to not ignore it, so fall back instead.
+        try:
+            return flow_title.format(**placeholders)
+        except KeyError, IndexError, ValueError:
+            pass
+
+    if "name" in placeholders:
+        return placeholders["name"]
+
+    return "Ignored by Spook"

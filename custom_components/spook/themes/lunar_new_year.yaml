@@ -1,0 +1,273 @@
+# Lunar New Year: lucky red and gold, and behind the dashboard, red paper
+# lanterns with gold tassels, strung across the sky, a branch of plum
+# blossom, strings of firecrackers and paper-cut clouds. Its colours are
+# its own, not taken from another theme.
+#
+# Red leads: buttons and links, a red leaning to vermilion, like lacquer.
+# Gold is the second, like the tassels: the accent and the focus ring.
+# Errors lean the other way, to crimson, so an error never looks like a
+# button. Warnings are gold, success is jade, and information is the blue
+# of porcelain. Light mode is a red and gold day on warm paper; dark mode
+# the night of the new year, the lanterns lit under the moon.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Lunar New Year 👻:
+  # Lacquer red, and the steps of the frontend around it. Step 40 is links
+  # and small text in light mode.
+  ha-color-primary-05: "#200200"
+  ha-color-primary-10: "#350600"
+  ha-color-primary-20: "#551001"
+  ha-color-primary-30: "#7d1c04"
+  ha-color-primary-40: "#b22d0a"
+  ha-color-primary-50: "#d94d25"
+  ha-color-primary-60: "#fd6940"
+  ha-color-primary-70: "#fe987c"
+  ha-color-primary-80: "#fec1b0"
+  ha-color-primary-90: "#feded5"
+  ha-color-primary-95: "#ffece7"
+
+  # Grays, warm: red-black lacquer at night, paper by day.
+  ha-color-neutral-05: "#150909"
+  ha-color-neutral-10: "#1e0f0d"
+  ha-color-neutral-20: "#2d1a17"
+  ha-color-neutral-30: "#382420"
+  ha-color-neutral-40: "#645853"
+  ha-color-neutral-50: "#847873"
+  ha-color-neutral-60: "#a29792"
+  ha-color-neutral-70: "#beb4af"
+  ha-color-neutral-80: "#dbd1cd"
+  ha-color-neutral-90: "#f2e9e5"
+  ha-color-neutral-95: "#fbf6ef"
+
+  # Crimson: danger and errors, leaning away from the red that leads.
+  ha-color-red-05: "#20000b"
+  ha-color-red-10: "#350217"
+  ha-color-red-20: "#550528"
+  ha-color-red-30: "#7c0b3e"
+  ha-color-red-40: "#b1165b"
+  ha-color-red-50: "#d74175"
+  ha-color-red-60: "#fa6191"
+  ha-color-red-70: "#fe92ae"
+  ha-color-red-80: "#febdcc"
+  ha-color-red-90: "#ffdce3"
+  ha-color-red-95: "#ffebef"
+
+  # Gold, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#140b00"
+  ha-color-orange-10: "#241600"
+  ha-color-orange-20: "#3d2800"
+  ha-color-orange-30: "#5a3e00"
+  ha-color-orange-40: "#825b00"
+  ha-color-orange-50: "#b89014"
+  ha-color-orange-60: "#f2c02a"
+  ha-color-orange-70: "#f8d16e"
+  ha-color-orange-80: "#fde19d"
+  ha-color-orange-90: "#ffeec6"
+  ha-color-orange-95: "#fff4da"
+
+  # Jade, for success.
+  ha-color-green-05: "#001108"
+  ha-color-green-10: "#002011"
+  ha-color-green-20: "#023621"
+  ha-color-green-30: "#045234"
+  ha-color-green-40: "#0b764d"
+  ha-color-green-50: "#249f6c"
+  ha-color-green-60: "#38c789"
+  ha-color-green-70: "#76d8a6"
+  ha-color-green-80: "#a5e9c4"
+  ha-color-green-90: "#c7f6db"
+  ha-color-green-95: "#d7fde7"
+
+  modes:
+    light:
+      # The line under a field with an error, in the crimson of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#b1165b"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#b22d0a"
+      ha-color-on-primary-normal: "#7d1c04"
+      ha-color-on-neutral-quiet: "#645853"
+      ha-color-on-neutral-normal: "#4b3f3a"
+      ha-color-on-danger-quiet: "#b1165b"
+      ha-color-on-danger-normal: "#7c0b3e"
+      ha-color-on-warning-quiet: "#825b00"
+      ha-color-on-warning-normal: "#5a3e00"
+      ha-color-on-success-quiet: "#0b764d"
+      ha-color-on-success-normal: "#045234"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#847873"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this crimson.
+      ha-color-fill-danger-loud-resting: "#b1165b"
+      ha-color-fill-danger-loud-hover: "#7c0b3e"
+      ha-color-fill-danger-loud-active: "#b1165b"
+      ha-color-fill-warning-loud-resting: "#825b00"
+      ha-color-fill-warning-loud-hover: "#5a3e00"
+      ha-color-fill-warning-loud-active: "#825b00"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#0b764d"
+      ha-color-fill-success-loud-hover: "#045234"
+      ha-color-fill-success-loud-active: "#0b764d"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Red for links and buttons, gold for the accent and the focus ring:
+      # both deep enough for daylight, with white text on them.
+      primary-color: "#b22d0a"
+      accent-color: "#825b00"
+      ha-color-focus: "#825b00"
+      primary-background-color: "#fbf6ef"
+      secondary-background-color: "#f2e9e5"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a gold edge, with a warm red glow, like a lantern.
+      ha-card-border-color: "#fde19d"
+      ha-card-box-shadow: "0 0 18px rgba(222, 41, 16, 0.22)"
+
+      # A red and gold day: lanterns on a string, plum blossom, firecrackers
+      # and paper-cut clouds, in pale colours, light enough for the text on
+      # the page.
+      lovelace-background: "url('/api/spook/themes/lunar-new-year-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #fdeee4 0%, #fdf5ec 60%, #fffaf4 100%)"
+
+      ha-color-text-primary: "#2d1a17"
+      ha-color-text-secondary: "#645853"
+      primary-text-color: "#2d1a17"
+      secondary-text-color: "#645853"
+      disabled-text-color: "#a29792"
+      state-icon-color: "#645853"
+
+      error-color: "#b1165b"
+      warning-color: "#825b00"
+      success-color: "#0b764d"
+      info-color: "#2a5f8f"
+
+      # YAML and templates in red, gold, jade and porcelain blue, deep
+      # enough to read on white. All of them: the frontend's own for light
+      # mode are not these.
+      codemirror-property: "#825b00"
+      codemirror-variable: "#2d1a17"
+      codemirror-def: "#825b00"
+      codemirror-keyword: "#b22d0a"
+      codemirror-string: "#0b764d"
+      codemirror-string-2: "#0b764d"
+      codemirror-string2: "#0b764d"
+      codemirror-number: "#b1165b"
+      codemirror-atom: "#2a5f8f"
+      codemirror-builtin: "#2a5f8f"
+      codemirror-type: "#0b764d"
+      codemirror-qualifier: "#825b00"
+      codemirror-variable-2: "#2a5f8f"
+      codemirror-variable-3: "#0b764d"
+      codemirror-tag: "#b22d0a"
+      codemirror-meta: "#825b00"
+      codemirror-attribute: "#825b00"
+      codemirror-operator: "#b22d0a"
+      codemirror-comment: "#645853"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#847873"
+
+      # Red for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#fd6940"
+      ha-color-fill-primary-loud-resting: "#fd6940"
+      ha-color-fill-primary-loud-hover: "#fe8462"
+      ha-color-fill-primary-loud-active: "#fd6940"
+      ha-color-on-primary-loud: "#1e0f0d"
+      ha-color-border-primary-loud: "#fd6940"
+
+      # Gold for the focus ring.
+      ha-color-focus: "#f2c02a"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#6e625d"
+      ha-color-fill-neutral-loud-hover: "#746863"
+      ha-color-fill-neutral-loud-active: "#6e625d"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#fe7a55"
+      ha-color-on-neutral-normal: "#beb4af"
+
+      # Danger, warning and success like the red: a light fill with the
+      # night as text. The label of a field with an error is in this
+      # crimson.
+      ha-color-fill-danger-loud-resting: "#fa6191"
+      ha-color-fill-danger-loud-hover: "#fe82a7"
+      ha-color-fill-danger-loud-active: "#fa6191"
+      ha-color-on-danger-loud: "#1e0f0d"
+      ha-color-on-danger-normal: "#fe7ea2"
+      ha-color-border-danger-normal: "#fa6191"
+      ha-color-border-danger-loud: "#fa6191"
+      ha-color-fill-warning-loud-resting: "#f2c02a"
+      ha-color-fill-warning-loud-hover: "#f8d16e"
+      ha-color-fill-warning-loud-active: "#f2c02a"
+      ha-color-on-warning-loud: "#1e0f0d"
+      ha-color-on-warning-normal: "#f2c02a"
+      ha-color-border-warning-normal: "#f2c02a"
+      ha-color-border-warning-loud: "#f2c02a"
+      ha-color-fill-success-loud-resting: "#38c789"
+      ha-color-fill-success-loud-hover: "#5ad29d"
+      ha-color-fill-success-loud-active: "#38c789"
+      ha-color-on-success-loud: "#1e0f0d"
+      ha-color-on-success-normal: "#38c789"
+      ha-color-border-success-loud: "#38c789"
+
+      primary-color: "#fd6940"
+      # The accent is gold, like the count next to Settings.
+      accent-color: "#f2c02a"
+      text-accent-color: "#1e0f0d"
+      text-primary-color: "#1e0f0d"
+      primary-background-color: "#150909"
+      secondary-background-color: "#2d1a17"
+      card-background-color: "#1e0f0d"
+      clear-background-color: "#150909"
+
+      # Cards on a gold edge, glowing red, like a lantern.
+      ha-card-border-color: "#5a3e00"
+      ha-card-box-shadow: "0 0 18px rgba(253, 105, 64, 0.2)"
+
+      # The night of the new year: the lanterns lit on their string, the
+      # moon, plum blossom and paper-cut clouds. Dark enough for the text
+      # on the page.
+      lovelace-background: "url('/api/spook/themes/lunar-new-year-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #150909 0%, #1e0d0c 55%, #2a1110 100%)"
+
+      ha-color-text-primary: "#f8efe6"
+      ha-color-text-secondary: "#c8b9b0"
+      primary-text-color: "#f8efe6"
+      secondary-text-color: "#c8b9b0"
+      disabled-text-color: "#847873"
+      state-icon-color: "#c8b9b0"
+
+      error-color: "#fa6191"
+      warning-color: "#f2c02a"
+      success-color: "#38c789"
+      info-color: "#7fb3e6"
+
+      codemirror-property: "#f2c02a"
+      codemirror-variable: "#f8efe6"
+      codemirror-def: "#f2c02a"
+      codemirror-keyword: "#fd6940"
+      codemirror-string: "#38c789"
+      codemirror-string-2: "#38c789"
+      codemirror-string2: "#38c789"
+      codemirror-number: "#fa6191"
+      codemirror-atom: "#7fb3e6"
+      codemirror-builtin: "#7fb3e6"
+      codemirror-type: "#38c789"
+      codemirror-qualifier: "#f2c02a"
+      codemirror-variable-2: "#7fb3e6"
+      codemirror-variable-3: "#38c789"
+      codemirror-tag: "#fd6940"
+      codemirror-meta: "#f2c02a"
+      codemirror-attribute: "#f2c02a"
+      codemirror-operator: "#fd6940"
+      codemirror-comment: "#c8b9b0"

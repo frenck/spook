@@ -49,6 +49,7 @@ translations/
   pipeline/                    The program that does the work.
   output/<language>/           What it writes. Never edited.
     content/                   The pages, file for file like documentation/content/.
+    content/blog/              The posts of the blog that ask for a translation.
     data/                      The text of the tour and the straight answers.
     locale.json                The site's own buttons and labels.
 ```
@@ -62,6 +63,21 @@ A page is cut into sections: one heading and what is under it. Each section is t
 - **Labels.** Bold text in the docs is what Home Assistant shows on screen, like **Add action**. The pipeline looks every bold string up in the strings Home Assistant and Spook ship in that language, and the translation has to use exactly that. A bold string nothing matches stays English, and is listed under `unmatched` in `glossary.generated.yml`.
 - **Checks.** A translated section is compared with the English one, line by line: the same headings, list items, table cells, components, links and code, the labels from the glossary, no leftover tokens. A second model then reads it for meaning. A page that fails a check is not written.
 - **Only what changed.** A lock file next to every translated page holds a hash per section: of the English text, the glossary entries the section uses, and its pinned corrections. Same hash, and the section is copied from disk as it is. No model sees it, so it cannot be reworded.
+
+## Which pages get translated
+
+Every page of the docs. The home page, the tour and the straight answers through their data files, and the site's own words through `locale.json`.
+
+The blog is different. A post is English, unless its front matter says `translate: true`. Release posts and announcements are news: they go stale in weeks, long before a translation finds readers. An article meant to be read for years is worth translating, so it says so:
+
+```yaml
+kind: article
+translate: true
+```
+
+A post without it is never read by the pipeline: not cut into sections, not counted against the budget, not sent to a model. A translated post is at `/nl/blog/<slug>`, next to the English one at `/blog/<slug>`. The index of the blog, `/blog`, stays English, and lists every post.
+
+A post that goes back to `translate: false`, or is deleted, loses its translations. A `sync` over the whole language removes them, and `verify` fails on them until it did. Nothing would ever update them again, so they would only drift further from the English. Until the next sync, the site already stops serving them.
 
 One thing to know: a small edit to a style guide only reaches sections that are translated after it. Old and new sections can differ a little in style until everything is translated again. Raising `corpus_version` in `languages.yml` does that, on purpose and for money.
 
@@ -88,6 +104,16 @@ npm run test:translate
 ```
 
 A run that would send more sections than `budget_sections` in `languages.yml` stops, unless it gets `--full`.
+
+A run that asked a model ends with the tokens it used, per model and in total: input, output (thinking included), and what was written to and read from the prompt cache. The same numbers follow as one line of JSON, starting with `usage`, to keep with the pull request the run made. It looks like this, the numbers made up:
+
+```text
+Tokens used:
+  claude-opus-5-5    16 call(s), 9,840 input, 41,212 output, 4,620 cache write, 69,300 cache read
+  claude-sonnet-5-5  8 call(s), 21,104 input, 10,877 output, 4,388 cache write, 30,716 cache read
+  total              24 call(s), 30,944 input, 52,089 output, 9,008 cache write, 100,016 cache read
+usage {"date":"2026-12-03T12:00:00.000Z","lang":"nl","models":{...},"total":{...}}
+```
 
 ### Translating by hand
 
