@@ -1,0 +1,102 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/75.logbook.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/75.logbook.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "61e814cf096d8eb3",
+      "source": "c4fde92755fdb757",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "234cebf085feef75",
+      "source": "a77d600fbf1b943e",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "integration": "集成",
+        "script": "脚本",
+        "sidebar": "侧边栏",
+        "tools": "工具"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "a771dc9f362260f0",
+      "source": "89bf06180c5a37ef",
+      "glossary": {
+        "action": "动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-logbook-entries",
+      "hash": "9a95f9531b51a984",
+      "source": "39fc771277288f23",
+      "glossary": {
+        "Add action": "添加动作",
+        "Duration": "持续时间",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "Description": "描述",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "state": "状态",
+        "trigger": "触发条件",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no targets": "无目标",
+        "string": "字符串",
+        "list of strings": "字符串列表",
+        "integer": "整数",
+        "list": "列表",
+        "mapping": "映射",
+        "datetime": "日期时间",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "e75f323629ceab95",
+      "source": "7d4b9df473d5fa95",
+      "glossary": {
+        "automation": "自动化",
+        "use cases": "使用场景"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

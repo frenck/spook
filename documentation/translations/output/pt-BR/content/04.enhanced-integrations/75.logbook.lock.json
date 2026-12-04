@@ -1,0 +1,82 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/75.logbook.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/75.logbook.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9b8ea609ca0ea081",
+      "source": "c4fde92755fdb757",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "6168a012d7e24f1d",
+      "source": "a77d600fbf1b943e",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "integration": "integração",
+        "script": "script",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "0378ba47f5e7ec81",
+      "source": "89bf06180c5a37ef",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-logbook-entries",
+      "hash": "7ac9a73cb5444e5f",
+      "source": "39fc771277288f23",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Duration": "Duração",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "trigger": "gatilho",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "8f9b386145976f5b",
+      "source": "7d4b9df473d5fa95",
+      "glossary": {
+        "automation": "automação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

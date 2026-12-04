@@ -253,6 +253,16 @@
       "date": "2026-12-04"
     },
     {
+      "id": "calendars-and-vacuums",
+      "hash": "89777bb43642a0c2",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "area"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "diagnostics-and-the-database",
       "hash": "b16e3cded5a4a4a8",
       "source": "c5c9a41fbef33461",

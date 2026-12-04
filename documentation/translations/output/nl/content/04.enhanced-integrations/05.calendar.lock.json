@@ -5,41 +5,69 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2b2bf20f93f9f80f",
-      "source": "a2cb7404bc13b053",
+      "hash": "d376910e21741222",
+      "source": "1cc320ac68ddb342",
       "glossary": {
         "action": "actie",
         "automation": "automatisering"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "e626511b9e554cf5",
-      "source": "954726ad6a4b2131",
+      "hash": "3b26c8efecdc048e",
+      "source": "8f72619d9e36ad61",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "5858e17c7817ba90",
-      "source": "e9a0d8241ce28db5",
+      "hash": "1b588e71e8fc1ff9",
+      "source": "9e5c1144b5286fb3",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "find-events",
+      "hash": "f278697f62a1cf51",
+      "source": "3269b02b15b86efa",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "cover": "bedekking",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "delete-event",
-      "hash": "d81dddecadc34511",
-      "source": "15858af92d35a11b",
+      "hash": "c147f454fc4dbb74",
+      "source": "8b1e35373439a6a7",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Calendar: Delete event 👻": "Kalender: Afspraak verwijderen 👻",
@@ -58,7 +86,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-event",

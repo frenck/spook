@@ -5,39 +5,46 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5dbb8b4109afcbd4",
-      "source": "f6a11eff32eb8a5d",
+      "hash": "b19c0919d7c0db57",
+      "source": "07b0767bd24cd198",
       "glossary": {
-        "action": "action"
+        "action": "action",
+        "area": "pièce",
+        "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "ce11442ff41cce3e",
-      "source": "5cff5b02ca931a98",
+      "hash": "34cb5da26b27d428",
+      "source": "2d837a749b146a99",
       "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
         "integration": "intégration",
-        "template": "modèle"
+        "template": "modèle",
+        "tools": "outils",
+        "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "aa644ea6816bd874",
-      "source": "3f972dd21450365f",
+      "hash": "924a839078a6fd4f",
+      "source": "74199988d5af6eda",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "842c29dedb17ef38",
-      "source": "094d684ffc85aec1",
+      "hash": "72aa12e6aa24d20b",
+      "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -76,7 +83,50 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-segments",
+      "hash": "e4f81dddbec1c33e",
+      "source": "3f168a6864149749",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Description": "Description",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "floor": "étage",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "list": "liste",
+        "mapping": "dictionnaire",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

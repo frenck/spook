@@ -482,6 +482,35 @@ light_stop_fade:
     entity:
       domain: light
 
+calendar_find_events:
+  name: Find events 👻
+  description: >-
+    Finds events in calendars, by text in their title, description or place,
+    and hands them back with the uid that update event and delete event take.
+  target:
+    entity:
+      domain: calendar
+  fields:
+    search:
+      required: false
+      example: bins
+      selector:
+        text:
+    start_date_time:
+      required: false
+      example: "2026-10-04 08:00:00"
+      selector:
+        datetime:
+    end_date_time:
+      required: false
+      example: "2026-10-11 08:00:00"
+      selector:
+        datetime:
+    duration:
+      required: false
+      selector:
+        duration:
+
 calendar_delete_event:
   name: Delete event 👻
   description: >-
@@ -1123,6 +1152,17 @@ vacuum_previous_fan_speed:
       selector:
         text:
           multiple: true
+
+vacuum_get_segments:
+  name: Get segments 👻
+  description: >-
+    Gets the rooms a vacuum can clean, as its own map has them, with the areas
+    each one is set up to stand for.
+  target:
+    entity:
+      domain: vacuum
+      supported_features:
+        - vacuum.VacuumEntityFeature.CLEAN_AREA
 
 homeassistant_create_area:
   name: Create an area 👻
@@ -3273,6 +3313,41 @@ persistent_notification_list:
     Lists the persistent notifications, oldest first: the ones under
     Notifications in the sidebar, with their ID, title, message and when they
     were created.
+
+logbook_get_events:
+  name: Get logbook entries 👻
+  description: >-
+    Gets what the logbook shows for entities in a stretch of time, newest
+    first, with who or what caused each entry.
+  fields:
+    entity_id:
+      required: true
+      example: lock.front_door
+      selector:
+        entity:
+          multiple: true
+    start_date_time:
+      required: false
+      example: "2026-10-04 08:00:00"
+      selector:
+        datetime:
+    end_date_time:
+      required: false
+      example: "2026-10-04 20:00:00"
+      selector:
+        datetime:
+    duration:
+      required: false
+      selector:
+        duration:
+    limit:
+      required: false
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 1000
+          mode: box
 
 logger_set_integration_level:
   name: Set integration log level 👻

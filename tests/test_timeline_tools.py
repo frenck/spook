@@ -49,6 +49,8 @@ from tests.ectoplasms.homeassistant.tools.why_house import (
 )
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
@@ -94,6 +96,20 @@ async def spook_tools(recorder_mock: Any, hass: HomeAssistant) -> None:
     assert await async_setup_component(hass, "logbook", {})
     hass.config.components.add("spook")
     await llm_tools.async_setup_spook_tools(hass)
+
+
+@pytest.fixture
+def recorder_config(
+    request: pytest.FixtureRequest, tmp_path: Path
+) -> dict[str, Any] | None:
+    """Return how the recorder is set up: like in a house, or the default.
+
+    A house writes every few seconds, to a file. A database in memory shows
+    what is not written yet to every reader.
+    """
+    if getattr(request, "param", None) != "slow":
+        return None
+    return {"commit_interval": 5, "db_url": f"sqlite:///{tmp_path / 'house.db'}"}
 
 
 @pytest.fixture
@@ -148,6 +164,22 @@ async def test_a_light_turned_on_by_a_person(
     assert turned_on["by"]["person"] == "Frenck"
     assert turned_on["by"]["action"] == "light.turn_on"
     assert "next" not in result.data
+
+
+@pytest.mark.parametrize("recorder_config", ["slow"], indirect=True)
+async def test_a_change_not_written_yet_is_there(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a change made right before asking is read, written or not yet."""
+    hass.states.async_set(_MOTION, "off")
+    await hass.async_block_till_done()
+    hass.states.async_set(_MOTION, "on")
+    await hass.async_block_till_done()
+
+    result = await _call(hass, _TIMELINE, hass_admin_user, entity_id=_MOTION)
+
+    assert not result.error
+    assert [entry["state"] for entry in result.data["entries"]] == ["on"]
 
 
 @pytest.mark.usefixtures("hallway")

@@ -5,41 +5,86 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "58fc91747d91dab9",
-      "source": "a2cb7404bc13b053",
+      "hash": "cebb35c04255d583",
+      "source": "1cc320ac68ddb342",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "c4471e9e8ca731e7",
-      "source": "954726ad6a4b2131",
+      "hash": "d04fb10b08d8aba9",
+      "source": "8f72619d9e36ad61",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "integration": "統合"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "d8b5baecae215de7",
-      "source": "e9a0d8241ce28db5",
+      "hash": "f9b15825e21066a0",
+      "source": "9e5c1144b5286fb3",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "find-events",
+      "hash": "2a8e69f5d910a66d",
+      "source": "3269b02b15b86efa",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Duration": "期間",
+        "Response variable": "応答変数",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "Description": "説明",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "cover": "カバー",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "integration": "統合",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "string": "文字列",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "delete-event",
-      "hash": "f497d9bd64d5c2f8",
-      "source": "15858af92d35a11b",
+      "hash": "96beea3805ad5672",
+      "source": "8b1e35373439a6a7",
       "glossary": {
         "Add action": "アクションを追加",
         "Calendar: Delete event 👻": "カレンダー: イベントを削除 👻",
@@ -76,7 +121,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-event",

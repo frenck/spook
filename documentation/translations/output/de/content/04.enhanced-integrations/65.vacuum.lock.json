@@ -5,39 +5,43 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c812456b985ae31e",
-      "source": "f6a11eff32eb8a5d",
+      "hash": "389d94a5dab20dd9",
+      "source": "07b0767bd24cd198",
       "glossary": {
-        "action": "Aktion"
+        "action": "Aktion",
+        "area": "Bereich"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f29234270e2ccfa5",
-      "source": "5cff5b02ca931a98",
+      "hash": "55efb9af8e878daa",
+      "source": "2d837a749b146a99",
       "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
         "integration": "Integration",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "fa48ac7dcee1c7cc",
-      "source": "3f972dd21450365f",
+      "hash": "5d0f0b071cf7ba90",
+      "source": "74199988d5af6eda",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "b83d0bafcb70e0b3",
-      "source": "094d684ffc85aec1",
+      "hash": "620a82e49e14ef61",
+      "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -59,7 +63,36 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-segments",
+      "hash": "a1e8ce64717bf72a",
+      "source": "3f168a6864149749",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

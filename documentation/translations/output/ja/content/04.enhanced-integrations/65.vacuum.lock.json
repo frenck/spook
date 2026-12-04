@@ -5,39 +5,46 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d3f435358502443f",
-      "source": "f6a11eff32eb8a5d",
+      "hash": "8871322f93ff474a",
+      "source": "07b0767bd24cd198",
       "glossary": {
-        "action": "アクション"
+        "action": "アクション",
+        "area": "エリア",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "5f6a67dbac8a3886",
-      "source": "5cff5b02ca931a98",
+      "hash": "71fa5d8c24256f98",
+      "source": "2d837a749b146a99",
       "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
         "integration": "統合",
-        "template": "テンプレート"
+        "template": "テンプレート",
+        "tools": "ツール",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "650a900e0a36a60a",
-      "source": "3f972dd21450365f",
+      "hash": "eef5c4adaf6d9539",
+      "source": "74199988d5af6eda",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "c4d5e308f4aeaa12",
-      "source": "094d684ffc85aec1",
+      "hash": "aed51a178363b097",
+      "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -76,7 +83,50 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-segments",
+      "hash": "bb139a4c88ea3fd9",
+      "source": "3f168a6864149749",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Response variable": "応答変数",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Description": "説明",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "list": "リスト",
+        "mapping": "マッピング",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

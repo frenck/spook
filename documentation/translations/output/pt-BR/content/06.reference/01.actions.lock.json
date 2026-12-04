@@ -258,6 +258,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "calendar-find-events",
+      "hash": "6b857cc08c2297dc",
+      "source": "3c51f7f9ea9e8da7",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "calendar-delete-event",
       "hash": "0143a41e94be449f",
       "source": "c41a3ca47547624e",
@@ -1967,6 +1977,17 @@
       "date": "2026-12-04"
     },
     {
+      "id": "logbook-get-logbook-entries",
+      "hash": "30cddfbe94a1a1ef",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "e818f625bfccec55",
       "source": "133597b330abff63",
@@ -2967,6 +2988,17 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "ce842ce8bf63385b",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "ação",
+        "area": "área"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "valve-increase-position",

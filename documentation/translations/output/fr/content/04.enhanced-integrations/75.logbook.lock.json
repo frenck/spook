@@ -1,0 +1,102 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/75.logbook.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/75.logbook.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f5c32153af7c2d57",
+      "source": "c4fde92755fdb757",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "05f005619374a10a",
+      "source": "a77d600fbf1b943e",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "integration": "intégration",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "tools": "outils"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "a2b79094b3bdcc80",
+      "source": "89bf06180c5a37ef",
+      "glossary": {
+        "action": "action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-logbook-entries",
+      "hash": "158e9fed29835766",
+      "source": "39fc771277288f23",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Duration": "Durée",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "entity": "entité",
+        "integration": "intégration",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "trigger": "déclencheur",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "integer": "entier",
+        "list": "liste",
+        "mapping": "dictionnaire",
+        "datetime": "date et heure",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "6714be49d2af83a2",
+      "source": "7d4b9df473d5fa95",
+      "glossary": {
+        "automation": "automatisation",
+        "use cases": "cas d'usage"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

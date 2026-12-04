@@ -5,41 +5,88 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "467db3bc6b875ff4",
-      "source": "a2cb7404bc13b053",
+      "hash": "a29cc8d289528fe8",
+      "source": "1cc320ac68ddb342",
       "glossary": {
         "action": "azione",
         "automation": "automazione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "96fd2142d73da76c",
-      "source": "954726ad6a4b2131",
+      "hash": "4c10d2a38f1f4ab4",
+      "source": "8f72619d9e36ad61",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
         "integration": "integrazione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "557094d66059ce7b",
-      "source": "e9a0d8241ce28db5",
+      "hash": "9f9497d74553d8f5",
+      "source": "9e5c1144b5286fb3",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "find-events",
+      "hash": "a491f150357e5f49",
+      "source": "3269b02b15b86efa",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Duration": "Durata",
+        "Response variable": "Variabile di risposta",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "Description": "Descrizione",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "cover": "copertura",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "script": "script",
+        "template": "modello",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "boolean": "booleano",
+        "datetime": "data e ora",
+        "time period": "periodo di tempo",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "delete-event",
-      "hash": "b347ee0464c052f5",
-      "source": "15858af92d35a11b",
+      "hash": "353acababd5f071c",
+      "source": "8b1e35373439a6a7",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Calendar: Delete event 👻": "Calendario: Elimina evento 👻",
@@ -78,7 +125,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-event",

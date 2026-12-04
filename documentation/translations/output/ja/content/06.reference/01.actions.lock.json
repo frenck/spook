@@ -279,6 +279,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "calendar-find-events",
+      "hash": "2e1cc7e6ffad4d04",
+      "source": "3c51f7f9ea9e8da7",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "calendar-delete-event",
       "hash": "e7255379bc67abee",
       "source": "c41a3ca47547624e",
@@ -2158,6 +2169,18 @@
       "date": "2026-12-04"
     },
     {
+      "id": "logbook-get-logbook-entries",
+      "hash": "aeb54fcfed6ac802",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "6d1ad0076699661e",
       "source": "133597b330abff63",
@@ -3270,6 +3293,18 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "45039d02995352f0",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "valve-increase-position",

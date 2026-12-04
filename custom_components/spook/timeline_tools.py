@@ -13,6 +13,7 @@ logbook, a window the recorder no longer reaches.
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
@@ -41,6 +42,7 @@ from .const import LOGGER
 from .house_diagnostics import without_secrets
 from .people_tools import person_of_user
 from .recorder_questions import (
+    RECORDER_ANSWERS_WITHIN,
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
@@ -62,6 +64,11 @@ _MESSAGE_LENGTH: Final = 200
 # days with a lot. A long read holds up every other question Spook has for
 # the recorder, so one day at a time.
 MAX_WIDE_WINDOW: Final = timedelta(days=1)
+
+# Why the logbook has nothing of an entity.
+LEFT_OUT_MEASURED: Final = "measured"
+LEFT_OUT_BY_RECORDER: Final = "recorder"
+LEFT_OUT_BY_LOGBOOK: Final = "logbook"
 
 
 class TimelineError(Exception):
@@ -89,9 +96,33 @@ class _Subject:
 
 
 @callback
+def logbook_leaves_out(hass: HomeAssistant, entity_id: str) -> str | None:
+    """Return why the logbook has nothing of an entity, None when it has.
+
+    `LEFT_OUT_MEASURED` for an entity that measures all the time, which the
+    logbook never shows. `LEFT_OUT_BY_RECORDER` and `LEFT_OUT_BY_LOGBOOK`
+    for one that is set to be left out of either.
+    """
+    if not async_filter_entities(hass, [entity_id]):
+        return LEFT_OUT_MEASURED
+
+    if (recorder_filter := get_instance(hass).entity_filter) is not None and (
+        not recorder_filter(entity_id)
+    ):
+        return LEFT_OUT_BY_RECORDER
+
+    if (logbook_filter := hass.data[LOGBOOK_DOMAIN].entity_filter) is not None and (
+        not logbook_filter(entity_id)
+    ):
+        return LEFT_OUT_BY_LOGBOOK
+
+    return None
+
+
+@callback
 def _entity_subject(hass: HomeAssistant, entity_id: str) -> _Subject:
     """Return one entity to look at, or why the logbook has nothing of it."""
-    if not async_filter_entities(hass, [entity_id]):
+    if (left_out := logbook_leaves_out(hass, entity_id)) == LEFT_OUT_MEASURED:
         msg = (
             f"The logbook leaves out {entity_id}: it measures continuously, "
             "like a temperature or a power sensor. Its values are in its "
@@ -99,15 +130,11 @@ def _entity_subject(hass: HomeAssistant, entity_id: str) -> _Subject:
         )
         raise TimelineError(msg)
 
-    if (recorder_filter := get_instance(hass).entity_filter) is not None and (
-        not recorder_filter(entity_id)
-    ):
+    if left_out == LEFT_OUT_BY_RECORDER:
         msg = f"The recorder is set to leave out {entity_id}, so nothing of it is kept."
         raise TimelineError(msg)
 
-    if (logbook_filter := hass.data[LOGBOOK_DOMAIN].entity_filter) is not None and (
-        not logbook_filter(entity_id)
-    ):
+    if left_out == LEFT_OUT_BY_LOGBOOK:
         msg = f"The logbook is set to leave out {entity_id}, so it shows nothing of it."
         raise TimelineError(msg)
 
@@ -272,7 +299,7 @@ async def _async_who(
     return who
 
 
-def _caused_by(
+def caused_by(
     entry: dict[str, Any], who: dict[str, JsonObjectType]
 ) -> JsonObjectType | None:
     """Return what the logbook says caused an entry, None when it does not say."""
@@ -340,7 +367,7 @@ def _entry_row(
     if event_type := (entry.get("attributes") or {}).get("event_type"):
         row["event_type"] = event_type
 
-    if (cause := _caused_by(entry, who)) is not None:
+    if (cause := caused_by(entry, who)) is not None:
         row["by"] = cause
     return row
 
@@ -402,6 +429,25 @@ def _subject(hass: HomeAssistant, entity_id: str | None, area: str | None) -> _S
     return _Subject(about={"house": True})
 
 
+async def _async_wait_for_commit(hass: HomeAssistant) -> None:
+    """Wait until what happened so far is in the database, the way the logbook does.
+
+    The recorder writes in batches, every few seconds. An automation that
+    asks right after the door unlocked would read the logbook without that
+    very change in it. Asked to, the recorder writes what it has now. Never
+    waited on for longer than Spook waits for any answer of the recorder:
+    then what is in the database already is read.
+    """
+    if (commit := get_instance(hass).async_get_commit_future()) is None:
+        return
+
+    try:
+        async with asyncio.timeout(RECORDER_ANSWERS_WITHIN):
+            await commit
+    except TimeoutError:
+        LOGGER.debug("The recorder did not write in time, reading what it has")
+
+
 async def _async_read(
     hass: HomeAssistant, subject: _Subject, window: _Window
 ) -> list[dict[str, Any]]:
@@ -414,6 +460,8 @@ async def _async_read(
     start goes to this window, then, and not to the one before it, which
     ends there: read from a microsecond earlier, and drop what is before.
     """
+    await _async_wait_for_commit(hass)
+
     processor = EventProcessor(
         hass,
         async_determine_event_types(hass, subject.entity_ids, subject.device_ids),
@@ -456,6 +504,27 @@ async def _async_read(
     return entries
 
 
+@callback
+def logbook_can_answer(hass: HomeAssistant) -> bool:
+    """Return whether the logbook can be read: the recorder is there, and free."""
+    return recorder_can_answer(hass) and LOGBOOK_DOMAIN in hass.data
+
+
+async def async_read_logbook(
+    hass: HomeAssistant, entity_ids: list[str], start: datetime, end: datetime
+) -> list[dict[str, Any]]:
+    """Return the logbook entries of entities between two moments, oldest first.
+
+    Read the same way the timeline reads one entity: an entry right on the
+    start is in, one right on the end is not. Ask `logbook_leaves_out` and
+    `logbook_can_answer` first; raises `TimelineError` when the logbook
+    could not be read.
+    """
+    return await _async_read(
+        hass, _Subject(entity_ids=entity_ids, max_window=None), _Window(start, end)
+    )
+
+
 async def async_timeline(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     *,
@@ -466,7 +535,7 @@ async def async_timeline(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     limit: int,
 ) -> JsonObjectType:
     """Return what the logbook has for an entity, an area or the house."""
-    if not recorder_can_answer(hass) or LOGBOOK_DOMAIN not in hass.data:
+    if not logbook_can_answer(hass):
         msg = (
             "The recorder is not loaded, or busy upgrading its database, so "
             "the logbook cannot be read right now."

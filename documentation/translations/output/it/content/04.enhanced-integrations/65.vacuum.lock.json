@@ -5,39 +5,46 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "bf6ebe7f3d9bc145",
-      "source": "f6a11eff32eb8a5d",
+      "hash": "4579cca4aa7db27d",
+      "source": "07b0767bd24cd198",
       "glossary": {
-        "action": "azione"
+        "action": "azione",
+        "area": "area",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "914ffabcfd4263fd",
-      "source": "5cff5b02ca931a98",
+      "hash": "4a091d98962388b4",
+      "source": "2d837a749b146a99",
       "glossary": {
+        "action": "azione",
+        "area": "area",
+        "automation": "automazione",
         "integration": "integrazione",
-        "template": "modello"
+        "template": "modello",
+        "tools": "strumenti",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b063e7fcc1cadbc0",
-      "source": "3f972dd21450365f",
+      "hash": "49d45e513418d67a",
+      "source": "74199988d5af6eda",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "next-and-previous-fan-speed",
-      "hash": "2e63c74dd4fbf371",
-      "source": "094d684ffc85aec1",
+      "hash": "4eb9f7a557ecd24d",
+      "source": "a97b479c2189997a",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -76,7 +83,50 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-segments",
+      "hash": "e1d10d48f2b5b90f",
+      "source": "3f168a6864149749",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Response variable": "Variabile di risposta",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Description": "Descrizione",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "floor": "piano",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "script": "script",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "newly added action": "nuova azione aggiunta",
+        "list": "lista",
+        "mapping": "mappatura",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }
