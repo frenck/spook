@@ -130,7 +130,7 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """
     yield
     for entry in hass.config_entries.async_entries():
-        if entry.domain in ("zha", "broken"):
+        if entry.domain in ("zha", "broken", "slow"):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -965,6 +965,65 @@ async def test_a_change_while_a_read_waits_is_not_lost(
     stop()
 
     assert ticks == [{house.sensor, house.hallway}]
+
+
+async def test_the_first_check_runs_alone(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a check that comes due while the first one waits runs after it.
+
+    The first check at the start runs outside the debouncer's own timer. A
+    change heard while it waits must not start a second one next to it.
+    """
+    held = asyncio.Event()
+    readers: list[LinkReader] = []
+    reading = 0
+    most = 0
+
+    class Slow(LinkReader):
+        """A network that takes its time to answer."""
+
+        domain = "slow"
+        protocol = "thread"
+
+        @override
+        def async_start(self) -> None:
+            """Be there to be told about a change."""
+            readers.append(self)
+
+        @override
+        async def async_read(self) -> Found:
+            """Answer, once let go, counting who reads at once."""
+            nonlocal reading, most
+            reading += 1
+            most = max(most, reading)
+            await held.wait()
+            reading -= 1
+            return Found()
+
+    monkeypatch.setitem(xray_links.READERS, "slow", Slow)
+    slow = MockConfigEntry(domain="slow", title="Slow")
+    slow.add_to_hass(hass)
+    slow.mock_state(hass, ConfigEntryState.LOADED)
+    setup = hass.async_create_task(async_setup_xray_links(hass))
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+    # The first check waits on the read. A change comes due meanwhile.
+    readers[-1].changed()
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+    held.set()
+    stop = await setup
+    await hass.async_block_till_done()
+    stop()
+
+    assert most == 1
 
 
 async def test_ticks_when_a_network_loads_later(
