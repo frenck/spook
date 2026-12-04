@@ -209,7 +209,6 @@ async def test_a_device_that_goes_went_at_that_moment(
     assert lamp in tracker._memory.unreachable
 
     await _later(hass, freezer, BACK_AFTER)
-    tracker._async_check(lamp, dt_util.utcnow())
     assert lamp not in tracker._memory.unreachable
 
 
@@ -904,17 +903,19 @@ async def test_writes_are_delayed_and_batched(
     assert set(hass_storage[STORAGE_KEY]["data"]["devices"]) == set(devices[1:])
 
 
-async def test_a_device_back_by_the_time_of_the_write_is_not_written(
+async def test_a_device_back_for_good_leaves_the_file_without_another_change(
     hass: HomeAssistant,
     hass_storage: dict[str, Any],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Test the write leaves out a device that became back while it waited."""
+    """Test a device back for good is written away, with nothing else happening.
+
+    Left on disk, a restart that finds it gone again would hand it the old
+    moment, while Spook saw it back in between.
+    """
     home = _Home(hass)
     lamp = home.device("lamp")
     light = home.entity(lamp, "light", STATE_UNAVAILABLE)
-    plug = home.device("plug")
-    switch = home.entity(plug, "switch")
     memory = await _async_load_memory(hass)
     _settled(hass, memory)
     await _later(hass, freezer, _PAST_THE_SAVE)
@@ -922,13 +923,103 @@ async def test_a_device_back_by_the_time_of_the_write_is_not_written(
 
     _set(hass, light, STATE_ON)
     await hass.async_block_till_done()
-    # Not back yet when the plug goes, back by the time that is written.
-    await _later(hass, freezer, BACK_AFTER - timedelta(seconds=5))
-    _set(hass, switch, STATE_UNAVAILABLE)
-    await hass.async_block_till_done()
+    await _later(hass, freezer, BACK_AFTER)
     await _later(hass, freezer, _PAST_THE_SAVE)
 
-    assert set(hass_storage[STORAGE_KEY]["data"]["devices"]) == {plug}
+    assert hass_storage[STORAGE_KEY]["data"]["devices"] == {}
+    assert not memory.unreachable
+
+
+async def test_a_device_not_quite_back_at_settling_is_forgotten_later(
+    freezer: FrozenDateTimeFactory, hass: HomeAssistant
+) -> None:
+    """Test a device reporting since shortly before settling, and nothing after."""
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    memory = _Memory(
+        None, {"devices": {lamp: {"at": A_MONTH_AGO.isoformat(), "exact": True}}}
+    )
+    tracker = _starting(hass, memory)
+    await _started(hass)
+
+    await _later(hass, freezer, SETTLE_AFTER_START - timedelta(seconds=30))
+    _set(hass, light, STATE_ON)
+    await hass.async_block_till_done()
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert tracker.settled
+    assert lamp in memory.unreachable
+
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert not memory.unreachable
+
+
+async def test_devices_back_around_settling_are_forgotten_one_by_one(
+    freezer: FrozenDateTimeFactory, hass: HomeAssistant
+) -> None:
+    """Test devices back at different moments, from before settling on.
+
+    The lamp reports half a minute before settling: not back yet then. The
+    plug reports after it. Each is forgotten once it is back, with nothing
+    else happening.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    plug = home.device("plug")
+    switch = home.entity(plug, "switch", STATE_UNAVAILABLE)
+    memory = _Memory(
+        None,
+        {
+            "devices": {
+                device_id: {"at": A_MONTH_AGO.isoformat(), "exact": True}
+                for device_id in (lamp, plug)
+            }
+        },
+    )
+    _starting(hass, memory)
+    await _started(hass)
+
+    await _later(hass, freezer, SETTLE_AFTER_START - timedelta(seconds=30))
+    _set(hass, light, STATE_ON)
+    await hass.async_block_till_done()
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert set(memory.unreachable) == {lamp, plug}
+
+    await _later(hass, freezer, timedelta(seconds=10))
+    _set(hass, switch, STATE_ON)
+    await hass.async_block_till_done()
+
+    await _later(hass, freezer, timedelta(seconds=20))
+    assert set(memory.unreachable) == {plug}
+
+    await _later(hass, freezer, BACK_AFTER)
+    assert not memory.unreachable
+
+
+async def test_devices_going_at_once_look_at_themselves_only(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a device going or coming back does not look at every other device.
+
+    A hub that dies takes hundreds of devices along, one state change each.
+    """
+    home = _Home(hass)
+    entities = [
+        home.entity(home.device(f"lamp {number}"), "light") for number in range(20)
+    ]
+    tracker = _settled(hass)
+    looked: list[datetime] = []
+    monkeypatch.setattr(tracker._memory, "async_drop_the_back", looked.append)
+
+    for entity_id in entities:
+        _set(hass, entity_id, STATE_UNAVAILABLE)
+    for entity_id in entities:
+        _set(hass, entity_id, STATE_ON)
+    await hass.async_block_till_done()
+
+    assert len(tracker._memory.unreachable) == len(entities)
+    assert not looked
 
 
 async def test_spook_removed_takes_the_file(

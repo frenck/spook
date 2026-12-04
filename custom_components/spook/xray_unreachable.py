@@ -236,22 +236,23 @@ class _Memory:
         return since is not None and now - since >= BACK_AFTER
 
     @callback
-    def async_drop_the_back(self, now: datetime) -> None:
-        """Forget the devices that are back."""
-        if self._drop_the_back(now):
-            self.async_schedule_save()
+    def async_next_back(self) -> datetime | None:
+        """Return when the first noted device that reports again is back."""
+        return min(
+            (
+                since + BACK_AFTER
+                for device_id, since in self.reporting_since.items()
+                if device_id in self.unreachable
+            ),
+            default=None,
+        )
 
     @callback
-    def _drop_the_back(self, now: datetime) -> bool:
-        """Forget the devices that are back, and return whether there were any."""
-        back = [
-            device_id
-            for device_id in self.unreachable
-            if self.async_back(device_id, now)
-        ]
-        for device_id in back:
-            del self.unreachable[device_id]
-        return bool(back)
+    def async_drop_the_back(self, now: datetime) -> None:
+        """Forget the devices that are back."""
+        for device_id in [*self.unreachable]:
+            if self.async_back(device_id, now):
+                self.async_forget(device_id)
 
     @callback
     def async_note(
@@ -290,8 +291,7 @@ class _Memory:
 
     @callback
     def _data_to_save(self) -> dict[str, Any]:
-        """Return what goes on disk, without the devices that are back."""
-        self._drop_the_back(dt_util.utcnow())
+        """Return what goes on disk."""
         return {
             "devices": {
                 device_id: {
@@ -315,6 +315,8 @@ class UnreachableTracker:
         # Apart from the rest: once Home Assistant started, it is gone, and
         # stopping it again is an error.
         self._stop_waiting: CALLBACK_TYPE | None = None
+        # One timer for the first noted device to be back, not one each.
+        self._stop_dropping: CALLBACK_TYPE | None = None
 
         #: Whether the home is done starting. Until then nothing is noted.
         self.settled = False
@@ -368,6 +370,9 @@ class UnreachableTracker:
         if self._stop_waiting is not None:
             self._stop_waiting()
             self._stop_waiting = None
+        if self._stop_dropping is not None:
+            self._stop_dropping()
+            self._stop_dropping = None
 
     @callback
     def _async_started(self, _: Event) -> None:
@@ -416,6 +421,32 @@ class UnreachableTracker:
                 memory.async_forget(device_id)
 
         memory.async_drop_the_back(now)
+        self._async_drop_when_back()
+
+    @callback
+    def _async_drop_when_back(self) -> None:
+        """Forget a noted device once it is back, without waiting for a change.
+
+        Left on disk, a restart that finds it gone again would hand it the
+        old moment, while Spook saw it back in between.
+        """
+        if self._stop_dropping is not None:
+            return
+        if (back_at := self._memory.async_next_back()) is None:
+            return
+
+        self._stop_dropping = async_call_later(
+            self._hass,
+            max(back_at - dt_util.utcnow(), timedelta(0)),
+            self._async_drop_the_back,
+        )
+
+    @callback
+    def _async_drop_the_back(self, now: datetime) -> None:
+        """Forget the noted devices that are back, and wait for the next."""
+        self._stop_dropping = None
+        self._memory.async_drop_the_back(now)
+        self._async_drop_when_back()
 
     @callback
     def _async_check(self, device_id: str, at: datetime) -> None:
@@ -429,11 +460,10 @@ class UnreachableTracker:
         reach = _async_reach(self._hass, device_id)
         if reach is _Reach.REPORTS:
             # Not back yet: it may be an entity added as `unknown` that is
-            # unavailable a moment later. Dropped once it is, by the drop
-            # below, at settling, or before a save.
+            # unavailable a moment later. Forgotten once it is back.
             memory.reporting_since.setdefault(device_id, at)
-            if self.settled:
-                memory.async_drop_the_back(at)
+            if self.settled and device_id in memory.unreachable:
+                self._async_drop_when_back()
             return
 
         back = memory.async_back(device_id, at)
@@ -445,7 +475,6 @@ class UnreachableTracker:
         if not self.settled:
             return
 
-        memory.async_drop_the_back(at)
         if reach is _Reach.NOTHING:
             memory.async_forget(device_id)
             return
