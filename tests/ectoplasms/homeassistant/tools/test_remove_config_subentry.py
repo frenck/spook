@@ -221,6 +221,33 @@ async def test_a_stale_token_is_refused(
     assert _CABIN in forecast.subentries
 
 
+async def test_a_renamed_subentry_is_refused(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    forecast: ConfigEntry,
+) -> None:
+    """Test a subentry renamed since the list is not the one the person saw."""
+    listed = await call(
+        _NAME, hass_admin_user, entry_id=forecast.entry_id, subentry_id=_CABIN
+    )
+    hass.config_entries.async_update_subentry(
+        forecast, forecast.subentries[_CABIN], title="Lodge"
+    )
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entry_id=forecast.entry_id,
+        subentry_id=_CABIN,
+        confirm=listed.data["confirm"],
+    )
+
+    assert result.error
+    assert result.data["error"] == NOT_WHAT_WAS_SHOWN
+    assert _CABIN in forecast.subentries
+
+
 async def test_the_token_of_another_subentry_is_refused(
     call: CallTool, hass_admin_user: MockUser, forecast: ConfigEntry
 ) -> None:

@@ -126,8 +126,13 @@ class SpookTool(AbstractSpookTool):
                 "config_entry": entry_row(entry),
                 "subentry": _subentry_row(subentry),
             }
+            # Its title and type are part of what the person agreed to: a
+            # subentry renamed in between is not the one they saw.
             token = removal.token(
-                "config_subentry", entry.entry_id, subentry.subentry_id
+                "config_subentry",
+                entry.entry_id,
+                subentry.subentry_id,
+                described["subentry"],
             )
 
             if confirm is None:
