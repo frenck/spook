@@ -17,13 +17,19 @@ from homeassistant.config_entries import (
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.spook.const import DOMAIN as SPOOK
-from custom_components.spook.registry_removing import NOT_WHAT_WAS_SHOWN
+from custom_components.spook import registry_removing
+from custom_components.spook.registry_removing import (
+    CHANGED_WHILE_LOOKING,
+    NOT_WHAT_WAS_SHOWN,
+)
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.ectoplasms.homeassistant.tools.garden_hub import (
     AUTOMATION,
     SPRINKLER,
+    BrokenDashboard,
     async_setup_garden_hub,
+    join_while_looking,
 )
 
 if TYPE_CHECKING:
@@ -206,3 +212,85 @@ async def test_refused_without_a_user(
     assert result.error
     assert "no user" in result.data["error"]
     assert hass.config_entries.async_get_entry(hub.entry_id) is not None
+
+
+async def test_a_list_cut_at_the_limit_gets_no_token(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
+) -> None:
+    """Test a preview that leaves rows out hands out no token, and a confirm fails.
+
+    The automation uses the sprinkler twice, so a limit of one cuts the list.
+    The token of the whole list, confirmed with that limit, is refused too.
+    """
+    cut = await call(_NAME, hass_admin_user, entry_id=hub.entry_id, limit=1)
+
+    assert "confirm" not in cut.data
+    assert "a limit of at least 2" in cut.data["next"]
+
+    whole = await call(_NAME, hass_admin_user, entry_id=hub.entry_id)
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entry_id=hub.entry_id,
+        limit=1,
+        confirm=whole.data["confirm"],
+    )
+
+    assert result.error
+    assert "a limit of at least 2" in result.data["error"]
+    assert hass.config_entries.async_get_entry(hub.entry_id) is not None
+
+
+async def test_more_than_one_answer_shows_is_left_to_the_ui(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    hub: ConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a list longer than the maximum points at Home Assistant's UI."""
+    monkeypatch.setattr(registry_removing, "MAX_LIMIT", 1)
+
+    result = await call(_NAME, hass_admin_user, entry_id=hub.entry_id, limit=1)
+
+    assert "confirm" not in result.data
+    assert "Home Assistant's UI" in result.data["next"]
+    assert hass.config_entries.async_get_entry(hub.entry_id) is not None
+
+
+async def test_what_joins_while_looking_is_refused(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    hub: ConfigEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test an entity joining the entry during the confirming call stops it.
+
+    It joins while Spook looks for what uses the devices: after the first
+    look at what goes along, before the removal.
+    """
+    listed = await call(_NAME, hass_admin_user, entry_id=hub.entry_id)
+    sprinkler = dr.async_entries_for_config_entry(dr.async_get(hass), hub.entry_id)[0]
+    join_while_looking(monkeypatch, hass, sprinkler)
+
+    result = await call(
+        _NAME, hass_admin_user, entry_id=hub.entry_id, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert result.data["error"] == CHANGED_WHILE_LOOKING
+    assert hass.config_entries.async_get_entry(hub.entry_id) is not None
+
+
+async def test_a_dashboard_it_could_not_read_is_named(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
+) -> None:
+    """Test a dashboard that would not load is said, and part of the token."""
+    whole = await call(_NAME, hass_admin_user, entry_id=hub.entry_id)
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": BrokenDashboard()})
+
+    result = await call(_NAME, hass_admin_user, entry_id=hub.entry_id)
+
+    assert result.data["not_looked_at"] == ["Dashboards that would not load: broken."]
+    assert result.data["confirm"] != whole.data["confirm"]

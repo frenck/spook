@@ -8,7 +8,7 @@ device.
 from __future__ import annotations
 
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -20,10 +20,15 @@ from pytest_homeassistant.common import (
 )
 
 from homeassistant.config_entries import ConfigFlow
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook import registry_removing
+
 if TYPE_CHECKING:
+    import pytest
+
     from homeassistant.core import HomeAssistant
 
 SPRINKLER = "switch.sprinkler"
@@ -103,3 +108,37 @@ async def async_setup_garden_hub(
     hass.data["lovelace"] = SimpleNamespace(dashboards={})
     await hass.async_block_till_done()
     return sprinkler
+
+
+class BrokenDashboard:  # pylint: disable=too-few-public-methods
+    """A dashboard whose YAML will not load."""
+
+    url_path = "broken"
+    config: ClassVar[dict[str, Any]] = {}
+
+    async def async_load(self, **_: bool) -> dict[str, Any]:
+        """Fail the way a dashboard with broken YAML does."""
+        raise HomeAssistantError
+
+
+def join_while_looking(
+    monkeypatch: pytest.MonkeyPatch, hass: HomeAssistant, sprinkler: dr.DeviceEntry
+) -> None:
+    """Have an entity join the sprinkler while Spook looks for what uses it.
+
+    From the moment this is called, so only on the call that comes next.
+    """
+    look = registry_removing.async_find_device_usages
+    domain = next(iter(sprinkler.identifiers))[0]
+
+    async def _looking(*args: Any) -> Any:
+        er.async_get(hass).async_get_or_create(
+            "sensor",
+            domain,
+            "moisture",
+            config_entry=hass.config_entries.async_get_entry(sprinkler.config_entry_id),
+            device_id=sprinkler.id,
+        )
+        return await look(*args)
+
+    monkeypatch.setattr(registry_removing, "async_find_device_usages", _looking)

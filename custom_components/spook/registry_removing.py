@@ -8,6 +8,14 @@ a fingerprint of all of that. The second call works it out again, and only
 removes when the fingerprint is still the same: a device that joined, or an
 automation that started using an entity in the meantime, was never shown.
 
+Only a list that shows everything gets a token: a confirm removes what the
+person saw, and nothing they did not. A dashboard that would not load is
+named, and part of the token, so whoever confirms knows it was not read.
+
+Finding the places takes a while, and the house moves on meanwhile. So what
+goes along is looked at once more after that, and the removal starts right
+after that last look, with nothing awaited in between.
+
 Only what the UI lets a person delete, and only the way the UI deletes it:
 
 - A config entry goes through `hass.config_entries.async_remove`, like the
@@ -47,9 +55,15 @@ from .core_compat import async_get_child_devices_for_parent
 from .dashboard_tools import fingerprint
 from .helper_writing import async_used_by
 from .llm_tools import DEFAULT_LIMIT, MAX_LIMIT
-from .usage_finding import DEVICE_USAGES_NOT_READ, async_find_device_usages
+from .usage_finding import (
+    DEVICE_USAGES_NOT_READ,
+    async_find_device_usages,
+    dashboards_not_read,
+)
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
@@ -68,7 +82,8 @@ CONFIRM_FIELDS: Final = {
         description=(
             "Maximum number of devices, entities and places listed "
             f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT}). The "
-            "totals count them all."
+            "totals count them all. A list cut at the limit gets no confirm "
+            "token, and a confirm takes the limit its list was shown with."
         ),
         default=DEFAULT_LIMIT,
     ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
@@ -83,6 +98,14 @@ NOT_WHAT_WAS_SHOWN: Final = (
     "confirm with its token."
 )
 
+#: Why a confirm is refused: something joined while Spook was looking.
+CHANGED_WHILE_LOOKING: Final = (
+    "A device or an entity joined or left while Spook looked for what uses "
+    "them, so the list is already out of date. Nothing was removed. List "
+    "again without confirm, show the person that list, and confirm with its "
+    "token."
+)
+
 
 def after_removal(places: int) -> str:
     """Return what to do now that something is gone, for what used it."""
@@ -91,27 +114,38 @@ def after_removal(places: int) -> str:
             "Nothing Spook reads used any of it, so nothing points at it now. "
             "spook__list_ghosts lists anything Spook finds later."
         )
+
     used = (
         "1 place used it, and now points"
         if places == 1
-        else (f"{places} places used it, and now point")
+        else f"{places} places used it, and now point"
     )
     return (
-        f"{used} at something that is not there. Spook's repairs pick those up: spook__list_ghosts lists them "
-        "once Spook looked again, and spook__find_usages finds the places "
-        "for one entity ID now."
+        f"{used} at something that is not there. Spook's repairs pick those "
+        "up: spook__list_ghosts lists them once Spook looked again, and "
+        "spook__find_usages finds the places for one entity ID now."
     )
+
+
+#: The device IDs and entity IDs something takes along, at one moment.
+type Snapshot = tuple[tuple[str, ...], tuple[str, ...]]
 
 
 @dataclass(slots=True)
 class Removal:
     """What removing a config entry or a device takes along."""
 
+    #: What looks at what goes along once more, right before removing.
+    look_again: Callable[[], Snapshot]
+    #: What went along when the list was made, before the places were found.
+    snapshot: Snapshot
     devices: list[dict[str, str | None]] = field(default_factory=list)
     entity_ids: list[str] = field(default_factory=list)
     #: Every place that uses one of the devices or entities, once per thing
     #: it uses: a place using two of them is in here twice.
     used_by: list[dict[str, str]] = field(default_factory=list)
+    #: The URL paths of the dashboards that would not load, so were not read.
+    unreadable_dashboards: list[str] = field(default_factory=list)
 
     def places(self) -> int:
         """Return how many places use any of it: what breaks once it is gone."""
@@ -133,8 +167,58 @@ class Removal:
                     [usage["kind"], usage["id"], usage["uses"]]
                     for usage in self.used_by
                 ),
+                self.unreadable_dashboards,
             ]
         )
+
+    def cut(self, limit: int) -> str | None:
+        """Return why a list cut at the limit gets no confirm token, if it is cut.
+
+        A confirm removes only what the person saw. A list cut at the limit
+        did not show them everything that goes, or every place using it.
+        """
+        longest = max(len(self.devices), len(self.entity_ids), len(self.used_by))
+        if longest <= limit:
+            return None
+
+        if longest > MAX_LIMIT:
+            return (
+                f"One of the lists has {longest} rows, more than the "
+                f"{MAX_LIMIT} one answer can show. A confirm only removes what "
+                "the person saw, so there is no confirm token. Remove it in "
+                "Home Assistant's UI instead, under Settings, Devices & services."
+            )
+        return (
+            f"One of the lists has {longest} rows, and a limit of {limit} does "
+            "not show them all. A confirm only removes what the person saw, so "
+            "there is no confirm token yet: list again with a limit of at least "
+            f"{longest}, show the person all of it, and confirm with that same "
+            "limit."
+        )
+
+    def why_not_now(self, confirm: str, token: str, limit: int) -> str | None:
+        """Return why a confirm may not remove right now, None if it may.
+
+        Nothing is awaited in here: asked right before the removal starts,
+        it is the answer of that moment.
+        """
+        if (cut := self.cut(limit)) is not None:
+            return f"Nothing was removed. {cut}"
+        if self.look_again() != self.snapshot:
+            return CHANGED_WHILE_LOOKING
+        if confirm != token:
+            return NOT_WHAT_WAS_SHOWN
+        return None
+
+    def preview(self, token: str, limit: int, next_step: str) -> JsonObjectType:
+        """Return the list for the person, with a confirm token if it is whole."""
+        data = self.as_dict(limit)
+        if (cut := self.cut(limit)) is not None:
+            data["next"] = cut
+        else:
+            data["confirm"] = token
+            data["next"] = next_step
+        return data
 
     def as_dict(self, limit: int) -> JsonObjectType:
         """Return it the way a tool hands it over, each list cut at the limit."""
@@ -148,6 +232,11 @@ class Removal:
             "used_by": list(self.used_by[:limit]),
         }
 
+        if self.unreadable_dashboards:
+            data["not_looked_at"] = list(
+                dashboards_not_read(set(self.unreadable_dashboards))
+            )
+
         # Its entities are read everywhere, a device only in automations and
         # scripts: where else it can be named, Spook did not look.
         if self.devices:
@@ -160,25 +249,41 @@ def _device_row(device: Any) -> dict[str, str | None]:
     return {"device_id": device.id, "name": device.name_by_user or device.name}
 
 
+def _snapshot(devices: list[Any], entity_ids: list[str]) -> Snapshot:
+    """Return what goes along, the way two looks are compared."""
+    return tuple(sorted(device.id for device in devices)), tuple(sorted(entity_ids))
+
+
 async def _async_removal(
-    hass: HomeAssistant, devices: list[Any], entity_ids: list[str]
+    hass: HomeAssistant, look: Callable[[], tuple[list[Any], list[str]]]
 ) -> Removal:
-    """Return the devices and entities, with every place that uses them.
+    """Return what goes along, with every place that uses it.
 
     Entities are read the way `spook__find_usages` reads them, devices the
-    way `spook__describe` does: automations and scripts only.
+    way `spook__describe` does: automations and scripts only. `look` says
+    what goes along. It is asked now, and kept for the last look before
+    the removal.
     """
-    used_by = await async_used_by(hass, entity_ids)
+    devices, entity_ids = look()
+
+    unreadable: set[str] = set()
+    used_by = await async_used_by(hass, entity_ids, unreadable_dashboards=unreadable)
     for device in devices:
         used_by.extend(
             {**usage.as_dict(), "uses": device.id}
             for usage in await async_find_device_usages(hass, device.id)
         )
 
+    def _look_again() -> Snapshot:
+        return _snapshot(*look())
+
     return Removal(
+        look_again=_look_again,
+        snapshot=_snapshot(devices, entity_ids),
         devices=[_device_row(device) for device in devices],
         entity_ids=entity_ids,
         used_by=used_by,
+        unreadable_dashboards=sorted(unreadable),
     )
 
 
@@ -286,17 +391,22 @@ async def async_entry_removal(hass: HomeAssistant, entry: ConfigEntry) -> Remova
     go too.
     """
     device_registry = dr.async_get(hass)
-    devices = _with_child_devices(
-        device_registry,
-        dr.async_entries_for_config_entry(device_registry, entry.entry_id),
-    )
-    entity_ids = sorted(
-        entity.entity_id
-        for entity in er.async_entries_for_config_entry(
-            er.async_get(hass), entry.entry_id
+    entity_registry = er.async_get(hass)
+
+    def _look() -> tuple[list[Any], list[str]]:
+        devices = _with_child_devices(
+            device_registry,
+            dr.async_entries_for_config_entry(device_registry, entry.entry_id),
         )
-    )
-    return await _async_removal(hass, devices, entity_ids)
+        entity_ids = sorted(
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                entity_registry, entry.entry_id
+            )
+        )
+        return devices, entity_ids
+
+    return await _async_removal(hass, _look)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry_id: str) -> JsonObjectType:
@@ -386,34 +496,44 @@ def device_removable(hass: HomeAssistant, device_id: str) -> Removable | str:
 
 async def async_device_removal(hass: HomeAssistant, device: Any) -> Removal:
     """Return what removing a device takes along: its entities, and its parts."""
-    devices = _with_child_devices(dr.async_get(hass), [device])
+    device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
-    entity_ids = sorted(
-        entity.entity_id
-        for part in devices
-        for entity in er.async_entries_for_device(
-            entity_registry, part.id, include_disabled_entities=True
+
+    def _look() -> tuple[list[Any], list[str]]:
+        devices = _with_child_devices(device_registry, [device])
+        entity_ids = sorted(
+            entity.entity_id
+            for part in devices
+            for entity in er.async_entries_for_device(
+                entity_registry, part.id, include_disabled_entities=True
+            )
         )
-    )
-    return await _async_removal(hass, devices, entity_ids)
+        return devices, entity_ids
+
+    return await _async_removal(hass, _look)
 
 
-async def async_remove_device(hass: HomeAssistant, device_id: str) -> str | None:
+async def async_get_component(hass: HomeAssistant, domain: str) -> Any | str:
+    """Return the integration's module, or why it could not be loaded.
+
+    Loaded before the last look at the device, so asking the integration
+    to let it go is the first thing awaited after that look.
+    """
+    try:
+        integration = await async_get_integration(hass, domain)
+        return await integration.async_get_component()
+    except ImportError, IntegrationNotFound:
+        return f"The integration {domain} could not be found. Nothing was removed."
+
+
+async def async_remove_device(
+    hass: HomeAssistant, removable: Removable, component: Any
+) -> str | None:
     """Remove a device the way the UI's Delete does; return why not, None if gone.
 
-    Its rules are checked again first: the integration can have unloaded
-    since. Then the integration is asked. It refuses a device it still sees,
-    and may remove the device itself while it says yes.
+    The integration is asked first. It refuses a device it still sees, and
+    may remove the device itself while it says yes.
     """
-    if isinstance(removable := device_removable(hass, device_id), str):
-        return removable
-
-    try:
-        integration = await async_get_integration(hass, removable.entry.domain)
-        component = await integration.async_get_component()
-    except ImportError, IntegrationNotFound:
-        return f"The integration {removable.entry.domain} could not be found."
-
     try:
         agreed = await component.async_remove_config_entry_device(
             hass, removable.entry, removable.device
@@ -429,6 +549,6 @@ async def async_remove_device(hass: HomeAssistant, device_id: str) -> str | None
         )
 
     device_registry = dr.async_get(hass)
-    if device_registry.async_get(device_id) is not None:
-        device_registry.async_remove_device(device_id)
+    if device_registry.async_get(removable.device.id) is not None:
+        device_registry.async_remove_device(removable.device.id)
     return None

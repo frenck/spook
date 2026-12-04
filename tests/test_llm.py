@@ -36,6 +36,7 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels impo
 )
 import probatio
 import pytest
+from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 from tests.entity_objects import give_entity_objects
 from tests.repair_helpers import async_add_config_entry, async_disable_config_entry
 
@@ -1076,6 +1077,23 @@ async def test_find_usages(hass: HomeAssistant, hass_admin_user: MockUser) -> No
     assert by_id["automation.wake_up"]["name"] == "Wake up"
     assert by_id["lovelace"]["edit_url"] == "/lovelace/upstairs?edit=1"
     assert by_id["lovelace"]["matched_as"] == "entity"
+
+
+async def test_find_usages_says_which_dashboards_it_could_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard that would not load is said, not skipped in silence.
+
+    Without it, an empty list reads as used nowhere.
+    """
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": BrokenDashboard()})
+
+    result = await _call(
+        hass, "spook__find_usages", hass_admin_user, reference="light.bedroom"
+    )
+
+    assert result.data["usages"] == []
+    assert result.data["not_looked_at"] == ["Dashboards that would not load: broken."]
 
 
 async def test_find_usages_wants_more_than_spaces(

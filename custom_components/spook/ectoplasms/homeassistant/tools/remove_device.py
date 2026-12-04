@@ -12,9 +12,9 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from ....llm_tools import AbstractSpookTool, error
 from ....registry_removing import (
     CONFIRM_FIELDS,
-    NOT_WHAT_WAS_SHOWN,
     after_removal,
     async_device_removal,
+    async_get_component,
     async_remove_device,
     device_removable,
     entry_row,
@@ -24,6 +24,35 @@ from ....thing_tools import ThingNotFoundError, async_find_thing
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+
+    from ....registry_removing import Removable, Removal
+
+
+def _find(hass: HomeAssistant, reference: str) -> Removable | str:
+    """Return the device by its ID or name, or why it may not be removed."""
+    try:
+        thing = async_find_thing(hass, reference.strip(), "device")
+    except ThingNotFoundError as err:
+        return str(err)
+    return device_removable(hass, thing.id)
+
+
+def _last_look(
+    hass: HomeAssistant,
+    device_id: str,
+    removal: Removal,
+    confirmed: tuple[str, str, int],
+) -> Removable | str:
+    """Return the device once more, or why the confirm may not remove it now.
+
+    Nothing awaited in here, so it is the answer of the moment the
+    integration is asked. `confirmed` is the confirm, the token of what is
+    there now, and the limit the list was shown with.
+    """
+    confirm, token, limit = confirmed
+    if (refusal := removal.why_not_now(confirm, token, limit)) is not None:
+        return refusal
+    return device_removable(hass, device_id)
 
 
 # A tool does one thing, so it has one method to show.
@@ -67,18 +96,13 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """List what goes along, or remove the device once that is confirmed."""
-        try:
-            thing = async_find_thing(hass, args["device"].strip(), "device")
-        except ThingNotFoundError as err:
-            return error(str(err))
+        # Asked on the confirming call too: its integration can have
+        # unloaded since the list was shown.
+        if isinstance(removable := _find(hass, args["device"]), str):
+            return error(removable)
 
         confirm: str | None = args.get("confirm")
         limit: int = args["limit"]
-
-        # Asked on the confirming call too: its integration can have
-        # unloaded since the list was shown.
-        if isinstance(removable := device_removable(hass, thing.id), str):
-            return error(removable)
 
         device = removable.device
         described = {
@@ -88,6 +112,15 @@ class SpookTool(AbstractSpookTool):
             },
             "config_entry": entry_row(removable.entry),
         }
+
+        # Loaded ahead, so nothing is awaited between the last look and
+        # asking the integration.
+        if confirm is not None and isinstance(
+            component := await async_get_component(hass, removable.entry.domain),
+            str,
+        ):
+            return error(component)
+
         removal = await async_device_removal(hass, device)
         token = removal.token("device", device.id)
 
@@ -96,22 +129,30 @@ class SpookTool(AbstractSpookTool):
                 data={
                     "action": "nothing_removed",
                     **described,
-                    **removal.as_dict(limit),
-                    "confirm": token,
-                    "next": (
+                    **removal.preview(
+                        token,
+                        limit,
                         "Show the person the device, its entities and what "
                         "uses them. Only when they agree, call again with "
                         "confirm set to this confirm token. Its integration "
                         "has the last word, and refuses a device it still "
-                        "sees."
+                        "sees.",
                     ),
                 }
             )
 
-        if confirm != token:
-            return error(NOT_WHAT_WAS_SHOWN)
+        # The last look, with nothing awaited between it and the removal:
+        # its integration can have unloaded, and something can have joined
+        # the device, while Spook looked for what uses it.
+        if isinstance(
+            removable := _last_look(hass, device.id, removal, (confirm, token, limit)),
+            str,
+        ):
+            return error(removable)
 
-        if (failure := await async_remove_device(hass, device.id)) is not None:
+        if (
+            failure := await async_remove_device(hass, removable, component)
+        ) is not None:
             return error(failure)
 
         return ToolResult(

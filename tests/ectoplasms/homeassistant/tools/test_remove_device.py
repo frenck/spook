@@ -11,13 +11,17 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
-from custom_components.spook.registry_removing import NOT_WHAT_WAS_SHOWN
+from custom_components.spook.registry_removing import (
+    CHANGED_WHILE_LOOKING,
+    NOT_WHAT_WAS_SHOWN,
+)
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import confirming
 from tests.ectoplasms.homeassistant.tools.garden_hub import (
     AUTOMATION,
     SPRINKLER,
     async_setup_garden_hub,
+    join_while_looking,
 )
 
 if TYPE_CHECKING:
@@ -66,6 +70,13 @@ async def sprinkler(hass: HomeAssistant, hub: _Hub) -> dr.DeviceEntry:
         _GARDEN,
         async_remove_config_entry_device=hub.async_remove_config_entry_device,
     )
+
+
+@pytest.fixture
+def let_go(hub: _Hub, sprinkler: dr.DeviceEntry) -> dr.DeviceEntry:
+    """Return the sprinkler, once the hub no longer sees it."""
+    hub.sees_the_sprinkler = False
+    return sprinkler
 
 
 async def test_the_preview_lists_its_entities_and_users(
@@ -210,4 +221,52 @@ async def test_refused_without_a_user(
 
     assert result.error
     assert "no user" in result.data["error"]
+    assert dr.async_get(hass).async_get(sprinkler.id) is not None
+
+
+async def test_a_list_cut_at_the_limit_gets_no_token(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    hub: _Hub,
+    sprinkler: dr.DeviceEntry,
+) -> None:
+    """Test a preview that leaves rows out hands out no token, and a confirm fails."""
+    hub.sees_the_sprinkler = False
+    cut = await call(_NAME, hass_admin_user, device=sprinkler.id, limit=1)
+
+    assert "confirm" not in cut.data
+
+    whole = await call(_NAME, hass_admin_user, device=sprinkler.id)
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        device=sprinkler.id,
+        limit=1,
+        confirm=whole.data["confirm"],
+    )
+
+    assert result.error
+    assert "a limit of at least 2" in result.data["error"]
+    assert dr.async_get(hass).async_get(sprinkler.id) is not None
+
+
+async def test_what_joins_while_looking_is_refused(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    let_go: dr.DeviceEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test an entity joining the device during the confirming call stops it."""
+    sprinkler = let_go
+    listed = await call(_NAME, hass_admin_user, device=sprinkler.id)
+    join_while_looking(monkeypatch, hass, sprinkler)
+
+    result = await call(
+        _NAME, hass_admin_user, device=sprinkler.id, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert result.data["error"] == CHANGED_WHILE_LOOKING
     assert dr.async_get(hass).async_get(sprinkler.id) is not None

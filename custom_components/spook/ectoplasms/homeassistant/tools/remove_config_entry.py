@@ -15,7 +15,6 @@ from ....helper_writing import writing
 from ....llm_tools import AbstractSpookTool, error
 from ....registry_removing import (
     CONFIRM_FIELDS,
-    NOT_WHAT_WAS_SHOWN,
     after_removal,
     async_entry_removal,
     async_remove_entry,
@@ -116,18 +115,21 @@ class SpookTool(AbstractSpookTool):
                     data={
                         "action": "nothing_removed",
                         **described,
-                        **removal.as_dict(limit),
-                        "confirm": token,
-                        "next": (
+                        **removal.preview(
+                            token,
+                            limit,
                             "Show the person the entry, what goes along and "
                             "what uses it. Only when they agree, call again "
-                            "with confirm set to this confirm token."
+                            "with confirm set to this confirm token.",
                         ),
                     }
                 )
 
-            if confirm != token:
-                return error(NOT_WHAT_WAS_SHOWN)
+            # The last look, with nothing awaited between it and the
+            # removal: a device or an entity can have joined the entry
+            # while Spook looked for what uses them.
+            if (refusal := removal.why_not_now(confirm, token, limit)) is not None:
+                return error(refusal)
 
             if isinstance(result := await _async_remove(hass, entry), str):
                 return error(result)
