@@ -35,6 +35,7 @@ if TYPE_CHECKING:
 # Every theme Spook ships.
 _SPOOK_THEMES = {
     "Ayu 👻",
+    "Birthday 👻",
     "Blueprint 👻",
     "Christmas 👻",
     "Spook 👻",
@@ -167,6 +168,7 @@ def test_theme_files_are_themes() -> None:
     """
     assert sorted(path.name for path in THEMES_PATH.glob("*.yaml")) == [
         "ayu.yaml",
+        "birthday.yaml",
         "blueprint.yaml",
         "christmas.yaml",
         "cyberpunk.yaml",
@@ -526,6 +528,7 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("Spook Dimmed 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Spook Midnight 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Ayu 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        ("Birthday 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Blueprint 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Christmas 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Cyberpunk 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
@@ -888,6 +891,7 @@ def _stack(under: str, layers: list[tuple[str, float]]) -> str:
         "Home Assistant Dimmed 👻",
         "Home Assistant Midnight 👻",
         "Ayu 👻",
+        "Birthday 👻",
         "Blueprint 👻",
         "Christmas 👻",
         "Cyberpunk 👻",
@@ -950,6 +954,7 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
     "theme",
     [
         "Ayu 👻",
+        "Birthday 👻",
         "Blueprint 👻",
         "Christmas 👻",
         "Cyberpunk 👻",
@@ -1064,6 +1069,7 @@ _TELL_APART = 10
     "theme",
     [
         "Ayu 👻",
+        "Birthday 👻",
         "Blueprint 👻",
         "Christmas 👻",
         "Cyberpunk 👻",
