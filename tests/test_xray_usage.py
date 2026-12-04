@@ -1092,6 +1092,7 @@ def test_what_a_configuration_leaves_to_running(
         ("{{ states.light.kitchen.state }}", set()),
         ("{{ states['light.kitchen'].state }}", set()),
         ("{{ states.light | count }}", {UNSURE_GOES_THROUGH_MANY}),
+        ("{{ states['light'] | list }}", {UNSURE_GOES_THROUGH_MANY}),
         (
             "{{ states.light.kitchen.state }}{{ states.light | count }}",
             {UNSURE_GOES_THROUGH_MANY},

@@ -3015,7 +3015,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and _is_name(node.node, _STATES)
             and states_is_home_assistants
         ):
-            self._states_naming_one.add(id(node.node))
+            # `states['light']` is a whole domain, like `states.light`.
+            if not (
+                isinstance(node.arg, nodes.Const)
+                and isinstance(node.arg.value, str)
+                and "." not in node.arg.value
+            ):
+                self._states_naming_one.add(id(node.node))
             self._reference(node.arg, env, _STATES_SUBSCRIPT)
             return [node.node, node.arg]
 
