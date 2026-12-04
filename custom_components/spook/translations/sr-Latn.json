@@ -53,7 +53,7 @@
             },
             "explain_built_in": {
                 "title": "Pronađeno: {device}",
-                "description": "Prijemnik **{receiver}** je detektovao daljinski upravljač: **{device}**. Home Assistant ima ugrađenu integraciju za njega, **{name}**. Ništa ne treba da se instalira.\n\nSpook je prepoznao protokol kojim daljinski upravljač komunicira, a ne sam uređaj. Proizvođači prave uređaje i za druge brendove, tako da daljinski upravljač može da koristi protokol drugog proizvođača od onog koji piše na njegovoj nalepnici. Ako odgovara onome što imate, podesite ga.\n\nIzaberite **Podesi** da biste započeli podešavanje integracije {name}. Sistem će vas pitati koji predajnik šalje njene komande.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})",
+                "description": "**{receiver}** je registrovao daljinski upravljač: **{device}**. Home Assistant ima ugrađenu integraciju za njega, **{name}**. Ništa ne treba da se instalira.\n\nSpook je prepoznao protokol kojim daljinski upravljač komunicira, a ne sam uređaj. Proizvođači prave uređaje i za druge brendove, tako da daljinski upravljač može da koristi protokol drugog proizvođača od onog koji piše na njegovoj nalepnici. Ako odgovara onome što imate, podesite ga.\n\nIzaberite **Podesi** da biste započeli podešavanje za {name}. Zatražiće da izaberete koji predajnik ili prijemnik želite da koristite.\n\n[Kako Spook pronalazi ovakve uređaje]({documentation_url})",
                 "submit": "Podesi"
             }
         },
@@ -772,6 +772,93 @@
         },
         "threshold_needs_a_limit": {
             "message": "Entitetu {entity_id} je potrebna donja granica, gornja granica ili obe. Uklanjanjem jedine koju ima ostaje bez ičega sa čim bi se poredio."
+        },
+        "script_variables_not_storable": {
+            "message": "Nije moguće zakazati pokretanje sa ovim promenljivima, jer Spook ne može da ih zapiše da bi preživele ponovno pokretanje: {variables}. Prosledite obične vrednosti, kao što su tekst, brojevi, liste i mapiranja."
+        },
+        "cannot_sign_out_system_user": {
+            "message": "Nije moguće odjaviti korisnika kojeg je generisao sistem: {user_id}."
+        },
+        "cannot_sign_out_system_token": {
+            "message": "Nije moguće odjaviti {session_id}: Home Assistant sam koristi taj token, za Supervisor ili neku integraciju."
+        },
+        "script_run_nonexistent_time": {
+            "message": "Nije moguće pokrenuti skriptu u vreme koje ne postoji."
+        },
+        "script_run_at_in_the_past": {
+            "message": "Nije moguće pokrenuti skriptu u {at}: to vreme nije u budućnosti. Da biste je pokrenuli sada, koristite Skripta: Uključi."
+        },
+        "session_not_found": {
+            "message": "Ne postoji sesija niti dugotrajni pristupni token sa ID-jem {session_id}."
+        },
+        "logger_integration_not_found": {
+            "message": "Integracija {integration} nije pronađena. Koristite njen domen, poput hue."
+        },
+        "cycle_options_unsupported": {
+            "message": "Entitet {entity_id} nema {options}, pa ne može da prolazi kroz njih. Ima: {values}."
+        },
+        "file_check_failed": {
+            "message": "Ništa nije obrisano. Putanja {path} nije mogla biti proverena: {error}."
+        },
+        "file_delete_failed": {
+            "message": "Ove datoteke nisu mogle biti obrisane: {failures}. Ostale su obrisane ili uopšte nisu ni bile tamo."
+        },
+        "file_is_a_link": {
+            "message": "Ništa nije obrisano. Putanja {path} je veza: Spook ne briše ni vezu ni ono na šta ona pokazuje. Umesto toga, navedite datoteku na koju pokazuje."
+        },
+        "file_not_a_file": {
+            "message": "Ništa nije obrisano. Putanja {path} je fascikla ili nešto drugo što nije datoteka. Umesto toga, navedite datoteke u njoj."
+        },
+        "file_not_a_folder": {
+            "message": "Ne postoji fascikla {path}."
+        },
+        "file_path_in_config": {
+            "message": "{path} je u konfiguracionoj fascikli Home Assistant-a. Spook ulazi tamo samo za fasciklu koja je navedena pod sopstvenim imenom u allowlist_external_dirs, poput www, a nikada u „.storage“."
+        },
+        "file_path_not_absolute": {
+            "message": "{path} nije puna putanja. Navedite celu putanju, počevši sa /, poput /share/nvr-exports."
+        },
+        "file_path_not_allowed": {
+            "message": "{path} nije u fascikli kojoj Home Assistant ima dozvolu pristupa, pa ni tamo gde vodi link ili ... Dodajte njenu fasciklu u allowlist_external_dirs u vašoj konfiguraciji."
+        },
+        "file_read_failed": {
+            "message": "Fascikla {path} nije mogla biti pročitana: {error}. Ništa nije navedeno, umesto da se prikaže lista kojoj nedostaju datoteke."
+        },
+        "timer_set_remaining_idle": {
+            "message": "Entitet {entity_id} nije pokrenut niti pauziran, pa nema preostalo vreme koje bi moglo da se postavi. Umesto toga, pokrenite ga pomoću akcije timer.start."
+        },
+        "timer_set_remaining_too_long": {
+            "message": "To je više vremena nego što entitet {entity_id} može da odbrojava: završio bi se posle poslednjeg datuma koji postoji."
+        },
+        "helper_options_same_as_another": {
+            "message": "Home Assistant nije prihvatio nova podešavanja entiteta {entity_id}: drugi pomoćnik već ima ova podešavanja."
+        },
+        "trend_min_samples_above_max": {
+            "message": "Entitetu {entity_id} bi bilo potrebno {min_samples} uzoraka, ali čuva samo {max_samples}. Nikada više ne bi mogao da donese odluku. Čuvajte bar onoliko uzoraka koliko mu je potrebno."
+        },
+        "statistics_needs_size_or_age": {
+            "message": "Entitetu {entity_id} je potrebna veličina uzorkovanja, maksimalna starost ili oboje. Bez ijednog od toga, čuvao bi svaki uzorak zauvek."
+        },
+        "statistics_keep_last_sample_needs_age": {
+            "message": "Entitet {entity_id} može da sačuva svoj poslednji uzorak samo uz maksimalnu starost: njegovo čuvanje znači čuvanje i nakon te starosti."
+        },
+        "derivative_source_missing": {
+            "message": "Entitet {entity_id} ne može da se promeni dok njegov izvor {source} nije prisutan: dijalog Home Assistant-a ne čuva izvor koji ne vidi. Pokušajte ponovo kada se {source} vrati."
+        },
+        "history_stats_two_of_three": {
+            "message": "Entitet {entity_id} bi imao {count} od sledećih stavki: početak, kraj i trajanje. Senzor statistike istorije prihvata tačno dve: period proizilazi iz njih."
+        },
+        "filter_setting_not_there": {
+            "message": "Entitet {entity_id} je {filter} filter, koji nema podešavanja {settings}. Ništa nije promenjeno."
+        },
+        "filter_window_is_a_duration": {
+            "message": "Entitet {entity_id} je {filter} filter: njegova veličina prozora je trajanje, poput \"00:05:00\", a ne broj uzoraka."
+        },
+        "filter_window_is_samples": {
+            "message": "Entitet {entity_id} je {filter} filter: njegova veličina prozora je broj uzoraka, a ne trajanje."
+        },
+        "filter_lower_bound_above_upper": {
+            "message": "Entitet {entity_id} bi imao donju granicu od {lower_bound}, što je iznad njegove gornje granice od {upper_bound}. Uvek bi davao samo jednu ili drugu granicu. Držite donju granicu na gornjoj granici ili ispod nje."
         }
     },
     "issues": {
@@ -1490,6 +1577,14 @@
         "spook_tools_not_selected": {
             "title": "Spook alati nisu izabrani: {name}",
             "description": "Spook je pronašao duha u vašim asistentima 👻\n\nU integraciji {name}, ovi asistenti imaju izabran **Home Assistant** API, ali ne i **Spook** API:\n\n{assistants}\n\nSpook alati za asistente su ranije dolazili uz administratorski API za Home Assistant, **Home Assistant** API. Sada imaju sopstveni API, **Spook**, pored **Assist** i **Home Assistant**, i asistent ih dobija tek kada se izabere **Spook**.\n\nDa biste im ponovo dali Spook alate, [otvorite {name}]({edit}) i izaberite **Spook** API u podešavanjima svakog od njih, pored **Home Assistant**.\n\nNiste zainteresovani za Spook alate tamo? Zanemarite ovaj problem.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "unknown_integration_entities": {
+            "title": "Entiteti nepoznate integracije: {domain}",
+            "description": "Spook je pronašao duha u vašim entitetima 👻\n\nHome Assistant ne može da pronađe integraciju `{domain}`, a i dalje ima sledeće njene entitete:\n\n{entities}\n\nViše ništa ne obezbeđuje ove entitete i Home Assistant ih čuva dok ih ne uklonite. Uzrok je nešto od sledećeg:\n\n- Uklonjena je iz `custom_components`.\n- Home Assistant blokira njenu verziju.\n- Njen manifest ne može da se pročita.\n\nZa poslednja dva razloga, Home Assistant beleži grešku pri svakom pokretanju.\n\nI dalje je koristite? Instalirajte je ponovo, ili instalirajte verziju koju Home Assistant ne blokira, i ponovo pokrenite Home Assistant. Završili ste sa njom? Uklonite svaki od ovih entiteta na [stranici Entiteti](/config/entities): izaberite ga, otvorite njegova podešavanja i izaberite **Obriši**.\n\nSpook 👻 Vaš pomoćnik."
+        },
+        "unknown_integration_option_references": {
+            "title": "Nepoznati entiteti u opcijama integracije: {title}",
+            "description": "Spook je pronašao duha u vašim integracijama 👻\n\nOpcije za {title} ({integration}) navode sledeće entitete, kojih više nema:\n\n{entities}\n\nNišta ne obaveštava integraciju kada se entitet u njenim opcijama obriše ili preimenuje. Zato ona nastavlja da radi sa onim koji više ne postoji i ništa ne prijavljuje o tome.\n\nDa biste ovo popravili, otvorite [integraciju {integration}](/config/integrations/integration/{domain}), izaberite **Podesi** na {title} i odaberite entitete koje sada treba da koristi. Spook ne menja opcije druge integracije.\n\nSpook ovde prijavljuje entitet samo kada ga je Home Assistant obrisao, ili je Spook video da je preimenovan. Onaj koji samo nedostaje možda je još uvek na putu ili uopšte nije entitet.\n\nSpook 👻 Vaš pomoćnik."
         }
     },
     "services": {
@@ -4078,6 +4173,758 @@
                     "description": "Koliko daleko izvan ograničenja izvor mora da pređe pre nego što se pomoćnik uključi ili isključi."
                 }
             }
+        },
+        "file_list": {
+            "fields": {
+                "recursive": {
+                    "description": "Izlistaj i datoteke u fasciklama unutar nje, sve do dna.",
+                    "name": "Rekurzivno"
+                },
+                "path": {
+                    "name": "Fascikla",
+                    "description": "Puna putanja fascikle koju treba izlistati. Mora biti u jednoj od fascikli pod allowlist_external_dirs u vašoj konfiguraciji."
+                },
+                "pattern": {
+                    "name": "Obrazac naziva",
+                    "description": "Izlistaj samo datoteke čiji se naziv uklapa u ovaj obrazac, kao što je *.mp4. Velika i mala slova se tretiraju isto."
+                },
+                "older_than": {
+                    "name": "Starije od",
+                    "description": "Izlistaj samo datoteke koje su poslednji put izmenjene pre više vremena od ovoga."
+                }
+            },
+            "name": "Izlistaj datoteke",
+            "description": "Izlistava datoteke u fascikli kojoj Home Assistant ima dozvolu pristupa, počevši od najstarijih: sa njihovom putanjom, veličinom i vremenom poslednje izmene."
+        },
+        "homeassistant_sign_out_user": {
+            "fields": {
+                "include_long_lived_tokens": {
+                    "description": "Ukloni i njihove dugotrajne pristupne tokene. Šta god koristi neki od njih prestaje da radi, a token se ne može vratiti.",
+                    "name": "Uključi dugotrajne pristupne tokene"
+                },
+                "user_id": {
+                    "description": "ID-ovi korisnika koje treba odjaviti.",
+                    "name": "ID korisnika"
+                }
+            },
+            "name": "Odjavi korisnika",
+            "description": "Odjavljuje korisnika svuda: iz svakog pregledača i aplikacije u kojima je prijavljen."
+        },
+        "filter_set_options": {
+            "fields": {
+                "upper_bound": {
+                    "description": "Filter opsega pretvara sve iznad ove vrednosti u ovu vrednost. Koristite null u YAML-u da biste je obrisali.",
+                    "name": "Gornja granica"
+                },
+                "lower_bound": {
+                    "description": "Filter opsega pretvara sve ispod ove vrednosti u ovu vrednost. Ne može biti viša od gornje granice. Koristite null u YAML-u da biste je obrisali.",
+                    "name": "Donja granica"
+                },
+                "entity_id": {
+                    "name": "Senzori filtera",
+                    "description": "Senzori filtera koje treba izmeniti, napravljeni u korisničkom interfejsu."
+                },
+                "radius": {
+                    "description": "Koliko se vrednost filtera izuzetaka može razlikovati od medijane svog prozora pre nego što je filter zameni tom medijanom.",
+                    "name": "Poluprečnik"
+                },
+                "window_size": {
+                    "description": "Koliko uzoraka filter posmatra, kao broj, za niskopropusni filter, filter izuzetaka ili filter prigušenja. Koliko dugo, kao trajanje poput „00:05:00“, za vremenski zasnovan pokretni prosek ili vremenski filter prigušenja.",
+                    "name": "Veličina prozora"
+                },
+                "time_constant": {
+                    "description": "Koliko sporo niskopropusni filter prati svoj izvor. Što je vrednost veća, to je kriva glađa.",
+                    "name": "Vremenska konstanta"
+                },
+                "precision": {
+                    "name": "Preciznost",
+                    "description": "Broj decimala na koji filter zaokružuje svoju vrednost."
+                }
+            },
+            "description": "Menja podešavanja senzora filtera, baš kao i njihov dijalog sa opcijama. Koja podešavanja filter ima zavisi od njegove vrste. Ono što izostavite ostaje kako jeste. Svaki senzor koji se promeni ponovo se učitava.",
+            "name": "Postavi opcije"
+        },
+        "script_run_at": {
+            "fields": {
+                "at": {
+                    "name": "U",
+                    "description": "Kada da se pokrene skripta. Vreme bez vremenske zone je u vremenskoj zoni Home Assistant-a."
+                },
+                "skip_if_missed": {
+                    "description": "Otkazuje pokretanje ako Home Assistant nije radio u zakazano vreme, umesto da pokrene skriptu kada se Home Assistant ponovo pokrene.",
+                    "name": "Preskoči ako je propušteno"
+                },
+                "variables": {
+                    "name": "Promenljive",
+                    "description": "Promenljive koje se prosleđuju skripti prilikom pokretanja."
+                }
+            },
+            "name": "Pokreni u",
+            "description": "Pokreće skriptu jednom, u određeno vreme. Preživljava ponovno pokretanje Home Assistant-a, a skripta koja već ima zakazano pokretanje dobija ovo umesto njega."
+        },
+        "system_log_list": {
+            "fields": {
+                "limit": {
+                    "description": "Najviše ovoliko unosa, najnovijih. Ostavite prazno za sve.",
+                    "name": "Ograničenje"
+                },
+                "integration": {
+                    "name": "Integracija",
+                    "description": "Izlistaj samo unose za ove integracije, po domenu."
+                },
+                "level": {
+                    "name": "Nivo dnevnika",
+                    "description": "Izlistaj samo unose ovih nivoa."
+                }
+            },
+            "description": "Izlistava greške i upozorenja sa stranice evidencije (logova), počevši od najnovijih, uz integraciju na koju se svaka odnosi, koliko često se dešavala i kada.",
+            "name": "Izlistaj greške i upozorenja"
+        },
+        "script_cancel_scheduled_run": {
+            "name": "Otkaži zakazano pokretanje",
+            "description": "Otkazuje zakazano pokretanje („Pokreni za“ ili „Pokreni u“) za skriptu. Skripta koja nema zakazano pokretanje ostaje nepromenjena."
+        },
+        "derivative_set_time_window": {
+            "description": "Menja vremenski prozor preko kog senzori izvoda glačaju svoju vrednost, kao što to čini njihov dijalog opcija. Ostala njihova podešavanja ostaju kakva jesu. Svaki pomoćnik koji se promeni ponovo se učitava.",
+            "fields": {
+                "entity_id": {
+                    "name": "Senzori izvoda",
+                    "description": "Senzori izvoda koje treba izmeniti, napravljeni u korisničkom interfejsu."
+                },
+                "time_window": {
+                    "description": "Prozor u kojem senzor uprosečuje svoju vrednost. Vrednost 0 za bez prozora: svaka promena izvora se računa zasebno.",
+                    "name": "Vremenski prozor"
+                }
+            },
+            "name": "Postavi vremenski prozor"
+        },
+        "light_increase_color_temperature": {
+            "name": "Povećaj temperaturu boje",
+            "description": "Čini belu boju svetala koja su već uključena za korak hladnijom, dok ona koja su isključena ne dira.",
+            "fields": {
+                "step_kelvin": {
+                    "name": "Korak",
+                    "description": "Za koliko kelvina da bude hladnije. Svako svetlo kreće od sopstvene temperature boje i zaustavlja se na najhladnijoj koju podržava. Svetlo koje prikazuje boju, a ne belu, ostaje kakvo jeste."
+                },
+                "transition": {
+                    "name": "Prelaz",
+                    "description": "Koliko bi prelaz trebalo da traje, u sekundama."
+                }
+            }
+        },
+        "light_decrease_color_temperature": {
+            "name": "Smanji temperaturu boje",
+            "description": "Čini belu boju svetala koja su već uključena za korak toplijom, dok ona koja su isključena ne dira.",
+            "fields": {
+                "step_kelvin": {
+                    "name": "Korak",
+                    "description": "Za koliko kelvina da bude toplije. Svako svetlo kreće od sopstvene temperature boje i zaustavlja se na najtoplijoj koju podržava. Svetlo koje prikazuje boju, a ne belu, ostaje kakvo jeste."
+                },
+                "transition": {
+                    "name": "Prelaz",
+                    "description": "Koliko bi prelaz trebalo da traje, u sekundama."
+                }
+            }
+        },
+        "light_next_effect": {
+            "name": "Sledeći efekat",
+            "description": "Prebacuje svetla koja su već uključena na njihov sledeći efekat, kružno nazad na prvi nakon poslednjeg.",
+            "fields": {
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, svetlo na poslednjem ostaje na njemu."
+                },
+                "options": {
+                    "name": "Opcije",
+                    "description": "Prolazi samo kroz ove, ovim redosledom, poput Colorloop, Rainbow i Fireworks. Svetlo preskače one koje nema. Izostavite ovo da biste prolazili kroz sopstvene efekte svakog svetla, sve osim off i None, koji znače bez efekta."
+                }
+            }
+        },
+        "light_previous_effect": {
+            "name": "Prethodni efekat",
+            "description": "Vraća svetla koja su već uključena na njihov prethodni efekat, kružno nazad na poslednji pre prvog.",
+            "fields": {
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Kružno pređi na poslednji pre prvog. Kada je isključeno, svetlo na prvom ostaje tamo."
+                },
+                "options": {
+                    "name": "Opcije",
+                    "description": "Prolazi samo kroz ove, ovim redosledom, poput Colorloop, Rainbow i Fireworks. Svetlo preskače one koje nema. Izostavite ovo da biste prolazili kroz sopstvene efekte svakog svetla, sve osim off i None, koji znače bez efekta."
+                }
+            }
+        },
+        "climate_next_hvac_mode": {
+            "name": "Sledeći HVAC režim",
+            "description": "Prebacuje termostat na njegov sledeći HVAC režim, kružno nazad na prvi nakon poslednjeg. Isključeno je jedan od njih kada ga termostat ima: koristite opcije da biste ga izostavili.",
+            "fields": {
+                "cycle": {
+                    "name": "Kružno",
+                    "description": "Kružno pređi na prvi nakon poslednjeg. Kada je isključeno, termostat na poslednjem ostaje tamo."
+                },
+                "options": {
+                    "name": "Opcije",
+                    "description": "Prolazi samo kroz ove, ovim redosledom, poput heat i cool. Izostavite ovo da biste prolazili kroz sve sopstvene režime termostata."
+                }
+            }
+        },
+        "climate_previous_hvac_mode": {
+            "name": "Prethodni HVAC režim",
+            "description": "Vraća termostat na njegov prethodni HVAC režim, kružno nazad na poslednji pre prvog. Isključeno je jedan od njih kada ga termostat ima: koristite opcije da biste ga izostavili.",
+            "fields": {
+                "cycle": {
+                    "name": "Kružno",
+                    "description": "Kružno pređi na poslednji pre prvog. Kada je isključeno, termostat na prvom ostaje tamo."
+                },
+                "options": {
+                    "name": "Opcije",
+                    "description": "Prolazi samo kroz ove, ovim redosledom, poput heat i cool. Izostavite ovo da biste prolazili kroz sve sopstvene režime termostata."
+                }
+            }
+        },
+        "climate_previous_fan_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su low, medium i high. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "description": "Kružno pređi na poslednji pre prvog. Kada je isključeno, termostat na prvom ostaje tamo.",
+                    "name": "Ciklus"
+                }
+            },
+            "name": "Prethodni režim ventilatora",
+            "description": "Vraća termostat na prethodni režim ventilatora, u krug na poslednji pre prvog."
+        },
+        "humidifier_previous_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su normal, eco i boost. Izostavite da biste prošli kroz sve opcije samog ovlaživača."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na poslednji pre prvog. Kada je isključeno, ovlaživač na prvom ostaje na njemu."
+                }
+            },
+            "name": "Prethodni režim",
+            "description": "Vraća ovlaživač na prethodni režim, u krug na poslednji pre prvog."
+        },
+        "vacuum_previous_fan_speed": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su quiet, balanced i turbo. Izostavite da biste prošli kroz sve opcije samog usisivača."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na poslednji pre prvog. Kada je isključeno, usisivač na prvom ostaje na njemu."
+                }
+            },
+            "name": "Prethodna brzina ventilatora",
+            "description": "Vraća usisivač na prethodnu brzinu ventilatora, u krug na poslednju pre prve."
+        },
+        "water_heater_previous_operation_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su eco, heat_pump i performance. Izostavite da biste prošli kroz sve opcije samog bojlera."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na poslednji pre prvog. Kada je isključeno, bojler na prvom ostaje na njemu."
+                }
+            },
+            "name": "Prethodni režim rada",
+            "description": "Vraća bojler na prethodni režim rada, u krug na poslednji pre prvog."
+        },
+        "vacuum_next_fan_speed": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su quiet, balanced i turbo. Izostavite da biste prošli kroz sve opcije samog usisivača."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, usisivač na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeća brzina ventilatora",
+            "description": "Prebacuje usisivač na sledeću brzinu ventilatora, u krug na prvu nakon poslednje."
+        },
+        "climate_next_fan_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su low, medium i high. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, termostat na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći režim ventilatora",
+            "description": "Prebacuje termostat na sledeći režim ventilatora, u krug na prvi nakon poslednjeg."
+        },
+        "climate_previous_swing_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su off i on. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "description": "Kružno pređi na poslednji pre prvog. Kada je isključeno, termostat na prvom ostaje tamo.",
+                    "name": "Ciklus"
+                }
+            },
+            "name": "Prethodni režim njihanja",
+            "description": "Vraća termostat na prethodni režim njihanja, u krug na poslednji pre prvog."
+        },
+        "fan_previous_preset_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su sleep, natural i turbo. Izostavite da biste prošli kroz sve opcije samog ventilatora."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na poslednji pre prvog. Kada je isključeno, ventilator na prvom ostaje na njemu."
+                }
+            },
+            "name": "Prethodni unapred podešeni režim",
+            "description": "Vraća ventilator na prethodni unapred podešeni režim, u krug na poslednji pre prvog."
+        },
+        "humidifier_next_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su normal, eco i boost. Izostavite da biste prošli kroz sve opcije samog ovlaživača."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, ovlaživač na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći režim",
+            "description": "Prebacuje ovlaživač na sledeći režim, u krug na prvi nakon poslednjeg."
+        },
+        "climate_next_swing_horizontal_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su off i on. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, termostat na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći režim horizontalnog njihanja",
+            "description": "Prebacuje termostat na sledeći režim horizontalnog njihanja, u krug na prvi nakon poslednjeg."
+        },
+        "climate_previous_swing_horizontal_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su off i on. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "description": "Kružno pređi na poslednji pre prvog. Kada je isključeno, termostat na prvom ostaje tamo.",
+                    "name": "Ciklus"
+                }
+            },
+            "name": "Prethodni režim horizontalnog njihanja",
+            "description": "Vraća termostat na prethodni režim horizontalnog njihanja, u krug na poslednji pre prvog."
+        },
+        "remote_previous_activity": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su Watch TV, Listen to music i Play a game. Izostavite da biste prošli kroz sve opcije samog daljinskog upravljača."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na poslednji pre prvog. Kada je isključeno, daljinski upravljač na prvom ostaje na njemu."
+                }
+            },
+            "name": "Prethodna aktivnost",
+            "description": "Pokreće prethodnu aktivnost daljinskog upravljača, u krug na poslednju pre prve."
+        },
+        "remote_next_activity": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su Watch TV, Listen to music i Play a game. Izostavite da biste prošli kroz sve opcije samog daljinskog upravljača."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, daljinski upravljač na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeća aktivnost",
+            "description": "Pokreće sledeću aktivnost daljinskog upravljača, u krug na prvu nakon poslednje."
+        },
+        "media_player_next_source": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su TV, Spotify i Turntable. Izostavite da biste prošli kroz sve opcije samog medija plejera."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, medija plejer na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći izvor",
+            "description": "Prebacuje medija plejer na sledeći izvor, u krug na prvi nakon poslednjeg."
+        },
+        "climate_next_preset_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su eco, comfort i boost. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, termostat na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći unapred podešeni režim",
+            "description": "Prebacuje termostat na sledeći unapred podešeni režim, u krug na prvi nakon poslednjeg."
+        },
+        "media_player_next_sound_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su Standard, Movie i Music. Izostavite da biste prošli kroz sve opcije samog medija plejera."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, medija plejer na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći režim zvuka",
+            "description": "Prebacuje medija plejer na sledeći režim zvuka, u krug na prvi nakon poslednjeg."
+        },
+        "climate_previous_preset_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su eco, comfort i boost. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "description": "Kružno pređi na poslednji pre prvog. Kada je isključeno, termostat na prvom ostaje tamo.",
+                    "name": "Ciklus"
+                }
+            },
+            "name": "Prethodni unapred podešeni režim",
+            "description": "Vraća termostat na prethodni unapred podešeni režim, u krug na poslednji pre prvog."
+        },
+        "media_player_previous_source": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su TV, Spotify i Turntable. Izostavite da biste prošli kroz sve opcije samog medija plejera."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na poslednji pre prvog. Kada je isključeno, medija plejer na prvom ostaje na njemu."
+                }
+            },
+            "name": "Prethodni izvor",
+            "description": "Vraća medija plejer na prethodni izvor, u krug na poslednji pre prvog."
+        },
+        "media_player_previous_sound_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su Standard, Movie i Music. Izostavite da biste prošli kroz sve opcije samog medija plejera."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na poslednji pre prvog. Kada je isključeno, medija plejer na prvom ostaje na njemu."
+                }
+            },
+            "name": "Prethodni režim zvuka",
+            "description": "Vraća medija plejer na prethodni režim zvuka, u krug na poslednji pre prvog."
+        },
+        "climate_next_swing_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su off i on. Izostavite da biste prošli kroz sve opcije samog termostata."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, termostat na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći režim njihanja",
+            "description": "Prebacuje termostat na sledeći režim njihanja, u krug na prvi nakon poslednjeg."
+        },
+        "water_heater_next_operation_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su eco, heat_pump i performance. Izostavite da biste prošli kroz sve opcije samog bojlera."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, bojler na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći režim rada",
+            "description": "Prebacuje bojler na sledeći režim rada, u krug na prvi nakon poslednjeg."
+        },
+        "fan_next_preset_mode": {
+            "fields": {
+                "options": {
+                    "name": "Opcije",
+                    "description": "Koračaj samo kroz ove opcije, ovim redosledom, kao što su sleep, natural i turbo. Izostavite da biste prošli kroz sve opcije samog ventilatora."
+                },
+                "cycle": {
+                    "name": "Ciklus",
+                    "description": "Pređi na prvi nakon poslednjeg. Kada je isključeno, ventilator na poslednjem ostaje na njemu."
+                }
+            },
+            "name": "Sledeći unapred podešeni režim",
+            "description": "Prebacuje ventilator na sledeći unapred podešeni režim, u krug na prvi nakon poslednjeg."
+        },
+        "trend_set_sampling": {
+            "description": "Menja način na koji pomoćnici za trend odlučuju, baš kao i njihov dijalog sa opcijama: koliko strm trend mora biti, u kom vremenskom periodu i na osnovu koliko uzoraka. Ono što izostavite ostaje kako jeste. Svaki pomoćnik koji se promeni ponovo se učitava.",
+            "fields": {
+                "sample_duration": {
+                    "description": "Koliko dugo uzorak važi, u sekundama. Vrednost 0 zadržava uzorke dok ih ne bude više od maksimuma.",
+                    "name": "Trajanje uzorka"
+                },
+                "min_gradient": {
+                    "description": "Koliko strm trend mora da bude pre nego što se pomoćnik uključi, u jedinicama izvora po sekundi. Negativna vrednost za opadajući trend.",
+                    "name": "Minimalni nagib"
+                },
+                "max_samples": {
+                    "name": "Maksimalan broj uzoraka",
+                    "description": "Najveći broj uzoraka koje pomoćnik čuva. Najstariji se briše kada stigne novi."
+                },
+                "min_samples": {
+                    "name": "Minimalan broj uzoraka",
+                    "description": "Najmanji broj uzoraka koji je pomoćniku potreban pre nego što donese odluku. Ne može biti veći od maksimuma."
+                },
+                "entity_id": {
+                    "description": "Pomoćnici za trend koje treba izmeniti, napravljeni u korisničkom interfejsu.",
+                    "name": "Pomoćnici za trend"
+                }
+            },
+            "name": "Postavi uzorkovanje"
+        },
+        "generic_hygrostat_set_tolerances": {
+            "description": "Menja toleranciju suvog i vlažnog kod generičkih higrostat pomoćnika, baš kao i njihov dijalog sa opcijama. Ono što izostavite ostaje kako jeste. Svaki pomoćnik koji se promeni ponovo se učitava.",
+            "fields": {
+                "dry_tolerance": {
+                    "name": "Tolerancija suvog",
+                    "description": "Koliko ispod ciljne vrednosti vlažnost može pasti pre nego što se uključi ovlaživač ili isključi odvlaživač."
+                },
+                "entity_id": {
+                    "name": "Generički higrostati",
+                    "description": "Generički higrostat pomoćnici koje treba izmeniti, napravljeni u korisničkom interfejsu."
+                },
+                "wet_tolerance": {
+                    "description": "Koliko iznad ciljne vrednosti vlažnost može porasti pre nego što se uključi odvlaživač ili isključi ovlaživač.",
+                    "name": "Tolerancija vlažnog"
+                }
+            },
+            "name": "Postavi tolerancije"
+        },
+        "history_stats_set_period": {
+            "description": "Menja period koji mere senzori statistike istorije, baš kao i njihov dijalog sa opcijama: kada počinje, kada se završava i koliko traje. Senzor ima tačno dva od ova tri parametra. Ono što izostavite ostaje kako jeste. Svaki senzor koji se promeni ponovo se učitava.",
+            "fields": {
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Koliko dugo period traje. Koristite null u YAML-u da biste ga obrisali."
+                },
+                "end": {
+                    "name": "Kraj",
+                    "description": "Kada se period završava, kao šablon (template). Vaša automatizacija ga obrađuje pre nego što ga senzor dobije: obmotajte šablon koji mora da ostane šablon u raw oznake. Koristite null u YAML-u da biste ga obrisali."
+                },
+                "entity_id": {
+                    "name": "Senzori statistike istorije",
+                    "description": "Senzori statistike istorije koje treba izmeniti, napravljeni u korisničkom interfejsu."
+                },
+                "start": {
+                    "name": "Početak",
+                    "description": "Kada period počinje, kao šablon (template). Vaša automatizacija ga obrađuje pre nego što ga senzor dobije: obmotajte šablon koji mora da ostane šablon u raw oznake. Koristite null u YAML-u da biste ga obrisali."
+                }
+            },
+            "name": "Postavi period"
+        },
+        "generic_thermostat_set_preset_temperature": {
+            "description": "Menja temperaturu jednog unapred podešenog režima generičkih termostat pomoćnika, baš kao i njihov dijalog sa opcijama. Ostala podešavanja ostaju kakva jesu. Svaki pomoćnik koji se promeni ponovo se učitava.",
+            "fields": {
+                "entity_id": {
+                    "name": "Generički termostati",
+                    "description": "Generički termostat pomoćnici koje treba izmeniti, napravljeni u korisničkom interfejsu."
+                },
+                "preset": {
+                    "name": "Unapred podešeni",
+                    "description": "Unapred podešeni režim kojem treba promeniti temperaturu."
+                },
+                "temperature": {
+                    "name": "Temperatura",
+                    "description": "Nova temperatura unapred podešenog režima. Koristite null u YAML-u da biste uklonili ovaj režim sa termostata."
+                }
+            },
+            "name": "Postavi temperaturu unapred podešenog režima"
+        },
+        "tod_set_times": {
+            "description": "Menja vreme kada se uključuju i isključuju pomoćnici za doba dana, baš kao i njihov dijalog sa opcijama. Ono što izostavite ostaje kako jeste. Svaki pomoćnik koji se promeni ponovo se učitava.",
+            "fields": {
+                "before": {
+                    "name": "Isključi pre",
+                    "description": "Vreme kada se pomoćnik isključuje. Vreme ranije od vremena uključivanja odnosi se na sledeći dan."
+                },
+                "after": {
+                    "name": "Uključi posle",
+                    "description": "Vreme kada se pomoćnik uključuje. Vreme kasnije od vremena isključivanja prelazi preko ponoći."
+                },
+                "entity_id": {
+                    "description": "Pomoćnici za doba dana koje treba izmeniti, napravljeni u korisničkom interfejsu.",
+                    "name": "Pomoćnici za doba dana"
+                }
+            },
+            "name": "Postavi vremena"
+        },
+        "statistics_set_sampling": {
+            "description": "Menja koje uzorke čuvaju pomoćnici za statistiku, baš kao i njihov dijalog sa opcijama. Ono što izostavite ostaje kako jeste. Svaki pomoćnik koji se promeni ponovo se učitava.",
+            "fields": {
+                "max_age": {
+                    "description": "Koliko star uzorak može da postane pre nego što ga pomoćnik odbaci. Koristite null u YAML-u da biste ovo obrisali, tako da se računa samo veličina uzorka.",
+                    "name": "Maksimalna starost"
+                },
+                "keep_last_sample": {
+                    "name": "Zadrži poslednji uzorak",
+                    "description": "Zadrži poslednji uzorak i nakon maksimalne starosti, tako da pomoćnik uvek ima bar jedan. Zahteva definisanu maksimalnu starost."
+                },
+                "percentile": {
+                    "name": "Percentil",
+                    "description": "Percentil koji pomoćnik izračunava, kada je to ono što meri."
+                },
+                "sampling_size": {
+                    "name": "Veličina uzorka",
+                    "description": "Najveći broj uzoraka koje pomoćnik čuva. Koristite null u YAML-u da biste ga obrisali, tako da se računa samo maksimalna starost."
+                },
+                "entity_id": {
+                    "name": "Pomoćnici za statistiku",
+                    "description": "Pomoćnici za statistiku koje treba izmeniti, napravljeni u korisničkom interfejsu."
+                }
+            },
+            "name": "Postavi uzorkovanje"
+        },
+        "file_delete": {
+            "name": "Obriši datoteke",
+            "description": "Briše datoteke iz fascikle kojoj Home Assistant ima dozvolu pristupa. Nikada ne briše samu fasciklu. Datoteka koja ne postoji se preskače.",
+            "fields": {
+                "path": {
+                    "name": "Datoteka",
+                    "description": "Pune putanje datoteka koje treba obrisati. Daje ih akcija „Izlistaj datoteke“."
+                }
+            }
+        },
+        "script_run_in": {
+            "fields": {
+                "skip_if_missed": {
+                    "description": "Otkazuje pokretanje ako Home Assistant nije radio u zakazano vreme, umesto da pokrene skriptu kada se Home Assistant ponovo pokrene.",
+                    "name": "Preskoči ako je propušteno"
+                },
+                "duration": {
+                    "name": "Trajanje",
+                    "description": "Za koliko vremena od sada da se pokrene skripta."
+                },
+                "variables": {
+                    "name": "Promenljive",
+                    "description": "Promenljive koje se prosleđuju skripti prilikom pokretanja."
+                }
+            },
+            "name": "Pokreni za",
+            "description": "Pokreće skriptu jednom, nakon određenog vremena. Preživljava ponovno pokretanje Home Assistant-a, a skripta koja već ima zakazano pokretanje dobija ovo umesto njega."
+        },
+        "timer_set_remaining": {
+            "fields": {
+                "mode": {
+                    "description": "Tačno ovoliko, najmanje ovoliko (samo dodaje vreme) ili najviše ovoliko (samo oduzima vreme).",
+                    "name": "Režim"
+                },
+                "remaining": {
+                    "description": "Koliko vremena je preostalo tajmeru, najmanje jedna sekunda. Ako je duže od trajanja tajmera, povećava se i samo trajanje.",
+                    "name": "Preostalo vrem"
+                }
+            },
+            "name": "Postavi preostalo vreme",
+            "description": "Postavlja koliko je vremena preostalo pokrenutom ili pauziranom tajmeru: tačno, najmanje ili najviše toliko. Pauzirani tajmer ostaje pauziran."
+        },
+        "logger_set_integration_level": {
+            "fields": {
+                "persistence": {
+                    "description": "Koliko dugo nivo ostaje na snazi.",
+                    "name": "Zadrži"
+                },
+                "level": {
+                    "description": "Koliko detaljno integracija beleži dnevnik. Podrazumevana vrednost poništava nivo postavljen ovde: integracija ponovo prati nivo iznad sebe.",
+                    "name": "Nivo dnevnika"
+                },
+                "integration": {
+                    "name": "Integracija",
+                    "description": "Integracija kojoj treba postaviti nivo dnevnika, po domenu."
+                }
+            },
+            "name": "Postavi nivo dnevnika integracije",
+            "description": "Postavlja koliko detaljno integracija beleži dnevnik, slično opciji „Omogući dnevnik za otklanjanje grešaka“ na stranici integracije. Vratite na podrazumevano da biste zaustavili."
+        },
+        "media_player_seek_backward": {
+            "fields": {
+                "seconds": {
+                    "description": "Koliko sekundi treba preskočiti.",
+                    "name": "Sekunde"
+                }
+            },
+            "name": "Premotaj unazad",
+            "description": "Vraća medija plejer unazad za zadati broj sekundi i zaustavlja se na početku."
+        },
+        "media_player_seek_forward": {
+            "fields": {
+                "seconds": {
+                    "description": "Koliko sekundi treba preskočiti.",
+                    "name": "Sekunde"
+                }
+            },
+            "name": "Premotaj unapred",
+            "description": "Pomera medija plejer unapred za zadati broj sekundi i zaustavlja se na kraju kada plejer zna koliko sadržaj traje."
+        },
+        "homeassistant_list_devices_and_entities": {
+            "name": "Izlistaj uređaje i entitete",
+            "description": "Izlistava svaki uređaj i svaki entitet, sa njegovim nazivom, oblasti, spratom, integracijom, oznakama i informacijom da li je onemogućen. Entiteti dolaze sa svojim stanjem."
+        },
+        "script_list_scheduled_runs": {
+            "name": "Izlistaj zakazana pokretanja",
+            "description": "Izlistava pokretanja skripti zakazana putem „Pokreni za“ i „Pokreni u“: kada svako počinje, promenljive koje prosleđuje skripti i korisnika koji ga je zakazao. Prvo ide najranije pokretanje."
+        },
+        "homeassistant_list_sessions": {
+            "name": "Izlistaj sesije",
+            "description": "Izlistava mesta gde je svaki korisnik prijavljen: njegove sesije u pregledačima i aplikacijama, kao i njegove dugotrajne pristupne tokene, uz vreme i mesto poslednjeg korišćenja kada Home Assistant ima taj podatak. Nikada ne prikazuje same tokene.",
+            "fields": {
+                "user_id": {
+                    "description": "Samo sesije ovih korisnika. Ostavite prazno za sve korisnike.",
+                    "name": "ID korisnika"
+                }
+            }
+        },
+        "homeassistant_sign_out_session": {
+            "fields": {
+                "session_id": {
+                    "name": "ID sesije",
+                    "description": "ID-ovi sesija ili dugotrajnih pristupnih tokena."
+                }
+            },
+            "name": "Odjavi sesiju",
+            "description": "Odjavljuje sesiju ili uklanja dugotrajni pristupni token, na osnovu ID-a koji daje akcija „Izlistaj sesije“."
         }
     },
     "conditions": {
@@ -4176,6 +5023,20 @@
             },
             "name": "Entitet je dostupan",
             "description": "Prolazi kada je entitet dostupan za komunikaciju: bilo šta osim nedostupnog ili nepoznatog stanja. Korisno za zvučnik ili pametnu utičnicu koji nisu uvek pod naponom."
+        },
+        "is_signed_in": {
+            "name": "Neko je prijavljen",
+            "description": "Prolazi kada je neko prijavljen u Home Assistant, u pregledaču ili aplikaciji. Dugotrajni pristupni tokeni se ne računaju.",
+            "fields": {
+                "person": {
+                    "name": "Osobe",
+                    "description": "Prolazi samo kada je jedna od ovih osoba prijavljena. Ostavite prazno za bilo koga. Osoba mora imati povezan korisnički nalog, inače nema sa čim da se uporedi."
+                },
+                "within": {
+                    "name": "Korišćeno u poslednjih",
+                    "description": "Računaj samo sesiju koja je ovoliko skoro dobila svež pristupni token. Pregledač ili aplikacija ga dobijaju kada se povežu, ili kada im zatreba novi nakon što prethodni istekne, pola sata nakon izdavanja. Zato koristite sat vremena ili više. Kontrolna tabla koja samo stoji otvorena može proći mnogo duže bez njega. Sesija bez zabeležene upotrebe se ne računa."
+                }
+            }
         }
     },
     "triggers": {
@@ -4482,6 +5343,16 @@
             },
             "description": "Aktivira se kada entitet promeni stanje, i to za sve što cilj obuhvata: entitete, uređaje, prostorije, spratove i oznake. Možete ga suziti po domenu, integraciji ili klasi uređaja, ili ostaviti cilj praznim i dozvoliti tim filterima da izaberu entitete iz celog sistema. Takođe možete ponovo izuzeti određene stavke i odlučiti koliko dugo promena mora da traje da bi se uračunala.",
             "name": "Spook pokretač stanja"
+        },
+        "signed_in": {
+            "name": "Neko se prijavio",
+            "description": "Pokreće se kada se neko prijavi u Home Assistant, u pregledaču ili aplikaciji. Otkriva se kada se pregledač ili aplikacija poveže, što se dešava odmah nakon prijave. Prijava putem REST API-ja samo čeka na sledeću koja se poveže. Prijave koje se dogode dok okidač ne sluša ne prijavljuju se naknadno. Povratak ili ostanak na nalogu se ne računa.",
+            "fields": {
+                "person": {
+                    "name": "Osobe",
+                    "description": "Pokreni samo kada se prijavi jedna od ovih osoba. Ostavite prazno za bilo koga. Osoba mora imati povezan korisnički nalog, inače nema sa čim da se uporedi."
+                }
+            }
         }
     },
     "selector": {
@@ -4520,6 +5391,47 @@
                 "setup_in_progress": "Podešavanje u toku",
                 "unload_in_progress": "Uklanjanje u toku"
             }
+        },
+        "generic_thermostat_preset": {
+            "options": {
+                "activity": "Aktivnost",
+                "away": "Odsutan",
+                "comfort": "Udobnost",
+                "eco": "Eko",
+                "home": "Kod kuće",
+                "sleep": "Spavanje"
+            }
+        },
+        "logger_persistence": {
+            "options": {
+                "once": "Takođe i tokom sledećeg ponovnog pokretanja",
+                "none": "Dok se Home Assistant ponovo ne pokrene",
+                "permanent": "Dok ga ne promenite"
+            }
+        },
+        "timer_set_remaining_mode": {
+            "options": {
+                "at_least": "Najmanje",
+                "at_most": "Najviše",
+                "exact": "Tačno"
+            }
+        },
+        "logger_level": {
+            "options": {
+                "debug": "Otklanjanje grešaka",
+                "info": "Informacije",
+                "warning": "Upozorenje",
+                "error": "Greška",
+                "critical": "Kritično",
+                "notset": "Podrazumevano"
+            }
+        },
+        "system_log_level": {
+            "options": {
+                "critical": "Kritično",
+                "error": "Greška",
+                "warning": "Upozorenje"
+            }
         }
     },
     "system_health": {
@@ -4542,7 +5454,10 @@
                 "exclusions": "Izuzeci",
                 "timeline": "Vremenska linija",
                 "settings": "Podešavanja",
-                "things": "Stvari"
+                "things": "Stvari",
+                "sidebar": "Bočna traka",
+                "sessions": "Prijavljen",
+                "browser": "Ovaj pregledač"
             }
         },
         "severity": {
@@ -4983,6 +5898,14 @@
             "spook_tools_not_selected": {
                 "name": "Spook alati nisu izabrani",
                 "description": "Pronalazi agente za razgovor i MCP servere koji su imali Spook alate putem administratorskog API-ja, a nemaju izabran Spook API."
+            },
+            "unknown_integration_entities": {
+                "name": "Entiteti nepoznate integracije",
+                "description": "Pronalazi entitete integracije koju Home Assistant ne može da pronađe, kao što je prilagođena integracija koja je uklonjena."
+            },
+            "unknown_integration_option_references": {
+                "description": "Pronalazi integracije čije opcije navode entitet koji je Home Assistant obrisao ili koji je preimenovan.",
+                "name": "Nepoznati entiteti u opcijama integracije"
             }
         },
         "action_buttons_feature": {
@@ -5758,6 +6681,155 @@
             "seconds": "Sekundi",
             "set": "Podesi vreme",
             "time": "Vreme"
+        },
+        "sidebar_page": {
+            "targets": {
+                "actions": "Akcije",
+                "apps": "Aplikacije",
+                "automations": "Automatizacije",
+                "integrations": "Integracije",
+                "entities": "Entiteti",
+                "devices": "Uređaji",
+                "helpers": "Pomoćnici",
+                "scenes": "Scene",
+                "scripts": "Skripte",
+                "logs": "Dnevnici",
+                "states": "Stanja",
+                "templates": "Šabloni",
+                "tools": "Alati"
+            },
+            "shortcuts": {
+                "add_title": "Dodaj prečicu",
+                "add": "Dodaj prečicu",
+                "problems": {
+                    "one_part": "Putanja od jednog dela je zasebna stranica. Prečica vodi do stranice unutar nje, kao što je /config/tools.",
+                    "unknown_page": "Home Assistant nema stranicu koja tako počinje.",
+                    "invalid": "To nije stranica unutar Home Assistant-a. Unesite putanju poput /config/tools, bez adrese ispred i bez ičega posle ? ili #.",
+                    "taken": "Bočna traka već ima stavku za tu stranicu."
+                },
+                "intro": "Prečica je stavka u bočnoj traci koja otvara stranicu unutar Home Assistant-a, kao što su Alati pod Podešavanjima. Radi kao i svaka druga stavka: svaka osoba može da je sakrije ili pomeri.",
+                "edit_title": "Izmeni prečicu",
+                "empty": "Još uvek nema prečica.",
+                "not_in_sidebar": "Nije u bočnoj traci",
+                "dialog_description": "Izaberite stranicu ili unesite putanju bilo koje stranice unutar Home Assistant-a.",
+                "ready_made": "Unapred pripremljeno",
+                "remove": "Ukloni",
+                "title": "Prečice",
+                "path_help": "Putanja, onako kako je prikazuje adresna traka. Otvorite stranicu i kopirajte sve posle adrese vašeg Home Assistant-a."
+            },
+            "fields": {
+                "admin_only": "Samo za administratore",
+                "icon_help": "Skup i naziv, kao što je mdi:hammer.",
+                "icon": "Ikona",
+                "name": "Naziv",
+                "admin_only_help": "Samo administratori je dobijaju u svojoj bočnoj traci.",
+                "path": "Stranica",
+                "shown": "Prikaži u bočnoj traci",
+                "icon_invalid": "To nije ikona. Unesite skup i naziv, kao što je mdi:hammer."
+            },
+            "admin_only": "Samo za administratore",
+            "items": {
+                "name_help": "Vaš sopstveni naziv je isti na svakom jeziku.",
+                "reset": "Vrati na podrazumevano",
+                "edit_title": "Izmeni {name}",
+                "intro": "Svaka stavka koju Home Assistant ima, uključujući i one koje trenutno niko ne vidi. Podešavanja i vaš profil nisu ovde: bočna traka ih uvek prikazuje na isti način.",
+                "edit_description": "Za svakoga. Ostavite naziv ili ikonu praznim da biste zadržali one koje dodeljuje Home Assistant.",
+                "name_fixed": "Home Assistant ovoj stavci uvek sam daje naziv. Ostalo se i dalje može promeniti.",
+                "shown_help": "Kada je isključeno, nije ni u čijoj bočnoj traci, osim kod onih kojima je to podrazumevana kontrolna tabla: Home Assistant nju uvek prikazuje. Sama stranica ostaje gde jeste.",
+                "title": "Stavke bočne trake"
+            },
+            "cancel": "Otkaži",
+            "hidden": "Skriveno",
+            "refused": "Home Assistant nije prihvatio tu promenu. Stranica prikazuje trenutno stanje.",
+            "problems": {
+                "not_set_up": "Home Assistant se još uvek pokreće. Prikazaću prečice čim se pokrene.",
+                "failed": "Nisam mogao da zatražim prečice od Home Assistant-a. Ponovo učitajte ovu stranicu da biste pokušali ponovo.",
+                "not_loaded": "Spook trenutno nije učitan. Prikazaću prečice čim se ponovo učita."
+            },
+            "intro": "Bočna traka u Home Assistant-u, onako kako vi želite. Preimenujte stavku, dodelite joj drugu ikonu, sakrijte je ili je zadržite samo za administratore. Dodajte i prečice do bilo koje stranice unutar Home Assistant-a.",
+            "save": "Sačuvaj",
+            "everybody": "Ono što ovde promenite važi za svakoga ko koristi ovaj Home Assistant. Svaka osoba i dalje može sama da sakrije i pomeri stavke pomoću opcije „Izmeni bočnu traku“ u Home Assistant-u."
+        },
+        "sessions_page": {
+            "roles": {
+                "admin": "Administrator",
+                "inactive": "Ne može da se prijavi",
+                "local_only": "Samo lokalno",
+                "owner": "Vlasnik"
+            },
+            "android_app": "Android aplikacija",
+            "confirm": {
+                "cancel": "Otkaži",
+                "remove": "Ukloni",
+                "token_title": "Ukloniti token {client} korisnika {user}?",
+                "session_title": "Odjaviti korisnika {user} sa {client}?",
+                "session_text": "Odmah se odjavljuju, a da bi se vratili moraju ponovo da se prijave.",
+                "token_text": "Šta god koristi ovaj token odmah prestaje da radi, poput skripte ili drugog sistema. Token se ne može vratiti: {user} pravi novi na svom profilu."
+            },
+            "created": "Kreirano {time}",
+            "intro": "Svaki korisnik i mesta gde je prijavljen: njegove sesije u pregledaču ili aplikaciji i njegovi dugotrajni pristupni tokeni. Svaki korisnik vidi svoje na svom profilu. Ovde vidite svačije i možete da uklonite bilo koji.",
+            "refused": "Home Assistant to nije prihvatio",
+            "no_use_note": "Home Assistant beleži kada je dugotrajni pristupni token poslednji put korišćen od verzije 2026.12. Token bez zabeleženog korišćenja možda se ipak koristi.",
+            "ios_app": "iOS aplikacija",
+            "refusals": {
+                "not_found": "Već je nestalo: uklonjeno je negde drugde ili je isteklo.",
+                "current_session": "To je sesija koju trenutno koristite. Odjavite se da biste je završili.",
+                "not_allowed": "Taj token pripada samom Home Assistant-u i ostaje aktivan."
+            },
+            "last_used_somewhere": "Poslednji put korišćeno {time}",
+            "last_used": "Poslednji put korišćeno {time} sa adrese {address}",
+            "long_lived": "Dugotrajni pristupni token",
+            "nowhere": "Nigde nije prijavljen.",
+            "no_use": "Nema zabeleženog korišćenja",
+            "remove": "Ukloni",
+            "signed_in": "Prijavljen {time}",
+            "problems": {
+                "failed": "Spook nije mogao da proveri u Home Assistant-u ko je prijavljen. Ponovo učitajte ovu stranicu da biste pokušali ponovo.",
+                "not_loaded": "Spook trenutno nije učitan. Ponovo ću prikazati ko je prijavljen čim se učita."
+            },
+            "current": "Ova sesija",
+            "unknown_client": "Nepoznata aplikacija",
+            "unnamed_user": "Neimenovani korisnik",
+            "title": "Ko je prijavljen"
+        },
+        "browser_page": {
+            "opens_on": {
+                "clear": "Vrati na podrazumevano za Home Assistant",
+                "name": "Kontrolna tabla",
+                "default": "Podrazumevano za Home Assistant",
+                "title": "Otvara se na",
+                "gone": "Ta kontrolna tabla više ne postoji. Dok ne izaberete drugu, ovaj pregledač otvara podrazumevanu kontrolnu tablu Home Assistant-a.",
+                "note": "Podrazumevana kontrolna tabla može se nakratko prikazati pre ove. Brisanje podataka ovog pregledača poništava ovaj izbor.",
+                "description": "Kada ovaj pregledač otvori Home Assistant na njegovoj adresi, bez ičega posle nje, otvara ovu kontrolnu tablu — ko god da je prijavljen. Veza ka određenoj stranici i dalje otvara tu stranicu."
+            },
+            "bundle_off": {
+                "open_settings": "Otvori podešavanja",
+                "description": "Uključite eksperimentalnu funkciju „Spook na vašim kontrolnim tablama“ na stranici Podešavanja. Do tada, ovaj pregledač otvara podrazumevanu kontrolnu tablu Home Assistant-a.",
+                "title": "Za ovo je potreban „Spook na vašim kontrolnim tablama“"
+            },
+            "refused": "Ovaj pregledač to nije sačuvao. Proverite da li dozvoljava kolačiće za Home Assistant.",
+            "intro": "Ono što važi za ovaj pregledač, i ni za jedan drugi. Drugi pregledač, telefon ili tablet čuva sopstvena podešavanja. Čuvam ih u ovom pregledaču, a ne u Home Assistant-u."
+        },
+        "inventory": {
+            "formats": {
+                "json": "Oba kao JSON",
+                "devices": "Uređaji kao CSV",
+                "entities": "Entiteti kao CSV"
+            },
+            "intro": "Svaki uređaj i svaki entitet, sa svojom prostorijom, spratom, integracijom, oznakama i informacijom da li je onemogućen, skriven ili nedostupan. Spremno za tabelarni prikaz.",
+            "title": "Sve što imate",
+            "failed": "Nisam mogao da izlistam vaše uređaje i entitete. Pokušajte ponovo za trenutak.",
+            "learn_more": "Šta se nalazi u datotekama"
+        },
+        "count_badge": {
+            "details": "Detalji",
+            "editor": {
+                "show_zero": {
+                    "description": "Zadrži bedž kada nema ničega za brojanje. Bez ove opcije, bedž nestaje na nuli.",
+                    "name": "Prikaži na nuli"
+                }
+            },
+            "nothing_counts": "Trenutno nema ničega za brojanje."
         }
     },
     "preview_features": {
