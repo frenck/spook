@@ -1,7 +1,8 @@
 import { addTemplate, addTypeTemplate, defineNuxtModule } from "@nuxt/kit";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join, sep } from "node:path";
 import { TRANSLATED_LANGUAGES } from "../shared/utils/languages";
+import { wantsTranslation } from "../shared/utils/translation";
 
 /** Every Markdown file below a directory. */
 function markdownIn(directory: string): string[] {
@@ -64,6 +65,24 @@ function pathOf(file: string): string | undefined {
 }
 
 /**
+ * The translated posts of the blog, at `/blog/<slug>`: the name of the file,
+ * like the English post. Only those whose English post still asks for a
+ * translation. One that stopped is left over until the next run of the
+ * pipeline removes it, and is not served in the meantime.
+ */
+function translatedPosts(output: string, blog: string): string[] {
+  return markdownIn(join(output, "content", "blog"))
+    .map((file) => basename(file, ".md"))
+    .filter((slug) => {
+      const english = join(blog, `${slug}.md`);
+      return (
+        existsSync(english) && wantsTranslation(readFileSync(english, "utf-8"))
+      );
+    })
+    .map((slug) => `/blog/${slug}`);
+}
+
+/**
  * Tell the site what exists in which language.
  *
  * Not every page is translated, and not every screenshot is made in every
@@ -82,6 +101,7 @@ export default defineNuxtModule({
     const data: Record<string, string[]> = {};
     const screenshots: Record<string, string[]> = {};
 
+    const englishBlog = join(root, "content", "blog");
     const englishTours = dataIn(join(root, "content", "data")).filter((file) =>
       file.startsWith("tour/"),
     );
@@ -91,9 +111,14 @@ export default defineNuxtModule({
 
       data[code] = dataIn(join(output, "data")).sort();
       pages[code] = [
+        // The posts have no `path` of their own, see `translatedPosts`.
         ...markdownIn(join(output, "content"))
+          .filter(
+            (file) => !file.startsWith(join(output, "content", "blog") + sep),
+          )
           .map(pathOf)
           .filter((path): path is string => !!path),
+        ...translatedPosts(output, englishBlog),
         ...marketingPages(
           existsSync(join(output, "locale.json")),
           data[code],
@@ -130,13 +155,18 @@ export default defineNuxtModule({
     // The pages that are not Markdown are Vue files, at one address each.
     // Their translations are the same files, at the same address behind the
     // language. The docs do not need this: their catch-all route already
-    // takes `/nl/automation`.
+    // takes `/nl/automation`. A post of the blog does: it has a page of its
+    // own. The blog's index does not, there is no `/nl/blog`.
     const languages = TRANSLATED_LANGUAGES.map(({ code }) => code).join("|");
     nuxt.hook("pages:extend", (routes) => {
       const marketing = routes.filter((route) =>
-        ["/", "/tour", "/tour/:slug()", "/straight-answers"].includes(
-          route.path,
-        ),
+        [
+          "/",
+          "/tour",
+          "/tour/:slug()",
+          "/straight-answers",
+          "/blog/:slug()",
+        ].includes(route.path),
       );
 
       for (const route of marketing) {

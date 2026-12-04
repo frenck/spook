@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>soil moisture sensor, soil sensor, moisture probe, bodemvochtsensor, bodenfeuchtesensor, bodenfeuchte, garden, irrigation</keywords>
+    <next-to>water-percent, sprout, thermometer-probe</next-to>
+  </metadata>
+  <path d="M9 2H15C16.1 2 17 2.9 17 4V9C17 10.1 16.1 11 15 11H15.5V14.5H22V16H15.5V20.5L14.5 22L13.5 20.5V16H10.5V20.5L9.5 22L8.5 20.5V16H2V14.5H8.5V11H9C7.9 11 7 10.1 7 9V4C7 2.9 7.9 2 9 2ZM12 3.5L10.2 5.9C9.5 6.83 9.63 8.13 10.49 8.91C11.34 9.7 12.66 9.7 13.51 8.91C14.37 8.13 14.5 6.83 13.8 5.9ZM13.5 14.5V11H10.5V14.5H13.5Z"/>
+</svg>

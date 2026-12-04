@@ -260,6 +260,9 @@ calendar:
 todo:
   shopping_list: Lista de compras
 
+discovered:
+  living_room_tv: TV da sala
+
 blueprints:
   door_light:
     name: Luz acesa quando uma porta abre

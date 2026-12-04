@@ -1,0 +1,6 @@
+valve-25
+valve-50
+valve-75
+pool-cover-25
+pool-cover-50
+pool-cover-75

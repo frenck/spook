@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_mock_service
@@ -26,6 +27,7 @@ from homeassistant.util.yaml import load_yaml
 from custom_components.spook import config_writing, llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
+from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -540,6 +542,18 @@ async def test_delete_shows_what_uses_it_first(
     assert result.data["used_by"][0]["id"] == "automation.wake_up"
     assert "morning" in _file(hass, "scripts.yaml")
     assert hass.states.get("script.morning") is not None
+
+
+async def test_delete_says_which_dashboards_it_could_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard that would not load is said, not skipped in silence."""
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": BrokenDashboard()})
+
+    result = await _call(hass, _DELETE, hass_admin_user, entity_id="script.morning")
+
+    assert not result.error, result.data
+    assert result.data["not_looked_at"] == ["Dashboards that would not load: broken."]
 
 
 @dataclass(frozen=True, slots=True)

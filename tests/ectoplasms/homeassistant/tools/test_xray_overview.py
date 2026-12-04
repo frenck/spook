@@ -97,13 +97,15 @@ async def test_it_tells_how_the_home_hangs_together(
                     "id": home["attic"],
                     "name": "Attic",
                     "devices": 3,
+                    "things": 3,
                     "unavailable": ["Gone"],
                 }
             ],
         }
     ]
     assert result.data["areas_without_floor"] == [
-        {"id": home["shed"], "name": "Shed", "devices": 2}
+        # The plug the router sees too: two devices, one thing.
+        {"id": home["shed"], "name": "Shed", "devices": 2, "things": 1}
     ]
     assert result.data["hubs"] == {
         "total": 1,
@@ -111,6 +113,8 @@ async def test_it_tells_how_the_home_hangs_together(
             {
                 "id": home["stick"],
                 "name": "Stick",
+                "integration": "zha",
+                "integration_name": "Zigbee Home Automation",
                 "area": home["attic"],
                 "connected": 2,
             }
@@ -120,6 +124,10 @@ async def test_it_tells_how_the_home_hangs_together(
     assert result.data["no_area"]["items"][0]["name"] == "Button"
     assert result.data["counts"]["things_seen_by_several_integrations"] == 1
     assert result.data["counts"]["devices"] == 6  # noqa: PLR2004
+    assert result.data["counts"]["things"] == 5  # noqa: PLR2004
+    assert result.data["no_area"]["items"][0]["integration_name"] == (
+        "Zigbee Home Automation"
+    )
 
 
 async def test_it_names_as_many_as_asked(

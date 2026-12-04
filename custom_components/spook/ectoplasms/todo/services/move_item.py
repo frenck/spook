@@ -8,7 +8,6 @@ import voluptuous as vol
 
 from homeassistant.components.todo import (
     DOMAIN,
-    TodoItem,
     TodoListEntity,
     TodoListEntityFeature,
 )
@@ -17,6 +16,7 @@ from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....services import AbstractSpookEntityComponentService
+from .. import find_item
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall
@@ -27,14 +27,6 @@ ATTR_POSITION = "position"
 
 POSITION_TOP = "top"
 POSITION_BOTTOM = "bottom"
-
-
-def _find(value: str, items: list[TodoItem]) -> TodoItem | None:
-    """Find an item by its uid or its title, the way `todo.update_item` does."""
-    for item in items:
-        if value in (item.uid, item.summary):
-            return item
-    return None
 
 
 class SpookService(AbstractSpookEntityComponentService[TodoListEntity]):
@@ -62,7 +54,7 @@ class SpookService(AbstractSpookEntityComponentService[TodoListEntity]):
         """Handle the service call."""
         items = list(entity.todo_items or ())
 
-        if (item := _find(call.data[ATTR_ITEM], items)) is None or item.uid is None:
+        if (item := find_item(call.data[ATTR_ITEM], items)) is None or item.uid is None:
             raise ServiceValidationError(
                 translation_domain=SPOOK_DOMAIN,
                 translation_key="todo_item_not_found",
@@ -75,7 +67,7 @@ class SpookService(AbstractSpookEntityComponentService[TodoListEntity]):
         # Where it goes is said as the item it lands after, the way the list
         # itself takes it. None is the top.
         if (after := call.data.get(ATTR_AFTER)) is not None:
-            previous = _find(after, items)
+            previous = find_item(after, items)
             if previous is None or previous.uid is None:
                 raise ServiceValidationError(
                     translation_domain=SPOOK_DOMAIN,

@@ -2707,6 +2707,31 @@
       "date": "2026-12-03"
     },
     {
+      "id": "to-do-list-add-items",
+      "hash": "f7b3f010db810852",
+      "source": "23dbc8d1c9360ea2",
+      "glossary": {
+        "action": "action",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "to-do-list-copy-items",
+      "hash": "15cb6a9e1c5b7bda",
+      "source": "3af1b6b4cbe457cb",
+      "glossary": {
+        "action": "action",
+        "template": "modèle",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "to-do-list-move-item",
       "hash": "ef7e5617179fe3d2",
       "source": "bbb15cc31bde37a2",
@@ -2717,6 +2742,42 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "to-do-list-move-items",
+      "hash": "40dc65ce987a2f87",
+      "source": "545d8005b160871f",
+      "glossary": {
+        "action": "action",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "to-do-list-set-items-status",
+      "hash": "d05f2feca670a045",
+      "source": "e81b20acb8b7eb28",
+      "glossary": {
+        "action": "action",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "to-do-list-shift-due",
+      "hash": "b2ebc075ffe4c22c",
+      "source": "a48c893c39ef98e8",
+      "glossary": {
+        "action": "action",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "trend-set-sampling",

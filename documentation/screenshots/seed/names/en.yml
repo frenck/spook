@@ -275,6 +275,10 @@ calendar:
 todo:
   shopping_list: Shopping list
 
+# Found on the network, never set up: the discovery the guide ignores.
+discovered:
+  living_room_tv: Living room TV
+
 blueprints:
   door_light:
     name: Light on when a door opens

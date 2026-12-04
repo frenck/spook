@@ -23,6 +23,7 @@ const NOT_ENTITIES = new Set([
   "category",
   "user",
   "blueprints",
+  "discovered",
   "dashboard",
   "examples",
   "search",

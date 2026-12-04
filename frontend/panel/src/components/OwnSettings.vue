@@ -5,7 +5,10 @@
  * shows it.
  */
 import PanelCard from "./PanelCard.vue";
+import SettingIconRow from "./SettingIconRow.vue";
 import SettingNumberRow from "./SettingNumberRow.vue";
+import SettingSwitchRow from "./SettingSwitchRow.vue";
+import SettingTextRow from "./SettingTextRow.vue";
 import { useSpookSettings } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
@@ -110,6 +113,47 @@ const { settings, problem, update, heard } = useSpookSettings();
           :unit="t('settings_page.units.days')"
           :update="update"
           :heard="heard"
+        />
+      </PanelCard>
+
+      <PanelCard
+        :title="t('settings_page.discovery.title')"
+        icon="i-mdi-radar"
+        data-discovery
+      >
+        <SettingSwitchRow
+          setting="discovery"
+          :saved="settings.discovery"
+          :name="t('settings_page.discovery.find_devices.name')"
+          :description="t('settings_page.discovery.find_devices.description')"
+          :update="update"
+        />
+      </PanelCard>
+
+      <PanelCard
+        :title="t('settings_page.browser_tab.title')"
+        icon="i-mdi-tab"
+        data-browser-tab
+      >
+        <p
+          class="border-b border-muted px-4 py-3 text-[13px]/snug text-muted sm:px-5"
+        >
+          {{ t("settings_page.browser_tab.intro") }}
+        </p>
+        <SettingTextRow
+          setting="browser_tab_title"
+          :saved="settings.browser_tab_title"
+          :name="t('settings_page.browser_tab.tab_title.name')"
+          :description="t('settings_page.browser_tab.tab_title.description')"
+          placeholder="Home Assistant"
+          :update="update"
+          :heard="heard"
+        />
+        <SettingIconRow
+          :saved="settings.browser_tab_icon"
+          :name="t('settings_page.browser_tab.icon.name')"
+          :description="t('settings_page.browser_tab.icon.description')"
+          :update="update"
         />
       </PanelCard>
     </template>

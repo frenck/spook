@@ -6,7 +6,7 @@ import type { HassPanel } from "@spook/shared/hass";
 import { flushPromises } from "@vue/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dashboardChoices } from "../src/browser-dashboard";
-import { homeAssistant, mountPanel, previewFeature } from "./home-assistant";
+import { homeAssistant, mountPanel } from "./home-assistant";
 
 const panel = (
   url_path: string,
@@ -42,12 +42,9 @@ const PANELS: Record<string, HassPanel> = {
 const localize = (key: string) =>
   ({ "panel.home": "Home", "panel.energy": "Energy" })[key] ?? "";
 
-/** A Home Assistant with these pages, and the bundle switched on or off. */
-const browserHomeAssistant = (bundle = true) => {
+/** A Home Assistant with these pages. */
+const browserHomeAssistant = () => {
   const home = homeAssistant();
-  home.state.labs = [
-    previewFeature({ preview_feature: "dashboard_elements", enabled: bundle }),
-  ];
   home.hass.panels = PANELS;
   return home;
 };
@@ -173,29 +170,6 @@ describe("the This browser page", () => {
       label: "dashboard-gone",
       value: "dashboard-gone",
     });
-  });
-
-  it("says it needs the bundle while Spook on your dashboards is off", async () => {
-    const { hass } = browserHomeAssistant(false);
-
-    const { wrapper, router } = await mountPanel(hass, "/browser");
-
-    const warning = wrapper.find("[data-bundle-off]");
-    expect(warning.exists()).toBe(true);
-    // Only where it goes: the Settings page has its own tests.
-    const push = vi.spyOn(router, "push").mockResolvedValue(undefined);
-    await warning.find("[data-open-settings]").trigger("click");
-
-    expect(push).toHaveBeenCalledExactlyOnceWith("/settings");
-  });
-
-  it("says nothing about the bundle while it is on", async () => {
-    const { hass } = browserHomeAssistant(true);
-
-    const { wrapper } = await mountPanel(hass, "/browser");
-
-    expect(wrapper.find("[data-bundle-off]").exists()).toBe(false);
-    expect(wrapper.find("[data-gone]").exists()).toBe(false);
   });
 
   it("says so when this browser does not keep it", async () => {

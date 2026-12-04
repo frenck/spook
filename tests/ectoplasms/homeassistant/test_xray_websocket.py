@@ -12,7 +12,12 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 import pytest
 
-from custom_components.spook.xray import async_area, async_overview, async_read_model
+from custom_components.spook.xray import (
+    async_area,
+    async_integration_names,
+    async_overview,
+    async_read_model,
+)
 from tests.bare_spook_helpers import bare_spook
 
 if TYPE_CHECKING:
@@ -91,7 +96,9 @@ async def test_the_overview_is_the_model_s(
     response = await _call(client, type=OVERVIEW)
 
     assert response["success"], response
-    assert response["result"] == async_overview(hass, async_read_model(hass))
+    model = async_read_model(hass, await async_integration_names(hass))
+    assert response["result"] == async_overview(hass, model)
+    assert response["result"]["devices"][0]["integration_name"] == "Philips Hue"
     assert response["result"]["areas"][0]["id"] == kitchen_id
     assert response["result"]["areas"][0]["devices"] == [lamp_id]
 
@@ -106,7 +113,8 @@ async def test_an_area_and_no_room(
 
     response = await _call(client, type=AREA, area_id=kitchen_id)
     assert response["success"], response
-    assert response["result"] == async_area(hass, async_read_model(hass), kitchen_id)
+    model = async_read_model(hass, await async_integration_names(hass))
+    assert response["result"] == async_area(hass, model, kitchen_id)
     assert [device["id"] for device in response["result"]["devices"]] == [lamp_id]
 
     response = await _call(client, type=AREA, area_id=None)

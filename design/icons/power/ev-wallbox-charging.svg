@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ev charger, wallbox, wall charger, home charger, thuislader, wandladestation, charging, battery, laden, opladen, lädt</keywords>
+    <next-to>ev-station, battery-charging, car-electric</next-to>
+  </metadata>
+  <path d="M4 2H10C11.1 2 12 2.9 12 4V11.5C12 12.6 11.1 13.5 10 13.5H8V16.5Q8 20 11.5 20Q12.35 20 13 19.79V21.75Q13 21.78 13 21.81Q12.29 22 11.5 22Q9.22 22 7.61 20.39Q6 18.78 6 16.5V13.5H4C2.9 13.5 2 12.6 2 11.5V4C2 2.9 2.9 2 4 2ZM15.75 14.5H16.75V13H19.25V14.5H20.25C20.66 14.5 21 14.84 21 15.25V21.75C21 22.16 20.66 22.5 20.25 22.5H15.75C15.34 22.5 15 22.16 15 21.75V15.25C15 14.84 15.34 14.5 15.75 14.5ZM14.96 11.92L13.9 9.8C13.66 9.62 13.5 9.33 13.5 9V6.5C13.5 6.13 13.7 5.81 14 5.63V3H15.5V5.5H16.5V3H18V5.63C18.3 5.81 18.5 6.13 18.5 6.5V9C18.5 9.33 18.34 9.62 18.1 9.8L17.5 11H16.75Q15.4 11 14.96 11.92ZM6.25 11.5L9.25 7.12H7.75V4L4.75 8.69H6.25ZM17.73 19.42V21.6L19.64 17.78H18.27V15.6L16.36 19.42Z"/>
+</svg>

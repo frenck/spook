@@ -10,7 +10,12 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
-from ....usage_finding import REFERENCE_TYPES, async_find_usages, reference_types_for
+from ....usage_finding import (
+    REFERENCE_TYPES,
+    async_find_usages,
+    dashboards_not_read,
+    reference_types_for,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -83,13 +88,20 @@ class SpookTool(AbstractSpookTool):
         searched_as = (
             (args["kind"],) if "kind" in args else reference_types_for(reference)
         )
-        usages = await async_find_usages(hass, reference, searched_as)
-
-        return ToolResult(
-            data={
-                "reference": reference,
-                "searched_as": list(searched_as),
-                "total": len(usages),
-                "usages": [usage.as_dict() for usage in usages[: args["limit"]]],
-            }
+        unreadable: set[str] = set()
+        usages = await async_find_usages(
+            hass, reference, searched_as, unreadable_dashboards=unreadable
         )
+
+        data: dict[str, Any] = {
+            "reference": reference,
+            "searched_as": list(searched_as),
+            "total": len(usages),
+            "usages": [usage.as_dict() for usage in usages[: args["limit"]]],
+        }
+
+        # A dashboard that would not load was not read: said, so an empty
+        # list does not pass for "used nowhere".
+        if not_read := dashboards_not_read(unreadable):
+            data["not_looked_at"] = list(not_read)
+        return ToolResult(data=data)

@@ -37,17 +37,22 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util.hass_dict import HassKey
 
 from .const import LOGGER
 from .core_compat import async_get_child_devices, async_get_device_entries
+from .happiness.sources.batteries import async_battery_devices, async_battery_is_low
 from .llm_tools import async_on_put_away
+from .settings import async_get_settings
 from .word_search import KeptIndex
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
     from homeassistant.core import CALLBACK_TYPE
+
+    from .happiness.sources.batteries import BatteryDevice
 
 DATA_XRAY: HassKey[Xray] = HassKey("spook_xray")
 
@@ -87,8 +92,38 @@ _ENTITY_FIELDS: Final = frozenset(
         "entity_category",
         "hidden_by",
         "original_device_class",
+        # A battery of a phone charges itself, known by its integration.
+        "platform",
+        # A battery in another unit than percent says no level.
+        "unit_of_measurement",
     }
 )
+
+# What a device is, by its main entities: the first domain here it has. What
+# a device does comes before what it measures, so a lamp with one light and
+# five sensors is a light. A domain not named here comes after all of them,
+# by name.
+_DOMAIN_PREFERENCE: Final = (
+    "light",
+    "climate",
+    "water_heater",
+    "cover",
+    "valve",
+    "lock",
+    "media_player",
+    "vacuum",
+    "lawn_mower",
+    "fan",
+    "humidifier",
+    "camera",
+    "alarm_control_panel",
+    "siren",
+    "switch",
+    "remote",
+    "binary_sensor",
+    "sensor",
+)
+_DOMAIN_RANK: Final = {domain: rank for rank, domain in enumerate(_DOMAIN_PREFERENCE)}
 
 # What a tick says changed.
 CHANGED_FLOORS: Final = "floors"
@@ -156,6 +191,8 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
     #: device that is the same thing.
     area_id: str | None
     integration: str | None
+    #: The name of the integration, the way Home Assistant shows it.
+    integration_name: str | None
     manufacturer: str | None
     model: str | None
     #: The device it connects through, like a Zigbee coordinator.
@@ -164,8 +201,16 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
     part_of: str | None
     service: bool
     disabled: bool
+    #: In the area of a device that is the same thing, while Home Assistant
+    #: has it in no area.
+    area_inherited: bool = False
     #: The other devices that are the same physical thing.
     same_as: tuple[str, ...] = ()
+    #: The device that stands for the physical thing, when it is not this
+    #: one: None on that device, and on a device without twins.
+    twin_of: str | None = None
+    #: What the device is, by its main entities, like a light.
+    domain: str | None = None
     #: The devices that connect through this one.
     behind: tuple[str, ...] = ()
     entity_ids: tuple[str, ...] = ()
@@ -192,6 +237,9 @@ class Model:
     devices_in: dict[str | None, tuple[str, ...]]
     #: The entities in an area while their device is not, or that have none.
     loose_in: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    #: The battery entities of each device with a battery that does not
+    #: charge itself, the way Spook's happiness reads them.
+    batteries: dict[str, BatteryDevice] = field(default_factory=dict)
 
 
 def _device_name(device: dr.DeviceEntry | dr.ChildDeviceEntry) -> str:
@@ -276,9 +324,44 @@ def _areas_of(
     return area_of
 
 
+def _main_domain(domains: Iterable[str]) -> str | None:
+    """Return what a device is, out of the domains of its main entities."""
+    return min(
+        domains,
+        key=lambda domain: (_DOMAIN_RANK.get(domain, len(_DOMAIN_RANK)), domain),
+        default=None,
+    )
+
+
+def _twin_leaders(
+    devices: Mapping[str, ModelDevice], main_entities: Mapping[str, int]
+) -> dict[str, str]:
+    """Return, per device that is a twin, the twin that stands for the thing.
+
+    The one with an area of its own leads, then the one with the most enabled
+    main entities, then the lowest ID. The same answer every time, whatever
+    order the registry has them in.
+    """
+
+    def rank(device_id: str) -> tuple[bool, int, str]:
+        device = devices[device_id]
+        has_own_area = device.area_id is not None and not device.area_inherited
+        return (not has_own_area, -main_entities.get(device_id, 0), device_id)
+
+    leaders: dict[str, str] = {}
+    for device in devices.values():
+        if device.same_as and device.id not in leaders:
+            group = (device.id, *device.same_as)
+            leader = min(group, key=rank)
+            leaders.update(dict.fromkeys(group, leader))
+    return leaders
+
+
 @callback
-def _async_read_devices(
-    hass: HomeAssistant, areas: Mapping[str, ModelArea]
+def _async_read_devices(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+    areas: Mapping[str, ModelArea],
+    integration_names: Mapping[str, str],
 ) -> dict[str, ModelDevice]:
     """Read the devices and the child devices, without their entities yet."""
     device_registry = dr.async_get(hass)
@@ -301,17 +384,21 @@ def _async_read_devices(
 
     devices: dict[str, ModelDevice] = {}
     for device in main_devices:
+        area_id = area_of_main.get(device.id)
+        integration = integrations.get(device.config_entry_id)
         devices[device.id] = ModelDevice(
             id=device.id,
             name=_device_name(device),
-            area_id=area_of_main.get(device.id),
-            integration=integrations.get(device.config_entry_id),
+            area_id=area_id,
+            integration=integration,
+            integration_name=integration_names.get(integration or ""),
             manufacturer=device.manufacturer,
             model=device.model,
             hub_id=device.via_device_id if device.via_device_id in known else None,
             part_of=None,
             service=device.entry_type is dr.DeviceEntryType.SERVICE,
             disabled=device.disabled_by is not None,
+            area_inherited=area_id is not None and device.area_id not in areas,
             same_as=same_things.get(device.id, ()),
             behind=tuple(behind.get(device.id, ())),
         )
@@ -319,17 +406,23 @@ def _async_read_devices(
     # A child device has no connections, hub, maker or model of its own:
     # those are its parent's. Asking it for them anyway gets a warning.
     for child in child_devices:
+        inherited = False
         if child.area_id is None:
-            # Without an area of its own, it is where its parent is.
+            # Without an area of its own, it is where its parent is. Home
+            # Assistant says so too, unless the parent is in its twin's.
             area_id = area_of_main.get(child.parent_device_id)
+            parent = devices.get(child.parent_device_id)
+            inherited = parent is not None and parent.area_inherited
         else:
             area_id = child.area_id if child.area_id in areas else None
 
+        integration = integrations.get(child.config_entry_id)
         devices[child.id] = ModelDevice(
             id=child.id,
             name=_device_name(child),
             area_id=area_id,
-            integration=integrations.get(child.config_entry_id),
+            integration=integration,
+            integration_name=integration_names.get(integration or ""),
             manufacturer=None,
             model=None,
             hub_id=None,
@@ -338,17 +431,38 @@ def _async_read_devices(
             ),
             service=False,
             disabled=child.disabled_by is not None,
+            area_inherited=inherited,
         )
 
     return devices
 
 
+async def async_integration_names(hass: HomeAssistant) -> dict[str, str]:
+    """Return the name of each integration with a config entry.
+
+    Home Assistant keeps an integration once it looked it up, and it looked
+    up every one with a config entry while setting them up. One it did not,
+    it reads from disk, away from the event loop. One that is gone has no
+    name.
+    """
+    domains = {entry.domain for entry in hass.config_entries.async_entries()}
+    found = await async_get_integrations(hass, domains)
+    return {
+        domain: integration.name
+        for domain, integration in found.items()
+        if isinstance(integration, Integration)
+    }
+
+
 @callback
-def async_read_model(hass: HomeAssistant) -> Model:
+def async_read_model(  # pylint: disable=too-many-locals
+    hass: HomeAssistant, integration_names: Mapping[str, str] | None = None
+) -> Model:
     """Read the home from the registries, as it is right now.
 
     Each registry is walked once. Nothing here waits, so it all happens
     between two other things on the event loop, and nothing changes halfway.
+    The names of the integrations are looked up before, as that may wait.
     """
     floors = {
         floor.floor_id: ModelFloor(
@@ -362,16 +476,18 @@ def async_read_model(hass: HomeAssistant) -> Model:
         )
         for area in ar.async_get(hass).async_list_areas()
     }
-    devices = _async_read_devices(hass, areas)
+    devices = _async_read_devices(hass, areas, integration_names or {})
 
     entities: dict[str, ModelEntity] = {}
     of_device: dict[str, list[str]] = defaultdict(list)
+    main_domains: dict[str, set[str]] = defaultdict(set)
+    main_entities: dict[str, int] = defaultdict(int)
     loose: dict[str, list[str]] = defaultdict(list)
     for entry in er.async_get(hass).entities.values():
         device = devices.get(entry.device_id) if entry.device_id else None
         own_area = entry.area_id if entry.area_id in areas else None
         area_id = own_area or (device.area_id if device else None)
-        entities[entry.entity_id] = ModelEntity(
+        entity = entities[entry.entity_id] = ModelEntity(
             entity_id=entry.entity_id,
             device_id=device.id if device else None,
             area_id=area_id,
@@ -382,12 +498,20 @@ def async_read_model(hass: HomeAssistant) -> Model:
 
         if device is not None:
             of_device[device.id].append(entry.entity_id)
+            if entity.main and not entity.disabled:
+                main_domains[device.id].add(entry.domain)
+                main_entities[device.id] += 1
         if area_id is not None and (device is None or device.area_id != area_id):
             loose[area_id].append(entry.entity_id)
 
-    for device_id, entity_ids in of_device.items():
+    # Only what has entities or twins has more to say than it did.
+    leaders = _twin_leaders(devices, main_entities)
+    for device_id in of_device.keys() | leaders.keys():
         devices[device_id] = replace(
-            devices[device_id], entity_ids=tuple(sorted(entity_ids))
+            devices[device_id],
+            entity_ids=tuple(sorted(of_device.get(device_id, ()))),
+            domain=_main_domain(main_domains.get(device_id, ())),
+            twin_of=leader if (leader := leaders.get(device_id)) != device_id else None,
         )
 
     in_area: dict[str | None, list[ModelDevice]] = defaultdict(list)
@@ -404,6 +528,7 @@ def async_read_model(hass: HomeAssistant) -> Model:
             for area_id, found in in_area.items()
         },
         loose_in={area_id: tuple(sorted(ids)) for area_id, ids in loose.items()},
+        batteries=async_battery_devices(hass),
     )
 
 
@@ -453,20 +578,40 @@ def async_device_battery(
 
 
 @callback
+def async_device_battery_low(
+    hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
+) -> bool:
+    """Return whether a device's battery is low right now, at Spook's level.
+
+    Read the way Spook's happiness and its batteries card read it: one that
+    charges itself, like a phone, is never low, and a device that says low
+    on its own is. One that cannot say right now is not low.
+    """
+    if (battery := model.batteries.get(device.id)) is None:
+        return False
+    return async_battery_is_low(hass, battery, low_at) is True
+
+
+@callback
 def _async_device_row(
-    hass: HomeAssistant, model: Model, device: ModelDevice
+    hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
 ) -> dict[str, Any]:
     """Return a device the way the overview shows it."""
     return {
         "id": device.id,
         "name": device.name,
         "kind": device.kind,
+        "domain": device.domain,
         "integration": device.integration,
+        "integration_name": device.integration_name,
         "hub": device.hub_id,
         "part_of": device.part_of,
         "same_as": list(device.same_as),
+        "twin_of": device.twin_of,
+        "area_inherited": device.area_inherited,
         "state": async_device_state(hass, model, device),
         "battery": async_device_battery(hass, model, device),
+        "battery_low": async_device_battery_low(hass, model, device, low_at),
     }
 
 
@@ -494,8 +639,10 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
     an area come by name. The states are read now, the rest is the model.
     """
     no_room, services = _in_no_room(model)
+    # Read when asked: a new level needs no new model.
+    low_at = async_get_settings(hass).low_battery_level
     rows = {
-        device.id: _async_device_row(hass, model, device)
+        device.id: _async_device_row(hass, model, device, low_at)
         for device in model.devices.values()
     }
     return {
@@ -530,6 +677,8 @@ def async_overview(hass: HomeAssistant, model: Model) -> dict[str, Any]:
             "floors": len(model.floors),
             "areas": len(model.areas),
             "devices": len(model.devices),
+            # Twins are one physical thing, and count once.
+            "things": sum(row["twin_of"] is None for row in rows.values()),
             "entities": len(model.entities),
             "hubs": sum(row["kind"] == KIND_HUB for row in rows.values()),
             "no_room": len(no_room),
@@ -616,12 +765,13 @@ def async_area(
     else:
         return None
 
+    low_at = async_get_settings(hass).low_battery_level
     devices = []
     for device_id in device_ids:
         device = model.devices[device_id]
         devices.append(
             {
-                **_async_device_row(hass, model, device),
+                **_async_device_row(hass, model, device, low_at),
                 "manufacturer": device.manufacturer,
                 "model": device.model,
                 # One placed in another area is shown there, on its own.
@@ -660,6 +810,23 @@ def async_area(
     }
 
 
+def _areas_drawn(model: Model | None, device_id: str | None) -> set[str | None]:
+    """Return the areas a device and its twins were drawn in, by the model.
+
+    A change to one twin can move another: one without a room of its own is
+    in the room of its twins, and another twin may take the lead. And a
+    change to an entity changes the row of its device, wherever the entity
+    itself is.
+    """
+    if model is None or device_id is None:
+        return set()
+    if (device := model.devices.get(device_id)) is None:
+        return set()
+    return {device.area_id} | {
+        model.devices[twin].area_id for twin in device.same_as if twin in model.devices
+    }
+
+
 @callback
 def _async_device_areas(
     hass: HomeAssistant, model: Model | None, data: Mapping[str, Any]
@@ -684,22 +851,19 @@ def _async_device_areas(
     if (now := registry.async_get(device_id)) is not None:
         areas.add(dr.async_get_effective_area_id(hass, now))
 
+    areas.update(_areas_drawn(model, device_id))
+
     # A device that came, went, or got another connection may have joined
-    # or left a twin, and a device without an area is where its twins are.
-    if data["action"] != "update" or not _TWIN_FIELDS.isdisjoint(data["changes"]):
-        if model is not None and before is not None:
-            areas.update(
-                model.devices[twin].area_id
-                for twin in before.same_as
-                if twin in model.devices
+    # a twin it was not one with yet.
+    joining = data["action"] != "update" or not _TWIN_FIELDS.isdisjoint(data["changes"])
+    if joining and isinstance(now, dr.DeviceEntry):
+        twins = registry.async_get_devices(connections=now.connections)
+        if now.composite_device_id is not None:
+            twins += registry.async_get_devices_for_composite_device_id(
+                now.composite_device_id
             )
-        if isinstance(now, dr.DeviceEntry):
-            twins = registry.async_get_devices(connections=now.connections)
-            if now.composite_device_id is not None:
-                twins += registry.async_get_devices_for_composite_device_id(
-                    now.composite_device_id
-                )
-            areas.update(twin.area_id for twin in twins)
+        areas.update(twin.area_id for twin in twins)
+
     return areas
 
 
@@ -719,17 +883,24 @@ def _async_area_of_entity(
 def _async_entity_areas(
     hass: HomeAssistant, model: Model | None, data: Mapping[str, Any]
 ) -> set[str | None]:
-    """Return the areas a change to an entity touched: where it was, and is."""
+    """Return the areas a change to an entity touched: where it was, and is.
+
+    Where its device and the twins of it are drawn too: the row of the
+    device says what it is and how its battery is doing, and an entity more
+    or less can give the lead to another twin.
+    """
     areas: set[str | None] = set()
     if model is not None:
         for entity_id in (data.get("old_entity_id"), data["entity_id"]):
             if (before := model.entities.get(entity_id or "")) is not None:
                 areas.add(before.area_id)
+                areas.update(_areas_drawn(model, before.device_id))
 
     if (now := er.async_get(hass).async_get(data["entity_id"])) is None:
         return areas
 
     areas.add(_async_area_of_entity(hass, now.area_id, now.device_id))
+    areas.update(_areas_drawn(model, now.device_id))
     if data["action"] == "update":
         changes = data["changes"]
         areas.add(
@@ -799,7 +970,8 @@ class Xray(KeptIndex[Model]):
     @override
     async def _async_build_index(self) -> Model:
         """Read the home now."""
-        return async_read_model(self.hass)
+        names = await async_integration_names(self.hass)
+        return async_read_model(self.hass, names)
 
     @override
     @callback

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import PERCENTAGE, STATE_ON, STATE_UNAVAILABLE
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -16,8 +16,11 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from custom_components.spook import llm_tools, xray as xray_module
+from custom_components.spook.house_tools import async_low_batteries
+from custom_components.spook.settings import LOW_BATTERY_LEVEL, async_get_settings
 from custom_components.spook.xray import (
     DATA_XRAY,
     KIND_DEVICE,
@@ -32,10 +35,15 @@ from custom_components.spook.xray import (
     STATE_OK,
     async_area,
     async_get_xray,
+    async_integration_names,
     async_overview,
     async_read_model,
 )
+from custom_components.spook.xray import (  # pylint: disable=ungrouped-imports
+    _ENTITY_FIELDS,
+)
 import pytest
+from tests import registry_reads
 from tests.device_registry_helpers import simulate_composite_split
 
 if TYPE_CHECKING:
@@ -295,17 +303,24 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
         "id": lamp.id,
         "name": "Lamp",
         "kind": KIND_DEVICE,
+        "domain": None,
         "integration": "hue",
+        # Its name is looked up before the model is read, as that may wait.
+        "integration_name": None,
         "hub": None,
         "part_of": None,
         "same_as": [],
+        "twin_of": None,
+        "area_inherited": False,
         "state": STATE_OK,
         "battery": None,
+        "battery_low": False,
     }
     assert overview["counts"] == {
         "floors": 1,
         "areas": 2,
         "devices": 4,
+        "things": 4,
         "entities": 0,
         "hubs": 0,
         "no_room": 1,
@@ -548,9 +563,9 @@ async def test_a_move_is_read_again_and_ticks_once(
     model = await xray.async_index()
     reads: list[None] = []
 
-    def counted_read(hass: HomeAssistant) -> Model:
+    def counted_read(hass: HomeAssistant, *args: Any) -> Model:
         reads.append(None)
-        return async_read_model(hass)
+        return async_read_model(hass, *args)
 
     monkeypatch.setattr(xray_module, "async_read_model", counted_read)
 
@@ -662,3 +677,538 @@ async def test_it_stops_with_the_tools(
     areas.async_create("Hall")
     await _pass(hass, freezer)
     assert ticks == []
+
+
+async def test_a_device_is_what_its_main_entities_do(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test a lamp with one light and five sensors is a light.
+
+    What a device does comes before what it measures, whatever there is
+    most of. A setting, a hidden or a disabled entity says nothing about
+    what a device is. A domain not in the order comes after it, by name.
+    """
+    entities = er.async_get(hass)
+    entry = _entry(hass, "zha")
+    registry = dr.async_get(hass)
+
+    def device(key: str, *domains: str, **kwargs: Any) -> str:
+        device_id = registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("zha", key)}, name=key
+        ).id
+        for number, domain in enumerate(domains):
+            entities.async_get_or_create(
+                domain,
+                "zha",
+                f"{key}_{number}",
+                config_entry=entry,
+                device_id=device_id,
+                **kwargs,
+            )
+        return device_id
+
+    lamp = device("lamp", "sensor", "sensor", "sensor", "sensor", "sensor", "light")
+    thermostat = device("thermostat", "sensor", "switch", "climate")
+    contact = device("contact", "sensor", "binary_sensor")
+    meter = device("meter", "sensor", "sensor")
+    remote = device("remote", "update", "select", "number", "event", "button")
+    empty = device("empty")
+    # Only what is not main, or not enabled: it says nothing.
+    plug = device("plug", "sensor")
+    device("plug", "switch", entity_category=er.EntityCategory.CONFIG)
+    device("plug", "light", hidden_by=er.RegistryEntryHider.USER)
+    device("plug", "climate", disabled_by=er.RegistryEntryDisabler.USER)
+    hidden = device("hidden", "light", hidden_by=er.RegistryEntryHider.USER)
+
+    model = async_read_model(hass)
+
+    assert model.devices[lamp].domain == "light"
+    assert model.devices[thermostat].domain == "climate"
+    assert model.devices[contact].domain == "binary_sensor"
+    assert model.devices[meter].domain == "sensor"
+    assert model.devices[remote].domain == "button"
+    assert model.devices[empty].domain is None
+    assert model.devices[plug].domain == "sensor"
+    assert model.devices[hidden].domain is None
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[lamp]["domain"] == "light"
+    # The same answer whatever order the entities come in.
+    # pylint: disable-next=protected-access
+    main_domain = xray_module._main_domain  # noqa: SLF001
+    assert main_domain(["update", "button"]) == main_domain(["button", "update"])
+
+
+async def test_the_integration_has_the_name_home_assistant_shows(
+    hass: HomeAssistant,
+) -> None:
+    """Test a device of `zha` says Zigbee Home Automation, from its manifest.
+
+    Looked up before the model is read, as a lookup may wait for the disk.
+    An integration that is gone has no name, and the rest still has one.
+    """
+    stick = _device(hass, "zha", "stick")
+    gone = _device(hass, "not_an_integration", "thing")
+    part = dr.async_get(hass).async_get_or_create_child(
+        config_entry_id=stick.config_entry_id,
+        identifiers={("zha", "stick-1")},
+        parent_device_id=stick.id,
+    )
+
+    # The premise: Home Assistant names it so, and finds no other.
+    assert (await async_get_integration(hass, "zha")).name == "Zigbee Home Automation"
+    with pytest.raises(IntegrationNotFound):
+        await async_get_integration(hass, "not_an_integration")
+
+    names = await async_integration_names(hass)
+    assert names["zha"] == "Zigbee Home Automation"
+    assert "not_an_integration" not in names
+
+    model = await async_get_xray(hass).async_index()
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[stick.id]["integration"] == "zha"
+    assert rows[stick.id]["integration_name"] == "Zigbee Home Automation"
+    assert rows[gone.id]["integration"] == "not_an_integration"
+    assert rows[gone.id]["integration_name"] is None
+    assert rows[part.id]["integration_name"] == "Zigbee Home Automation"
+
+
+async def test_a_battery_is_low_at_spook_s_level(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test a battery at or under Spook's level is low, the way happiness says.
+
+    A phone charges itself, so it is never low. A device that says low on
+    its own is low. One that cannot say, or has no battery, is not. A new
+    level counts at the next ask, on the same model.
+    """
+    entities = er.async_get(hass)
+    entry = _entry(hass, "zha")
+    registry = dr.async_get(hass)
+
+    def device(key: str, state: str, **kwargs: Any) -> str:
+        platform = kwargs.pop("platform", "zha")
+        device_id = registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("zha", key)}, name=key
+        ).id
+        entity = entities.async_get_or_create(
+            kwargs.pop("domain", "sensor"),
+            platform,
+            key,
+            config_entry=entry,
+            device_id=device_id,
+            original_device_class="battery",
+            **kwargs,
+        )
+        hass.states.async_set(entity.entity_id, state)
+        return device_id
+
+    at_level = device("at_level", "20", unit_of_measurement=PERCENTAGE)
+    above = device("above", "21", unit_of_measurement=PERCENTAGE)
+    says_low = device("says_low", STATE_ON, domain="binary_sensor")
+    phone = device("phone", "5", platform="mobile_app")
+    cannot_say = device("cannot_say", STATE_UNAVAILABLE)
+    no_battery = _device(hass, "hue", "lamp").id
+
+    xray = async_get_xray(hass)
+    model = await xray.async_index()
+
+    def low() -> set[str]:
+        return {
+            row["id"]
+            for row in async_overview(hass, model)["devices"]
+            if row["battery_low"]
+        }
+
+    assert low() == {at_level, says_low}
+    # The premise: Spook's own list of low batteries says the same.
+    assert {
+        row["device_id"]
+        for row in async_low_batteries(
+            hass, async_get_settings(hass).low_battery_level
+        ).rows
+    } == {at_level, says_low}
+    assert {phone, cannot_say, no_battery}.isdisjoint(low())
+
+    async_get_settings(hass).async_set_numbers({LOW_BATTERY_LEVEL: 21})
+
+    assert await xray.async_index() is model
+    assert low() == {at_level, above, says_low}
+    area = async_area(hass, model, None)
+    assert area is not None
+    assert {row["id"] for row in area["devices"] if row["battery_low"]} == {
+        at_level,
+        above,
+        says_low,
+    }
+
+
+async def test_a_room_from_a_twin_says_so(hass: HomeAssistant) -> None:
+    """Test a device in its twin's room says it is there, and why.
+
+    Home Assistant has it in no area: that is the difference. So has a
+    part of it, without an area of its own. A device in a room of its
+    own, or in none at all, did not inherit one.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    registry = dr.async_get(hass)
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", connections=mac)
+    client = _device(hass, "unifi", "client", connections=mac)
+    registry.async_update_device(plug.id, area_id=kitchen.id)
+    channel = registry.async_get_or_create_child(
+        config_entry_id=client.config_entry_id,
+        identifiers={("unifi", "client-port")},
+        name="Port",
+        parent_device_id=client.id,
+    )
+    own_channel = registry.async_get_or_create_child(
+        config_entry_id=plug.config_entry_id,
+        identifiers={("shelly", "plug-1")},
+        name="Channel",
+        parent_device_id=plug.id,
+    )
+    loose = _device(hass, "zha", "button")
+
+    # The premise: Home Assistant has the client, and its part, nowhere.
+    client = registry.async_get(client.id)
+    assert client is not None
+    assert dr.async_get_effective_area_id(hass, client) is None
+    channel = registry.async_get(channel.id)
+    assert channel is not None
+    assert dr.async_get_effective_area_id(hass, channel) is None
+
+    model = async_read_model(hass)
+
+    assert model.devices[client.id].area_id == kitchen.id
+    assert model.devices[client.id].area_inherited
+    assert model.devices[channel.id].area_id == kitchen.id
+    assert model.devices[channel.id].area_inherited
+    assert not model.devices[plug.id].area_inherited
+    assert model.devices[own_channel.id].area_id == kitchen.id
+    assert not model.devices[own_channel.id].area_inherited
+    assert model.devices[loose.id].area_id is None
+    assert not model.devices[loose.id].area_inherited
+    area = async_area(hass, model, kitchen.id)
+    assert area is not None
+    assert {row["id"]: row["area_inherited"] for row in area["devices"]} == {
+        plug.id: False,
+        client.id: True,
+        channel.id: True,
+        own_channel.id: False,
+    }
+
+
+async def test_one_twin_stands_for_the_thing(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+) -> None:
+    """Test one twin leads, and the things count each twin group once.
+
+    The one with an area of its own leads, then the one with the most
+    enabled main entities, then the lowest ID. A twin may have more of
+    them and still follow one with an area.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    registry = dr.async_get(hass)
+    entities = er.async_get(hass)
+
+    def twin(domain: str, mac: str) -> str:
+        return _device(
+            hass, domain, mac, connections={(dr.CONNECTION_NETWORK_MAC, mac)}
+        ).id
+
+    def give(device_id: str, main: int, disabled: int = 0) -> None:
+        for number in range(main + disabled):
+            entities.async_get_or_create(
+                "sensor",
+                "zha",
+                f"{device_id}_{number}",
+                device_id=device_id,
+                disabled_by=(er.RegistryEntryDisabler.USER if number >= main else None),
+            )
+
+    # An area of its own beats more entities.
+    in_kitchen = twin("shelly", "02:00:00:00:00:01")
+    busy = twin("unifi", "02:00:00:00:00:01")
+    registry.async_update_device(in_kitchen, area_id=kitchen.id)
+    give(busy, main=3)
+    # Without areas, the most enabled main entities lead, even with the
+    # higher ID. Disabled ones do not count.
+    one, two = sorted(
+        (twin("shelly", "02:00:00:00:00:02"), twin("unifi", "02:00:00:00:00:02"))
+    )
+    give(two, main=2)
+    give(one, main=1, disabled=3)
+    # Nothing to tell them apart: the lowest ID.
+    first, second = sorted(
+        (twin("shelly", "02:00:00:00:00:03"), twin("unifi", "02:00:00:00:00:03"))
+    )
+    alone = _device(hass, "hue", "lamp").id
+
+    model = async_read_model(hass)
+
+    assert model.devices[in_kitchen].twin_of is None
+    assert model.devices[busy].twin_of == in_kitchen
+    assert model.devices[two].twin_of is None
+    assert model.devices[one].twin_of == two
+    assert model.devices[first].twin_of is None
+    assert model.devices[second].twin_of == first
+    assert model.devices[alone].twin_of is None
+    # The same answer every time.
+    for _ in range(3):
+        again = async_read_model(hass)
+        assert {
+            device_id: device.twin_of for device_id, device in again.devices.items()
+        } == {device_id: device.twin_of for device_id, device in model.devices.items()}
+
+    overview = async_overview(hass, model)
+    assert overview["counts"]["devices"] == 7  # noqa: PLR2004
+    assert overview["counts"]["things"] == 4  # noqa: PLR2004
+    rows = {row["id"]: row for row in overview["devices"]}
+    assert rows[busy]["twin_of"] == in_kitchen
+    assert rows[in_kitchen]["twin_of"] is None
+
+
+async def test_a_new_unit_reads_the_batteries_again(hass: HomeAssistant) -> None:
+    """Test a battery that changes its unit is heard: no percent, no level.
+
+    The premise: the registry says so, with the unit in the changes.
+    """
+    lamp = _device(hass, "zha", "lamp")
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "zha",
+        "battery",
+        device_id=lamp.id,
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(entity.entity_id, "5")
+    xray = async_get_xray(hass)
+    model = await xray.async_index()
+    assert model.batteries[lamp.id].level_sensors == [entity.entity_id]
+    heard: list[Any] = []
+    hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, heard.append)
+
+    er.async_get(hass).async_update_entity(entity.entity_id, unit_of_measurement="mV")
+    await hass.async_block_till_done()
+
+    assert heard[0].data["changes"] == {"unit_of_measurement": PERCENTAGE}
+    again = await xray.async_index()
+    assert again is not model
+    assert lamp.id not in again.batteries
+
+
+async def test_it_hears_every_entity_field_it_reads(hass: HomeAssistant) -> None:
+    """Test every field of an entity the model reads is one a change is heard of.
+
+    A field read but not listened for leaves the model out of date when it
+    changes. Read on a home with every kind of entity the model tells apart.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entities = er.async_get(hass)
+    lamp = _device(hass, "zha", "lamp")
+    phone = _device(hass, "mobile_app", "phone")
+    for domain, platform, device, kwargs in (
+        # Only an entity with a name of its own can have an area of its own.
+        ("light", "zha", lamp, {"original_name": "Reading light"}),
+        ("sensor", "zha", lamp, {"original_device_class": "battery"}),
+        ("binary_sensor", "zha", lamp, {"original_device_class": "battery"}),
+        ("switch", "zha", lamp, {"entity_category": er.EntityCategory.CONFIG}),
+        ("sensor", "mobile_app", phone, {"original_device_class": "battery"}),
+        ("vacuum", "zha", None, {}),
+    ):
+        entities.async_get_or_create(
+            domain,
+            platform,
+            f"{domain}_{platform}",
+            device_id=device.id if device else None,
+            **kwargs,
+        )
+
+    reading_light = entities.async_get_entity_id("light", "zha", "light_zha")
+    assert reading_light is not None
+    entities.async_update_entity(reading_light, area_id=kitchen.id)
+
+    with registry_reads.reading() as fields:
+        async_read_model(hass)
+
+    assert fields
+    assert fields <= _ENTITY_FIELDS, fields - _ENTITY_FIELDS
+
+
+async def test_a_moved_entity_is_heard(hass: HomeAssistant) -> None:
+    """Test an entity moved to another integration reads the model again.
+
+    The premise: Home Assistant says so, with the platform in the changes.
+    """
+    phone = _device(hass, "zha", "phone")
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "zha",
+        "battery",
+        config_entry=_entry(hass, "zha"),
+        device_id=phone.id,
+        original_device_class="battery",
+    )
+    xray = async_get_xray(hass)
+    model = await xray.async_index()
+    assert phone.id in model.batteries
+    heard: list[Any] = []
+    hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, heard.append)
+
+    er.async_get(hass).async_update_entity_platform(
+        entity.entity_id,
+        "mobile_app",
+        new_config_entry_id=_entry(hass, "mobile_app").entry_id,
+    )
+    await hass.async_block_till_done()
+
+    assert "platform" in heard[0].data["changes"]
+    again = await xray.async_index()
+    assert again is not model
+    assert phone.id not in again.batteries
+
+
+async def test_a_new_lead_ticks_where_the_other_twin_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a twin that takes the lead ticks for the area of the one that lost it.
+
+    Both are in a room of their own, so the one in the office changes while
+    nothing in the office moved.
+    """
+    areas = ar.async_get(hass)
+    hall = areas.async_create("Hall")
+    office = areas.async_create("Office")
+    registry = dr.async_get(hass)
+    entities = er.async_get(hass)
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", connections=mac)
+    client = _device(hass, "unifi", "client", connections=mac)
+    registry.async_update_device(plug.id, area_id=hall.id)
+    registry.async_update_device(client.id, area_id=office.id)
+    for key in ("one", "two"):
+        entities.async_get_or_create("sensor", "unifi", key, device_id=client.id)
+    xray = async_get_xray(hass)
+    assert (await xray.async_index()).devices[plug.id].twin_of == client.id
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    for key in ("one", "two", "three"):
+        entities.async_get_or_create("switch", "shelly", key, device_id=plug.id)
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {hall.id, office.id})]
+    assert (await xray.async_index()).devices[client.id].twin_of == plug.id
+
+    # And back, when they go: the model knows where they were.
+    ticks.clear()
+    for key in ("one", "two", "three"):
+        entity_id = entities.async_get_entity_id("switch", "shelly", key)
+        assert entity_id is not None
+        entities.async_remove(entity_id)
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {hall.id, office.id})]
+    assert (await xray.async_index()).devices[plug.id].twin_of == client.id
+
+
+async def test_a_device_that_loses_its_room_ticks_where_its_twin_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a device without a room of its own any more lands in its twin's.
+
+    That room gets it, so it ticks too, even though the change only names
+    the room it left.
+    """
+    areas = ar.async_get(hass)
+    hall = areas.async_create("Hall")
+    office = areas.async_create("Office")
+    registry = dr.async_get(hass)
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", connections=mac)
+    client = _device(hass, "unifi", "client", connections=mac)
+    registry.async_update_device(plug.id, area_id=hall.id)
+    registry.async_update_device(client.id, area_id=office.id)
+    xray = async_get_xray(hass)
+    await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    registry.async_update_device(plug.id, area_id=None)
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {hall.id, office.id, None})]
+    model = await xray.async_index()
+    assert model.devices[plug.id].area_id == office.id
+    assert model.devices[plug.id].area_inherited
+
+
+async def test_an_entity_elsewhere_ticks_where_its_device_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a battery placed in the hall ticks for its device in the kitchen too.
+
+    What the device is and how its battery is doing are on its row in the
+    kitchen, whatever room the entity itself is in.
+    """
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    entities = er.async_get(hass)
+    sensor = _device(hass, "zha", "sensor")
+    dr.async_get(hass).async_update_device(sensor.id, area_id=kitchen.id)
+    # Only an entity with a name of its own can have an area of its own.
+    battery = entities.async_get_or_create(
+        "sensor",
+        "zha",
+        "battery",
+        device_id=sensor.id,
+        original_name="Battery",
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    entities.async_update_entity(battery.entity_id, area_id=hall.id)
+    xray = async_get_xray(hass)
+    assert sensor.id in (await xray.async_index()).batteries
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    entities.async_update_entity(battery.entity_id, unit_of_measurement="mV")
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {kitchen.id, hall.id})]
+    assert sensor.id not in (await xray.async_index()).batteries
+
+
+async def test_an_entity_of_a_twin_ticks_where_the_twin_is_drawn(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test an entity of the router's view of the kitchen plug ticks the kitchen.
+
+    Home Assistant has that device in no area, X-ray draws it in the kitchen.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", connections=mac)
+    client = _device(hass, "unifi", "client", connections=mac)
+    dr.async_get(hass).async_update_device(plug.id, area_id=kitchen.id)
+    xray = async_get_xray(hass)
+    assert (await xray.async_index()).devices[client.id].area_id == kitchen.id
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    er.async_get(hass).async_get_or_create(
+        "device_tracker", "unifi", "client", device_id=client.id
+    )
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {kitchen.id, None})]

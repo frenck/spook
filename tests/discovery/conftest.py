@@ -1,6 +1,6 @@
 """Fixtures for the discovery tests.
 
-Discovery switched on in Labs, with a listener that hears what the test says
+Discovery switched on, with a listener that hears what the test says
 instead of the network, and the Marketplace of the Marketplace tools' tests.
 An install writes a small Meshtastic integration into `custom_components`,
 the way the Marketplace would, so the hand-off meets a real config flow.
@@ -19,7 +19,6 @@ import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant import loader
-from homeassistant.components.labs import async_update_preview_feature
 from homeassistant.components.dhcp import DHCPData, async_index_integration_matchers
 from homeassistant.components.dhcp.models import DATA_DHCP
 from homeassistant.components.marketplace.enums import MarketplaceSignal
@@ -28,18 +27,18 @@ from homeassistant.components.zeroconf.const import (
     DATA_DISCOVERY as ZEROCONF_DISCOVERY,
 )
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.setup import async_setup_component
 from homeassistant.loader import async_get_dhcp, async_get_zeroconf
 
 import custom_components
 from custom_components.spook import discovery as spook_discovery
 from custom_components.spook.const import DOMAIN
-from custom_components.spook.discovery import PREVIEW_FEATURE, async_setup_discovery
+from custom_components.spook.discovery import async_setup_discovery
 from custom_components.spook.discovery.entries import DhcpRule, load_catalog
 from custom_components.spook.discovery.listeners.dhcp import DhcpListener
 from custom_components.spook.discovery.listeners.apps import AppsListener
 from custom_components.spook.discovery.listeners.ssdp import SsdpListener
 from custom_components.spook.discovery.listeners.zeroconf import ZeroconfListener
+from custom_components.spook.settings import DISCOVERY, async_get_settings
 
 # The Marketplace, as the tests of Spook's Marketplace tools set it up.
 from tests.ectoplasms.marketplace.conftest import (  # noqa: F401  pylint: disable=unused-import
@@ -296,8 +295,8 @@ class Discovery:
         await self.hass.async_block_till_done(wait_background_tasks=True)
 
     async def switch(self, *, enabled: bool) -> None:
-        """Switch discovery in Labs."""
-        await async_update_preview_feature(self.hass, DOMAIN, PREVIEW_FEATURE, enabled)
+        """Switch discovery in Spook's settings."""
+        async_get_settings(self.hass).async_set_switches({DISCOVERY: enabled})
         await self.hass.async_block_till_done()
 
     def flows(self) -> list[dict[str, Any]]:
@@ -317,7 +316,6 @@ async def discovery(
 ) -> AsyncIterator[Discovery]:
     """Return discovery, set up and switched on, next to Spook's own entry."""
     _ = skip_dependency_setup
-    assert await async_setup_component(hass, "labs", {})
 
     # Spook itself is there, as it is in every home this runs in. Loaded
     # already: starting a flow sets up the integration, and with it any entry
@@ -372,7 +370,6 @@ async def discovery(
     monkeypatch.setattr(spook_discovery, "load_catalog", _catalog)
     monkeypatch.setattr(spook_discovery, "AppsListener", _apps_listener)
     unload = await async_setup_discovery(hass)
-    await under_test.switch(enabled=True)
 
     yield under_test
 

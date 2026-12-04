@@ -33,11 +33,25 @@ import { routes } from "vue-router/auto-routes";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import App from "../src/App.vue";
 import { HASS } from "../src/hass";
-import type { PreviewFeature } from "../src/labs";
 import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
+import {
+  BROWSER_TAB_ICON_UPLOAD,
+  BROWSER_TAB_TITLE_LONGEST,
+} from "@spook/shared/websocket/settings-update";
+
+// What Python's `strip()` takes off both ends, which is a little more than
+// what `trim()` does, like the separators below a space and U+0085. Those
+// are control characters: that is the point.
+const PYTHON_SPACES =
+  // eslint-disable-next-line no-control-regex
+  /^[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+|[\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+$/g;
+
+// What Python's `isprintable()` refuses: every control, format and
+// separator character but the plain space. Like U+FEFF.
+const PYTHON_NOT_PRINTABLE = /(?! )[\p{C}\p{Z}]/u;
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -51,20 +65,6 @@ export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   learn_more_url: "https://spook.boo/automation#unknown-entity-references",
   translation_key: "automation_unknown_entity_references",
   translation_placeholders: { automation: "Lights" },
-  ...overrides,
-});
-
-/** One of Spook's preview features in Labs, off unless told otherwise. */
-export const previewFeature = (
-  overrides: Partial<PreviewFeature> = {},
-): PreviewFeature => ({
-  preview_feature: "dashboard_elements",
-  domain: "spook",
-  enabled: false,
-  is_built_in: false,
-  feedback_url: "https://github.com/frenck/spook/discussions",
-  learn_more_url: "https://spook.boo/dashboards",
-  report_issue_url: "https://github.com/frenck/spook/issues",
   ...overrides,
 });
 
@@ -270,13 +270,6 @@ export const homeAssistant = (
     owners: {} as Record<string, SpookIssueOwner>,
     /** Set to make `spook/issues/owners` fail with this error. */
     refuseOwners: undefined as { code: string; message: string } | undefined,
-    /** What Labs knows, of every integration. */
-    labs: [] as PreviewFeature[],
-    /** Set to make `labs/list` fail with this error. */
-    refuseLabs: undefined as { code: string; message: string } | undefined,
-    /** Set to make `labs/update` fail with this error. */
-    refuseLabsUpdate: undefined as
-      { code: string; message: string } | undefined,
     /** Spook's own settings, as `spook/settings/subscribe` sends them. */
     settings: {
       low_battery_level: 20,
@@ -285,12 +278,15 @@ export const homeAssistant = (
       happiness_counts_after_hours: 24,
       failed_integrations_after_minutes: 15,
       backup_late_days: 1,
+      discovery: true,
+      browser_tab_title: null,
+      browser_tab_icon: null,
     } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/settings/update` fail with this error. */
     refuseSettingsUpdate: undefined as
-      { code: string; message: string } | undefined,
+      { code: string | number; message: string } | undefined,
     /** Spook's sidebar shortcuts, as `spook/sidebar_shortcuts/list` has them. */
     shortcuts: [] as SpookSidebarShortcut[],
     /** Set to make `spook/sidebar_shortcuts/list` fail with this error. */
@@ -320,11 +316,12 @@ export const homeAssistant = (
     /** Set to make `spook/star_ask/answer` fail with this error. */
     refuseStarAnswer: undefined as
       { code: string; message: string } | undefined,
-    /** What `frontend/get_translations` answers, by full key. */
-    translations: {} as Record<string, string>,
-    /** Set to make `frontend/get_translations` fail with this error. */
-    refuseTranslations: undefined as
-      { code: string; message: string } | undefined,
+    /** Every image uploaded, by ID, like Home Assistant's image upload. */
+    images: {} as Record<string, { name: string; content_type: string }>,
+    /** Set to make an image upload fail with this HTTP status. */
+    refuseUpload: undefined as number | undefined,
+    /** Set to say why, in the answer of a refused upload, like Spook does. */
+    refuseUploadMessage: undefined as string | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -334,16 +331,12 @@ export const homeAssistant = (
   let holdSettingsUpdate: Promise<void> | undefined;
   // Who follows Spook's settings.
   let onSettings: ((event: unknown) => void) | undefined;
-  // Who follows which preview feature, by its key.
-  const onLabs = new Map<string, (event: PreviewFeature) => void>();
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
   let holdChange: Promise<void> | undefined;
   // What the answer of `spook/sessions/remove` waits for, when a test holds it.
   let holdSessionRemove: Promise<void> | undefined;
-  // What `frontend/get_translations` waits for, when a test holds it.
-  let holdTranslations: Promise<void> | undefined;
   // What `lovelace/dashboards/list` waits for, when a test holds it.
   let holdDashboards: Promise<void> | undefined;
   // Counts the shortcuts made, never down: like the backend, an ID stays
@@ -366,46 +359,53 @@ export const homeAssistant = (
         }
         return null;
       }
+      case "image/delete":
+        delete state.images[message.image_id as string];
+        return null;
       case "spook/settings/update": {
         await holdSettingsUpdate;
         if (state.refuseSettingsUpdate) {
           throw state.refuseSettingsUpdate;
         }
-        // Every setting the message has, like the backend.
+        // Every setting the message has, like the backend: text tidied the
+        // way Python's `strip()` does, and empty is unset. Counted the way
+        // Python counts, by code point, and printable the way Python says.
+        // A change that changes nothing tells nobody.
+        const before = state.settings;
         for (const key of Object.keys(state.settings)) {
+          if (!(key in message)) {
+            continue;
+          }
           const value = message[key];
-          if (typeof value === "number") {
+          if (typeof value === "number" || typeof value === "boolean") {
             state.settings = { ...state.settings, [key]: value };
+          } else if (typeof value === "string" || value === null) {
+            const text = value?.replace(PYTHON_SPACES, "") || null;
+            if (text !== null && [...text].length > BROWSER_TAB_TITLE_LONGEST) {
+              state.settings = before;
+              throw {
+                code: "invalid_format",
+                message: `A title is ${BROWSER_TAB_TITLE_LONGEST} characters at most`,
+              };
+            }
+            if (text !== null && PYTHON_NOT_PRINTABLE.test(text)) {
+              state.settings = before;
+              throw {
+                code: "invalid_format",
+                message: "A title is one line of plain text",
+              };
+            }
+            state.settings = { ...state.settings, [key]: text };
           }
         }
-        onSettings?.({ settings: { ...state.settings } });
+        if (
+          Object.entries(state.settings).some(
+            ([key, value]) => before[key as keyof SpookSettings] !== value,
+          )
+        ) {
+          onSettings?.({ settings: { ...state.settings } });
+        }
         return { settings: { ...state.settings } };
-      }
-      case "frontend/get_translations":
-        await holdTranslations;
-        if (state.refuseTranslations) {
-          throw state.refuseTranslations;
-        }
-        return { resources: { ...state.translations } };
-      case "labs/list":
-        if (state.refuseLabs) {
-          throw state.refuseLabs;
-        }
-        return { features: structuredClone(state.labs) };
-      case "labs/update": {
-        if (state.refuseLabsUpdate) {
-          throw state.refuseLabsUpdate;
-        }
-        const found = state.labs.find(
-          (item) =>
-            item.domain === message.domain &&
-            item.preview_feature === message.preview_feature,
-        );
-        if (!found) {
-          throw { code: "not_found", message: "Preview feature not found" };
-        }
-        found.enabled = message.enabled as boolean;
-        return null;
       }
       case "spook/info":
         return { version: "4.0.0" };
@@ -589,8 +589,34 @@ export const homeAssistant = (
     }
   });
 
+  // Spook's upload, into Home Assistant's image upload: keeps the file under
+  // a new ID, with the name and type it was handed.
+  let uploads = 0;
+  const fetchWithAuth = vi.fn(async (path: string, init?: RequestInit) => {
+    if (path !== BROWSER_TAB_ICON_UPLOAD) {
+      throw new Error(`Not faked: ${path}`);
+    }
+    if (state.refuseUpload) {
+      return new Response(
+        state.refuseUploadMessage === undefined
+          ? ""
+          : JSON.stringify({ message: state.refuseUploadMessage }),
+        { status: state.refuseUpload },
+      );
+    }
+
+    const file = (init?.body as FormData).get("file") as File;
+    const id = String(++uploads).padStart(32, "0");
+    state.images[id] = { name: file.name, content_type: file.type };
+    return new Response(
+      JSON.stringify({ id, name: file.name, content_type: file.type }),
+      { status: 200 },
+    );
+  });
+
   const hass = fakeHass({
     callWS: callWS as unknown as HomeAssistant["callWS"],
+    fetchWithAuth,
     connection: {
       ...fakeHass().connection,
       subscribeEvents: vi.fn(
@@ -632,20 +658,6 @@ export const homeAssistant = (
               }
             };
           }
-          if (message.type === "labs/subscribe") {
-            const key = (message as { preview_feature?: string })
-              .preview_feature!;
-            onLabs.set(key, callback as (event: PreviewFeature) => void);
-            const found = state.labs.find(
-              (item) => item.preview_feature === key,
-            );
-            callback(structuredClone(found));
-            return async () => {
-              if (onLabs.get(key) === callback) {
-                onLabs.delete(key);
-              }
-            };
-          }
           if (message.type !== "spook/rules/subscribe") {
             return async () => {};
           }
@@ -673,6 +685,7 @@ export const homeAssistant = (
   return {
     hass,
     callWS,
+    fetchWithAuth,
     state,
     /** Fires the event Home Assistant fires when any issue changes. */
     fireIssueRegistryUpdated: () => listeners.get(ISSUE_REGISTRY_UPDATED)?.(),
@@ -684,17 +697,6 @@ export const homeAssistant = (
     fireRules: (event: SpookRulesEvent) => onRules?.(event),
     /** Sends an event of `spook/happiness/subscribe`. */
     fireHappiness: (event: SpookHappinessEvent) => onHappiness?.(event),
-    /**
-     * Switches a preview feature the way Labs does from elsewhere, and
-     * tells whoever follows it.
-     */
-    switchInLabs: (key: string, enabled: boolean) => {
-      const found = state.labs.find((item) => item.preview_feature === key);
-      if (found) {
-        found.enabled = enabled;
-        onLabs.get(key)?.(structuredClone(found));
-      }
-    },
     /** Somebody changed a setting elsewhere, like in another tab. */
     changeSettings: (changes: Partial<SpookSettings>) => {
       state.settings = { ...state.settings, ...changes };
@@ -719,21 +721,8 @@ export const homeAssistant = (
     },
     /** Whether the panel follows Spook's settings right now. */
     followsSettings: () => onSettings !== undefined,
-    /** The preview features the panel follows right now. */
-    followedFeatures: () => [...onLabs.keys()].sort(),
     /** Whether the panel follows the happiness right now. */
     followsHappiness: () => onHappiness !== undefined,
-    /** Holds every ask for strings until the returned call lets go. */
-    holdTranslations: () => {
-      let release!: () => void;
-      holdTranslations = new Promise((resolve) => {
-        release = resolve;
-      });
-      return () => {
-        holdTranslations = undefined;
-        release();
-      };
-    },
     /** Holds every list of dashboards until the returned call lets go. */
     holdDashboards: () => {
       let release!: () => void;

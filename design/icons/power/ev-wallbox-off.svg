@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ev charger, wallbox, wall charger, home charger, thuislader, wandladestation, laadpaal, ladestation, electric car, charging point, off</keywords>
+    <next-to>ev-station, ev-plug-type2, car-electric</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16.63 18.52Q16.23 19.55 15.39 20.39Q13.78 22 11.5 22Q9.22 22 7.61 20.39Q6 18.78 6 16.5V13.5H4C2.9 13.5 2 12.6 2 11.5V4C2 3.96 2 3.93 2 3.89ZM14.8 11.6L13.9 9.8C13.66 9.62 13.5 9.33 13.5 9V6.5C13.5 6.13 13.7 5.81 14 5.63V3H15.5V5.5H16.5V3H18V5.63C18.3 5.81 18.5 6.13 18.5 6.5V9C18.5 9.33 18.34 9.62 18.1 9.8L17 12V13.8ZM14.99 16.88L11.2 13.09C10.87 13.35 10.45 13.5 10 13.5H8V16.5Q8 20 11.5 20Q14.81 20 14.99 16.88ZM7.54 4.34L5.2 2H10C11.1 2 12 2.9 12 4V8.8L7.75 4.55V4ZM6.25 11.5L7.62 9.51L5.55 7.44L4.75 8.69H6.25Z"/>
+</svg>
