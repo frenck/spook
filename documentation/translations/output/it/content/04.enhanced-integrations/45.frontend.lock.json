@@ -5,22 +5,84 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "76b27d4bf02ef7be",
-      "source": "31d74d5934c1e2b2",
-      "glossary": {},
+      "hash": "f5b7e3800eb6504e",
+      "source": "8da8a62b8b82b864",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "sidebar": "barra laterale"
+      },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "4ff2c4a6fd076f66",
-      "source": "4806fee7f35059f5",
+      "hash": "2c222bd5ae308d37",
+      "source": "d310799271a7e592",
       "glossary": {
+        "action": "azione",
+        "automation": "automazione",
         "dashboard": "plancia",
         "sidebar": "barra laterale"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "5a74036b57bdd79f",
+      "source": "20c0dc24df924e20",
+      "glossary": {
+        "action": "azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-panel",
+      "hash": "74dcfa948a13126d",
+      "source": "99786acd1f1ab0eb",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Dashboards": "Plance",
+        "Energy": "Energia",
+        "Add action": "Aggiungi azione",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "icon": "icona",
+        "label": "etichetta",
+        "script": "script",
+        "sidebar": "barra laterale",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "no targets": "nessun destinatario",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "boolean": "booleano",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

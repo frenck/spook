@@ -5,22 +5,64 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "76b27d4bf02ef7be",
-      "source": "31d74d5934c1e2b2",
-      "glossary": {},
+      "hash": "7ca16694bc32a0c1",
+      "source": "8da8a62b8b82b864",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "sidebar": "zijbalk"
+      },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "d1f8067d90707004",
-      "source": "4806fee7f35059f5",
+      "hash": "f82564e5a73215cd",
+      "source": "d310799271a7e592",
       "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
         "dashboard": "dashboard",
         "sidebar": "zijbalk"
       },
       "model": "manual",
-      "date": "2026-12-01"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "b80e07177521c660",
+      "source": "20c0dc24df924e20",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-panel",
+      "hash": "632a2e557a6483bf",
+      "source": "99786acd1f1ab0eb",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Energy": "Energie",
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "icon": "icoon",
+        "label": "label",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

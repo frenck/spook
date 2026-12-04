@@ -1014,6 +1014,20 @@
       "date": "2026-12-03"
     },
     {
+      "id": "frontend-update-panel",
+      "hash": "3e4190c1b652ad46",
+      "source": "aeea54bdf0f52437",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "sidebar": "barre latérale",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "32b66ddcdd77c268",
       "source": "f013fde69736ec00",
@@ -2521,6 +2535,21 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "repairs-snooze-issue",
+      "hash": "16d52149d8833296",
+      "source": "f9934d1e2e62e627",
+      "glossary": {
+        "action": "action",
+        "issue": "problème",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "snooze": "mettre en veille",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs-unignore-all-issues",

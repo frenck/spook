@@ -697,6 +697,9 @@
     "number_set_unit_of_measurement": {
       "service": "mdi:ruler"
     },
+    "frontend_update_panel": {
+      "service": "mdi:page-layout-sidebar-left"
+    },
     "persistent_notification_list": {
       "service": "mdi:bell-badge"
     },
@@ -741,6 +744,9 @@
     },
     "repairs_remove": {
       "service": "mdi:alert-minus"
+    },
+    "repairs_snooze": {
+      "service": "mdi:alarm-snooze"
     },
     "repairs_unignore_all": {
       "service": "mdi:checkbox-multiple-marked"

@@ -160,6 +160,17 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
         return issue_id in self._offered
 
     @callback
+    def async_offered(self, issue_id: str) -> tuple[str, str, frozenset[str]] | None:
+        """Return what Spook said this issue is about, this run, if it did.
+
+        As the repair, the thing it was found in, and the findings.
+        """
+        if (offered := self._offered.get(issue_id)) is None:
+            return None
+
+        return offered.repair, offered.owner, offered.references
+
+    @callback
     def async_dismiss_offered(self, issue_id: str) -> None:
         """Write down that the findings of this issue are to be left alone."""
         if (offered := self._offered.get(issue_id)) is None:
@@ -189,15 +200,24 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
         if (offered := self._offered.get(issue_id)) is None:
             return
 
-        owners = self._dismissed.get(offered.repair, {})
-        if not (dismissed := owners.get(offered.owner)) or not (
-            offered.references & dismissed
-        ):
+        self.async_undismiss(offered.repair, offered.owner, offered.references)
+
+    @callback
+    def async_undismiss(
+        self,
+        repair: str,
+        owner: str,
+        references: Iterable[str],
+    ) -> None:
+        """Take back ignoring these findings."""
+        references = set(references)
+        owners = self._dismissed.get(repair, {})
+        if not (dismissed := owners.get(owner)) or not (references & dismissed):
             return
 
-        dismissed -= offered.references
+        dismissed -= references
         if not dismissed:
-            del owners[offered.owner]
+            del owners[owner]
         self._async_schedule_save()
 
     @callback

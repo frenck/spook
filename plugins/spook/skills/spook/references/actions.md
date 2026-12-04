@@ -639,6 +639,22 @@ Data:
 
 Documentation: https://spook.boo/filter#set-options
 
+## frontend
+
+### `frontend.update_panel`: Update panel
+
+Changes a panel of the sidebar for everybody: its name, its icon, whether it shows in the sidebar, and whether it is for administrators only. The same as editing it under Settings > Dashboards, from an automation.
+
+Data:
+
+- `url_path` (required, text, one or a list): The panels to change, by the path after the address of Home Assistant, like energy, logbook or dashboard-halloween. Example: `dashboard-halloween`.
+- `title` (optional, text): The name it shows in the sidebar. Empty, or null in YAML, for the name it comes with. Example: `Halloween`.
+- `icon` (optional, icon): The icon it shows in the sidebar. Empty, or null in YAML, for the icon it comes with. Example: `mdi:halloween`.
+- `show_in_sidebar` (optional, boolean): Whether it shows in the sidebar. Hidden, its page still opens by its address. Null in YAML for what it comes with.
+- `require_admin` (optional, boolean): Whether only administrators see and open it. Null in YAML for what it comes with.
+
+Documentation: https://spook.boo/frontend#update-panel
+
 ## generic_hygrostat
 
 ### `generic_hygrostat.set_tolerances`: Set tolerances
@@ -2663,6 +2679,19 @@ Data:
 - `issue_id` (required, text): The issue ID to remove.
 
 Documentation: https://spook.boo/repairs#remove-issue
+
+### `repairs.snooze`: Snooze issue
+
+Ignores an issue for a while, and brings it back when the time is up. It survives a restart of Home Assistant, so a snooze does not quietly become an ignore for good.
+
+Data:
+
+- `domain` (required, text): The integration that raised the issue. The List issues action gives it. Example: `hue`.
+- `issue_id` (required, text): The ID of the issue. The List issues action gives it. Example: `deprecated_bridge`.
+- `duration` (optional, duration): How long the issue stays ignored. Give this or Until, not both. Example: `336:00:00`.
+- `until` (optional, datetime): When the issue comes back. Give this or Duration, not both. Example: `2027-01-15 09:00:00`.
+
+Documentation: https://spook.boo/repairs#snooze-issue
 
 ### `repairs.unignore_all`: Unignore all issues
 

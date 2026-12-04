@@ -5,15 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "26de96d8bf58c145",
-      "source": "8d59276789c5ff51",
+      "hash": "6dd28e01e38eaa84",
+      "source": "917dbf6d2b7c5037",
       "glossary": {
         "action": "Aktion",
         "issue": "Problem",
-        "repair": "Reparatur"
+        "repair": "Reparatur",
+        "snooze": "schlummern"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
@@ -102,14 +103,14 @@
     },
     {
       "id": "actions",
-      "hash": "9ac00479c8e48c97",
-      "source": "d2dd50a2ec9951a9",
+      "hash": "51c25ff11dcbd979",
+      "source": "616d1b777487f601",
       "glossary": {
         "action": "Aktion",
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-issue",
@@ -226,6 +227,38 @@
       "date": "2026-11-25"
     },
     {
+      "id": "snooze-issue",
+      "hash": "c882be10e5796900",
+      "source": "7efbb00f7cf6de08",
+      "glossary": {
+        "Repairs: List issues 👻": "Repairs: Probleme auflisten 👻",
+        "Add action": "Aktion hinzufügen",
+        "Domain": "Domain",
+        "Issue ID": "Problem-ID",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Ignore": "Ignorieren",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "issue": "Problem",
+        "label": "Label",
+        "repair": "Reparatur",
+        "repairs dashboard": "Reparaturen-Dashboard",
+        "restart": "neu starten",
+        "script": "Skript",
+        "snooze": "schlummern",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "unignore-all-issues",
       "hash": "b9e38d7723ef550a",
       "source": "b7c2c0316c026170",
@@ -254,16 +287,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "f0366785e301f5a2",
-      "source": "b198df650cc0ff75",
+      "hash": "14e50de32469c302",
+      "source": "be5592f5e5848954",
       "glossary": {
         "dashboard": "Dashboard",
         "device": "Gerät",
         "issue": "Problem",
-        "repair": "Reparatur"
+        "repair": "Reparatur",
+        "snooze": "schlummern"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

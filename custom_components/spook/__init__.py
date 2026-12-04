@@ -41,6 +41,10 @@ from .happiness.gathering import async_setup_happiness
 from .happiness.lasts import async_remove_lasts
 from .happiness.timeline import async_remove_timeline
 from .integration_linking import link_sub_integrations, unlink_sub_integrations
+from .issue_ignoring import (
+    async_catch_up_repair_snoozes,
+    async_setup_repair_snoozes,
+)
 from .listeners import async_listen_once_tracked
 from .llm_api import async_setup_llm_api
 from .local_icons import async_setup_local_icons
@@ -158,6 +162,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # spanned a restart would be a disable nobody remembers making.
     entry.async_on_unload(await async_setup_timed_states(hass))
 
+    # And the repair issues ignored for a while, for `repairs.snooze`. Those
+    # that came due while Home Assistant was off come back further down,
+    # once Spook follows the ignores of its own issues.
+    entry.async_on_unload(await async_setup_repair_snoozes(hass))
+
     # Before the services as well, for the same reason: `scene.snapshot`
     # and `scene.restore` reach for the snapshots the moment they are called.
     entry.async_on_unload(await async_setup_scene_snapshots(hass))
@@ -197,6 +206,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Loaded before any repair looks, because the first thing a repair does
     # with what it finds is check whether somebody already said to leave it.
     entry.async_on_unload(await async_setup_dismissals(hass))
+
+    # Only now the snoozed issues that are due come back. Spook writes down
+    # what was ignored of its own issues, and one brought back before it
+    # follows that would be ignored again the next time Spook looks.
+    async_catch_up_repair_snoozes(hass)
 
     # Before the repairs as well: a rule that is switched off is never set up.
     await async_setup_settings(hass)
@@ -351,8 +365,9 @@ async def _async_unlink_sub_integrations(hass: HomeAssistant) -> None:
 async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
     """Remove a config entry, and what Spook wrote down for itself.
 
-    Not the automations held in a state: that is somebody's snooze, and
-    added again, Spook puts them back when their time is up. Nor the scene
+    Not the automations held in a state, nor the repair issues snoozed:
+    that is somebody's snooze, and added again, Spook puts them back when
+    their time is up. Nor the scene
     snapshots: those are somebody's too, and added again, Spook still has
     them to put back. Nor the notes on why things are the way they are:
     somebody wrote those, and added again, Spook still has them to show.

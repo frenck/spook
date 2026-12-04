@@ -10,6 +10,7 @@ from homeassistant.components.repairs import DOMAIN
 from homeassistant.helpers import config_validation as cv, issue_registry as ir
 
 from ....core_compat import async_is_issue_hidden
+from ....issue_ignoring import async_get_repair_snoozes
 from ....services import AbstractSpookAdminService
 
 if TYPE_CHECKING:
@@ -35,6 +36,7 @@ class SpookService(AbstractSpookAdminService):
         """Handle the service call."""
         domains = set(call.data.get("domain", []))
         issue_registry = ir.async_get(self.hass)
+        snoozes = async_get_repair_snoozes(self.hass)
         for (domain, issue_id), issue in issue_registry.issues.items():
             if domains and domain not in domains:
                 continue
@@ -45,3 +47,8 @@ class SpookService(AbstractSpookAdminService):
                 continue
 
             issue_registry.async_ignore(domain, issue_id, ignore=True)
+
+            # For good, so a snooze running for it lets go: the issue stays
+            # ignored rather than coming back when the snooze is up.
+            if snoozes is not None:
+                snoozes.async_let_go(domain, issue_id)

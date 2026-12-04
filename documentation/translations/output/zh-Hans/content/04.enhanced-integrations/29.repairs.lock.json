@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d8e78d196d7d2d05",
-      "source": "8d59276789c5ff51",
+      "hash": "ea33333241196bb2",
+      "source": "917dbf6d2b7c5037",
       "glossary": {
         "action": "动作",
         "issue": "问题",
         "repair": "修复",
+        "snooze": "打盹",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
@@ -103,14 +104,14 @@
     },
     {
       "id": "actions",
-      "hash": "106272f37be97e4e",
-      "source": "d2dd50a2ec9951a9",
+      "hash": "7ab4bc2a4ad9d754",
+      "source": "616d1b777487f601",
       "glossary": {
         "action": "动作",
         "repair": "修复"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-issue",
@@ -302,6 +303,57 @@
       "date": "2026-11-25"
     },
     {
+      "id": "snooze-issue",
+      "hash": "6d9a84978a39d592",
+      "source": "7efbb00f7cf6de08",
+      "glossary": {
+        "Repairs: List issues 👻": "Repairs: 列出问题 👻",
+        "Add action": "添加动作",
+        "Domain": "域",
+        "Issue ID": "问题 ID",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "Ignore": "忽略",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "integration": "集成",
+        "issue": "问题",
+        "label": "标签",
+        "repair": "修复",
+        "repairs dashboard": "修复页面",
+        "restart": "重启",
+        "script": "脚本",
+        "snooze": "打盹",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "no targets": "无目标",
+        "string": "字符串",
+        "list": "列表",
+        "datetime": "日期时间",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "unignore-all-issues",
       "hash": "c741467f7425da11",
       "source": "b7c2c0316c026170",
@@ -350,17 +402,18 @@
     },
     {
       "id": "use-cases",
-      "hash": "87233585a330dddb",
-      "source": "b198df650cc0ff75",
+      "hash": "5e8b1633d681f10d",
+      "source": "be5592f5e5848954",
       "glossary": {
         "dashboard": "仪表盘",
         "device": "设备",
         "issue": "问题",
         "repair": "修复",
+        "snooze": "打盹",
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

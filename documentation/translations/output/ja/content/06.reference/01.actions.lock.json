@@ -1014,6 +1014,20 @@
       "date": "2026-12-03"
     },
     {
+      "id": "frontend-update-panel",
+      "hash": "f8fddd932cc2a6ab",
+      "source": "aeea54bdf0f52437",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "sidebar": "サイドバー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "2b64501457c47b01",
       "source": "f013fde69736ec00",
@@ -2507,6 +2521,21 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "repairs-snooze-issue",
+      "hash": "a7a7b7f7d3b3915c",
+      "source": "f9934d1e2e62e627",
+      "glossary": {
+        "action": "アクション",
+        "issue": "問題",
+        "repair": "修復",
+        "restart": "再起動",
+        "snooze": "スヌーズ",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs-unignore-all-issues",

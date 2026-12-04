@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import probatio
+
 from homeassistant.components.repairs import DOMAIN
 
 from ....issue_tools import AbstractSpookIgnoreTool
@@ -10,7 +12,7 @@ from ....issue_tools import AbstractSpookIgnoreTool
 # What it does lives in the base it shares with the other ignore tool.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookIgnoreTool):
-    """Ignore a repair issue, Spook's own or another integration's."""
+    """Ignore a repair issue, for good or until a time, Spook's or another's."""
 
     domain = DOMAIN
     name = "spook__ignore_ghost"
@@ -18,9 +20,24 @@ class SpookTool(AbstractSpookIgnoreTool):
     description = (
         "Ignore one repair issue, the same as selecting ignore in the Repairs "
         "dashboard. Spook's own ghosts by default, or any integration's issue "
-        "from repairs__get_issues when its domain is given. Refuses an issue "
-        "of another integration that the dashboard has no ignore for, like "
-        "one that comes with a fix."
+        "from repairs__get_issues when its domain is given. With until, only "
+        "until then: it comes back by itself, a restart in between included, "
+        "like the repairs.snooze action. Refuses an issue of another "
+        "integration that the dashboard has no ignore for, like one that "
+        "comes with a fix."
+    )
+    parameters = AbstractSpookIgnoreTool.parameters.extend(
+        {
+            probatio.Optional(
+                "until",
+                description=(
+                    "When it comes back, as an ISO 8601 date and time, like "
+                    "'2027-01-15T09:00:00', in Home Assistant's time zone "
+                    "unless it says otherwise. Leave it out to ignore it for "
+                    "good. Ignoring without it ends an earlier until."
+                ),
+            ): str,
+        }
     )
     ignore = True
     undo_tool = "spook__unignore_ghost"

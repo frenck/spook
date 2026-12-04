@@ -3132,6 +3132,58 @@ file_delete:
         text:
           multiple: true
 
+frontend_update_panel:
+  name: Update panel 👻
+  description: >-
+    Changes a panel of the sidebar for everybody: its name, its icon, whether
+    it shows in the sidebar, and whether it is for administrators only. The
+    same as editing it under Settings > Dashboards, from an automation.
+  fields:
+    url_path:
+      name: Panel
+      description: >-
+        The panels to change, by the path after the address of Home Assistant,
+        like energy, logbook or dashboard-halloween.
+      required: true
+      example: dashboard-halloween
+      selector:
+        text:
+          multiple: true
+    title:
+      name: Title
+      description: >-
+        The name it shows in the sidebar. Empty, or null in YAML, for the name
+        it comes with.
+      required: false
+      example: Halloween
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: >-
+        The icon it shows in the sidebar. Empty, or null in YAML, for the icon
+        it comes with.
+      required: false
+      example: mdi:halloween
+      selector:
+        icon:
+    show_in_sidebar:
+      name: Show in sidebar
+      description: >-
+        Whether it shows in the sidebar. Hidden, its page still opens by its
+        address. Null in YAML for what it comes with.
+      required: false
+      selector:
+        boolean:
+    require_admin:
+      name: Administrators only
+      description: >-
+        Whether only administrators see and open it. Null in YAML for what it
+        comes with.
+      required: false
+      selector:
+        boolean:
+
 persistent_notification_list:
   name: List notifications 👻
   description: >-
@@ -4951,6 +5003,48 @@ repairs_remove:
       required: true
       selector:
         text:
+
+repairs_snooze:
+  name: Snooze issue 👻
+  description: >-
+    Ignores an issue for a while, and brings it back when the time is up. It
+    survives a restart of Home Assistant, so a snooze does not quietly become
+    an ignore for good.
+  fields:
+    domain:
+      name: Domain
+      description: >-
+        The integration that raised the issue. The List issues action gives
+        it.
+      required: true
+      example: hue
+      selector:
+        text:
+    issue_id:
+      name: Issue ID
+      description: >-
+        The ID of the issue. The List issues action gives it.
+      required: true
+      example: deprecated_bridge
+      selector:
+        text:
+    duration:
+      name: Duration
+      description: >-
+        How long the issue stays ignored. Give this or Until, not both.
+      required: false
+      example: "336:00:00"
+      selector:
+        duration:
+          enable_day: true
+    until:
+      name: Until
+      description: >-
+        When the issue comes back. Give this or Duration, not both.
+      required: false
+      example: "2027-01-15 09:00:00"
+      selector:
+        datetime:
 
 repairs_unignore_all:
   name: Unignore all issues 👻
