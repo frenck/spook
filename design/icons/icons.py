@@ -155,6 +155,13 @@ GAP = (-1.89, 3.2)
 # The smallest part of a cut worth keeping, in square units of the grid.
 CRUMB = 0.25
 
+# How far the drawing reaches under the slash before the two are joined.
+# Cut exactly on the edge of the slash, the drawing and the slash share that
+# edge, and joining them can lose a whole part: the cushion of
+# `car-seat-heater`, a headlight of `car-electric`. Overlapping them a hair
+# joins them cleanly, and the slash covers the overlap.
+OVERLAP = 0.05
+
 # The thinnest a cut may leave a shape, in units of the grid: a pixel at 24.
 # An edge that meets the gap at a shallow angle is cut into a needle, which
 # renders as a smudge. A needle is what an opening this wide wipes, and goes
@@ -1264,7 +1271,8 @@ def cut_off(data: str) -> str:
     parse_path(data, drawing.getPen())
     drawing = pathops.simplify(drawing, fix_winding=True)
 
-    cut = pathops.op(drawing, _side(pathops, *GAP), pathops.PathOp.DIFFERENCE)
+    gap = _side(pathops, GAP[0] + OVERLAP, GAP[1])
+    cut = pathops.op(drawing, gap, pathops.PathOp.DIFFERENCE)
     cut = _without_needles(pathops, cut)
     off = pathops.op(cut, _polygon(pathops, *SLASH), pathops.PathOp.UNION)
 

@@ -302,7 +302,7 @@ def test_the_cut_keeps_corners_sharp() -> None:
     generator = _generator()
 
     assert generator.cut_off("M4 4H20V20H4Z") == (
-        "M4 5.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.11 20H4ZM20 16.8L7.2 4H20Z"
+        "M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.11 20H4V5.89ZM20 16.8L7.2 4H20Z"
     )
 
 
