@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import aiohttp
-from PIL import Image
+from PIL import ExifTags, Image, PngImagePlugin
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
@@ -983,6 +983,79 @@ async def test_spook_upload_refuses_a_form_without_a_file(
     assert response.status == HTTPStatus.BAD_REQUEST
     assert not _images(hass)
     assert not async_get_settings(hass).icon_uploads
+
+
+def _photo_with_secrets(image_format: str) -> bytes:
+    """Return an icon that says more than its pixels, like a phone's photo.
+
+    Where it was taken, in its EXIF, its XMP or a PNG text. Red on its left
+    and blue on its right, stored on its side: its camera says to turn it a
+    quarter clockwise, which puts the red on top.
+    """
+    image = Image.new("RGBA" if image_format == "PNG" else "RGB", (512, 512))
+    image.paste("red", (0, 0, 256, 512))
+    image.paste("blue", (256, 0, 512, 512))
+    exif = Image.Exif()
+    exif[ExifTags.Base.Orientation] = 6
+    exif[ExifTags.Base.ImageDescription] = "secret: the garden shed"
+    exif.get_ifd(ExifTags.IFD.GPSInfo)[ExifTags.GPS.GPSLatitudeRef] = "N"
+    with BytesIO() as file:
+        if image_format == "PNG":
+            text = PngImagePlugin.PngInfo()
+            text.add_text("Comment", "secret: the garden shed")
+            image.save(file, format="PNG", exif=exif, pnginfo=text)
+        else:
+            image.save(
+                file,
+                format="JPEG",
+                exif=exif,
+                xmp=b"<x:xmpmeta>secret: the garden shed</x:xmpmeta>",
+            )
+        return file.getvalue()
+
+
+@pytest.mark.usefixtures("upload")
+@pytest.mark.parametrize(
+    ("image_format", "content_type"), [("JPEG", "image/jpeg"), ("PNG", "image/png")]
+)
+async def test_spook_upload_keeps_the_pixels_only(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+    image_format: str,
+    content_type: str,
+) -> None:
+    """Test what an image says besides its pixels never goes in.
+
+    Home Assistant serves the image as uploaded to anybody with its ID, and
+    the manifest hands that out. Turned the way its camera said, since that
+    goes too.
+    """
+    await set_up_spook()
+    client = await hass_client()
+    form = aiohttp.FormData()
+    form.add_field(
+        "file",
+        _photo_with_secrets(image_format),
+        filename="icon",
+        content_type=content_type,
+    )
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.OK
+    image_id = (await response.json())["id"]
+    original = hass.data[IMAGE_UPLOAD_DOMAIN].image_dir / image_id / "original"
+    kept = original.read_bytes()
+    assert b"secret" not in kept
+    with Image.open(BytesIO(kept)) as image:
+        assert image.format == image_format
+        assert not image.getexif()
+        # Lossy, so not quite red: red the most, then.
+        top = image.convert("RGB").getpixel((256, 64))
+        assert top.index(max(top)) == 0
+        if image_format == "PNG":
+            assert image.mode == "RGBA"
 
 
 def _image_as(image_format: str) -> bytes:

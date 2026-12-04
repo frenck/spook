@@ -27,11 +27,11 @@ from __future__ import annotations
 
 from copy import deepcopy
 from http import HTTPStatus
-from io import SEEK_END
+from io import SEEK_END, BytesIO
 from typing import TYPE_CHECKING, Any, Final
 
 from aiohttp.web_request import FileField
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from homeassistant.components.frontend import MANIFEST_JSON, add_manifest_json_key
 from homeassistant.components.http import KEY_HASS, KEY_HASS_USER, HomeAssistantView
@@ -241,10 +241,11 @@ class IconUploadView(HomeAssistantView):
         request._client_max_size = IMAGE_LARGEST + _FORM_ROOM  # noqa: SLF001
         data = dict(await request.post())
 
-        if isinstance(file := data.get("file"), FileField) and (
-            refusal := await hass.async_add_executor_job(_icon_refusal, file)
-        ):
-            return self.json_message(refusal, HTTPStatus.BAD_REQUEST)
+        if isinstance(file := data.get("file"), FileField):
+            if refusal := await hass.async_add_executor_job(_icon_refusal, file):
+                return self.json_message(refusal, HTTPStatus.BAD_REQUEST)
+
+            await hass.async_add_executor_job(_strip_metadata, file)
 
         image = await images.async_create_item(data)
 
@@ -314,6 +315,41 @@ def _icon_refusal(file: FileField) -> str | None:
         return f"An icon is a square image of at least {ICON_SIZES[-1]} pixels"
 
     return None
+
+
+def _strip_metadata(file: FileField) -> None:
+    """Write the image over itself with its pixels only, nothing it says.
+
+    Home Assistant keeps the file as uploaded, and serves it to anybody with
+    its ID, which the manifest hands out: a photo would tell where it was
+    taken. Turned the way its camera said first, since that goes too. An
+    animated GIF keeps its first frame, all most browsers show of a tab icon.
+
+    An image it cannot read stays as it is, for Home Assistant's image upload
+    to refuse.
+    """
+    try:
+        with Image.open(file.file) as image:
+            image_format = image.format
+            upright = ImageOps.exif_transpose(image)
+            # What draws the pixels stays: which color is see-through, and
+            # the color profile.
+            kept = {
+                key: image.info[key]
+                for key in ("transparency", "icc_profile")
+                if key in image.info
+            }
+    except UnidentifiedImageError, OSError:
+        file.file.seek(0)
+        return
+
+    upright.info = kept
+    with BytesIO() as stripped:
+        upright.save(stripped, format=image_format, quality=95)
+        file.file.seek(0)
+        file.file.truncate()
+        file.file.write(stripped.getvalue())
+    file.file.seek(0)
 
 
 def _icons(image_id: str, image: dict[str, Any]) -> list[dict[str, str]]:
