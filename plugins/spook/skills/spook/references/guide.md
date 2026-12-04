@@ -28,7 +28,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 
 - Look before writing: find the real entity IDs, never guess one from a name.
 - Say in plain words what it will do, and which devices will act, before saving anything that is not trivial.
-- Check a draft with spook__check_draft before saving it.
+- Read what spook__save_config reports back: it checks and lints what it saves. Check a dashboard draft with spook__check_draft before saving it.
 - Read it back after saving, test it, and read the first trace.
 - Give an automation an alias that says what it does and a description that says why, and which kind it is.
 
@@ -52,7 +52,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - Look: spook__search, spook__describe, spook__notes.
 - Decide: idempotent or event, and say the rule in one plain sentence.
 - Read the topics the draft needs.
-- Draft, then spook__check_draft.
+- Draft. A dashboard draft, then spook__check_draft.
 - Save with spook__save_config, and read what it reports back.
 - Test with spook__test_trigger and spook__test_condition, then read the trace of the first real run.
 

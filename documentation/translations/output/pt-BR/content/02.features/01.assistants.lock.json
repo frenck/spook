@@ -102,8 +102,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "9b7e1d5f1ace40ac",
-      "source": "8cf2e137b6656d85",
+      "hash": "8390f08dc1178375",
+      "source": "9768836818271a77",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -114,7 +114,7 @@
         "script": "script",
         "trigger": "gatilho"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

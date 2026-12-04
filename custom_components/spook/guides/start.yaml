@@ -46,7 +46,8 @@ always:
     Say in plain words what it will do, and which devices will act, before
     saving anything that is not trivial.
   - >-
-    Check a draft with spook__check_draft before saving it.
+    Read what spook__save_config reports back: it checks and lints what it
+    saves. Check a dashboard draft with spook__check_draft before saving it.
   - >-
     Read it back after saving, test it, and read the first trace.
   - >-
@@ -85,7 +86,7 @@ order_of_work:
   - >-
     Read the topics the draft needs.
   - >-
-    Draft, then spook__check_draft.
+    Draft. A dashboard draft, then spook__check_draft.
   - >-
     Save with spook__save_config, and read what it reports back.
   - >-

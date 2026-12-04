@@ -18,7 +18,7 @@ See also: [Changing and removing](guide-changing.md), [Idempotent automations](g
 
   Documentation: https://www.home-assistant.io/docs/automation/testing/
 
-- **Write:** Check every draft with spook__check_draft before saving it, and read what spook__save_config reports back after.
+- **Write:** Read what spook__save_config reports back: it checks and lints every draft it saves. Check a dashboard draft with spook__check_draft before saving it.
 
   **Why:** An entity that does not exist does not fail when the automation runs: the step is skipped, with a warning nobody reads. The check finds it beforehand.
 

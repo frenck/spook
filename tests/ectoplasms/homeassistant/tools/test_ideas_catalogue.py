@@ -192,7 +192,7 @@ async def test_start_idea_tells_an_idea_of_the_catalogue_in_full(
     assert data["needs"][0]["entities"][0]["entity_id"] == "vacuum.robot"
     assert data["sources"][0]["url"].startswith("https://")
     assert "catalogue" in data["credit"]
-    assert "spook__check_draft" in data["next"]
+    assert "spook__save_config" in data["next"]
     assert "spook__save_config" in data["next"]
     assert "Spook brought the idea up" in data["next"]
 

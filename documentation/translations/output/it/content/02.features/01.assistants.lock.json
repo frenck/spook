@@ -111,8 +111,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "23073523dd385864",
-      "source": "8cf2e137b6656d85",
+      "hash": "132229e6c6c7fac5",
+      "source": "9768836818271a77",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -125,7 +125,7 @@
         "made in the UI": "creato nell'interfaccia",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

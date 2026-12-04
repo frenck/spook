@@ -424,7 +424,7 @@ async def test_every_draft_passes_check_draft(
 
     assert not result.error, result.data
     assert "${" not in str(result.data["draft"])
-    assert "spook__check_draft" in result.data["next"]
+    assert "spook__save_config" in result.data["next"]
 
     # Nothing found, so nothing to read up on, and no rows about it.
     assert "spook__best_practices" not in result.data["next"]

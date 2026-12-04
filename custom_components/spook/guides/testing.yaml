@@ -29,8 +29,9 @@ lines:
       was asked shows when it runs.
     docs: https://www.home-assistant.io/docs/automation/testing/
   - write: >-
-      Check every draft with spook__check_draft before saving it, and read
-      what spook__save_config reports back after.
+      Read what spook__save_config reports back: it checks and lints every
+      draft it saves. Check a dashboard draft with spook__check_draft before
+      saving it.
     why: >-
       An entity that does not exist does not fail when the automation runs:
       the step is skipped, with a warning nobody reads. The check finds it
