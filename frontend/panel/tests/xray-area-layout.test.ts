@@ -242,6 +242,76 @@ describe("the tiles", () => {
     expect(room.groups).toEqual([]);
   });
 
+  it("hears the battery of a twin in another room", () => {
+    // Both have a room of their own: the TV leads here, its twin is drawn
+    // nowhere here, and only the twin says how its battery is doing.
+    const answer = areaAnswer({
+      devices: [
+        areaDevice("tv", {
+          name: "TV",
+          domain: "media_player",
+          same_as: ["tv-cast"],
+        }),
+      ],
+    });
+    const room = readRoom(
+      answer,
+      xrayOverview({
+        devices: [
+          answer.devices[0]!,
+          areaDevice("tv-cast", {
+            name: "TV",
+            same_as: ["tv"],
+            twin_of: "tv",
+            battery: 9,
+            battery_low: true,
+          }),
+        ],
+      }),
+    );
+    const tv = room.tileOf.get("tv");
+    expect(tv?.low).toBe(true);
+    expect(tv?.mark).toBe("low");
+    expect(tv?.battery).toBe(9);
+    // Its entities stay the ones in this room.
+    expect(tv?.twins).toEqual([]);
+  });
+
+  it("draws a thing as a hub when one of its twins here is the hub", () => {
+    // The twin that is not the hub stands for the thing.
+    const room = readRoom(
+      areaAnswer({
+        devices: [
+          areaDevice("bridge", {
+            name: "Bridge",
+            domain: "light",
+            same_as: ["bridge-hub"],
+          }),
+          areaDevice("bridge-hub", {
+            name: "Bridge",
+            kind: "hub",
+            same_as: ["bridge"],
+            twin_of: "bridge",
+          }),
+          areaDevice("lamp", {
+            name: "Lamp",
+            domain: "light",
+            hub: "bridge-hub",
+          }),
+        ],
+        links: [through("spot", "bridge-hub", "spot", "kitchen")],
+        others: { spot: { name: "Spot", area: "kitchen" } },
+      }),
+      overview(),
+    );
+    const bridge = room.tileOf.get("bridge");
+    expect(bridge?.kind).toBe("hub");
+    expect(bridge?.group).toBe("hubs");
+    expect(bridge?.mark).toBe("hub");
+    // The lamp here and the spot in the kitchen.
+    expect(bridge?.behind).toBe(2);
+  });
+
   it("leaves services out, and counts them apart", () => {
     const room = readRoom(livingRoom(), overview());
     expect(room.count).toBe(6);
@@ -414,6 +484,24 @@ describe("the picture", () => {
     expect(open.lines).toEqual([]);
   });
 
+  it("keeps the picture its size when a device opens", () => {
+    // A picture that grows makes the view fit it again: every tile would
+    // jump on a select. No doors, so the room is the tallest thing.
+    const room = readRoom(
+      { ...livingRoom(), links: [], others: {} },
+      overview(),
+    );
+    expect(room.doors).toEqual([]);
+    const closed = layoutRoom(room, words);
+    for (const id of room.tileOf.keys()) {
+      const open = layoutRoom(room, words, id);
+      expect([open.width, open.height], id).toEqual([
+        closed.width,
+        closed.height,
+      ]);
+    }
+  });
+
   it("draws a line from an open device to every door it goes through", () => {
     const room = readRoom(livingRoom(), overview());
     const layout = layoutRoom(room, words, "bridge");
@@ -444,6 +532,77 @@ describe("the picture", () => {
             along < tile.y - 30 || along > tile.y + 62,
             tile.device.id,
           ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("runs a door's line through no other tile, from any row", () => {
+    // Nine sensors: three rows, the middle one with tiles above and below.
+    const ids = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9"];
+    const room = readRoom(
+      areaAnswer({
+        devices: ids.map((id) => areaDevice(id, { domain: "sensor" })),
+        links: ids.map((id) =>
+          through(id, "coordinator", "coordinator", "utility"),
+        ),
+        others: {
+          coordinator: { name: "Zigbee coordinator", area: "utility" },
+        },
+      }),
+      overview(),
+    );
+    expect(
+      new Set(room.groups[0]!.devices.map((device) => device.id)).size,
+    ).toBe(9);
+
+    for (const id of ids) {
+      const layout = layoutRoom(room, words, id);
+      const open = layout.tiles.get(id)!;
+      const [line] = layout.lines;
+      expect(line, id).toBeDefined();
+
+      // The straight stretches of the line: where it runs.
+      const stretches: { x1: number; y1: number; x2: number; y2: number }[] =
+        [];
+      let x = 0;
+      let y = 0;
+      for (const [, command, rest] of line!.d.matchAll(
+        /([MVHQC])([^MVHQC]*)/g,
+      )) {
+        const numbers = rest!.trim().split(/[ ,]+/).map(Number);
+        if (command === "V" || command === "H") {
+          const next = numbers[0]!;
+          const [x2, y2] = command === "V" ? [x, next] : [next, y];
+          stretches.push({ x1: x, y1: y, x2, y2 });
+          [x, y] = [x2, y2];
+        } else {
+          [x, y] = numbers.slice(-2) as [number, number];
+        }
+      }
+
+      for (const tile of layout.tiles.values()) {
+        if (tile === open) {
+          continue;
+        }
+        // A tile: its box and its name in two lines under it.
+        const tileBox = {
+          x: tile.x - 54,
+          y: tile.y - 30,
+          width: 108,
+          height: 92,
+        };
+        for (const stretch of stretches) {
+          const stretchBox = {
+            x: Math.min(stretch.x1, stretch.x2),
+            y: Math.min(stretch.y1, stretch.y2),
+            width: Math.abs(stretch.x2 - stretch.x1) || 0.01,
+            height: Math.abs(stretch.y2 - stretch.y1) || 0.01,
+          };
+          expect(
+            overlaps(stretchBox, tileBox),
+            `${id} crosses ${tile.device.id}`,
+          ).toBe(false);
         }
       }
     }
