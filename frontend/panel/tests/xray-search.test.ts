@@ -498,6 +498,80 @@ describe("The search field of X-ray", () => {
     );
   });
 
+  it("shows no old results when reading the home again fails", async () => {
+    const { wrapper, field, state } = await openXray("/xray/no-room");
+    await type(field, "desk");
+    expect(wrapper.find("[data-xray-search-option=desk_plug]").exists()).toBe(
+      true,
+    );
+
+    await field.trigger("focusout");
+    state.refuseXray = { code: "unknown_error", message: "Boo" };
+    await type(field, "desk");
+
+    expect(wrapper.find("[data-xray-search-failed]").exists()).toBe(true);
+    expect(wrapper.findAll("[role=option]")).toHaveLength(0);
+  });
+
+  it("reads the home itself when the whole home stops following it", async () => {
+    const { wrapper, field, state, xrayUnloaded } = await openXray();
+    await type(field, "desk");
+
+    state.refuseXray = { code: "not_loaded", message: "Gone" };
+    xrayUnloaded();
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-search-failed]").exists()).toBe(true);
+  });
+
+  it("picks the last one left when the home changes under the list", async () => {
+    const { wrapper, field, state, tickXray } = await openXray();
+    await type(field, "plug");
+    await field.trigger("keydown", { key: "ArrowUp" });
+    expect(field.attributes("aria-activedescendant")).toBe(
+      wrapper.findAll("[role=option]")[4]!.attributes("id"),
+    );
+
+    // The last of them goes: the pond pump in the garden.
+    state.xray.areas.find((area) => area.id === "garden")!.devices = [];
+    state.xray.devices = state.xray.devices.filter(
+      (each) => each.id !== "pond",
+    );
+    tickXray();
+    await flushPromises();
+
+    const options = wrapper.findAll("[role=option]");
+    expect(options).toHaveLength(4);
+    expect(field.attributes("aria-activedescendant")).toBe(
+      options[3]!.attributes("id"),
+    );
+  });
+
+  it("keeps the view it was found in", async () => {
+    const { field, router } = await openXray("/xray/no-room?view=list");
+    await type(field, "desk");
+
+    await field.trigger("keydown", { key: "Enter" });
+    await vi.dynamicImportSettled();
+    await flushPromises();
+
+    expect(router.currentRoute.value.fullPath).toBe(
+      "/xray/device/desk_plug?view=list",
+    );
+  });
+
+  it("leaves the keys alone while a character is being put together", async () => {
+    const { field, router } = await openXray();
+    await type(field, "desk");
+
+    await field.trigger("keydown", { key: "Enter", isComposing: true });
+    await field.trigger("keydown", { key: "Escape", isComposing: true });
+    await flushPromises();
+
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(field.attributes("aria-expanded")).toBe("true");
+  });
+
   it("comes along in Spook's own panel, on X-ray's tab only", async () => {
     const { hass, state } = homeAssistant();
     state.xray = plugs();

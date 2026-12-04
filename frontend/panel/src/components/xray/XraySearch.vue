@@ -27,7 +27,7 @@ import {
   useTemplateRef,
   watch,
 } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
 import { useFollowedXrayOverview } from "../../composables/xray";
@@ -46,6 +46,7 @@ withDefaults(
 
 const t = useStrings();
 const hass = useHass();
+const route = useRoute();
 const router = useRouter();
 const id = useId();
 const field = useTemplateRef<HTMLInputElement>("field");
@@ -58,12 +59,17 @@ const followed = useFollowedXrayOverview();
 const ownRead = ref<XrayOverview>();
 const reading = ref<"idle" | "busy" | "failed">("idle");
 
-/** Reads the home again, at most one read at a time. */
+/**
+ * Reads the home again, at most one read at a time. From nothing: what an
+ * earlier read found is not shown as if it were now, also not when this one
+ * fails.
+ */
 const read = async () => {
   if (reading.value === "busy") {
     return;
   }
 
+  ownRead.value = undefined;
   reading.value = "busy";
   try {
     ownRead.value = await fetchXrayOverview(hass.value);
@@ -96,6 +102,25 @@ watch(query, () => {
   open.value = true;
 });
 
+// A home that changed under the list can leave fewer options than the
+// picked one: the last one is picked then.
+watch(
+  () => options.value.length,
+  (count) => {
+    if (picked.value >= count) {
+      picked.value = Math.max(count - 1, 0);
+    }
+  },
+);
+
+// The whole home stopped following, like when Spook went away: the list
+// reads the home itself, so it can say when that fails too.
+watch(followed, (now, before) => {
+  if (!now && before && open.value) {
+    void read();
+  }
+});
+
 // The arrow keys can walk past the bottom of the list: it follows.
 watch(picked, async (index) => {
   await nextTick();
@@ -117,10 +142,19 @@ const go = (found: Found) => {
   // Out of the field, so the page that opens takes the focus, the way it
   // does after any other link.
   field.value?.blur();
-  void router.push(found.path);
+  // In the view it was found in, the way every other link in X-ray goes.
+  void router.push({
+    path: found.path,
+    query: route.query.view ? { view: route.query.view } : {},
+  });
 };
 
 const onKeydown = (event: KeyboardEvent) => {
+  // Keys that put together a character, like Japanese, are the typing's.
+  if (event.isComposing) {
+    return;
+  }
+
   const count = options.value.length;
 
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
