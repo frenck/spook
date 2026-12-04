@@ -643,3 +643,40 @@ async def test_a_clear_the_broker_ignores(
         "topics": "zigbee2mqtt/old_sensor/availability",
     }
     assert broker.retained == {"zigbee2mqtt/old_sensor/availability": b"offline"}
+
+
+@pytest.mark.usefixtures("action")
+async def test_the_check_after_clearing_not_confirmed(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    broker: FakeBroker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The clears went out; whether they took is unknown, and said so."""
+    # Long enough for Home Assistant's own wait before it subscribes.
+    monkeypatch.setattr(retained, "_CONFIRM_TIMEOUT", 1)
+    broker.retained.update(OLD_SENSOR)
+    publish = broker.client.publish.side_effect
+
+    def _publish_then_go_quiet(*args: Any) -> Any:
+        """Clear, and confirm no subscription after it."""
+        if broker.unconfirmed is None:
+            broker.unconfirmed = []
+        return publish(*args)
+
+    broker.client.publish.side_effect = _publish_then_go_quiet
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(
+            hass, hass_admin_user, topic="zigbee2mqtt/old_sensor/#", wait=WAIT
+        )
+
+    assert raised.value.translation_key == "mqtt_clear_retained_not_checked"
+    assert raised.value.translation_placeholders == {
+        "topic": "zigbee2mqtt/old_sensor/#",
+        "count": "2",
+    }
+    assert "were sent" in str(raised.value)
+    assert [topic for topic, *_ in broker.published] == list(OLD_SENSOR)
+
+    await async_confirm_late(hass, broker)

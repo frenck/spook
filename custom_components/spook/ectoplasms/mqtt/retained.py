@@ -72,7 +72,7 @@ class RetainedMessages:
     #: Home Assistant's own birth and will topics among them, left alone.
     skipped: list[str]
 
-    #: Whether the topics were cleared. Not on a dry run.
+    #: Whether the topics were cleared, every one. Not on a dry run.
     cleared: bool
 
     #: The topics that still held a retained message after clearing.
@@ -220,6 +220,19 @@ def own_topics(entry: ConfigEntry[Any]) -> set[str]:
     }
 
 
+class _NotConfirmedError(Exception):
+    """The broker did not confirm a subscription in time.
+
+    What that means depends on when: before clearing, nothing is known; in
+    the check after it, the clears went out, unchecked. The caller says.
+    """
+
+    def __init__(self, topic_filters: str) -> None:
+        """Remember the filters that were not confirmed."""
+        super().__init__(topic_filters)
+        self.topic_filters = topic_filters
+
+
 async def _async_find(
     hass: HomeAssistant, topic_filters: list[str], wait: timedelta
 ) -> list[str]:
@@ -287,14 +300,8 @@ async def _async_find(
             confirmations, timeout=_CONFIRM_TIMEOUT * (len(topic_filters) + 1)
         )
         if unconfirmed:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="mqtt_subscription_not_confirmed",
-                translation_placeholders={
-                    "topic": ", ".join(
-                        confirmations[confirmation] for confirmation in unconfirmed
-                    )
-                },
+            raise _NotConfirmedError(
+                ", ".join(confirmations[confirmation] for confirmation in unconfirmed)
             )
 
         await asyncio.sleep(wait.total_seconds())
@@ -329,6 +336,32 @@ async def _async_clear(hass: HomeAssistant, topics: list[str]) -> None:
                     "error": str(err),
                 },
             ) from err
+
+
+async def _async_still_retained(
+    hass: HomeAssistant, topic_filters: list[str], topics: list[str], wait: timedelta
+) -> list[str]:
+    """Return the cleared topics that still hold a retained message.
+
+    The broker acknowledging a clear does not mean it did it: Home
+    Assistant does not read the reason in an acknowledgement, so one the
+    broker refused, like a topic Home Assistant's user may not publish to,
+    looks the same. Asking again what it retains does.
+    """
+    try:
+        still_retained = await _async_find(hass, topic_filters, wait)
+    except _NotConfirmedError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="mqtt_clear_retained_not_checked",
+            translation_placeholders={
+                "topic": err.topic_filters,
+                "count": str(len(topics)),
+            },
+        ) from err
+
+    cleared = set(topics)
+    return [topic for topic in still_retained if topic in cleared]
 
 
 def _matching(topic_filters: list[str], refused: Callable[[str], bool]) -> str:
@@ -377,7 +410,14 @@ async def async_clear_retained(
             translation_placeholders={"topic": all_discovery, "prefix": prefix},
         )
 
-    found = await _async_find(hass, topic_filters, wait)
+    try:
+        found = await _async_find(hass, topic_filters, wait)
+    except _NotConfirmedError as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="mqtt_subscription_not_confirmed",
+            translation_placeholders={"topic": err.topic_filters},
+        ) from err
 
     own = own_topics(entry)
     topics = [topic for topic in found if topic not in own]
@@ -385,21 +425,11 @@ async def async_clear_retained(
     not_cleared: list[str] = []
     if not dry_run and topics:
         await _async_clear(hass, topics)
-
-        # The broker acknowledging a clear does not mean it did it: Home
-        # Assistant does not read the reason in an acknowledgement, so one
-        # the broker refused, like a topic Home Assistant's user may not
-        # publish to, looks the same. Asking again what it retains does.
-        cleared = set(topics)
-        not_cleared = [
-            topic
-            for topic in await _async_find(hass, topic_filters, wait)
-            if topic in cleared
-        ]
+        not_cleared = await _async_still_retained(hass, topic_filters, topics, wait)
 
     return RetainedMessages(
         topics=topics,
         skipped=[topic for topic in found if topic in own],
-        cleared=not dry_run,
+        cleared=not dry_run and not not_cleared,
         not_cleared=not_cleared,
     )

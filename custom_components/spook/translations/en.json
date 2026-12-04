@@ -1305,6 +1305,9 @@
     "mqtt_clear_retained_failed": {
       "message": "Clearing the retained messages stopped at {topic}, after {cleared} of {total} topics: {error}"
     },
+    "mqtt_clear_retained_not_checked": {
+      "message": "The clears for {count} topics were sent, but the MQTT broker did not confirm the subscription to {topic} in time afterwards, so whether it dropped them could not be checked."
+    },
     "mqtt_clear_retained_not_cleared": {
       "message": "{count} of {total} topics still hold a retained message after clearing, like {topics}. The broker may not let the MQTT user of Home Assistant publish there, or a device published them again."
     },

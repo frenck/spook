@@ -190,4 +190,5 @@ async def test_a_clear_the_broker_ignores(
     )
 
     assert result.error
+    assert result.data["cleared"] is False
     assert result.data["not_cleared"] == ["zigbee2mqtt/old_sensor"]
