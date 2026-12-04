@@ -6953,7 +6953,7 @@
       },
       "browser_tab": {
         "title": "Browser tab",
-        "intro": "Your own name and icon for this Home Assistant, in place of its own. Handy with several of them in as many tabs, or a tablet on the wall. Open tabs show them while my dashboard elements are switched on. Home Assistant installed as an app picks them up the next time it checks.",
+        "intro": "Your own name and icon for this Home Assistant, in place of its own. Handy with several of them in as many tabs, or a tablet on the wall. Open tabs show them right away. Home Assistant installed as an app picks them up the next time it checks.",
         "tab_title": {
           "name": "Title",
           "description": "Shown after the name of the page, in place of \"Home Assistant\". Empty keeps Home Assistant's own."
