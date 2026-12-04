@@ -6,10 +6,10 @@
   "name": "FiiO BTR5 USB DAC Remote",
   "device": "FiiO BTR5 DAC and amplifier",
   "reviewed": {
-    "ref": "0.1.2",
-    "manifest_sha256": "044b9440c6912e7744abb4593ffedfffc790d3c725c58d00d81714fb8ce9fda2",
+    "ref": "0.1.3",
+    "manifest_sha256": "2ac65bf8b74dfe857d88b16352b92db259825e077b5b6550bfb3c8fa917e198a",
     "config_flow_sha256": "7e858894e602ccefe9d25628a5d8194fe0a90692e7e5747963319735f183013b",
-    "date": "2026-12-02",
+    "date": "2026-12-04",
     "by": "frenck",
     "evidence": "manifest.json:5 matches a name that starts with FiiO BTR5, connectable or not. config_flow.py:30-47 takes every one by address and shows the confirm form; config_flow.py:40 only probes the device after the person submits it"
   },

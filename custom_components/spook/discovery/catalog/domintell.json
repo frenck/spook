@@ -6,12 +6,12 @@
   "name": "Domintell",
   "device": "Domintell DNET network interface",
   "reviewed": {
-    "ref": "v0.8.0",
-    "manifest_sha256": "bfc56b2c7229f22ed567c2bfe338f305aec2a37e7dad26cbf5fe15f69a8e928a",
-    "config_flow_sha256": "0bfdcbe4c8bb33d6cc83d9f4570a175538292c78c3e3ba63e16bb49716b0c023",
-    "date": "2026-12-02",
+    "ref": "v0.9.0",
+    "manifest_sha256": "05acd02c1343d05cfd74a8cf94289e0c6a82aaeed5c4620dddaa145312448f99",
+    "config_flow_sha256": "2278f56fcc7048a42b9999d4b1d4f77a40e11ac19adc256fa1c9d53d145a50c5",
+    "date": "2026-12-04",
     "by": "frenck",
-    "evidence": "manifest.json:15 listens for Domintell's own _domintellmodule._tcp. config_flow.py:197-199 aborts on an IPv6 address. config_flow.py:201-206 aborts unless the name starts with dgqg or dnet, as written. config_flow.py:212-218 takes the module by the first label of its name. For a dgqg master only, config_flow.py:230-240 connects to it first and aborts when it refuses, which a master linked to a DNET does. A DNET gets no probe: config_flow.py:242 goes straight to the confirm form (config_flow.py:244-295), which connects only once the user submits it"
+    "evidence": "manifest.json:15 listens for Domintell's own _domintellmodule._tcp. config_flow.py:190-192 aborts on an IPv6 address. config_flow.py:194-199 aborts unless the name starts with dgqg or dnet, as written. config_flow.py:205-211 takes the module by the first label of its name. For a dgqg master only, config_flow.py:223-233 connects to it first and aborts when it refuses, which a master linked to a DNET does. A DNET gets no probe: config_flow.py:235 goes straight to the confirm form (config_flow.py:237-288), which connects only once the user submits it"
   },
   "rules": [
     {

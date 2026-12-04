@@ -6,12 +6,12 @@
   "name": "Krüger secomat",
   "device": "Krüger secomat laundry dryer",
   "reviewed": {
-    "ref": "v2.1.0",
-    "manifest_sha256": "cd2262f7a16d28008b67cc1685506733e4ef604aa7a94eae4181acf3090b9d24",
+    "ref": "v2.1.1",
+    "manifest_sha256": "5d99fd8981f167db9bb2994906a1a701f6fd7f8760fd0cdcf36e9c0c27a141df",
     "config_flow_sha256": "5b9853ddc18d769f726077b11885a06859d6b5c8cc243b9fc31078882fab138b",
-    "date": "2026-12-02",
+    "date": "2026-12-04",
     "by": "frenck",
-    "evidence": "manifest.json:1-13 has no matcher, so Home Assistant never starts the flow itself. The user step, config_flow.py:21-57, asks for the dryer's claim token, checks it against Krüger's cloud and creates an entry per serial number. The README tells the person to read that token over Bluetooth with the repository's read_token.py, which finds the dryer by its advertised name while it is in pairing mode"
+    "evidence": "manifest.json:1-14 has no matcher, so Home Assistant never starts the flow itself. The user step, config_flow.py:21-57, asks for the dryer's claim token, checks it against Krüger's cloud and creates an entry per serial number. The README tells the person to read that token over Bluetooth with the repository's read_token.py, which finds the dryer by its advertised name while it is in pairing mode"
   },
   "rules": [
     {
