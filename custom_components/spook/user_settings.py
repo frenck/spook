@@ -114,11 +114,13 @@ async def async_check_settings(
         )
 
     # Home Assistant itself lets the last one go. Without the owner, that
-    # leaves nobody who can change anything, this included.
+    # leaves nobody who can change anything, this included. The owner counts
+    # as an administrator even when disabled, which only an edit of the
+    # storage can do, so being active is checked on its own.
     if any(user.is_admin for user in users):
         changed = {user.id for user in users}
         if not any(
-            user.is_admin
+            user.is_active and user.is_admin
             for user in await hass.auth.async_get_users()
             if not user.system_generated and user.id not in changed
         ):

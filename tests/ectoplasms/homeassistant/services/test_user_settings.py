@@ -18,6 +18,7 @@ from homeassistant.components.person import async_create_person
 from homeassistant.core import Context
 from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockUser
 import pytest
 import voluptuous as vol
 
@@ -27,7 +28,6 @@ from custom_components.spook.ectoplasms.homeassistant.services import (
 )
 
 if TYPE_CHECKING:
-    from pytest_homeassistant.common import MockUser
     from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.auth.models import User
@@ -270,6 +270,25 @@ async def test_refuses_the_last_active_administrator(
 
     assert not hass_admin_user.is_admin
     assert other.is_admin
+
+
+async def test_a_disabled_owner_is_no_active_administrator(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a disabled owner does not count as the administrator left.
+
+    Home Assistant refuses to disable the owner, but its storage can say so,
+    and the owner is an administrator whatever else it says.
+    """
+    owner = MockUser(name="Owner", is_owner=True, is_active=False).add_to_hass(hass)
+    assert owner.is_admin
+
+    with pytest.raises(HomeAssistantError, match="without an active administrator"):
+        await _call(
+            hass, "update_user", user_id=hass_admin_user.id, administrator=False
+        )
+
+    assert hass_admin_user.is_admin
 
 
 @pytest.mark.parametrize(
