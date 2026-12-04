@@ -1137,6 +1137,15 @@ wheels = [
 ]
 
 [[package]]
+name = "dacite"
+version = "1.9.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/cf/b5/d6ffee20bd4de195d49c9d0587e79bea07e995246e9fc4bd3369f9c491de/dacite-1.9.3.tar.gz", hash = "sha256:0941c63c6c87eb148cea1560ef65db883a1515bd1440275ad1b9330806ba4be8", size = 22777, upload-time = "2026-11-24T08:44:08.065Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/07/37/b65fe29f4dd0edb6c550916439bda4b351f1bda385740ebe29a4fcc1fead/dacite-1.9.3-py3-none-any.whl", hash = "sha256:709a5ce19b3e888ddc488aa07c3cb6c9829197645e5ecd4e517a7cc1d9f40529", size = 16973, upload-time = "2026-11-24T08:44:07.035Z" },
+]
+
+[[package]]
 name = "dbus-fast"
 version = "5.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2002,6 +2011,20 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/09/18/6383ce957a0551d8704936ffef1ecf0b0c620543999a44f9adf6c5f30888/mashumaro-3.23.tar.gz", hash = "sha256:ed69d5bc548c76efbb5286cc0e541a6b8796e621385f986e25b750364011abf5", size = 141901, upload-time = "2026-09-30T20:21:40.905Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4e/eb/2c5e2b0df54c9c979d45bfa4820687ab24797fe1ad42d4fdfc0c8ece59f1/mashumaro-3.23-py3-none-any.whl", hash = "sha256:a671279ce93119d41c54adcd767753ae68adb32b9473de2f9d5d1720d2376231", size = 78621, upload-time = "2026-09-30T20:21:39.403Z" },
+]
+
+[[package]]
+name = "matter-python-client"
+version = "1.6.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "aiohttp" },
+    { name = "dacite" },
+    { name = "orjson" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/e0/2c/43a559f641d3088b064f2b314f854e8c1b936b9ae70c577f72f5395f3fdd/matter_python_client-1.6.1.tar.gz", hash = "sha256:9d4201a5b530a5adf7b690a6ad2b12c89535c2a1c79d32e69027264c1020bd4d", size = 265903, upload-time = "2026-11-25T17:41:05.346Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3d/de/48b529998b9de11970a69fee97a3fd69f5e9012d98a29797d047da1a06b6/matter_python_client-1.6.1-py3-none-any.whl", hash = "sha256:d7d82da4be17dc1c6c100cdf4bdb2a379e0f6df6d3846a61ddae42ca94f4ffe8", size = 361443, upload-time = "2026-11-25T17:41:03.851Z" },
 ]
 
 [[package]]
@@ -3442,6 +3465,7 @@ dev = [
     { name = "home-assistant-intents" },
     { name = "homekit-audio-proxy" },
     { name = "infrared-protocols" },
+    { name = "matter-python-client" },
     { name = "mutagen" },
     { name = "numpy" },
     { name = "pre-commit-hooks" },
@@ -3486,6 +3510,7 @@ dev = [
     { name = "home-assistant-intents", specifier = "==2026.12.1" },
     { name = "homekit-audio-proxy", specifier = "==1.2.1" },
     { name = "infrared-protocols", specifier = "==10.9.0" },
+    { name = "matter-python-client", specifier = "==1.6.1" },
     { name = "mutagen", specifier = "==1.48.1" },
     { name = "numpy", specifier = "==2.5.5" },
     { name = "pre-commit-hooks", specifier = "==6.0.0" },

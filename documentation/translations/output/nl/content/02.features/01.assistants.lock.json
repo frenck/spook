@@ -245,9 +245,11 @@
     },
     {
       "id": "radios",
-      "hash": "12b9583171474d97",
-      "source": "26765ec2aba0fb84",
+      "hash": "f0ba1221a500f8dd",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Ping apparaat",
+        "Re-interview device": "Apparaat opnieuw interviewen",
         "action": "actie",
         "device": "apparaat",
         "integration": "integratie",

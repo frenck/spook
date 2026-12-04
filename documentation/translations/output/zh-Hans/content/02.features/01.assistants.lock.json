@@ -265,9 +265,11 @@
     },
     {
       "id": "radios",
-      "hash": "f1b62db9328cfcfb",
-      "source": "26765ec2aba0fb84",
+      "hash": "0637c3ddf10d0cbf",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Ping 设备",
+        "Re-interview device": "重新问询设备",
         "action": "动作",
         "device": "设备",
         "integration": "集成",

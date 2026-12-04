@@ -265,9 +265,11 @@
     },
     {
       "id": "radios",
-      "hash": "906b3325575ccedd",
-      "source": "26765ec2aba0fb84",
+      "hash": "26276963f505a7de",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Envoyer un « ping » à l'appareil",
+        "Re-interview device": "Réinterroger l'appareil",
         "action": "action",
         "device": "appareil",
         "integration": "intégration",

@@ -164,6 +164,7 @@ dev = [
   "home-assistant-intents==2026.12.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "infrared-protocols==10.9.0",  # Required by the infrared integration discovery listens along with; the version Home Assistant 2026.12 ships, so every decoder the catalog names is there to test
   "homekit-audio-proxy==1.2.1",  # Required by HomeKit Bridge, which the HomeKit tests build accessories with
+  "matter-python-client==1.6.1",  # Required by Matter, which the matter tests set up
   "mutagen==1.48.1",  # Required by the mobile app integration, which the mobile_app.ask tests set up
   "numpy==2.5.5",  # Required by the trend integration exercised in tests
   "pre-commit-hooks==6.0.0",
