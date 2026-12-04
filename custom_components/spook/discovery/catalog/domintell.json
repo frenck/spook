@@ -6,8 +6,8 @@
   "name": "Domintell",
   "device": "Domintell DNET network interface",
   "reviewed": {
-    "ref": "v0.9.0",
-    "manifest_sha256": "05acd02c1343d05cfd74a8cf94289e0c6a82aaeed5c4620dddaa145312448f99",
+    "ref": "v0.11.0",
+    "manifest_sha256": "a78a9995cdda8a5c3a9987100342008b22433e00fe4b1dc7bb55a1326286d7ae",
     "config_flow_sha256": "2278f56fcc7048a42b9999d4b1d4f77a40e11ac19adc256fa1c9d53d145a50c5",
     "date": "2026-12-04",
     "by": "frenck",
