@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
@@ -139,7 +140,14 @@ class SpookTool(AbstractSpookTool):
                 "pref_disable_polling" in changes
                 and entry.state is ConfigEntryState.LOADED
             ):
-                reloaded = await hass.config_entries.async_reload(entry.entry_id)
+                # In a task of its own and shielded, like switching an entry
+                # off: a conversation that ends mid reload must not leave
+                # the integration half unloaded.
+                reload = hass.async_create_task(
+                    hass.config_entries.async_reload(entry.entry_id),
+                    f"spook reload config entry {entry.entry_id}",
+                )
+                reloaded = await asyncio.shield(reload)
                 data["reloaded"] = reloaded
                 if not reloaded and entry.state is ConfigEntryState.FAILED_UNLOAD:
                     data["note"] = (

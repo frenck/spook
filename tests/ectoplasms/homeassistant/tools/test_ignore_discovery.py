@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from pytest_homeassistant.common import (
     MockConfigEntry,
@@ -113,6 +114,37 @@ async def test_ignore_by_its_short_id(
     assert entry.title == "Desk gadget"
     assert entry.discovery_keys == {"zeroconf": (_KEY,)}
     assert not hass.config_entries.flow.async_progress_by_handler(_DOMAIN)
+
+
+async def test_set_up_while_the_title_is_looked_up(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a discovery set up during the title lookup is not ignored.
+
+    Home Assistant would replace the set up entry by the ignored one, and
+    its devices and entities would go along with it.
+    """
+    flow_id = await _find(hass, serial="AB12", name="Desk gadget")
+    configured = MockConfigEntry(domain=_DOMAIN, unique_id="AB12", title="Desk")
+
+    async def _set_up_meanwhile(*_: Any) -> str:
+        """Finish the discovery while Spook looks up its title."""
+        hass.config_entries.flow.async_abort(flow_id)
+        configured.add_to_hass(hass)
+        return "Desk gadget"
+
+    with patch(
+        "custom_components.spook.ectoplasms.homeassistant.tools."
+        "ignore_discovery.async_flow_title",
+        _set_up_meanwhile,
+    ):
+        result = await call(_IGNORE, hass_admin_user, flow_id=flow_id)
+    await hass.async_block_till_done()
+
+    assert result.error
+    assert "just now" in result.data["error"]
+    assert not _ignored(hass)
+    assert hass.config_entries.async_get_entry(configured.entry_id) is configured
 
 
 async def test_unignore_removes_the_ignored_entry(

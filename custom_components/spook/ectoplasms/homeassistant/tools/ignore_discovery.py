@@ -7,7 +7,11 @@ from typing import TYPE_CHECKING, Any, Final, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.config_entries import SOURCE_IGNORE, ConfigFlowContext
+from homeassistant.config_entries import (
+    SOURCE_IGNORE,
+    ConfigFlowContext,
+    ConfigFlowResult,
+)
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
@@ -20,6 +24,27 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
 
 _NOTHING: Final = "Nothing was ignored."
+
+
+def _refusal(flow: ConfigFlowResult) -> str | None:
+    """Return why this flow cannot be ignored, or None when it can."""
+    domain = flow["handler"]
+    if not is_discovery(flow):
+        return (
+            f"That flow of {domain} is not a discovery, it is a "
+            f"{flow['context'].get('source')} flow. Only a discovery can "
+            f"be ignored. {_NOTHING}"
+        )
+
+    # What the ignored entry is matched on when it is found again.
+    # Home Assistant offers no Ignore without one either.
+    if not flow["context"].get("unique_id"):
+        return (
+            f"This discovery of {domain} does not say which device it is, "
+            "so there is nothing to recognize it by later, and the UI "
+            f"offers no Ignore for it either. {_NOTHING}"
+        )
+    return None
 
 
 # A tool does one thing, so it has one method to show.
@@ -67,26 +92,29 @@ class SpookTool(AbstractSpookTool):
                 f"config__get_flows_in_progress lists them. {_NOTHING}"
             )
 
-        domain = flow["handler"]
-        if not is_discovery(flow):
-            return error(
-                f"That flow of {domain} is not a discovery, it is a "
-                f"{flow['context'].get('source')} flow. Only a discovery can "
-                f"be ignored. {_NOTHING}"
-            )
+        if (refusal := _refusal(flow)) is not None:
+            return error(refusal)
 
-        # What the ignored entry is matched on when it is found again.
-        # Home Assistant offers no Ignore without one either.
-        if not (unique_id := flow["context"].get("unique_id")):
-            return error(
-                f"This discovery of {domain} does not say which device it is, "
-                "so there is nothing to recognize it by later, and the UI "
-                f"offers no Ignore for it either. {_NOTHING}"
-            )
+        domain = flow["handler"]
+        unique_id = flow["context"]["unique_id"]
 
         title = await async_flow_title(
             hass, flow, conversation_language(hass, llm_context)
         )
+
+        # The discovery may have been set up while the title was looked up.
+        # Home Assistant replaces an entry with the same unique ID by the
+        # ignored one, and that would take the set up one's devices and
+        # entities along. So a last look, with nothing awaited until the
+        # ignore starts.
+        existing = hass.config_entries.async_entry_for_domain_unique_id(
+            domain, unique_id
+        )
+        if find_flow(hass, flow["flow_id"]) is None or existing is not None:
+            return error(
+                f"{title} was set up or ignored just now, while Spook looked "
+                f"at it. config__get_config_entries shows it. {_NOTHING}"
+            )
 
         # Like the UI: the discovery key goes along, so stopping to ignore
         # it later has Home Assistant look for it again.
