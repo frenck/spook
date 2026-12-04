@@ -116,9 +116,14 @@ const drawDevice = (device: XrayDevice): DrawnDevice => ({
 });
 
 /**
- * A twin's battery is the physical thing's battery, whichever integration
- * reports it. The leader's square shows the emptiest of them, and is low
- * when any of them is.
+ * Twins are one physical thing, whichever integration reports it. The
+ * leader says where it is, the group says what it is:
+ *
+ * - A hub when any of them is one. The backend picks a leader by area, not
+ *   by kind.
+ * - Switched off only when all of them are. A leader can be disabled while
+ *   its twin still works: then the square says what the twin is doing.
+ * - The battery is the emptiest of them, and low when any of them is.
  */
 const withTwins = (
   device: XrayDevice,
@@ -128,13 +133,22 @@ const withTwins = (
     return device;
   }
 
-  const levels = [device, ...twins].flatMap((each) =>
+  const group = [device, ...twins];
+  const levels = group.flatMap((each) =>
     each.battery === null ? [] : [each.battery],
   );
+  const working = group.filter((each) => each.state !== "disabled");
+  let state = device.state;
+  if (state === "disabled" && working.length > 0) {
+    state = working.some((each) => each.state === "ok") ? "ok" : "unavailable";
+  }
+
   return {
     ...device,
+    kind: group.some((each) => each.kind === "hub") ? "hub" : device.kind,
+    state,
     battery: levels.length > 0 ? Math.min(...levels) : null,
-    battery_low: device.battery_low || twins.some((twin) => twin.battery_low),
+    battery_low: group.some((each) => each.battery_low),
   };
 };
 
@@ -143,9 +157,6 @@ const byBattery = (first: DrawnDevice, second: DrawnDevice) =>
 
 /** What the picture shows of the home in this overview. */
 export const readHome = (overview: XrayOverview): Home => {
-  const devices = new Map(
-    overview.devices.map((device) => [device.id, device]),
-  );
   const twinsOf = new Map<string, XrayDevice[]>();
   for (const device of overview.devices) {
     if (device.twin_of !== null) {
@@ -156,12 +167,21 @@ export const readHome = (overview: XrayOverview): Home => {
     }
   }
 
+  // A square per physical thing, its twins taken in. The counts below come
+  // from the same things, so the picture and the numbers agree.
+  const things = new Map(
+    overview.devices
+      .filter(isDrawn)
+      .map((device) => [
+        device.id,
+        withTwins(device, twinsOf.get(device.id) ?? []),
+      ]),
+  );
+
   const drawnOf = (ids: readonly string[]): DrawnDevice[] =>
     ids.flatMap((id) => {
-      const device = devices.get(id);
-      return device && isDrawn(device)
-        ? [drawDevice(withTwins(device, twinsOf.get(id) ?? []))]
-        : [];
+      const thing = things.get(id);
+      return thing ? [drawDevice(thing)] : [];
     });
 
   const drawArea = (area: XrayArea): DrawnArea => {
@@ -211,7 +231,7 @@ export const readHome = (overview: XrayOverview): Home => {
       .map((device) => ({ device, area: null })),
   ];
 
-  const drawnDevices = overview.devices.filter(isDrawn);
+  const drawnDevices = [...things.values()];
 
   return {
     floors,
@@ -243,6 +263,8 @@ export const readHome = (overview: XrayOverview): Home => {
 
 /** A square and the gap after it. */
 export const PITCH = 14;
+/** The gap after a square. */
+const SQUARE_GAP = 5;
 /** Between two tiles. */
 export const GAP = 12;
 /** Where the house starts: the floor names go left of it. */
@@ -329,9 +351,17 @@ export const minWidth = (area: DrawnArea): number =>
 const comfortableWidth = (area: DrawnArea): number =>
   Math.max(minWidth(area), 150 + area.devices.length * 4);
 
-/** How many squares fit next to each other in a tile this wide. */
-export const columnsIn = (width: number): number =>
-  Math.max(1, Math.floor((width - 24 + 5) / PITCH));
+/** What a tile takes off its width for squares: padding and the border. */
+const TILE_INSET = 2 * 12 + 2 * 1;
+/** The same for No room yet, with its thicker dashed border. */
+const CORNER_INSET = 2 * 12 + 2 * 1.5;
+
+/**
+ * How many squares fit next to each other in a box this wide. The last
+ * square needs no gap after it.
+ */
+export const columnsIn = (width: number, inset = TILE_INSET): number =>
+  Math.max(1, Math.floor((width - inset + SQUARE_GAP) / PITCH));
 
 /** How tall a tile is: its name, its squares, and what it says. */
 export const tileHeight = (
@@ -348,7 +378,7 @@ export const tileHeight = (
   if (say) {
     const lines = Math.min(
       SAY_LINES,
-      Math.ceil((say.length * SAY_CHARACTER) / (width - 24)),
+      Math.ceil((say.length * SAY_CHARACTER) / (width - TILE_INSET)),
     );
     height += 6 + 15 * lines;
   }
@@ -463,7 +493,12 @@ const storey = (
 
 /** How tall the No room yet corner is, for this many things. */
 export const cornerHeight = (count: number): number =>
-  11 + 20 + 10 + Math.ceil(count / columnsIn(COLUMN_WIDTH)) * PITCH - 5 + 30;
+  11 +
+  20 +
+  10 +
+  Math.ceil(count / columnsIn(COLUMN_WIDTH, CORNER_INSET)) * PITCH -
+  5 +
+  30;
 
 /** Areas in a row, as wide as they like to be, at most the house. */
 const rowWidth = (areas: DrawnArea[]): number =>
@@ -496,12 +531,19 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
 
   if (gable) {
     // As high up as the roof is wide enough for the row, never above the
-    // ghost.
+    // ghost. A tall row pushes the eaves down, which makes the roof
+    // steeper and narrower at the row's top: the row moves down with it.
     const halfRoof = width / 2 + 26;
-    const gableTop = Math.max(
-      150,
-      apex + ((gableWidth / 2 + 16) / halfRoof) * (eaves + 8 - apex),
+    const halfRow = gableWidth / 2 + 16;
+    const rowHeight = storey([], gable.areas, 0, 0, gableWidth, {
+      minHeight: 78,
+      sayOf,
+    });
+    const belowApex = Math.max(
+      (halfRow / halfRoof) * (eaves + 8 - apex),
+      (halfRow * (rowHeight + 14 + 8)) / (halfRoof - halfRow),
     );
+    const gableTop = Math.max(150, apex + belowApex);
     const height = storey(
       tiles,
       gable.areas,

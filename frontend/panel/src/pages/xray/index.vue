@@ -26,26 +26,38 @@ const home = computed(() =>
   overview.value ? readHome(overview.value) : undefined,
 );
 
-/** What a tile says under its squares: what is not reachable comes first. */
-const sayOf = (area: DrawnArea): string | undefined => {
+/**
+ * What needs a look in an area, in words: what is not reachable first, then
+ * the batteries. A screen reader hears all of it.
+ */
+const heardOf = (area: DrawnArea): string[] => {
+  const heard: string[] = [];
+
   const [unreachable] = area.unreachable;
   if (unreachable) {
-    return area.unreachable.length === 1
-      ? t("xray.area.unreachable_one", { device: unreachable.name })
-      : t("xray.area.unreachable_many", { count: area.unreachable.length });
+    heard.push(
+      area.unreachable.length === 1
+        ? t("xray.area.unreachable_one", { device: unreachable.name })
+        : t("xray.area.unreachable_many", { count: area.unreachable.length }),
+    );
   }
 
   const [low] = area.low;
-  if (low) {
-    if (area.low.length > 1) {
-      return t("xray.area.low_many", { count: area.low.length });
-    }
-    return low.battery === null
-      ? t("xray.area.low_one_no_level", { device: low.name })
-      : t("xray.area.low_one", { device: low.name, level: low.battery });
+  if (low && area.low.length > 1) {
+    heard.push(t("xray.area.low_many", { count: area.low.length }));
+  } else if (low) {
+    heard.push(
+      low.battery === null
+        ? t("xray.area.low_one_no_level", { device: low.name })
+        : t("xray.area.low_one", { device: low.name, level: low.battery }),
+    );
   }
-  return undefined;
+
+  return heard;
 };
+
+/** What a tile says under its squares: only the first, there is no room. */
+const sayOf = (area: DrawnArea): string | undefined => heardOf(area)[0];
 
 const layout = computed(() =>
   home.value ? layoutHome(home.value, sayOf) : undefined,
@@ -110,6 +122,7 @@ const openAreas = (event: MouseEvent) => {
         class="h-[70dvh] shrink-0 lg:h-auto lg:flex-1 lg:shrink"
         :home="home"
         :layout="layout"
+        :heard-of="heardOf"
       />
       <XraySide
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"

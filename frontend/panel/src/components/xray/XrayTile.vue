@@ -8,23 +8,34 @@ import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
 import type { PlacedTile } from "../../xray";
 
-const props = defineProps<{ tile: PlacedTile }>();
+const props = defineProps<{
+  tile: PlacedTile;
+  /** The name of its floor, when it is on one. */
+  floor?: string;
+  /** What needs a look in it, in words: all of it, not only what it says. */
+  heard: string[];
+}>();
 const t = useStrings();
 
 const area = computed(() => props.tile.area);
 
-// What a screen reader says: the whole tile in one sentence, and what the
-// tile says under its squares.
+// What a screen reader says: the whole tile in one sentence, its floor
+// along, and everything that needs a look. Under its squares, the tile only
+// has room for the first.
 const label = computed(() =>
   [
-    t("xray.area.label", {
-      area: area.value.name,
-      count: area.value.devices.length,
-    }),
-    props.tile.say,
-  ]
-    .filter(Boolean)
-    .join(" "),
+    props.floor === undefined
+      ? t("xray.area.label", {
+          area: area.value.name,
+          count: area.value.devices.length,
+        })
+      : t("xray.area.label_on_floor", {
+          area: area.value.name,
+          floor: props.floor,
+          count: area.value.devices.length,
+        }),
+    ...props.heard,
+  ].join(" "),
 );
 
 const tone = computed(() =>
@@ -44,6 +55,7 @@ const tone = computed(() =>
       height: `${tile.height}px`,
     }"
     :aria-label="label"
+    draggable="false"
     data-xray-area
   >
     <span

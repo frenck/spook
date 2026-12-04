@@ -117,6 +117,34 @@ describe("X-ray in Spook's panel", () => {
     expect(wrapper.find("[data-xray-page]").exists()).toBe(true);
   });
 
+  it("stays on the tabs with the keyboard, into X-ray and out again", async () => {
+    const { hass, state } = homeAssistant();
+    state.xray = twoFloors();
+    const { wrapper, router } = await mountPanel(hass, "/things");
+    const tab = (name: string) =>
+      wrapper
+        .findAll<HTMLElement>("[role=tab]")
+        .find((each) => each.text().includes(`shell.tabs.${name}`))!.element;
+
+    const settled = async () => {
+      await vi.dynamicImportSettled();
+      await flushPromises();
+    };
+
+    // An arrow key moves the focus to the next tab, which selects it.
+    tab("xray").focus();
+    await settled();
+
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(document.activeElement).toBe(tab("xray"));
+
+    tab("repairs").focus();
+    await settled();
+
+    expect(router.currentRoute.value.path).toBe("/repairs");
+    expect(document.activeElement).toBe(tab("repairs"));
+  });
+
   it("keeps the X-ray tab selected inside a room", async () => {
     const { hass } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/xray/area/kitchen");
@@ -137,18 +165,46 @@ describe("the picture", () => {
     const bedroom = areas.find((area) =>
       area.attributes("href")?.endsWith("/xray/area/bedroom"),
     );
+    // With its floor: the floor names beside the house are for the eye.
     expect(bedroom?.attributes("aria-label")).toContain(
-      'xray.area.label {"area":"Bedroom","count":2}',
+      'xray.area.label_on_floor {"area":"Bedroom","floor":"First floor","count":2}',
     );
-    // What needs a look, in the same sentence, the worst first.
-    expect(bedroom?.attributes("aria-label")).toContain(
+    // All that needs a look, in the same sentence, the worst first. The
+    // tile itself only has room to say the first.
+    const label = bedroom!.attributes("aria-label")!;
+    const unreachable = label.indexOf(
       'xray.area.unreachable_one {"device":"Ceiling light"}',
     );
+    const low = label.indexOf(
+      'xray.area.low_one {"device":"Plant sensor","level":8}',
+    );
+    expect(unreachable).toBeGreaterThan(0);
+    expect(low).toBeGreaterThan(unreachable);
+    expect(bedroom?.find(".xray-say").text()).not.toContain("low_one");
+    // Dragged, it pans: the browser does not drag the link away.
+    expect(bedroom?.attributes("draggable")).toBe("false");
 
     await bedroom!.trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.path).toBe("/xray/area/bedroom");
     expect(wrapper.find("[data-xray-placeholder]").exists()).toBe(true);
+  });
+
+  it("names a floor without areas", async () => {
+    const { hass, state } = homeAssistant();
+    state.xray = twoFloors();
+    state.xray.floors.push({
+      id: "cellar",
+      name: "Cellar",
+      level: -1,
+      icon: null,
+      areas: [],
+    });
+    const { wrapper } = await mountPanel(hass, "/xray");
+
+    expect(wrapper.find(".sr-only").text()).toContain(
+      'xray.empty_floor_named {"floor":"Cellar"}',
+    );
   });
 
   it("leaves services out of the squares, and counts them in a sentence", async () => {
@@ -175,6 +231,7 @@ describe("the picture", () => {
       'xray.corner.label {"count":1}',
     );
     expect(corner.find('.xray-square[data-mark="hub"]').exists()).toBe(true);
+    expect(corner.attributes("draggable")).toBe("false");
   });
 
   it("says what is worth a look beside the picture", async () => {
@@ -282,5 +339,15 @@ describe("X-ray's own door in the sidebar", () => {
     expect(bar.find("a[href='/spook']").text()).toContain("xray.open_spook");
     expect(wrapper.find("[role=tablist]").exists()).toBe(false);
     expect(wrapper.findAll("[data-xray-area]")).toHaveLength(2);
+  });
+  it("names the button that opens the sidebar, also before Spook's strings are in", async () => {
+    const { hass, state } = homeAssistant();
+    state.xray = twoFloors();
+    hass.loadBackendTranslation = vi.fn(() => new Promise<never>(() => {}));
+    const { wrapper } = await mountPanel(hass, "/xray", "xray", true);
+
+    const menu = wrapper.find("[data-xray-bar] button");
+    // Home Assistant's own name for it, until Spook's is there.
+    expect(menu.attributes("aria-label")).toBe("<ui.sidebar.sidebar_toggle>");
   });
 });

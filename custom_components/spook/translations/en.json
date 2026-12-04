@@ -7490,8 +7490,10 @@
       },
       "floor_devices": "Devices: {count}",
       "empty_floor": "No areas on this floor yet.",
+      "empty_floor_named": "{floor}: no areas on this floor yet.",
       "area": {
         "label": "{area}. Devices: {count}.",
+        "label_on_floor": "{area}, {floor}. Devices: {count}.",
         "no_devices": "No devices yet",
         "unreachable_one": "{device} is not reachable.",
         "unreachable_many": "Not reachable: {count}.",

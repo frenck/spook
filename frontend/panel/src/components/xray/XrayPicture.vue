@@ -11,11 +11,16 @@ import { computed, useTemplateRef } from "vue";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
-import type { Home, Layout, Mark } from "../../xray";
+import type { DrawnArea, Home, Layout, Mark } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
 import XrayTile from "./XrayTile.vue";
 
-const props = defineProps<{ home: Home; layout: Layout }>();
+const props = defineProps<{
+  home: Home;
+  layout: Layout;
+  /** What needs a look in an area, in words. */
+  heardOf: (area: DrawnArea) => string[];
+}>();
 const t = useStrings();
 const hass = useHass();
 
@@ -35,6 +40,17 @@ const {
   handlers,
   onClickCapture,
 } = usePanZoom(box, size);
+
+// The floor names beside the house are for the eye. A screen reader hears
+// the floor with each area instead, where it means something.
+const floorOf = computed(
+  () =>
+    new Map(
+      props.home.floors.flatMap((floor) =>
+        floor.areas.map((area) => [area.id, floor.name] as const),
+      ),
+    ),
+);
 
 const legend = computed((): { mark: Mark; label: string; text?: string }[] => [
   { mark: "device", label: t("xray.legend.device") },
@@ -124,10 +140,19 @@ const place = (box: {
         class="absolute flex items-center justify-center rounded-[14px] border border-dashed border-(--xray-border) text-[12px] text-(--xray-dimmed)"
         :style="place(empty)"
       >
-        {{ t("xray.empty_floor") }}
+        <span class="sr-only">
+          {{ t("xray.empty_floor_named", { floor: empty.floor.name }) }}
+        </span>
+        <span aria-hidden="true">{{ t("xray.empty_floor") }}</span>
       </div>
 
-      <XrayTile v-for="tile in layout.tiles" :key="tile.area.id" :tile="tile" />
+      <XrayTile
+        v-for="tile in layout.tiles"
+        :key="tile.area.id"
+        :tile="tile"
+        :floor="floorOf.get(tile.area.id)"
+        :heard="heardOf(tile.area)"
+      />
 
       <RouterLink
         v-if="layout.corner"
@@ -135,6 +160,7 @@ const place = (box: {
         class="xray-corner absolute flex flex-col"
         :style="place(layout.corner)"
         :aria-label="t('xray.corner.label', { count: home.noRoom.length })"
+        draggable="false"
         data-xray-corner
       >
         <span

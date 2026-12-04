@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { effectScope, nextTick, ref, shallowRef } from "vue";
 import {
   fitView,
+  LINE_HEIGHT,
   MAX_SCALE,
   MIN_SCALE,
   PAN_STEP,
@@ -198,6 +199,55 @@ describe("the picture in its box", () => {
     const select = new MouseEvent("click", { cancelable: true });
     onClickCapture(select);
     expect(select.defaultPrevented).toBe(false);
+    stop();
+  });
+  it("lets the next select through when the browser took a drag over", async () => {
+    const { handlers, onClickCapture, stop } = await panZoom();
+    const pointer = (type: string, x: number) =>
+      new PointerEvent(type, {
+        pointerId: 1,
+        clientX: x,
+        clientY: 0,
+        button: 0,
+        pointerType: "mouse",
+      });
+
+    handlers.pointerdown(pointer("pointerdown", 0));
+    handlers.pointermove(pointer("pointermove", 40));
+    handlers.pointercancel(pointer("pointercancel", 40));
+    // Like on zoom: its own press never reaches the picture.
+    const zoom = new MouseEvent("click", { cancelable: true });
+    onClickCapture(zoom);
+
+    expect(zoom.defaultPrevented).toBe(false);
+    stop();
+  });
+
+  it("keeps the browser from dragging a link away from a pan", async () => {
+    const { handlers, stop } = await panZoom();
+    const drag = new Event("dragstart", { cancelable: true }) as DragEvent;
+
+    handlers.dragstart(drag);
+
+    expect(drag.defaultPrevented).toBe(true);
+    stop();
+  });
+
+  it("scrolls as far for a wheel that counts lines or pages", async () => {
+    const { handlers, view, stop } = await panZoom();
+    const wheel = (deltaMode: number, deltaY: number) =>
+      new WheelEvent("wheel", { deltaMode, deltaY, cancelable: true });
+
+    const start = view.value.y;
+    handlers.wheel(wheel(WheelEvent.DOM_DELTA_LINE, 3));
+    expect(view.value.y).toBe(start - 3 * LINE_HEIGHT);
+
+    // A page is the height of the box.
+    handlers.wheel(wheel(WheelEvent.DOM_DELTA_PAGE, 1));
+    expect(view.value.y).toBe(start - 3 * LINE_HEIGHT - 548);
+
+    handlers.wheel(wheel(WheelEvent.DOM_DELTA_PIXEL, 10));
+    expect(view.value.y).toBe(start - 3 * LINE_HEIGHT - 548 - 10);
     stop();
   });
 });

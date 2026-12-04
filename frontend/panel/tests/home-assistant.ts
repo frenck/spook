@@ -27,17 +27,18 @@ import type { SpookRule } from "@spook/shared/websocket/rules-list";
 import type { SpookRulesEvent } from "@spook/shared/websocket/rules-subscribe";
 import { flushPromises, mount } from "@vue/test-utils";
 import { vi } from "vitest";
-import { shallowRef } from "vue";
+import { ref, shallowRef } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { routes } from "vue-router/auto-routes";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import App from "../src/App.vue";
-import { DOOR, HASS, type Door } from "../src/hass";
+import { DOOR, HASS, NARROW, type Door } from "../src/hass";
 import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
 import {
   BROWSER_TAB_ICON_UPLOAD,
   BROWSER_TAB_TITLE_LONGEST,
@@ -341,7 +342,7 @@ export const homeAssistant = (
   // Who follows Spook's settings.
   let onSettings: ((event: unknown) => void) | undefined;
   // Who follows X-ray.
-  let onXray: ((event: unknown) => void) | undefined;
+  let onXray: ((event: XrayEvent) => void) | undefined;
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
@@ -747,7 +748,7 @@ export const homeAssistant = (
       callback?.({ not_loaded: true });
     },
     /** Something in the home changed: X-ray's subscription ticks. */
-    tickXray: () => onXray?.({ changed: true, areas: [] }),
+    tickXray: () => onXray?.({ changed: ["states"], areas: [] }),
     /** Spook unloads: the last event of X-ray's subscription. */
     xrayUnloaded: () => {
       const callback = onXray;
@@ -831,11 +832,15 @@ export const xrayOverview = (
   ...overrides,
 });
 
-/** The panel, on one of its pages, opened by one of its doors. */
+/**
+ * The panel, on one of its pages, opened by one of its doors. Narrow, Home
+ * Assistant folds its sidebar away.
+ */
 export const mountPanel = async (
   hass: HomeAssistant,
   path = "/",
   door: Door = "spook",
+  narrow = false,
 ) => {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
@@ -847,7 +852,11 @@ export const mountPanel = async (
     attachTo: document.body,
     global: {
       plugins: [router, ui],
-      provide: { [HASS as symbol]: hassRef, [DOOR as symbol]: door },
+      provide: {
+        [HASS as symbol]: hassRef,
+        [DOOR as symbol]: door,
+        [NARROW as symbol]: ref(narrow),
+      },
     },
   });
   await router.isReady();
