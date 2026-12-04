@@ -5,8 +5,9 @@
  * to the areas in Home Assistant, above the picture or the list.
  *
  * With the picture, what has no room comes in squares by integration, and
- * the house is drawn small beside them. The list is words, so above it the
- * nudge alone. Below the threshold, nothing changes: the view alone.
+ * the house below them, as wide as without the nudge. The list is words, so
+ * above it the nudge alone. Below the threshold, nothing changes: the view
+ * alone.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed } from "vue";
@@ -136,9 +137,13 @@ const openAreas = (event: MouseEvent) => {
 
     <slot v-if="view === 'list'" />
 
-    <div v-else class="flex flex-col gap-4 lg:min-h-100 lg:flex-1 lg:flex-row">
+    <!--
+      The groups above the house, never beside it: the house needs the width
+      to be read. The page scrolls when the height runs out.
+    -->
+    <div v-else class="flex flex-col gap-4 lg:flex-1">
       <section
-        class="xray-corner self-start lg:w-[min(34rem,44%)] lg:shrink-0"
+        class="xray-corner"
         :aria-label="t('xray.corner.label', { count: home.noRoom.length })"
         data-xray-hero-groups
       >
@@ -155,7 +160,9 @@ const openAreas = (event: MouseEvent) => {
         <p class="mt-1 mb-3 text-[13px] text-(--xray-muted)">
           {{ t("xray.hero.groups_text") }}
         </p>
-        <ul class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+        <ul
+          class="grid gap-x-5 gap-y-4 sm:grid-cols-[repeat(auto-fill,minmax(13rem,1fr))]"
+        >
           <li
             v-for="group in groups"
             :key="group.name ?? ''"
@@ -192,7 +199,8 @@ const openAreas = (event: MouseEvent) => {
       </section>
 
       <div
-        class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-(--xray-border) lg:flex-1"
+        class="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-(--xray-border) lg:min-h-120 lg:flex-1"
+        data-xray-hero-picture
       >
         <slot />
       </div>

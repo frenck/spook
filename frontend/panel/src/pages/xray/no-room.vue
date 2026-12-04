@@ -55,6 +55,50 @@ const areaName = (areaId: string): string =>
 
 const sentence = (row: NoRoomRow): string => sentenceOf(row, t, areaName);
 
+interface Badge {
+  tone: "bad" | "warn" | "plain";
+  icon: string;
+  text: string;
+}
+
+/**
+ * What needs a look, with the icon and the words of the list. One mark at
+ * most, like the square in the picture: none for a device that is fine.
+ */
+const badgesOf = (row: NoRoomRow): Badge[] => {
+  switch (row.mark) {
+    case "unreachable":
+      return [
+        {
+          tone: "bad",
+          icon: "i-mdi-lan-disconnect",
+          text: t("xray.list.badge.unreachable"),
+        },
+      ];
+    case "low":
+      return [
+        {
+          tone: "warn",
+          icon: "i-mdi-battery-alert-variant-outline",
+          text:
+            row.battery === null
+              ? t("xray.list.badge.low")
+              : t("xray.list.badge.level", { level: row.battery }),
+        },
+      ];
+    case "off":
+      return [
+        {
+          tone: "plain",
+          icon: "i-mdi-power-plug-off-outline",
+          text: t("xray.no_room.off"),
+        },
+      ];
+    default:
+      return [];
+  }
+};
+
 const give = (event: MouseEvent, row: NoRoomRow) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
     return;
@@ -184,6 +228,7 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
                   :class="{ 'opacity-75': row.off }"
                   :data-no-room-row="row.id"
                   :data-off="row.off || undefined"
+                  :data-mark="row.mark"
                   :aria-label="
                     t('xray.no_room.give_label', { device: row.name })
                   "
@@ -204,14 +249,16 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
                       >
                         {{ row.name }}
                       </strong>
-                      <UBadge
-                        v-if="row.off"
-                        color="neutral"
-                        variant="soft"
-                        size="sm"
-                        icon="i-mdi-power-plug-off-outline"
-                        :label="t('xray.no_room.off')"
-                      />
+                      <span
+                        v-for="badge in badgesOf(row)"
+                        :key="badge.tone"
+                        class="xray-tag"
+                        :data-tone="badge.tone"
+                        :data-badge="row.mark"
+                      >
+                        <UIcon :name="badge.icon" class="size-3" />
+                        {{ badge.text }}
+                      </span>
                     </span>
                     <span
                       v-if="sentence(row)"
