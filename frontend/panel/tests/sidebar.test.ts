@@ -219,6 +219,45 @@ describe("the sidebar page", () => {
     await vi.waitFor(() => expect(inDialog("[data-item-form]")).toBeNull());
   });
 
+  it("renames an item whose icon a new one could not be", async () => {
+    const { hass, callWS } = homeAssistant();
+    const panels = withPanels(hass);
+    // An integration registered it like this, without a set.
+    panels.panels.history = { ...panels.panels.history!, icon: "legacy-bell" };
+    const { wrapper } = await mountPanel(panels, "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-name-field]", "Doorbell");
+
+    expect(inDialog<HTMLButtonElement>("[data-save]")!.disabled).toBe(false);
+    await press("[data-save]");
+
+    expect(callWS).toHaveBeenCalledWith({
+      type: "frontend/update_panel",
+      url_path: "history",
+      title: "Doorbell",
+    });
+  });
+
+  it("still holds a new icon to what Home Assistant takes", async () => {
+    const { hass, callWS } = homeAssistant();
+    const panels = withPanels(hass);
+    panels.panels.history = { ...panels.panels.history!, icon: "legacy-bell" };
+    const { wrapper } = await mountPanel(panels, "/sidebar");
+
+    await wrapper.find('[data-item="history"] [data-edit]').trigger("click");
+    await flushPromises();
+    await type("[data-item-form] [data-icon-field]", "other-bell");
+
+    expect(inDialog<HTMLButtonElement>("[data-save]")!.disabled).toBe(true);
+    inDialog("[data-item-form]")!.dispatchEvent(new Event("submit"));
+    await flushPromises();
+    expect(callWS).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: "frontend/update_panel" }),
+    );
+  });
+
   it("takes nothing in while a save is on its way", async () => {
     const { hass, callWS } = homeAssistant();
     const answer = callWS.getMockImplementation()!;

@@ -14,7 +14,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Final, Literal
 
+import voluptuous as vol
+
 from homeassistant.core import callback
+from homeassistant.helpers import config_validation as cv
 
 from .core_compat import (
     async_get_panel_changes,
@@ -53,10 +56,14 @@ MARKETPLACE_PANEL: Final = "marketplace"
 #: - `fixed`: the sidebar shows it the same way whatever it says.
 #: - `shortcut`: one of Spook's own shortcuts, which change on their own.
 #: - `fixed_name`: the Marketplace, which is always called that.
-type SidebarItemProblem = Literal["not_found", "fixed", "shortcut", "fixed_name"]
+#: - `invalid_icon`: a new icon Home Assistant does not take.
+type SidebarItemProblem = Literal[
+    "not_found", "fixed", "shortcut", "fixed_name", "invalid_icon"
+]
 
 NOT_FOUND: Final = "not_found"
 FIXED_NAME: Final = "fixed_name"
+INVALID_ICON: Final = "invalid_icon"
 
 _ERROR_MESSAGES: Final[dict[str, str]] = {
     "not_found": "Home Assistant has no sidebar item at that path",
@@ -66,6 +73,7 @@ _ERROR_MESSAGES: Final[dict[str, str]] = {
         "Home Assistant always calls the Marketplace Marketplace, so another "
         "name would not show"
     ),
+    "invalid_icon": "That is not an icon: give a set and a name, like 'mdi:hammer'",
 }
 
 
@@ -121,6 +129,23 @@ def _describe(hass: HomeAssistant, panel: Panel) -> dict[str, Any]:
 
 
 @callback
+def _check_icon(hass: HomeAssistant, panel: Panel, icon: str) -> str:
+    """Return a new icon as Home Assistant takes it.
+
+    Only an icon that changes is held to that. One the item has already,
+    like `legacy-bell` from an integration, comes back along with a new
+    name, and that rename should still go through.
+    """
+    if icon == _describe(hass, panel)["icon"]:
+        return icon
+
+    try:
+        return cv.icon(icon)
+    except vol.Invalid as err:
+        raise SidebarItemError(INVALID_ICON) from err
+
+
+@callback
 def async_describe_sidebar_items(hass: HomeAssistant) -> list[dict[str, Any]]:
     """Return every sidebar item that can be changed, by URL path."""
     return [
@@ -164,6 +189,9 @@ def async_update_sidebar_item(
 
     if tidied.get("title") is not None and url_path == MARKETPLACE_PANEL:
         raise SidebarItemError(FIXED_NAME)
+
+    if (icon := tidied.get("icon")) is not None:
+        tidied["icon"] = _check_icon(hass, panel, icon)
 
     if tidied:
         async_set_panel_changes(hass, url_path, tidied)
