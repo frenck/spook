@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any, Final, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryState, OperationNotAllowed
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....config_entry_tools import (
@@ -147,12 +147,20 @@ class SpookTool(AbstractSpookTool):
                     hass.config_entries.async_reload(entry.entry_id),
                     f"spook reload config entry {entry.entry_id}",
                 )
-                reloaded = await asyncio.shield(reload)
+                try:
+                    reloaded = await asyncio.shield(reload)
+                except OperationNotAllowed:
+                    # It does not unload: saved the setting is, but only a
+                    # restart has the integration pick it up.
+                    reloaded = False
                 data["reloaded"] = reloaded
-                if not reloaded and entry.state is ConfigEntryState.FAILED_UNLOAD:
+                if not reloaded and entry.state in (
+                    ConfigEntryState.LOADED,
+                    ConfigEntryState.FAILED_UNLOAD,
+                ):
                     data["note"] = (
-                        f"{entry.domain} did not unload cleanly. Restart Home "
-                        "Assistant for the change to polling to take."
+                        f"{entry.domain} could not unload, so it runs with "
+                        "the old polling setting until Home Assistant restarts."
                     )
 
         return ToolResult(

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry, mock_config_flow
 
@@ -12,6 +13,7 @@ from homeassistant.config_entries import (
     ConfigEntryDisabler,
     ConfigEntryState,
     ConfigFlow,
+    OperationNotAllowed,
 )
 
 import pytest
@@ -89,6 +91,30 @@ async def test_polling_off_reloads_a_loaded_entry(
     assert result.data["after"]["enable_polling"] is False
     assert hub.pref_disable_polling is True
     assert hub.state is ConfigEntryState.LOADED
+
+
+async def test_polling_of_an_entry_that_cannot_unload(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
+) -> None:
+    """Test a refused reload still reports the saved setting, and a restart.
+
+    The setting is saved before the reload, so a failure would leave the
+    person thinking nothing changed, and a retry would say unchanged.
+    """
+    with patch.object(
+        hass.config_entries, "async_reload", side_effect=OperationNotAllowed
+    ):
+        result = await call(
+            _NAME, hass_admin_user, entry_id=hub.entry_id, enable_polling=False
+        )
+        await hass.async_block_till_done()
+
+    assert not result.error, result.data
+    assert result.data["action"] == "updated"
+    assert result.data["reloaded"] is False
+    assert "restarts" in result.data["note"]
+    assert result.data["after"]["enable_polling"] is False
+    assert hub.pref_disable_polling is True
 
 
 async def test_polling_of_a_disabled_entry_does_not_reload(
