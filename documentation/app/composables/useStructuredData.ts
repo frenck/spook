@@ -50,9 +50,10 @@ function authorNode(author: string): StructuredNode {
     : { "@type": "Person", name: author };
 }
 
-/** A post on the blog. English only, like the blog itself. */
+/** A post on the blog, in English or in the language it was translated to. */
 export function blogPostingNode(post: {
   url: string;
+  language: string;
   title: string;
   description: string;
   date: string;
@@ -67,7 +68,7 @@ export function blogPostingNode(post: {
     description: post.description,
     url: post.url,
     mainEntityOfPage: post.url,
-    inLanguage: DEFAULT_LANGUAGE,
+    inLanguage: post.language,
     datePublished: post.date,
     dateModified: post.updated ?? post.date,
     author: post.authors.map(authorNode),

@@ -32,7 +32,9 @@ const translatedDocs = Object.fromEntries(
           new URL(`./translations/output/${code}/content`, import.meta.url),
         ),
         // Only the pages. Next to each sits a lock file of the pipeline.
+        // The posts of the blog are in a collection of their own.
         include: "**/*.md",
+        exclude: ["blog/**"],
       },
       schema: docsSchema,
     }),
@@ -101,8 +103,7 @@ const answersSchema = z.object({
   ),
 });
 
-// A post on the blog. English only for now: which posts get translated, and
-// how, is up to the translation pipeline, and it does not read these yet.
+// A post on the blog. English, unless it asks for a translation.
 const blogSchema = z.object({
   // When it was published, and when it last changed in a way that matters.
   // Both go to the feeds, the sitemap and search engines.
@@ -116,11 +117,32 @@ const blogSchema = z.object({
   // What kind of post it is. A release post is news that goes stale in
   // weeks; an article is meant to be read for years.
   kind: z.enum(["release", "article", "announcement"]),
-  // Whether the translation pipeline should pick it up, once it can.
+  // Whether the translation pipeline picks it up. Off for news, which goes
+  // stale before a translation finds readers; on for an article meant to be
+  // read for years. See `translations/corpus/README.md`.
   translate: z.boolean().default(false),
   image: z.string().optional(),
   description: z.string(),
 });
+
+// The posts that asked for a translation, in another language: the same
+// files under the same names, so `/nl/blog/<slug>` is `/blog/<slug>` in
+// `blog_nl`.
+const translatedBlog = Object.fromEntries(
+  TRANSLATED_LANGUAGES.map(({ code }) => [
+    `blog_${collectionCode(code)}`,
+    defineCollection({
+      type: "page",
+      source: {
+        cwd: fileURLToPath(
+          new URL(`./translations/output/${code}/content`, import.meta.url),
+        ),
+        include: "blog/*.md",
+      },
+      schema: blogSchema,
+    }),
+  ]),
+);
 
 const translatedData = Object.fromEntries(
   TRANSLATED_LANGUAGES.flatMap(({ code }) => {
@@ -172,6 +194,7 @@ export default defineContentConfig({
       source: "blog/*.md",
       schema: blogSchema,
     }),
+    ...translatedBlog,
     // The same pages in another language: machine translations, made by the
     // pipeline in `translations/`. A page keeps the `path` of its English
     // original, so `/nl/automation` is `/automation` in `docs_nl`.
