@@ -1,0 +1,437 @@
+/** X-ray inside a room: followed live, a device opened, doors to step through. */
+import type { HassEntity } from "@spook/shared/hass";
+import type { XrayArea } from "@spook/shared/websocket/xray-area";
+import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { areaTickMatters } from "../src/composables/xray-area";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+import { areaAnswer, areaDevice } from "./xray-area-fixtures";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.useRealTimers();
+});
+enableAutoUnmount(afterEach);
+
+const overview = () =>
+  xrayOverview({
+    floors: [
+      {
+        id: "first",
+        name: "First floor",
+        level: 1,
+        icon: null,
+        areas: ["landing"],
+      },
+      {
+        id: "ground",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        areas: ["living", "utility"],
+      },
+    ],
+    areas: [
+      {
+        id: "landing",
+        name: "Landing",
+        floor: "first",
+        icon: "mdi:stairs",
+        devices: [],
+      },
+      {
+        id: "living",
+        name: "Living room",
+        floor: "ground",
+        icon: "mdi:sofa",
+        devices: [],
+      },
+      {
+        id: "utility",
+        name: "Utility room",
+        floor: "ground",
+        icon: null,
+        devices: [],
+      },
+    ],
+  });
+
+const livingRoom = (): XrayArea =>
+  areaAnswer({
+    devices: [
+      areaDevice("bridge", {
+        name: "Hue Bridge",
+        kind: "hub",
+        integration: "hue",
+        integration_name: "Philips Hue",
+      }),
+      areaDevice("climate", {
+        name: "Climate sensor",
+        domain: "sensor",
+        hub: "coordinator",
+        manufacturer: "Aqara",
+        model: "lumi.weather",
+        battery: 12,
+        battery_low: true,
+        entities: [
+          {
+            entity_id: "sensor.climate_temperature",
+            name: "Climate sensor Temperature",
+            domain: "sensor",
+          },
+        ],
+      }),
+    ],
+    links: [
+      {
+        kind: "through",
+        from: "climate",
+        to: "coordinator",
+        outside: "coordinator",
+        outside_area: "utility",
+      },
+      {
+        kind: "through",
+        from: "spot",
+        to: "bridge",
+        outside: "spot",
+        outside_area: "landing",
+      },
+      {
+        kind: "through",
+        from: "lost",
+        to: "bridge",
+        outside: "lost",
+        outside_area: null,
+      },
+    ],
+    others: {
+      coordinator: { name: "Zigbee coordinator", area: "utility" },
+      spot: { name: "Spot", area: "landing" },
+      lost: { name: "Lost bulb", area: null },
+    },
+  });
+
+/**
+ * Home Assistant with X-ray's area command, and a way to tick with areas.
+ * The fixture's own tick says nothing about areas, which an area needs.
+ */
+const withArea = (answer: XrayArea | (() => XrayArea) | "not_found") => {
+  const fake = homeAssistant();
+  fake.state.xray = overview();
+  const faked = fake.callWS.getMockImplementation()!;
+  fake.callWS.mockImplementation((async (message: Record<string, unknown>) => {
+    if (message.type !== "spook/xray/area") {
+      return faked(message);
+    }
+    if (answer === "not_found") {
+      throw { code: "not_found", message: "There is no area." };
+    }
+    return structuredClone(typeof answer === "function" ? answer() : answer);
+  }) as typeof faked);
+
+  fake.hass.states = {
+    "sensor.climate_temperature": {
+      entity_id: "sensor.climate_temperature",
+      state: "21.5",
+      attributes: { unit_of_measurement: "°C" },
+    } as unknown as HassEntity,
+  };
+  fake.hass.formatEntityName = (state: HassEntity) =>
+    state.entity_id === "sensor.climate_temperature" ? "Temperature" : "";
+  fake.hass.formatEntityState = (state: HassEntity) =>
+    `${state.state} ${String(state.attributes.unit_of_measurement)}`;
+
+  const subscribe = vi.mocked(fake.hass.connection.subscribeMessage);
+  const tick = (event: XrayEvent) => {
+    const call = subscribe.mock.calls
+      .filter(([, message]) => message.type === "spook/xray/subscribe")
+      .pop();
+    (call?.[0] as ((event: XrayEvent) => void) | undefined)?.(event);
+  };
+  const asks = () =>
+    fake.callWS.mock.calls.filter(
+      ([message]) => message.type === "spook/xray/area",
+    );
+  return { ...fake, tick, asks };
+};
+
+describe("which ticks ask again", () => {
+  const view = { area: livingRoom(), overview: overview() };
+
+  it("asks for a tick that names the room", () => {
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["devices"], areas: ["living"] },
+        view,
+      ),
+    ).toBe(true);
+    // A device in it became reachable or not: its tile changes.
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["states"], areas: ["living"] },
+        view,
+      ),
+    ).toBe(true);
+  });
+
+  it("leaves a tick about a room it has no door to", () => {
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["devices"], areas: ["bedroom"] },
+        view,
+      ),
+    ).toBe(false);
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["states"], areas: [null] },
+        {
+          ...view,
+          area: { ...livingRoom(), links: [] },
+        },
+      ),
+    ).toBe(false);
+  });
+
+  it("asks for a tick about a room behind one of its doors", () => {
+    // What a door says names the devices there.
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["devices"], areas: ["utility"] },
+        view,
+      ),
+    ).toBe(true);
+    expect(
+      areaTickMatters("living", { changed: ["devices"], areas: [null] }, view),
+    ).toBe(true);
+  });
+
+  it("asks when floors or areas change, for their names", () => {
+    expect(
+      areaTickMatters("living", { changed: ["floors"], areas: [] }, view),
+    ).toBe(true);
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["areas"], areas: ["bedroom"] },
+        view,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("inside a room", () => {
+  it("asks for its room once the subscription is there, and again only when a tick matters", async () => {
+    const { hass, tick, asks } = withArea(livingRoom);
+    await mountPanel(hass, "/xray/area/living");
+
+    expect(asks()).toHaveLength(1);
+    expect(asks()[0]?.[0]).toEqual({
+      type: "spook/xray/area",
+      area_id: "living",
+    });
+
+    tick({ changed: ["devices"], areas: ["bedroom"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(1);
+
+    tick({ changed: ["states"], areas: ["living"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(2);
+  });
+
+  it("shows what a tick changed", async () => {
+    let answer = livingRoom();
+    const { hass, tick } = withArea(() => answer);
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+    const climate = () =>
+      wrapper
+        .findAll("[data-xray-device]")
+        .find((tile) => tile.text().includes("Climate sensor"))!;
+    expect(climate().attributes("data-mark")).toBe("low");
+
+    answer = livingRoom();
+    answer.devices[1]!.state = "unavailable";
+    tick({ changed: ["states"], areas: ["living"] });
+    await flushPromises();
+    expect(climate().attributes("data-mark")).toBe("unreachable");
+  });
+
+  it("draws a device as a button with a whole sentence", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    const tiles = wrapper.findAll("[data-xray-device]");
+    expect(tiles.map((tile) => tile.element.tagName)).toEqual([
+      "BUTTON",
+      "BUTTON",
+    ]);
+    const climate = tiles.find((tile) =>
+      tile.text().includes("Climate sensor"),
+    );
+    expect(climate?.attributes("aria-label")).toBe(
+      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}> <component.spook.config_panel.xray.room.device.low {"level":12}>',
+    );
+    const bridge = tiles.find((tile) => tile.text().includes("Hue Bridge"));
+    expect(bridge?.attributes("aria-label")).toContain(
+      '<component.spook.config_panel.xray.room.device.hub_many {"count":2}>',
+    );
+    expect(bridge?.attributes("data-mark")).toBe("hub");
+  });
+
+  it("opens a device: its entities with their state, and what I know, in the address", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper, router } = await mountPanel(hass, "/xray/area/living");
+
+    const climate = wrapper
+      .findAll("[data-xray-device]")
+      .find((tile) => tile.text().includes("Climate sensor"))!;
+    await climate.trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.query.device).toBe("climate");
+    expect(climate.attributes("aria-pressed")).toBe("true");
+    expect(
+      wrapper.findAll("[data-xray-entity]").map((chip) => chip.text()),
+    ).toEqual(["Temperature 21.5 °C"]);
+
+    const know = wrapper.find("[data-xray-room-side]");
+    expect(know.find("h2").text()).toBe("Climate sensor");
+    expect(know.find('[data-xray-know="maker"]').text()).toContain(
+      '<component.spook.config_panel.xray.room.side.made_by {"manufacturer":"Aqara"}>',
+    );
+    expect(know.find('[data-xray-know="integration"]').text()).toContain(
+      '<component.spook.config_panel.xray.room.side.through_there {"hub":"Zigbee coordinator","area":"Utility room"}>',
+    );
+    expect(know.find('[data-xray-know="battery"]').text()).toContain(
+      '<component.spook.config_panel.xray.room.side.battery_low {"low":20}>',
+    );
+    expect(know.find("[data-xray-open-device]").attributes("href")).toBe(
+      "/config/devices/device/climate",
+    );
+
+    // Selected again, it closes.
+    await climate.trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.device).toBeUndefined();
+    expect(wrapper.find("[data-xray-entity]").exists()).toBe(false);
+  });
+
+  it("opens the device the address names, and closes it with Escape", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray/area/living?device=climate",
+    );
+    expect(wrapper.find("[data-xray-open]").exists()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await flushPromises();
+    expect(router.currentRoute.value.query.device).toBeUndefined();
+  });
+
+  it("has a door for every room a link leaves to, and No room yet goes to its own page", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    const doors = wrapper.findAll("[data-xray-door]");
+    expect(doors.map((door) => door.attributes("href"))).toEqual([
+      "/xray/area/landing",
+      "/xray/area/utility",
+      "/xray/no-room",
+    ]);
+    expect(doors[0]?.attributes("aria-label")).toBe(
+      '<component.spook.config_panel.xray.room.door.label {"area":"Landing","text":"<component.spook.config_panel.xray.room.door.there_through_one {\\"device\\":\\"Spot\\",\\"count\\":1,\\"hub\\":\\"Hue Bridge\\"}>"}>',
+    );
+    // The side says the same, in words.
+    expect(wrapper.findAll("[data-xray-link]")).toHaveLength(3);
+  });
+
+  it("steps through a door into the next room", async () => {
+    const { hass, asks } = withArea(livingRoom);
+    const { wrapper, router } = await mountPanel(hass, "/xray/area/living");
+
+    await wrapper
+      .find('[data-xray-door][href="/xray/area/utility"]')
+      .trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/xray/area/utility");
+    expect(asks().pop()?.[0]).toEqual({
+      type: "spook/xray/area",
+      area_id: "utility",
+    });
+  });
+
+  it("shows where you are: the whole home, the floor, the room", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    const crumbs = wrapper.find("nav[aria-label]").findAll("li");
+    expect(crumbs.map((crumb) => crumb.text())).toEqual([
+      "<component.spook.config_panel.xray.whole_home>",
+      "Ground floor",
+      "Living room",
+    ]);
+    expect(crumbs[0]?.find("a").attributes("href")).toBe("/xray");
+  });
+
+  it("names the entities here without their device", async () => {
+    const answer = livingRoom();
+    answer.entities = [
+      {
+        entity_id: "input_boolean.guests",
+        name: "Guests",
+        domain: "input_boolean",
+      },
+    ];
+    const { hass } = withArea(answer);
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    expect(wrapper.find("[data-xray-loose-entities]").text()).toContain(
+      "Guests",
+    );
+    expect(wrapper.find('[data-xray-note="loose"]').exists()).toBe(true);
+  });
+});
+
+describe("when there is nothing to show", () => {
+  it("says so kindly when the area does not exist, with the way back", async () => {
+    const { hass } = withArea("not_found");
+    const { wrapper } = await mountPanel(hass, "/xray/area/gone");
+
+    const missing = wrapper.find("[data-xray-missing]");
+    expect(missing.text()).toContain("xray.room.missing.title");
+    expect(missing.find('a[href="/xray"]').exists()).toBe(true);
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+  });
+
+  it("says a room is empty, with the way to give devices a room", async () => {
+    const { hass } = withArea(areaAnswer());
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    const empty = wrapper.find("[data-xray-empty]");
+    expect(empty.text()).toContain(
+      'xray.room.empty.text {"area":"Living room"}',
+    );
+    expect(empty.find('a[href="/config/devices/dashboard"]').exists()).toBe(
+      true,
+    );
+  });
+
+  it("waits for Spook when it is not loaded", async () => {
+    const { hass, tick } = withArea(livingRoom);
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    tick({ not_loaded: true });
+    await flushPromises();
+    expect(wrapper.find("[data-xray-problem]").text()).toContain(
+      "xray.problems.not_loaded",
+    );
+  });
+});

@@ -187,7 +187,8 @@ describe("the picture", () => {
     await bedroom!.trigger("click");
     await flushPromises();
     expect(router.currentRoute.value.path).toBe("/xray/area/bedroom");
-    expect(wrapper.find("[data-xray-placeholder]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-area]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-page]").exists()).toBe(true);
   });
 
   it("names a floor without areas", async () => {

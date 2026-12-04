@@ -51,8 +51,13 @@ declare module 'vue' {
     USelect: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Select.vue')['default']
     USwitch: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Switch.vue')['default']
     UTabs: typeof import('./../node_modules/@nuxt/ui/dist/runtime/components/Tabs.vue')['default']
+    XrayDeviceTile: typeof import('./src/components/xray/XrayDeviceTile.vue')['default']
+    XrayDoor: typeof import('./src/components/xray/XrayDoor.vue')['default']
     XrayPicture: typeof import('./src/components/xray/XrayPicture.vue')['default']
     XrayPlaceholder: typeof import('./src/components/xray/XrayPlaceholder.vue')['default']
+    XrayRoom: typeof import('./src/components/xray/XrayRoom.vue')['default']
+    XrayRoomPicture: typeof import('./src/components/xray/XrayRoomPicture.vue')['default']
+    XrayRoomSide: typeof import('./src/components/xray/XrayRoomSide.vue')['default']
     XraySide: typeof import('./src/components/xray/XraySide.vue')['default']
     XrayTile: typeof import('./src/components/xray/XrayTile.vue')['default']
   }
