@@ -157,8 +157,10 @@
   font-size: 14.5px;
 }
 
+/* On a phone a stack like the walk, wider a row like the walk. */
 .xray-walk-tiles {
   display: flex;
+  flex-direction: column;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;

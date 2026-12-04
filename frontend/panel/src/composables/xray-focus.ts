@@ -21,6 +21,7 @@ import {
   type XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
+import { devicesBehind } from "../xray-focus";
 import { useXrayFollow } from "./xray-follow";
 
 export interface XrayFocusView {
@@ -52,17 +53,15 @@ export const areasShown = (
   }
 
   if (overview) {
-    const onTheWay = new Set(focus.way_home.map((step) => step.to));
     const areaOf = new Map<string, string>();
     for (const area of overview.areas) {
       for (const device of area.devices) {
         areaOf.set(device, area.id);
       }
     }
-    for (const device of overview.devices) {
-      if (device.hub !== null && onTheWay.has(device.hub)) {
-        areas.add(areaOf.get(device.id) ?? null);
-      }
+    const onTheWay = focus.way_home.map((step) => step.to);
+    for (const device of devicesBehind(overview, onTheWay)) {
+      areas.add(areaOf.get(device.id) ?? null);
     }
   }
   return areas;

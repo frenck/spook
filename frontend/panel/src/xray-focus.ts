@@ -114,17 +114,50 @@ const behindByHub = (overview: XrayOverview | undefined) => {
   return behind;
 };
 
+/**
+ * Everything behind the given devices, all the way down: what connects
+ * through them, what connects through that, and so on. Each device once,
+ * also when the registry has a loop.
+ */
+export const devicesBehind = (
+  overview: XrayOverview,
+  ids: Iterable<string>,
+): XrayDevice[] => {
+  const hubs = behindByHub(overview);
+  const seen = new Set(ids);
+  const waiting = [...seen];
+  const found: XrayDevice[] = [];
+  for (let hub = waiting.pop(); hub !== undefined; hub = waiting.pop()) {
+    for (const row of hubs.get(hub) ?? []) {
+      if (seen.has(row.id)) {
+        continue;
+      }
+      seen.add(row.id);
+      found.push(row);
+      waiting.push(row.id);
+    }
+  }
+  return found;
+};
+
 /** How many physical things the rows are: twins once. */
 const thingsIn = (rows: readonly XrayDevice[]): number =>
   new Set(rows.map((row) => row.twin_of ?? row.id)).size;
 
 const stopOf = (
   row: XrayFocusOther | XrayFocusDevice,
-  twins: readonly XrayDevice[],
+  twins: readonly XrayFocusOther[],
   link?: { via: FocusStop["via"]; over: string | null },
   behind = 0,
 ): FocusStop => {
   const device = withTwins(row, twins);
+  // A switched off device that is not reachable through a twin: since when
+  // is the twin's to say.
+  const unavailableSince =
+    row.state === "unavailable"
+      ? row.unavailable_since
+      : (twins.find((twin) => twin.state === "unavailable")
+          ?.unavailable_since ?? null);
   return {
     id: row.id,
     name: row.name,
@@ -132,7 +165,7 @@ const stopOf = (
     mark: markOf(device),
     area: row.area,
     inherited: row.area_inherited,
-    unavailableSince: row.unavailable_since,
+    unavailableSince,
     via: link?.via,
     over: link?.over ?? null,
     behind,
@@ -246,6 +279,20 @@ export const readFocus = (
   // leader when it is listed, or else its first twin. A room left empty
   // goes.
   const listed = new Set(focus.behind.flatMap((group) => group.devices));
+  const rowsOfThing = new Map<string, XrayFocusOther[]>();
+  for (const row of othersOf(focus, [...listed])) {
+    const thing = row.twin_of ?? row.id;
+    rowsOfThing.set(thing, [...(rowsOfThing.get(thing) ?? []), row]);
+  }
+  // The one drawn says how the thing is: working when a twin works, low
+  // when a twin's battery is.
+  const drawnFor = (row: XrayFocusOther) =>
+    stopOf(
+      row,
+      (rowsOfThing.get(row.twin_of ?? row.id) ?? []).filter(
+        (other) => other.id !== row.id,
+      ),
+    );
   const seen = new Set<string>();
   const behind = focus.behind
     .map((group) => {
@@ -263,19 +310,19 @@ export const readFocus = (
       return {
         area: group.area,
         floor: group.floor,
-        devices: rows.map((row) => stopOf(row, [])),
+        devices: rows.map(drawnFor),
       };
     })
     .filter((group) => group.devices.length > 0);
   const behindStops = behind.flatMap((group) => group.devices);
 
   // A hub on the way that is gone, with everything behind it, is the likely
-  // reason. One with something behind it still reachable says nothing, and
-  // a switched off device says nothing either way. A device the one before
-  // is part of takes its parts with it. Without the overview, nothing to
-  // weigh: no cause.
+  // reason. One with something behind it still reachable, however far down,
+  // says nothing, and a switched off device says nothing either way. A
+  // device the one before is part of takes its parts with it. Without the
+  // overview, nothing to weigh: no cause.
   const goneWithAllBehind = (stop: FocusStop) => {
-    const rows = (hubs.get(stop.id) ?? []).filter(
+    const rows = devicesBehind(overview!, [stop.id]).filter(
       (row) => row.state !== "disabled",
     );
     return rows.length > 0 && rows.every((row) => row.state === "unavailable");

@@ -51,6 +51,24 @@ const list = (items: string[]) =>
 const entity = computed(() => props.focus.entity);
 const picked = computed(() => props.read.picked);
 
+/**
+ * Where it is drawn in a room: a twin is drawn as its leader, in the
+ * leader's room, so that is where "show it" goes.
+ */
+const drawnAs = computed(() => {
+  const stop = picked.value;
+  if (!stop) {
+    return undefined;
+  }
+  const leader =
+    stop.device.twin_of === null
+      ? undefined
+      : props.focus.others[stop.device.twin_of];
+  return leader
+    ? { id: leader.id, area: leader.area }
+    : { id: stop.id, area: stop.area };
+});
+
 const title = computed(() => entity.value?.name ?? picked.value?.name ?? "");
 
 const where = computed(() =>
@@ -487,16 +505,16 @@ const entityPage = computed(() =>
         @click="openEntity($event, entity.entity_id)"
       />
       <UButton
-        v-if="picked"
+        v-if="drawnAs"
         :to="{
-          path: routeOf(picked.area),
-          query: picked.area === null ? {} : { device: picked.id },
+          path: routeOf(drawnAs.area),
+          query: drawnAs.area === null ? {} : { device: drawnAs.id },
         }"
         color="neutral"
         variant="outline"
         icon="i-mdi-door-open"
         :label="
-          t('xray.focus.side.show_in_room', { area: names.area(picked.area) })
+          t('xray.focus.side.show_in_room', { area: names.area(drawnAs.area) })
         "
         data-xray-show-in-room
       />

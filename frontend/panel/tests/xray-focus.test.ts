@@ -406,6 +406,70 @@ describe("reading the walk", () => {
     expect(readFocus(answer, overview).cause).toBeUndefined();
   });
 
+  it("names no hub with something reachable further down behind it", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.others.plug!.state = "unavailable";
+    answer.others.coordinator!.state = "unavailable";
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("climate", { hub: "plug", state: "unavailable" }),
+        overviewRow("lamp", { hub: "plug" }),
+        overviewRow("plug", { hub: "coordinator", state: "unavailable" }),
+        overviewRow("motion", { hub: "plug2" }),
+        overviewRow("plug2", { hub: "coordinator", state: "unavailable" }),
+        overviewRow("coordinator", { state: "unavailable" }),
+      ],
+    });
+
+    // The plug has a lamp that talks, and so does the coordinator, two
+    // steps down through the other plug.
+    expect(readFocus(answer, overview).cause).toBeUndefined();
+  });
+
+  it("says since when by the twin that makes it not reachable", () => {
+    const answer = climate();
+    answer.device!.state = "disabled";
+    answer.device!.same_as = ["climate-wifi"];
+    answer.others["climate-wifi"] = row("climate-wifi", {
+      twin_of: "climate",
+      state: "unavailable",
+      unavailable_since: { at: "2026-11-02T20:14:00Z", exact: true },
+    });
+    const read = readFocus(answer);
+
+    expect(read.picked?.mark).toBe("unreachable");
+    expect(read.picked?.unavailableSince).toEqual({
+      at: "2026-11-02T20:14:00Z",
+      exact: true,
+    });
+  });
+
+  it("draws a thing behind it the way its twins say it is", () => {
+    const answer = focusOf({
+      device: device("bridge", { kind: "hub" }),
+      behind: [
+        {
+          area: area("living", "Living room"),
+          floor: null,
+          devices: ["lamp", "lamp-wifi"],
+        },
+      ],
+      others: {
+        lamp: row("lamp", { state: "disabled", area: "living" }),
+        "lamp-wifi": row("lamp-wifi", {
+          twin_of: "lamp",
+          area: "living",
+          battery_low: true,
+        }),
+      },
+    });
+    const lamp = readFocus(answer).behind[0]?.devices[0];
+
+    expect(lamp?.id).toBe("lamp");
+    expect(lamp?.mark).toBe("low");
+  });
+
   it("names no cause without the overview to weigh it", () => {
     const answer = climate();
     answer.device!.state = "unavailable";
@@ -665,6 +729,31 @@ describe("which ticks ask again", () => {
     ).toBe(true);
   });
 
+  it("asks again for a state further down behind a hub on the way", () => {
+    const behind = {
+      focus: climate(),
+      overview: xrayOverview({
+        areas: [
+          {
+            id: "attic",
+            name: "Attic",
+            floor: null,
+            icon: null,
+            devices: ["sensor"],
+          },
+        ],
+        devices: [
+          overviewRow("repeater", { hub: "coordinator" }),
+          overviewRow("sensor", { hub: "repeater" }),
+        ],
+      }),
+    };
+
+    expect(
+      focusTickMatters({ changed: ["states"], areas: ["attic"] }, behind),
+    ).toBe(true);
+  });
+
   it("asks again for anything while the thing is not there", () => {
     expect(
       focusTickMatters(
@@ -874,6 +963,22 @@ describe("the page of a device", () => {
     const { wrapper } = await mountPanel(hass, "/xray/device/climate");
 
     expect(wrapper.find('[data-xray-note="alone"]').exists()).toBe(false);
+  });
+
+  it("shows a twin in the room of its leader, where it is drawn", async () => {
+    const { hass } = withFocus(() => {
+      const answer = climate();
+      answer.device!.twin_of = "climate-zha";
+      answer.device!.same_as = ["climate-zha"];
+      answer.others["climate-zha"] = row("climate-zha", { area: "hallway" });
+      return answer;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const show = wrapper.find("[data-xray-show-in-room]");
+    expect(show.attributes("href")).toBe(
+      "/xray/area/hallway?device=climate-zha",
+    );
   });
 
   it("lands on the name of the thing after a retry", async () => {
