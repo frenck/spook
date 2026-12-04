@@ -15,6 +15,7 @@ from homeassistant.components.input_datetime import DOMAIN
 from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.spook.ectoplasms.input_datetime.services import update
+from custom_components.spook.helper_collections import async_get_storage_collection
 from tests.stored_helper_helpers import async_change, async_set_up, async_stored
 
 if TYPE_CHECKING:
@@ -23,6 +24,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.usefixtures("spook_translations")
 
 ALARM = "input_datetime.alarm"
+BIN_DAY = "input_datetime.bin_day"
 STORED = {
     "id": "alarm",
     "name": "Alarm",
@@ -106,3 +108,37 @@ async def test_null_takes_the_initial_value_away(
         "has_date": True,
         "has_time": True,
     }
+
+
+async def test_the_bin_day_example_on_the_website(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """A date that starts at a set day gets a time: the example works as written.
+
+    The UI stores `2026-12-08`, which reads as a date and a time too. Home
+    Assistant also takes `2026-12-8` as a date, but not as a date and a
+    time: only `has_time` is refused for it. With `initial: null` in the
+    same call, whatever it starts at goes, and it works for any of them.
+    """
+    await async_get_storage_collection(hass, DOMAIN).async_create_item(
+        {
+            "name": "Bin day",
+            "has_date": True,
+            "has_time": False,
+            "initial": "2026-12-8",
+        }
+    )
+    await hass.async_block_till_done()
+
+    with pytest.raises(ServiceValidationError, match=BIN_DAY):
+        await async_change(hass, DOMAIN, "update", BIN_DAY, has_time=True)
+
+    await async_change(hass, DOMAIN, "update", BIN_DAY, has_time=True, initial=None)
+
+    assert (await async_stored(hass, hass_storage, DOMAIN))["bin_day"] == {
+        "id": "bin_day",
+        "name": "Bin day",
+        "has_date": True,
+        "has_time": True,
+    }
+    assert hass.states.get(BIN_DAY).state == "2026-12-08 00:00:00"

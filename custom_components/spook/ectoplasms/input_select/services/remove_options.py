@@ -11,11 +11,12 @@ from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....helper_collections import AbstractSpookChangeHelperService, with_changes
-from . import OPTIONS_SCHEMA, async_onto_an_option
+from . import OPTIONS_SCHEMA, async_store_onto_an_option
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from homeassistant.helpers.collection import DictStorageCollection
     from homeassistant.helpers.entity import Entity
 
 
@@ -56,6 +57,12 @@ class SpookService(AbstractSpookChangeHelperService):
 
         return changed
 
-    async def _async_written(self, entity: Entity) -> None:
-        """Move the select to its first option when the one it was at is gone."""
-        await async_onto_an_option(entity)
+    async def _async_store(
+        self,
+        collection: DictStorageCollection,
+        entity: Entity,
+        item_id: str,
+        helper: dict[str, Any],
+    ) -> None:
+        """Store it, at its first option when the one it is at goes."""
+        await async_store_onto_an_option(collection, entity, item_id, helper)

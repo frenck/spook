@@ -16,7 +16,10 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 
 from custom_components.spook.ectoplasms.input_number.services import update
-from custom_components.spook.helper_collections import async_get_storage_collection
+from custom_components.spook.helper_collections import (
+    async_get_storage_collection,
+    with_changes,
+)
 from tests.stored_helper_helpers import (
     async_change,
     async_not_an_admin,
@@ -37,6 +40,7 @@ SPA = "input_number.spa_temperature"
 # Sorts after the two from the UI: refused last, so a call that went one
 # by one would already have changed them.
 FROM_YAML = "input_number.written_in_yaml"
+SPA_ID = "spa_temperature"
 
 
 @pytest.fixture(autouse=True)
@@ -155,13 +159,31 @@ async def test_asking_for_nothing_is_refused(hass: HomeAssistant) -> None:
         await _update(hass, POOL)
 
 
-@pytest.mark.parametrize("data", [{"max": "inf"}, {"min": "nan"}, {"step": "inf"}])
-async def test_a_range_that_is_not_a_number_is_refused(
-    hass: HomeAssistant, data: dict[str, Any]
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"max": "inf"},
+        {"min": "nan"},
+        {"step": "inf"},
+        {"initial": "nan"},
+        {"initial": "inf"},
+    ],
+)
+async def test_a_number_that_is_not_a_number_is_refused(
+    hass: HomeAssistant, hass_storage: dict[str, Any], data: dict[str, Any]
 ) -> None:
-    """Home Assistant would store these as nothing, and fail to load them."""
+    """Home Assistant would store these as nothing, and fail to load them.
+
+    An initial value of `nan` even passes Home Assistant's own range check:
+    both its comparisons come out false.
+    """
     with pytest.raises(vol.Invalid, match="finite"):
         await _update(hass, POOL, **data)
+
+    assert (
+        "initial"
+        not in (await async_stored(hass, hass_storage, DOMAIN))["pool_temperature"]
+    )
 
 
 async def test_the_same_again_is_not_written(hass: HomeAssistant) -> None:
@@ -262,3 +284,37 @@ async def test_a_helper_deleted_while_the_one_before_is_written_is_skipped(
     stored = await async_stored(hass, hass_storage, DOMAIN)
     assert stored["pool_temperature"]["step"] == 1
     assert "spa_temperature" not in stored
+
+
+async def test_one_changed_in_between_and_refused_puts_the_others_back(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Checked, then refused at its turn: the pool is stored as it was again.
+
+    While the pool is written, something else gives the spa a minimum of 32,
+    above the maximum of 30 the call asks for. What the other change did
+    stays: it is not this call's to undo.
+    """
+    collection = async_get_storage_collection(hass, DOMAIN)
+
+    async def _raise_the_spa(
+        _change_type: str, item_id: str, _config: dict[str, Any]
+    ) -> None:
+        # Once: putting the pool back is a change to it too.
+        if item_id == "pool_temperature" and collection.data[SPA_ID]["min"] != 32:  # noqa: PLR2004
+            await collection.async_update_item(
+                SPA_ID, with_changes(collection.data[SPA_ID], {"min": 32})
+            )
+
+    collection.async_add_listener(_raise_the_spa)
+
+    with pytest.raises(ServiceValidationError, match=SPA):
+        await _update(hass, [POOL, SPA], max=30)
+
+    assert hass.states.get(POOL).attributes["max"] == 35  # noqa: PLR2004
+    stored = await async_stored(hass, hass_storage, DOMAIN)
+    assert stored["pool_temperature"]["max"] == 35  # noqa: PLR2004
+    assert (stored["spa_temperature"]["min"], stored["spa_temperature"]["max"]) == (
+        32,
+        40,
+    )

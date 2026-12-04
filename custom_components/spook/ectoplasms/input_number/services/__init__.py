@@ -27,11 +27,11 @@ def finite(value: Any) -> float:
     """Validate a number that is an actual number.
 
     `float` takes "inf" and "nan" happily, and Home Assistant stores those as
-    nothing, which leaves a helper with a range it cannot load again.
+    nothing, which leaves a helper with numbers it cannot load again.
     """
     number = float(vol.Coerce(float)(value))
     if not math.isfinite(number):
-        message = "The range has to be made of finite numbers"
+        message = "It has to be a finite number, not inf or nan"
         raise vol.Invalid(message)
     return number
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
@@ -11,6 +11,7 @@ from homeassistant.const import CONF_OPTIONS
 from homeassistant.helpers import config_validation as cv
 
 if TYPE_CHECKING:
+    from homeassistant.helpers.collection import DictStorageCollection
     from homeassistant.helpers.entity import Entity
 
 # The options to add or remove, read the way `input_select.set_options` reads
@@ -21,16 +22,37 @@ OPTIONS_SCHEMA = {
 }
 
 
-async def async_onto_an_option(entity: Entity) -> None:
-    """Move an input select whose option is gone to the first one it has.
+async def async_store_onto_an_option(
+    collection: DictStorageCollection,
+    entity: Entity,
+    item_id: str,
+    helper: dict[str, Any],
+) -> None:
+    """Store an input select, at its first option when the one it is at goes.
 
-    Home Assistant changes the options of a stored select and leaves it at
-    the option it was at, one it no longer has, and its state unknown.
-    `input_select.set_options` moves it to the first option instead, and so
-    does this. Its own method, not an action: an action called from inside
-    an entity action can wait on itself.
+    Home Assistant brings new options to a stored select and leaves it at the
+    option it was at, even one it no longer has: its state turns unknown, and
+    an automation can trigger on that. `input_select.set_options` moves it to
+    the first option instead, and so does this. Not with an action: an
+    action called from inside an entity action can wait on itself.
     """
-    if not isinstance(entity, InputSelect) or entity.current_option in entity.options:
+    options = helper[CONF_OPTIONS]
+    if not isinstance(entity, InputSelect) or entity.current_option in options:
+        await collection.async_update_item(item_id, helper)
         return
 
-    await entity.async_select_option(entity.options[0])
+    # The new options and the option it moves to go on the entity before
+    # Home Assistant writes its state, which it does more than once while
+    # storing: the first write brings both, as one state change.
+    stored = collection.data[item_id]
+    was = (entity.options, entity.current_option)
+    # pylint: disable-next=protected-access
+    entity._attr_options, entity._attr_current_option = options, options[0]  # noqa: SLF001
+    try:
+        await collection.async_update_item(item_id, helper)
+    except BaseException:
+        # Not stored: the select is what it was, as its state still says.
+        if collection.data.get(item_id) is stored:
+            # pylint: disable-next=protected-access
+            entity._attr_options, entity._attr_current_option = was  # noqa: SLF001
+        raise

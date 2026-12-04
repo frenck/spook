@@ -79,6 +79,22 @@ def with_changes(
     )
 
 
+def null_or(validator: Any) -> Callable[[Any], Any]:
+    """Return a validator that takes `null` too, for a field to be taken away.
+
+    Not `vol.Any`: that swaps the validator's own message, like why a number
+    is refused, for a vague one.
+    """
+    schema = vol.Schema(validator)
+
+    def validate(value: Any) -> Any:
+        if value is None:
+            return None
+        return schema(value)
+
+    return validate
+
+
 def checked(domain: str, helper: dict[str, Any]) -> dict[str, Any]:
     """Run the checks the collection of a helper domain skips.
 
@@ -262,8 +278,12 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
     The change stays: after a reload or a restart the helper is what this
     made it. Every helper is checked before the first one changes: one from
     YAML, or one Home Assistant would refuse the change for, stops the call
-    with nothing changed on any of them. A helper the change leaves as it
-    is, is not written at all. The entity ID stays what it is.
+    with nothing changed on any of them. While they are written one after
+    the other, something else can change one still to come, so that it is
+    refused after all. The ones this call already wrote are then stored
+    again as they were before it, and the call fails. One deleted in the
+    meantime is skipped. A helper the change leaves as it is, is not
+    written at all. The entity ID stays what it is.
 
     An admin action: it changes how something is set up, not what it is
     doing.
@@ -299,26 +319,42 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         for entity, item_id in helpers:
             await self._async_planned(collection, entity.entity_id, item_id, call.data)
 
-        for entity, item_id in helpers:
-            # Deleted while the one before was written. Gone is gone: there
-            # is nothing left to change, and the ones before are written.
-            if item_id not in collection.data:
-                continue
+        # What this call wrote, and what was stored before it, to put back.
+        written: list[tuple[Entity, str, dict[str, Any]]] = []
+        try:
+            for entity, item_id in helpers:
+                # Deleted while the one before was written. Gone is gone:
+                # there is nothing left to change.
+                if item_id not in collection.data:
+                    continue
 
-            # Again on what it has now: while the one before was written,
-            # another call may have changed this one.
-            planned = await self._async_planned(
-                collection, entity.entity_id, item_id, call.data
-            )
-            if planned is not None:
-                await collection.async_update_item(item_id, planned)
-                await self._async_written(entity)
+                # Again on what it has now: while the one before was written,
+                # another call may have changed this one.
+                planned = await self._async_planned(
+                    collection, entity.entity_id, item_id, call.data
+                )
+                if planned is not None:
+                    before = with_changes(collection.data[item_id], {})
+                    await self._async_store(collection, entity, item_id, planned)
+                    written.append((entity, item_id, before))
+        except Exception:
+            for entity, item_id, before in reversed(written):
+                if item_id in collection.data:
+                    await self._async_store(collection, entity, item_id, before)
+            raise
 
-    async def _async_written(self, entity: Entity) -> None:
-        """Put right what Home Assistant leaves behind once a helper is stored.
+    async def _async_store(
+        self,
+        collection: DictStorageCollection,
+        entity: Entity,  # noqa: ARG002  # pylint: disable=unused-argument
+        item_id: str,
+        helper: dict[str, Any],
+    ) -> None:
+        """Store a helper as planned.
 
-        Nothing by default: the entity follows its new settings by itself.
+        The entity follows its new settings by itself, in one state change.
         """
+        await collection.async_update_item(item_id, helper)
 
     def _item_id(self, entity: Entity, collection: DictStorageCollection) -> str:
         """Return the ID a helper is stored by, or raise for one from YAML.
@@ -410,7 +446,7 @@ class AbstractSpookUpdateHelperService(AbstractSpookChangeHelperService):
         )
         cls.schema = {
             vol.Optional(str(marker)): (
-                vol.Any(None, validator) if str(marker) in cls.clearable else validator
+                null_or(validator) if str(marker) in cls.clearable else validator
             )
             for marker, validator in cls.fields.items()
         }

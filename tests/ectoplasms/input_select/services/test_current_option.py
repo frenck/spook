@@ -10,15 +10,20 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import async_capture_events
 import pytest
 
 from homeassistant.components.input_select import DOMAIN
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from custom_components.spook.ectoplasms.input_select.services import (
     add_options,
     remove_options,
     update,
 )
+from custom_components.spook.helper_collections import async_get_storage_collection
 from tests.stored_helper_helpers import async_change, async_set_up
 
 if TYPE_CHECKING:
@@ -62,12 +67,41 @@ async def _room(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
 async def test_the_option_it_was_at_gone_moves_it_to_the_first(
     hass: HomeAssistant, service: str, data: dict[str, Any]
 ) -> None:
-    """The first option that remains, in the state right away: never unknown."""
+    """The first option that remains, with the new options: never unknown.
+
+    One state change brings both. An unknown in between is a state change
+    an automation can trigger on.
+    """
+    changes = async_capture_events(hass, EVENT_STATE_CHANGED)
+
     await async_change(hass, DOMAIN, service, ROOM, **data)
 
+    assert [
+        (change.data["new_state"].state, change.data["new_state"].attributes["options"])
+        for change in changes
+        if change.data["entity_id"] == ROOM
+    ] == [("Living room", ["Living room", "Kitchen"])]
+
+
+async def test_not_stored_leaves_it_where_it_was(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Refused by Home Assistant while storing: nothing moved, nothing published."""
+    collection = async_get_storage_collection(hass, DOMAIN)
+
+    async def _refuse(_item_id: str, _updates: dict[str, Any]) -> None:
+        raise HomeAssistantError(DOMAIN)
+
+    monkeypatch.setattr(collection, "async_update_item", _refuse)
+
+    with pytest.raises(HomeAssistantError):
+        await async_change(hass, DOMAIN, "remove_options", ROOM, options="Guest room")
+
+    entity = hass.data[DATA_INSTANCES][DOMAIN].get_entity(ROOM)
+    entity.async_write_ha_state()
     state = hass.states.get(ROOM)
-    assert state.state == "Living room"
-    assert state.attributes["options"] == ["Living room", "Kitchen"]
+    assert state.state == "Guest room"
+    assert state.attributes["options"] == ["Guest room", "Living room", "Kitchen"]
 
 
 @pytest.mark.parametrize(
