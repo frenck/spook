@@ -142,15 +142,16 @@
     },
     {
       "id": "dashboards",
-      "hash": "99793de38f0849df",
-      "source": "12c0cc713d923258",
+      "hash": "2237a29d0f5df86e",
+      "source": "762c6e53147b9c9d",
       "glossary": {
+        "Settings": "設定",
         "dashboard": "ダッシュボード",
         "icon": "アイコン",
         "repair": "修復",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

@@ -1,0 +1,284 @@
+"""Tests for spook__create_dashboard and spook__delete_dashboard."""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.components.frontend import DATA_PANELS
+
+from custom_components.spook.dashboard_tools import fingerprint
+import pytest
+
+from tests.tool_helpers import async_call_tool
+
+from .house import (
+    HALLWAY,
+    HOME,
+    KITCHEN,
+    MAP,
+    SECTION,
+    async_saved,
+    async_set_up_house,
+    kitchen,
+)
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.core import HomeAssistant
+
+_CREATE = "spook__create_dashboard"
+_DELETE = "spook__delete_dashboard"
+_SAVE_CARD = "spook__save_card"
+
+
+@pytest.fixture(autouse=True)
+async def house(hass: HomeAssistant, hass_storage: dict[str, Any]) -> None:
+    """Set up the house with its dashboards."""
+    await async_set_up_house(hass, hass_storage)
+
+
+async def test_create_a_dashboard(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard is made like the dashboards page does, ready for a card."""
+    result = await async_call_tool(
+        hass, _CREATE, hass_admin_user, title="Garden", icon="mdi:flower"
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "created"
+    assert result.data["dashboard"] == "dashboard-garden"
+
+    dashboard = hass.data["lovelace"].dashboards["dashboard-garden"]
+    assert dashboard.config["title"] == "Garden"
+    assert dashboard.config["icon"] == "mdi:flower"
+    assert dashboard.mode == "storage"
+    assert "dashboard-garden" in hass.data[DATA_PANELS]
+
+    # What it hands back is what spook__save_card needs for the first card.
+    section = result.data["sections"][0]
+    added = await async_call_tool(
+        hass,
+        _SAVE_CARD,
+        hass_admin_user,
+        dashboard="dashboard-garden",
+        view=0,
+        into=section["position"],
+        expected_hash=section["hash"],
+        config={"type": "tile", "entity": "light.kitchen"},
+    )
+    assert not added.error, added.data
+    saved = await async_saved(hass, "dashboard-garden")
+    assert saved["views"][0]["sections"][0]["cards"] == [
+        {"type": "tile", "entity": "light.kitchen"}
+    ]
+
+
+async def test_create_a_dashboard_with_its_own_url_path(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the URL path given is the one it gets, and who sees it."""
+    result = await async_call_tool(
+        hass,
+        _CREATE,
+        hass_admin_user,
+        title="Plants",
+        url_path="green-things",
+        show_in_sidebar=False,
+        require_admin=True,
+    )
+
+    assert not result.error, result.data
+    config = hass.data["lovelace"].dashboards["green-things"].config
+    assert config["show_in_sidebar"] is False
+    assert config["require_admin"] is True
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        ({"title": "Kitchen"}, "is taken"),
+        ({"title": "X", "url_path": "config"}, "needs a hyphen"),
+        ({"title": "X", "url_path": "Not A Slug"}, "not a URL path"),
+        ({"title": "X", "url_path": "dashboard-yaml"}, "is taken"),
+        ({"title": "   "}, "needs a title"),
+        ({"title": "X", "icon": "flower"}, "did not create"),
+    ],
+)
+async def test_create_dashboard_refusals(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    args: dict[str, Any],
+    message: str,
+) -> None:
+    """Test every refusal says why, and nothing is made."""
+    before = set(hass.data["lovelace"].dashboards)
+
+    result = await async_call_tool(hass, _CREATE, hass_admin_user, **args)
+
+    assert result.error
+    assert message in result.data["error"]
+    assert set(hass.data["lovelace"].dashboards) == before
+
+
+async def test_delete_a_dashboard_in_two_steps(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the list comes first, with what links to it, and the token deletes."""
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=KITCHEN)
+
+    assert not listed.error, listed.data
+    assert listed.data["action"] == "nothing_deleted"
+    assert listed.data["title"] == "Kitchen"
+    assert listed.data["views"] == len(kitchen()["views"])
+    # The cards the views place themselves, not the one in the stack.
+    assert listed.data["cards"] == len(HOME["cards"]) + len(SECTION["cards"])
+    # The link to `dashboard-kitchen-not` is another dashboard.
+    assert listed.data["linked_from"] == [
+        {"dashboard": HALLWAY, "path": f"/{KITCHEN}/cooking"}
+    ]
+    assert KITCHEN in hass.data["lovelace"].dashboards
+
+    deleted = await async_call_tool(
+        hass,
+        _DELETE,
+        hass_admin_user,
+        dashboard=KITCHEN,
+        confirm=listed.data["confirm"],
+    )
+
+    assert not deleted.error, deleted.data
+    assert deleted.data["action"] == "deleted"
+    assert "1 links" in deleted.data["note"]
+    assert KITCHEN not in hass.data["lovelace"].dashboards
+    assert KITCHEN not in hass.data[DATA_PANELS]
+
+
+async def test_delete_a_dashboard_a_strategy_draws(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard drawn by a strategy is said to be one, and goes."""
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+
+    assert listed.data["drawn_by_strategy"]
+    assert listed.data["linked_from"] == [{"dashboard": HALLWAY, "path": f"/{MAP}"}]
+
+    deleted = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard=MAP, confirm=listed.data["confirm"]
+    )
+    assert not deleted.error, deleted.data
+    assert MAP not in hass.data["lovelace"].dashboards
+
+
+async def test_delete_dashboard_refused_when_it_changed(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a token of a list from before a change deletes nothing."""
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=KITCHEN)
+    await hass.data["lovelace"].dashboards[KITCHEN].async_save({"views": []})
+
+    result = await async_call_tool(
+        hass,
+        _DELETE,
+        hass_admin_user,
+        dashboard=KITCHEN,
+        confirm=listed.data["confirm"],
+    )
+
+    assert result.error
+    assert "not what the list" in result.data["error"]
+    assert KITCHEN in hass.data["lovelace"].dashboards
+
+
+async def test_delete_dashboard_refused_when_a_link_was_added(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a link added on another dashboard since the list deletes nothing."""
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+    hallway = await async_saved(hass, HALLWAY)
+    button = {
+        "type": "button",
+        "tap_action": {"action": "navigate", "navigation_path": f"/{MAP}/0"},
+    }
+    await (
+        hass.data["lovelace"]
+        .dashboards[HALLWAY]
+        .async_save({"views": [{**hallway["views"][0], "cards": [button]}]})
+    )
+
+    result = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard=MAP, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert MAP in hass.data["lovelace"].dashboards
+
+
+async def test_delete_dashboard_refused_with_a_made_up_token(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a token that is not of the list deletes nothing."""
+    result = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard=KITCHEN, confirm=fingerprint("x")
+    )
+
+    assert result.error
+    assert "not what the list" in result.data["error"]
+    assert KITCHEN in hass.data["lovelace"].dashboards
+
+
+@pytest.mark.parametrize(
+    ("dashboard", "message"),
+    [
+        ("dashboard-yaml", "YAML"),
+        ("lovelace", "Overview"),
+        ("dashboard-nope", "no dashboard"),
+    ],
+)
+async def test_delete_dashboard_refusals(
+    hass: HomeAssistant, hass_admin_user: MockUser, dashboard: str, message: str
+) -> None:
+    """Test a YAML dashboard and the Overview stay, and say why."""
+    result = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=dashboard)
+
+    assert result.error
+    assert message in result.data["error"]
+
+
+async def test_dashboard_tools_refuse_who_is_not_an_administrator(
+    hass: HomeAssistant, hass_admin_user: MockUser, hass_read_only_user: MockUser
+) -> None:
+    """Test a user who is no administrator, or no user at all, changes nothing."""
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=KITCHEN)
+
+    for user in (hass_read_only_user, None):
+        created = await async_call_tool(hass, _CREATE, user, title="Garden")
+        assert created.error
+        deleted = await async_call_tool(
+            hass, _DELETE, user, dashboard=KITCHEN, confirm=listed.data["confirm"]
+        )
+        assert deleted.error
+
+    assert "dashboard-garden" not in hass.data["lovelace"].dashboards
+    assert KITCHEN in hass.data["lovelace"].dashboards
+
+
+async def test_delete_a_dashboard_nothing_links_to(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard nothing links to says so, and its own links go with it."""
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=HALLWAY)
+
+    assert listed.data["linked_from"] == []
+
+    deleted = await async_call_tool(
+        hass,
+        _DELETE,
+        hass_admin_user,
+        dashboard=HALLWAY,
+        confirm=listed.data["confirm"],
+    )
+    assert not deleted.error, deleted.data
+    assert "No other dashboard linked to it" in deleted.data["note"]
