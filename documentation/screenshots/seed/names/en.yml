@@ -296,6 +296,7 @@ blueprints:
 # What the action shots type into the Actions tool: new things to create,
 # and aliases to give.
 examples:
+  browser_tab: Beach house
   new_area: Secret room
   new_area_alias: Hideout
   area_alias: Lounge
