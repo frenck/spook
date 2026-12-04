@@ -6,12 +6,12 @@
   "name": "Unraid Management Agent",
   "device": "Unraid server",
   "reviewed": {
-    "ref": "v2026.11.3",
-    "manifest_sha256": "5086e140a37493ba45418f1eacfecc4854322f11f6be3d7f51fc53df23a20517",
-    "config_flow_sha256": "d2ca06a1ecc5021ea14d760894f29c1367fbec9b84a23c35a6967010d603f217",
-    "date": "2026-12-01",
+    "ref": "v2026.12.0",
+    "manifest_sha256": "89b258ae905f475401185e9498b9f614c35afaf9fda1719a55ec00a18e52a30c",
+    "config_flow_sha256": "a03f24ac986546e9555803a4a8707985d45d8fd1013556400f21a6fd41d57304",
+    "date": "2026-12-04",
     "by": "frenck",
-    "evidence": "manifest.json:15 announces only _unraid-mgmt-agent._tcp. config_flow.py:197-210 takes every announcement of it, by host and port, and opens the user step with both filled in"
+    "evidence": "manifest.json:15 announces only _unraid-mgmt-agent._tcp. config_flow.py:197-213 aborts on an address that is not IPv4 (201-202), and takes every other announcement of it, by host and port, and opens the user step with both filled in"
   },
   "rules": [
     {
@@ -19,8 +19,14 @@
       "match": {
         "type": "_unraid-mgmt-agent._tcp.local."
       },
-      "class": "a",
-      "evidence": "A service type of its own, announced by the Unraid Management Agent plugin from the same author (unraid-management-agent daemon/constants/const.go, DiscoveryServiceType; daemon/services/discovery/service.go, txtRecords)"
+      "require": [
+        {
+          "check": "address",
+          "value": "ipv4"
+        }
+      ],
+      "class": "b",
+      "evidence": "A service type of its own, announced by the Unraid Management Agent plugin from the same author (unraid-management-agent daemon/constants/const.go, DiscoveryServiceType; daemon/services/discovery/service.go, txtRecords). config_flow.py:201-202 aborts unless the address Home Assistant hands over is IPv4, so Spook asks for that too"
     }
   ]
 }

@@ -6,15 +6,15 @@
   "name": "Zendure RestAPI",
   "device": "Zendure SolarFlow battery or smart meter",
   "reviewed": {
-    "ref": "v1.7.6",
-    "manifest_sha256": "ba577321ddabbf14795c3a2b3eb20358dd7ad8df154fb0a8878a5a803e2ebab5",
-    "config_flow_sha256": "d5e5a078bd1c957cbec979b10e7ff6ec771bd8dd5f5be002466ab47da351f8ca",
+    "ref": "v1.8.10",
+    "manifest_sha256": "f944b95a16a0551d0125095686f0e5b5574080a278c91a8f3b99afe11b33a88c",
+    "config_flow_sha256": "8738c63a23adb48c51290286ab38dbb2e99ea3e21f54dd89d10c6dfa59d17195",
     "other_files_sha256": {
       "registry.py": "e4fd1d1db97b348295bfe211dc7ee7be2e7bf3731cc886c3f0da176a3c17dae1"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-04",
     "by": "frenck",
-    "evidence": "manifest.json:15-18 announces _zendure._tcp and HomeWizard's _hwenergy._tcp. config_flow.py:827-873 hands _hwenergy to a HomeWizard step (831-832); for _zendure it reads model and serial from the service name (835, registry.py:79 and 89-95), fetches the device's report (840-843, a failed fetch aborts as cannot_connect) and uses the serial from the name when the report has none (863-866). The report is data, not an identity question: the type and the Zendure-<model>-<serial> name already say what it is"
+    "evidence": "manifest.json:15-22 announces _zendure._tcp, an _http._tcp named zendure* and HomeWizard's _hwenergy._tcp. config_flow.py:838-884 hands _hwenergy to a HomeWizard step (842-843); for _zendure it reads model and serial from the service name (846, registry.py:79 and 89-95), fetches the device's report (851-854, a failed fetch aborts as cannot_connect) and uses the serial from the name when the report has none (874-877). The report is data, not an identity question: the type and the Zendure-<model>-<serial> name already say what it is"
   },
   "rules": [
     {

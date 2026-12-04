@@ -6,10 +6,10 @@
   "name": "WARP Charger",
   "device": "Tinkerforge WARP charger",
   "reviewed": {
-    "ref": "v2.0.2",
-    "manifest_sha256": "953a3e6cb21706f9c5809b4ef8fdcecd6903d68bb61c2a203932c350980c9f3c",
+    "ref": "v2.1.0",
+    "manifest_sha256": "cd7142569e6547a8c8e0d199cdfcdaa3dc7f0ad9a1c5ab2f8a982d0b81ca5fcc",
     "config_flow_sha256": "03f9d86bc5ad24c04b0b49fe28b6fa4788f7920cfda5345e489c8b0eaa50f6b7",
-    "date": "2026-12-02",
+    "date": "2026-12-04",
     "by": "frenck",
     "evidence": "manifest.json:15-22 announces _http._tcp with TXT brand tinkerforge. config_flow.py:158-179 aborts unless the TXT model contains charger (163-165), and takes the rest. Tinkerforge's firmware (Tinkerforge/esp32-firmware, software/src/modules/network/network.cpp) announces _http._tcp with TXT firmware_version, txtvers, brand, model (the product name) and uid"
   },

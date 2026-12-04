@@ -6,12 +6,12 @@
   "name": "Tuiss Smartview",
   "device": "Tuiss SmartView blind",
   "reviewed": {
-    "ref": "1.17.1",
-    "manifest_sha256": "26f5ea4cddfd31dad80024b4bcdc95e3da250bbd5f9fcae740bfa2e9bdc9f610",
-    "config_flow_sha256": "9a9740ed934c973d8fd1c1d6537d561b5d7963e9d083cf3fe70c714ff53cbf0e",
-    "date": "2026-12-01",
+    "ref": "1.17.2",
+    "manifest_sha256": "15633a57154c3128ba0ef20d8019cf3af99a66fac0353fe74f0a9d50cce59b5c",
+    "config_flow_sha256": "254a08f9404231c8abf12f266602921afd67a1a65ea21cb9621d9dbc8b34ef70",
+    "date": "2026-12-04",
     "by": "frenck",
-    "evidence": "manifest.json:8-37 matches seven connectable model names exactly. config_flow.py:125-135 takes every one of them by address and shows the confirm form"
+    "evidence": "manifest.json:8-41 matches seven connectable model names exactly, four of them only with manufacturer ID 89. Spook takes the three upstream still matches by name alone. config_flow.py:125-135 takes every one of them by address and shows the confirm form"
   },
   "rules": [
     {
@@ -35,47 +35,15 @@
     {
       "protocol": "bluetooth",
       "match": {
-        "local_name": "TS5001",
-        "connectable": true
-      },
-      "class": "a",
-      "evidence": "The whole name, no wildcard: TS5001, a Tuiss SmartView motor by its model (the integration's README, supported models)"
-    },
-    {
-      "protocol": "bluetooth",
-      "match": {
-        "local_name": "TS5101",
-        "connectable": true
-      },
-      "class": "a",
-      "evidence": "The whole name, no wildcard: TS5101, a Tuiss SmartView motor by its model (the integration's README, supported models)"
-    },
-    {
-      "protocol": "bluetooth",
-      "match": {
         "local_name": "TS5300",
         "connectable": true
       },
       "class": "a",
       "evidence": "The whole name, no wildcard: TS5300, a Tuiss SmartView motor by its model (the integration's README, supported models)"
-    },
-    {
-      "protocol": "bluetooth",
-      "match": {
-        "local_name": "TS2600",
-        "connectable": true
-      },
-      "class": "a",
-      "evidence": "The whole name, no wildcard: TS2600, a Tuiss SmartView motor by its model (the integration's README, supported models)"
-    },
-    {
-      "protocol": "bluetooth",
-      "match": {
-        "local_name": "TS2900",
-        "connectable": true
-      },
-      "class": "a",
-      "evidence": "The whole name, no wildcard: TS2900, a Tuiss SmartView motor by its model (the integration's README, supported models)"
     }
+  ],
+  "left_out": [
+    "TS5001 and TS2600 by name alone: other devices advertise these names too, with manufacturer IDs 2409 and 76 (pink88/Tuiss2HA#147), and since 1.17.2 upstream asks for manufacturer ID 89 with them (manifest.json:17-21 and 31-35). A rule on the name alone is looser than the integration's own discovery, and known to find the wrong device.",
+    "TS5101 and TS2900 by name alone: since 1.17.2 upstream asks for manufacturer ID 89 with them (manifest.json:22-26 and 36-40), so a rule on the name alone is looser than the integration's own discovery."
   ]
 }

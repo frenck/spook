@@ -6,13 +6,13 @@
   "name": "Chihiros",
   "device": "Chihiros aquarium light or dosing pump",
   "reviewed": {
-    "ref": "26.11.2",
-    "manifest_sha256": "c5974528b8b0488ed00f0ec6703e9145b93bab996dc876b99ec6e631a3008dfc",
+    "ref": "26.12.1",
+    "manifest_sha256": "16030d649d95043a96159ed9471be1bed615fae1a7c81a02a188d305ed339002",
     "config_flow_sha256": "05bbd7f5f7c5f5867af59ce7246926ff6d0086eeec45ef0099d7e39e23ea7541",
     "other_files_sha256": {
       "models.py": "27f0f70f220d40fa6dd5ebbf396a81a695062415579bb64cabe86f9a21014982"
     },
-    "date": "2026-12-02",
+    "date": "2026-12-04",
     "by": "frenck",
     "evidence": "manifest.json:4-177 has 43 local_name prefixes, connectable. config_flow.py:63-72 aborts unless the name starts with one of the model prefixes of models.py:79-80 and 104-105 (every manifest prefix is one), then aborts when the MAC at the end of the name is not the device's own address (models.py:108-123), and shows the confirm form"
   },
