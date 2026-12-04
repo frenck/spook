@@ -24,9 +24,10 @@ ID of the old one as `composite_device_id`.
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, override
+from urllib.parse import urlencode
 
 from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
@@ -220,6 +221,8 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
     domain: str | None = None
     #: The devices that connect through this one.
     behind: tuple[str, ...] = ()
+    #: The child devices that are a part of this one.
+    parts: tuple[str, ...] = ()
     entity_ids: tuple[str, ...] = ()
 
     @property
@@ -385,6 +388,10 @@ def _async_read_devices(  # pylint: disable=too-many-locals
     for device in main_devices:
         if device.via_device_id in known:
             behind[device.via_device_id].append(device.id)
+    parts: dict[str, list[str]] = defaultdict(list)
+    for child in child_devices:
+        if child.parent_device_id in known:
+            parts[child.parent_device_id].append(child.id)
 
     integrations = {
         entry.entry_id: entry.domain for entry in hass.config_entries.async_entries()
@@ -410,6 +417,7 @@ def _async_read_devices(  # pylint: disable=too-many-locals
             area_inherited=area_id is not None and device.area_id not in areas,
             same_as=same_things.get(device.id, ()),
             behind=tuple(behind.get(device.id, ())),
+            parts=tuple(parts.get(device.id, ())),
         )
 
     # A child device has no connections, hub, maker or model of its own:
@@ -821,6 +829,361 @@ def async_area(
                 "area": model.devices[other].area_id,
             }
             for other in others
+        },
+    }
+
+
+def device_page(device_id: str) -> str:
+    """Return the path of a device's page in Home Assistant, a child device's too."""
+    return f"/config/devices/device/{device_id}"
+
+
+def entity_page(entity_id: str, device_id: str | None) -> str:
+    """Return the path that opens an entity's settings in Home Assistant.
+
+    An entity has no page of its own. Its settings open on top of the page
+    of its device, or of the list of entities when it has none, and closing
+    them leaves you there.
+    """
+    page = device_page(device_id) if device_id is not None else "/config/entities"
+    query = urlencode({"more-info-entity-id": entity_id, "more-info-view": "settings"})
+    return f"{page}?{query}"
+
+
+def _link(kind: str, from_id: str, to_id: str) -> dict[str, str]:
+    """Return a link, the way an area gives one.
+
+    `from` connects through, is part of, or is the same thing as `to`.
+    """
+    return {"kind": kind, "from": from_id, "to": to_id}
+
+
+def _up(device: ModelDevice) -> tuple[str, str] | None:
+    """Return how a device hangs on the next one up, and that one.
+
+    A child device hangs on the device it is part of, any other device on
+    the hub it connects through. Never both: a child device has no hub.
+    """
+    if device.part_of is not None:
+        return LINK_PART_OF, device.part_of
+    if device.hub_id is not None:
+        return LINK_THROUGH, device.hub_id
+    return None
+
+
+def _up_through_twin(
+    model: Model, device: ModelDevice, seen: set[str]
+) -> tuple[str, str] | None:
+    """Return the twin to go on through, for a device that hangs on nothing.
+
+    The one that stands for the thing first, then by ID: the same answer
+    every time.
+    """
+    leader = device.twin_of or device.id
+    for twin_id in sorted(device.same_as, key=lambda twin: (twin != leader, twin)):
+        if twin_id in seen:
+            continue
+        up = _up(model.devices[twin_id])
+        if up is not None and up[1] not in seen:
+            return LINK_SAME_THING, twin_id
+    return None
+
+
+def way_home(model: Model, device_id: str) -> list[dict[str, str]]:
+    """Return the way home of a device: the links up to where it all ends.
+
+    Up from a part to its device, and from a device to the hub it connects
+    through, until a device that hangs on nothing, like a Zigbee coordinator.
+    A device that hangs on nothing itself goes on through a twin that does:
+    they are one physical thing, so the plug a router also sees is home
+    where the router is. The overview draws twins as one for the same
+    reason. A hub goes on through its twin too: a Hue Bridge the router
+    also sees takes its lights on to the access point. A `same_thing`
+    step is where the chain changes network, and what comes before it is
+    the hub the device talks to.
+
+    No device is passed twice, so a loop in a broken registry ends too.
+    """
+    links: list[dict[str, str]] = []
+    seen = {device_id}
+    device = model.devices[device_id]
+    while (up := _up(device) or _up_through_twin(model, device, seen)) is not None:
+        kind, next_id = up
+        if next_id in seen:
+            break
+
+        links.append(_link(kind, device.id, next_id))
+        seen.add(next_id)
+        device = model.devices[next_id]
+
+    return links
+
+
+def neighbours(model: Model, device_id: str) -> list[dict[str, str]]:
+    """Return the links of a device to the devices right next to it.
+
+    What it hangs on first, then what connects through it, its parts and
+    its twins. What a twin connects through is not next to it: that is a
+    link further, on its way home.
+    """
+    device = model.devices[device_id]
+    links: list[dict[str, str]] = []
+    if (up := _up(device)) is not None:
+        links.append(_link(up[0], device.id, up[1]))
+    links.extend(_link(LINK_THROUGH, behind, device.id) for behind in device.behind)
+    links.extend(_link(LINK_PART_OF, part, device.id) for part in device.parts)
+    links.extend(_link(LINK_SAME_THING, device.id, twin) for twin in device.same_as)
+
+    # A broken registry can have a device connect through itself.
+    return [link for link in links if link["from"] != link["to"]]
+
+
+def chain_of(start_id: str, links: Iterable[Mapping[str, str]]) -> list[str]:
+    """Return the devices a chain of links passes, in order, from where it starts."""
+    chain = [start_id]
+    for link in links:
+        chain.append(link["to"] if link["from"] == chain[-1] else link["from"])
+    return chain
+
+
+def between(model: Model, from_id: str, to_id: str) -> list[dict[str, str]] | None:
+    """Return the shortest chain of links from one device to another.
+
+    None when they do not hang together at all. Searched outwards from the
+    first, over the links each device in the model keeps: it only walks
+    what hangs together with that one, never the whole home. Twins count
+    as linked, so a thing reaches what its twin connects through.
+    """
+    if from_id == to_id:
+        return []
+
+    came_by: dict[str, dict[str, str] | None] = {from_id: None}
+    waiting = deque([from_id])
+    while waiting:
+        device_id = waiting.popleft()
+        for link in neighbours(model, device_id):
+            other = link["to"] if link["from"] == device_id else link["from"]
+            if other in came_by:
+                continue
+
+            came_by[other] = link
+            if other != to_id:
+                waiting.append(other)
+                continue
+
+            # Found: walk back to where it started.
+            links: list[dict[str, str]] = []
+            step = to_id
+            while (back := came_by[step]) is not None:
+                links.append(back)
+                step = back["to"] if back["from"] == step else back["from"]
+            return links[::-1]
+
+    return None
+
+
+@callback
+def _async_device_detail(
+    hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
+) -> dict[str, Any]:
+    """Return a device the way its own page shows it, with all its entities.
+
+    Its main entities the way an area shows them. The ones placed in
+    another area apart, with that area. The rest, like settings,
+    diagnostics, hidden and disabled ones, only counted: its page in Home
+    Assistant shows those.
+    """
+    here: list[dict[str, Any]] = []
+    elsewhere: list[dict[str, Any]] = []
+    not_shown = 0
+    for entity_id in device.entity_ids:
+        entity = model.entities[entity_id]
+        if not entity.main or entity.disabled:
+            not_shown += 1
+        elif entity.area_id == device.area_id:
+            here.append(_async_entity_row(hass, entity_id))
+        else:
+            elsewhere.append(
+                {**_async_entity_row(hass, entity_id), "area": entity.area_id}
+            )
+
+    return {
+        **_async_device_row(hass, model, device, low_at),
+        "manufacturer": device.manufacturer,
+        "model": device.model,
+        "area": device.area_id,
+        "entities": here,
+        "entities_elsewhere": elsewhere,
+        "entities_not_shown": not_shown,
+    }
+
+
+def _area_brief(model: Model, area_id: str | None) -> dict[str, Any] | None:
+    """Return an area the way a room on the walk shows it, with its things counted.
+
+    The count is enough to say what else is in the room: the overview has
+    the rest. Things, not devices: twins are one physical thing and count
+    once, the way the overview counts them.
+    """
+    if area_id is None or (area := model.areas.get(area_id)) is None:
+        return None
+    return {
+        "id": area.id,
+        "name": area.name,
+        "floor": area.floor_id,
+        "icon": area.icon,
+        "things": len(
+            {
+                model.devices[device_id].twin_of or device_id
+                for device_id in model.devices_in.get(area.id, ())
+            }
+        ),
+    }
+
+
+def _floor_brief(model: Model, area_id: str | None) -> dict[str, Any] | None:
+    """Return the floor of an area, if it is on one."""
+    area = model.areas.get(area_id) if area_id is not None else None
+    if area is None or area.floor_id is None:
+        return None
+    if (floor := model.floors.get(area.floor_id)) is None:
+        return None
+    return {
+        "id": floor.id,
+        "name": floor.name,
+        "level": floor.level,
+        "icon": floor.icon,
+    }
+
+
+def _step(model: Model, link: dict[str, str]) -> dict[str, Any]:
+    """Return a step of the way home: the link, and the room it lands in."""
+    device = model.devices[link["to"]]
+    return {
+        **link,
+        "area": _area_brief(model, device.area_id),
+        "floor": _floor_brief(model, device.area_id),
+        "area_inherited": device.area_inherited,
+    }
+
+
+def _by_area(model: Model, device_ids: Iterable[str]) -> list[dict[str, Any]]:
+    """Return devices grouped by their area, by name within each.
+
+    The areas in the order the user put them in, the devices in no room
+    last.
+    """
+    grouped: dict[str | None, list[str]] = defaultdict(list)
+    for device_id in sorted(
+        device_ids, key=lambda device_id: model.devices[device_id].name.casefold()
+    ):
+        grouped[model.devices[device_id].area_id].append(device_id)
+
+    order = [area_id for area_id in model.areas if area_id in grouped]
+    if None in grouped:
+        order.append(None)
+    return [
+        {
+            "area": _area_brief(model, area_id),
+            "floor": _floor_brief(model, area_id),
+            "devices": grouped[area_id],
+        }
+        for area_id in order
+    ]
+
+
+@callback
+def _async_focus_row(
+    hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
+) -> dict[str, Any]:
+    """Return a device the way the focus names it: its row, and its area."""
+    return {
+        **_async_device_row(hass, model, device, low_at),
+        "area": device.area_id,
+    }
+
+
+@callback
+def async_focus(
+    hass: HomeAssistant,
+    model: Model,
+    *,
+    device_id: str | None = None,
+    entity_id: str | None = None,
+) -> dict[str, Any] | None:
+    """Return one thing in the middle, and everything it hangs together with.
+
+    The thing is a device, or an entity with its device. Returns None for
+    one X-ray does not know, like an entity that is not in the entity
+    registry. The devices on its way home, what connects through it, its
+    parts and its own twins come once each, in `others`. A twin of a step
+    on the way home is not in it: the row of the step names it, and the
+    walk draws twins as one.
+    """
+    entity = None
+    if entity_id is not None:
+        if (entity := model.entities.get(entity_id)) is None:
+            return None
+        device_id = entity.device_id
+    elif device_id not in model.devices:
+        return None
+
+    device = model.devices[device_id] if device_id is not None else None
+    if entity is not None:
+        area_id = entity.area_id
+    else:
+        area_id = device.area_id if device is not None else None
+    low_at = async_get_settings(hass).low_battery_level
+
+    home: list[dict[str, str]] = []
+    named: set[str] = set()
+    detail = None
+    shown: list[str] = [entity.entity_id] if entity is not None else []
+    if device is not None:
+        home = way_home(model, device.id)
+        named = {*chain_of(device.id, home), *device.behind, *device.parts}
+        named.update(device.same_as)
+        named.discard(device.id)
+        detail = _async_device_detail(hass, model, device, low_at)
+        shown.extend(
+            row["entity_id"]
+            for row in (*detail["entities"], *detail["entities_elsewhere"])
+        )
+
+    return {
+        "entity": (
+            {
+                **_async_entity_row(hass, entity.entity_id),
+                "area": entity.area_id,
+                "device": entity.device_id,
+                "main": entity.main,
+                "disabled": entity.disabled,
+            }
+            if entity is not None
+            else None
+        ),
+        "device": detail,
+        "area": _area_brief(model, area_id),
+        "floor": _floor_brief(model, area_id),
+        "way_home": [_step(model, link) for link in home],
+        "behind": _by_area(model, device.behind) if device is not None else [],
+        "parts": (
+            sorted(
+                device.parts,
+                key=lambda part: model.devices[part].name.casefold(),
+            )
+            if device is not None
+            else []
+        ),
+        "others": {
+            other: _async_focus_row(hass, model, model.devices[other], low_at)
+            for other in sorted(named)
+        },
+        "pages": {
+            "device": device_page(device_id) if device_id is not None else None,
+            "entities": {
+                shown_id: entity_page(shown_id, device_id) for shown_id in shown
+            },
         },
     }
 

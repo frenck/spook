@@ -1,4 +1,4 @@
-"""Tests for spook/xray/overview, spook/xray/area and spook/xray/subscribe."""
+"""Tests for the X-ray commands: overview, area, focus and subscribe."""
 
 from __future__ import annotations
 
@@ -9,11 +9,16 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import area_registry as ar, device_registry as dr
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
 import pytest
 
 from custom_components.spook.xray import (
     async_area,
+    async_focus,
     async_integration_names,
     async_overview,
     async_read_model,
@@ -28,6 +33,7 @@ if TYPE_CHECKING:
 
 OVERVIEW = "spook/xray/overview"
 AREA = "spook/xray/area"
+FOCUS = "spook/xray/focus"
 SUBSCRIBE = "spook/xray/subscribe"
 
 # Past the wait before a tick.
@@ -127,9 +133,51 @@ async def test_an_area_and_no_room(
     assert response["error"]["code"] == websocket_api.ERR_NOT_FOUND
 
 
+async def test_one_thing_in_focus(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a device or an entity in focus, and one that is not there."""
+    await set_up_spook()
+    kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
+    entry = hass.config_entries.async_entries("hue")[0]
+    light = er.async_get(hass).async_get_or_create(
+        "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+    )
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=lamp_id)
+    assert response["success"], response
+    model = async_read_model(hass, await async_integration_names(hass))
+    assert response["result"] == async_focus(hass, model, device_id=lamp_id)
+    assert response["result"]["area"]["id"] == kitchen_id
+
+    response = await _call(client, type=FOCUS, entity_id=light.entity_id)
+    assert response["success"], response
+    assert response["result"]["entity"]["entity_id"] == light.entity_id
+    assert response["result"]["device"]["id"] == lamp_id
+
+    for message, code in (
+        ({"device_id": "nothing"}, websocket_api.ERR_NOT_FOUND),
+        ({"entity_id": "light.nothing"}, websocket_api.ERR_NOT_FOUND),
+        ({}, websocket_api.ERR_INVALID_FORMAT),
+        (
+            {"device_id": lamp_id, "entity_id": light.entity_id},
+            websocket_api.ERR_INVALID_FORMAT,
+        ),
+    ):
+        response = await _call(client, type=FOCUS, **message)
+        assert not response["success"], message
+        assert response["error"]["code"] == code, message
+
+
 @pytest.mark.parametrize(
     "message",
-    [{"type": OVERVIEW}, {"type": AREA, "area_id": None}, {"type": SUBSCRIBE}],
+    [
+        {"type": OVERVIEW},
+        {"type": AREA, "area_id": None},
+        {"type": FOCUS, "device_id": "lamp"},
+        {"type": SUBSCRIBE},
+    ],
 )
 async def test_it_is_for_administrators_only(
     hass: HomeAssistant,
@@ -197,5 +245,6 @@ async def test_an_unload_ends_it_and_says_so(
     assert entry.state is ConfigEntryState.NOT_LOADED
 
     assert await _next_event(client, msg_id) == {"not_loaded": True}
-    response = await _call(client, type=OVERVIEW)
-    assert response["error"]["code"] == "not_loaded"
+    for message in ({"type": OVERVIEW}, {"type": FOCUS, "device_id": "lamp"}):
+        response = await _call(client, **message)
+        assert response["error"]["code"] == "not_loaded"
