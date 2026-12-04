@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import aiohttp
-from PIL import ExifTags, Image, PngImagePlugin
+from PIL import ExifTags, Image, ImageCms, PngImagePlugin
 import pytest
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
@@ -1065,6 +1065,41 @@ async def test_spook_upload_keeps_the_pixels_only(
         assert top.index(max(top)) == 0
         if image_format == "PNG":
             assert image.mode == "RGBA"
+
+
+@pytest.mark.usefixtures("upload")
+@pytest.mark.parametrize(
+    ("image_format", "content_type"), [("JPEG", "image/jpeg"), ("PNG", "image/png")]
+)
+async def test_spook_upload_keeps_the_color_profile(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+    image_format: str,
+    content_type: str,
+) -> None:
+    """Test the color profile stays, so a Display P3 photo keeps its colors.
+
+    It says how to draw the pixels, not where they were taken.
+    """
+    await set_up_spook()
+    client = await hass_client()
+    profile = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    with BytesIO() as file:
+        Image.new("RGB", (512, 512), "red").save(
+            file, format=image_format, icc_profile=profile
+        )
+        photo = file.getvalue()
+    form = aiohttp.FormData()
+    form.add_field("file", photo, filename="icon", content_type=content_type)
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.OK
+    image_id = (await response.json())["id"]
+    original = hass.data[IMAGE_UPLOAD_DOMAIN].image_dir / image_id / "original"
+    with Image.open(original) as image:
+        assert image.info.get("icc_profile") == profile
 
 
 @pytest.mark.usefixtures("upload")

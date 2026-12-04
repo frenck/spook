@@ -345,7 +345,13 @@ def _strip_metadata(file: FileField) -> str | None:
 
         upright.info = kept
         with BytesIO() as stripped:
-            upright.save(stripped, format=image_format, quality=95)
+            # PNG reads the profile from the image, JPEG only from here.
+            upright.save(
+                stripped,
+                format=image_format,
+                quality=95,
+                icc_profile=kept.get("icc_profile"),
+            )
             file.file.seek(0)
             file.file.truncate()
             file.file.write(stripped.getvalue())
