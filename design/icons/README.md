@@ -89,6 +89,8 @@ uv run design/icons/icons.py positions
 
 That draws each position from the closed icon: the curtain rises into the top of the opening, and what rises past it is rolled in. The rise is rounded to whole units, so every edge lands on a pixel at 24. A test holds the files to what the step draws, and each step to looking different from the next one.
 
+Not every cover rises. A sliding gate goes to the left, `direction` says so. An awning comes down out of its cassette: `extends` draws it from the open icon, `awning`, since there is no closed one. The louvres of a pergola turn: `tilts` moves each corner of a louvre a share of the way to where `pergola-open` has it. A double garage has an `openings` box for each door.
+
 Steps of ten need ten units of travel. The window shutter of Material Design Icons has nine, so its box goes two units deeper, the way a roll grows, and leaves ten. A garage door has six: enough for quarters, not for tens, so it stays at quarters. A quarter between two tens looks like the one further closed: `window-shutter-25` is `window-shutter-20`.
 
 Somebody who drives an icon from a position takes 0 and 100 from Material Design Icons, and the rest from here:

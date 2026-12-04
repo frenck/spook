@@ -1,0 +1,14 @@
+awning-10
+awning-20
+awning-30
+awning-40
+awning-50
+awning-60
+awning-70
+awning-80
+awning-90
+garage-double-50
+gate-sliding-50
+pergola-25
+pergola-50
+pergola-75

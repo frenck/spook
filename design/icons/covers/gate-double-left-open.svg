@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>double gate, swing gate, driveway gate, poort, tor, left leaf, pedestrian, partial, half open</keywords>
+    <next-to>gate-open, gate, gate-arrow-left</next-to>
+  </metadata>
+  <path d="M1 4H3V11H5V7H7V20H5V18H3V21H1ZM17 7H19V20H17V18H15V20H13V9H15V11H17ZM21 4H23V21H21ZM3 13V16H5V13ZM17 16V13H15V16Z"/>
+</svg>

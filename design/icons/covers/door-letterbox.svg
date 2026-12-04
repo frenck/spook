@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>letterbox, mail slot, brievenbus, letter plate, door</keywords>
+    <next-to>door-closed, mailbox, email</next-to>
+  </metadata>
+  <path d="M12 3H19C20.11 3 21 3.89 21 5V19H22V21H2V19H10V5C10 3.89 10.89 3 12 3ZM12 5V19H19V5ZM13 14H18V17H13ZM16 11H18V13H16ZM14 15V16H17V15Z"/>
+</svg>

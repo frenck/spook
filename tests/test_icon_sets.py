@@ -345,55 +345,72 @@ def test_positions_are_what_the_step_draws() -> None:
     drawn = {drawing.name: drawing.path for drawing in generator.drawings()}
 
     stale = [
-        f"{cover.closed}-{position}"
+        f"{cover.series}-{position}"
         for cover in generator.COVERS
         for position in cover.positions
-        if drawn.get(f"{cover.closed}-{position}")
+        if drawn.get(f"{cover.series}-{position}")
         != generator.draw_position(cover, position)
     ]
     assert not stale
 
 
-@pytest.mark.parametrize("name", ["garage", "garage-variant"])
+@pytest.mark.parametrize(
+    "name",
+    [
+        "garage",
+        "garage-variant",
+        "garage-double",
+        "gate-sliding",
+        "pergola",
+        "zip-screen-closed",
+    ],
+)
 def test_a_cover_rises_to_its_open_drawing(name: str) -> None:
     """Without a housing, the whole way up is the open icon of the cover."""
     generator = _generator()
     cover = next(cover for cover in generator.COVERS if cover.closed == name)
 
     assert _difference(
-        generator.draw_position(cover, 0), generator.mdi_path(cover.closed)
+        generator.draw_position(cover, 0), generator.icon_path(cover.closed)
     ) == pytest.approx(0, abs=0.01)
     assert _difference(
-        generator.draw_position(cover, 100), generator.mdi_path(cover.open)
+        generator.draw_position(cover, 100), generator.icon_path(cover.open)
     ) == pytest.approx(0, abs=0.01)
 
 
 def test_each_position_differs_from_the_next() -> None:
     """At 24 pixels, a step looks different from the steps next to it.
 
-    Closed and open are the icons of Material Design Icons. Between two
-    steps, at least a row of pixels across the curtain changes.
+    Closed and open are the icons of the cover, where it has them. Between
+    two steps, at least a row of pixels across the curtain changes. A cover
+    with only some of the quarters, like just 50, is held to those.
     """
     generator = _generator()
 
     alike = []
     for cover in generator.COVERS:
-        for series in (generator.TENS, generator.QUARTERS):
-            if not set(series) <= set(cover.positions):
+        for steps in (generator.TENS, generator.QUARTERS):
+            series = tuple(step for step in steps if step in cover.positions)
+            if not series:
                 continue
             fully_open = (
-                generator.mdi_path(cover.open)
+                generator.icon_path(cover.open)
                 if cover.open
                 else generator.draw_position(cover, 100)
             )
+            fully_closed = (
+                generator.icon_path(cover.closed)
+                if cover.closed
+                else generator.draw_position(cover, 0)
+            )
             pictures = [
-                generator.mdi_path(cover.closed),
+                fully_closed,
                 *(generator.draw_position(cover, position) for position in series),
                 fully_open,
             ]
             positions = (0, *series, 100)
             alike += [
-                f"{cover.closed} {first} and {second}"
+                f"{cover.series} {first} and {second}"
                 for (first, one), (second, other) in itertools.pairwise(
                     zip(positions, pictures, strict=True)
                 )

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>pocket door, sliding door, schuifdeur, pocket, in the wall, closed</keywords>
+    <next-to>door-sliding, door-sliding-open, door-closed</next-to>
+  </metadata>
+  <path d="M2 3H21V19H22V21H2ZM10 19H19V5H10ZM6 19V5H4V19ZM15 10H17V14H15Z"/>
+</svg>
