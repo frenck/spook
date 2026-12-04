@@ -25,8 +25,8 @@ after a reload can still lose an old moment.
 
 Nothing is noted or forgotten while Home Assistant starts. Every entity is
 unavailable for a moment then, which is no device that went. Settling looks
-at everything once. Nothing is noted while it stops either: that is
-integrations letting go.
+at everything once. Nothing changes while it stops either: that is
+integrations letting go, and the final write would keep it.
 
 A device that reports again is back only after it did so for a minute. An
 entity added again, by a reload or a start, is `unknown` until its first
@@ -216,9 +216,13 @@ class _Memory:
     """
 
     def __init__(
-        self, store: Store[dict[str, Any]] | None, stored: object = None
+        self,
+        hass: HomeAssistant | None,
+        store: Store[dict[str, Any]] | None,
+        stored: object = None,
     ) -> None:
         """Hold what was loaded."""
+        self._hass = hass
         self._store = store
         self.unreachable = _read_memory(stored)
 
@@ -227,10 +231,21 @@ class _Memory:
         #: reload of Spook does not start the wait over, nor skip it.
         self.settles_at: datetime | None = None
 
-        #: Since when each device reports, without a break. Not written
-        #: down: after a restart, settling decides. Kept here, so a reload
-        #: of Spook does not start every device over.
+        #: Since when each device reports, without a break, as Spook saw it.
+        #: Not written down, and cleared when Spook stops: what a device did
+        #: while Spook did not look, nobody saw.
         self.reporting_since: dict[str, datetime] = {}
+
+    @property
+    def _frozen(self) -> bool:
+        """Return whether nothing may change, because Home Assistant stops.
+
+        Integrations let go of their devices then. That is no device going,
+        nor one that is back, and the final write would keep it. Every path
+        that notes or forgets ends in `async_note` or `async_forget`: those
+        two refuse, so no path can miss it.
+        """
+        return self._hass is not None and self._hass.is_stopping
 
     @callback
     def async_back(self, device_id: str, now: datetime) -> bool:
@@ -240,7 +255,14 @@ class _Memory:
 
     @callback
     def async_next_back(self) -> datetime | None:
-        """Return when the first noted device that reports again is back."""
+        """Return when the first noted device that reports again is back.
+
+        None while Home Assistant stops: nothing is forgotten then, so a
+        timer for it would only fire again and again.
+        """
+        if self._frozen:
+            return None
+
         return min(
             (
                 since + BACK_AFTER
@@ -266,7 +288,7 @@ class _Memory:
         One that was already keeps its moment, unless it went `again`: it
         was back in between.
         """
-        if not again and device_id in self.unreachable:
+        if self._frozen or (not again and device_id in self.unreachable):
             return False
 
         self.unreachable[device_id] = unreachable
@@ -276,6 +298,9 @@ class _Memory:
     @callback
     def async_forget(self, device_id: str) -> None:
         """Forget a device: reachable again, disabled or gone."""
+        if self._frozen:
+            return
+
         if self.unreachable.pop(device_id, None) is not None:
             self.async_schedule_save()
 
@@ -354,6 +379,13 @@ class UnreachableTracker:
             ),
         ]
 
+        # Spook looks from now on: what reports now, it sees reporting. A
+        # reload before settling would otherwise see nothing until then.
+        now = dt_util.utcnow()
+        for device_id in {*self._memory.unreachable, *self._owners.values()}:
+            if _async_reach(self._hass, device_id) is _Reach.REPORTS:
+                self._memory.reporting_since.setdefault(device_id, now)
+
         if self._hass.state is not CoreState.running:
             self._stop_waiting = self._hass.bus.async_listen_once(
                 EVENT_HOMEASSISTANT_STARTED, self._async_started
@@ -369,7 +401,8 @@ class UnreachableTracker:
 
     @callback
     def async_stop(self) -> None:
-        """Stop following."""
+        """Stop following, and forget who reports: Spook does not look now."""
+        self._memory.reporting_since.clear()
         for stop in self._stop_following:
             stop()
         self._stop_following = []
@@ -464,11 +497,6 @@ class UnreachableTracker:
     @callback
     def _async_check(self, device_id: str, at: datetime) -> None:
         """Look at one device again, after something changed for it."""
-        # While Home Assistant stops, integrations let go of their devices.
-        # That is no device going, and the final write would keep it.
-        if self._hass.is_stopping:
-            return
-
         memory = self._memory
         reach = _async_reach(self._hass, device_id)
         if reach is _Reach.REPORTS:
@@ -536,7 +564,12 @@ class UnreachableTracker:
 
         Enabled again, it was not reachable for X-ray while it was disabled,
         nor seen reporting: whatever it does now went at least since now.
+        While Home Assistant starts, settling decides, like for everything
+        else then.
         """
+        if not self.settled:
+            return
+
         data = event.data
         device_id = data["device_id"]
         if data["action"] == "remove" or (
@@ -575,7 +608,7 @@ async def _async_load_memory(hass: HomeAssistant) -> _Memory:
 
     store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
     memory = hass.data[DATA_XRAY_UNREACHABLE_MEMORY] = _Memory(
-        store, await store.async_load()
+        hass, store, await store.async_load()
     )
     return memory
 
