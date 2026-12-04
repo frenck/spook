@@ -38,11 +38,14 @@ def _next(item: CatalogItem) -> str:
             "Call it with homeassistant__call_action, or write it as a step "
             "of an automation or script."
         )
-    if item.described:
+    if item.described and item.target:
         return (
             f"Write it as '{item.kind}: {item.id}', its options under "
             "'options:' and what it is about under 'target:'."
         )
+    if item.described:
+        # Without a target, the validator refuses a 'target:' key.
+        return f"Write it as '{item.kind}: {item.id}', its options under 'options:'."
     return f"Write it as '{item.kind}: {item.id}', its options next to it."
 
 

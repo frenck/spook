@@ -187,6 +187,7 @@ async def test_a_trigger_and_a_condition_with_their_options(
         "  behavior: each",
     ]
     assert "'options:'" in trigger["next"]
+    assert "'target:'" in trigger["next"]
 
     condition = _data(
         await call(_TOOL, hass_admin_user, id="select.is_option_selected")
@@ -250,6 +251,9 @@ async def test_spook_own_action_trigger_and_condition(
     chance = _data(await call(_TOOL, hass_admin_user, id="spook.chance"))
     assert chance["kind"] == "condition"
     assert _field(chance, "percentage")["selector"]["number"]["max"] == 100  # noqa: PLR2004
+    # It has no target, and its validator turns a 'target:' key down.
+    assert "'options:'" in chance["next"]
+    assert "'target:'" not in chance["next"]
 
 
 @pytest.mark.usefixtures("catalog")
