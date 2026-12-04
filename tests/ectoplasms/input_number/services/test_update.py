@@ -329,8 +329,12 @@ async def test_a_helper_stored_before_it_fails_is_put_back_too(
 ) -> None:
     """Home Assistant stores the spa, then something listening fails.
 
-    The spa is stored changed by then: it goes back with the pool.
+    The spa is stored changed by then, and its 38 moved down to the new
+    maximum: it goes back with the pool, value and all.
     """
+    await hass.services.async_call(
+        DOMAIN, "set_value", {"entity_id": SPA, "value": 38}, blocking=True
+    )
     collection = async_get_storage_collection(hass, DOMAIN)
     failed: list[str] = []
 
@@ -344,11 +348,12 @@ async def test_a_helper_stored_before_it_fails_is_put_back_too(
     collection.async_add_listener(_fail_once_on_the_spa)
 
     with pytest.raises(HomeAssistantError, match=SPA_ID):
-        await _update(hass, [POOL, SPA], step=1)
+        await _update(hass, [POOL, SPA], step=1, max=36)
 
+    assert hass.states.get(SPA).state == "38.0"
     stored = await async_stored(hass, hass_storage, DOMAIN)
     assert stored["pool_temperature"]["step"] == 0.5  # noqa: PLR2004
-    assert stored["spa_temperature"]["step"] == 0.5  # noqa: PLR2004
+    assert stored["spa_temperature"]["max"] == 40  # noqa: PLR2004
 
 
 async def test_one_changed_again_since_is_not_put_back(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from abc import abstractmethod
 import asyncio
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
@@ -281,6 +282,25 @@ class AbstractSpookDeleteHelperService(AbstractSpookAdminService):
             await collection.async_delete_item(item_id)
 
 
+# What a helper holds after a write that has not come back yet.
+_NOT_YET = object()
+
+
+@dataclass(slots=True)
+class _Written:
+    """A helper a call writes, and what to put back should the call fail."""
+
+    entity: Entity
+    item_id: str
+    # As it was stored before the call, its ID included.
+    stored: dict[str, Any]
+    # As the call stores it.
+    after: dict[str, Any]
+    # What the helper held before the call, and right after its write.
+    held: Any
+    left: Any = _NOT_YET
+
+
 class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentService):
     """Change UI helpers as they are stored, the way their settings dialog does.
 
@@ -329,9 +349,7 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         for entity, item_id in helpers:
             await self._async_planned(collection, entity.entity_id, item_id, call.data)
 
-        # What this call writes: as it was stored before, what it held, and
-        # what this call stores.
-        written: list[tuple[Entity, str, dict[str, Any], Any, dict[str, Any]]] = []
+        written: list[_Written] = []
         try:
             for entity, item_id in helpers:
                 # Deleted while the one before was written. Gone is gone:
@@ -346,14 +364,18 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
                 )
                 if planned is not None:
                     changed, after = planned
-                    stored = collection.data[item_id]
-                    # Nothing for most helpers, by default.
-                    held = self._held(entity)  # pylint: disable=assignment-from-none
-
                     # Noted before it is stored: Home Assistant stores it
                     # first and then tells the rest, which can still fail.
-                    written.append((entity, item_id, stored, held, after))
+                    note = _Written(
+                        entity=entity,
+                        item_id=item_id,
+                        stored=collection.data[item_id],
+                        after=after,
+                        held=self._held(entity),
+                    )
+                    written.append(note)
                     await self._async_store(collection, entity, item_id, changed)
+                    note.left = self._held(entity)  # pylint: disable=assignment-from-none
         except Exception:
             await self._async_put_all_back(collection, written)
             raise
@@ -361,24 +383,33 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
     async def _async_put_all_back(
         self,
         collection: DictStorageCollection,
-        written: list[tuple[Entity, str, dict[str, Any], Any, dict[str, Any]]],
+        written: list[_Written],
     ) -> None:
         """Put back what this call stored, each helper on its own.
 
         Only a helper still stored as this call left it: one never stored,
         deleted, or changed by something else since, is not this call's to
-        put back. One that fails to go back does not stop the others.
+        put back. The same for what it holds, like a count moved inside new
+        limits: counted on since, it stays. One that fails to go back does
+        not stop the others.
         """
-        for entity, item_id, stored, held, after in reversed(written):
-            if collection.data.get(item_id) != after:
+        for note in reversed(written):
+            entity = note.entity
+            if collection.data.get(note.item_id) != note.after:
                 LOGGER.debug(
                     "Not putting %s back: it is not stored as this call left it",
                     entity.entity_id,
                 )
                 continue
 
+            held = note.held
+            if note.left is not _NOT_YET and self._held(entity) != note.left:
+                held = None
+
             try:
-                await self._async_put_back(collection, entity, item_id, stored, held)
+                await self._async_put_back(
+                    collection, entity, note.item_id, note.stored, held
+                )
             except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
                 # Whatever it is: the others still go back, and the refusal
                 # is what the call fails with.
