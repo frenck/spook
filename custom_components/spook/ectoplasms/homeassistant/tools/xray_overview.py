@@ -31,11 +31,20 @@ _NEXT = (
 def _area_row(
     area: dict[str, Any], devices: dict[str, dict[str, Any]]
 ) -> JsonObjectType:
-    """Return an area the way a model reads it: how full, and what is wrong."""
+    """Return an area the way a model reads it: how full, and what is wrong.
+
+    A plug the router sees too is two devices, and one thing.
+    """
     row: JsonObjectType = {
         "id": area["id"],
         "name": area["name"],
         "devices": len(area["devices"]),
+        "things": len(
+            {
+                devices[device_id]["twin_of"] or device_id
+                for device_id in area["devices"]
+            }
+        ),
     }
     if unavailable := [
         devices[device_id]["name"]
@@ -60,7 +69,8 @@ class SpookTool(AbstractSpookTool):
         "hubs other devices connect through (like a Zigbee coordinator or a "
         "bridge) with how many do, and the devices in no area yet. Devices "
         "that are one physical thing seen by several integrations, like a "
-        "plug that the router also sees, are counted as such. Use it to "
+        "plug that the router also sees, count once in `things`, and as "
+        "many times as they are seen in `devices`. Use it to "
         "answer questions about the home as a whole, like 'which rooms have "
         "the most devices', 'what is not in a room yet' or 'what hangs on "
         "the Zigbee stick', before looking at one area or device."
@@ -126,6 +136,8 @@ class SpookTool(AbstractSpookTool):
                     {
                         "id": row["id"],
                         "name": row["name"],
+                        "integration": row["integration"],
+                        "integration_name": row["integration_name"],
                         "area": model.devices[row["id"]].area_id,
                         "connected": len(model.devices[row["id"]].behind),
                     }
@@ -139,6 +151,7 @@ class SpookTool(AbstractSpookTool):
                         "id": device_id,
                         "name": devices[device_id]["name"],
                         "integration": devices[device_id]["integration"],
+                        "integration_name": devices[device_id]["integration_name"],
                     }
                     for device_id in overview["no_room"][:limit]
                 ],

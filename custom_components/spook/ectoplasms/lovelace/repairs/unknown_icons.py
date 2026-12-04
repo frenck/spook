@@ -8,7 +8,6 @@ from homeassistant.components.frontend import EVENT_PANELS_UPDATED
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import (
     EVENT_COMPONENT_LOADED,
-    EVENT_LABS_UPDATED,
     EVENT_LOVELACE_UPDATED,
 )
 from homeassistant.core import callback
@@ -43,8 +42,6 @@ class SpookRepair(AbstractSpookRepair):
     repair = "lovelace_unknown_icons"
     inspect_events = {
         EVENT_COMPONENT_LOADED,
-        # Spook's own icons are judged while its dashboard bundle is on.
-        EVENT_LABS_UPDATED,
         EVENT_LOVELACE_UPDATED,
         EVENT_PANELS_UPDATED,
     }

@@ -940,11 +940,13 @@ async def test_the_command_without_a_folder_hands_out_nothing(
 
 
 def _bundle(monkeypatch: pytest.MonkeyPatch, *, enabled: bool) -> None:
-    """Have the dashboard bundle switched on or off in Labs."""
+    """Have the dashboard bundle built, or not."""
+
+    async def _async_has_dashboard_bundle(_hass: HomeAssistant) -> bool:
+        return enabled
+
     monkeypatch.setattr(
-        icon_checking,
-        "async_is_preview_feature_enabled",
-        lambda _hass, _domain, _feature: enabled,
+        icon_checking, "async_has_dashboard_bundle", _async_has_dashboard_bundle
     )
 
 
@@ -964,7 +966,7 @@ async def fixture_icon_folder(
     unload()
 
 
-async def test_local_icons_are_judged_while_the_bundle_is_on(
+async def test_local_icons_are_judged_when_the_bundle_is_built(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, icon_folder: Path
 ) -> None:
     """A file that is there is drawn; one that is not, or is broken, is not."""
@@ -989,7 +991,7 @@ async def test_local_icons_are_judged_while_the_bundle_is_on(
     )
 
 
-async def test_local_icons_are_left_alone_while_the_bundle_is_off(
+async def test_local_icons_are_left_alone_without_the_bundle(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, icon_folder: Path
 ) -> None:
     """Nothing draws them then, like any set somebody added."""

@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "748d855e0ed97c92",
-      "source": "2799cebdceef918f",
+      "hash": "3de0bf2adc719b3b",
+      "source": "4d172fca385e7b1a",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -74,7 +74,7 @@
         "tools": "herramientas",
         "list": "lista"
       },
-      "model": "claude-fable-5-2 (manual)",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

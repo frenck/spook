@@ -5,10 +5,8 @@ iframe when somebody opens it, so it costs nothing on any other page. The
 gear on Spook's integration card opens it. Administrators only, and no entry
 in the sidebar.
 
-It sits behind a preview feature in Labs, off by default, while it is still
-growing. Switched on, the panel is there. Switched off, it is gone. Both
-without a restart. Without a build on disk there is nothing to show, so
-nothing is registered either.
+It is there whenever Spook is: no switch. Without a build on disk there is
+nothing to show, so nothing is registered either.
 """
 
 from __future__ import annotations
@@ -17,10 +15,6 @@ import hashlib
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.components import frontend, panel_custom
-from homeassistant.components.labs import (
-    async_is_preview_feature_enabled,
-    async_subscribe_preview_feature,
-)
 from homeassistant.core import callback
 from homeassistant.loader import async_get_loaded_integration
 
@@ -28,11 +22,7 @@ from . import static_files
 from .const import DOMAIN, LOGGER
 
 if TYPE_CHECKING:
-    from homeassistant.components.labs import EventLabsUpdatedData
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
-
-# The Labs preview feature that switches the panel on.
-PREVIEW_FEATURE: Final = "panel"
 
 # Where the panel lives. No dashboard can take it: their addresses need a
 # hyphen.
@@ -86,42 +76,22 @@ async def _async_cache_key(hass: HomeAssistant) -> str | None:
     return version
 
 
-class _SpookPanel:
-    """The panel at `/spook`, following its preview feature in Labs."""
+async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Show Spook's panel, if there is a build of it to show.
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Start without a panel."""
-        self._hass = hass
-        self._registered = False
-        self._stopped = False
+    Returns what takes the panel away again, for when Spook unloads.
+    """
+    registered = False
 
-    async def async_register(self) -> None:
-        """Register the panel, if there is a build to show."""
-        if self._registered:
-            return
-
-        if (cache_key := await _async_cache_key(self._hass)) is None:
-            LOGGER.debug(
-                "Spook's panel is switched on in Labs, but it was not built, "
-                "so there is nothing to show"
-            )
-            return
-
-        # Asked again after the wait: switched off, or Spook unloaded, while
-        # the files were read.
-        if (
-            self._registered
-            or self._stopped
-            or not async_is_preview_feature_enabled(self._hass, DOMAIN, PREVIEW_FEATURE)
-        ):
-            return
-
+    if (cache_key := await _async_cache_key(hass)) is None:
+        LOGGER.debug("Spook's panel was not built, so there is nothing to show")
+    else:
         module_url = (
             f"{static_files.STATIC_URL}/{PANEL_DIRECTORY}/{PANEL_FILES[0]}"
             f"?v={cache_key}"
         )
         await panel_custom.async_register_panel(
-            self._hass,
+            hass,
             frontend_url_path=PANEL_URL_PATH,
             webcomponent_name=PANEL_ELEMENT,
             module_url=module_url,
@@ -129,51 +99,17 @@ class _SpookPanel:
             require_admin=True,
             config_panel_domain=DOMAIN,
         )
-        self._registered = True
+        registered = True
 
     @callback
-    def async_remove(self) -> None:
-        """Take the panel away, if it is there."""
-        if not self._registered:
+    def _async_remove() -> None:
+        """Take the panel away, if it is there. Asked twice, the second is a no-op."""
+        nonlocal registered
+
+        if not registered:
             return
 
-        frontend.async_remove_panel(self._hass, PANEL_URL_PATH)
-        self._registered = False
+        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+        registered = False
 
-    async def async_preview_feature_changed(
-        self, event_data: EventLabsUpdatedData
-    ) -> None:
-        """Follow the preview feature being switched on or off."""
-        if event_data["enabled"]:
-            await self.async_register()
-            return
-
-        self.async_remove()
-
-    @callback
-    def async_stop(self) -> None:
-        """Take the panel away for good, for Spook unloading."""
-        self._stopped = True
-        self.async_remove()
-
-
-async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
-    """Show Spook's panel while its preview feature is on.
-
-    Returns what takes the panel away again, for when Spook unloads.
-    """
-    spook_panel = _SpookPanel(hass)
-    unsubscribe = async_subscribe_preview_feature(
-        hass, DOMAIN, PREVIEW_FEATURE, spook_panel.async_preview_feature_changed
-    )
-
-    if async_is_preview_feature_enabled(hass, DOMAIN, PREVIEW_FEATURE):
-        await spook_panel.async_register()
-
-    @callback
-    def _async_stop() -> None:
-        """Stop following the preview feature, and take the panel away."""
-        unsubscribe()
-        spook_panel.async_stop()
-
-    return _async_stop
+    return _async_remove

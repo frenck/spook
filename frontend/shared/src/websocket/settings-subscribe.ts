@@ -7,8 +7,8 @@
  */
 import type { HomeAssistant } from "../hass";
 
-/** Spook's own settings. */
-export interface SpookSettings {
+/** Spook's own settings that are a whole number. */
+export interface SpookNumberSettings {
   /** A battery at or below this percentage is low. 20 unless set. */
   low_battery_level: number;
   /** Days a custom integration nothing uses is left alone. 7 unless set. */
@@ -36,6 +36,38 @@ export interface SpookSettings {
    */
   backup_late_days: number;
 }
+
+/** Spook's own settings that are a switch. */
+export interface SpookSwitchSettings {
+  /**
+   * Whether Spook listens, on the network, over Bluetooth and to infrared
+   * receivers, for devices that need an integration that is not set up.
+   * On unless switched off.
+   */
+  discovery: boolean;
+}
+
+/** Spook's own settings that are text. */
+export interface SpookTextSettings {
+  /**
+   * What a browser tab says in place of "Home Assistant", and the name of
+   * Home Assistant installed as an app. `null` unless set.
+   */
+  browser_tab_title: string | null;
+  /**
+   * The image a browser tab shows, and the icon of Home Assistant installed
+   * as an app: the ID of an image uploaded in Spook's panel, through Home
+   * Assistant's image upload. `null` unless set.
+   */
+  browser_tab_icon: string | null;
+}
+
+/** Spook's own settings. */
+export interface SpookSettings
+  extends SpookNumberSettings, SpookSwitchSettings, SpookTextSettings {}
+
+/** Spook's own settings that are text. */
+export type SpookTextSetting = keyof SpookTextSettings;
 
 /** An event with every setting. */
 export interface SpookSettingsEvent {

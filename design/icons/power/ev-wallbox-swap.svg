@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ev charger, wallbox, wall charger, home charger, thuislader, wandladestation, bidirectional, v2g, v2h, vehicle to grid, bidirectioneel laden, bidirektionales laden</keywords>
+    <next-to>ev-station, swap-horizontal, home-export-outline</next-to>
+  </metadata>
+  <path d="M4 2H10C11.1 2 12 2.9 12 4V11.5C12 12.6 11.1 13.5 10 13.5H8V16.5Q8 19.87 11.25 20Q11.1 20.4 11.15 20.77Q11.23 21.42 11.91 21.99Q11.71 22 11.5 22Q9.22 22 7.61 20.39Q6 18.78 6 16.5V13.5H4C2.9 13.5 2 12.6 2 11.5V4C2 2.9 2.9 2 4 2ZM15 12.75V12L13.9 9.8C13.66 9.62 13.5 9.33 13.5 9V6.5C13.5 6.13 13.7 5.81 14 5.63V3H15.5V5.5H16.5V3H18V5.63C18.3 5.81 18.5 6.13 18.5 6.5V9C18.5 9.33 18.34 9.62 18.1 9.8L17 12V12.75ZM16.5 19.75H22.5V21.25H16.5V23L13.25 20.5L16.5 17.5ZM13.5 14.75H19.5V13L22.75 15.5L19.5 18V16.25H13.5ZM6.25 11.5L9.25 7.12H7.75V4L4.75 8.69H6.25Z"/>
+</svg>

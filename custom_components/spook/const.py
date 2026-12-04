@@ -26,11 +26,6 @@ SCREENSHOT_HOME: Final = os.environ.get("SPOOK_SCREENSHOT_HOME") == "1"
 # Home Assistant is held up. #2005.
 YIELD_AFTER: Final = 0.005
 
-# Asked for once, at the end of setting Spook up, and nowhere else.
-NEWSLETTER_URL: Final = "https://frenck.dev/newsletter/"
-REPOSITORY_URL: Final = "https://github.com/frenck/spook"
-SPONSOR_URL: Final = "https://github.com/sponsors/frenck"
-
 PLATFORMS: Final = [
     Platform.BINARY_SENSOR,
     Platform.BUTTON,

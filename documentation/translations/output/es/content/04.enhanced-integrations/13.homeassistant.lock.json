@@ -233,11 +233,10 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "cb19c1c1920b79fc",
-      "source": "1fed23ec388d16ab",
+      "hash": "7444849fb5c64280",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "área",
-        "dashboard": "panel de control",
         "entity": "entidad",
         "floor": "planta",
         "helper": "ayudante",
@@ -251,8 +250,8 @@
         "list": "lista",
         "frontend": "frontend"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",

@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "baf80f03d918f82f",
-      "source": "2799cebdceef918f",
+      "hash": "9e202b1fecc431c1",
+      "source": "4d172fca385e7b1a",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -69,7 +69,7 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "claude-fable-5-2 (manual)",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

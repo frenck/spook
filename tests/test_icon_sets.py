@@ -452,16 +452,18 @@ async def fixture_mdi_icons(
 
 
 def _bundle(monkeypatch: pytest.MonkeyPatch, *, enabled: bool) -> None:
-    """Have the dashboard bundle switched on or off in Labs."""
+    """Have the dashboard bundle built, or not."""
+
+    async def _async_has_dashboard_bundle(_hass: HomeAssistant) -> bool:
+        return enabled
+
     monkeypatch.setattr(
-        icon_checking,
-        "async_is_preview_feature_enabled",
-        lambda _hass, _domain, _feature: enabled,
+        icon_checking, "async_has_dashboard_bundle", _async_has_dashboard_bundle
     )
 
 
 @pytest.mark.usefixtures("mdi_icons")
-async def test_spook_icons_are_judged_while_the_bundle_is_on(
+async def test_spook_icons_are_judged_when_the_bundle_is_built(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A name Spook does not have is unknown; one it has is not."""
@@ -480,7 +482,7 @@ async def test_spook_icons_are_judged_while_the_bundle_is_on(
 
 
 @pytest.mark.usefixtures("mdi_icons")
-async def test_spook_icons_are_left_alone_while_the_bundle_is_off(
+async def test_spook_icons_are_left_alone_without_the_bundle(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Without the bundle the prefix is like any set somebody added."""
@@ -492,10 +494,10 @@ async def test_spook_icons_are_left_alone_while_the_bundle_is_off(
 
 
 @pytest.mark.usefixtures("mdi_icons")
-async def test_switching_the_bundle_counts_from_the_next_round(
+async def test_a_bundle_built_since_counts_from_the_next_round(
     hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The icons are read once, the switch is asked every round."""
+    """The icons are read once, the bundle is looked for every round."""
     _bundle(monkeypatch, enabled=False)
     off = await icon_checking.async_require_mdi_icons(hass)
     _bundle(monkeypatch, enabled=True)

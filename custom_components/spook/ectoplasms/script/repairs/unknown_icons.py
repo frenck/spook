@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 from homeassistant.components import script
 from homeassistant.const import (
     EVENT_COMPONENT_LOADED,
-    EVENT_LABS_UPDATED,
     EVENT_SERVICE_REGISTERED,
     EVENT_SERVICE_REMOVED,
 )
@@ -39,8 +38,6 @@ class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
     repair = "script_unknown_icons"
     inspect_events = {
         EVENT_COMPONENT_LOADED,
-        # Spook's own icons are judged while its dashboard bundle is on.
-        EVENT_LABS_UPDATED,
         EVENT_SERVICE_REGISTERED,
         EVENT_SERVICE_REMOVED,
     }

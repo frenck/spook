@@ -44,6 +44,11 @@ from homeassistant.util import dt as dt_util
 import custom_components
 from custom_components.spook.const import DOMAIN
 from custom_components.spook import discovery as spook_discovery
+from custom_components.spook.settings import (
+    DISCOVERY,
+    LOW_BATTERY_LEVEL,
+    async_get_settings,
+)
 from custom_components.spook.discovery import (
     DATA_DISCOVERY,
     HANDOFF_SETTLE_SECONDS,
@@ -341,7 +346,7 @@ async def test_no_second_card_while_the_integration_has_the_device(
     await discovery.announce(RADIO)
     assert discovery.flows() == []
 
-    # Labs off and on again leaves that card alone, and Spook knows it.
+    # Off and on again leaves that card alone, and Spook knows it.
     await discovery.switch(enabled=False)
     await discovery.switch(enabled=True)
     await discovery.announce(RADIO)
@@ -439,7 +444,77 @@ async def test_a_goodbye_while_deciding_brings_no_card(
     assert discovery.flows() == []
 
 
-async def test_switching_off_in_labs_takes_the_cards_down(
+async def test_discovery_listens_unless_somebody_switched_it_off(
+    hass: HomeAssistant,
+    discovery: Discovery,
+) -> None:
+    """On is where it starts: nobody has to go looking for a switch first."""
+    assert async_get_settings(hass).switch(DISCOVERY)
+    assert hass.data[DATA_DISCOVERY].enabled
+    assert discovery.listener.listening
+
+
+async def test_discovery_switched_off_before_the_start_stays_off(
+    hass: HomeAssistant,
+    discovery: Discovery,
+) -> None:
+    """A Spook that sets up with the switch off does not listen for a moment."""
+    await discovery.switch(enabled=False)
+    listeners = len(discovery.listeners)
+
+    unload = await async_setup_discovery(hass)
+
+    assert not hass.data[DATA_DISCOVERY].enabled
+    assert len(discovery.listeners) == listeners
+    await unload()
+
+
+async def test_another_setting_changing_leaves_discovery_alone(
+    hass: HomeAssistant,
+    discovery: Discovery,
+) -> None:
+    """The settings tell everybody about any change: only the switch counts."""
+    listener = discovery.listener
+
+    async_get_settings(hass).async_set_numbers({LOW_BATTERY_LEVEL: 35})
+    await hass.async_block_till_done()
+
+    assert discovery.listener is listener
+    assert listener.listening
+
+
+async def test_a_change_that_arrives_after_the_unload_starts_nothing(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    discovery: Discovery,
+) -> None:
+    """A change sent out just before the unload can arrive after it.
+
+    Nobody stops what it would start: the discovery is no longer kept.
+    """
+    await discovery.switch(enabled=False)
+    followers: list[Any] = []
+    connect = spook_discovery.async_dispatcher_connect
+
+    def _connect(hass: HomeAssistant, signal: str, target: Any) -> Any:
+        followers.append(target)
+        return connect(hass, signal, target)
+
+    # A second discovery, set up and unloaded again, with what follows the
+    # settings for it kept at hand.
+    monkeypatch.setattr(spook_discovery, "async_dispatcher_connect", _connect)
+    unload = await async_setup_discovery(hass)
+    unloaded = hass.data[DATA_DISCOVERY]
+    await unload()
+
+    async_get_settings(hass).async_set_switches({DISCOVERY: True})
+    await followers[0]()
+    await hass.async_block_till_done()
+
+    assert not unloaded.enabled
+
+
+async def test_switching_off_takes_the_cards_down(
     discovery: Discovery,
 ) -> None:
     """Off is off: no listening, no cards. On again finds them again."""
@@ -950,7 +1025,7 @@ async def test_a_listener_that_cannot_start_leaves_discovery_off(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A preview that cannot start stays off, and Spook keeps running."""
+    """Discovery that cannot start stays off, and Spook keeps running."""
     await discovery.switch(enabled=False)
 
     async def _async_start(_listener: HearingListener) -> None:
@@ -982,7 +1057,7 @@ async def test_a_setup_that_fails_undoes_itself(
 
     assert DATA_DISCOVERY not in hass.data
 
-    # Only the discovery of the fixture follows Labs, no second one.
+    # Only the discovery of the fixture follows the setting, no second one.
     await discovery.switch(enabled=False)
     listeners = len(discovery.listeners)
     await discovery.switch(enabled=True)
