@@ -28,7 +28,7 @@ See also: [Actions](guide-actions.md), [Scripts](guide-scripts.md), [Lights](gui
 
 - **Write:** To change something for a while and put it back: scene.create with snapshot_entities, the change, then scene.turn_on of that scene. Give it a scene_id that only this automation uses.
 
-  **Not:** The same scene_id in two automations. And the same entity under both entities and snapshot_entities: the action fails.
+  **Not:** The same scene_id in two automations. mode: restart or parallel on the automation that does this: a second run takes its snapshot of the changed state before the first put it back. And the same entity under both entities and snapshot_entities: the action fails.
 
   **Why:** A snapshot stores the states as they are at that moment. A second snapshot under the same ID overwrites the first, with the changed state when the first is still in use.
 

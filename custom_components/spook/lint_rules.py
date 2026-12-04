@@ -420,23 +420,26 @@ def _walk_action_configs(node: Any, path: str, places: list[Place]) -> None:
 
     On a card, an entity row, a badge, a picture element, a heading entity:
     the frontend reads them by these keys everywhere. Not inside anything
-    custom, and not the options of a strategy.
+    custom, and not a view or section a strategy makes: what is stored next
+    to a strategy is never shown.
     """
     if isinstance(node, list):
         for index, item in enumerate(node):
             _walk_action_configs(item, f"{path}[{index}]", places)
         return
 
-    if not isinstance(node, dict) or _is_custom(node):
+    if not isinstance(node, dict) or _is_custom(node) or "strategy" in node:
         return
 
     for key, value in node.items():
-        if key == "strategy":
-            continue
-
         here = _at(path, key)
+
+        # What an action config holds is what it sends along, not more of
+        # the dashboard: a script can take a field called tap_action too.
         if key in _ACTION_CONFIG_KEYS and isinstance(value, dict):
             places.append(Place(here, value, "action config"))
+            continue
+
         _walk_action_configs(value, here, places)
 
 

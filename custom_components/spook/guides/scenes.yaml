@@ -41,8 +41,10 @@ lines:
       snapshot_entities, the change, then scene.turn_on of that scene. Give
       it a scene_id that only this automation uses.
     not: >-
-      The same scene_id in two automations. And the same entity under both
-      entities and snapshot_entities: the action fails.
+      The same scene_id in two automations. mode: restart or parallel on
+      the automation that does this: a second run takes its snapshot of the
+      changed state before the first put it back. And the same entity under
+      both entities and snapshot_entities: the action fails.
     why: >-
       A snapshot stores the states as they are at that moment. A second
       snapshot under the same ID overwrites the first, with the changed state

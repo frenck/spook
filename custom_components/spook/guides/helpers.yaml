@@ -73,8 +73,10 @@ lines:
       calculate work their state out again. A timer stops and is idle, unless
       its restore setting is on.
     not: >-
-      An initial value in YAML on a helper that has to remember: it starts
-      from that value after every restart.
+      An initial value in YAML on a toggle, number, text, dropdown or date
+      and time helper that has to remember: it starts from that value after
+      every restart. A counter is the exception: it keeps its value, and
+      initial is where counter.reset goes back to.
     why: >-
       What an automation remembers in a helper is only as lasting as the
       helper.

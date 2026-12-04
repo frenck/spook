@@ -33,11 +33,11 @@ See also: [Templates](guide-templates.md), [Helpers](guide-helpers.md).
         availability: "{{ is_number(states('sensor.transmission_down_speed')) }}"
   ```
 
-- **Write:** For a sensor with a unit or a state class, add availability with is_number or has_value on each source, and leave float without a default in state.
+- **Write:** For a sensor with a unit or a state class, add availability with is_number on each source it calculates with, and leave float without a default in state. has_value is for a source that is read as text.
 
   **Not:** float(0) on the source. And a state that renders the text unknown or unavailable.
 
-  **Why:** With float(0) an outage becomes a reading of zero that looks real, and it lands in the statistics for good. With availability the state is not rendered while a source is gone: the sensor is unavailable, which is the truth.
+  **Why:** With float(0) an outage becomes a reading of zero that looks real, and it lands in the statistics for good. With availability the state is not rendered while a source is gone: the sensor is unavailable, which is the truth. has_value passes on any text, a state like error included, and float then fails.
 
   Documentation: https://www.home-assistant.io/integrations/template/#state-based-sensor---changing-the-unit-of-measurement-of-another-sensor
 

@@ -133,5 +133,6 @@ lines:
       To end the whole run, use stop.
     why: >-
       At the top of the actions the two look the same. Inside a building
-      block they do not.
+      block they do not. One exception: after a stop inside a parallel, the
+      other branches that already started still finish.
     docs: https://www.home-assistant.io/building-blocks/stop/

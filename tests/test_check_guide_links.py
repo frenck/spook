@@ -37,6 +37,14 @@ trigger: state
 ````
 
 ## Examples
+
+```yaml
+```not the end of the example
+## Still an example
+<a id="written-in-an-example"></a>
+```
+
+<a id="written-on-the-page"></a>
 """
 
 
@@ -59,8 +67,22 @@ def test_a_comment_in_an_example_is_no_heading() -> None:
     assert "still-inside-the-longer-fence" not in anchors
 
 
+def test_a_fence_with_text_after_it_does_not_close_an_example() -> None:
+    """Test only a bare fence ends an example, so what follows stays code."""
+    assert "still-an-example" not in _checker().anchors(PAGE)
+
+
+def test_an_anchor_written_in_an_example_is_no_anchor() -> None:
+    """Test an anchor in fenced code is left out, and one on the page is kept."""
+    anchors = _checker().anchors(PAGE)
+
+    assert "written-in-an-example" not in anchors
+    assert "written-on-the-page" in anchors
+
+
 def test_code_does_not_shift_the_number_of_a_repeated_heading() -> None:
     """Test the second heading of a name is `-1`, whatever the examples hold."""
     anchors = _checker().anchors(PAGE)
 
-    assert anchors == {"examples", "good-to-know", "examples-1"}
+    assert anchors >= {"examples", "good-to-know", "examples-1"}
+    assert "examples-2" not in anchors

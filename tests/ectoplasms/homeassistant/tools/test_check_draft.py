@@ -1390,6 +1390,39 @@ _SILENT: list[tuple[str, str, str, dict[str, Any]]] = [
         },
     ),
     (
+        "dashboard_call_service",
+        "cards stored next to a strategy, which are never shown",
+        "dashboard",
+        {
+            "views": [
+                {
+                    "strategy": {"type": "area", "area": "kitchen"},
+                    "cards": [
+                        {
+                            "type": "button",
+                            "tap_action": {"action": "call-service", "service": "x.y"},
+                        }
+                    ],
+                }
+            ]
+        },
+    ),
+    (
+        "dashboard_call_service",
+        "what a tap sends along, even under a key a tap is read from",
+        "dashboard",
+        {
+            "type": "button",
+            "tap_action": {
+                "action": "perform-action",
+                "perform_action": "script.show",
+                "data": {
+                    "tap_action": {"action": "call-service", "service": "x.y"},
+                },
+            },
+        },
+    ),
+    (
         "card_layout_options",
         "a custom card, and what it holds",
         "dashboard",

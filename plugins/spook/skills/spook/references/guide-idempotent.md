@@ -46,7 +46,7 @@ See also: [Triggers](guide-triggers.md), [Waits and delays](guide-waits.md), [Mo
 
   **Not:** Only the start trigger. And not automations_reloaded: that event does not exist, and the trigger never fires.
 
-  **Why:** Start fires once Home Assistant finished starting, and everything that changed while it was down was missed. It does not fire on a reload, a save or when the automation is turned on: automation_reloaded covers those, since a changed rule can mean a changed state.
+  **Why:** Start fires once Home Assistant finished starting, and everything that changed while it was down was missed. It does not fire on a reload or a save: automation_reloaded covers those, since a changed rule can mean a changed state. Neither fires when an automation is turned on. What changed while it was off is set right at its next trigger.
 
   Documentation: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#startup-reload-and-restart
 
@@ -92,7 +92,7 @@ See also: [Triggers](guide-triggers.md), [Waits and delays](guide-waits.md), [Mo
 
   **Not:** Trusting a for duration across a restart. And time_pattern with minutes: 5 for "every five minutes": that is once an hour, at five past. Write minutes: "/5".
 
-  **Why:** After a restart a for trigger does not resume: it needs a new change to start counting. A for condition counts from the restart. So "off for two minutes" is false at first, and nothing looks again by itself.
+  **Why:** After a restart a for trigger does not resume: it needs a new change to start counting. A for condition counts from the restart. So "off for two minutes" is false at first, and nothing looks again by itself. A heartbeat looks at its next tick, so after a restart the hold can last as long as the interval: pick the interval for how late is acceptable.
 
   Documentation: https://www.home-assistant.io/docs/automation/troubleshooting/#state-condition-with-for-at-least-doesnt-pass-after-a-restart
 
@@ -100,7 +100,7 @@ See also: [Triggers](guide-triggers.md), [Waits and delays](guide-waits.md), [Mo
 
   **Not:** mode: single for an automation that keeps a state.
 
-  **Why:** With single, a change that arrives during a run is dropped, and the run in flight decided on older state. Queued drops nothing, and the last run reads the final state. Top-level conditions are checked when the trigger reacts, before the run is queued, so a choose in the actions reads the state at the moment the run executes. This is reasoning from how runs work, not a rule from the documentation, which says single fits most automations.
+  **Why:** With single, a change that arrives during a run is dropped, and the run in flight decided on older state. Queued lets it wait, up to max runs (ten by default, the running one included), and the last run reads the final state. Top-level conditions are checked when the trigger reacts, before the run is queued, so a choose in the actions reads the state at the moment the run executes. This is reasoning from how runs work, not a rule from the documentation, which says single fits most automations.
 
   Documentation: https://www.home-assistant.io/docs/automation/modes/#the-modes
 
@@ -168,6 +168,8 @@ See also: [Triggers](guide-triggers.md), [Waits and delays](guide-waits.md), [Mo
         - condition: state
           entity_id:
             - binary_sensor.hallway_motion
+            - input_boolean.sleep_mode
+            - sun.sun
             - light.hallway
           match: any
           state:

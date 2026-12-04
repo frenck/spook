@@ -22,7 +22,7 @@ See also: [Idempotent automations](guide-idempotent.md), [Modes](guide-modes.md)
 
   **Not:** Turn on, delay, turn off, in one run.
 
-  **Why:** With a trigger the automation is not running while it waits, so there is no run to lose and no mode to get wrong. New motion simply does not meet the duration.
+  **Why:** With a trigger the automation is not running while it waits, so there is no run to lose and no mode to get wrong. New motion simply does not meet the duration. A restart or a reload still ends the counting, and it only starts again at the next change: where the light has to end up off whatever happens, see idempotent.
 
   Documentation: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-that-was-waiting-in-a-delay-wait-or-for-at-least-duration-didnt-finish-after-a-restart
 

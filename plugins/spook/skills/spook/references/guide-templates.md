@@ -42,11 +42,11 @@ See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Templ
 
   Documentation: https://www.home-assistant.io/docs/templating/patterns/#safe-numbers-from-a-sensor
 
-- **Write:** Catch a missing value with default(value, true), or with has_value for a state.
+- **Write:** Catch a missing value with default(value, true), or with has_value for a state. Where 0, false or an empty text is a real value, test for is none.
 
-  **Not:** default(value) after state_attr, and default on states() at all.
+  **Not:** default(value) after state_attr, and default on states() at all. And default(20, true) on a temperature that can be zero.
 
-  **Why:** default alone only replaces a value that is undefined. state_attr gives none, which is defined, and states gives the text unknown.
+  **Why:** default alone only replaces a value that is undefined. state_attr gives none, which is defined, and states gives the text unknown. With true, default replaces everything that counts as false: none, and 0, false and an empty text with it.
 
   Documentation: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
 

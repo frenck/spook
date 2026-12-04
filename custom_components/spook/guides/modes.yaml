@@ -34,8 +34,9 @@ lines:
       an automation that keeps a state, or a device that takes one command at
       a time.
     why: >-
-      A new run waits for the earlier ones, in order. Nothing is dropped, and
-      the last run sees the final state.
+      A new run waits for the earlier ones, in order, and the last run sees
+      the final state. The queue holds max runs, ten by default with the
+      running one included. A trigger beyond that is dropped.
     docs: https://www.home-assistant.io/docs/automation/modes/#example-queued-automation
   - write: >-
       Choose parallel when each trigger is its own piece of work: a

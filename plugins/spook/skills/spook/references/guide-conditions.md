@@ -99,7 +99,7 @@ See also: [Triggers](guide-triggers.md), [Templates](guide-templates.md), [Idemp
 
 - **Write:** Know that a condition as a step stops only the sequence it is in: one round of a repeat, one option of a choose, one branch of a parallel. To end the whole run, use stop.
 
-  **Why:** At the top of the actions the two look the same. Inside a building block they do not.
+  **Why:** At the top of the actions the two look the same. Inside a building block they do not. One exception: after a stop inside a parallel, the other branches that already started still finish.
 
   Documentation: https://www.home-assistant.io/building-blocks/stop/
 

@@ -75,6 +75,7 @@ See also: [Actions](guide-actions.md), [Modes](guide-modes.md), [Naming](guide-n
   description: >-
     Says how many windows are open on a floor. Returns the number
     under open.
+  mode: parallel
   fields:
     floor:
       name: Floor
@@ -94,9 +95,11 @@ See also: [Actions](guide-actions.md), [Modes](guide-modes.md), [Naming](guide-n
       response_variable: result
   ```
 
-- **Write:** Read the answer of a script with a default, like windows.open | default(0).
+- **Write:** Read the answer of a script with a default, like windows.open | default(0), and choose the default for what no answer should do. Give a script that only answers mode: parallel.
 
-  **Why:** A script that was skipped by its mode, or that did not reach its stop, answers with an empty mapping.
+  **Not:** A default that reads as good news where it matters: no answer is not zero open windows before the alarm is armed.
+
+  **Why:** A script that was skipped by its mode, or that did not reach its stop, answers with an empty mapping. In single, the default, a second caller during a run is skipped. A script that changes nothing can run side by side, so parallel lets it answer every caller.
 
   Documentation: https://www.home-assistant.io/docs/script/#script-modes
 

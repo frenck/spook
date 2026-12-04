@@ -54,9 +54,11 @@ See also: [Idempotent automations](guide-idempotent.md), [Conditions](guide-cond
       for: "00:05:00"
   ```
 
-- **Write:** With several targets, choose behavior on purpose. each (the default) fires for every target that changes. first fires for the first one, and again only after none is in that state. all fires when the last one makes the change.
+- **Write:** With several targets, choose behavior on purpose. each (the default) fires for every target that changes. first fires for the first one, and again only after none is in that state. all fires when the last one makes the change. Where all has to mean every one, check it in a condition too: a state condition that names the entities.
 
-  **Why:** "When a light turns on" and "when the first light turns on" are different automations. With each, a for duration counts per target. With first and all it counts once for the set.
+  **Not:** "The last window closed" with behavior: all as proof that every window is closed.
+
+  **Why:** "When a light turns on" and "when the first light turns on" are different automations. With each, a for duration counts per target. With first and all it counts once for the set. first and all skip targets that are unavailable or unknown, so all fires when the last window that reports closes, with another one offline.
 
   Documentation: https://www.home-assistant.io/docs/automation/targets/#triggers-each-first-and-all
 

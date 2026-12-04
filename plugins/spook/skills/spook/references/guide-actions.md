@@ -18,7 +18,7 @@ See also: [Targets, areas, floors and labels](guide-targets.md), [Waits and dela
 
   Documentation: https://www.home-assistant.io/docs/automation/action/#action-targets
 
-- **Write:** Know that an action skips a target that is unavailable, without an error. Check a draft before saving: an entity ID that does not exist is skipped the same way, with only a warning in the log.
+- **Write:** Know that an action skips a target that is unavailable, without an error. Check a draft before saving: an entity ID that does not exist is skipped the same way, with only a warning in the log. It does fail when an entity named directly does not support the action, or when it has to return an answer and no target matches.
 
   **Not:** Reading "the run finished" as "the device did it".
 

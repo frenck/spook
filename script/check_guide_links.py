@@ -43,7 +43,7 @@ _SOURCES = {
 
 _LINK = re.compile(rf"{re.escape(WEBSITE)}/[^\s\"'<>)]*")
 _HEADING = re.compile(r"^#{2,6}\s+(?P<title>.+?)\s*#*\s*$", re.MULTILINE)
-_FENCE = re.compile(r"^\s*(?P<fence>`{3,}|~{3,})")
+_FENCE = re.compile(r"^\s*(?P<fence>`{3,}|~{3,})(?P<rest>.*)$")
 _EXPLICIT = re.compile(r"""<a\s+(?:id|name)=["'](?P<id>[^"']+)["']""")
 _INCLUDE = re.compile(r"{%-?\s*include\s+(?P<file>[\w./-]+)")
 
@@ -126,7 +126,8 @@ def without_code(page: str) -> str:
 
     A comment in an example starts with a hash too. Read as a heading it
     makes an anchor the website does not have, and it shifts the number of
-    a heading that comes back further down.
+    a heading that comes back further down. An anchor written out in an
+    example is no anchor either.
     """
     kept = []
     open_fence: str | None = None
@@ -141,8 +142,13 @@ def without_code(page: str) -> str:
                 kept.append(line)
             continue
 
-        # A fence closes on the same character, at least as long.
-        if fence and fence["fence"].startswith(open_fence):
+        # A fence closes on the same character, at least as long, with
+        # nothing after it. Anything else is a line of the example.
+        if (
+            fence
+            and fence["fence"].startswith(open_fence)
+            and not fence["rest"].strip()
+        ):
             open_fence = None
 
     return "\n".join(kept)
@@ -156,10 +162,13 @@ def anchors(page: str) -> set[str]:
     underscore or a hyphen dropped. The second heading of the same name
     gets `-1`, the third `-2`.
     """
+    # An anchor written out in an example is shown as code, not made.
+    page = without_code(page)
+
     found = set(_EXPLICIT.findall(page))
     seen: dict[str, int] = {}
 
-    for match in _HEADING.finditer(without_code(page)):
+    for match in _HEADING.finditer(page):
         text = _as_read(match["title"]).lower().strip()
         slug = re.sub(r"[^\w-]", "", text.replace(" ", "-"))
 

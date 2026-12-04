@@ -42,7 +42,7 @@ See also: [Templates](guide-templates.md), [Waits and delays](guide-waits.md), [
 
 - **Write:** Know what a helper does at a restart. Most keep their value. A toggle and a counter keep theirs by default. A schedule and the helpers that calculate work their state out again. A timer stops and is idle, unless its restore setting is on.
 
-  **Not:** An initial value in YAML on a helper that has to remember: it starts from that value after every restart.
+  **Not:** An initial value in YAML on a toggle, number, text, dropdown or date and time helper that has to remember: it starts from that value after every restart. A counter is the exception: it keeps its value, and initial is where counter.reset goes back to.
 
   **Why:** What an automation remembers in a helper is only as lasting as the helper.
 

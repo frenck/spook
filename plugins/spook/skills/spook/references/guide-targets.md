@@ -33,11 +33,11 @@ See also: [Actions](guide-actions.md), [Triggers](guide-triggers.md), [Naming](g
 
   Documentation: https://www.home-assistant.io/docs/automation/targets/#targets-in-yaml
 
-- **Write:** Know what an area, floor or label target leaves out: hidden entities, and configuration and diagnostic entities. Only entities that fit the action, trigger or condition count.
+- **Write:** Know what an area, floor or label target leaves out: hidden entities, and configuration and diagnostic entities. Only entities that fit the action, trigger or condition count. Two exceptions: a label on the entity itself brings a configuration or diagnostic entity in, and the battery triggers and conditions include them.
 
   **Not:** Expecting light.turn_off on an area to turn off a switch that powers a lamp.
 
-  **Why:** A target on an area is "the lights in it" for a light action. An old group entity is not opened up into its members either.
+  **Why:** A target on an area is "the lights in it" for a light action. An old group entity is not opened up into its members either. Many devices show their battery as a diagnostic entity, which is why the battery ones look there.
 
   Documentation: https://www.home-assistant.io/docs/automation/targets/#entities-that-are-not-part-of-a-target
 

@@ -26,7 +26,7 @@ See also: [Idempotent automations](guide-idempotent.md), [Waits and delays](guid
 
 - **Write:** Choose queued when every trigger counts and the runs must not overlap: an automation that keeps a state, or a device that takes one command at a time.
 
-  **Why:** A new run waits for the earlier ones, in order. Nothing is dropped, and the last run sees the final state.
+  **Why:** A new run waits for the earlier ones, in order, and the last run sees the final state. The queue holds max runs, ten by default with the running one included. A trigger beyond that is dropped.
 
   Documentation: https://www.home-assistant.io/docs/automation/modes/#example-queued-automation
 
