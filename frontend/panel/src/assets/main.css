@@ -9,6 +9,7 @@
 
 /* X-ray's canvas, house and squares. */
 @import "./xray.css";
+@import "./xray-area.css";
 
 /* The fonts of the website, from the package rather than a font service: a
    Home Assistant can be offline. */

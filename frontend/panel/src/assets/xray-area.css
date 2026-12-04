@@ -1,0 +1,259 @@
+/*
+ * X-ray inside a room: the room's card, its groups, a tile per device, the
+ * doors to other rooms, and the chips of entities. The colours are those of
+ * `xray.css`.
+ */
+
+/* The room itself: a card, a shade lighter than the canvas. */
+.xray-room {
+  border-radius: 18px;
+  border: 1.6px solid var(--xray-border-2);
+  background: color-mix(in oklab, var(--xray-panel) 42%, transparent);
+}
+
+/* A group of devices, its name sitting on its border. */
+.xray-group {
+  border-radius: 14px;
+  border: 1.5px dashed var(--xray-border);
+}
+
+.xray-group[data-kind="open"] {
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--xray-primary) 45%, transparent);
+}
+
+.xray-group-name {
+  position: absolute;
+  top: -9px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+  white-space: nowrap;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--xray-dimmed);
+  /* The room's own colour, so the border stops behind the name. */
+  background: color-mix(in oklab, var(--xray-panel) 42%, var(--xray-canvas));
+  border-radius: 6px;
+}
+
+.xray-group[data-kind="open"] .xray-group-name {
+  color: var(--xray-primary);
+}
+
+/* A device: its icon in a rounded box, its name under it. */
+.xray-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  color: var(--xray-text);
+  text-align: center;
+  cursor: pointer;
+  /* The second box of a twin goes behind its own box, not behind the room. */
+  isolation: isolate;
+}
+
+.xray-node:focus-visible {
+  outline: 2px solid var(--xray-primary);
+  outline-offset: 2px;
+}
+
+.xray-node-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border-radius: 14px;
+  background: var(--xray-panel-2);
+  border: 1px solid var(--xray-border-2);
+  color: var(--xray-highlighted);
+  transition:
+    box-shadow 120ms,
+    border-color 120ms,
+    background-color 120ms;
+}
+
+.xray-node:hover .xray-node-box {
+  border-color: color-mix(in oklab, var(--xray-primary) 60%, transparent);
+}
+
+.xray-node-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+  color: var(--xray-highlighted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.xray-node-sub {
+  margin-top: -6px;
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--xray-dimmed);
+  white-space: nowrap;
+}
+
+/* A hub: a ring around its box, like its square on the whole home. */
+.xray-node[data-mark="hub"] .xray-node-box {
+  box-shadow:
+    0 0 0 3px var(--xray-panel),
+    0 0 0 4.5px var(--xray-primary);
+}
+
+/* Not reachable: red, with its own icon on the corner. */
+.xray-node[data-mark="unreachable"] .xray-node-box {
+  background: color-mix(in oklab, var(--xray-bad) 14%, var(--xray-panel));
+  border-color: var(--xray-bad);
+  color: var(--xray-bad);
+}
+
+.xray-node[data-mark="unreachable"] .xray-node-sub {
+  color: var(--xray-bad);
+}
+
+.xray-node[data-mark="low"] .xray-node-sub {
+  color: var(--xray-warn);
+}
+
+/* Switched off: hollow and dashed, the way the whole home draws it. */
+.xray-node[data-mark="off"] .xray-node-box {
+  background: transparent;
+  border-style: dashed;
+  color: var(--xray-dimmed);
+}
+
+/* Seen by more integrations: a second box behind it. */
+.xray-node[data-twin] .xray-node-box::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  transform: translate(5px, -5px);
+  z-index: -1;
+  border-radius: 14px;
+  border: 1px solid var(--xray-border-2);
+  background: var(--xray-panel-2);
+}
+
+.xray-node[aria-pressed="true"] .xray-node-box {
+  border-color: transparent;
+  box-shadow: var(--xray-glow);
+  background: color-mix(in oklab, var(--xray-primary) 12%, var(--xray-panel));
+}
+
+/* The mark on a box's corner: an icon, never colour alone. */
+.xray-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  color: var(--xray-on-flag);
+  box-shadow: 0 0 0 2px var(--xray-panel);
+}
+
+.xray-badge[data-tone="bad"] {
+  background: var(--xray-bad);
+  color: #fff;
+}
+
+.xray-badge[data-tone="warn"] {
+  background: var(--xray-warn);
+}
+
+/* A door: where a link leaves the room. */
+.xray-door {
+  border-radius: 14px;
+  border: 1.5px dashed var(--xray-border-2);
+  background: color-mix(in oklab, var(--xray-panel) 55%, transparent);
+  padding: 12px 14px;
+  color: var(--xray-muted);
+  font-size: 12.5px;
+  line-height: 17px;
+}
+
+.xray-door:hover,
+.xray-door:focus-visible {
+  outline: none;
+  border-style: solid;
+  border-color: transparent;
+  box-shadow: var(--xray-glow);
+  background: color-mix(in oklab, var(--xray-primary) 6%, var(--xray-panel));
+}
+
+.xray-door[data-lit] {
+  border-color: color-mix(in oklab, var(--xray-primary) 60%, transparent);
+}
+
+/* An entity: its icon, its name, and what it says right now. */
+.xray-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--xray-border);
+  background: var(--xray-panel-2);
+  font-size: 13px;
+  color: var(--xray-highlighted);
+  white-space: nowrap;
+}
+
+.xray-chip b {
+  font-weight: 650;
+  color: var(--xray-primary);
+}
+
+/* The open device's links out, to its doors. */
+.xray-link {
+  fill: none;
+  stroke: var(--xray-primary);
+  stroke-width: 2;
+  opacity: 0.85;
+}
+
+/* The legend's little boxes, drawn like the tiles they explain. */
+.xray-legend-box {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 5px;
+  border: 1px solid var(--xray-border-2);
+  background: var(--xray-panel-2);
+}
+
+.xray-legend-box[data-mark="hub"] {
+  box-shadow:
+    0 0 0 1.5px var(--xray-panel),
+    0 0 0 3px var(--xray-primary);
+}
+
+.xray-legend-box[data-mark="off"] {
+  background: transparent;
+  border-style: dashed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xray-node-box {
+    transition: none;
+  }
+}

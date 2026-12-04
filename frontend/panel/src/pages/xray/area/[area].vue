@@ -1,8 +1,16 @@
 <script setup lang="ts">
-/** Inside an area. Not built yet. */
-import XrayPlaceholder from "../../../components/xray/XrayPlaceholder.vue";
+/**
+ * Inside an area. Keyed by the area, so stepping through a door into the
+ * next room follows that room from the start.
+ */
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+import XrayRoom from "../../../components/xray/XrayRoom.vue";
+
+const route = useRoute();
+const areaId = computed(() => String(route.params.area));
 </script>
 
 <template>
-  <XrayPlaceholder />
+  <XrayRoom :key="areaId" :area-id="areaId" />
 </template>

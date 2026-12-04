@@ -7499,6 +7499,117 @@
         "low_one_no_level": "{device} has a low battery.",
         "low_many": "Batteries low: {count}."
       },
+      "room": {
+        "label": "The picture of {area}. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
+        "where": "Where you are",
+        "devices": "Devices: {count}",
+        "groups": {
+          "lights": "Lights",
+          "media": "Media",
+          "climate": "Climate",
+          "covers": "Covers and valves",
+          "security": "Security",
+          "appliances": "Appliances",
+          "switches": "Switches",
+          "sensors": "Sensors",
+          "hubs": "Hubs",
+          "other": "Other"
+        },
+        "group_label": "{group}: {count}",
+        "tile": {
+          "unreachable": "not reachable",
+          "off": "switched off",
+          "low": "battery at {level}%",
+          "low_no_level": "battery low",
+          "twin": "seen by {count} integrations",
+          "hub_one": "one connects through it",
+          "hub_many": "{count} connect through it"
+        },
+        "device": {
+          "label": "{device}.",
+          "unreachable": "Not reachable.",
+          "off": "Switched off.",
+          "low": "Battery low, at {level}%.",
+          "low_no_level": "Battery low.",
+          "twin": "Seen by {count} integrations.",
+          "hub_one": "A hub: one device connects through it.",
+          "hub_many": "A hub: {count} devices connect through it."
+        },
+        "open": {
+          "title": "{device}: main entities",
+          "label": "The main entities of {device}"
+        },
+        "loose": {
+          "title": "Here without their device",
+          "label": "Entities in this room without their device"
+        },
+        "door": {
+          "label": "Step into {area}. {text}",
+          "step_in": "Step in",
+          "no_room": "No room yet",
+          "there_through_one": "{device} there connects through {hub} here.",
+          "there_through_many": "{count} devices there connect through {hub} here.",
+          "here_through_one": "{device} here connects through {hub} there.",
+          "here_through_many": "{count} devices here connect through {hub} there.",
+          "part_of_one": "{device} here is part of {parent} there.",
+          "part_of_many": "{count} devices here are part of {parent} there.",
+          "same_thing_one": "{device} here is the same thing as {other} there.",
+          "same_thing_many": "{count} devices here are the same thing as {other} there."
+        },
+        "legend": {
+          "link": "A link out",
+          "link_text": "to a door"
+        },
+        "side": {
+          "intro": "Select a device, and I tell you what I know about it.",
+          "what_i_know": "What I know",
+          "made_by": "Made by {manufacturer}",
+          "model": "The model is {model}.",
+          "model_only": "Model {model}",
+          "integration_unknown": "No integration",
+          "through_here": "Connects through {hub}, here in this room.",
+          "through_there": "Connects through {hub}, in {area}.",
+          "through_no_room": "Connects through {hub}, which has no room yet.",
+          "part_of_here": "Part of {parent}, here in this room.",
+          "part_of_there": "Part of {parent}, in {area}.",
+          "part_of_no_room": "Part of {parent}, which has no room yet.",
+          "on_its_own": "Connects on its own: through nothing else I know of.",
+          "hub_one": "One device connects through it.",
+          "hub_many": "{count} devices connect through it.",
+          "battery": "Battery at {level}%",
+          "battery_low_title": "Battery low",
+          "battery_low": "That is low: I call a battery low at {low}% or under.",
+          "battery_low_itself": "It says so itself.",
+          "battery_fine": "Fine for now: I call a battery low at {low}% or under.",
+          "unreachable_title": "Not reachable",
+          "unreachable": "Home Assistant cannot reach it right now.",
+          "off_title": "Switched off",
+          "off": "It is switched off in Home Assistant. Nothing to do, unless that was not on purpose.",
+          "twin_title": "Seen by {count} integrations",
+          "twin": "{list}. It is one thing, so I draw it once.",
+          "inherited_title": "Its room comes from its twin",
+          "inherited": "{device} has no room in Home Assistant. Its twin is in this room, so I put it here too.",
+          "open_in": "Open in Home Assistant",
+          "close": "Close {device}",
+          "no_entities": "It has no main entities in this room.",
+          "links": "Links out of {area}",
+          "no_links": "Nothing here links to another room.",
+          "twins_one": "{device} is one thing that {count} integrations see. I draw it once.",
+          "twins_many": "Things that more than one integration sees: {count}. I draw each once.",
+          "loose": "Entities here without their device: {count}. Their device is in another room, or they have none, like a helper.",
+          "services": "Services here: {count}. Like the weather forecast, they live nowhere, so I leave them out of the picture."
+        },
+        "empty": {
+          "title": "Nothing in here yet",
+          "text": "{area} has no devices yet. Give a device this room on its page in Home Assistant, and I draw it here.",
+          "open_devices": "Open Devices"
+        },
+        "missing": {
+          "title": "There is no such room",
+          "text": "I looked through every wall, and this area is not there. It may have been removed."
+        },
+        "back": "Back to the whole home"
+      },
       "corner": {
         "title": "No room yet",
         "give": "Give them a room",
