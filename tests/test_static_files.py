@@ -80,6 +80,7 @@ def _build(static_path: Path) -> None:
 async def fixture_set_up_spook(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
     skip_dependency_setup: None,
 ) -> MockConfigEntry:
     """Have Spook ready to set up as a config entry, with only what serving needs.
@@ -89,8 +90,15 @@ async def fixture_set_up_spook(
     """
     _ = skip_dependency_setup
 
-    # With dependencies skipped, there would be no web server to serve from.
+    # With dependencies skipped, there would be no web server to serve from,
+    # and no frontend to hand the dashboard bundle to. The frontend's files
+    # are not installed for the tests, so it gets an empty development
+    # checkout.
     assert await async_setup_component(hass, "http", {})
+    (tmp_path / "frontend" / "hass_frontend").mkdir(parents=True)
+    assert await async_setup_component(
+        hass, "frontend", {"frontend": {"development_repo": str(tmp_path / "frontend")}}
+    )
 
     async def _async_forward_no_platforms(
         _hass: HomeAssistant, _entry: ConfigEntry
@@ -164,10 +172,13 @@ async def test_nothing_is_served_without_a_build(
     response = await (await hass_client_no_auth()).get(BUNDLE)
     assert response.status == HTTPStatus.NOT_FOUND
 
+    # The dashboard bundle says on its own that it is not there. This is
+    # about the directory that is not served.
     messages = [
         record
         for record in caplog.records
         if record.name.startswith("custom_components.spook")
+        and record.module == "static_files"
         and str(static_path) in record.getMessage()
     ]
     assert len(messages) == 1
