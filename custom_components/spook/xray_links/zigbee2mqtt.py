@@ -41,7 +41,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 import math
 import re
-from typing import TYPE_CHECKING, Final, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Event, callback
@@ -179,7 +179,7 @@ class Zigbee2MqttLinks(LinkReader):
     title = "Zigbee2MQTT"
 
     _stop_states: CALLBACK_TYPE | None = None
-    _stop_registry: CALLBACK_TYPE | None = None
+    _stop_registries: tuple[CALLBACK_TYPE, ...] = ()
     _following: frozenset[str] = frozenset()
 
     @override
@@ -230,14 +230,22 @@ class Zigbee2MqttLinks(LinkReader):
     @override
     @callback
     def async_start(self) -> None:
-        """Follow the link quality entities, and the registry that has them.
+        """Follow the link quality entities, and the registries that have them.
 
         No MQTT: the states Home Assistant has already say it.
         """
-        self._stop_registry = self.hass.bus.async_listen(
-            er.EVENT_ENTITY_REGISTRY_UPDATED,
-            self._async_registry_changed,
-            event_filter=self._is_link_quality_change,
+        bus = self.hass.bus
+        self._stop_registries = (
+            bus.async_listen(
+                er.EVENT_ENTITY_REGISTRY_UPDATED,
+                self._async_registry_changed,
+                event_filter=self._is_link_quality_change,
+            ),
+            bus.async_listen(
+                dr.EVENT_DEVICE_REGISTRY_UPDATED,
+                self._async_registry_changed,
+                event_filter=self._is_zigbee2mqtt_device_change,
+            ),
         )
         self._async_follow()
 
@@ -245,9 +253,9 @@ class Zigbee2MqttLinks(LinkReader):
     @callback
     def async_stop(self) -> None:
         """Stop following."""
-        if self._stop_registry is not None:
-            self._stop_registry()
-            self._stop_registry = None
+        for stop in self._stop_registries:
+            stop()
+        self._stop_registries = ()
         if self._stop_states is not None:
             self._stop_states()
             self._stop_states = None
@@ -286,19 +294,36 @@ class Zigbee2MqttLinks(LinkReader):
         )
 
     @callback
-    def _async_registry_changed(
-        self, _: Event[er.EventEntityRegistryUpdatedData]
-    ) -> None:
-        """Follow again: one may be turned on, off, renamed, new or gone.
+    def _async_registry_changed(self, _: Event[Any]) -> None:
+        """Follow again, and compare: the network itself may have changed.
 
-        One that goes takes its signal along, and its state listener goes
-        before its state does: no state change says so. So a change in what
-        is followed is a change to compare.
+        A link quality entity turned on, off, renamed, new or gone. One that
+        goes takes its signal along, and its state listener goes before its
+        state does: no state change says so. A bridge or device that came or
+        went changes whether there is a network, or a problem, without any
+        state at all.
         """
-        following = self._following
         self._async_follow()
-        if self._following != following:
-            self.changed()
+        self.changed()
+
+    @callback
+    def _is_zigbee2mqtt_device_change(
+        self, data: dr.EventDeviceRegistryUpdatedData
+    ) -> bool:
+        """Return whether a registry change is of a Zigbee2MQTT device here."""
+        if data["action"] == "remove":
+            identifiers = data["device"]["identifiers"]
+            config_entries = data["device"]["config_entries"]
+        elif (
+            device := dr.async_get(self.hass).async_get(data["device_id"])
+        ) is not None:
+            identifiers, config_entries = device.identifiers, device.config_entries
+        else:
+            return False
+        return self.entry.entry_id in config_entries and any(
+            domain == MQTT and identifier.startswith(_DEVICE_PREFIX)
+            for domain, identifier in identifiers
+        )
 
     @callback
     def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:

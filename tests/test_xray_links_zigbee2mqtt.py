@@ -521,6 +521,33 @@ async def test_follows_zigbee2mqtt_installed_later(
     ]
 
 
+async def test_zigbee2mqtt_installed_later_with_link_quality_off(
+    hass: HomeAssistant,
+    readers: XrayLinks,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test Zigbee2MQTT coming with its link quality off ticks, for its problem."""
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await settle()
+
+    zigbee2mqtt = Zigbee2Mqtt(hass)
+    await zigbee2mqtt.async_bridge()
+    await zigbee2mqtt.async_device(KITCHEN, "Kitchen sensor", link_quality=False)
+    await settle()
+
+    assert ticks == [set()]
+    assert [source.problem for source in (await readers.async_read()).sources] == [
+        PROBLEM_LINK_QUALITY_OFF
+    ]
+
+
 @pytest.mark.parametrize(
     ("path", "premise"),
     [
