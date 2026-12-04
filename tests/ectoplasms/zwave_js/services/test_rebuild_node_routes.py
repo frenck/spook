@@ -14,14 +14,15 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 import pytest
 
-from .conftest import NODES, async_call, device_id
+from ..conftest import NODES, device_id
+from .conftest import async_call
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
 
-    from .conftest import FakeServer
+    from ..conftest import FakeServer
 
 REBUILD = "controller.rebuild_node_routes"
 

@@ -14,7 +14,8 @@ from custom_components.spook.ectoplasms.zwave_js.services import (
     reinterview_node,
 )
 
-from .conftest import ZWAVE_JS, async_call, device_id
+from ..conftest import ZWAVE_JS, device_id
+from .conftest import async_call
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -23,7 +24,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-    from .conftest import FakeServer
+    from ..conftest import FakeServer
 
 ACTIONS = (rebuild_node_routes, rebuild_routes, reinterview_node)
 

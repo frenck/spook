@@ -223,6 +223,18 @@
       "date": "2026-12-04"
     },
     {
+      "id": "radios",
+      "hash": "361eefad13d01950",
+      "source": "b49cd9d394a655e3",
+      "glossary": {
+        "action": "Aktion",
+        "device": "Gerät",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
       "id": "home-assistant-labs",
       "hash": "12f62f278196f389",
       "source": "1c31169a0dff27f1",

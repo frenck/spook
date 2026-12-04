@@ -10,14 +10,15 @@ from zwave_js_server.exceptions import NotConnected
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import pytest
 
-from .conftest import NODES, async_call, device_id
+from ..conftest import NODES, device_id
+from .conftest import async_call
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockConfigEntry, MockUser
 
     from homeassistant.core import HomeAssistant
 
-    from .conftest import FakeServer
+    from ..conftest import FakeServer
 
 REFRESH_INFO = "node.refresh_info"
 KITCHEN_LIGHT = 3
