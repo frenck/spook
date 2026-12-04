@@ -1,0 +1,235 @@
+"""Spook - Your homie. Checking conditions the way a run checks them.
+
+Each condition is checked with Home Assistant's own condition code, in a
+context of its own with a trace of its own, the way `spook__test_condition`
+does. What the trace records is what the condition saw: the state, the
+state it wanted, the entities a template read.
+
+Home Assistant holds a list of conditions to all of them, in order, and
+stops at the first that does not hold. A condition that fails with an error
+does not hold either: the automation logs it and does not run, a `choose`
+moves on to the next option, an `if` takes `else`. So one condition that
+surely does not hold decides the list, whatever the others would have said.
+"""
+
+from __future__ import annotations
+
+from contextvars import copy_context
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.const import CONF_CONDITION, CONF_ENABLED
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.condition import (
+    async_extract_devices,
+    async_extract_entities,
+    async_from_config,
+)
+from homeassistant.helpers.condition.conditions import DisabledConditionChecker
+from homeassistant.helpers.trace import (
+    suppress_template_error_logging,
+    trace_get,
+    trace_path_stack_cv,
+)
+
+from ..trace_errors import safe_error_message
+from .plain import plain
+from .reading import NotKnown, check_reads, entity_ids_in
+from .unknown import UnknownRead, noticing_unknown_reads
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.condition import ConditionChecker
+
+    from .taint import Taint
+
+# The kinds of condition Spook knows what they read of the house: through
+# the entities and devices Home Assistant extracts from them, the templates
+# in them, or the clock. Another kind may read any entity, so after a step
+# that changes something, it cannot be told.
+_KNOWN_READS: Final = frozenset(
+    {
+        "and",
+        "device",
+        "not",
+        "numeric_state",
+        "or",
+        "state",
+        "sun",
+        "template",
+        "time",
+        "trigger",
+        "zone",
+    }
+)
+
+
+@dataclass(slots=True)
+class Checked:
+    """What a list of conditions says: held, did not, or cannot be told."""
+
+    result: bool | None = True
+    rows: list[dict[str, Any]] = field(default_factory=list)
+    #: Why it cannot be told, when it cannot.
+    why: str | None = None
+
+
+def _kinds(config: Any) -> set[str]:
+    """Return the kinds of condition in this one, nested ones too."""
+    if not isinstance(config, dict):
+        return {"template"}
+    kinds = {str(config.get(CONF_CONDITION))}
+    for inner in config.get("conditions", []):
+        kinds |= _kinds(inner)
+    return kinds
+
+
+def _check_house_reads(
+    hass: HomeAssistant, taint: Taint, config: dict[str, Any]
+) -> None:
+    """Raise `NotKnown` when a condition reads an entity an earlier step changes."""
+    if not taint.entities and taint.everything is None:
+        return
+
+    if unknown_kinds := _kinds(config) - _KNOWN_READS:
+        why = (
+            f"Spook cannot tell what a {min(unknown_kinds)} condition reads, "
+            "and an earlier step changes the house"
+        )
+        raise NotKnown(why)
+
+    # And any other entity it names, like the input_number a numeric_state
+    # holds a value above: Home Assistant does not count those as read.
+    entity_registry = er.async_get(hass)
+    entity_ids = set(async_extract_entities(config)) | entity_ids_in(config)
+    for device_id in async_extract_devices(config):
+        entity_ids.update(
+            entry.entity_id
+            for entry in er.async_entries_for_device(entity_registry, device_id)
+        )
+    if (why := taint.read(entity_ids)) is not None:
+        raise NotKnown(why)
+
+
+def _check(
+    checker: ConditionChecker, variables: Mapping[str, Any]
+) -> tuple[bool, dict[str, Any]]:
+    """Return what one condition says right now, and what it saw.
+
+    In a context of its own: the trace is a context variable, and the
+    conversation that asked may have a trace of its own.
+    """
+
+    def _in_own_context() -> tuple[bool, dict[str, Any]]:
+        trace_path_stack_cv.set(None)
+        trace = trace_get()
+        with suppress_template_error_logging(), noticing_unknown_reads() as touched:
+            try:
+                result = checker.async_check(variables=variables)
+            except UnknownRead as err:
+                raise NotKnown(err.unknown.reason) from None
+            except HomeAssistantError as err:
+                if touched:
+                    raise NotKnown(touched[0].reason) from None
+                # A condition that fails does not hold, wherever it is.
+                return False, {"error": safe_error_message(str(err))}
+        if touched:
+            raise NotKnown(touched[0].reason)
+
+        # The first element is the condition itself, the ones after it
+        # what it holds, like the conditions of an `and`.
+        # The values it saw can be on the condition, or on an element of
+        # each entity it looked at. The first of each is enough.
+        elements = [element for found in trace.values() for element in found]
+        seen: dict[str, Any] = {}
+        for element in elements:
+            for key, value in element.as_dict().get("result", {}).items():
+                seen.setdefault(key, value)
+        seen.pop("result", None)
+        if template_errors := [
+            safe_error_message(template_error)
+            for element in elements
+            for template_error in element.template_errors
+        ]:
+            seen["template_errors"] = template_errors
+        return result is not False, plain(seen)
+
+    return copy_context().run(_in_own_context)
+
+
+async def async_check_conditions(
+    hass: HomeAssistant,
+    taint: Taint,
+    variables: Mapping[str, Any],
+    configs: list[dict[str, Any]],
+    path: str,
+) -> Checked:
+    """Check a list of conditions, each at `path`/its index, as a run would."""
+    checked = Checked()
+    for index, config in enumerate(configs):
+        row: dict[str, Any] = {
+            "path": f"{path}/{index}",
+            "condition": str(config.get(CONF_CONDITION, "template"))
+            if isinstance(config, dict)
+            else "template",
+        }
+        checked.rows.append(row)
+
+        held, why = await _async_check_one(hass, taint, variables, config, row)
+        if held is False:
+            # One that does not hold decides it, unknown ones before it too.
+            checked.result = False
+            checked.why = None
+            return checked
+        if held is None and checked.why is None:
+            checked.result = None
+            checked.why = why
+
+    return checked
+
+
+async def _async_check_one(
+    hass: HomeAssistant,
+    taint: Taint,
+    variables: Mapping[str, Any],
+    config: dict[str, Any],
+    row: dict[str, Any],
+) -> tuple[bool | None, str | None]:
+    """Check one condition, fill in its row, and return what it says, and why."""
+    if isinstance(config, dict) and config.get(CONF_ENABLED) is False:
+        row["skipped"] = "disabled"
+        return True, None
+
+    try:
+        check_reads(taint, config, variables)
+        _check_house_reads(hass, taint, config)
+    except NotKnown as err:
+        row["result"] = None
+        row["unknown"] = err.why
+        return None, err.why
+
+    try:
+        checker = await async_from_config(hass, config)
+    except HomeAssistantError as err:
+        row["result"] = False
+        row["error"] = safe_error_message(str(err))
+        return False, None
+
+    try:
+        if isinstance(checker, DisabledConditionChecker):
+            row["skipped"] = "disabled"
+            return True, None
+        held, seen = _check(checker, variables)
+    except NotKnown as err:
+        row["result"] = None
+        row["unknown"] = err.why
+        return None, err.why
+    finally:
+        checker.async_unload()
+
+    row["result"] = held
+    row.update(seen)
+    return held, None

@@ -112,12 +112,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "77ab124961dd1b08",
-      "source": "9768836818271a77",
+      "hash": "4e16b0eb062ddc92",
+      "source": "dfcc44d777b719aa",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "condition": "条件",
+        "entity": "实体",
         "repair": "修复",
         "restart": "重启",
         "scene": "场景",

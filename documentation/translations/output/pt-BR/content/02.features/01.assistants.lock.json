@@ -106,12 +106,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "8390f08dc1178375",
-      "source": "9768836818271a77",
+      "hash": "81351df81308f152",
+      "source": "dfcc44d777b719aa",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "condition": "condição",
+        "entity": "entidade",
         "repair": "reparo",
         "restart": "reiniciar",
         "scene": "cena",

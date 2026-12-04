@@ -114,12 +114,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "132229e6c6c7fac5",
-      "source": "9768836818271a77",
+      "hash": "70fe00f434f67fbd",
+      "source": "dfcc44d777b719aa",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
         "condition": "condizione",
+        "entity": "entità",
         "repair": "riparazione",
         "restart": "riavviare",
         "scene": "scena",

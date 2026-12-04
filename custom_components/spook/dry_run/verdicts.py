@@ -1,0 +1,446 @@
+"""Spook - Your homie. Would this call change this entity, judged by its state.
+
+Home Assistant has no "would this change anything" for an action. The
+closest are the `reproduce_state` modules of the domains, which compare a
+wanted state with the current one before they call; those act, so they
+cannot be asked. This is Spook's own table instead, and every row is a
+choice made on purpose. No row, no verdict: `unknown`, never a guess.
+
+A verdict is one of:
+
+- `already`: everything the call asks for is how the entity is now. A
+  second run of this call changes nothing.
+- `changes`: something differs, with the values before and after.
+- `every_run`: the call changes something every time, whatever the state:
+  a toggle, a step, a notification. A fact about idempotency on its own.
+- `unknown`: with why.
+
+A device can round what it is asked for, a bulb asked for 153 can report
+152. The verdict stays factual: that is a change, the next run too. Spook
+does not guess a tolerance.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.components.light import (
+    ATTR_BRIGHTNESS,
+    ATTR_BRIGHTNESS_PCT,
+    ATTR_COLOR_TEMP_KELVIN,
+    ATTR_EFFECT,
+    ATTR_MAX_COLOR_TEMP_KELVIN,
+    ATTR_MIN_COLOR_TEMP_KELVIN,
+    ATTR_SUPPORTED_COLOR_MODES,
+    ATTR_TRANSITION,
+)
+from homeassistant.components.light.const import (
+    DATA_PROFILES,
+    ColorMode,
+    LightEntityFeature,
+)
+from homeassistant.components.light.helper import (
+    brightness_supported,
+    color_supported,
+    color_temp_supported,
+)
+from homeassistant.components.select import ATTR_OPTIONS
+from homeassistant.const import (
+    ATTR_ENTITY_ID,
+    ATTR_SUPPORTED_FEATURES,
+    STATE_OFF,
+    STATE_ON,
+)
+from homeassistant.core import split_entity_id
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant, State
+
+ALREADY: Final = "already"
+EVERY_RUN: Final = "every_run"
+
+# Actions that change something every time they run, whatever the state.
+_EVERY_RUN_ACTIONS: Final = frozenset(
+    {
+        "decrement",
+        "increment",
+        "media_play_pause",
+        "random",
+        "select_next",
+        "select_previous",
+        "toggle",
+        "volume_down",
+        "volume_up",
+    }
+)
+# And Spook's own stepping family: increase_brightness, decrease_position,
+# next_preset_mode and the like, each one step further every run.
+_EVERY_RUN_PREFIXES: Final = ("decrease_", "increase_", "next_", "previous_")
+
+# What only says something: running it twice says it twice. It changes no
+# state, so it taints nothing either.
+_SAYS_SOMETHING_DOMAINS: Final = frozenset({"notify", "tts"})
+_SAYS_SOMETHING_ACTIONS: Final = frozenset(
+    {
+        ("logbook", "log"),
+        ("persistent_notification", "create"),
+        ("system_log", "write"),
+    }
+)
+
+# Domains whose turn_on and turn_off come down to the state on or off.
+_ON_OFF_DOMAINS: Final = frozenset(
+    {
+        "automation",
+        "fan",
+        "humidifier",
+        "input_boolean",
+        "light",
+        "remote",
+        "siren",
+        "switch",
+    }
+)
+
+# What a turn_on or turn_off can ask for besides on or off, judged by the
+# attribute that reports it, per domain. Anything else asked for is not
+# judged, and the verdict is unknown.
+_JUDGED_ATTRIBUTES: Final = {
+    "fan": {"percentage": "percentage", "preset_mode": "preset_mode"},
+}
+# What changes nothing about where an entity ends up.
+_NOT_ABOUT_THE_END_STATE: Final = {
+    "automation": frozenset({"stop_actions", "skip_condition"}),
+    "light": frozenset({ATTR_TRANSITION}),
+}
+
+# What a light can be asked for that Spook judges. The colors are not: a
+# light converts between color modes, and what it reports after is its own.
+_LIGHT_ATTRIBUTES: Final = frozenset(
+    {ATTR_BRIGHTNESS, ATTR_BRIGHTNESS_PCT, ATTR_COLOR_TEMP_KELVIN, ATTR_EFFECT}
+)
+_LIGHT_EVERY_RUN: Final = frozenset({"brightness_step", "brightness_step_pct", "flash"})
+
+# Plain setters: the action, and the field it sets the state to. Each holds
+# the value to what the entity says it takes first: a number to its range,
+# an option to its options, a text to its length and pattern.
+_SETTERS: Final = {
+    ("input_number", "set_value"): "value",
+    ("input_select", "select_option"): "option",
+    ("input_text", "set_value"): "value",
+    ("number", "set_value"): "value",
+    ("select", "select_option"): "option",
+    ("text", "set_value"): "value",
+}
+_NUMBER_SETTERS: Final = frozenset({"input_number", "number"})
+_OPTION_SETTERS: Final = frozenset({"input_select", "select"})
+_PICK_FROM_OPTIONS: Final = {"select_first": 0, "select_last": -1}
+
+
+def says_something(domain: str, service: str) -> bool:
+    """Return whether this action only says something, and changes no state."""
+    return domain in _SAYS_SOMETHING_DOMAINS or (domain, service) in (
+        _SAYS_SOMETHING_ACTIONS
+    )
+
+
+def every_run(domain: str, service: str) -> bool:
+    """Return whether this action changes something every time it runs."""
+    return (
+        service in _EVERY_RUN_ACTIONS
+        or service.startswith(_EVERY_RUN_PREFIXES)
+        or says_something(domain, service)
+    )
+
+
+def unknown(why: str) -> dict[str, str]:
+    """Return the verdict that cannot be given, with why."""
+    return {"unknown": why}
+
+
+def _same(before: Any, after: Any) -> bool:
+    """Return whether two values are the same, numbers by their value."""
+    try:
+        return float(before) == float(after)
+    except TypeError, ValueError:
+        return str(before) == str(after)
+
+
+def _changes(state: State, wanted: dict[str, Any]) -> str | dict[str, Any]:
+    """Return `already`, or what differs between the state and what is wanted."""
+    differs: dict[str, list[Any]] = {}
+    for key, after in wanted.items():
+        before = state.state if key == "state" else state.attributes.get(key)
+        if before is None or not _same(before, after):
+            differs[key] = [before, after]
+    return {"changes": differs} if differs else ALREADY
+
+
+# pylint: disable-next=too-many-return-statements
+def judge(  # noqa: PLR0911
+    hass: HomeAssistant, domain: str, service: str, data: dict[str, Any], state: State
+) -> str | dict[str, Any]:
+    """Return what this call would do to this entity, judged by its state now.
+
+    `data` is the call's data as rendered, without what it targets.
+    """
+    if every_run(domain, service):
+        return EVERY_RUN
+
+    acting = _acting_domain(state, domain, service, data)
+    if isinstance(acting, dict):
+        return acting
+    domain = acting
+
+    if (domain, service) in _SETTERS:
+        return _judge_setter(state, domain, data, _SETTERS[domain, service])
+
+    if service in _PICK_FROM_OPTIONS and domain in ("input_select", "select"):
+        options = state.attributes.get(ATTR_OPTIONS)
+        if not options:
+            return unknown(f"{state.entity_id} lists no options")
+        return _changes(state, {"state": options[_PICK_FROM_OPTIONS[service]]})
+
+    if domain in _ON_OFF_DOMAINS and service in ("turn_on", "turn_off"):
+        if domain == "light":
+            return _judge_light(hass, state, service, data)
+        return _judge_on_off(state, domain, service, data)
+
+    return unknown(f"Spook has no rule for {domain}.{service} yet")
+
+
+def _acting_domain(
+    state: State, domain: str, service: str, data: dict[str, Any]
+) -> str | dict[str, str]:
+    """Return the domain whose action acts on this entity, or why it is not known."""
+    # A group hands the call on to its members, and what it reports is all
+    # of them together: a light group is on while one lamp is.
+    if isinstance(state.attributes.get(ATTR_ENTITY_ID), list):
+        return unknown(
+            f"{state.entity_id} is a group: Home Assistant hands the call on "
+            "to its members, each as it is"
+        )
+
+    entity_domain = split_entity_id(state.entity_id)[0]
+
+    # Home Assistant's own turn_on and turn_off hand each entity to the
+    # turn_on or turn_off of its own domain, data and all. That data goes
+    # through that domain's own schema there, which is not judged here.
+    if domain == "homeassistant" and service in ("turn_on", "turn_off"):
+        if data:
+            return unknown(
+                f"homeassistant.{service} hands its data on to "
+                f"{entity_domain}.{service}, which Spook does not judge"
+            )
+        return entity_domain
+
+    if domain != entity_domain:
+        return unknown(
+            f"{state.entity_id} is no {domain} entity; what {domain}.{service} "
+            "does with it is up to the action"
+        )
+    return domain
+
+
+def refusal(
+    domain: str, service: str, data: dict[str, Any], state: State
+) -> tuple[str, bool] | None:
+    """Return why the action refuses this entity, and whether that always stops.
+
+    A number outside the range of an input_number is invalid data, which
+    stops a run also with continue_on_error. Outside the range of a number,
+    or an option that is not one, is an error continue_on_error passes over.
+    None when it does not refuse, or the entity does not say enough.
+    """
+    if (domain, service) not in _SETTERS:
+        return None
+
+    attributes = state.attributes
+    if domain in _NUMBER_SETTERS:
+        value = data.get("value")
+        try:
+            outside = not (
+                float(attributes["min"]) <= float(value) <= float(attributes["max"])
+            )
+        except KeyError, TypeError, ValueError:
+            return None
+        if outside:
+            message = (
+                f"{value} is outside the range of {state.entity_id}, "
+                f"{attributes['min']} to {attributes['max']}."
+            )
+            return message, domain == "input_number"
+
+    if domain in _OPTION_SETTERS:
+        options = attributes.get(ATTR_OPTIONS)
+        if isinstance(options, list) and data.get("option") not in options:
+            message = f"{data.get('option')} is not an option of {state.entity_id}."
+            return message, False
+    return None
+
+
+def _judge_setter(state: State, domain: str, data: dict[str, Any], field: str) -> Any:
+    """Return what a plain setter does: the state becomes the value asked for.
+
+    Only when the entity says what it takes; `refusal` has held the value to
+    that already, except a text, which Home Assistant quietly leaves alone.
+    """
+    if field not in data:
+        return unknown(f"the call gives no {field}")
+
+    attributes = state.attributes
+    if domain in _NUMBER_SETTERS and not {"min", "max"} <= set(attributes):
+        return unknown(f"{state.entity_id} does not say its range")
+    if domain in _OPTION_SETTERS and not isinstance(attributes.get(ATTR_OPTIONS), list):
+        return unknown(f"{state.entity_id} does not list its options")
+    if domain in ("input_text", "text") and not _text_is_taken(state, data[field]):
+        return unknown(
+            f"{state.entity_id} may not take this text: it says nothing of "
+            "what it takes, or the text is too long, too short or off its pattern"
+        )
+    return _changes(state, {"state": data[field]})
+
+
+def _text_is_taken(state: State, value: Any) -> bool:
+    """Return whether a text entity says it takes this text as it is."""
+    attributes = state.attributes
+    try:
+        text = str(value)
+        if not int(attributes["min"]) <= len(text) <= int(attributes["max"]):
+            return False
+        pattern = attributes.get("pattern")
+        return not pattern or re.match(pattern, text) is not None
+    except KeyError, TypeError, ValueError, re.error:
+        return False
+
+
+def _not_judged(domain: str, data: dict[str, Any], judged: set[str]) -> str | None:
+    """Return the first thing the call asks for that Spook does not judge."""
+    ignored = _NOT_ABOUT_THE_END_STATE.get(domain, frozenset())
+    for key in sorted(data):
+        if key not in judged and key not in ignored:
+            return key
+    return None
+
+
+def _judge_on_off(
+    state: State, domain: str, service: str, data: dict[str, Any]
+) -> str | dict[str, Any]:
+    """Return what turning an on and off kind of entity on or off does."""
+    attributes = _JUDGED_ATTRIBUTES.get(domain, {}) if service == "turn_on" else {}
+    if (key := _not_judged(domain, data, set(attributes))) is not None:
+        return unknown(f"it asks for {key}, which Spook does not judge yet")
+
+    wanted: dict[str, Any] = {"state": STATE_ON if service == "turn_on" else STATE_OFF}
+    for key, attribute in attributes.items():
+        if key in data:
+            wanted[attribute] = data[key]
+    return _changes(state, wanted)
+
+
+def _judge_light(
+    hass: HomeAssistant, state: State, service: str, data: dict[str, Any]
+) -> str | dict[str, Any]:
+    """Return what turning a light on or off does.
+
+    `data` is what the schema of light.turn_on makes of it, where there is
+    one: a percentage is a brightness by then, and clamped. Only what the
+    light supports counts: Home Assistant leaves out the rest before the
+    light gets the call.
+    """
+    if _LIGHT_EVERY_RUN.intersection(data):
+        return EVERY_RUN
+
+    judged = set(_LIGHT_ATTRIBUTES) if service == "turn_on" else set()
+    if (key := _not_judged("light", data, judged)) is not None:
+        return unknown(f"it asks for {key}, which Spook does not judge yet")
+
+    brightness: int | None = None
+    if service == "turn_on":
+        try:
+            brightness = _brightness_asked(data)
+        except TypeError, ValueError:
+            return unknown("the brightness it asks for is no number")
+
+        # Home Assistant turns a light off when it is asked for no brightness.
+        if brightness == 0:
+            service = "turn_off"
+
+    if service == "turn_off":
+        return _changes(state, {"state": STATE_OFF})
+
+    if _default_profile_applies(hass, state.entity_id):
+        return unknown("a default light profile applies to it")
+
+    return _judge_light_on(state, data, brightness)
+
+
+def _brightness_asked(data: dict[str, Any]) -> int | None:
+    """Return the brightness a call asks for, the way light.turn_on works it out.
+
+    A percentage wins over a brightness, rounded like Home Assistant rounds
+    it, and a brightness is clamped to what a light takes.
+    """
+    if (percentage := data.get(ATTR_BRIGHTNESS_PCT)) is not None:
+        return round(255 * float(percentage) / 100)
+    if (brightness := data.get(ATTR_BRIGHTNESS)) is not None:
+        return max(0, min(255, int(float(brightness))))
+    return None
+
+
+def _judge_light_on(
+    state: State, data: dict[str, Any], brightness: int | None
+) -> str | dict[str, Any]:
+    """Return what turning a light on does, for what the light supports."""
+    modes = state.attributes.get(ATTR_SUPPORTED_COLOR_MODES) or ()
+    features = state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0
+
+    wanted: dict[str, Any] = {"state": STATE_ON}
+    if brightness is not None and brightness_supported(modes):
+        wanted[ATTR_BRIGHTNESS] = brightness
+
+    if (kelvin := data.get(ATTR_COLOR_TEMP_KELVIN)) is not None:
+        if not color_temp_supported(modes):
+            # Home Assistant turns it into a color for a light that has
+            # colors, and leaves it out for one that has none.
+            if ColorMode.RGBWW in modes or color_supported(modes):
+                return unknown(
+                    "it asks for a color temperature, which Home Assistant "
+                    "turns into a color for this light"
+                )
+        elif not _within_kelvin_range(state, kelvin):
+            return unknown("the color temperature is outside what the light reports")
+        else:
+            wanted[ATTR_COLOR_TEMP_KELVIN] = kelvin
+
+    # Home Assistant leaves out an effect for a light without effects.
+    if ATTR_EFFECT in data and int(features) & LightEntityFeature.EFFECT:
+        wanted[ATTR_EFFECT] = data[ATTR_EFFECT]
+
+    return _changes(state, wanted)
+
+
+def _within_kelvin_range(state: State, kelvin: Any) -> bool:
+    """Return whether a light says it takes this color temperature as it is."""
+    try:
+        return (
+            float(state.attributes[ATTR_MIN_COLOR_TEMP_KELVIN])
+            <= float(kelvin)
+            <= float(state.attributes[ATTR_MAX_COLOR_TEMP_KELVIN])
+        )
+    except KeyError, TypeError, ValueError:
+        return False
+
+
+def _default_profile_applies(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether a default light profile fills in what a call leaves open.
+
+    It does for a call to an off light, or one without data, and what it
+    holds is the profile's, not the call's.
+    """
+    if (profiles := hass.data.get(DATA_PROFILES)) is None:
+        return False
+    return any(
+        f"{name}.default" in profiles.data for name in (entity_id, "group.all_lights")
+    )

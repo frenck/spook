@@ -105,12 +105,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "2866c2edc86522ad",
-      "source": "9768836818271a77",
+      "hash": "3e5c0a50a51ce839",
+      "source": "dfcc44d777b719aa",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "condition": "voorwaarde",
+        "entity": "entiteit",
         "repair": "reparatie",
         "restart": "herstarten",
         "scene": "scène",

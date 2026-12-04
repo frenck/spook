@@ -113,12 +113,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "eff4f37ea7c41270",
-      "source": "9768836818271a77",
+      "hash": "998824491e475f67",
+      "source": "dfcc44d777b719aa",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "condition": "条件",
+        "entity": "エンティティ",
         "repair": "修復",
         "restart": "再起動",
         "scene": "シーン",

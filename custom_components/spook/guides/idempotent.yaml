@@ -9,6 +9,7 @@ docs:
 tools:
   - spook__check_draft
   - spook__test_condition
+  - spook__dry_run
   - spook__why_not
 see_also:
   - triggers
