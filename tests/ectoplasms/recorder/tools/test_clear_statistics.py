@@ -4,13 +4,15 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder.statistics import (
     async_update_statistics_metadata,
 )
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.recorder import get_instance
 
 from custom_components.spook.house_recorder import async_statistics_held
 from custom_components.spook.statistics_fixing import NOT_WHAT_WAS_SHOWN
@@ -26,6 +28,12 @@ if TYPE_CHECKING:
 
 _NAME = "spook__clear_statistics"
 _GONE = "sensor.old_meter"
+_METER = "sensor.meter"
+
+
+def _not_recording(entity_id: str) -> Any:
+    """Return the recorder's filter once this entity is excluded."""
+    return lambda recorded: recorded != entity_id
 
 
 @pytest.fixture
@@ -208,3 +216,72 @@ async def test_someone_who_is_not_an_administrator_is_refused(
 
         assert result.error
     assert gone in await async_statistics_held(hass, [gone])
+
+
+# What Home Assistant's own check reports for the meter, by how its state is
+# set: the statistics are in "seeds", with the mean an imported sensor has.
+_PROBLEMS = {
+    "units_changed": {"unit_of_measurement": "grains", "state_class": "measurement"},
+    "state_class_removed": {"unit_of_measurement": "seeds"},
+    "mean_type_changed": {
+        "unit_of_measurement": "seeds",
+        "state_class": "total_increasing",
+    },
+    "entity_no_longer_recorded": {
+        "unit_of_measurement": "seeds",
+        "state_class": "measurement",
+    },
+}
+
+
+@pytest.mark.parametrize("kind", sorted(_PROBLEMS))
+async def test_each_problem_the_statistics_page_clears_for_is_cleared(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, kind: str
+) -> None:
+    """Test statistics with any problem the Statistics page clears go.
+
+    The problem comes from Home Assistant's own check, not made up.
+    """
+    await async_add_statistics(hass, _METER, "seeds")
+    hass.states.async_set(_METER, "40", _PROBLEMS[kind])
+
+    with patch.object(
+        get_instance(hass),
+        "entity_filter",
+        _not_recording(_METER) if kind == "entity_no_longer_recorded" else None,
+    ):
+        preview = await call(_NAME, hass_admin_user, statistic_ids=[_METER])
+        assert not preview.error, preview.data
+        assert kind in {
+            problem["kind"] for problem in preview.data["statistics"][0]["problems"]
+        }
+
+        result = await call(
+            _NAME,
+            hass_admin_user,
+            statistic_ids=[_METER],
+            confirm=preview.data["confirm"],
+        )
+
+    assert not result.error
+    assert result.data["action"] == "cleared"
+    assert await async_statistics_held(hass, [_METER]) == {}
+
+
+async def test_an_entity_that_is_not_recorded_has_nothing_to_clear(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a sensor excluded from recording is refused: it has no statistics.
+
+    Its fix is recording it again, which clearing does nothing for.
+    """
+    hass.states.async_set(
+        _METER, "40", {"unit_of_measurement": "seeds", "state_class": "measurement"}
+    )
+
+    with patch.object(get_instance(hass), "entity_filter", _not_recording(_METER)):
+        result = await call(_NAME, hass_admin_user, statistic_ids=[_METER])
+
+    assert result.error
+    assert "entity_not_recorded" in result.data["error"]
+    assert "Nothing was cleared" in result.data["error"]

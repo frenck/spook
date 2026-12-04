@@ -4,6 +4,9 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+from unittest.mock import patch
+
+from homeassistant.helpers.recorder import get_instance
 
 from custom_components.spook.house_recorder import async_statistics_held
 from custom_components.spook.statistics_fixing import NOT_WHAT_WAS_SHOWN
@@ -117,6 +120,29 @@ async def test_a_statistic_with_another_problem_is_refused(
     assert result.error
     assert "no_state" in result.data["error"]
     assert "spook__clear_statistics" in result.data["error"]
+
+
+async def test_a_problem_clearing_does_not_fix_is_not_pointed_at_clearing(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a sensor excluded from recording is not sent to clearing.
+
+    It has no statistics to clear: recording it again is the fix.
+    """
+    hass.states.async_set(
+        _FEEDER, "40", {"unit_of_measurement": "grains", "state_class": "measurement"}
+    )
+
+    with patch.object(
+        get_instance(hass),
+        "entity_filter",
+        lambda recorded: recorded != _FEEDER,
+    ):
+        result = await call(_NAME, hass_admin_user, statistic_id=_FEEDER)
+
+    assert result.error
+    assert "entity_not_recorded" in result.data["error"]
+    assert "spook__clear_statistics" not in result.data["error"]
 
 
 async def test_someone_who_is_not_an_administrator_is_refused(
