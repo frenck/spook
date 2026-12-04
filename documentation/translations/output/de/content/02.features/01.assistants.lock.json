@@ -243,9 +243,11 @@
     },
     {
       "id": "radios",
-      "hash": "067ff947084f9825",
-      "source": "26765ec2aba0fb84",
+      "hash": "41330b672b961333",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Gerät anpingen",
+        "Re-interview device": "Gerät erneut abfragen",
         "action": "Aktion",
         "device": "Gerät",
         "integration": "Integration",

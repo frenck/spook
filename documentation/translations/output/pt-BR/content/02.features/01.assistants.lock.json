@@ -247,9 +247,11 @@
     },
     {
       "id": "radios",
-      "hash": "9b35296f9df02412",
-      "source": "26765ec2aba0fb84",
+      "hash": "51b5bdc3926027ea",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Fazer ping no dispositivo",
+        "Re-interview device": "Reentrevistar dispositivo",
         "action": "ação",
         "device": "dispositivo",
         "integration": "integração",
