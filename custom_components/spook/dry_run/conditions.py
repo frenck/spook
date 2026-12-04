@@ -78,6 +78,19 @@ class Checked:
     why: str | None = None
 
 
+def _reads_per_entity(config: Any) -> bool:
+    """Return whether a numeric_state here has a value template.
+
+    Home Assistant renders it once per entity, with that entity as `state`,
+    so what it reads of the house cannot be found without that entity.
+    """
+    if not isinstance(config, dict):
+        return False
+    if config.get(CONF_CONDITION) == "numeric_state" and "value_template" in config:
+        return True
+    return any(_reads_per_entity(inner) for inner in config.get("conditions", []))
+
+
 def _kinds(config: Any) -> set[str]:
     """Return the kinds of condition in this one, nested ones too."""
     if not isinstance(config, dict):
@@ -99,6 +112,13 @@ def _check_house_reads(
         why = (
             f"Spook cannot tell what a {min(unknown_kinds)} condition reads, "
             "and an earlier step changes the house"
+        )
+        raise NotKnown(why)
+
+    if _reads_per_entity(config):
+        why = (
+            "Spook cannot tell what the value template of a numeric_state "
+            "condition reads, and an earlier step changes the house"
         )
         raise NotKnown(why)
 

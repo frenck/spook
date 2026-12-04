@@ -1036,3 +1036,51 @@ async def test_clearing_the_tts_cache_is_not_speaking(hass: HomeAssistant) -> No
     answer = await dry_run(hass, automation({"action": "tts.clear_cache"}))
 
     assert answer["changes_nothing"] is None
+
+
+async def test_spooks_automation_run_is_not_followed(hass: HomeAssistant) -> None:
+    """Test Spook's automation.run starts another run, like automation.trigger."""
+    hass.states.async_set("automation.chained", "on")
+    async_mock_service(hass, "automation", "run")
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {"action": "automation.run", "target": {"entity_id": "automation.chained"}}
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/0"
+
+
+async def test_a_value_template_of_a_numeric_state_is_not_bounded(
+    hass: HomeAssistant,
+) -> None:
+    """Test a numeric_state value template, read per entity, after a change."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "input_number.set_value",
+                "target": {"entity_id": "input_number.level"},
+                "data": {"value": 80},
+            },
+            {
+                "condition": "or",
+                "conditions": [
+                    {
+                        "condition": "numeric_state",
+                        "entity_id": "sensor.temperature",
+                        "value_template": (
+                            "{{ states(state.attributes.limit_entity) | float }}"
+                        ),
+                        "above": 10,
+                    }
+                ],
+            },
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert "value template of a numeric_state" in answer["why"]

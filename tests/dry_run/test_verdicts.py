@@ -163,6 +163,23 @@ _ON_OFF_LIGHT = State("light.porch", "off", {"supported_color_modes": ["onoff"]}
             State("input_number.level", "0.5", {**_NUMBER, "step": 1}),
             {"changes": {"state": ["0.5", 0.0]}},
         ),
+        # Spook's own increment can take an amount and cycle round.
+        (
+            "input_number.increment",
+            {"cycle": True},
+            State("input_number.level", "100.0", {**_NUMBER, "step": 1}),
+            {
+                "unknown": "input_number.increment with an amount or cycle is not judged yet"
+            },
+        ),
+        (
+            "input_number.decrement",
+            {"amount": 5},
+            State("input_number.level", "4.0", {**_NUMBER, "step": 1}),
+            {
+                "unknown": "input_number.decrement with an amount or cycle is not judged yet"
+            },
+        ),
         (
             "input_number.increment",
             {},

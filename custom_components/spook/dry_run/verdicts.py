@@ -405,6 +405,12 @@ def _judge_step(
     somewhere Spook does not know, so they are unknown.
     """
     if domain == "input_number" and service in ("increment", "decrement"):
+        # Spook's own increment and decrement take an amount and can cycle
+        # round: how far that goes is not judged yet.
+        if data.get("cycle") or data.get("amount") is not None:
+            return unknown(
+                f"{domain}.{service} with an amount or cycle is not judged yet"
+            )
         attributes = state.attributes
         try:
             value = float(state.state)

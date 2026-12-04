@@ -76,7 +76,7 @@ _DATA_KEYS: Final = (CONF_SERVICE_DATA, CONF_SERVICE_DATA_TEMPLATE)
 # for a later round of the dry run; until then, the walk stops there.
 _RUNS_SOMETHING_ELSE: Final = frozenset({"python_script", "script"})
 _RUNS_SOMETHING_ELSE_ACTIONS: Final = frozenset(
-    {("automation", "trigger"), ("scene", "turn_on")}
+    {("automation", "run"), ("automation", "trigger"), ("scene", "turn_on")}
 )
 
 # Calls that turn an automation off. By default that stops its runs, this
