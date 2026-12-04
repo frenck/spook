@@ -69,12 +69,18 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
     }
   }
 
-  // Off only when every half is: a disabled leader whose twin still works
-  // is a thing that works. The picture reads it the same way.
+  const halvesOf = (device: XrayAreaDevice): XrayAreaDevice[] => [
+    device,
+    ...(twinsOf.get(device.id) ?? []),
+  ];
+
+  // The thing is what its halves are together, the way the picture reads
+  // it: a hub when any half is one, and off only when every half is. A
+  // disabled leader whose twin still works is a thing that works.
+  const kindOf = (device: XrayAreaDevice): XrayKind =>
+    halvesOf(device).some((half) => half.kind === "hub") ? "hub" : device.kind;
   const isOff = (device: XrayAreaDevice): boolean =>
-    [device, ...(twinsOf.get(device.id) ?? [])].every(
-      (half) => half.state === "disabled",
-    );
+    halvesOf(device).every((half) => half.state === "disabled");
 
   const neighbour = (id: string | null): Neighbour | null => {
     if (id === null) {
@@ -95,7 +101,7 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
       id: device.id,
       name: device.name,
       domain: device.domain,
-      kind: device.kind,
+      kind: kindOf(device),
       integration: device.integration_name,
       manufacturer: device.manufacturer,
       model: device.model,

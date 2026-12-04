@@ -263,6 +263,22 @@ describe("the rows", () => {
     );
     expect(off?.off).toBe(true);
   });
+
+  it("is a hub when any half of a twin is one, like in the picture", () => {
+    const [bridge] = rowsOf(
+      noRoom({
+        devices: [
+          device("bridge", { same_as: ["client"] }),
+          device("client", {
+            kind: "hub",
+            same_as: ["bridge"],
+            twin_of: "bridge",
+          }),
+        ],
+      }),
+    );
+    expect(bridge?.kind).toBe("hub");
+  });
 });
 
 describe("what a row says", () => {
