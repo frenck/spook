@@ -245,15 +245,15 @@
     },
     {
       "id": "radios",
-      "hash": "5583c4cf5174c146",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "12b9583171474d97",
+      "source": "26765ec2aba0fb84",
       "glossary": {
         "action": "actie",
         "device": "apparaat",
         "integration": "integratie",
         "state": "status"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

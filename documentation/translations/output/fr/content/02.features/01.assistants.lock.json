@@ -265,8 +265,8 @@
     },
     {
       "id": "radios",
-      "hash": "e09edebd96a2cc97",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "906b3325575ccedd",
+      "source": "26765ec2aba0fb84",
       "glossary": {
         "action": "action",
         "device": "appareil",
@@ -274,7 +274,7 @@
         "state": "état",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

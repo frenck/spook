@@ -268,8 +268,8 @@
     },
     {
       "id": "radios",
-      "hash": "a04dc5b04df0afd7",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "4c7dd9e02121ddd1",
+      "source": "26765ec2aba0fb84",
       "glossary": {
         "action": "アクション",
         "device": "デバイス",
@@ -277,7 +277,7 @@
         "state": "状態",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

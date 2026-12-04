@@ -265,8 +265,8 @@
     },
     {
       "id": "radios",
-      "hash": "f03f29c73ad7eb01",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "f1b62db9328cfcfb",
+      "source": "26765ec2aba0fb84",
       "glossary": {
         "action": "动作",
         "device": "设备",
@@ -274,7 +274,7 @@
         "state": "状态",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
