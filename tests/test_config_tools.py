@@ -1234,3 +1234,89 @@ async def test_delete_hands_back_what_it_deleted(
         "id": again.data["id"],
         **{key: value for key, value in stored_before.items() if key != "id"},
     }
+
+
+def test_what_was_there_is_left_out_when_it_has_no_json() -> None:
+    """Test what the tool result cannot encode is left out, and said.
+
+    Measured leniently, bytes from `!!binary` passed, and the result then
+    failed to encode after the write had already happened.
+    """
+    before = config_writing.as_it_was(
+        {"id": "1", "alias": "Blob", "variables": {"blob": b"\x00\x01"}}
+    )
+
+    assert "before" not in before
+    assert "cannot be handed back as JSON" in before["before_left_out"]
+
+
+async def test_delete_of_a_script_without_an_alias_says_to_give_it_one(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the undo of a script without an alias says it needs one.
+
+    A new script takes its ID from its alias, so saved back as it was, it
+    is refused.
+    """
+    _write(hass, "scripts.yaml", _SCRIPTS + "nameless:\n  sequence:\n    - delay: 1\n")
+    await hass.services.async_call("script", "reload", blocking=True)
+
+    result = await _call(
+        hass, _DELETE, hass_admin_user, entity_id="script.nameless", confirm=True
+    )
+
+    assert not result.error, result.data
+    assert result.data["before"] == {"sequence": [{"delay": 1}]}
+    assert "add an alias" in result.data["undo"]
+
+    again = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        config={**result.data["before"], "alias": "Nameless"},
+    )
+
+    assert not again.error, again.data
+    assert again.data["id"] == "nameless"
+
+
+async def test_delete_of_a_script_with_an_alias_says_nothing_of_one(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the undo of a script with an alias does not ask for one."""
+    result = await _call(
+        hass, _DELETE, hass_admin_user, entity_id="script.evening", confirm=True
+    )
+
+    assert not result.error, result.data
+    assert "alias" not in result.data["undo"]
+
+
+async def test_saving_what_is_there_still_lints_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test handing in what the file holds is linted, with nothing to undo."""
+    _write(
+        hass,
+        "scripts.yaml",
+        _SCRIPTS.replace("- action: light.turn_on", "- service: light.turn_on"),
+    )
+    await hass.services.async_call("script", "reload", blocking=True)
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        entity_id="script.morning",
+        config=_file(hass, "scripts.yaml")["morning"],
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "unchanged"
+    assert result.data["lint_counts"] == {"renamed": 1}
+    assert [row["rule"] for row in result.data["lint"]] == ["service_renamed"]
+    assert "see lint" in result.data["note"]
+    assert "before" not in result.data
+    assert "undo" not in result.data

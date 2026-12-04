@@ -21,6 +21,7 @@ from ....config_writing import (
     domain_of,
     kind_of,
     mutation_lock,
+    new_key,
     remove,
     stored,
     writing,
@@ -83,13 +84,23 @@ async def _async_delete(
     return deleted
 
 
-def _undo(deleted: dict[str, Any]) -> dict[str, Any]:
+def _undo(kind: Kind, deleted: Any) -> dict[str, Any]:
     """Return what it was, and how a following turn makes it again."""
     before = as_it_was(deleted)
-    if "before" in before:
-        before["undo"] = (
-            "To undo, save before with spook__save_config, without "
-            "entity_id. It comes back as a new one, under a new ID."
+    if "before" not in before:
+        return before
+
+    before["undo"] = (
+        "To undo, save before with spook__save_config, without entity_id. "
+        "It comes back as a new one, under a new ID."
+    )
+
+    # Made again, it gets its ID the way a new one does. A script takes it
+    # from its alias, and one stored without an alias cannot be made again.
+    if isinstance(deleted, dict) and new_key(kind, deleted) is None:
+        before["undo"] += (
+            " It has no alias, and a new script needs one: add an alias to "
+            "before when saving it back."
         )
     return before
 
@@ -197,7 +208,7 @@ class SpookTool(AbstractSpookTool):
             data={
                 "action": "deleted",
                 **described,
-                **_undo(deleted),
+                **_undo(kind, deleted),
                 "note": (
                     f"The {kind.domain} {entity_id} was deleted from "
                     f"{kind.file}. Nothing else changed"

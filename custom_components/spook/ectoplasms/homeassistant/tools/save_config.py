@@ -216,10 +216,7 @@ def _lint_note(linted: _Linted | None) -> str:
     if not linted:
         return ""
     if any(rule.family is not Family.ADVICE for rule, _ in linted):
-        return (
-            " The linter found something to fix in how it is written: see "
-            "lint. Saved all the same."
-        )
+        return " The linter found something to fix in how it is written: see lint."
     return " The linter has advice on how it is written: see lint."
 
 
@@ -305,7 +302,13 @@ async def _async_reloaded(
 async def _async_unchanged(
     hass: HomeAssistant, save: _Save, llm_context: LLMContext
 ) -> ToolResult:
-    """Return the answer for a save of what the file holds already."""
+    """Return the answer for a save of what the file holds already.
+
+    Linted all the same: what the file holds can be written the old way,
+    and handing it in again is no reason to keep quiet about that. Nothing
+    to undo, as nothing was written.
+    """
+    linted = _lint(hass, save)
     answer = {
         "action": "unchanged",
         "kind": save.kind.domain,
@@ -321,6 +324,8 @@ async def _async_unchanged(
             else "did not load: see load_error."
         )
     )
+    answer["note"] += _lint_note(linted)
+    answer.update(_lint_answer(linted))
     return ToolResult(data=answer)
 
 

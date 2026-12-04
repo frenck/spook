@@ -64,6 +64,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
 )
+from homeassistant.helpers.json import JSONEncoder
 from homeassistant.util import slugify
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.hass_dict import HassKey
@@ -133,13 +134,15 @@ def as_it_was(config: Any) -> dict[str, Any]:
     """
     # A hand-edited file can hold something that is not a mapping at all.
     before = without_id(config) if isinstance(config, dict) else config
+    # Measured with the encoder the tool result goes through, and nothing
+    # more lenient: what it cannot encode, like `!!binary` bytes or a key
+    # YAML loaded as a date, fails the result after the write happened.
     try:
-        characters = len(json.dumps(before, ensure_ascii=False, default=str))
-    except TypeError:
-        # A key YAML loaded as something else, like a date, has no JSON.
+        characters = len(json.dumps(before, ensure_ascii=False, cls=JSONEncoder))
+    except TypeError, ValueError:
         return {
             "before_left_out": (
-                "It holds a key that cannot be handed back as JSON. "
+                "It holds something that cannot be handed back as JSON. "
                 "A backup of Home Assistant holds it."
             )
         }
