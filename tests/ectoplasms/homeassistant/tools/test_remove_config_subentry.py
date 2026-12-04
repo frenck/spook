@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
-from homeassistant.config_entries import ConfigSubentryData
+from homeassistant.config_entries import ConfigSubentryData, UnknownEntry
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
@@ -165,6 +166,28 @@ async def test_confirm_removes_it_by_short_ids(
             dr.async_get(hass), forecast.entry_id
         )
     ] == ["Home"]
+
+
+async def test_the_entry_removed_meanwhile(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    forecast: ConfigEntry,
+) -> None:
+    """Test a refusal, not a crash, when the entry itself goes meanwhile."""
+    with patch.object(
+        hass.config_entries, "async_remove_subentry", side_effect=UnknownEntry
+    ):
+        result = await call(
+            _NAME,
+            hass_admin_user,
+            entry_id=forecast.entry_id,
+            subentry_id="location:bbbb",
+            confirm=True,
+        )
+
+    assert result.error
+    assert "Its subentries went with it" in result.data["error"]
 
 
 async def test_a_stale_token_is_refused(

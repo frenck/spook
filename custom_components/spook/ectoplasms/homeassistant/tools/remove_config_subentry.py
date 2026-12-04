@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any, Final, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.config_entries import UnknownSubEntry
+from homeassistant.config_entries import UnknownEntry, UnknownSubEntry
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....config_entry_tools import (
@@ -26,8 +26,9 @@ from ....registry_removing import (
 )
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigSubentry
+    from homeassistant.config_entries import ConfigEntry, ConfigSubentry
     from homeassistant.core import HomeAssistant
+    from homeassistant.exceptions import HomeAssistantError
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
@@ -41,6 +42,16 @@ def _subentry_row(subentry: ConfigSubentry) -> JsonObjectType:
         "subentry_type": subentry.subentry_type,
         "title": subentry.title,
     }
+
+
+def _gone(entry: ConfigEntry, subentry: ConfigSubentry, err: HomeAssistantError) -> str:
+    """Return why nothing was removed: it, or its entry, went meanwhile."""
+    if isinstance(err, UnknownEntry):
+        return (
+            f"{entry.title}, the entry {subentry.title} belongs to, was "
+            "removed just now, by somebody else. Its subentries went with it."
+        )
+    return f"{subentry.title} was removed just now, by somebody else."
 
 
 # A tool does one thing, so it has one method to show.
@@ -142,10 +153,8 @@ class SpookTool(AbstractSpookTool):
 
             try:
                 hass.config_entries.async_remove_subentry(entry, subentry.subentry_id)
-            except UnknownSubEntry:
-                return error(
-                    f"{subentry.title} was removed just now, by somebody else."
-                )
+            except (UnknownEntry, UnknownSubEntry) as err:
+                return error(_gone(entry, subentry, err))
 
         return ToolResult(
             data={
