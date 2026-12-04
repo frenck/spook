@@ -45,8 +45,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "998178df321a443a",
-      "source": "a4f1fd02469c1216",
+      "hash": "d6fa2d0b431b7289",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input boolean: Create an input boolean 👻": "Entrada booleana: Criar uma entrada booleana 👻",
@@ -72,12 +72,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "8052b3854db3ff1e",
-      "source": "10f448373f41db35",
+      "hash": "dbf64164b17ad2f2",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input boolean: Delete an input boolean 👻": "Entrada booleana: Excluir uma entrada booleana 👻",
@@ -94,17 +94,18 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "8283fe851e7c9122",
-      "source": "50fcbca5a879c8de",
+      "hash": "0025d354304fb9d1",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -125,7 +126,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuário",
+        "by hand": "à mão",
         "search for": "pesquise por",
         "string": "texto"
       },

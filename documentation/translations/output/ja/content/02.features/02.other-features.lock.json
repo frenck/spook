@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "26368aec2fcfc5fd",
-      "source": "bc779e482b62634b",
+      "hash": "a4b88dec3d92674a",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "アクション",
         "condition": "条件",
@@ -27,7 +27,7 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -340,8 +340,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "56d58dbb966c86f2",
-      "source": "c798b51a6f8bce1a",
+      "hash": "511c0a21d9168e49",
+      "source": "6e24e39c8089fca2",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -377,7 +377,7 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",

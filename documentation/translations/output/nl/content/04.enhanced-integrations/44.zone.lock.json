@@ -30,13 +30,15 @@
     },
     {
       "id": "actions",
-      "hash": "27d71307ea207a80",
-      "source": "ffe2ee49494b50b5",
+      "hash": "b035c437938b2ea6",
+      "source": "867f237b885c955f",
       "glossary": {
-        "action": "actie"
+        "action": "actie",
+        "automation": "automatisering",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-zone",

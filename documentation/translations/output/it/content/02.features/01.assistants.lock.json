@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "1de68358c7bba725",
-      "source": "97c45411485bef3d",
+      "hash": "42d7391deba0be38",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -91,8 +91,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "507195c1b5f86b80",
-      "source": "883e676aeddc64d8",
+      "hash": "826bead645a533c5",
+      "source": "1b8583b2175013f9",
       "glossary": {
         "area": "area",
         "automation": "automazione",
@@ -177,15 +177,15 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "a77c69e95e4b0a52",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "4ee4f40763228cae",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "dispositivo",
         "integration": "integrazione",
         "restart": "riavviare",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -273,16 +273,18 @@
     },
     {
       "id": "radios",
-      "hash": "25e86ffc42c0cc89",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "df0814a60e2b0b2b",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Ping dispositivo",
+        "Re-interview device": "Interroga di nuovo il dispositivo",
         "action": "azione",
         "device": "dispositivo",
         "integration": "integrazione",
         "state": "stato",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

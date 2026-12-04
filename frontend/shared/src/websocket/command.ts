@@ -39,3 +39,15 @@ export const isNotLoaded = (error: unknown): boolean =>
   typeof error === "object" &&
   error !== null &&
   (error as Partial<WebSocketError>).code === ERR_NOT_LOADED;
+
+/** The error code of a command asked about something that is not there. */
+export const ERR_NOT_FOUND = "not_found";
+
+/**
+ * Whether a command failed because what it was asked about does not exist,
+ * like an area or a device that was removed. Asking again does not help.
+ */
+export const isNotFound = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  (error as Partial<WebSocketError>).code === ERR_NOT_FOUND;

@@ -343,11 +343,95 @@ def test_bubble_card_paths_that_already_worked_stay_working() -> None:
     }
 
 
-def test_numbered_keys_on_another_card_are_not_bubble_cards() -> None:
-    """A key shaped like `1_entity` is only Bubble Card's on Bubble Card."""
-    config = {"type": "custom:some-other-card", "1_entity": "light.kitchen"}
+def test_bubble_card_motion_sensors_are_only_bubble_cards() -> None:
+    """A key shaped like `1_pir_sensor` is only Bubble Card's on Bubble Card.
+
+    Its numbered `1_entity` ends in `_entity`, and that is read on any custom
+    card.
+    """
+    config = {
+        "type": "custom:some-other-card",
+        "1_entity": "light.kitchen",
+        "1_pir_sensor": "binary_sensor.kitchen_motion",
+    }
+
+    assert extract_entities_from_dashboard_node(config) == {"light.kitchen"}
+
+
+def test_air_quality_card_keys_of_its_own_are_read() -> None:
+    """Custom cards name entities under keys ending in `_entity`. #2184."""
+    config = {
+        "cards": [
+            {
+                "type": "custom:air-quality-card",
+                "co2_entity": "sensor.living_room_co2",
+                "pm25_entity": "sensor.living_room_pm25",
+                "humidity_entity": "sensor.living_room_humidity",
+                "outdoor_pm25_entity": "sensor.outdoor_pm25",
+            },
+            {
+                "type": "custom:air-monitor-card",
+                "status_entity": "binary_sensor.purifier_running",
+                "battery_entity": "Sensor.Monitor_Battery",
+            },
+        ],
+    }
+
+    assert extract_entities_from_dashboard_node(config) == {
+        "sensor.living_room_co2",
+        "sensor.living_room_pm25",
+        "sensor.living_room_humidity",
+        "sensor.outdoor_pm25",
+        "binary_sensor.purifier_running",
+        "Sensor.Monitor_Battery",
+    }
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "{{ states('sensor.living_room_co2') }}",
+        "[[[ return entity.entity_id ]]]",
+        "[[co2_sensor]]",
+        "config.entity",
+        "ppm.co2",
+        "carbon_dioxide",
+        True,
+        400,
+        None,
+    ],
+)
+def test_a_custom_card_entity_key_without_an_entity_is_left_alone(
+    value: Any,
+) -> None:
+    """Only something under a known domain counts, the rest is never reported.
+
+    A template, a placeholder, a word or a dotted name under an unknown domain
+    is what a card's own key holds just as often as an entity ID.
+    """
+    config = {"type": "custom:air-quality-card", "co2_entity": value}
 
     assert extract_entities_from_dashboard_node(config) == set()
+
+
+def test_entity_keys_are_read_on_the_custom_card_itself_only() -> None:
+    """A core card's key, or a key in a dict below a custom card, is not read.
+
+    button-card's `variables` holds whatever somebody named it, and a
+    `light_entity` in there is no field of the card.
+    """
+    config = {
+        "cards": [
+            {"type": "entity", "co2_entity": "sensor.living_room_co2"},
+            {
+                "type": "custom:button-card",
+                "entity": "light.kitchen",
+                "variables": {"light_entity": "light.attic"},
+            },
+        ],
+    }
+
+    assert extract_entities_from_dashboard_node(config) == {"light.kitchen"}
 
 
 def test_the_mushroom_template_card_area_is_an_area() -> None:

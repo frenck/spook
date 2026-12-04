@@ -44,8 +44,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "28e85a5800f1f0e0",
-      "source": "60ce32d4e1925c8f",
+      "hash": "aeb1a7444b22208a",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Create an input select 👻": "Liste déroulante: Créer une liste déroulante 👻",
@@ -87,12 +87,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "b205414cb16c12d5",
-      "source": "7324349b407e1966",
+      "hash": "5685b28176e18a09",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input select: Delete an input select 👻": "Liste déroulante: Supprimer une liste déroulante 👻",
@@ -130,12 +130,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "a74de03146c05f17",
-      "source": "c0f6914ba73c262d",
+      "hash": "3e7c9ddbf48282da",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -157,7 +157,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",
@@ -182,8 +181,8 @@
     },
     {
       "id": "add-options",
-      "hash": "0e407595f1103b16",
-      "source": "d24695127c174a8c",
+      "hash": "e093aa4afbae3202",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -199,7 +198,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",
@@ -224,8 +222,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "3407539379e07bcf",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "9a60e01488131a27",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -241,7 +239,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",

@@ -1,0 +1,547 @@
+<script setup lang="ts">
+/**
+ * X-ray on one thing: its walk home, the rooms on the way and nothing else,
+ * what is on it, what connects through it, and beside it, in words, what I
+ * know. A device, or an entity with its device.
+ *
+ * Followed live, see `useXrayFocus` for what asks for it again. Keyed by
+ * the thing, so a step along the walk follows the next one from the start.
+ */
+import type { XrayFocusOn } from "@spook/shared/websocket/xray-focus";
+import { computed, nextTick, useTemplateRef, watch } from "vue";
+import { useRoute } from "vue-router";
+import { openEntitySettingsInHomeAssistant, useHass } from "../../hass";
+import { useSpookSettings } from "../../composables/settings";
+import { useStrings } from "../../composables/strings";
+import { useXrayFocus } from "../../composables/xray-focus";
+import { entityIcon } from "../../xray-area-icons";
+import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
+import { focusNames, momentWords } from "../../xray-focus-words";
+import SpookGhost from "../SpookGhost.vue";
+import XrayFocusSide from "./XrayFocusSide.vue";
+import XrayProblem from "./XrayProblem.vue";
+import XrayWalk from "./XrayWalk.vue";
+
+const props = defineProps<{ on: XrayFocusOn }>();
+const t = useStrings();
+const hass = useHass();
+const route = useRoute();
+const { view, problem, retrying, retry } = useXrayFocus(props.on);
+const { settings } = useSpookSettings();
+
+const focus = computed(() => view.value?.focus);
+const read = computed(() =>
+  focus.value ? readFocus(focus.value, view.value?.overview) : undefined,
+);
+const names = computed(() =>
+  view.value ? focusNames(view.value.overview, t) : undefined,
+);
+const when = (at: string) => momentWords(at, hass.value);
+
+const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
+
+/** The whole home, in the view the person came from. */
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: route.query.view ? { view: route.query.view } : {},
+}));
+
+const toFocus = (id: string) => ({
+  path: focusPath(id),
+  query: route.query.view ? { view: route.query.view } : {},
+});
+
+const areaRoute = (area: string | null) =>
+  area === null ? "/xray/no-room" : `/xray/area/${encodeURIComponent(area)}`;
+
+const title = computed(
+  () => focus.value?.entity?.name ?? read.value?.picked?.name ?? "",
+);
+
+// On arrival the keyboard goes to the name of the thing, or to the heading
+// that says it is not there, unless it is somewhere on purpose already. A
+// link that brought it here is gone with the page it was on.
+const page = useTemplateRef<HTMLElement>("page");
+watch(
+  () => {
+    if (!view.value) {
+      return undefined;
+    }
+    return focus.value ? "shown" : "missing";
+  },
+  (state, before) => {
+    if (!state || state === before) {
+      return;
+    }
+    void nextTick(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && active.isConnected) {
+        return;
+      }
+      page.value
+        ?.querySelector<HTMLElement>("[data-xray-landing]")
+        ?.focus({ preventScroll: true });
+    });
+  },
+  { immediate: true, flush: "post" },
+);
+
+/**
+ * What an entity says right now, the way Home Assistant shows it. Its own
+ * name, without the device's: the device is named over the chips.
+ */
+const chip = (entityId: string, fallback: string) => {
+  const state = hass.value.states[entityId];
+  if (!state) {
+    return { name: fallback, value: undefined, unavailable: false };
+  }
+  return {
+    name: hass.value.formatEntityName(state, { type: "entity" }) || fallback,
+    value: hass.value.formatEntityState(state),
+    unavailable: state.state === "unavailable",
+  };
+};
+
+const entities = computed(() => {
+  const device = focus.value?.device;
+  if (!device) {
+    return [];
+  }
+  return device.entities.map((entity) => ({
+    id: entity.entity_id,
+    icon: entityIcon(entity.domain),
+    area: undefined as string | undefined,
+    ...chip(entity.entity_id, entity.name),
+  }));
+});
+
+const elsewhere = computed(() => {
+  const device = focus.value?.device;
+  if (!device || !names.value) {
+    return [];
+  }
+  return device.entities_elsewhere.map((entity) => ({
+    id: entity.entity_id,
+    icon: entityIcon(entity.domain),
+    area: names.value!.area(entity.area),
+    ...chip(entity.entity_id, entity.name),
+  }));
+});
+
+/** The entity on its own, for one without a device. */
+const lone = computed(() => {
+  const entity = focus.value?.entity;
+  if (!entity || focus.value?.device) {
+    return undefined;
+  }
+  return {
+    id: entity.entity_id,
+    icon: entityIcon(entity.domain),
+    ...chip(entity.entity_id, entity.name),
+  };
+});
+
+const openEntity = (event: MouseEvent, entityId: string) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+    return;
+  }
+  if (openEntitySettingsInHomeAssistant(entityId)) {
+    event.preventDefault();
+  }
+};
+
+/** At most this many devices by name in a room behind it. */
+const BEHIND_SHOWN = 24;
+
+const behindLabel = (stop: FocusStop) =>
+  stop.mark === "unreachable"
+    ? t("xray.focus.behind.unreachable", { device: stop.name })
+    : stop.mark === "low"
+      ? t("xray.focus.behind.low", { device: stop.name })
+      : stop.mark === "off"
+        ? t("xray.focus.behind.off", { device: stop.name })
+        : stop.name;
+</script>
+
+<template>
+  <div ref="page" class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
+    <XrayProblem
+      v-if="problem"
+      :problem="problem"
+      :retrying="retrying"
+      @retry="retry"
+    />
+
+    <div
+      v-else-if="!view"
+      class="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
+      role="status"
+      data-xray-loading
+    >
+      <SpookGhost :light="!hass.themes.darkMode" mood="looking" :size="72" />
+      <p class="text-sm text-muted">{{ t("xray.loading") }}</p>
+    </div>
+
+    <div
+      v-else-if="!focus || !read || !names"
+      class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
+      data-xray-missing
+    >
+      <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
+      <h2
+        class="font-display text-lg font-bold text-highlighted"
+        tabindex="-1"
+        data-xray-landing
+      >
+        {{ t(`xray.focus.missing.${asked}_title`) }}
+      </h2>
+      <p class="text-sm text-muted">{{ t("xray.focus.missing.text") }}</p>
+      <UButton
+        :to="wholeHome"
+        icon="i-mdi-arrow-left"
+        color="neutral"
+        variant="outline"
+        :label="t('xray.no_room.back')"
+        class="mt-2"
+      />
+    </div>
+
+    <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div
+        class="xray-canvas xray-backdrop min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto"
+        data-xray-focus-main
+      >
+        <div class="flex flex-col gap-6 p-4 sm:p-6">
+          <!--
+            Where the keyboard lands: first on the page, so the next Tab
+            goes on to the breadcrumb and the walk, not past them.
+          -->
+          <h2
+            class="sr-only"
+            tabindex="-1"
+            data-xray-focus-heading
+            data-xray-landing
+          >
+            {{ title }}
+          </h2>
+          <nav
+            class="xray-float flex h-11 max-w-full items-center self-start px-3.5 text-sm"
+            :aria-label="t('xray.room.where')"
+          >
+            <ol class="flex min-w-0 items-center gap-1.5">
+              <li class="flex shrink-0 items-center">
+                <RouterLink
+                  :to="wholeHome"
+                  class="flex items-center gap-1.5 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
+                >
+                  <UIcon
+                    name="i-mdi-home-outline"
+                    class="size-4 text-(--xray-dimmed)"
+                  />
+                  <span class="max-sm:sr-only">{{ t("xray.whole_home") }}</span>
+                </RouterLink>
+              </li>
+              <li
+                v-if="focus.floor"
+                class="flex min-w-0 items-center gap-1.5 text-(--xray-muted) max-md:hidden"
+              >
+                <UIcon
+                  name="i-mdi-chevron-right"
+                  class="size-4 shrink-0 text-(--xray-dimmed)"
+                  aria-hidden="true"
+                />
+                <span class="truncate">{{ focus.floor.name }}</span>
+              </li>
+              <li class="flex min-w-0 items-center gap-1.5">
+                <UIcon
+                  name="i-mdi-chevron-right"
+                  class="size-4 shrink-0 text-(--xray-dimmed)"
+                  aria-hidden="true"
+                />
+                <RouterLink
+                  :to="areaRoute(focus.area?.id ?? null)"
+                  class="truncate rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
+                >
+                  {{ focus.area?.name ?? t("xray.room.door.no_room") }}
+                </RouterLink>
+              </li>
+              <li class="flex min-w-0 items-center gap-1.5">
+                <UIcon
+                  name="i-mdi-chevron-right"
+                  class="size-4 shrink-0 text-(--xray-dimmed)"
+                  aria-hidden="true"
+                />
+                <span
+                  class="truncate font-semibold text-(--xray-highlighted)"
+                  aria-current="page"
+                >
+                  {{ title }}
+                </span>
+              </li>
+            </ol>
+          </nav>
+
+          <template v-if="read.picked">
+            <div
+              class="flex items-center justify-between text-[10.5px] font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase max-md:hidden"
+              aria-hidden="true"
+            >
+              <span class="flex items-center gap-1.5">
+                <UIcon name="i-mdi-arrow-left" class="size-3.5" />
+                {{ t("xray.focus.home_side") }}
+              </span>
+              <span>{{ t("xray.focus.picked") }}</span>
+            </div>
+            <p
+              class="text-[10.5px] font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase md:hidden"
+              aria-hidden="true"
+            >
+              {{ t("xray.focus.picked") }}
+            </p>
+            <XrayWalk :read="read" :names="names" :when="when" />
+          </template>
+
+          <section
+            v-else-if="lone"
+            class="xray-walk-card max-w-110"
+            data-picked
+            data-xray-focus-lone
+          >
+            <a
+              :href="focus.pages.entities[lone.id]"
+              class="xray-chip xray-focus-chip self-start"
+              aria-current="page"
+              :data-unavailable="lone.unavailable || undefined"
+              @click="openEntity($event, lone.id)"
+            >
+              <UIcon :name="lone.icon" class="size-3.5 text-(--xray-muted)" />
+              <span class="truncate">{{ lone.name }}</span>
+              <b v-if="lone.value">{{ ` ${lone.value}` }}</b>
+            </a>
+            <p class="text-[13px] text-(--xray-muted)">
+              {{ t("xray.focus.entity.no_device") }}
+            </p>
+          </section>
+
+          <div class="grid gap-4 xl:grid-cols-2">
+            <section
+              v-if="focus.device"
+              class="xray-focus-box"
+              :aria-label="
+                t('xray.focus.entities.label', { device: focus.device.name })
+              "
+              data-xray-focus-entities
+            >
+              <h3 class="xray-focus-box-title" aria-hidden="true">
+                <UIcon name="i-mdi-shape-outline" class="size-3.5" />
+                {{ t("xray.focus.entities.title", { count: entities.length }) }}
+              </h3>
+              <ul v-if="entities.length > 0" class="flex flex-wrap gap-2">
+                <li v-for="entity in entities" :key="entity.id">
+                  <a
+                    :href="focus.pages.entities[entity.id]"
+                    class="xray-chip xray-focus-chip"
+                    :aria-current="
+                      focus.entity?.entity_id === entity.id ? 'true' : undefined
+                    "
+                    :data-unavailable="entity.unavailable || undefined"
+                    data-xray-entity
+                    @click="openEntity($event, entity.id)"
+                  >
+                    <UIcon
+                      :name="entity.icon"
+                      class="size-3.5 text-(--xray-muted)"
+                    />
+                    <span class="truncate">{{ entity.name }}</span>
+                    <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
+                  </a>
+                </li>
+              </ul>
+              <p v-else class="text-[13px] text-(--xray-muted)">
+                {{ t("xray.focus.entities.none") }}
+              </p>
+
+              <template v-if="elsewhere.length > 0">
+                <h4 class="xray-focus-box-title mt-4">
+                  {{
+                    t("xray.focus.entities.elsewhere", {
+                      count: elsewhere.length,
+                    })
+                  }}
+                </h4>
+                <ul class="flex flex-wrap gap-2">
+                  <li v-for="entity in elsewhere" :key="entity.id">
+                    <a
+                      :href="focus.pages.entities[entity.id]"
+                      class="xray-chip xray-focus-chip"
+                      :aria-current="
+                        focus.entity?.entity_id === entity.id
+                          ? 'true'
+                          : undefined
+                      "
+                      :data-unavailable="entity.unavailable || undefined"
+                      @click="openEntity($event, entity.id)"
+                    >
+                      <UIcon
+                        :name="entity.icon"
+                        class="size-3.5 text-(--xray-muted)"
+                      />
+                      <span class="truncate">{{ entity.name }}</span>
+                      <b v-if="entity.value">{{ ` ${entity.value}` }}</b>
+                      <span class="text-[11.5px] text-(--xray-dimmed)">
+                        {{ t("xray.focus.entities.in", { area: entity.area }) }}
+                      </span>
+                    </a>
+                  </li>
+                </ul>
+              </template>
+
+              <p
+                v-if="focus.device.entities_not_shown > 0"
+                class="mt-3 text-[12px] text-(--xray-dimmed)"
+              >
+                {{
+                  t("xray.focus.entities.not_shown", {
+                    count: focus.device.entities_not_shown,
+                  })
+                }}
+              </p>
+            </section>
+
+            <section
+              v-if="read.parts.length > 0"
+              class="xray-focus-box"
+              data-xray-focus-parts
+            >
+              <h3 class="xray-focus-box-title">
+                <UIcon name="i-mdi-puzzle-outline" class="size-3.5" />
+                {{ t("xray.focus.side.parts", { count: read.parts.length }) }}
+              </h3>
+              <ul class="flex flex-wrap gap-2">
+                <li v-for="part in read.parts" :key="part.id">
+                  <RouterLink
+                    :to="toFocus(part.id)"
+                    class="xray-chip xray-focus-chip"
+                    :aria-label="behindLabel(part)"
+                  >
+                    <UIcon
+                      :name="
+                        part.mark === 'unreachable'
+                          ? 'i-mdi-lan-disconnect'
+                          : 'i-mdi-puzzle-outline'
+                      "
+                      class="size-3.5"
+                      :class="
+                        part.mark === 'unreachable'
+                          ? 'text-(--xray-bad)'
+                          : 'text-(--xray-muted)'
+                      "
+                    />
+                    <span class="truncate">{{ part.name }}</span>
+                  </RouterLink>
+                </li>
+              </ul>
+            </section>
+          </div>
+
+          <section
+            v-if="read.behind.length > 0"
+            :aria-label="
+              t('xray.focus.side.through_it', { count: read.behindCount })
+            "
+            data-xray-focus-behind
+          >
+            <h3 class="xray-focus-box-title" aria-hidden="true">
+              <UIcon name="i-mdi-access-point" class="size-3.5" />
+              {{ t("xray.focus.side.through_it", { count: read.behindCount }) }}
+            </h3>
+            <div class="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+              <section
+                v-for="group in read.behind"
+                :key="group.area?.id ?? ''"
+                class="xray-focus-room"
+                :data-no-room="group.area === null || undefined"
+                :aria-label="
+                  t('xray.focus.side.room_count', {
+                    area: group.area?.name ?? t('xray.room.door.no_room'),
+                    count: group.devices.length,
+                  })
+                "
+              >
+                <header class="xray-walk-head mb-2.5" aria-hidden="true">
+                  <span
+                    class="truncate font-semibold text-(--xray-highlighted)"
+                  >
+                    {{ group.area?.name ?? t("xray.room.door.no_room") }}
+                  </span>
+                  <span
+                    class="ms-auto shrink-0 text-[12px] text-(--xray-dimmed)"
+                  >
+                    {{
+                      [group.floor?.name, group.devices.length]
+                        .filter((each) => each !== undefined)
+                        .join(" · ")
+                    }}
+                  </span>
+                </header>
+                <ul class="flex flex-wrap gap-1.5">
+                  <li
+                    v-for="stop in group.devices.slice(0, BEHIND_SHOWN)"
+                    :key="stop.id"
+                  >
+                    <RouterLink
+                      :to="toFocus(stop.id)"
+                      class="xray-chip xray-focus-chip h-7! text-[12.5px]!"
+                      :data-unavailable="
+                        stop.mark === 'unreachable' || undefined
+                      "
+                      :aria-label="behindLabel(stop)"
+                    >
+                      <UIcon
+                        v-if="stop.mark === 'unreachable'"
+                        name="i-mdi-lan-disconnect"
+                        class="size-3.5 text-(--xray-bad)"
+                      />
+                      <UIcon
+                        v-else-if="stop.mark === 'low'"
+                        name="i-mdi-battery-alert-variant-outline"
+                        class="size-3.5 text-(--xray-warn)"
+                      />
+                      <UIcon
+                        v-else-if="stop.mark === 'off'"
+                        name="i-mdi-power-plug-off-outline"
+                        class="size-3.5 text-(--xray-dimmed)"
+                      />
+                      <span class="truncate">{{ stop.name }}</span>
+                    </RouterLink>
+                  </li>
+                  <li v-if="group.devices.length > BEHIND_SHOWN">
+                    <RouterLink
+                      :to="areaRoute(group.area?.id ?? null)"
+                      class="xray-chip xray-focus-chip h-7! text-[12.5px]! text-(--xray-muted)!"
+                    >
+                      {{
+                        t("xray.focus.behind.more", {
+                          count: group.devices.length - BEHIND_SHOWN,
+                        })
+                      }}
+                    </RouterLink>
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <XrayFocusSide
+        class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+        :focus="focus"
+        :read="read"
+        :names="names"
+        :when="when"
+        :low-at="settings?.low_battery_level"
+      />
+    </div>
+  </div>
+</template>

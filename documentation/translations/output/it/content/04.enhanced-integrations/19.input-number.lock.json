@@ -45,8 +45,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "eb7c452a12098a69",
-      "source": "78d17081e58bb613",
+      "hash": "009a3d070ea61d9a",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input number: Create an input number 👻": "Input numerico: Crea un input numerico 👻",
@@ -93,12 +93,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "006d6018261b339a",
-      "source": "b31132fd5e376e2c",
+      "hash": "7c2ef66ec0c315e5",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input number: Delete an input number 👻": "Input numerico: Elimina un input numerico 👻",
@@ -138,12 +138,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-number",
-      "hash": "bc6009dbca1d7b10",
-      "source": "728536389a4e1be3",
+      "hash": "bca24533fadc52da",
+      "source": "c452ba9d07fdeeec",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -169,7 +169,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",
@@ -339,8 +338,8 @@
     },
     {
       "id": "set-range",
-      "hash": "d4f16337f08ddf23",
-      "source": "fee19e84b42417b7",
+      "hash": "73abfda7f26cbda0",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input number: Set range 👻": "Input numerico: Imposta l'intervallo 👻",
@@ -359,7 +358,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",
@@ -380,7 +378,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",

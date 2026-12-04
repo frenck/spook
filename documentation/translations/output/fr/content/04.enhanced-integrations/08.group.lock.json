@@ -30,18 +30,20 @@
     },
     {
       "id": "actions",
-      "hash": "bbdd69313eac2871",
-      "source": "d9503b1621a5b107",
+      "hash": "60b483215f04109d",
+      "source": "24fbc8f07162950a",
       "glossary": {
         "Settings": "Paramètres",
         "Devices & services": "Appareils et services",
         "Helpers": "Entrées",
         "action": "action",
+        "automation": "automatisation",
         "device": "appareil",
-        "helper": "entrée"
+        "helper": "entrée",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-members-to-a-group",

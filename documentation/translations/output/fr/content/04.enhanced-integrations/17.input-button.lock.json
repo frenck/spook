@@ -34,10 +34,12 @@
     },
     {
       "id": "actions",
-      "hash": "fbbca4288357303e",
-      "source": "6e62d5943531857e",
+      "hash": "c71af8c2cc3cd5bb",
+      "source": "13946493f6720ade",
       "glossary": {
-        "action": "action"
+        "action": "action",
+        "automation": "automatisation",
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -130,8 +132,8 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "d3b174923fe38a01",
-      "source": "3753f8f0c3349053",
+      "hash": "ddb5ed7c896eb567",
+      "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -152,7 +154,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",

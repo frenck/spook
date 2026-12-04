@@ -30,18 +30,20 @@
     },
     {
       "id": "actions",
-      "hash": "ff1e126cfe272185",
-      "source": "d9503b1621a5b107",
+      "hash": "c3f6257799082f0b",
+      "source": "24fbc8f07162950a",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Helpers": "Helpers",
         "action": "actie",
+        "automation": "automatisering",
         "device": "apparaat",
-        "helper": "helper"
+        "helper": "helper",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-members-to-a-group",

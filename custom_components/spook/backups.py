@@ -68,6 +68,17 @@ def newest_first(backups: Iterable[ManagerBackup]) -> list[ManagerBackup]:
     return sorted(backups, key=lambda backup: made_at(backup) or oldest, reverse=True)
 
 
+def location_name(manager: BackupManager, agent_id: str) -> str:
+    """Return the name the backup page shows for a location, or its ID.
+
+    Only a location that is there has a name: one whose integration is gone
+    or not loaded is known by its ID alone.
+    """
+    if (agent := manager.backup_agents.get(agent_id)) is None:
+        return agent_id
+    return agent.name
+
+
 def row(manager: BackupManager, backup: ManagerBackup) -> JsonObjectType:
     """Return what the backup page shows of a backup."""
     when = made_at(backup)
@@ -93,11 +104,7 @@ def row(manager: BackupManager, backup: ManagerBackup) -> JsonObjectType:
         "locations": [
             {
                 "id": agent_id,
-                "name": (
-                    agent.name
-                    if (agent := manager.backup_agents.get(agent_id))
-                    else agent_id
-                ),
+                "name": location_name(manager, agent_id),
                 "encrypted": location.protected,
             }
             for agent_id, location in backup.agents.items()

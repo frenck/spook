@@ -688,12 +688,8 @@ describe("on the page", () => {
     expect(wrapper.findAll("[role=treeitem][tabindex='0']")).toHaveLength(1);
   });
 
-  it("walks by keyboard, opens a room, and opens a device in Home Assistant", async () => {
-    const navigate = vi.fn();
-    vi.spyOn(window, "parent", "get").mockReturnValue({
-      customPanel: { navigate },
-    } as unknown as Window);
-    const { wrapper } = await mountList();
+  it("walks by keyboard, opens a room, and steps into a device's way home", async () => {
+    const { wrapper, router } = await mountList();
 
     (item(wrapper, "floor:up").element as HTMLElement).focus();
     await press(wrapper, "ArrowDown");
@@ -713,7 +709,12 @@ describe("on the page", () => {
     );
 
     await press(wrapper, "Enter");
-    expect(navigate).toHaveBeenCalledWith("/config/devices/device/button");
+    // Its walk, with the way back to the list. Home Assistant is one
+    // select further, from there.
+    await vi.waitFor(() =>
+      expect(router.currentRoute.value.path).toBe("/xray/device/button"),
+    );
+    expect(router.currentRoute.value.query.view).toBe("list");
   });
 
   it("steps into an area with Enter", async () => {

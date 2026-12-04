@@ -36,10 +36,12 @@
     },
     {
       "id": "actions",
-      "hash": "20a3e37108e61439",
-      "source": "2992c6060daa8b1f",
+      "hash": "8f55e6dd7f26392b",
+      "source": "6d26092c11789d2d",
       "glossary": {
         "action": "azione",
+        "automation": "automazione",
+        "script": "script",
         "datetime": "data e ora"
       },
       "model": "manual",
@@ -141,8 +143,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "9b7503e3f05b2676",
-      "source": "f1ac8c356bd4633f",
+      "hash": "2bae56e869dd548f",
+      "source": "786db0a2752799c5",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -165,7 +167,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",

@@ -47,6 +47,8 @@ async def test_create_backup(
     assert result.data["backup_job_id"] == "job-1"
     assert result.data["automatic_backup_locations"] == [LOCAL]
     assert "runs in the background" in result.data["note"]
+    assert "spook__list_backups shows the new backup" in result.data["note"]
+    assert "says which, and what went wrong" in result.data["note"]
     assert "delete" not in result.data["note"]
     initiate.assert_awaited_once_with(
         agent_ids=[LOCAL],

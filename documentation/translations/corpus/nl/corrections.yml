@@ -9,4 +9,9 @@
 #       section: snooze
 #       source: Turn the automation back on yourself, and the snooze is cancelled.
 #       translation: The sentence as it has to be.
-corrections: []
+corrections:
+  # Reported in #2157: "er" stood in the wrong place.
+  - page: 04.enhanced-integrations/07.lovelace.md
+    section: public-files-in-the-www-folder
+    source: "Spook raises a repair for every folder in `www` holding files that nobody seems to have put there on purpose: files Spook found no link to in your dashboards, themes, entity pictures and other state attributes, automations, scripts, or the settings of your integrations and helpers."
+    translation: "Spook maakt een reparatie aan voor elke map in `www` met bestanden die niemand er met opzet lijkt te hebben neergezet: bestanden waar Spook geen link naar vond in je dashboards, thema's, afbeeldingen van entiteiten en andere statusattributen, automatiseringen, scripts, of de instellingen van je integraties en helpers."

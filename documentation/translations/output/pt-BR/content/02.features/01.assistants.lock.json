@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "7fdefde1f83ebd8e",
-      "source": "97c45411485bef3d",
+      "hash": "615931cf89487373",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -84,8 +84,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "6f4bf0a244fa1edf",
-      "source": "883e676aeddc64d8",
+      "hash": "64933d377bc21301",
+      "source": "1b8583b2175013f9",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -163,14 +163,14 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "3f1d26c68012aa32",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "fc4c50f12c293877",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "dispositivo",
         "integration": "integração",
         "restart": "reiniciar"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -249,15 +249,17 @@
     },
     {
       "id": "radios",
-      "hash": "affc28e5f47419d0",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "51b5bdc3926027ea",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Fazer ping no dispositivo",
+        "Re-interview device": "Reentrevistar dispositivo",
         "action": "ação",
         "device": "dispositivo",
         "integration": "integração",
         "state": "estado"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

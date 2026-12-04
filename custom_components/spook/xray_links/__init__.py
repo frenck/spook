@@ -1,0 +1,395 @@
+"""Spook - Your homie. X-ray's real links: who talks to whom, how well, since when.
+
+X-ray's model knows what a device connects through by Home Assistant's
+registry: a Zigbee sensor hangs on the coordinator. Over the air it talks to
+a router plug two rooms away. This reads that: the links the networks
+themselves know of, how strong each is, and how old that knowledge is.
+
+Read from what each integration already knows, never by asking the network.
+Nothing here starts a scan, wakes a sleeping device or sends a frame. What
+is old is said to be old. What is not known is absent, never "fine".
+
+## Writing a reader for another network
+
+One module per network in this package, with one class, based on
+`link.LinkReader`:
+
+    class ZwaveJsLinks(LinkReader):
+        domain = "zwave_js"
+        protocol = PROTOCOL_ZWAVE
+
+        @override
+        async def async_read(self) -> Found:
+            ...
+
+and the class added to `READERS` below. One reader is made per loaded
+config entry of `domain`, and stopped when that entry unloads.
+
+- `async_read` answers what the integration knows right now, as `Link`s and
+  `Signal`s. Read from memory. Raise `CouldNotReadError` with a `PROBLEM_`
+  code when there is nothing to read for a reason a person can act on. A
+  new code goes in `PROBLEMS`, with its sentence in `translations/en.json`.
+  Any other exception is caught, logged once at debug, and said as
+  `could_not_read`: a reader never takes X-ray down.
+- `async_start` and `async_stop` are for following, without asking the
+  network anything: like listening for the scans the integration runs by
+  itself, to know when a link was measured. Call `self.changed()` when what
+  `async_read` answers may have changed. Both optional, and guarded too: a
+  reader that could not start following still reads.
+- Give every link its age in `measured`. Exact when known, "at least this
+  old" when only that is known, `UNKNOWN` when nothing is.
+- A node Home Assistant has no device for keeps its address in `from_node`
+  or `to_node`, with the device None. Map nodes to devices the way the
+  integration registered them, by its own identifiers or connections, never
+  by name.
+- Strength in words comes from one `Strengths` table per network, in its
+  module, with where its numbers come from and why.
+- A `Link` is a link between two nodes. `uses` is the route a node takes on
+  its way to Home Assistant, and `to_home` marks the last hop. Without
+  `uses`, the two hear each other, and that is all. A `Signal` is how well
+  a device's last message arrived, with no claim about who it came through.
+  Never make up a route from the registry's `via_device_id`: that is
+  X-ray's `way_home`, and it is something else.
+- Say how the network knows in `known_from`: from a routing table, from a
+  parent that names its child, or worked out from who hears whom. A route
+  worked out is the likely one, and the page and tools say so.
+- Give every link and signal the `entry_id` it was read from. An address
+  is only unique in its own network: two networks of one protocol, like
+  ZHA next to Zigbee2MQTT, may share one. A route never leaves its network.
+- Whatever the integration keeps inside, read it with care: a
+  `defaultdict` grows a key on every lookup.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Final
+
+from homeassistant.config_entries import (
+    SIGNAL_CONFIG_ENTRY_CHANGED,
+    ConfigEntryChange,
+    ConfigEntryState,
+)
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.debounce import Debouncer
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
+from homeassistant.util.hass_dict import HassKey
+
+from ..const import LOGGER
+from .link import (
+    PROBLEM_COULD_NOT_READ,
+    PROBLEM_NOT_LOADED,
+    CouldNotReadError,
+    Found,
+    Link,
+    LinkReader,
+    Links,
+    Signal,
+    Source,
+)
+from .zha import ZhaLinks
+
+if TYPE_CHECKING:
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import CALLBACK_TYPE
+
+DATA_XRAY_LINKS: HassKey[XrayLinks] = HassKey("spook_xray_links")
+
+# Sent with the devices whose route, or its strength in words, changed. X-ray
+# ticks about it for whoever follows the home.
+SIGNAL_XRAY_LINKS_CHANGED: Final = "spook_xray_links_changed"
+
+#: Every network X-ray reads links of, by the integration it reads them from.
+READERS: Final[dict[str, type[LinkReader]]] = {
+    reader.domain: reader for reader in (ZhaLinks,)
+}
+
+# How long a change waits for more. A Zigbee scan goes router by router,
+# a second or two each: one scan is one change.
+_CHANGED_COOLDOWN: Final = 30.0
+
+# What an answer says of a link or a signal, in words, by what it is
+# about, with the devices it is about.
+type _Judged = dict[
+    tuple[str, ...], tuple[tuple[str | bool | None, ...], tuple[str | None, ...]]
+]
+
+
+def _judged(found: Found) -> _Judged:
+    """Return what a reader found, the way a change is judged.
+
+    Every word an answer carries: of every link, those only heard too,
+    whether it is a route, how it is known, which end measured it and how
+    strong it is; of every signal, how strong. The numbers are left out on
+    purpose: a signal that wobbles is no change. Its word changing is.
+    """
+    judged: _Judged = {
+        ("link", link.from_node, link.to_node): (
+            (link.uses, link.known_from, link.heard_by, link.strength),
+            (link.from_device, link.to_device),
+        )
+        for link in found.links
+    }
+    judged.update(
+        (("signal", signal.node), ((signal.strength,), (signal.device,)))
+        for signal in found.signals
+    )
+    return judged
+
+
+class XrayLinks:  # pylint: disable=too-many-instance-attributes
+    """Every reader of every loaded network, and a tick when links change.
+
+    Started with Spook, so a reader hears the scans its network runs from
+    the start: a link measured while nobody looked still has its age.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Get ready, without reading anything yet."""
+        self.hass = hass
+        self._readers: dict[str, LinkReader] = {}
+        self._failed: set[tuple[str, str]] = set()
+        self._stop_following: CALLBACK_TYPE | None = None
+        # The links of each entry when last compared.
+        self._known: dict[str, _Judged] = {}
+        self._dirty: set[str] = set()
+        # The entries that loaded or went since the last comparison: a page
+        # may have read them in between, whatever their links are now.
+        self._loaded_or_went: set[str] = set()
+        self._changed = Debouncer(
+            hass,
+            LOGGER,
+            cooldown=_CHANGED_COOLDOWN,
+            immediate=False,
+            function=self._async_compare,
+        )
+
+    @callback
+    def async_start(self) -> None:
+        """Start a reader for every loaded network, and for every one to come."""
+        self._stop_following = async_dispatcher_connect(
+            self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._async_entry_changed
+        )
+        for domain in READERS:
+            for entry in self.hass.config_entries.async_loaded_entries(domain):
+                self._async_start_reader(entry)
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop every reader, and tick no more."""
+        if self._stop_following is not None:
+            self._stop_following()
+            self._stop_following = None
+        self._changed.async_shutdown()
+        for entry_id in list(self._readers):
+            self._async_stop_reader(entry_id)
+
+    @callback
+    def _async_entry_changed(
+        self, change: ConfigEntryChange, entry: ConfigEntry
+    ) -> None:
+        """Start or stop the reader of an entry that loaded or went."""
+        if entry.domain not in READERS:
+            return
+
+        loaded = (
+            change is not ConfigEntryChange.REMOVED
+            and entry.state is ConfigEntryState.LOADED
+        )
+        if loaded and entry.entry_id not in self._readers:
+            # Loaded while X-ray follows: from nothing, as a page may have
+            # drawn it not loaded. Only what is loaded at the start is no
+            # change.
+            self._known.setdefault(entry.entry_id, {})
+            self._loaded_or_went.add(entry.entry_id)
+            self._async_start_reader(entry)
+        elif not loaded and entry.entry_id in self._readers:
+            self._async_stop_reader(entry.entry_id)
+            self._loaded_or_went.add(entry.entry_id)
+            self._async_note(entry.entry_id)
+        elif change is ConfigEntryChange.REMOVED:
+            # Gone for good while not loaded: no longer "not loaded" either.
+            self._loaded_or_went.add(entry.entry_id)
+            self._async_note(entry.entry_id)
+
+    @callback
+    def _async_start_reader(self, entry: ConfigEntry) -> None:
+        """Start following one entry's network. One that fails reads anyway."""
+        entry_id = entry.entry_id
+        reader = READERS[entry.domain](
+            self.hass, entry, lambda: self._async_note(entry_id)
+        )
+        self._readers[entry_id] = reader
+        try:
+            reader.async_start()
+        except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            self._async_log_once(reader, "follow")
+
+        # What it knows now, to compare the next change with.
+        self._async_note(entry_id)
+
+    @callback
+    def _async_stop_reader(self, entry_id: str) -> None:
+        """Stop following one entry's network."""
+        reader = self._readers.pop(entry_id)
+        try:
+            reader.async_stop()
+        except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            self._async_log_once(reader, "stop following")
+
+    @callback
+    def _async_log_once(self, reader: LinkReader, what: str) -> None:
+        """Log a reader that failed, once per entry and what it failed at.
+
+        At debug: a network Spook cannot read is no error of the home.
+        """
+        key = (reader.entry.entry_id, what)
+        if key in self._failed:
+            return
+
+        self._failed.add(key)
+        LOGGER.debug(
+            "X-ray could not %s the %s links of %s",
+            what,
+            reader.protocol,
+            reader.entry.title,
+            exc_info=True,
+        )
+
+    async def _async_read_one(self, reader: LinkReader) -> Found | str:
+        """Return what one reader knows, or the problem that it could not say."""
+        try:
+            return await reader.async_read()
+        except CouldNotReadError as err:
+            return err.problem
+        except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            self._async_log_once(reader, "read")
+            return PROBLEM_COULD_NOT_READ
+
+    async def async_read(self, protocol: str | None = None) -> Links:
+        """Return every link known now, of one network or of all.
+
+        A network set up but not loaded right now says so. One without an
+        entry is not there at all: there is nothing to say.
+        """
+        links: list[Link] = []
+        signals: list[Signal] = []
+        sources: list[Source] = []
+        for domain, reader_class in READERS.items():
+            if protocol is not None and reader_class.protocol != protocol:
+                continue
+
+            for entry in self.hass.config_entries.async_entries(
+                domain, include_ignore=False, include_disabled=False
+            ):
+                problem: str | None = None
+                if (reader := self._readers.get(entry.entry_id)) is None:
+                    problem = PROBLEM_NOT_LOADED
+                elif isinstance(found := await self._async_read_one(reader), str):
+                    problem = found
+                else:
+                    links.extend(found.links)
+                    signals.extend(found.signals)
+
+                sources.append(
+                    Source(
+                        protocol=reader_class.protocol,
+                        integration=domain,
+                        entry_id=entry.entry_id,
+                        title=entry.title,
+                        problem=problem,
+                    )
+                )
+
+        # The routes first, then by network and node: the same every time.
+        links.sort(
+            key=lambda link: (
+                not link.uses,
+                link.protocol,
+                link.entry_id,
+                link.from_node,
+                link.to_node,
+            )
+        )
+        signals.sort(key=lambda signal: (signal.protocol, signal.entry_id, signal.node))
+        return Links(tuple(links), tuple(signals), tuple(sources))
+
+    @callback
+    def _async_note(self, entry_id: str) -> None:
+        """Compare an entry's links in a moment, for a tick if they changed."""
+        self._dirty.add(entry_id)
+        self._changed.async_schedule_call()
+
+    async def async_note_start(self) -> None:
+        """Note what every loaded network knows right now: no change.
+
+        Right away, not a while later: it is what a page reads right after
+        the start, so a change right after it is a change too.
+        """
+        self._changed.async_cancel()
+        await self._async_compare()
+
+    async def _async_compare(self) -> None:
+        """Tick for the devices whose links, or their strength in words, changed.
+
+        The first comparison of an entry loaded when X-ray started only
+        notes what it knows: no page drew anything yet. One that loads or
+        goes while X-ray follows ticks, with all it had and has, even when
+        that is the same or nothing: a page may have read it not loaded in
+        between. One that is removed is forgotten.
+        """
+        dirty, self._dirty = self._dirty, set()
+        loaded_or_went, self._loaded_or_went = self._loaded_or_went, set()
+        devices: set[str] = set()
+        changed = False
+        for entry_id in dirty:
+            first = entry_id not in self._known and entry_id not in loaded_or_went
+            before = self._known.pop(entry_id, {})
+            now: _Judged = {}
+            if (reader := self._readers.get(entry_id)) is not None and not isinstance(
+                found := await self._async_read_one(reader), str
+            ):
+                now = _judged(found)
+            if self.hass.config_entries.async_get_entry(entry_id) is not None:
+                self._known[entry_id] = now
+            if first:
+                continue
+
+            # Loaded or went: everything it had or has, even when the same.
+            changed_anyway = entry_id in loaded_or_went
+            for key in before.keys() | now.keys():
+                if before.get(key) == now.get(key) and not changed_anyway:
+                    continue
+                changed = True
+                for judged in (before.get(key), now.get(key)):
+                    if judged is not None:
+                        devices.update(end for end in judged[1] if end is not None)
+
+        # Ticks for any change, also one between nodes without a device, and
+        # for a network that loaded or went, links or not: a page says so.
+        if changed or loaded_or_went:
+            async_dispatcher_send(self.hass, SIGNAL_XRAY_LINKS_CHANGED, devices)
+
+
+@callback
+def async_get_links(hass: HomeAssistant) -> XrayLinks | None:
+    """Return the readers of every network, None while Spook is not loaded."""
+    return hass.data.get(DATA_XRAY_LINKS)
+
+
+async def async_setup_xray_links(hass: HomeAssistant) -> CALLBACK_TYPE:
+    """Start following every network's links, and return how to stop."""
+    links = hass.data[DATA_XRAY_LINKS] = XrayLinks(hass)
+    links.async_start()
+    await links.async_note_start()
+
+    @callback
+    def _async_stop() -> None:
+        """Stop, and take it along: a stopped one answers nobody."""
+        links.async_stop()
+        if hass.data.get(DATA_XRAY_LINKS) is links:
+            del hass.data[DATA_XRAY_LINKS]
+
+    return _async_stop

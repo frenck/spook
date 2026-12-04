@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "411979868af8a7ec",
-      "source": "78d17081e58bb613",
+      "hash": "aa542cf2c49b03f6",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Create an input number 👻": "输入数值: 创建数值输入辅助元素 👻",
@@ -89,12 +89,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "a0a02bab7c107f04",
-      "source": "b31132fd5e376e2c",
+      "hash": "e9c4ef5cfaeae1d3",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Delete an input number 👻": "输入数值: 删除数值输入辅助元素 👻",
@@ -132,12 +132,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-number",
-      "hash": "2f280698c11cc58e",
-      "source": "728536389a4e1be3",
+      "hash": "8caf4827b8d61c25",
+      "source": "c452ba9d07fdeeec",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -163,7 +163,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -327,8 +326,8 @@
     },
     {
       "id": "set-range",
-      "hash": "8bbb5178ae2d937c",
-      "source": "fee19e84b42417b7",
+      "hash": "73585c35b7906173",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Set range 👻": "输入数值: 设置范围 👻",
@@ -347,7 +346,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -366,7 +364,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",

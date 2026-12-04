@@ -45,8 +45,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "15af3728e33cd352",
-      "source": "78d17081e58bb613",
+      "hash": "8a57582d64f67f6c",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "Añadir acción",
         "Input number: Create an input number 👻": "Entrada numérica: Crear una entrada numérica 👻",
@@ -92,12 +92,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "0a0add93bb566a20",
-      "source": "b31132fd5e376e2c",
+      "hash": "521dda84b1eae7e6",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "Añadir acción",
         "Input number: Delete an input number 👻": "Entrada numérica: Eliminar una entrada numérica 👻",
@@ -135,12 +135,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-number",
-      "hash": "1927a7ead7d92943",
-      "source": "728536389a4e1be3",
+      "hash": "044b735a34e3c4f7",
+      "source": "c452ba9d07fdeeec",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -166,7 +166,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -328,8 +327,8 @@
     },
     {
       "id": "set-range",
-      "hash": "e0850f95f0b73f37",
-      "source": "fee19e84b42417b7",
+      "hash": "206a2663b13e0195",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "Añadir acción",
         "Input number: Set range 👻": "Entrada numérica: Establecer el rango 👻",
@@ -348,7 +347,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -367,7 +365,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",

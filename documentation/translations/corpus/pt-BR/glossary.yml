@@ -124,3 +124,9 @@ labels:
   Light:
     translation: Claro
     reason: The theme mode choice on the profile page (ui.panel.profile.themes.dark_mode). The automatic match came from another screen.
+  Ping device:
+    translation: "Fazer ping no dispositivo"
+    reason: The button on a Matter device page (ui.panel.config.matter.device_actions.ping_device). The automatic match missed it; the string is Home Assistant's own.
+  Re-interview device:
+    translation: "Reentrevistar dispositivo"
+    reason: The button on a Matter device page (ui.panel.config.matter.device_actions.reinterview_device). The automatic match missed it; the string is Home Assistant's own.

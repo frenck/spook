@@ -30,13 +30,15 @@
     },
     {
       "id": "actions",
-      "hash": "92af996ffc9def84",
-      "source": "ffe2ee49494b50b5",
+      "hash": "f770567e9adc0ea5",
+      "source": "867f237b885c955f",
       "glossary": {
-        "action": "动作"
+        "action": "动作",
+        "automation": "自动化",
+        "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-zone",

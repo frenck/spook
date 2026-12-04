@@ -30,18 +30,21 @@
     },
     {
       "id": "actions",
-      "hash": "e8d781c2188084a3",
-      "source": "d9503b1621a5b107",
+      "hash": "f2c54d07774b6098",
+      "source": "24fbc8f07162950a",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "Helpers": "Helpers",
         "action": "ação",
+        "automation": "automação",
         "device": "dispositivo",
-        "helper": "helper"
+        "helper": "helper",
+        "script": "script",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-members-to-a-group",

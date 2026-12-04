@@ -34,10 +34,12 @@
     },
     {
       "id": "actions",
-      "hash": "82ec8adcafe29710",
-      "source": "6e62d5943531857e",
+      "hash": "a3319ff65e11d926",
+      "source": "13946493f6720ade",
       "glossary": {
-        "action": "アクション"
+        "action": "アクション",
+        "automation": "オートメーション",
+        "script": "スクリプト"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -130,8 +132,8 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "3c2abdb2d4a1270e",
-      "source": "3753f8f0c3349053",
+      "hash": "c6f432ea2251a0d6",
+      "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -152,7 +154,6 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
-        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",

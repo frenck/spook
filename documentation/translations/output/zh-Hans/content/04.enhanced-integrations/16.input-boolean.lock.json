@@ -48,8 +48,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "3092d19c874df567",
-      "source": "a4f1fd02469c1216",
+      "hash": "211519abab558e4c",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "添加动作",
         "Input boolean: Create an input boolean 👻": "输入布尔值: 创建开关辅助元素 👻",
@@ -89,12 +89,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "23af1c58b18127ca",
-      "source": "10f448373f41db35",
+      "hash": "45f91d6ebb01d567",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "添加动作",
         "Input boolean: Delete an input boolean 👻": "输入布尔值: 删除开关辅助元素 👻",
@@ -133,12 +133,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "c3947576a8799d71",
-      "source": "50fcbca5a879c8de",
+      "hash": "283013c1fc2346e2",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -159,7 +159,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",

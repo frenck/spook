@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "56eba0b74b427399",
-      "source": "60ce32d4e1925c8f",
+      "hash": "b05bc56ca795f03f",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input select: Create an input select 👻": "Entrada de seleção: Criar uma entrada de seleção 👻",
@@ -71,12 +71,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "a8bfa62d7d4facc9",
-      "source": "7324349b407e1966",
+      "hash": "d8e613241df79a91",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input select: Delete an input select 👻": "Entrada de seleção: Excluir uma entrada de seleção 👻",
@@ -93,17 +93,18 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "b5397b2ec3848364",
-      "source": "c0f6914ba73c262d",
+      "hash": "e4ddfcc1051033ad",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -125,7 +126,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuário",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
@@ -135,8 +136,8 @@
     },
     {
       "id": "add-options",
-      "hash": "fad4e2d28975b7b5",
-      "source": "d24695127c174a8c",
+      "hash": "6e006390e9064e0f",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -152,7 +153,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuário",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
@@ -162,8 +163,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "d78f9af4b063fce5",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "1ccf99f7e4cf44b9",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -179,7 +180,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuário",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"

@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "fbe27b2d95611bc9",
-      "source": "97c45411485bef3d",
+      "hash": "18959dbb2aebbc4c",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -89,8 +89,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "02d66ba22da778f6",
-      "source": "883e676aeddc64d8",
+      "hash": "234bc35be850a99c",
+      "source": "1b8583b2175013f9",
       "glossary": {
         "area": "pièce",
         "automation": "automatisation",
@@ -172,15 +172,15 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "5944e96f7211033a",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "0faf3c08bf08259f",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "appareil",
         "integration": "intégration",
         "restart": "redémarrer",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -267,16 +267,18 @@
     },
     {
       "id": "radios",
-      "hash": "e09edebd96a2cc97",
-      "source": "1dfa3a36e2dd39c6",
+      "hash": "26276963f505a7de",
+      "source": "3a2ffaca32ff273b",
       "glossary": {
+        "Ping device": "Envoyer un « ping » à l'appareil",
+        "Re-interview device": "Réinterroger l'appareil",
         "action": "action",
         "device": "appareil",
         "integration": "intégration",
         "state": "état",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

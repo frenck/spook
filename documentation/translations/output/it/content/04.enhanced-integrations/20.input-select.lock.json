@@ -44,8 +44,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "01a97ae473bfec6c",
-      "source": "60ce32d4e1925c8f",
+      "hash": "f6030859bd8eba76",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Create an input select 👻": "Input selezione: Crea un input di selezione 👻",
@@ -88,12 +88,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "7d177371768261a7",
-      "source": "7324349b407e1966",
+      "hash": "507932efad531748",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Delete an input select 👻": "Input selezione: Elimina un input di selezione 👻",
@@ -132,12 +132,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "ae3eac4a3827e404",
-      "source": "c0f6914ba73c262d",
+      "hash": "5d042ebcf358f072",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -159,7 +159,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",
@@ -185,8 +184,8 @@
     },
     {
       "id": "add-options",
-      "hash": "7c2bc5b27175a41e",
-      "source": "d24695127c174a8c",
+      "hash": "a72356c4f1df35f2",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -202,7 +201,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",
@@ -228,8 +226,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "1ab83d4e881fe05b",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "a744af7bf11bccf3",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -245,7 +243,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",

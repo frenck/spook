@@ -44,8 +44,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "4ec6800a2ef41a8a",
-      "source": "60ce32d4e1925c8f",
+      "hash": "26fbcedcd1a0d4ae",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Create an input select 👻": "選択肢入力: 選択肢入力を作成 👻",
@@ -87,12 +87,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "0f424ef5ba8c1c41",
-      "source": "7324349b407e1966",
+      "hash": "97270cebe5e99e09",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Delete an input select 👻": "選択肢入力: 選択肢入力を削除 👻",
@@ -130,12 +130,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "722a8d39e65bb072",
-      "source": "c0f6914ba73c262d",
+      "hash": "912903ffad04ec42",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -157,7 +157,6 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
-        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",
@@ -182,8 +181,8 @@
     },
     {
       "id": "add-options",
-      "hash": "b53f38da76b46845",
-      "source": "d24695127c174a8c",
+      "hash": "ccb8f56abcf84635",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -199,7 +198,6 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
-        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",
@@ -224,8 +222,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "ae726f82ca4d91e4",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "ab31155ffda1199e",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -241,7 +239,6 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
-        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",

@@ -58,7 +58,8 @@ class SpookTool(AbstractSpookTool):
         "in automations and scripts, actions by their full name. A helper "
         "is named by its integration, and made under Settings > Devices & "
         "services > Helpers. Each comes with its name and a one-line "
-        "description."
+        "description. That is a lot: start with summary, and ask for the "
+        "details of one kind after."
     )
     prompt_hint = (
         "Use spook__list_features for the triggers, conditions, actions and "
@@ -73,6 +74,17 @@ class SpookTool(AbstractSpookTool):
                     "Only list 'triggers', 'conditions', 'actions' or 'helpers'."
                 ),
             ): probatio.In(_FEATURE_KINDS),
+            probatio.Optional(
+                "summary",
+                description=(
+                    "True for only the names, per kind (default: false). "
+                    "Start with this, then ask for one kind without it for "
+                    "the titles and descriptions."
+                ),
+                default=False,
+                # Pylint reads the validator factory as the validator itself.
+                # pylint: disable-next=no-value-for-parameter
+            ): probatio.All(probatio.Boolean(), bool),
         }
     )
 
@@ -106,6 +118,14 @@ class SpookTool(AbstractSpookTool):
                 for helper in HELPERS
                 if helper.made_by == SPOOK
             ]
+
+        if args["summary"]:
+            return ToolResult(
+                data={
+                    kind: [feature["name"] for feature in listed]
+                    for kind, listed in features.items()
+                }
+            )
 
         return ToolResult(data=features)
 

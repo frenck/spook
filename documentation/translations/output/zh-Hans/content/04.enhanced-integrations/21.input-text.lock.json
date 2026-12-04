@@ -34,10 +34,12 @@
     },
     {
       "id": "actions",
-      "hash": "3d39a24310e41fa4",
-      "source": "bd70bd8cc6a0eb36",
+      "hash": "0622a6cc2bcf7db7",
+      "source": "77a0d747710d537d",
       "glossary": {
-        "action": "动作"
+        "action": "动作",
+        "automation": "自动化",
+        "script": "脚本"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -137,8 +139,8 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "12bf668dab570465",
-      "source": "450e96ee92227364",
+      "hash": "016cd648dabcd006",
+      "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -165,7 +167,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",

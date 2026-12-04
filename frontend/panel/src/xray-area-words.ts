@@ -75,3 +75,41 @@ export const doorLine = (
 /** Everything a door says, one sentence after the other. */
 export const doorWords = (door: Door, names: RoomNames, t: Translate): string =>
   door.lines.map((line) => doorLine(line, names, t)).join(" ");
+
+/**
+ * What I know of a battery: its level, or that it is low, and why I call it
+ * low or not. Undefined for a device without a battery.
+ */
+export const batteryWords = (
+  battery: number | null,
+  low: boolean,
+  lowAt: number | undefined,
+  t: Translate,
+): { title: string; text: string | undefined } | undefined => {
+  if (battery === null && !low) {
+    return undefined;
+  }
+
+  // Whether the level alone makes it low. The level does not decide for a
+  // device with a low sensor of its own, even one that cannot say right
+  // now, or one that charges itself, like a phone.
+  const underLevel =
+    battery !== null && lowAt !== undefined && battery <= lowAt;
+  let text: string | undefined;
+  if (low) {
+    text = underLevel
+      ? t("xray.room.side.battery_low", { low: lowAt })
+      : t("xray.room.side.battery_low_itself");
+  } else if (underLevel) {
+    text = t("xray.room.side.battery_not_low");
+  } else if (lowAt !== undefined) {
+    text = t("xray.room.side.battery_fine", { low: lowAt });
+  }
+  return {
+    title:
+      battery === null
+        ? t("xray.room.side.battery_low_title")
+        : t("xray.room.side.battery", { level: battery }),
+    text,
+  };
+};

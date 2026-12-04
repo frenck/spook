@@ -85,8 +85,8 @@
     },
     {
       "id": "create-a-counter",
-      "hash": "8163cc4685d9525c",
-      "source": "7e007da3c1ed216e",
+      "hash": "d316d445d7c92b3c",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Counter: Create a counter 👻": "Teller: Een teller aanmaken 👻",
@@ -113,12 +113,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "80a88701cc450986",
-      "source": "acd0552b933fefd1",
+      "hash": "01ba98a8eecba1a7",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Counter: Delete a counter 👻": "Teller: Een teller verwijderen 👻",
@@ -137,12 +137,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-a-counter",
-      "hash": "ae95b797edd6b2fa",
-      "source": "08b95ad12c2db2d0",
+      "hash": "9e2263adb6caf6e0",
+      "source": "c4477017efa4508f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -166,8 +166,7 @@
         "icon": "icoon",
         "label": "label",
         "restart": "herstarten",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"
