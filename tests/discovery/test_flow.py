@@ -483,6 +483,37 @@ async def test_another_setting_changing_leaves_discovery_alone(
     assert listener.listening
 
 
+async def test_a_change_that_arrives_after_the_unload_starts_nothing(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    discovery: Discovery,
+) -> None:
+    """A change sent out just before the unload can arrive after it.
+
+    Nobody stops what it would start: the discovery is no longer kept.
+    """
+    await discovery.switch(enabled=False)
+    followers: list[Any] = []
+    connect = spook_discovery.async_dispatcher_connect
+
+    def _connect(hass: HomeAssistant, signal: str, target: Any) -> Any:
+        followers.append(target)
+        return connect(hass, signal, target)
+
+    # A second discovery, set up and unloaded again, with what follows the
+    # settings for it kept at hand.
+    monkeypatch.setattr(spook_discovery, "async_dispatcher_connect", _connect)
+    unload = await async_setup_discovery(hass)
+    unloaded = hass.data[DATA_DISCOVERY]
+    await unload()
+
+    async_get_settings(hass).async_set_switches({DISCOVERY: True})
+    await followers[0]()
+    await hass.async_block_till_done()
+
+    assert not unloaded.enabled
+
+
 async def test_switching_off_takes_the_cards_down(
     discovery: Discovery,
 ) -> None:

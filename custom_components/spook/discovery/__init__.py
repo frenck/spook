@@ -968,8 +968,16 @@ async def async_setup_discovery(
     settings = async_get_settings(hass)
     await async_remember_installed(hass)
 
+    # Whether the setting is still followed. A change that was sent out just
+    # before the unload can arrive after it, and would start the listening
+    # again on a discovery nobody stops any more.
+    following = True
+
     async def _async_settings_changed() -> None:
         """Follow the switch. Any other setting changing is a no-op here."""
+        if not following:
+            return
+
         await discovery.async_switch(enabled=settings.switch(DISCOVERY))
 
     unsubscribe = async_dispatcher_connect(
@@ -981,6 +989,7 @@ async def async_setup_discovery(
     try:
         await discovery.async_switch(enabled=settings.switch(DISCOVERY))
     except BaseException:
+        following = False
         unsubscribe()
         hass.data.pop(DATA_DISCOVERY, None)
         await discovery.async_switch(enabled=False)
@@ -988,6 +997,8 @@ async def async_setup_discovery(
 
     async def _async_unload() -> None:
         """Stop following the setting, and stop listening."""
+        nonlocal following
+        following = False
         unsubscribe()
         hass.data.pop(DATA_DISCOVERY, None)
         await discovery.async_switch(enabled=False)

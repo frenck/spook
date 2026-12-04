@@ -111,6 +111,33 @@ describe("the switch of discovery", () => {
     expect(state.settings.discovery).toBe(true);
   });
 
+  it("asks again when Spook was not there yet, without a toast", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+
+    // Not refused, only asked too early: no toast with its message, and
+    // the switch keeps waiting.
+    expect(document.body.textContent).not.toContain("Reloading");
+    expect(discovery(wrapper).attributes("disabled")).toBeDefined();
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", discovery: false },
+      { type: "spook/settings/update", discovery: false },
+    ]);
+    expect(state.settings.discovery).toBe(false);
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("false");
+    expect(discovery(wrapper).attributes("disabled")).toBeUndefined();
+  });
+
   it("waits for the answer before it takes another flip", async () => {
     const { hass, callWS, holdSettingsUpdates } = homeAssistant();
     const { wrapper } = await mountPanel(hass, "/settings");
