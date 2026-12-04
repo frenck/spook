@@ -2029,6 +2029,11 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Lunar New Year 👻",
   },
+  {
+    name: "theme-ramadan-and-eid-dashboard",
+    path: "/lovelace/0",
+    theme: "Ramadan and Eid 👻",
+  },
 ];
 
 // Every theme in the template editor too: its page shows the colours it

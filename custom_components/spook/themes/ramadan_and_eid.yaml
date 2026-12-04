@@ -1,0 +1,271 @@
+# Ramadan and Eid: a night of indigo with the lanterns lit, and the morning
+# of Eid after it. Behind the dashboard, a crescent moon and stars over the
+# domes of a quiet town, with lanterns hanging from the top. Symbols, light
+# and colour: no words, no people. Its colours are its own, not taken from
+# another theme.
+#
+# Emerald leads: buttons and links. Lantern gold is the second: the accent
+# and the focus ring. The cards glow gold. Errors are red; warnings orange,
+# to stay apart from the gold; success a leafy green, apart from the
+# emerald, and information sky blue. Dark mode is a night of Ramadan; light
+# mode the morning of Eid, in sand and cream.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Ramadan and Eid 👻:
+  # Emerald, and the steps of the frontend around it. Step 40 is links and
+  # small text in light mode.
+  ha-color-primary-05: "#001b13"
+  ha-color-primary-10: "#01291f"
+  ha-color-primary-20: "#013c2e"
+  ha-color-primary-30: "#005341"
+  ha-color-primary-40: "#036f58"
+  ha-color-primary-50: "#00866b"
+  ha-color-primary-60: "#05a987"
+  ha-color-primary-70: "#3ac5a1"
+  ha-color-primary-80: "#94dac3"
+  ha-color-primary-90: "#d1eee4"
+  ha-color-primary-95: "#e9f7f1"
+
+  # Grays in the indigo of the night at the dark end, in sand at the light.
+  ha-color-neutral-05: "#0e0d25"
+  ha-color-neutral-10: "#181835"
+  ha-color-neutral-20: "#242544"
+  ha-color-neutral-30: "#2e2e4e"
+  ha-color-neutral-40: "#585969"
+  ha-color-neutral-50: "#706f7a"
+  ha-color-neutral-60: "#8b888e"
+  ha-color-neutral-70: "#b8b2ae"
+  ha-color-neutral-80: "#dad3c7"
+  ha-color-neutral-90: "#f5ede1"
+  ha-color-neutral-95: "#fef7eb"
+
+  # Red: danger and errors.
+  ha-color-red-05: "#370009"
+  ha-color-red-10: "#4c0211"
+  ha-color-red-20: "#6d041c"
+  ha-color-red-30: "#950028"
+  ha-color-red-40: "#c30839"
+  ha-color-red-50: "#e2274a"
+  ha-color-red-60: "#fd5f6e"
+  ha-color-red-70: "#fe9195"
+  ha-color-red-80: "#febbbb"
+  ha-color-red-90: "#ffe1e0"
+  ha-color-red-95: "#fff1f1"
+
+  # Orange, for warnings: warmer than the gold of the lanterns.
+  ha-color-orange-05: "#271103"
+  ha-color-orange-10: "#381b07"
+  ha-color-orange-20: "#52290c"
+  ha-color-orange-30: "#703a14"
+  ha-color-orange-40: "#945020"
+  ha-color-orange-50: "#b36127"
+  ha-color-orange-60: "#de7c37"
+  ha-color-orange-70: "#ff954e"
+  ha-color-orange-80: "#ffbf98"
+  ha-color-orange-90: "#ffe3d2"
+  ha-color-orange-95: "#fef2ea"
+
+  # Green, for success: leafier than the emerald, to stay apart from it.
+  ha-color-green-05: "#071b04"
+  ha-color-green-10: "#0e2807"
+  ha-color-green-20: "#173c0f"
+  ha-color-green-30: "#245318"
+  ha-color-green-40: "#316f22"
+  ha-color-green-50: "#3e862d"
+  ha-color-green-60: "#54a841"
+  ha-color-green-70: "#6fc35c"
+  ha-color-green-80: "#a7d99c"
+  ha-color-green-90: "#d2f0cb"
+  ha-color-green-95: "#e8f9e5"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#c30839"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#036f58"
+      ha-color-on-primary-normal: "#005341"
+      ha-color-on-neutral-quiet: "#585969"
+      ha-color-on-neutral-normal: "#444559"
+      ha-color-on-danger-quiet: "#c30839"
+      ha-color-on-danger-normal: "#950028"
+      ha-color-on-warning-quiet: "#945020"
+      ha-color-on-warning-normal: "#703a14"
+      ha-color-on-success-quiet: "#316f22"
+      ha-color-on-success-normal: "#245318"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#8b888e"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#c30839"
+      ha-color-fill-danger-loud-hover: "#950028"
+      ha-color-fill-danger-loud-active: "#c30839"
+      ha-color-fill-warning-loud-resting: "#945020"
+      ha-color-fill-warning-loud-hover: "#703a14"
+      ha-color-fill-warning-loud-active: "#945020"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#316f22"
+      ha-color-fill-success-loud-hover: "#245318"
+      ha-color-fill-success-loud-active: "#316f22"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Emerald for links and buttons, gold for the accent and the focus
+      # ring: both darkened for daylight, with white text on them. The gold
+      # leans to amber here: darkened as it is, it turns olive.
+      primary-color: "#036f58"
+      accent-color: "#915200"
+      ha-color-focus: "#915200"
+      primary-background-color: "#fef7eb"
+      secondary-background-color: "#f5ede1"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a gold edge, with a gold glow.
+      ha-card-border-color: "#e8bf63"
+      ha-card-box-shadow: "0 0 18px rgba(214, 160, 40, 0.3)"
+
+      # The morning of Eid: the domes of the town in sand, the lanterns
+      # still hanging, the crescent pale in the sky. Light enough for the
+      # text on the page.
+      lovelace-background: "url('/api/spook/themes/ramadan-and-eid-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #f7f0e4 0%, #fef7eb 60%, #fffcf6 100%)"
+
+      ha-color-text-primary: "#242544"
+      ha-color-text-secondary: "#616170"
+      primary-text-color: "#242544"
+      secondary-text-color: "#616170"
+      disabled-text-color: "#8b888e"
+      state-icon-color: "#616170"
+
+      error-color: "#c30839"
+      warning-color: "#945020"
+      success-color: "#316f22"
+      info-color: "#2f678b"
+
+      # YAML and templates in emerald and gold, darkened to read on white.
+      # All of them: the frontend's own for light mode are not these.
+      codemirror-property: "#915200"
+      codemirror-variable: "#242544"
+      codemirror-def: "#915200"
+      codemirror-keyword: "#036f58"
+      codemirror-string: "#945020"
+      codemirror-string-2: "#945020"
+      codemirror-string2: "#945020"
+      codemirror-number: "#c30839"
+      codemirror-atom: "#2f678b"
+      codemirror-builtin: "#2f678b"
+      codemirror-type: "#316f22"
+      codemirror-qualifier: "#945020"
+      codemirror-variable-2: "#2f678b"
+      codemirror-variable-3: "#316f22"
+      codemirror-tag: "#036f58"
+      codemirror-meta: "#945020"
+      codemirror-attribute: "#915200"
+      codemirror-operator: "#036f58"
+      codemirror-comment: "#2f678b"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#7b7a83"
+
+      # Emerald for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#06bc98"
+      ha-color-fill-primary-loud-resting: "#06bc98"
+      ha-color-fill-primary-loud-hover: "#5cccac"
+      ha-color-fill-primary-loud-active: "#04b894"
+      ha-color-on-primary-loud: "#181835"
+      ha-color-border-primary-loud: "#06bc98"
+
+      # Lantern gold for the focus ring.
+      ha-color-focus: "#c08302"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#6c6c78"
+      ha-color-fill-neutral-loud-hover: "#706f7a"
+      ha-color-fill-neutral-loud-active: "#6c6c78"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#08c19b"
+      ha-color-on-neutral-normal: "#b8b2ae"
+
+      # Danger, warning and success like the emerald: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fd6874"
+      ha-color-fill-danger-loud-hover: "#ff8d92"
+      ha-color-fill-danger-loud-active: "#fd6874"
+      ha-color-on-danger-loud: "#181835"
+      ha-color-on-danger-normal: "#fe868c"
+      ha-color-border-danger-normal: "#fd6874"
+      ha-color-border-danger-loud: "#fd6874"
+      ha-color-fill-warning-loud-resting: "#ff9c32"
+      ha-color-fill-warning-loud-hover: "#ffb565"
+      ha-color-fill-warning-loud-active: "#ff9c32"
+      ha-color-on-warning-loud: "#181835"
+      ha-color-on-warning-normal: "#ff9c32"
+      ha-color-border-warning-normal: "#ff9c32"
+      ha-color-border-warning-loud: "#ff9c32"
+      ha-color-fill-success-loud-resting: "#65b952"
+      ha-color-fill-success-loud-hover: "#78cd65"
+      ha-color-fill-success-loud-active: "#65b952"
+      ha-color-on-success-loud: "#181835"
+      ha-color-on-success-normal: "#65b952"
+      ha-color-border-success-loud: "#65b952"
+
+      primary-color: "#06bc98"
+      # The accent is lantern gold, like the count next to Settings.
+      accent-color: "#c08302"
+      text-accent-color: "#181835"
+      text-primary-color: "#181835"
+      primary-background-color: "#0e0d25"
+      secondary-background-color: "#242544"
+      card-background-color: "#181835"
+      clear-background-color: "#0e0d25"
+
+      # Cards on a gold edge, with the glow of a lantern.
+      ha-card-border-color: "#a66301"
+      ha-card-box-shadow: "0 0 18px rgba(232, 170, 40, 0.22)"
+
+      # A night of Ramadan: the crescent and the stars over the domes, the
+      # lanterns lit. Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/ramadan-and-eid-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0e0d25 0%, #181835 55%, #232248 100%)"
+
+      ha-color-text-primary: "#fbf3e7"
+      ha-color-text-secondary: "#b8b2ae"
+      primary-text-color: "#fbf3e7"
+      secondary-text-color: "#b8b2ae"
+      disabled-text-color: "#706f7a"
+      state-icon-color: "#b8b2ae"
+
+      error-color: "#fd6874"
+      warning-color: "#ff9c32"
+      success-color: "#65b952"
+      info-color: "#64bbf5"
+
+      codemirror-property: "#d29908"
+      codemirror-variable: "#fbf3e7"
+      codemirror-def: "#d29908"
+      codemirror-keyword: "#04b894"
+      codemirror-string: "#ff9c32"
+      codemirror-string-2: "#ff9c32"
+      codemirror-string2: "#ff9c32"
+      codemirror-number: "#fd7981"
+      codemirror-atom: "#64bbf5"
+      codemirror-builtin: "#64bbf5"
+      codemirror-type: "#65b952"
+      codemirror-qualifier: "#ff9c32"
+      codemirror-variable-2: "#64bbf5"
+      codemirror-variable-3: "#65b952"
+      codemirror-tag: "#04b894"
+      codemirror-meta: "#ff9c32"
+      codemirror-attribute: "#d29908"
+      codemirror-operator: "#04b894"
+      codemirror-comment: "#64bbf5"
