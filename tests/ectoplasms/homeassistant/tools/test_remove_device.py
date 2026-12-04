@@ -25,6 +25,8 @@ from tests.ectoplasms.homeassistant.tools.garden_hub import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.auth.models import User
@@ -44,9 +46,13 @@ class _Hub:
     def __init__(self) -> None:
         """Start out seeing the sprinkler."""
         self.sees_the_sprinkler = True
+        #: What else happens in the house while the integration answers.
+        self.meanwhile: Callable[[], object] | None = None
 
     async def async_remove_config_entry_device(self, *_: Any) -> bool:
         """Let a device go, unless it is still there."""
+        if self.meanwhile is not None:
+            self.meanwhile()
         return not self.sees_the_sprinkler
 
 
@@ -269,4 +275,35 @@ async def test_what_joins_while_looking_is_refused(
 
     assert result.error
     assert result.data["error"] == CHANGED_WHILE_LOOKING
+    assert dr.async_get(hass).async_get(sprinkler.id) is not None
+
+
+async def test_what_joins_while_the_integration_answers_is_refused(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    hub: _Hub,
+    sprinkler: dr.DeviceEntry,
+) -> None:
+    """Test an entity joining while the integration says yes stops the removal.
+
+    Saying yes is awaited, so the house can move on in between. The
+    integration agreed to what it was asked about, not to what joined.
+    """
+    hub.sees_the_sprinkler = False
+    listed = await call(_NAME, hass_admin_user, device=sprinkler.id)
+    hub.meanwhile = lambda: er.async_get(hass).async_get_or_create(
+        "sensor",
+        _GARDEN,
+        "moisture",
+        config_entry=hass.config_entries.async_get_entry(sprinkler.config_entry_id),
+        device_id=sprinkler.id,
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, device=sprinkler.id, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert "joined it while it answered" in result.data["error"]
     assert dr.async_get(hass).async_get(sprinkler.id) is not None

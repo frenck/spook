@@ -22,9 +22,9 @@ Only what the UI lets a person delete, and only the way the UI deletes it:
   delete in its menu. Not one Home Assistant set up for itself: the UI has
   no delete for those.
 - A device goes the way its Delete button does: only while its integration
-  is loaded and says it supports removing devices, and only once that
-  integration agrees. It refuses a device it still sees. Then the device
-  registry removes it, like the websocket command behind that button.
+  is loaded and says it supports removing devices. The integration decides
+  whether the device may go. Only once it agrees does the device registry
+  remove it, like the websocket command behind that button.
 """
 
 from __future__ import annotations
@@ -527,12 +527,14 @@ async def async_get_component(hass: HomeAssistant, domain: str) -> Any | str:
 
 
 async def async_remove_device(
-    hass: HomeAssistant, removable: Removable, component: Any
+    hass: HomeAssistant, removable: Removable, component: Any, removal: Removal
 ) -> str | None:
     """Remove a device the way the UI's Delete does; return why not, None if gone.
 
-    The integration is asked first. It refuses a device it still sees, and
-    may remove the device itself while it says yes.
+    The integration decides whether the device may go, and may remove it
+    itself while it says yes. Saying yes is awaited, and a device or entity
+    can join meanwhile: so what goes along is looked at once more after
+    that, with nothing awaited between that look and the removal.
     """
     try:
         agreed = await component.async_remove_config_entry_device(
@@ -549,6 +551,16 @@ async def async_remove_device(
         )
 
     device_registry = dr.async_get(hass)
-    if device_registry.async_get(removable.device.id) is not None:
-        device_registry.async_remove_device(removable.device.id)
+    if device_registry.async_get(removable.device.id) is None:
+        return None
+
+    if removal.look_again() != removal.snapshot:
+        return (
+            f"{removable.entry.domain} agreed to let the device go, but a "
+            "device or an entity joined it while it answered, so the list is "
+            "out of date. Nothing was removed. List again without confirm, "
+            "show the person that list, and confirm with its token."
+        )
+
+    device_registry.async_remove_device(removable.device.id)
     return None

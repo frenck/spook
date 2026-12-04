@@ -67,11 +67,12 @@ class SpookTool(AbstractSpookTool):
         "Remove one device that its integration no longer needs, like a "
         "device that was unpaired, broke or moved house, with its entities. "
         "Like the Delete on a device page: only while its integration is "
-        "loaded and supports removing devices, and only once that "
-        "integration agrees, which it does not for a device it still sees. "
-        "Two steps: without confirm it removes nothing, and returns the "
-        "device, its entities and every automation, script, scene, "
-        "dashboard and helper using them, with a confirm token. Show that to "
+        "loaded and supports removing devices. The integration decides "
+        "whether the device may go, and it is removed only once the "
+        "integration agrees. Two steps: without confirm it removes nothing, "
+        "and returns the device, its entities and the automations, scripts, "
+        "scenes, dashboards and helpers Spook found using them, naming any "
+        "dashboard it could not read, with a confirm token. Show that to "
         "the person. Only after they agree, call again with confirm set to "
         "that token. It refuses when anything in the list changed since. "
         "To remove everything of an integration, use "
@@ -135,8 +136,8 @@ class SpookTool(AbstractSpookTool):
                         "Show the person the device, its entities and what "
                         "uses them. Only when they agree, call again with "
                         "confirm set to this confirm token. Its integration "
-                        "has the last word, and refuses a device it still "
-                        "sees.",
+                        "decides whether it may go: it is removed only "
+                        "once the integration agrees.",
                     ),
                 }
             )
@@ -151,7 +152,7 @@ class SpookTool(AbstractSpookTool):
             return error(removable)
 
         if (
-            failure := await async_remove_device(hass, removable, component)
+            failure := await async_remove_device(hass, removable, component, removal)
         ) is not None:
             return error(failure)
 
