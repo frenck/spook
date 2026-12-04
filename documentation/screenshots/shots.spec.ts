@@ -2084,6 +2084,11 @@ const shots: Shot[] = [
     path: "/lovelace/0",
     theme: "Wedding 👻",
   },
+  {
+    name: "theme-pride-dashboard",
+    path: "/lovelace/0",
+    theme: "Pride 👻",
+  },
 ];
 
 // Every theme in the template editor too: its page shows the colours it
