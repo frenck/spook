@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>contact sensor, door sensor, left open, alert</keywords>
+    <next-to>door-open, window-open-variant, motion-sensor</next-to>
+  </metadata>
+  <path d="M4 4H10C11.1 4 12 4.9 12 6V18C12 19.1 11.1 20 10 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4ZM15.5 7H16.5C17.33 7 18 7.67 18 8.5V15.5C18 16.33 17.33 17 16.5 17H15.5C14.67 17 14 16.33 14 15.5V8.5C14 7.67 14.67 7 15.5 7ZM20 7H22V13H20ZM20 15H22V17H20ZM6 8C6 8.55 6.45 9 7 9C7.55 9 8 8.55 8 8C8 7.45 7.55 7 7 7C6.45 7 6 7.45 6 8Z"/>
+</svg>

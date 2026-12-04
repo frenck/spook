@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>co detector, carbon monoxide, alarm, alert</keywords>
+    <next-to>smoke-detector-alert, molecule-co, alert-octagon</next-to>
+  </metadata>
+  <path d="M3 3H17C18.1 3 19 3.9 19 5V19C19 20.1 18.1 21 17 21H3C1.9 21 1 20.1 1 19V5C1 3.9 1.9 3 3 3ZM3 5V19H17V5ZM11.6 8H13.2C14.09 8 14.8 8.72 14.8 9.6V14.4C14.8 15.29 14.09 16 13.2 16H11.6C10.72 16 10 15.29 10 14.4V9.6C10 8.72 10.72 8 11.6 8ZM6.8 8H9.2V9.6H6.8V14.4H9.2V16H6.8C5.92 16 5.2 15.29 5.2 14.4V9.6C5.2 8.72 5.92 8 6.8 8ZM21 7H23V13H21ZM11.6 9.6V14.4H13.2V9.6ZM21 15H23V17H21Z"/>
+</svg>

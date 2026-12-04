@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>safe, tamper, vibration, alert</keywords>
+    <next-to>safe, safe-square, alert-octagon</next-to>
+  </metadata>
+  <path d="M4 4H15C16.1 4 17 4.9 17 6V7H18V9H17V14H18V16H17V17C17 18.1 16.1 19 15 19V20H13V19H6V20H4V19C2.9 19 2 18.1 2 17V6C2 4.9 2.9 4 4 4ZM4 6V17H15V6ZM8.5 11.5C8.5 9.84 9.84 8.5 11.5 8.5C13.16 8.5 14.5 9.84 14.5 11.5C14.5 13.16 13.16 14.5 11.5 14.5C9.84 14.5 8.5 13.16 8.5 11.5ZM20 7H22V13H20ZM5 9H7V14H5ZM10 11.5C10 12.33 10.67 13 11.5 13C12.33 13 13 12.33 13 11.5C13 10.67 12.33 10 11.5 10C10.67 10 10 10.67 10 11.5ZM20 15H22V17H20Z"/>
+</svg>

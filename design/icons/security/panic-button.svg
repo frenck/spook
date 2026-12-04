@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>panic button, sos, emergency, noodknop</keywords>
+    <next-to>gesture-tap-button, alarm-light, alert-octagon</next-to>
+  </metadata>
+  <path d="M4 10.5C3.49 10.5 3.07 10.12 3.01 9.62C4.63 6.29 8.05 4 12 4C15.95 4 19.37 6.29 20.99 9.62C20.93 10.12 20.51 10.5 20 10.5H14V15.5H18.5C19.33 15.5 20 16.17 20 17V19.5C20 20.33 19.33 21 18.5 21H5.5C4.67 21 4 20.33 4 19.5V17C4 16.17 4.67 15.5 5.5 15.5H10V10.5Z"/>
+</svg>

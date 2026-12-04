@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>beam sensor, beam broken, alert</keywords>
+    <next-to>motion-sensor, radar, alert-octagon</next-to>
+  </metadata>
+  <path d="M16 4H17C17.55 4 18 4.45 18 5V19C18 19.55 17.55 20 17 20H16C15.45 20 15 19.55 15 19V5C15 4.45 15.45 4 16 4ZM3 4H4C4.55 4 5 4.45 5 5V19C5 19.55 4.55 20 4 20H3C2.45 20 2 19.55 2 19V5C2 4.45 2.45 4 3 4ZM20 7H22V13H20ZM7 11H9V13H7ZM10 11H12V13H10ZM20 15H22V17H20Z"/>
+</svg>
