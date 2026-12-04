@@ -60,8 +60,9 @@ _PROBLEMS: Final = {
     PROBLEM_LINK_QUALITY_OFF: (
         "Its Zigbee2MQTT devices have their Link quality entity turned off, "
         "so how well their messages arrive is not known. Turn it on in the "
-        "device's entity settings. Last seen, for when, is a Zigbee2MQTT "
-        "setting: advanced.last_seen."
+        "device's entity settings. For when, turn on last seen in "
+        "Zigbee2MQTT (advanced.last_seen), then the device's Last seen "
+        "entity: it is off by default too."
     ),
 }
 
