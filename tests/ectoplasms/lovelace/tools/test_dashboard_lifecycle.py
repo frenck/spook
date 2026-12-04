@@ -394,6 +394,40 @@ async def test_delete_dashboard_refused_when_a_dashboard_read_changed(
     assert MAP in hass.data["lovelace"].dashboards
 
 
+async def test_delete_dashboard_refused_when_saved_during_the_last_look(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a save to a dashboard looked at again, while the next is read, stops it.
+
+    The dashboard to delete is looked at again first. The hallway after it
+    takes a turn to read, and the save lands in that turn.
+    """
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+    hallway = hass.data["lovelace"].dashboards[HALLWAY]
+    loading = hallway.async_load
+    loads = 0
+
+    async def _loading_while_the_map_is_saved(**kwargs: Any) -> Any:
+        """Load the hallway; on the last look, save the map first."""
+        nonlocal loads
+        loads += 1
+        # The confirming call reads it twice: for its links, then to look again.
+        if loads == 2:  # noqa: PLR2004
+            await hass.data["lovelace"].dashboards[MAP].async_save({"views": []})
+        return await loading(**kwargs)
+
+    monkeypatch.setattr(hallway, "async_load", _loading_while_the_map_is_saved)
+
+    result = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard=MAP, confirm=listed.data["confirm"]
+    )
+
+    assert loads == 2  # noqa: PLR2004
+    assert result.error
+    assert "not what the list" in result.data["error"]
+    assert MAP in hass.data["lovelace"].dashboards
+
+
 async def test_delete_dashboard_refused_when_it_changed_while_reading_the_rest(
     hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
 ) -> None:

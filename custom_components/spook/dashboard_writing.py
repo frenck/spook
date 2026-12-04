@@ -17,6 +17,8 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.const import EVENT_LOVELACE_UPDATED
+from homeassistant.core import Event, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util.hass_dict import HassKey
@@ -119,13 +121,44 @@ async def async_as_read(
     `read` holds each dashboard by its URL path, with a `fingerprint` of
     its config then. Reading them all hands the event loop a turn per
     dashboard, and a change in one already read would not be in what the
-    caller found. So each is looked at again: the same dashboards, each
-    the same object holding the same. A stored dashboard Home Assistant
-    read before hands back what it holds without waiting on anything, so
-    nothing can change in between. A YAML dashboard is read from its file,
-    which takes a turn, and only changes when somebody edits that file by
-    hand: it is not read again.
+    caller found. So each is read again, and then all are compared in one
+    go: the same dashboards, each the same object holding the same. A
+    YAML dashboard is read from its file, and only changes when somebody
+    edits that file by hand: it is not read again.
+
+    Reading one again can take a turn too, like one that would not load
+    the first time. A save in that turn, to one read again before it,
+    would slip by. Home Assistant tells every save the moment it is made,
+    so any save while they are read again makes the answer no.
+
+    Nothing is awaited after the comparison: the caller acts on it before
+    anything else runs.
     """
+    saved_meanwhile = False
+
+    @callback
+    def _saved(_event: Event) -> None:
+        nonlocal saved_meanwhile
+        saved_meanwhile = True
+
+    held_now: dict[str, str] = {}
+    unsubscribe = hass.bus.async_listen(EVENT_LOVELACE_UPDATED, _saved)
+    try:
+        for url_path, (dashboard, _held) in read.items():
+            if mode_of(dashboard) == YAML:
+                continue
+            # One that will not load is None, like it was when it was read.
+            try:
+                config = await async_load(dashboard)
+            except HomeAssistantError:
+                config = None
+            held_now[url_path] = fingerprint(config)
+    finally:
+        unsubscribe()
+
+    if saved_meanwhile:
+        return False
+
     current = {
         url_path_of(dashboard): dashboard
         for dashboard in (dashboards(hass) or {}).values()
@@ -133,18 +166,10 @@ async def async_as_read(
     if set(current) != set(read):
         return False
 
-    for url_path, (dashboard, held) in read.items():
-        if current[url_path] is not dashboard:
-            return False
-        if mode_of(dashboard) == YAML:
-            continue
-        try:
-            config = await async_load(dashboard)
-        except HomeAssistantError:
-            config = None
-        if fingerprint(config) != held:
-            return False
-    return True
+    return all(
+        current[url_path] is dashboard and held_now.get(url_path, held) == held
+        for url_path, (dashboard, held) in read.items()
+    )
 
 
 @dataclass(frozen=True, slots=True)
