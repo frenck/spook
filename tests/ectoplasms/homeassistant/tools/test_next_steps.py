@@ -749,6 +749,64 @@ async def test_unreadable_dashboards_are_said_next_to_the_findings(
     ]
 
 
+async def test_advice_on_what_is_saved_is_no_step(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test what only advice is about is nothing to do next, and breaks nothing.
+
+    With the real check, not a stand-in: advice has no group of steps, and
+    one finding of it used to take every finding of what is saved along.
+    """
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "advice",
+                    "alias": "Advice",
+                    "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
+                    "conditions": ["{{ is_state('light.kitchen', 'on') }}"],
+                    "actions": [],
+                },
+                {
+                    "id": "never",
+                    "alias": "Never",
+                    "triggers": [{"trigger": "event", "event_type": "spook_boo"}],
+                    "conditions": [
+                        {
+                            "condition": "numeric_state",
+                            "entity_id": "sensor.outside",
+                            "above": 30,
+                            "below": 10,
+                        },
+                        "{{ is_state('light.kitchen', 'on') }}",
+                    ],
+                    "actions": [],
+                },
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error, result.data
+    assert "saved_configuration" not in [
+        row["source"] for row in result.data.get("could_not_read", [])
+    ]
+    assert [
+        step["next"]
+        for step in _steps(result)
+        if step["next"]["tool"] == "spook__migration_check"
+    ] == [
+        {
+            "tool": "spook__migration_check",
+            "arguments": {"rule": "numeric_state_never"},
+        }
+    ]
+
+
 def _batteries(
     monkeypatch: pytest.MonkeyPatch,
     rows: list[tuple[str, str | None, str, Any]],

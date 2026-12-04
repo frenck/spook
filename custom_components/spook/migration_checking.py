@@ -156,10 +156,19 @@ async def _async_saved(
             yield saved
 
 
+# What everything saved is held to when nobody says which rules: what is
+# wrong or outdated. Advice is for whoever asks for it by name. In a house
+# of hundreds of automations it would bury the rest, and what reads these
+# findings to say what needs doing has no place for "works, but".
+WITHOUT_ADVICE: tuple[Rule, ...] = tuple(
+    rule for rule in RULES if rule.family is not Family.ADVICE
+)
+
+
 async def async_migration_check(
     hass: HomeAssistant,
     kinds: tuple[LintKind, ...] = MIGRATION_KINDS,
-    rules: tuple[Rule, ...] = RULES,
+    rules: tuple[Rule, ...] = WITHOUT_ADVICE,
 ) -> MigrationCheck:
     """Return what the rules find in everything saved of these kinds.
 

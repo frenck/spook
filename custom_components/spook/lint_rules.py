@@ -1106,8 +1106,10 @@ def _looks_again(triggers: list[Place]) -> bool:
     ):
         return True
 
-    kinds = {_kind_of_trigger(place.node) for place in triggers}
-    return _TIME_PATTERN in kinds and len(kinds) > 1
+    # A draft is linted before Home Assistant validated it: what a trigger
+    # is can be anything then, a list too.
+    kinds = [_kind_of_trigger(place.node) for place in triggers]
+    return _TIME_PATTERN in kinds and any(kind != _TIME_PATTERN for kind in kinds)
 
 
 def _tells_triggers_apart(draft: Draft) -> bool:

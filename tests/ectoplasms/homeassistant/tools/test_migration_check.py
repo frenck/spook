@@ -18,7 +18,12 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import migration_checking
-from custom_components.spook.migration_checking import Saved
+from custom_components.spook.lint_rules import RULES, Family
+from custom_components.spook.migration_checking import (
+    WITHOUT_ADVICE,
+    Saved,
+    async_migration_check,
+)
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered
 
@@ -356,6 +361,14 @@ async def test_advice_is_only_checked_when_asked_for(
     # Another family keeps it out too.
     result = await call(_NAME, hass_admin_user, family="mistake")
     assert result.data["findings"] == []
+
+    # And so does the check itself, for whoever asks it without naming rules:
+    # what turns its findings into things to do has no place for advice.
+    assert (await async_migration_check(hass)).findings == []
+    assert not any(rule.family is Family.ADVICE for rule in WITHOUT_ADVICE)
+    assert [
+        row["rule"] for row in (await async_migration_check(hass, rules=RULES)).findings
+    ] == ["template_condition_is_state"]
 
 
 async def test_advice_on_what_a_blueprint_made_is_left_alone(

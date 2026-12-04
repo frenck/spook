@@ -840,6 +840,34 @@ async def test_what_was_found_says_which_topic_to_read(
         assert any(line.get("rule") == rule_id for line in served.data["guide"])
 
 
+@pytest.mark.parametrize(
+    "kind_of_trigger", [["state"], {"state": True}, None, 5, [["state"]]]
+)
+async def test_a_trigger_that_is_no_trigger_does_not_stop_the_linter(
+    call: CallTool, hass_admin_user: MockUser, kind_of_trigger: Any
+) -> None:
+    """Test the linter reads past what Home Assistant would refuse.
+
+    It runs before anything validated the draft, so what a trigger is can
+    be anything. The rules that look at all triggers together still answer.
+    """
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {"trigger": kind_of_trigger},
+                {"trigger": "time_pattern", "minutes": "/5"},
+            ],
+            "actions": [{"action": "light.toggle"}],
+        },
+    )
+
+    assert [row["rule"] for row in found] == ["toggle_when_reevaluating"]
+
+
 async def test_nothing_found_sends_nowhere(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:

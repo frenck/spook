@@ -385,6 +385,32 @@ async def test_what_is_refused_for_another_reason_sends_nowhere(
     assert "spook__best_practices" not in result.data["error"]
 
 
+async def test_what_is_refused_and_no_trigger_at_all_is_still_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a refusal comes back as one, however odd what was handed in."""
+    before = _text(hass, "automations.yaml")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={
+            "alias": "Odd",
+            "triggers": [
+                {"trigger": ["state"]},
+                {"trigger": "time_pattern", "minutes": "/5"},
+            ],
+            "actions": [{"action": "light.toggle"}],
+        },
+    )
+
+    assert result.error
+    assert "does not take" in result.data["error"]
+    assert _text(hass, "automations.yaml") == before
+
+
 async def test_a_ghost_is_not_saved_unless_asked(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
