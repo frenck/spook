@@ -9,8 +9,12 @@ from homeassistant.helpers import condition, config_validation as cv, trigger
 from homeassistant.util.yaml import parse_yaml
 
 from custom_components.spook import llm_tools
-from custom_components.spook.catalog_detail import async_example
-from custom_components.spook.catalog_search import DATA_CATALOG_SEARCH
+from custom_components.spook.catalog_detail import _field as field_row, async_example
+from custom_components.spook.catalog_search import (
+    DATA_CATALOG_SEARCH,
+    CatalogItem,
+    Field,
+)
 from custom_components.spook.const import DOMAIN
 import pytest
 
@@ -23,8 +27,6 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
-
-    from custom_components.spook.catalog_search import CatalogItem
 
     from .conftest import CallTool
 
@@ -394,3 +396,41 @@ async def test_every_example_is_taken_by_home_assistant(
 
     # Most of the catalog has an example: this is not a check of nothing.
     assert checked > _SOME_EXAMPLES
+
+
+def test_a_choose_spells_out_the_selectors_it_holds() -> None:
+    """Test a behavior inside a choose gets its choices, like one on its own.
+
+    And a default is kept as written: a supported_features key in it is a
+    value, not a filter to decode.
+    """
+    item = CatalogItem(
+        kind="action",
+        id="script.wake_up",
+        domain="script",
+        integration="Script",
+        name="Wake up",
+    )
+    row = field_row(
+        Field(
+            key="how",
+            config={
+                "default": {"supported_features": 1},
+                "selector": {
+                    "choose": {
+                        "choices": {
+                            "behavior": {
+                                "selector": {"automation_behavior": {"mode": "trigger"}}
+                            }
+                        }
+                    }
+                },
+            },
+        ),
+        item,
+        {},
+        ["script"],
+    )
+    nested = row["selector"]["choose"]["choices"]["behavior"]["selector"]
+    assert nested["automation_behavior"]["options"] == ["first", "all", "each"]
+    assert row["default"] == {"supported_features": 1}

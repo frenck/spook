@@ -187,7 +187,15 @@ def _selector(
 ) -> dict[str, Any]:
     """Return a selector the way Home Assistant writes it, with its choices spelled out."""
     readable: dict[str, Any] = _readable(selector, domains)
-    for kind, config in readable.items():
+    _spell_out(readable, domain, labels)
+    return readable
+
+
+def _spell_out(
+    selector: dict[str, Any], domain: str, labels: Mapping[str, str]
+) -> None:
+    """Spell out the choices of a selector, and of the ones a choose holds."""
+    for kind, config in selector.items():
         if not isinstance(config, dict):
             continue
         if kind == "select" and "options" in config:
@@ -197,7 +205,12 @@ def _selector(
             allowed := _behaviors(config.get("mode"))
         ):
             config["options"] = allowed
-    return readable
+        elif kind == "choose" and isinstance(choices := config.get("choices"), dict):
+            for choice in choices.values():
+                if isinstance(choice, dict) and isinstance(
+                    nested := choice.get("selector"), dict
+                ):
+                    _spell_out(nested, domain, labels)
 
 
 def _field(
@@ -214,9 +227,11 @@ def _field(
     config = field.config
     if isinstance(selector := config.get("selector"), Mapping):
         row["selector"] = _selector(selector, item.domain, labels, domains)
+    # A default or an example is a value, kept as written: a key in it
+    # like supported_features is data, not a filter to decode.
     for key in ("default", "example"):
         if key in config:
-            row[key] = _readable(config[key], domains)
+            row[key] = config[key]
     if config.get("advanced"):
         row["advanced"] = True
     if field.section is not None:
