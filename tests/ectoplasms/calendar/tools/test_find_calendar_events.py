@@ -164,16 +164,16 @@ async def test_the_tool_goes_as_the_user_who_asked(
 
 @pytest.mark.usefixtures("calendars")
 def test_the_tool_says_how_to_change_one_occurrence(hass: HomeAssistant) -> None:
-    """Test the model is told to narrow the window to one occurrence.
+    """Test the model is told to pass the recurrence ID of one occurrence.
 
     Every occurrence of a repeating event has the same uid, and update and
-    delete event find by uid in a window: a week-long one reaches them all.
+    delete event find by uid in a window: one that holds two reaches both.
     And that calendars are read over the network, like Google Calendar.
     """
     tool = next(
         tool for tool in llm_tools.async_get_spook_tools(hass) if tool.name == TOOL
     )
 
-    assert "start_date_time with a duration of one minute" in tool.description
+    assert "pass its recurrence_id too" in tool.description
     assert tool.annotations.read_only
     assert tool.annotations.open_world

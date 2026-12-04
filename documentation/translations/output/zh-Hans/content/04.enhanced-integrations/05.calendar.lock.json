@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "1fdc7f1c26c5d932",
-      "source": "3269b02b15b86efa",
+      "hash": "73e6535388b7b792",
+      "source": "f4db1b0ceaeff05b",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -84,8 +84,8 @@
     },
     {
       "id": "delete-event",
-      "hash": "470441a339318c63",
-      "source": "8b1e35373439a6a7",
+      "hash": "275fd94725ce77a2",
+      "source": "c8861d626912e98f",
       "glossary": {
         "Add action": "添加动作",
         "Calendar: Delete event 👻": "日历: 删除事件 👻",
@@ -127,8 +127,8 @@
     },
     {
       "id": "update-event",
-      "hash": "b29ec9d9478fff98",
-      "source": "b933467f2e368319",
+      "hash": "49be3c9a5c02daac",
+      "source": "d3361885343254e4",
       "glossary": {
         "Add action": "添加动作",
         "Calendar: Update event 👻": "日历: 更新事件 👻",
@@ -170,7 +170,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     }
   ]
 }

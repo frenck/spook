@@ -1670,6 +1670,9 @@
     },
     "logbook_window_too_long": {
       "message": "That is too much to read at once: {days} days at most."
+    },
+    "logbook_entities_required": {
+      "message": "Say which entities to get the logbook entries of."
     }
   },
   "issues": {
@@ -2800,6 +2803,10 @@
           "name": "UID",
           "description": "The identifier of the event to delete, for when you have it."
         },
+        "recurrence_id": {
+          "name": "Recurrence ID",
+          "description": "Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid."
+        },
         "start_date_time": {
           "name": "Start date and time",
           "description": "Where to start looking. Defaults to now."
@@ -2829,6 +2836,10 @@
         "uid": {
           "name": "UID",
           "description": "The identifier of the event to change, for when you have it."
+        },
+        "recurrence_id": {
+          "name": "Recurrence ID",
+          "description": "Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid."
         },
         "start_date_time": {
           "name": "Start date and time",

@@ -3,7 +3,7 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.calendar import CalendarEvent
@@ -160,6 +160,75 @@ async def test_an_end_without_a_time_zone_is_local(hass: HomeAssistant) -> None:
     response = await _find(hass, end_date_time=end.isoformat())
 
     assert _summaries(response) == ["Soon"]
+
+
+def _amsterdam(utc_hour: int, utc_minute: int) -> datetime:
+    """Return a moment of the night the clocks go back, in Amsterdam's time.
+
+    From 00:00 to 01:00 UTC it is 02:00 to 03:00 summer time, and from 01:00
+    to 02:00 UTC it is 02:00 to 03:00 winter time: the same hour, twice.
+    """
+    return dt_util.as_local(
+        datetime(2026, 10, 25, utc_hour, utc_minute, tzinfo=dt_util.UTC)
+    )
+
+
+async def test_a_window_across_the_hour_the_clocks_go_back(
+    hass: HomeAssistant,
+) -> None:
+    """Test a window is measured in time that passes, not on the clock.
+
+    From 02:45 summer time to 02:15 winter time is half an hour, though the
+    clock says it ends before it starts. And half an hour from 02:45 summer
+    time is 02:15 winter time, not 03:15.
+    """
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    agenda = (await _setup(hass))[AGENDA]
+    agenda.events = [
+        CalendarEvent(
+            start=_amsterdam(0, 50), end=_amsterdam(0, 55), summary="In", uid="in"
+        ),
+        CalendarEvent(
+            start=_amsterdam(1, 30), end=_amsterdam(1, 40), summary="Out", uid="out"
+        ),
+    ]
+
+    by_end = await _find(
+        hass,
+        start_date_time="2026-10-25T02:45:00+02:00",
+        end_date_time="2026-10-25T02:15:00+01:00",
+    )
+    by_duration = await _find(
+        hass, start_date_time="2026-10-25T02:45:00+02:00", duration={"minutes": 30}
+    )
+
+    assert _summaries(by_end) == ["In"]
+    assert _summaries(by_duration) == ["In"]
+
+
+async def test_soonest_first_across_the_hour_the_clocks_go_back(
+    hass: HomeAssistant,
+) -> None:
+    """Test 02:45 summer time comes before 02:30 winter time.
+
+    On the clock it is the other way around.
+    """
+    await hass.config.async_set_time_zone("Europe/Amsterdam")
+    agenda = (await _setup(hass))[AGENDA]
+    agenda.events = [
+        CalendarEvent(
+            start=_amsterdam(1, 30), end=_amsterdam(1, 40), summary="Winter", uid="w"
+        ),
+        CalendarEvent(
+            start=_amsterdam(0, 45), end=_amsterdam(0, 55), summary="Summer", uid="s"
+        ),
+    ]
+
+    response = await _find(
+        hass, start_date_time="2026-10-25T00:00:00+02:00", duration={"hours": 6}
+    )
+
+    assert _summaries(response) == ["Summer", "Winter"]
 
 
 async def test_a_year_at_most(hass: HomeAssistant) -> None:
@@ -327,13 +396,19 @@ async def test_the_uid_found_moves_the_event(hass: HomeAssistant) -> None:
 async def test_the_uid_found_deletes_one_occurrence(hass: HomeAssistant) -> None:
     """Test an occurrence found by searching is deleted, and the series stays.
 
-    The window starts where the occurrence does, so only that one is found
-    again by its uid.
+    The occurrences last two days, so the window on the second also holds
+    the first: the recurrence ID found picks the one.
     """
     agenda = (await _setup(hass))[AGENDA]
     agenda.events = [
-        an_event("Holiday cover", 2, "cover", recurrence_id="1"),
-        an_event("Holiday cover", 26, "cover", recurrence_id="2"),
+        CalendarEvent(
+            start=at(hours),
+            end=at(hours + 48),
+            summary="Holiday cover",
+            uid="cover",
+            recurrence_id=rid,
+        )
+        for hours, rid in ((2, "1"), (26, "2"))
     ]
 
     found = (await _find(hass, search="holiday cover"))[AGENDA]["events"]
@@ -344,6 +419,7 @@ async def test_the_uid_found_deletes_one_occurrence(hass: HomeAssistant) -> None
         {
             "entity_id": AGENDA,
             "uid": second["uid"],
+            "recurrence_id": second["recurrence_id"],
             "start_date_time": second["start"],
             "duration": {"minutes": 1},
         },

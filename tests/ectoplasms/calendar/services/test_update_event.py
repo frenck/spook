@@ -116,6 +116,63 @@ async def test_an_occurrence_is_changed_on_its_own(hass: HomeAssistant) -> None:
     assert [kept.summary for kept in agenda.events] == ["Retro", "Standup"]
 
 
+def _two_day_series() -> list[CalendarEvent]:
+    """Return a daily series whose occurrences last two days, so they overlap."""
+    return [
+        CalendarEvent(
+            start=at(hours),
+            end=at(hours + 48),
+            summary="Shift",
+            uid="s",
+            recurrence_id=rid,
+        )
+        for hours, rid in ((2, "1"), (26, "2"))
+    ]
+
+
+async def test_a_recurrence_id_changes_only_that_occurrence(
+    hass: HomeAssistant,
+) -> None:
+    """Test a recurrence ID picks one occurrence, where a window cannot.
+
+    Each occurrence lasts two days, so any window on the second one also
+    holds the first. The recurrence ID tells them apart.
+    """
+    agenda = await _setup(hass)
+    agenda.events = _two_day_series()
+
+    await _update(
+        hass,
+        uid="s",
+        recurrence_id="2",
+        start_date_time=at(26).isoformat(),
+        duration={"minutes": 1},
+        new_summary="Swapped",
+    )
+
+    assert [(uid, occurrence) for uid, occurrence, _ in agenda.updated] == [("s", "2")]
+    assert [kept.summary for kept in agenda.events] == ["Shift", "Swapped"]
+
+
+@pytest.mark.parametrize("recurrence_id", [None, ""])
+async def test_an_empty_recurrence_id_is_left_out(
+    hass: HomeAssistant, recurrence_id: str | None
+) -> None:
+    """Test an empty recurrence ID finds by the uid alone.
+
+    It is what find events hands back for an event that does not repeat,
+    and a template passes it on as it is.
+    """
+    agenda = await _setup(hass)
+    agenda.events = [an_event("Bin day", 2, "bins")]
+
+    await _update(hass, uid="bins", recurrence_id=recurrence_id, shift={"days": 1})
+
+    assert [(uid, occurrence) for uid, occurrence, _ in agenda.updated] == [
+        ("bins", None)
+    ]
+
+
 async def test_something_to_change_has_to_be_said(hass: HomeAssistant) -> None:
     """Test finding events without changing anything is refused."""
     agenda = await _setup(hass)

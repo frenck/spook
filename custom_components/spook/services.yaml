@@ -531,6 +531,10 @@ calendar_delete_event:
       required: false
       selector:
         text:
+    recurrence_id:
+      required: false
+      selector:
+        text:
     start_date_time:
       required: false
       example: "2026-10-04 08:00:00"
@@ -568,6 +572,10 @@ calendar_update_event:
       selector:
         text:
     uid:
+      required: false
+      selector:
+        text:
+    recurrence_id:
       required: false
       selector:
         text:

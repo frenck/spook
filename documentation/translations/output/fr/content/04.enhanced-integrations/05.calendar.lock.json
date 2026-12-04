@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "ca18e4c200fbaee8",
-      "source": "3269b02b15b86efa",
+      "hash": "f923daa83c7b0bb8",
+      "source": "f4db1b0ceaeff05b",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -84,8 +84,8 @@
     },
     {
       "id": "delete-event",
-      "hash": "892bb31760427a48",
-      "source": "8b1e35373439a6a7",
+      "hash": "4de3b79e18370563",
+      "source": "c8861d626912e98f",
       "glossary": {
         "Add action": "Ajouter une action",
         "Calendar: Delete event 👻": "Calendrier: Supprimer un événement 👻",
@@ -126,8 +126,8 @@
     },
     {
       "id": "update-event",
-      "hash": "4abfda26d9a23796",
-      "source": "b933467f2e368319",
+      "hash": "40e93d2b53796a81",
+      "source": "d3361885343254e4",
       "glossary": {
         "Add action": "Ajouter une action",
         "Calendar: Update event 👻": "Calendrier: Modifier un événement 👻",
@@ -168,7 +168,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     }
   ]
 }

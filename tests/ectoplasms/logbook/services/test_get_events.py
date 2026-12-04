@@ -380,6 +380,20 @@ async def test_the_same_as_the_logbook_websocket(
     ]
 
 
+async def test_no_entities_is_refused(hass: HomeAssistant) -> None:
+    """Test an empty list is refused, not read as the whole house.
+
+    An empty list is what a blueprint passes for an input left empty, and
+    the logbook reads no entities as all of them.
+    """
+    hass.states.async_set("light.porch", "on")
+    await async_recorded(hass)
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await _get(hass, entity_id=[])
+    assert raised.value.translation_key == "logbook_entities_required"
+
+
 async def test_a_sensor_that_measures_all_the_time_is_refused(
     hass: HomeAssistant,
 ) -> None:

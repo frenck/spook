@@ -38,8 +38,8 @@
     },
     {
       "id": "find-events",
-      "hash": "bcea91be18010248",
-      "source": "3269b02b15b86efa",
+      "hash": "85b10ea6956071f6",
+      "source": "f4db1b0ceaeff05b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -68,8 +68,8 @@
     },
     {
       "id": "delete-event",
-      "hash": "baeb14d19368511c",
-      "source": "8b1e35373439a6a7",
+      "hash": "11a2c9a4b7bbbdff",
+      "source": "c8861d626912e98f",
       "glossary": {
         "Add action": "Adicionar ação",
         "Calendar: Delete event 👻": "Calendário: Excluir evento 👻",
@@ -94,8 +94,8 @@
     },
     {
       "id": "update-event",
-      "hash": "848cdc8f00dc6eb0",
-      "source": "b933467f2e368319",
+      "hash": "736be861754245a1",
+      "source": "d3361885343254e4",
       "glossary": {
         "Add action": "Adicionar ação",
         "Calendar: Update event 👻": "Calendário: Atualizar evento 👻",
@@ -121,7 +121,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -156,6 +156,7 @@ Data:
 
 - `summary` (optional, text): The title of the events to delete, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to delete, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.
@@ -192,6 +193,7 @@ Data:
 
 - `summary` (optional, text): The title of the events to change, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to change, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.

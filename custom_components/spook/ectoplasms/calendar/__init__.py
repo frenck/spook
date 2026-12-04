@@ -11,6 +11,7 @@ import voluptuous as vol
 from homeassistant.components.calendar.const import (
     EVENT_DURATION,
     EVENT_END_DATETIME,
+    EVENT_RECURRENCE_ID,
     EVENT_START_DATETIME,
     EVENT_SUMMARY,
     EVENT_UID,
@@ -48,10 +49,14 @@ WINDOW_SCHEMA = {
     ),
 }
 
-# Which events, and where to look for them.
+# Which events, and where to look for them. A recurrence ID picks one
+# occurrence of a repeating event: they all share its uid. An empty one is
+# what find events hands back for an event that does not repeat, passed
+# on by a template.
 FIND_SCHEMA = {
     vol.Optional(EVENT_SUMMARY): cv.string,
     vol.Optional(EVENT_UID): cv.string,
+    vol.Optional(EVENT_RECURRENCE_ID): vol.Any(None, cv.string),
     **WINDOW_SCHEMA,
 }
 
@@ -62,19 +67,20 @@ def _window_of(
     default: timedelta | None = None,
     longest: timedelta | None = None,
 ) -> tuple[datetime, datetime]:
-    """Return the stretch of time to look in.
+    """Return the stretch of time to look in, in local time.
 
     There is no looking through a calendar without saying how far, unless
-    there is a default for it. Both ends are brought to local time before
-    they are compared: a time written without a zone is Home Assistant's
-    own, and now has one.
+    there is a default for it. Worked out and compared in UTC: in local
+    time, the hour the clocks go back happens twice, and Python compares
+    two local times by what the clock says. A time written without a zone
+    is Home Assistant's own.
     """
-    start = dt_util.as_local(call.data.get(EVENT_START_DATETIME) or dt_util.now())
+    start = dt_util.as_utc(call.data.get(EVENT_START_DATETIME) or dt_util.utcnow())
 
     if (duration := call.data.get(EVENT_DURATION)) is not None:
         end = start + duration
     elif (end_at := call.data.get(EVENT_END_DATETIME)) is not None:
-        end = dt_util.as_local(end_at)
+        end = dt_util.as_utc(end_at)
     elif default is not None:
         end = start + default
     else:
@@ -96,7 +102,7 @@ def _window_of(
             translation_placeholders={"days": str(longest.days)},
         )
 
-    return start, end
+    return dt_util.as_local(start), dt_util.as_local(end)
 
 
 async def async_find_events(
@@ -107,12 +113,14 @@ async def async_find_events(
     `calendar.get_events` leaves the uid out of what it returns, so an
     automation that wants to change an event has no way to learn it. Looking
     events up by their title, inside a stretch of time, is what it can do.
+    A recurrence ID narrows it to that one occurrence of a repeating event.
 
     A title or a uid is required. "Everything in the next week" is not a
     question this answers: that is how a calendar gets emptied by accident.
     """
     summary: str | None = call.data.get(EVENT_SUMMARY)
     uid: str | None = call.data.get(EVENT_UID)
+    recurrence_id: str | None = call.data.get(EVENT_RECURRENCE_ID) or None
     if summary is None and uid is None:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
@@ -127,6 +135,7 @@ async def async_find_events(
         for event in events
         if (summary is None or event.summary == summary)
         and (uid is None or event.uid == uid)
+        and (recurrence_id is None or event.recurrence_id == recurrence_id)
     ]
 
 
@@ -139,8 +148,10 @@ async def async_search_events(
     capitals, as one piece of text: "bin day" finds "Bin day (green)", not
     "Bin collection day". Nothing searched for is every event.
 
-    Soonest first. Most calendars hand them over like that already; some do
-    not, and `events[0]` is then still the next one.
+    Soonest first, by the moment it starts rather than what the clock says,
+    which is the same but for the hour the clocks go back. Most calendars
+    hand them over like that already; some do not, and `events[0]` is then
+    still the next one.
     """
     start, end = _window_of(call, default=SEARCH_WINDOW, longest=LONGEST_SEARCH_WINDOW)
     events = await entity.async_get_events(entity.hass, start, end)
@@ -150,7 +161,7 @@ async def async_search_events(
     if search := (call.data.get(ATTR_SEARCH) or "").strip().casefold():
         events = [event for event in events if _mentions(event, search)]
 
-    return sorted(events, key=lambda event: event.start_datetime_local)
+    return sorted(events, key=lambda event: dt_util.as_utc(event.start_datetime_local))
 
 
 def _mentions(event: CalendarEvent, search: str) -> bool:

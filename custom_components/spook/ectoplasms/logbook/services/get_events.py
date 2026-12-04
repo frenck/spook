@@ -147,7 +147,14 @@ class SpookService(AbstractSpookService):
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
         """Handle the service call."""
-        entity_ids: list[str] = call.data[ATTR_ENTITY_ID]
+        # An empty list is what a blueprint passes for an input left empty,
+        # and the logbook reads that as the whole house.
+        if not (entity_ids := call.data[ATTR_ENTITY_ID]):
+            raise ServiceValidationError(
+                translation_domain=SPOOK_DOMAIN,
+                translation_key="logbook_entities_required",
+            )
+
         start, end = _window(call.data)
 
         if not logbook_can_answer(self.hass):
