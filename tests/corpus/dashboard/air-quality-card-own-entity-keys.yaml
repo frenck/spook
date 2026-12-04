@@ -1,0 +1,27 @@
+source: https://github.com/frenck/spook/issues/2184
+note: >-
+  The air quality cards name every sensor under a key of their own, ending in
+  `_entity`. A templated one and a dotted name under no domain are left alone.
+expect:
+  entities:
+    find:
+      - sensor.bedroom_co2
+      - sensor.bedroom_pm25
+      - sensor.bedroom_temperature
+      - sensor.outdoor_pm25
+      - sensor.bedroom_aqi
+    not_find:
+      - ppm.co2
+---
+type: vertical-stack
+cards:
+  - type: custom:air-quality-card
+    name: Bedroom
+    co2_entity: sensor.bedroom_co2
+    pm25_entity: sensor.bedroom_pm25
+    temperature_entity: sensor.bedroom_temperature
+    outdoor_pm25_entity: sensor.outdoor_pm25
+    humidity_entity: "{{ 'sensor.bedroom_humidity' }}"
+  - type: custom:air-quality-card
+    aqi_entity: sensor.bedroom_aqi
+    voc_entity: ppm.co2
