@@ -166,6 +166,22 @@
       "date": "2026-12-04"
     },
     {
+      "id": "apps",
+      "hash": "7431b477161d31f1",
+      "source": "388b3ca201a220dc",
+      "glossary": {
+        "action": "Aktion",
+        "device": "Gerät",
+        "integration": "Integration",
+        "logs": "Protokolle",
+        "restart": "neu starten",
+        "sidebar": "Seitenleiste",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
       "id": "the-marketplace",
       "hash": "e4c27a43e323c571",
       "source": "cd08338dfedfb8f9",

@@ -179,6 +179,24 @@
       "date": "2026-12-04"
     },
     {
+      "id": "apps",
+      "hash": "bf346a1e608a0dbe",
+      "source": "388b3ca201a220dc",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "integration": "集成",
+        "logs": "日志",
+        "restart": "重启",
+        "sidebar": "侧边栏",
+        "state": "状态",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
       "id": "the-marketplace",
       "hash": "caff63fc91afdb94",
       "source": "cd08338dfedfb8f9",
