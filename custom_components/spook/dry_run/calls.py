@@ -371,8 +371,18 @@ def _end_if_it_stops_itself(
                     f"this run is not known: {call.data_unknown}"
                 ),
             )
+        # homeassistant.turn_off hands its data on unchecked, and the schema
+        # of automation.turn_off reads "false" as false.
         data = call.judged if call.judged is not None else call.data
-        if data.get(_STOP_ACTIONS, True) is False:
+        try:
+            stop_actions = cv.boolean(data.get(_STOP_ACTIONS, True))
+        except probatio.Invalid:
+            raise Ended(
+                CANNOT_TELL,
+                at=path,
+                why="it turns this automation off with a stop_actions that is no yes or no",
+            ) from None
+        if not stop_actions:
             return
 
     raise Ended(

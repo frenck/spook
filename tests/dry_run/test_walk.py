@@ -1001,7 +1001,11 @@ async def test_a_random_decision_is_not_predicted(
 @pytest.mark.parametrize("domain", ["automation", "homeassistant"])
 @pytest.mark.parametrize(
     ("data", "ends"),
-    [({}, "stopped"), ({"stop_actions": False}, "finished")],
+    [
+        ({}, "stopped"),
+        ({"stop_actions": False}, "finished"),
+        ({"stop_actions": "false"}, "finished"),
+    ],
 )
 async def test_an_automation_turning_itself_off_stops_its_run(
     hass: HomeAssistant, house: Calls, domain: str, data: dict[str, Any], ends: str
@@ -1115,4 +1119,27 @@ async def test_toggling_itself_after_a_change_is_not_predicted(
 
     assert answer["ends"] == "cannot_tell"
     assert answer["at"] == "action/1"
+    assert not any(house.values())
+
+
+async def test_an_amount_spooks_increment_may_refuse_is_not_predicted(
+    hass: HomeAssistant, house: Calls
+) -> None:
+    """Test an increment by an amount, which can be refused, cannot be told."""
+    async_mock_service(hass, "input_number", "increment")
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "input_number.increment",
+                "target": {"entity_id": "input_number.level"},
+                "data": {"amount": 0.5},
+            },
+            HALL_ON,
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/0"
     assert not any(house.values())

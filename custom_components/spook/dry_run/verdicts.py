@@ -321,6 +321,18 @@ def refusal(
     """
     if (domain, service) == ("fan", "turn_on"):
         return _fan_refusal(data, state)
+    if (
+        domain == "input_number"
+        and service in ("increment", "decrement")
+        and data.get("amount") is not None
+    ):
+        # Spook's own increment refuses an amount that is not a multiple of
+        # the step, an error that stops the run.
+        why = (
+            f"{domain}.{service} refuses an amount that is not a multiple of "
+            "the step, which Spook does not judge yet"
+        )
+        raise MayRefuse(why)
     if (domain, service) not in _SETTERS:
         return None
 
