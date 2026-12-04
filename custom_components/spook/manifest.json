@@ -64,6 +64,7 @@
     "water_heater",
     "weather",
     "zeroconf",
+    "zha",
     "zwave_js"
   ],
   "codeowners": ["@frenck"],
