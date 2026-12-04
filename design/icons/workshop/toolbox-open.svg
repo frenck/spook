@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>toolbox open, open toolbox, gereedschapskist, werkzeugkasten, tools</keywords>
+    <next-to>toolbox, toolbox-outline, hammer-wrench</next-to>
+  </metadata>
+  <path d="M3 11H21C21.55 11 22 11.45 22 12V20C22 20.55 21.55 21 21 21H3C2.45 21 2 20.55 2 20V12C2 11.45 2.45 11 3 11ZM2 9.5L4 5.5H8.13C8.05 5.35 8 5.18 8 5V3C8 2.45 8.45 2 9 2H15C15.55 2 16 2.45 16 3V5C16 5.18 15.95 5.35 15.87 5.5H20L22 9.5ZM6.5 8H17.5L16.75 6.75H7.25ZM14.5 5.5V3.5H9.5V5.5ZM10.5 13.5C10.22 13.5 10 13.72 10 14V15C10 15.28 10.22 15.5 10.5 15.5H13.5C13.78 15.5 14 15.28 14 15V14C14 13.72 13.78 13.5 13.5 13.5Z"/>
+</svg>

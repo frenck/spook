@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>pill dispenser, medication dispenser, medicijndispenser, pills, medicine, dispenser</keywords>
+    <next-to>pill-multiple, medication, cup</next-to>
+  </metadata>
+  <path d="M7.5 2H16.5C17.88 2 19 3.12 19 4.5V14.5C19 15.88 17.88 17 16.5 17H7.5C6.12 17 5 15.88 5 14.5V4.5C5 3.12 6.12 2 7.5 2ZM16.4 8.5C16.4 6.07 14.43 4.1 12 4.1C9.57 4.1 7.6 6.07 7.6 8.5C7.6 10.93 9.57 12.9 12 12.9C14.43 12.9 16.4 10.93 16.4 8.5ZM7.5 18.5H16.5L15.5 22H8.5ZM10.3 8.5L12 6.8C12.47 6.33 13.23 6.33 13.7 6.8C14.17 7.27 14.17 8.03 13.7 8.5L12 10.2C11.53 10.67 10.77 10.67 10.3 10.2C9.83 9.73 9.83 8.97 10.3 8.5ZM9 13.6V15H15V13.6Z"/>
+</svg>

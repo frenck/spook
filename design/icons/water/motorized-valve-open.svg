@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>motorized valve, open, water on</keywords>
+    <next-to>valve-open, pipe-valve, water-pump</next-to>
+  </metadata>
+  <path d="M6.5 2H17.5C18.33 2 19 2.67 19 3.5V7.5C19 8.33 18.33 9 17.5 9H13V13.67C14.17 14.08 15 15.19 15 16.5C15 17.81 14.17 18.92 13 19.33V20H11V19.33C9.83 18.92 9 17.81 9 16.5C9 15.19 9.83 14.08 11 13.67V9H6.5C5.67 9 5 8.33 5 7.5V3.5C5 2.67 5.67 2 6.5 2ZM2 11H4V22H2ZM20 11H22V22H20ZM10.5 5.5C10.5 6.33 11.17 7 12 7C12.83 7 13.5 6.33 13.5 5.5C13.5 4.67 12.83 4 12 4C11.17 4 10.5 4.67 10.5 5.5Z"/>
+</svg>

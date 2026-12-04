@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>keyhole, sleutelgat, schlüsselloch, key, lock, escutcheon</keywords>
+    <next-to>lock, key, lock-outline</next-to>
+  </metadata>
+  <path d="M12 2C15.31 2 18 4.69 18 8V16C18 19.31 15.31 22 12 22C8.69 22 6 19.31 6 16V8C6 4.69 8.69 2 12 2ZM14.6 9.5C14.6 8.06 13.44 6.9 12 6.9C10.56 6.9 9.4 8.06 9.4 9.5C9.4 10.35 9.81 11.1 10.43 11.58L9.6 17H14.4L13.57 11.58C14.19 11.1 14.6 10.35 14.6 9.5Z"/>
+</svg>

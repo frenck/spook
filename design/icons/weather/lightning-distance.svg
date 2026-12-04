@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lightning distance, strike distance, storm distance, onweer afstand, gewitter entfernung</keywords>
+    <next-to>weather-lightning, map-marker-distance, ruler</next-to>
+  </metadata>
+  <path d="M2 19L6.5 15.5V18H17.5V15.5L22 19L17.5 22.5V20H6.5V22.5ZM11.45 10.15H8.7L12.55 2.45V6.85H15.3L11.45 14.55Z"/>
+</svg>

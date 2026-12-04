@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>toilet, running toilet, leak, overflow, wc, alert</keywords>
+    <next-to>toilet, water-alert, paper-roll</next-to>
+  </metadata>
+  <path d="M7.5 20.33V18.25C4.17 17 2.5 14.57 2.5 12H10.83V5.33C10.83 4.42 11.57 3.67 12.5 3.67H15.83C16.75 3.67 17.5 4.41 17.5 5.33V12C17.5 14.6 16.17 16.89 14.17 18.25V20.33ZM4.41 13.67C4.88 15.26 7.5 17 9.17 17.27V18.67H12.5V17.27C13.98 16.58 15.12 15.26 15.59 13.67ZM12.5 5.33V12H15.83V5.33ZM20 7H22V13H20ZM13.33 6.17H15V8.67H13.33ZM20 15H22V17H20Z"/>
+</svg>

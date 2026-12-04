@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>vacuum filter, replace, clean filter, hepa, dust filter, robot vacuum, alert, cleaning</keywords>
+    <next-to>air-filter, filter, robot-vacuum-alert</next-to>
+  </metadata>
+  <path d="M3.33 6H7.83C7.54 5.84 7.33 5.5 7.33 5.1V4C7.33 3.45 7.73 3 8.22 3H11.78C12.27 3 12.67 3.45 12.67 4V5.1C12.67 5.5 12.46 5.84 12.17 6H16.67C17.4 6 18 6.67 18 7.5V18.5C18 19.33 17.4 20 16.67 20H3.33C2.6 20 2 19.33 2 18.5V7.5C2 6.67 2.6 6 3.33 6ZM3.78 8V18H16.22V8ZM5.76 8.6L6.71 13.77L7.8 8.58L9.09 8.6L10 13.53L10.91 8.6L12.2 8.58L13.29 13.77L14.24 8.6L15.54 8.9L13.98 17.4L12.68 17.42L11.6 12.23L10.65 17.4H9.35L8.4 12.23L7.32 17.42L6.02 17.4L4.46 8.9ZM20 8H22V14H20ZM20 16H22V18H20Z"/>
+</svg>

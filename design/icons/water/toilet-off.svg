@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>toilet, wc, out of order, off</keywords>
+    <next-to>toilet, paper-roll, water-off</next-to>
+  </metadata>
+  <path d="M9 22V19.5C5 18 3 15.09 3 12H10.11L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L17.36 19.25C17.24 19.33 17.12 19.42 17 19.5V22ZM15 4V11.8L13 9.8V4C13 2.9 13.89 2 15 2H19C20.1 2 21 2.9 21 4V12C21 13.66 20.55 15.22 19.76 16.56L18.28 15.08C18.46 14.74 18.6 14.38 18.71 14H17.2L15.2 12H19V4ZM15.92 17.81L12.11 14H5.29C5.86 15.91 9 18 11 18.33V20H15V18.33C15.32 18.18 15.63 18.01 15.92 17.81ZM16 5H18V8H16Z"/>
+</svg>

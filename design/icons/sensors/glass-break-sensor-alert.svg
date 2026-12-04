@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>glass break, broken, alert</keywords>
+    <next-to>glass-fragile, window-closed-variant, alert-octagon</next-to>
+  </metadata>
+  <path d="M4 3H16C17.1 3 18 3.9 18 5V19C18 20.1 17.1 21 16 21H4C2.9 21 2 20.1 2 19V5C2 3.9 2.9 3 4 3ZM11.28 11.15L8.72 12.98L7.2 17.04L4 18.59V19H12.99L13.79 17.01ZM4 16.92L6 15.96L7.48 12.02L10.02 10.21L7.51 9.27L4 9.69ZM4 5V8.18L7.69 7.73L10.39 8.75L9.78 6.91L10.93 5ZM16 10.6L14.09 9.81L12.59 10.41L15.41 16.99L14.61 19H16ZM12.67 5L11.42 7.09L12.06 9.01L14.11 8.19L16 8.98V5ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

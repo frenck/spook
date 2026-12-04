@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>wind vane, weather vane, weathercock, wind direction, windwijzer, windhaan, wetterhahn</keywords>
+    <next-to>windsock, compass-outline, weather-windy</next-to>
+  </metadata>
+  <path d="M2 2.5H5L7.14 5H15.5V2L22 6L15.5 10V7H13V20H16.5C16.78 20 17 20.22 17 20.5V21.5C17 21.78 16.78 22 16.5 22H7.5C7.22 22 7 21.78 7 21.5V20.5C7 20.22 7.22 20 7.5 20H11V7H7.14L5 9.5H2L5 6Z"/>
+</svg>

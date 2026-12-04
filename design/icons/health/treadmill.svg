@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>treadmill, running machine, loopband, laufband, ftms</keywords>
+    <next-to>run, run-fast, walk</next-to>
+  </metadata>
+  <path d="M3.75 17H17.57L18.63 10.38H13.88V11.5H12.12V8.62H18.91L19.33 6H18C17.45 6 17 5.55 17 5V4C17 3.45 17.45 3 18 3H21C21.55 3 22 3.45 22 4V5C22 5.42 21.74 5.79 21.36 5.93L19.51 17.53C19.81 17.85 20 18.28 20 18.75C20 19.45 19.59 20.05 19 20.33V22H17V20.5H5V22H3V20.33C2.41 20.05 2 19.45 2 18.75C2 17.78 2.78 17 3.75 17ZM4.5 18.25V19.25H17.5V18.25Z"/>
+</svg>

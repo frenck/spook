@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>legionella, anti legionella, disinfection, thermal disinfection</keywords>
+    <next-to>water-boiler, water-boiler-alert, shield-check</next-to>
+  </metadata>
+  <path d="M4 2H12C13.11 2 14 2.89 14 4V12.51Q13 13.06 13 14.25V17Q13 17.37 13.02 17.72C12.72 17.9 12.37 18 12 18H11V20H13.48Q13.69 20.6 14 21.13V22H11C9.89 22 9 21.11 9 20V18H7V20C7 21.11 6.11 22 5 22H2V20H5V18H4C2.89 18 2 17.11 2 16V4C2 2.89 2.89 2 4 2ZM19 12.5L23 14.25V17C23 19.5 21.25 21.75 19 22.5C16.75 21.75 15 19.5 15 17V14.25ZM8 4.97C6.9 4.97 6 5.87 6 6.97C6 8.07 6.9 8.97 8 8.97C9.1 8.97 10 8.07 10 6.97C10 5.87 9.1 4.97 8 4.97ZM6 14.5V16H10V14.5Z"/>
+</svg>

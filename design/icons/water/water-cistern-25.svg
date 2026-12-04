@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>cistern, rainwater tank, underground tank, regenwaterput, zisterne, level, 25%, a quarter</keywords>
+    <next-to>storage-tank, water-well, battery-20</next-to>
+  </metadata>
+  <path d="M6 11H9.5V5H9C8.45 5 8 4.55 8 4C8 3.45 8.45 3 9 3H15C15.55 3 16 3.45 16 4C16 4.55 15.55 5 15 5H14.5V11H18C19.66 11 21 12.34 21 14V19C21 20.66 19.66 22 18 22H6C4.34 22 3 20.66 3 19V14C3 12.34 4.34 11 6 11ZM5 13V17.2C7.37 16.71 9.93 17.06 12 18.25C14.07 19.44 16.63 19.79 19 19.3V13ZM2 7H7.5V9H2ZM16.5 7H22V9H16.5Z"/>
+</svg>

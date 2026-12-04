@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>murphy bed, wall bed, folding bed, opklapbed, schrankbett, open, folded down, bedroom</keywords>
+    <next-to>bed-single, wardrobe, cupboard</next-to>
+  </metadata>
+  <path d="M4 2H20C20.55 2 21 2.45 21 3V12C21.55 12 22 12.45 22 13V17C22 17.55 21.55 18 21 18V21H19V18H5V21H3V18C2.45 18 2 17.55 2 17V13C2 12.45 2.45 12 3 12V3C3 2.45 3.45 2 4 2ZM19 12V4H5V12ZM8.5 6.5H15.5C16.05 6.5 16.5 6.95 16.5 7.5V9C16.5 9.55 16.05 10 15.5 10H8.5C7.95 10 7.5 9.55 7.5 9V7.5C7.5 6.95 7.95 6.5 8.5 6.5Z"/>
+</svg>

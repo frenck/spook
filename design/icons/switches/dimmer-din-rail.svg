@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>din rail, dali, knx dimmer, distribution board, dimmer actuator</keywords>
+    <next-to>chip, light-switch, brightness-6</next-to>
+  </metadata>
+  <path d="M7.5 2H16.5C17.33 2 18 2.67 18 3.5V20.5C18 21.33 17.33 22 16.5 22H7.5C6.67 22 6 21.33 6 20.5V3.5C6 2.67 6.67 2 7.5 2ZM16 12C16 9.79 14.21 8 12 8C9.79 8 8 9.79 8 12C8 14.21 9.79 16 12 16C14.21 16 16 14.21 16 12ZM14.75 12C14.75 13.52 13.52 14.75 12 14.75V9.25C13.52 9.25 14.75 10.48 14.75 12ZM2 10.5H4.5V13.5H2ZM19.5 10.5H22V13.5H19.5ZM7.5 3.5V5.5H9.5V3.5ZM11 3.5V5.5H13V3.5ZM14.5 3.5V5.5H16.5V3.5ZM7.5 18.5V20.5H9.5V18.5ZM11 18.5V20.5H13V18.5ZM14.5 18.5V20.5H16.5V18.5Z"/>
+</svg>

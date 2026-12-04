@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>water meter, leak, continuous flow, alert, lekkage</keywords>
+    <next-to>meter-gas, meter-electric, water</next-to>
+  </metadata>
+  <path d="M2 9.45H3.28V10.3H3.91C4.67 7.37 7.33 5.2 10.5 5.2C13.67 5.2 16.33 7.37 17.09 10.3H17.73V9.45H19V14.55H17.73V13.7H17.09C16.33 16.63 13.67 18.8 10.5 18.8C7.33 18.8 4.67 16.63 3.91 13.7H3.28V14.55H2ZM7.1 7.32V9.03H10.23C9.57 9.82 7.95 11.91 7.95 13.28C7.95 14.69 9.09 15.83 10.5 15.83C11.91 15.83 13.05 14.69 13.05 13.28C13.05 11.91 11.43 9.82 10.77 9.03H13.9V7.32ZM21 7H23V13H21ZM21 15H23V17H21Z"/>
+</svg>

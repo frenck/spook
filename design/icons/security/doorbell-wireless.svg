@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>wireless doorbell, doorbell button, draadloze bel, funkklingel, 433 mhz</keywords>
+    <next-to>doorbell, camera-wireless, bell</next-to>
+  </metadata>
+  <path d="M12 2C13.1 2 14 2.9 14 4V20C14 21.1 13.1 22 12 22H4C2.9 22 2 21.1 2 20V4C2 2.9 2.9 2 4 2ZM12 20V4H4V20ZM8 10C9.1 10 10 10.9 10 12C10 13.1 9.1 14 8 14C6.9 14 6 13.1 6 12C6 10.9 6.9 10 8 10ZM22 8H20.67C20.67 5.42 18.58 3.33 16 3.33V2C19.31 2 22 4.69 22 8ZM18 8C18 6.9 17.1 6 16 6V4.67C17.84 4.67 19.33 6.16 19.33 8Z"/>
+</svg>

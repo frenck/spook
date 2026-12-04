@@ -25,6 +25,7 @@
   "blender-off": ["blender", "food processor", "smoothie maker", "keukenmachine", "off", "kitchen"],
   "bottle-sterilizer": ["bottle sterilizer", "steriliser", "sterilisator", "baby bottle", "steam", "baby"],
   "bottle-warmer": ["bottle warmer", "baby bottle", "flessenwarmer", "flaschenw\u00e4rmer", "baby"],
+  "bottle-warmer-off": ["bottle warmer", "baby bottle", "flessenwarmer", "flaschenw\u00e4rmer", "baby", "off"],
   "bread-maker": ["bread maker", "bread machine", "broodbakmachine", "brotbackautomat"],
   "capsule-coffee-machine": ["capsule", "pod machine", "coffee machine", "cupmachine", "kapselmaschine", "kitchen"],
   "clothes-care-cabinet": ["clothes care", "steam closet", "styler", "garment care", "airdresser"],

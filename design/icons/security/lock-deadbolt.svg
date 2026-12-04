@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>deadbolt, thumb turn, nachtschoot, draaiknop, riegel, locked</keywords>
+    <next-to>lock, lock-smart, lock-open</next-to>
+  </metadata>
+  <path d="M22 12C22 17.52 17.52 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2C17.52 2 22 6.48 22 12ZM6 9Q3 9 3 12Q3 15 6 15H8.62Q9.88 16.5 12 16.5Q14.12 16.5 15.38 15H18Q21 15 21 12Q21 9 18 9H15.38Q14.12 7.5 12 7.5Q9.88 7.5 8.62 9ZM6 10.5H9.4C9.92 9.6 10.89 9 12 9C13.11 9 14.08 9.6 14.6 10.5H18C18.83 10.5 19.5 11.17 19.5 12C19.5 12.83 18.83 13.5 18 13.5H14.6C14.08 14.4 13.11 15 12 15C10.89 15 9.92 14.4 9.4 13.5H6C5.17 13.5 4.5 12.83 4.5 12C4.5 11.17 5.17 10.5 6 10.5Z"/>
+</svg>

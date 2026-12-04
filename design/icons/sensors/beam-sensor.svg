@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>beam sensor, photo eye, infrared beam, perimeter</keywords>
+    <next-to>motion-sensor, radar, leak</next-to>
+  </metadata>
+  <path d="M4 4H5C5.55 4 6 4.45 6 5V19C6 19.55 5.55 20 5 20H4C3.45 20 3 19.55 3 19V5C3 4.45 3.45 4 4 4ZM19 4H20C20.55 4 21 4.45 21 5V19C21 19.55 20.55 20 20 20H19C18.45 20 18 19.55 18 19V5C18 4.45 18.45 4 19 4ZM8 11H10V13H8ZM11 11H13V13H11ZM14 11H16V13H14Z"/>
+</svg>
