@@ -12,6 +12,7 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....configuration_cache import read_once
 from ....dashboard_extraction import (
     extract_navigation_paths_from_dashboard_node,
 )
@@ -30,9 +31,9 @@ from ....dashboard_tools import (
     views_of,
     yaml_file_of,
 )
-from ....dashboard_writing import dashboards_collection, writing
+from ....dashboard_writing import async_as_read, dashboards_collection, writing
 from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
-from ....usage_finding import dashboards_not_read
+from ....usage_finding import dashboards_not_read, decluttering_cards_drawn_in
 from ..dashboards import async_dashboard_configs
 
 if TYPE_CHECKING:
@@ -44,6 +45,23 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
     from ..dashboards import Dashboard
+
+# The dashboards Home Assistant makes itself, and why Spook leaves them.
+# Both go through the same collection as one made on the dashboards page,
+# so the check for that takes them for one. The Map is made during
+# onboarding, see `_create_map_dashboard` in its lovelace integration. The
+# Overview when the old default dashboard moved to a dashboard of its own.
+_BUILT_IN: Final = {
+    DEFAULT_URL_PATH: (
+        "The Overview is the dashboard Home Assistant opens by default, "
+        "and keeps for itself. Spook does not delete it."
+    ),
+    "map": (
+        "The Map is a dashboard Home Assistant made itself, during "
+        "onboarding. Spook does not delete it: the person can delete it on "
+        "the dashboards page under Settings."
+    ),
+}
 
 _NOT_WHAT_WAS_SHOWN: Final = (
     "The dashboard, or what links to it, is not what the list with this "
@@ -67,8 +85,13 @@ def _links_to(path: str, url_path: str) -> bool:
 
 
 def _navigation(node: Any) -> set[str]:
-    """Return the paths a part of a dashboard navigates to."""
-    return set(extract_navigation_paths_from_dashboard_node(node))
+    """Return the paths a part of a dashboard navigates to.
+
+    Read once: most of what is read here is a copy made for this one
+    preview, and remembering it would only keep it around.
+    """
+    with read_once():
+        return set(extract_navigation_paths_from_dashboard_node(node))
 
 
 def _blanked(node: Any, positions: Iterable[str]) -> Any:
@@ -100,7 +123,8 @@ def _links_in(config: Any) -> list[dict[str, Any]]:
     One per place, by its view and position, so two buttons to the same
     place are two links, and so is a badge next to a card going where it
     goes. A card holds a path when it navigates there itself, not one of
-    the cards in it. A badge is named by its view and its number. What
+    the cards in it. A decluttering card holds what its template draws,
+    filled in with its variables. A badge is named by its view and its number. What
     navigates outside any card or badge, like a strategy, is named by its
     view, or by none.
     """
@@ -116,9 +140,13 @@ def _links_in(config: Any) -> list[dict[str, Any]]:
                 for other in cards
                 if other.startswith(f"{position}.")
             ]
+            own = _blanked(card, inside)
+            paths = _navigation(own) | _navigation(
+                decluttering_cards_drawn_in(own, config)
+            )
             links.extend(
                 {"view": index, "card": position, "path": path}
-                for path in sorted(_navigation(_blanked(card, inside)))
+                for path in sorted(paths)
             )
 
         badges = view.get("badges")
@@ -201,8 +229,8 @@ def _deletable(
     """Return the dashboard, its collection and its ID there, or why it stays.
 
     Only a dashboard made on the dashboards page has a delete: one read
-    from YAML only its file removes, and the Overview is what Home
-    Assistant opens by default.
+    from YAML only its file removes, and the Overview and the Map are
+    Home Assistant's own.
     """
     if isinstance(dashboard := lookup(hass, wanted), ToolResult):
         return dashboard
@@ -215,12 +243,8 @@ def _deletable(
             "Only the YAML removes it, and Spook leaves hand-written YAML "
             "alone. Nothing was deleted."
         )
-    if url_path == DEFAULT_URL_PATH:
-        return error(
-            "The Overview is the dashboard Home Assistant opens by default, "
-            "and keeps for itself. Spook does not delete it. Nothing was "
-            "deleted."
-        )
+    if (built_in := _BUILT_IN.get(url_path)) is not None:
+        return error(f"{built_in} Nothing was deleted.")
 
     if isinstance(collection := dashboards_collection(hass), ToolResult):
         return collection
@@ -295,38 +319,6 @@ async def _async_look(
     return dashboard, collection, item_id, deletion
 
 
-async def _async_as_scanned(hass: HomeAssistant, deletion: _Deletion) -> bool:
-    """Return whether every dashboard holds what it held when it was read.
-
-    Reading them all hands the event loop a turn per dashboard, and a link
-    added in one already read would not be in the list. So each is looked
-    at again: the same dashboards, each the same object holding the same.
-    A stored dashboard Home Assistant read before hands back what it holds
-    without waiting on anything, so nothing can change in between. A YAML
-    dashboard is read from its file, which takes a turn, and only changes
-    when somebody edits that file by hand: it is not read again.
-    """
-    current = {
-        url_path_of(dashboard): dashboard
-        for dashboard in (dashboards(hass) or {}).values()
-    }
-    if set(current) != set(deletion.scanned):
-        return False
-
-    for url_path, (dashboard, held) in deletion.scanned.items():
-        if current[url_path] is not dashboard:
-            return False
-        if mode_of(dashboard) == YAML:
-            continue
-        try:
-            config = await async_load(dashboard)
-        except HomeAssistantError:
-            config = None
-        if fingerprint(config) != held:
-            return False
-    return True
-
-
 async def _async_delete(
     hass: HomeAssistant,
     dashboard: Dashboard,
@@ -342,7 +334,7 @@ async def _async_delete(
     """
     collection, item_id = stored
     if (
-        not await _async_as_scanned(hass, deletion)
+        not await async_as_read(hass, deletion.scanned)
         or lookup(hass, deletion.url_path) is not dashboard
         or collection.data.get(item_id) != deletion.item
     ):

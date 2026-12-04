@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.frontend import DATA_PANELS
 
 from custom_components.spook.dashboard_tools import fingerprint
+from custom_components.spook.dashboard_writing import dashboards_collection
 from custom_components.spook.ectoplasms.lovelace.tools import delete_dashboard
 import pytest
 
@@ -255,6 +256,35 @@ async def test_delete_dashboard_refusals(
     assert message in result.data["error"]
 
 
+async def test_delete_dashboard_refuses_the_map(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the Map Home Assistant makes during onboarding stays, and says why.
+
+    Made the way onboarding makes it: through the dashboards collection.
+    """
+    collection = dashboards_collection(hass)
+    await collection.async_create_item(
+        {
+            "allow_single_word": True,
+            "icon": "mdi:map",
+            "title": "Map",
+            "url_path": "map",
+        }
+    )
+    await (
+        hass.data["lovelace"]
+        .dashboards["map"]
+        .async_save({"strategy": {"type": "map"}})
+    )
+
+    result = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard="map")
+
+    assert result.error
+    assert "onboarding" in result.data["error"]
+    assert "map" in hass.data["lovelace"].dashboards
+
+
 async def test_dashboard_tools_refuse_who_is_not_an_administrator(
     hass: HomeAssistant, hass_admin_user: MockUser, hass_read_only_user: MockUser
 ) -> None:
@@ -453,4 +483,50 @@ async def test_delete_dashboard_lists_a_stack_next_to_its_card(
             "card": "cards.0.cards.0",
             "path": f"/{MAP}",
         },
+    ]
+
+
+async def test_delete_dashboard_lists_what_a_decluttering_card_draws(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a link a decluttering template draws is the decluttering card's.
+
+    Filled in with its variables, and only where a card uses the template.
+    """
+    button = {
+        "type": "button",
+        "tap_action": {"action": "navigate", "navigation_path": "/[[target]]"},
+    }
+    unused = {
+        "type": "button",
+        "tap_action": {"action": "navigate", "navigation_path": f"/{MAP}/unused"},
+    }
+    await (
+        hass.data["lovelace"]
+        .dashboards[HALLWAY]
+        .async_save(
+            {
+                "decluttering_templates": {
+                    "go": {"card": button},
+                    "unused": {"card": unused},
+                },
+                "views": [
+                    {
+                        "cards": [
+                            {
+                                "type": "custom:decluttering-card",
+                                "template": "go",
+                                "variables": [{"target": MAP}],
+                            }
+                        ]
+                    }
+                ],
+            }
+        )
+    )
+
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+
+    assert listed.data["linked_from"] == [
+        {"dashboard": HALLWAY, "view": 0, "card": "cards.0", "path": f"/{MAP}"},
     ]

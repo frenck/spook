@@ -152,6 +152,78 @@ async def test_delete_resource_refused_when_it_changed_meanwhile(
     assert ("/local/other.js", "module") in _urls(hass)
 
 
+@pytest.mark.usefixtures("house")
+async def test_delete_resource_refused_when_a_dashboard_changed_meanwhile(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a dashboard starting to use the card after it was read stops the delete."""
+    looking = delete_resource.async_custom_types_in_use
+
+    async def _looking_while_a_card_is_added(
+        *args: Any, **kwargs: Any
+    ) -> dict[str, set[str]]:
+        """Look for the cards, and add one to the hallway once it was read."""
+        found = await looking(*args, **kwargs)
+        await (
+            hass.data["lovelace"]
+            .dashboards[HALLWAY]
+            .async_save({"views": [{"cards": [{"type": "custom:button-card"}]}]})
+        )
+        return found
+
+    monkeypatch.setattr(
+        delete_resource, "async_custom_types_in_use", _looking_while_a_card_is_added
+    )
+
+    result = await async_call_tool(hass, _DELETE, hass_admin_user, url=_BUTTON)
+
+    assert result.error
+    assert "A dashboard changed" in result.data["error"]
+    assert (_BUTTON, "module") in _urls(hass)
+
+
+@pytest.mark.usefixtures("house")
+async def test_delete_resource_sees_what_a_decluttering_card_draws(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a card a decluttering template draws is used, filled in, only when used."""
+    hallway = hass.data["lovelace"].dashboards[HALLWAY]
+    templates = {"tile": {"card": {"type": "custom:[[kind]]"}}}
+    await hallway.async_save(
+        {
+            "decluttering_templates": templates,
+            "views": [
+                {
+                    "cards": [
+                        {
+                            "type": "custom:decluttering-card",
+                            "template": "tile",
+                            "variables": [{"kind": "button-card"}],
+                        }
+                    ]
+                }
+            ],
+        }
+    )
+
+    refused = await async_call_tool(hass, _DELETE, hass_admin_user, url=_BUTTON)
+
+    assert refused.error
+    assert refused.data["cards_named_like_it"] == {"custom:button-card": [HALLWAY]}
+    assert (_BUTTON, "module") in _urls(hass)
+
+    # Kept at the root with no card using it, a template draws nothing.
+    unused = {"tile": {"card": {"type": "custom:button-card"}}}
+    await hallway.async_save(
+        {"decluttering_templates": unused, "views": [{"cards": []}]}
+    )
+
+    deleted = await async_call_tool(hass, _DELETE, hass_admin_user, url=_BUTTON)
+
+    assert not deleted.error, deleted.data
+    assert (_BUTTON, "module") not in _urls(hass)
+
+
 @pytest.fixture
 def hallway_unreadable(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
     """Have the hallway dashboard fail to load, like one with broken YAML."""

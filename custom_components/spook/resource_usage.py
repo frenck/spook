@@ -13,9 +13,10 @@ from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN
 
 from .dashboard_extraction import views_and_strategy
 from .dashboard_resources import is_yaml_managed
-from .dashboard_tools import dashboards
+from .dashboard_tools import dashboards, fingerprint
 from .ectoplasms.lovelace.dashboards import async_dashboard_configs
 from .llm_tools import error
+from .usage_finding import decluttering_cards_drawn_in
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.resources import (
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
     )
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
+
+    from .ectoplasms.lovelace.dashboards import Dashboard
 
 CUSTOM_PREFIX: Final = "custom:"
 
@@ -70,21 +73,32 @@ def named_alike(file_name: str, custom_type: str) -> bool:
 
 
 async def async_custom_types_in_use(
-    hass: HomeAssistant, *, unreadable: set[str] | None = None
+    hass: HomeAssistant,
+    *,
+    unreadable: set[str] | None = None,
+    read: dict[str, tuple[Dashboard, str]] | None = None,
 ) -> dict[str, set[str]]:
     """Return every custom type the dashboards use, and the dashboards using it.
 
     Read from what the dashboards show, like the repairs read them: the
-    views and the strategy, not the templates kept at the root for a card
-    to fill in. Given `unreadable`, the URL path of a dashboard that would
-    not load goes in it: that one could use any card, nobody knows.
+    views and the strategy, and what the decluttering cards on them draw,
+    filled in. Not a template kept at the root that no card uses. Given
+    `unreadable`, the URL path of a dashboard that would not load goes in
+    it: that one could use any card, nobody knows. Given `read`, every
+    dashboard goes in it with a `fingerprint` of what it held, for
+    `async_as_read` to tell whether that is still so.
     """
     in_use: dict[str, set[str]] = {}
-    async for _dashboard, url_path, config in async_dashboard_configs(
+    async for dashboard, url_path, config in async_dashboard_configs(
         dashboards(hass) or {}, unreadable=unreadable
     ):
+        if read is not None:
+            read[url_path] = (dashboard, fingerprint(config))
+
         found: set[str] = set()
-        _collect_custom_types(views_and_strategy(config), found)
+        shown = views_and_strategy(config)
+        _collect_custom_types(shown, found)
+        _collect_custom_types(decluttering_cards_drawn_in(shown, config), found)
         for custom_type in found:
             in_use.setdefault(custom_type, set()).add(url_path)
     return in_use

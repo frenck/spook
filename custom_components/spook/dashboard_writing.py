@@ -25,6 +25,7 @@ from .dashboard_tools import (
     YAML,
     async_load,
     async_load_or_refuse,
+    dashboards,
     find_view,
     fingerprint,
     lookup,
@@ -108,6 +109,42 @@ async def async_writable(
         )
 
     return dashboard, config
+
+
+async def async_as_read(
+    hass: HomeAssistant, read: dict[str, tuple[Dashboard, str]]
+) -> bool:
+    """Return whether every dashboard holds what it held when it was read.
+
+    `read` holds each dashboard by its URL path, with a `fingerprint` of
+    its config then. Reading them all hands the event loop a turn per
+    dashboard, and a change in one already read would not be in what the
+    caller found. So each is looked at again: the same dashboards, each
+    the same object holding the same. A stored dashboard Home Assistant
+    read before hands back what it holds without waiting on anything, so
+    nothing can change in between. A YAML dashboard is read from its file,
+    which takes a turn, and only changes when somebody edits that file by
+    hand: it is not read again.
+    """
+    current = {
+        url_path_of(dashboard): dashboard
+        for dashboard in (dashboards(hass) or {}).values()
+    }
+    if set(current) != set(read):
+        return False
+
+    for url_path, (dashboard, held) in read.items():
+        if current[url_path] is not dashboard:
+            return False
+        if mode_of(dashboard) == YAML:
+            continue
+        try:
+            config = await async_load(dashboard)
+        except HomeAssistantError:
+            config = None
+        if fingerprint(config) != held:
+            return False
+    return True
 
 
 @dataclass(frozen=True, slots=True)

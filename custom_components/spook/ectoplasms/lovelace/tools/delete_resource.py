@@ -10,6 +10,7 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....dashboard_writing import async_as_read
 from ....llm_tools import AbstractSpookTool, error
 from ....resource_usage import (
     CUSTOM_PREFIX,
@@ -27,16 +28,22 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
+    from ..dashboards import Dashboard
+
 
 async def _async_named_like(
-    hass: HomeAssistant, url: str, unreadable: set[str]
+    hass: HomeAssistant,
+    url: str,
+    unreadable: set[str],
+    read: dict[str, tuple[Dashboard, str]],
 ) -> dict[str, list[str]]:
     """Return the custom cards named like the file, and the dashboards using each.
 
-    A dashboard that would not load goes in `unreadable`.
+    A dashboard that would not load goes in `unreadable`, and every one
+    read goes in `read`.
     """
     file_name = file_name_of(url)
-    in_use = await async_custom_types_in_use(hass, unreadable=unreadable)
+    in_use = await async_custom_types_in_use(hass, unreadable=unreadable, read=read)
     return {
         f"{CUSTOM_PREFIX}{custom_type}": sorted(used_by)
         for custom_type, used_by in sorted(in_use.items())
@@ -45,12 +52,24 @@ async def _async_named_like(
 
 
 async def _async_delete(
-    resources: ResourceStorageCollection, url: str, listed: list[dict[str, Any]]
+    hass: HomeAssistant,
+    resources: ResourceStorageCollection,
+    url: str,
+    looked_at: tuple[list[dict[str, Any]], dict[str, tuple[Dashboard, str]]],
 ) -> int | ToolResult:
     """Delete every listing of the resource, and return how many went.
 
-    Through the collection, the way the Resources page deletes one.
+    Through the collection, the way the Resources page deletes one. Not
+    when a dashboard changed while Spook looked for the cards: it could
+    have started using one from this file.
     """
+    listed, read = looked_at
+    if not await async_as_read(hass, read):
+        return error(
+            f"A dashboard changed while Spook looked at what uses {url}. "
+            "Nothing was deleted. Call again to look once more."
+        )
+
     deleted = 0
     for item in listed:
         # Looking for the cards took turns of the event loop, and so does
@@ -138,7 +157,8 @@ class SpookTool(AbstractSpookTool):
             )
 
         unreadable: set[str] = set()
-        named_like = await _async_named_like(hass, url, unreadable)
+        read: dict[str, tuple[Dashboard, str]] = {}
+        named_like = await _async_named_like(hass, url, unreadable, read)
         # A dashboard that would not load could be the one using it: not
         # knowing is no reason to go ahead.
         not_read = list(dashboards_not_read(unreadable))
@@ -159,7 +179,8 @@ class SpookTool(AbstractSpookTool):
             return ToolResult(data=refusal, error=True)
 
         if isinstance(
-            deleted := await _async_delete(resources, url, listed), ToolResult
+            deleted := await _async_delete(hass, resources, url, (listed, read)),
+            ToolResult,
         ):
             return deleted
 
