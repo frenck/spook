@@ -808,15 +808,23 @@ def _stored_spook_icon(hass_storage: dict[str, Any], image_id: str) -> None:
 
 
 async def test_removing_a_spook_not_loaded_starts_the_image_upload(
-    hass: HomeAssistant, hass_storage: dict[str, Any]
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
 ) -> None:
     """Test Spook removed while disabled deletes its icons, image upload or not.
 
     Disabled before Home Assistant started, so its dependencies did not
-    start either: the image upload starts for the removal.
+    start either: the image upload starts for the removal. The image goes
+    from the disk too, not only from the list of uploads.
     """
     image_id = "0123456789abcdef0123456789abcdef"
     _stored_spook_icon(hass_storage, image_id)
+    monkeypatch.setattr(hass.config, "config_dir", str(tmp_path))
+    image_folder = tmp_path / "image" / image_id
+    image_folder.mkdir(parents=True)
+    (image_folder / "original").write_bytes(png())
     entry = MockConfigEntry(domain=DOMAIN, disabled_by=ConfigEntryDisabler.USER)
     entry.add_to_hass(hass)
     assert IMAGE_UPLOAD_DOMAIN not in hass.config.components
@@ -826,6 +834,7 @@ async def test_removing_a_spook_not_loaded_starts_the_image_upload(
 
     assert IMAGE_UPLOAD_DOMAIN in hass.config.components
     assert image_id not in _images(hass)
+    assert not image_folder.exists()
 
 
 async def test_removing_a_spook_says_which_icons_it_could_not_delete(
@@ -1056,6 +1065,37 @@ async def test_spook_upload_keeps_the_pixels_only(
         assert top.index(max(top)) == 0
         if image_format == "PNG":
             assert image.mode == "RGBA"
+
+
+@pytest.mark.usefixtures("upload")
+async def test_spook_upload_refuses_what_it_cannot_strip(
+    hass: HomeAssistant,
+    hass_client: ClientSessionGenerator,
+    set_up_spook: Any,
+) -> None:
+    """Test an image Spook cannot read to the end is refused.
+
+    A JPEG cut off halfway still opens, with its EXIF in front, but its
+    pixels do not decode. Home Assistant's image upload would keep it as it
+    is, with where the photo was taken.
+    """
+    await set_up_spook()
+    client = await hass_client()
+    photo = _photo_with_secrets("JPEG")
+    form = aiohttp.FormData()
+    form.add_field(
+        "file",
+        photo[: len(photo) // 2],
+        filename="icon.jpg",
+        content_type="image/jpeg",
+    )
+
+    response = await client.post(ICON_UPLOAD_URL, data=form)
+
+    assert response.status == HTTPStatus.BAD_REQUEST
+    assert "read" in (await response.json())["message"]
+    assert not _images(hass)
+    assert not async_get_settings(hass).icon_uploads
 
 
 def _image_as(image_format: str) -> bytes:

@@ -245,7 +245,8 @@ class IconUploadView(HomeAssistantView):
             if refusal := await hass.async_add_executor_job(_icon_refusal, file):
                 return self.json_message(refusal, HTTPStatus.BAD_REQUEST)
 
-            await hass.async_add_executor_job(_strip_metadata, file)
+            if refusal := await hass.async_add_executor_job(_strip_metadata, file):
+                return self.json_message(refusal, HTTPStatus.BAD_REQUEST)
 
         image = await images.async_create_item(data)
 
@@ -317,7 +318,7 @@ def _icon_refusal(file: FileField) -> str | None:
     return None
 
 
-def _strip_metadata(file: FileField) -> None:
+def _strip_metadata(file: FileField) -> str | None:
     """Write the image over itself with its pixels only, nothing it says.
 
     Home Assistant keeps the file as uploaded, and serves it to anybody with
@@ -325,8 +326,10 @@ def _strip_metadata(file: FileField) -> None:
     taken. Turned the way its camera said first, since that goes too. An
     animated GIF keeps its first frame, all most browsers show of a tab icon.
 
-    An image it cannot read stays as it is, for Home Assistant's image upload
-    to refuse.
+    Returns why the image is refused when its pixels cannot be read, like a
+    JPEG cut off halfway: Home Assistant would keep it as it is, with all it
+    says. An image that is no image at all stays as it is, for Home
+    Assistant's image upload to refuse.
     """
     try:
         with Image.open(file.file) as image:
@@ -339,17 +342,21 @@ def _strip_metadata(file: FileField) -> None:
                 for key in ("transparency", "icc_profile")
                 if key in image.info
             }
-    except UnidentifiedImageError, OSError:
-        file.file.seek(0)
-        return
 
-    upright.info = kept
-    with BytesIO() as stripped:
-        upright.save(stripped, format=image_format, quality=95)
+        upright.info = kept
+        with BytesIO() as stripped:
+            upright.save(stripped, format=image_format, quality=95)
+            file.file.seek(0)
+            file.file.truncate()
+            file.file.write(stripped.getvalue())
+    except UnidentifiedImageError:
+        return None
+    except OSError:
+        return "That image could not be read to the end"
+    finally:
         file.file.seek(0)
-        file.file.truncate()
-        file.file.write(stripped.getvalue())
-    file.file.seek(0)
+
+    return None
 
 
 def _icons(image_id: str, image: dict[str, Any]) -> list[dict[str, str]]:
