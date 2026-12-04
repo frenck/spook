@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, override
 
@@ -35,6 +36,8 @@ from ....usage_finding import dashboards_not_read
 from ..dashboards import async_dashboard_configs
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.collection import DictStorageCollection
     from homeassistant.helpers.llm import LLMContext
@@ -68,36 +71,70 @@ def _navigation(node: Any) -> set[str]:
     return set(extract_navigation_paths_from_dashboard_node(node))
 
 
+def _blanked(node: Any, positions: Iterable[str]) -> Any:
+    """Return a copy of a part of a dashboard, with what is at these positions gone.
+
+    Blanked, not removed: taking one out of a list would move the ones
+    after it to another position. A card in a card already blanked went
+    with it.
+    """
+    node = deepcopy(node)
+    for position in positions:
+        *path, last = (
+            int(segment) if segment.isdigit() else segment
+            for segment in position.split(".")
+        )
+        holder = node
+        for segment in path:
+            if holder is None:
+                break
+            holder = holder[segment]
+        if holder is not None:
+            holder[last] = None
+    return node
+
+
 def _links_in(config: Any) -> list[dict[str, Any]]:
     """Return every place in a dashboard that navigates, and to where.
 
-    One per card, by its view and position, so two buttons to the same
-    place are two links. A path a card holds itself, not one of the cards
-    in it, is that card's. What navigates outside any card, like a badge or
-    a strategy, is named by its view, or by none.
+    One per place, by its view and position, so two buttons to the same
+    place are two links, and so is a badge next to a card going where it
+    goes. A card holds a path when it navigates there itself, not one of
+    the cards in it. A badge is named by its view and its number. What
+    navigates outside any card or badge, like a strategy, is named by its
+    view, or by none.
     """
     links: list[dict[str, Any]] = []
     for index, view in enumerate(views_of(config or {})):
         if not isinstance(view, dict):
             continue
+
         cards = dict(cards_in(view))
-        by_card = {position: _navigation(card) for position, card in cards.items()}
-        for position, paths in by_card.items():
-            inside = set().union(
-                *(
-                    other
-                    for other_position, other in by_card.items()
-                    if other_position.startswith(f"{position}.")
-                )
-            )
+        for position, card in cards.items():
+            inside = [
+                other[len(position) + 1 :]
+                for other in cards
+                if other.startswith(f"{position}.")
+            ]
             links.extend(
                 {"view": index, "card": position, "path": path}
-                for path in sorted(paths - inside)
+                for path in sorted(_navigation(_blanked(card, inside)))
             )
-        in_cards = set().union(*by_card.values())
+
+        badges = view.get("badges")
+        badges = badges if isinstance(badges, list) else []
+        for number, badge in enumerate(badges):
+            links.extend(
+                {"view": index, "card": None, "badge": number, "path": path}
+                for path in sorted(_navigation(badge))
+            )
+
+        rest = _blanked(
+            view, [*cards, *(f"badges.{number}" for number in range(len(badges)))]
+        )
         links.extend(
             {"view": index, "card": None, "path": path}
-            for path in sorted(_navigation(view) - in_cards)
+            for path in sorted(_navigation(rest))
         )
 
     if isinstance(config, dict) and isinstance(config.get("strategy"), dict):
@@ -211,15 +248,18 @@ async def _async_deletion(
             "you can see it."
         )
 
+    # The target is held to this one read, the one the token covers: read
+    # again in the scan, it could hold a save the list never showed.
     deletion = _Deletion(url_path=url_path, item=dict(item), config=config)
+    deletion.scanned[url_path] = (dashboard, fingerprint(config))
     unreadable: set[str] = set()
     async for other, other_url_path, other_config in async_dashboard_configs(
         dashboards(hass) or {}, unreadable=unreadable
     ):
-        deletion.scanned[other_url_path] = (other, fingerprint(other_config))
         # Its own links go along with it.
         if other_url_path == url_path:
             continue
+        deletion.scanned[other_url_path] = (other, fingerprint(other_config))
         deletion.linked_from.extend(
             {"dashboard": other_url_path, **link}
             for link in _links_in(other_config)

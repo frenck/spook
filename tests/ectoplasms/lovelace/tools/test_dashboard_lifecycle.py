@@ -362,3 +362,95 @@ async def test_delete_dashboard_refused_when_a_dashboard_read_changed(
     assert result.error
     assert "not what the list" in result.data["error"]
     assert MAP in hass.data["lovelace"].dashboards
+
+
+async def test_delete_dashboard_refused_when_it_changed_while_reading_the_rest(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a save of the dashboard itself, after it was read, stops it.
+
+    The token matches: the confirming call read the dashboard as listed.
+    The save lands after that read, while the others are read.
+    """
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+    reading = delete_dashboard.async_dashboard_configs
+
+    async def _reading_once_it_was_saved(*args: Any, **kwargs: Any) -> Any:
+        """Save the map, then read every dashboard."""
+        await hass.data["lovelace"].dashboards[MAP].async_save({"views": []})
+        async for read in reading(*args, **kwargs):
+            yield read
+
+    monkeypatch.setattr(
+        delete_dashboard, "async_dashboard_configs", _reading_once_it_was_saved
+    )
+
+    result = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard=MAP, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert "not what the list" in result.data["error"]
+    assert MAP in hass.data["lovelace"].dashboards
+
+
+async def test_delete_dashboard_lists_a_badge_next_to_a_card(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a badge going where a card goes is a link of its own."""
+    one = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+    hallway = await async_saved(hass, HALLWAY)
+    badge = {
+        "type": "entity",
+        "entity": "sun.sun",
+        "tap_action": {"action": "navigate", "navigation_path": f"/{MAP}"},
+    }
+    await (
+        hass.data["lovelace"]
+        .dashboards[HALLWAY]
+        .async_save({"views": [{**hallway["views"][0], "badges": [badge]}]})
+    )
+
+    two = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+
+    assert two.data["linked_from"] == [
+        {"dashboard": HALLWAY, "view": 0, "card": "cards.1", "path": f"/{MAP}"},
+        {
+            "dashboard": HALLWAY,
+            "view": 0,
+            "card": None,
+            "badge": 0,
+            "path": f"/{MAP}",
+        },
+    ]
+    assert two.data["confirm"] != one.data["confirm"]
+
+
+async def test_delete_dashboard_lists_a_stack_next_to_its_card(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a stack going where a card in it goes is a link of its own."""
+    hallway = await async_saved(hass, HALLWAY)
+    to_the_map = {"action": "navigate", "navigation_path": f"/{MAP}"}
+    stack = {
+        "type": "custom:tap-stack",
+        "tap_action": to_the_map,
+        "cards": [{"type": "button", "tap_action": to_the_map}],
+    }
+    await (
+        hass.data["lovelace"]
+        .dashboards[HALLWAY]
+        .async_save({"views": [{**hallway["views"][0], "cards": [stack]}]})
+    )
+
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+
+    assert listed.data["linked_from"] == [
+        {"dashboard": HALLWAY, "view": 0, "card": "cards.0", "path": f"/{MAP}"},
+        {
+            "dashboard": HALLWAY,
+            "view": 0,
+            "card": "cards.0.cards.0",
+            "path": f"/{MAP}",
+        },
+    ]
