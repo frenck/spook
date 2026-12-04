@@ -1,0 +1,163 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/07.about-the-project/10.spook-vs-housekeeper.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/07.about-the-project/10.spook-vs-housekeeper.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f9cf321e3e6a4fbb",
+      "source": "2d34a7d935069888",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "1e3f21d48763df13",
+      "source": "61b635009031f874",
+      "glossary": {
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-housekeeper-does",
+      "hash": "b93a95eecfa31981",
+      "source": "08d8eb06677cf246",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "custom integration": "aangepaste integratie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "63fe5fcf87d0fdd8",
+      "source": "65a56615841e96e3",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "custom integration": "aangepaste integratie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "template": "template",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-housekeeper-compared",
+      "hash": "890059d911e82dee",
+      "source": "8047cdea27e6a857",
+      "glossary": {
+        "Ignore": "Negeer",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-housekeeper-is-the-better-pick",
+      "hash": "1b64ad8d285bce16",
+      "source": "9f4615cd2b413551",
+      "glossary": {
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "7c2c057e80ac1170",
+      "source": "47aa90c3a7d9eaa2",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "ab63d7a0adfdff62",
+      "source": "bad2b889ab0394ab",
+      "glossary": {
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "99af8059b6c1e7ce",
+      "source": "a28da8bd68c44598",
+      "glossary": {
+        "repair": "reparatie",
+        "user": "gebruiker"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
