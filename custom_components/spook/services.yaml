@@ -3590,6 +3590,40 @@ input_number_set_range:
           mode: box
           step: any
 
+counter_decrement:
+  name: Decrement counter 👻
+  description: >-
+    Counts a counter down by its step, or by the amount you give.
+  target:
+    entity:
+      domain: counter
+  fields:
+    amount:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          step: 1
+          mode: box
+
+counter_increment:
+  name: Increment counter 👻
+  description: >-
+    Counts a counter up by its step, or by the amount you give.
+  target:
+    entity:
+      domain: counter
+  fields:
+    amount:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          step: 1
+          mode: box
+
 counter_create:
   name: Create a counter 👻
   description: >-

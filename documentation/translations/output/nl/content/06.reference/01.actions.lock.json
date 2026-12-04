@@ -525,6 +525,26 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-decrement-counter",
+      "hash": "a8db16030cfbf68a",
+      "source": "d9afc986f3bb1657",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "counter-increment-counter",
+      "hash": "878b217396c48a25",
+      "source": "99a411e86d3f35fd",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
       "id": "cover-increase-position",
       "hash": "d3c3fbe792dc6503",
       "source": "54587b992c95b8ad",

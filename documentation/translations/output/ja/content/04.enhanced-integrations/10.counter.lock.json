@@ -5,39 +5,113 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "57cfea924b46efe7",
-      "source": "c519eaeac9c0179f",
+      "hash": "bea1a10dd310d954",
+      "source": "5ac36213dff506f6",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "helper": "ヘルパー",
         "script": "スクリプト"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "c1b669a7986afbfc",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "3a042a42e0a6b97a",
+      "source": "18a4ae4d165cee49",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "helper": "ヘルパー",
-        "script": "スクリプト"
+        "script": "スクリプト",
+        "template": "テンプレート"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "08c08d9afa45fe3e",
-      "source": "933de5462d51e7ba",
+      "hash": "347ffa2a7e9e2b35",
+      "source": "964427f006e728fa",
       "glossary": {
         "action": "アクション"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "2d63fd9990b7df5d",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Amount": "量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "no response": "レスポンスなし",
+        "integer": "整数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "3e0cb532f689ade9",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Amount": "量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "no response": "レスポンスなし",
+        "integer": "整数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
@@ -134,15 +208,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "b47b10472b29a869",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "237aee212b507390",
+      "source": "a12bc3d3099b094a",
       "glossary": {
         "helper": "ヘルパー",
         "script": "スクリプト",
         "use cases": "使用例"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     }
   ]
 }

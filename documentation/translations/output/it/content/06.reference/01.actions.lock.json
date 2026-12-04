@@ -574,6 +574,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-decrement-counter",
+      "hash": "47133e6fbdf36bab",
+      "source": "d9afc986f3bb1657",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "counter-increment-counter",
+      "hash": "4ac1c3321a5c13ba",
+      "source": "99a411e86d3f35fd",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
       "id": "cover-increase-position",
       "hash": "d00f644b7254e4e5",
       "source": "54587b992c95b8ad",

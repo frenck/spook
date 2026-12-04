@@ -977,6 +977,9 @@
     "logger_integration_not_found": {
       "message": "Integration {integration} not found. Use its domain, like hue."
     },
+    "counter_amount_off_the_step": {
+      "message": "{entity_id} cannot be set to {value}: Home Assistant only sets a counter to a multiple of its step, {step}. Its minimum, maximum or the value it started from is off that step. Leave the amount out to move one step."
+    },
     "cycle_options_unsupported": {
       "message": "{entity_id} does not have {options}, so it cannot step through them. It has: {values}."
     },
@@ -4160,6 +4163,26 @@
         "step": {
           "name": "Step",
           "description": "The new step size."
+        }
+      }
+    },
+    "counter_decrement": {
+      "name": "Decrement counter",
+      "description": "Counts a counter down by its step, or by the amount you give, within its limits.",
+      "fields": {
+        "amount": {
+          "name": "Amount",
+          "description": "How much to count down by, a multiple of the counter's step. Leave it out to move one step."
+        }
+      }
+    },
+    "counter_increment": {
+      "name": "Increment counter",
+      "description": "Counts a counter up by its step, or by the amount you give, within its limits.",
+      "fields": {
+        "amount": {
+          "name": "Amount",
+          "description": "How much to count up by, a multiple of the counter's step. Leave it out to move one step."
         }
       }
     },
