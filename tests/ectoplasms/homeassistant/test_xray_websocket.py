@@ -9,6 +9,7 @@ from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.setup import async_setup_component
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -38,6 +39,8 @@ if TYPE_CHECKING:
 OVERVIEW = "spook/xray/overview"
 AREA = "spook/xray/area"
 FOCUS = "spook/xray/focus"
+IMPACT = "spook/xray/impact"
+USAGE_COUNTS = "spook/xray/usage_counts"
 SUBSCRIBE = "spook/xray/subscribe"
 
 # Past the wait before a tick.
@@ -174,6 +177,120 @@ async def test_one_thing_in_focus(
         assert response["error"]["code"] == code, message
 
 
+async def _lamp_an_automation_names(hass: HomeAssistant) -> tuple[str, str, str]:
+    """Put the lamp in the kitchen, with a light an automation switches on.
+
+    Returns the IDs of the kitchen, the lamp and its light.
+    """
+    kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
+    entry = hass.config_entries.async_entries("hue")[0]
+    light = (
+        er.async_get(hass)
+        .async_get_or_create(
+            "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+        )
+        .entity_id
+    )
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "lamp_on",
+                "alias": "Lamp on",
+                "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                "actions": [
+                    {"action": "light.turn_on", "target": {"entity_id": light}}
+                ],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    return kitchen_id, lamp_id, light
+
+
+async def test_who_uses_one_thing(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test who uses a device or an entity, the counts, and one that is not there."""
+    await set_up_spook()
+    kitchen_id, lamp_id, light = await _lamp_an_automation_names(hass)
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=IMPACT, device_id=lamp_id)
+    assert response["success"], response
+    (row,) = response["result"]["uses"]["automation"]
+    assert row["id"] == "automation.lamp_on"
+    assert row["entities"] == [light]
+    assert row["edit_url"] == "/config/automation/edit/lamp_on"
+
+    response = await _call(client, type=IMPACT, entity_id=light)
+    assert response["success"], response
+    assert response["result"]["thing"] == {"device_id": lamp_id, "entity_id": light}
+
+    response = await _call(client, type=USAGE_COUNTS)
+    assert response["success"], response
+    assert response["result"]["things"] == {lamp_id: {"direct": 1, "through": 0}}
+    assert response["result"]["areas"] == {kitchen_id: {"direct": 1, "through": 0}}
+
+    for message, code in (
+        ({"device_id": "nothing"}, websocket_api.ERR_NOT_FOUND),
+        ({"entity_id": "light.nothing"}, websocket_api.ERR_NOT_FOUND),
+        ({}, websocket_api.ERR_INVALID_FORMAT),
+    ):
+        response = await _call(client, type=IMPACT, **message)
+        assert not response["success"], message
+        assert response["error"]["code"] == code, message
+
+
+async def test_a_changed_place_ticks_once_somebody_asked(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a helper that changes what it names ticks with `usages`.
+
+    Not before anybody asked who uses what: then nothing is read, and
+    there is nothing to say changed.
+    """
+    await set_up_spook()
+    _kitchen_id, lamp_id, light = await _lamp_an_automation_names(hass)
+    words = MockConfigEntry(
+        domain="template",
+        title="Lamp in words",
+        options={"template_type": "sensor", "name": "Words", "state": "{{ 1 }}"},
+    )
+    words.add_to_hass(hass)
+    client = await hass_ws_client(hass)
+    msg_id = (await _call(client, type=SUBSCRIBE))["id"]
+
+    hass.config_entries.async_update_entry(
+        words, options={**words.options, "state": "{{ 2 }}"}
+    )
+    freezer.tick(_PAST_TICK)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert await _nothing_sent(client)
+
+    assert (await _call(client, type=IMPACT, device_id=lamp_id))["success"]
+    hass.config_entries.async_update_entry(
+        words, options={**words.options, "state": "{{ states('" + light + "') }}"}
+    )
+    freezer.tick(_PAST_TICK)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    freezer.tick(_PAST_TICK)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert await _next_event(client, msg_id) == {"changed": ["usages"], "areas": []}
+    response = await _call(client, type=IMPACT, device_id=lamp_id)
+    assert {row["id"] for row in response["result"]["uses"]["template"]} == {
+        words.entry_id
+    }
+
+
 async def test_since_when_a_thing_in_focus_is_not_reachable(  # pylint: disable=too-many-locals
     hass: HomeAssistant,
     hass_ws_client: WebSocketGenerator,
@@ -277,6 +394,8 @@ async def test_a_moment_known_at_settling_ticks(
         {"type": OVERVIEW},
         {"type": AREA, "area_id": None},
         {"type": FOCUS, "device_id": "lamp"},
+        {"type": IMPACT, "device_id": "lamp"},
+        {"type": USAGE_COUNTS},
         {"type": SUBSCRIBE},
     ],
 )

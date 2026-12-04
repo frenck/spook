@@ -84,8 +84,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "af7e3c3662df53c4",
-      "source": "a540d1e620df4519",
+      "hash": "6f4bf0a244fa1edf",
+      "source": "883e676aeddc64d8",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -95,9 +95,11 @@
         "entity": "entidade",
         "entity ID": "ID da entidade",
         "floor": "andar",
+        "helper": "helper",
         "integration": "integração",
         "issue": "problema",
         "label": "etiqueta",
+        "scene": "cena",
         "script": "script",
         "trigger": "gatilho"
       },

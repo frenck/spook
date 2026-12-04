@@ -1,0 +1,47 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+from ....websocket import AbstractSpookWebSocketCommand
+from ....xray import async_get_xray
+from ....xray_usage import async_get_xray_usage, async_usage_counts
+
+if TYPE_CHECKING:
+    from homeassistant.components.websocket_api import ActiveConnection
+    from homeassistant.core import HomeAssistant
+
+
+# A command does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+    """Count who uses each thing and each area of the home in X-ray.
+
+    For administrators only, like the overview it goes with.
+    """
+
+    command = "spook/xray/usage_counts"
+    admin_only = True
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Answer with how many places use each thing and each area.
+
+        `things` by the device that stands for each physical thing, the way
+        the overview draws twins as one. `areas` by area. Each has `direct`:
+        places that name it, and `through`: places that only reach it
+        through an area, floor or label. One that nothing uses is left
+        out. `places` is how many places there are in all.
+
+        Apart from the overview, so that stays the size it is. Ask again on
+        a tick of `spook/xray/subscribe`.
+        """
+        model = await async_get_xray(hass).async_index()
+        usages = await async_get_xray_usage(hass).async_usages()
+        connection.send_result(msg["id"], async_usage_counts(hass, model, usages))

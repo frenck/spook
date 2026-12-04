@@ -8,13 +8,22 @@ wants more asks for that one device.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import callback
 
+from .template_reading import (
+    UNSURE_GOES_THROUGH_MANY,
+    UNSURE_NOT_READ,
+    UNSURE_WORKED_OUT,
+)
 from .thing_tools import NothingFoundError, ThingNotFoundError, async_find_thing
+from .usage_finding import UNSURE_DRAWN_WHEN_OPENED, UNSURE_NOT_LOADED
+from .xray_usage import OFF_DISABLED, OFF_FAILED_TO_LOAD, OFF_SWITCHED_OFF
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
@@ -83,3 +92,102 @@ def async_find_device(hass: HomeAssistant, model: Model, reference: str) -> Foun
         entity.device_id,
         {"entity_id": entity.entity_id, "device": device_row(model, entity.device_id)},
     )
+
+
+# What each reason a place is unsure about says, for a model.
+_UNSURE_SAYS: Final = {
+    UNSURE_NOT_READ: "A template in it could not be read.",
+    UNSURE_WORKED_OUT: (
+        "A template in it works out what it uses only when it runs, so it "
+        "may use more than listed."
+    ),
+    UNSURE_GOES_THROUGH_MANY: (
+        "A template in it goes through many entities at once, like every "
+        "light, so it may use more than listed."
+    ),
+    UNSURE_NOT_LOADED: "Home Assistant could not load it, so nothing of it was read.",
+    UNSURE_DRAWN_WHEN_OPENED: (
+        "A strategy makes its views when it is opened: only the options of "
+        "the strategy were read."
+    ),
+}
+
+# Why a place does nothing right now, for a model.
+_OFF_SAYS: Final = {
+    OFF_SWITCHED_OFF: "switched off",
+    OFF_FAILED_TO_LOAD: "failed to load",
+    OFF_DISABLED: "disabled",
+}
+
+
+def unsure_says(reasons: Iterable[str]) -> list[str]:
+    """Return why a place is unsure, the way a model reads it."""
+    return [_UNSURE_SAYS.get(reason, reason) for reason in reasons]
+
+
+def place_row(kind: str, row: Mapping[str, Any]) -> JsonObjectType:
+    """Return a place from an X-ray answer the short way, leaving out what is empty.
+
+    `names` are the entities it names, and `device` when it names the device
+    itself. `through` the areas, floors and labels it reaches it through,
+    by name. Behind a hub: `behind` as "2 of 5", how many of the things it
+    reaches that way are behind the hub, and `another_network` when all it
+    touches there connects through another network.
+    """
+    short: JsonObjectType = {"kind": kind, "id": row["id"], "name": row["name"]}
+    names: list[str] = list(row["entities"])
+    if row["device"]:
+        names.append("device")
+    if names:
+        short["names"] = names
+    if row["through"]:
+        short["through"] = [f"{way['kind']} {way['name']}" for way in row["through"]]
+    if row.get("devices"):
+        short["devices"] = list(row["devices"])
+    if "behind" in row:
+        short["behind"] = f"{row['behind']} of {row['of']}"
+    if row.get("another_network"):
+        short["another_network"] = True
+    if row["off"] is not None:
+        short["off"] = _OFF_SAYS.get(row["off"], row["off"])
+    if row["blueprint"] is not None:
+        short["blueprint"] = row["blueprint"]
+    if row["unsure"]:
+        short["unsure"] = unsure_says(row["unsure"])
+    return short
+
+
+def place_rows(grouped: Mapping[str, list[dict[str, Any]]]) -> list[JsonObjectType]:
+    """Return the places of an answer, by kind, the short way."""
+    return [place_row(kind, row) for kind, rows in grouped.items() for row in rows]
+
+
+# What is never read for who uses what, like `spook__find_usages` does not.
+_ALWAYS_NOT_READ: Final = (
+    "A device by its ID is only looked for in automations and scripts. "
+    "Template entities from YAML are only read for the areas, floors and "
+    "labels they name."
+)
+
+
+def not_read_says(not_read: Mapping[str, Any]) -> list[str]:
+    """Return what was not read, the way a model reads it, so nothing passes for unused."""
+    said = [_ALWAYS_NOT_READ]
+    if not_read["dashboards_not_loaded"]:
+        said.append(
+            "Dashboards that would not load: "
+            f"{', '.join(not_read['dashboards_not_loaded'])}."
+        )
+    if not_read["dashboards_drawn_by_home_assistant"]:
+        said.append(
+            "Dashboards Home Assistant draws by itself, with nothing stored to "
+            f"read: {', '.join(not_read['dashboards_drawn_by_home_assistant'])}."
+        )
+    disabled = not_read["disabled"]
+    if disabled.get("automation") or disabled.get("script"):
+        said.append(
+            "Disabled automations and scripts are not loaded, so not read: "
+            f"{disabled.get('automation', 0)} automations, "
+            f"{disabled.get('script', 0)} scripts."
+        )
+    return said

@@ -1,0 +1,546 @@
+"""Tests for X-ray's who uses what: every place read once, and turned around.
+
+A real home: real automations, one of them made from a blueprint, a script,
+a scene, a group, a template helper and dashboards Home Assistant stores.
+What is said here is held against `spook__find_usages` for the very same
+home: the two read with the same readers, and must never disagree.
+"""
+
+# pylint: disable=redefined-outer-name
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+    floor_registry as fr,
+    label_registry as lr,
+)
+from homeassistant.helpers.target import (
+    TargetSelection,
+    async_extract_referenced_entity_ids,
+)
+import pytest
+
+from custom_components.spook.usage_finding import (
+    UNSURE_DRAWN_WHEN_OPENED,
+    async_find_device_usages,
+    async_find_usages,
+    async_names_it_goes_by,
+    async_read_every_place,
+)
+from custom_components.spook.template_reading import (
+    UNSURE_GOES_THROUGH_MANY,
+    UNSURE_WORKED_OUT,
+)
+from custom_components.spook.xray import DATA_XRAY, async_get_xray
+from custom_components.spook.xray_usage import (
+    DATA_XRAY_USAGE,
+    OFF_DISABLED,
+    OFF_SWITCHED_OFF,
+    async_find_place,
+    async_get_xray_usage,
+    async_impact,
+    async_reach,
+    async_usage_counts,
+    async_ways_in,
+    single_points,
+)
+from tests.xray_usage_home import async_set_up_home
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from homeassistant.core import HomeAssistant
+
+# Switched off names the plug, home again its twin, the client: one thing.
+PLACES_NAMING_THE_PLUG = ("automation.switched_off", "automation.home_again")
+
+
+@pytest.fixture(autouse=True)
+async def stop_xray(hass: HomeAssistant) -> Any:
+    """Stop X-ray after each test, the way Spook unloading does."""
+    yield
+    for key in (DATA_XRAY_USAGE, DATA_XRAY):
+        if (kept := hass.data.get(key)) is not None:
+            kept.async_stop()
+
+
+@pytest.fixture
+async def home(
+    hass: HomeAssistant, hass_storage: dict[str, Any], tmp_path: Path
+) -> dict[str, str]:
+    """Set up the home, with every kind of place that uses it."""
+    return await async_set_up_home(hass, hass_storage, tmp_path)
+
+
+def _ids(grouped: dict[str, list[dict[str, Any]]]) -> dict[str, set[str]]:
+    """Return the places of an answer by kind, by ID, leaving out empty kinds."""
+    return {kind: {row["id"] for row in rows} for kind, rows in grouped.items() if rows}
+
+
+def _row(
+    grouped: dict[str, list[dict[str, Any]]], kind: str, place_id: str
+) -> dict[str, Any]:
+    """Return one place of an answer."""
+    return next(row for row in grouped[kind] if row["id"] == place_id)
+
+
+async def _impact(hass: HomeAssistant, **thing: str) -> dict[str, Any]:
+    """Return who uses a device or entity, the way the command answers."""
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    impact = async_impact(hass, model, usages, **thing)
+    assert impact is not None
+    return impact
+
+
+async def test_it_agrees_with_find_usages(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test every entity, device, area, floor and label is used where find_usages says.
+
+    The premise of the whole thing: one read of every place, turned around,
+    finds exactly what asking about each one finds.
+    """
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    for entity_id in er.async_get(hass).entities:
+        found = await async_find_usages(hass, entity_id, ("entity",))
+        assert {(u.kind, u.id) for u in found} == {
+            (usages.places[key].kind, usages.places[key].id)
+            for key in usages.naming("entity", entity_id)
+        }, entity_id
+
+    for device_id in (home["lamp"], home["plug"], home["coordinator"]):
+        found = await async_find_device_usages(hass, device_id)
+        assert {(u.kind, u.id) for u in found} == {
+            (usages.places[key].kind, usages.places[key].id)
+            for key in usages.naming("device", device_id)
+        }, device_id
+
+    for kind, reference in (
+        ("area", home["kitchen"]),
+        ("area", home["attic"]),
+        ("floor", home["upstairs"]),
+        ("label", home["night"]),
+    ):
+        found = await async_find_usages(hass, reference, (kind,))
+        also_called = async_names_it_goes_by(hass, kind, reference)
+        assert {(u.kind, u.id) for u in found} == {
+            (usages.places[key].kind, usages.places[key].id)
+            for key in usages.naming(kind, reference, also_called)
+        }, reference
+
+
+async def test_who_uses_the_lamp(hass: HomeAssistant, home: dict[str, str]) -> None:
+    """Test the lamp is used by name, by device, and through its room, floor and label."""
+    impact = await _impact(hass, device_id=home["lamp"])
+    uses = impact["uses"]
+
+    assert impact["devices"] == [home["lamp"]]
+    assert _ids(uses) == {
+        "automation": {
+            "automation.lamp_on_motion",
+            "automation.kitchen_off",
+            "automation.upstairs",
+            "automation.at_night",
+            "automation.by_its_alias",
+            "automation.the_lamp_itself",
+            "automation.from_a_blueprint",
+        },
+        "script": {"script.wake_up"},
+        "scene": {"scene.dinner"},
+        # Not set up, so it goes by its config entry, like find_usages says.
+        "template": {home["words"]},
+        "dashboard": {"dash-home"},
+    }
+
+    by_name = _row(uses, "automation", "automation.lamp_on_motion")
+    assert by_name["entities"] == [home["kitchen_lamp"]]
+    assert not by_name["device"]
+    assert by_name["through"] == []
+
+    assert _row(uses, "automation", "automation.the_lamp_itself")["device"]
+    assert _row(uses, "automation", "automation.kitchen_off")["through"] == [
+        {"kind": "area", "id": home["kitchen"], "name": "Kitchen"}
+    ]
+    assert _row(uses, "automation", "automation.upstairs")["through"] == [
+        {"kind": "floor", "id": home["upstairs"], "name": "Upstairs"}
+    ]
+    assert _row(uses, "automation", "automation.at_night")["through"] == [
+        {"kind": "label", "id": home["night"], "name": "Night"}
+    ]
+    # Named in a template by an alias of the kitchen.
+    assert _row(uses, "automation", "automation.by_its_alias")["through"] == [
+        {"kind": "area", "id": home["kitchen"], "name": "Kitchen"}
+    ]
+    assert (
+        _row(uses, "dashboard", "dash-home")["edit_url"] == "/dash-home/kitchen?edit=1"
+    )
+
+
+async def test_a_blueprint_input_is_a_use(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test an automation made from a blueprint uses the lamp its input names."""
+    impact = await _impact(hass, device_id=home["lamp"])
+
+    made = _row(impact["uses"], "automation", "automation.from_a_blueprint")
+    assert made["entities"] == [home["kitchen_lamp"]]
+    assert made["blueprint"] == "spook/lamp.yaml"
+    assert made["unsure"] == []
+
+
+async def test_what_it_cannot_read_it_says(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a template that works out its target when it runs is said, never guessed.
+
+    Neither "Every light" nor "Some room" names the lamp, so neither is said
+    to use it. Both say why they may use more than what they name.
+    """
+    impact = await _impact(hass, device_id=home["lamp"])
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    assert "automation.every_light" not in _ids(impact["uses"])["automation"]
+    assert "automation.some_room" not in _ids(impact["uses"])["automation"]
+    assert usages.places[("automation", "automation.every_light")].unsure == {
+        UNSURE_GOES_THROUGH_MANY
+    }
+    assert usages.places[("automation", "automation.some_room")].unsure == {
+        UNSURE_WORKED_OUT
+    }
+    assert usages.places[("dashboard", "dash-areas")].unsure == {
+        UNSURE_DRAWN_WHEN_OPENED
+    }
+    assert not usages.places[("automation", "automation.lamp_on_motion")].unsure
+
+
+async def test_off_says_why(hass: HomeAssistant, home: dict[str, str]) -> None:
+    """Test an automation switched off, and a disabled helper, say they are off."""
+    impact = await _impact(hass, device_id=home["plug"])
+    assert _row(impact["uses"], "automation", "automation.switched_off")["off"] == (
+        OFF_SWITCHED_OFF
+    )
+
+    # Never set up, so there is nothing to unload, and it says so.
+    await hass.config_entries.async_set_disabled_by(
+        home["words"], ConfigEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    impact = await _impact(hass, device_id=home["lamp"])
+    assert _row(impact["uses"], "template", home["words"])["off"] == (OFF_DISABLED)
+
+
+async def test_an_entity_is_only_what_names_it(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test asking about an entity claims no more than is true.
+
+    A place that names the device only says so, with the entity not in it.
+    The diagnostic sensor is not reached through the kitchen: Home Assistant
+    leaves settings and diagnostics out of an area target.
+    """
+    impact = await _impact(hass, entity_id=home["lamp_signal"])
+    uses = impact["uses"]
+
+    itself = _row(uses, "automation", "automation.the_lamp_itself")
+    assert itself["device"]
+    assert itself["entities"] == []
+    assert "automation.kitchen_off" not in _ids(uses)["automation"]
+    assert "automation.lamp_on_motion" not in _ids(uses)["automation"]
+    assert impact["behind"]["devices"] == []
+
+    impact = await _impact(hass, entity_id=home["kitchen_lamp"])
+    assert _row(impact["uses"], "automation", "automation.lamp_on_motion")[
+        "entities"
+    ] == [home["kitchen_lamp"]]
+    assert _row(impact["uses"], "automation", "automation.kitchen_off")["through"]
+
+
+def _add_the_corners_of_targets(hass: HomeAssistant, home: dict[str, str]) -> None:
+    """Add what Home Assistant's targets treat apart to the home, see below."""
+    entity_registry = er.async_get(hass)
+    device_registry = dr.async_get(hass)
+    spare = lr.async_get(hass).async_create("Spare").label_id
+    shelly = hass.config_entries.async_entries("shelly")[0]
+
+    def part(key: str) -> str:
+        child = device_registry.async_get_or_create_child(
+            config_entry_id=shelly.entry_id,
+            identifiers={("shelly", key)},
+            name=key.title(),
+            parent_device_id=home["plug"],
+        )
+        entity_registry.async_get_or_create(
+            "switch", "shelly", key, config_entry=shelly, device_id=child.id
+        )
+        return child.id
+
+    part("left")
+    device_registry.async_update_child_device(part("right"), area_id=home["kitchen"])
+    device_registry.async_update_device(home["plug"], labels={spare})
+
+    for key, extra in (
+        ("hidden", {"hidden_by": er.RegistryEntryHider.USER}),
+        ("setting", {"entity_category": er.EntityCategory.CONFIG}),
+        ("elsewhere", {}),
+    ):
+        entry = entity_registry.async_get_or_create(
+            "sensor",
+            "zha",
+            key,
+            device_id=home["lamp"],
+            original_name=key.title(),
+            **extra,
+        )
+        entity_registry.async_update_entity(entry.entity_id, labels={spare})
+    # The last one goes to another room than its device, without the label.
+    entity_registry.async_update_entity(
+        entry.entity_id, area_id=home["attic"], labels=set()
+    )
+    ar.async_get(hass).async_update(home["shed"], labels={home["night"]})
+
+
+async def test_ways_in_agree_with_home_assistant(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test every area, floor and label reaches what Home Assistant's targets reach.
+
+    Held against `async_extract_referenced_entity_ids` itself, for every
+    device and entity, so the rules are Home Assistant's, never copied. The
+    home gets the corners those rules have: a hidden entity and a setting
+    with a label right on them, an entity in another room than its device,
+    a labelled area, and the parts of a labelled device, one in a room of
+    its own.
+    """
+    _add_the_corners_of_targets(hass, home)
+    entity_registry = er.async_get(hass)
+
+    model = await async_get_xray(hass).async_index()
+    ways = [
+        *(("area", area_id) for area_id in ar.async_get(hass).areas),
+        *(("floor", floor_id) for floor_id in fr.async_get(hass).floors),
+        *(("label", label_id) for label_id in lr.async_get(hass).labels),
+    ]
+    for kind, way_id in ways:
+        selected = async_extract_referenced_entity_ids(
+            hass, TargetSelection({f"{kind}_id": way_id})
+        )
+        for device_id in model.devices:
+            reached = (kind, way_id) in async_ways_in(
+                hass, model, (device_id,), ()
+            ).all()
+            assert reached == (device_id in selected.referenced_devices), (
+                kind,
+                way_id,
+                device_id,
+            )
+        for entity_id in entity_registry.entities:
+            reached = (kind, way_id) in async_ways_in(
+                hass, model, (), (entity_id,)
+            ).all()
+            assert reached == (
+                entity_id in selected.referenced | selected.indirectly_referenced
+            ), (kind, way_id, entity_id)
+
+
+async def test_twins_are_one_thing(hass: HomeAssistant, home: dict[str, str]) -> None:
+    """Test a place that names the router's client of the plug uses the plug."""
+    impact = await _impact(hass, device_id=home["plug"])
+
+    assert set(impact["devices"]) == {home["plug"], home["client"]}
+    assert _row(impact["uses"], "automation", "automation.home_again")["entities"] == [
+        home["tracker"]
+    ]
+
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    counts = async_usage_counts(hass, model, usages)
+    leader = model.devices[home["plug"]].twin_of or home["plug"]
+    other = home["client"] if leader == home["plug"] else home["plug"]
+    # The switched off automation names the plug, "Home again" the client.
+    assert counts["things"][leader] == {"direct": 2, "through": 0}
+    assert other not in counts["things"]
+
+
+async def test_what_breaks_behind_a_hub(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test the coordinator answers for what connects through it, kept apart."""
+    impact = await _impact(hass, device_id=home["coordinator"])
+
+    # Nothing names it, but it is in the attic, upstairs.
+    assert _ids(impact["uses"]) == {
+        "automation": {"automation.upstairs"},
+        "dashboard": {"dash-home"},
+    }
+    assert set(impact["behind"]["devices"]) == {
+        home["router"],
+        home["sensor"],
+        home["lamp"],
+    }
+    behind = impact["behind"]["uses"]
+    assert _row(behind, "automation", "automation.sensor_nearby")["devices"] == [
+        home["sensor"]
+    ]
+    assert _row(behind, "group", "group.downstairs")["entities"] == [home["motion"]]
+    assert impact["behind"]["another_network"] == []
+
+    # Through a room, kept apart from what names it, with how much of it goes.
+    reached = impact["behind"]["reached"]
+    assert "automation.kitchen_off" not in _ids(behind)["automation"]
+    kitchen_off = _row(reached, "automation", "automation.kitchen_off")
+    assert kitchen_off["devices"] == [home["lamp"]]
+    assert (kitchen_off["behind"], kitchen_off["of"]) == (1, 1)
+    # Upstairs is the coordinator itself, and three things behind it.
+    upstairs = _row(reached, "automation", "automation.upstairs")
+    assert upstairs["through"] == [
+        {"kind": "floor", "id": home["upstairs"], "name": "Upstairs"}
+    ]
+    assert (upstairs["behind"], upstairs["of"]) == (3, 4)
+    assert upstairs["another_network"] is False
+    # It names the kitchen lamp: that one is in `uses`, and only there.
+    assert "dash-home" in _ids(behind)["dashboard"]
+    assert "dashboard" not in _ids(reached)
+
+
+async def test_another_network_may_find_another_way(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test what connects through a twin of a client is kept apart.
+
+    The plug is a Wi-Fi client of the access point. A meter connects
+    through the plug, in the network of the plug's own integration: when
+    the access point goes, the plug may join another one, the meter with it.
+    """
+    meter = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=hass.config_entries.async_entries("shelly")[0].entry_id,
+            identifiers={("shelly", "meter")},
+            name="Meter",
+            via_device_id=home["plug"],
+        )
+        .id
+    )
+    dr.async_get(hass).async_update_device(meter, labels={home["night"]})
+
+    impact = await _impact(hass, device_id=home["access_point"])
+    model = await async_get_xray(hass).async_index()
+    plug_thing = model.devices[home["plug"]].twin_of or home["plug"]
+    client_thing = model.devices[home["client"]].twin_of or home["client"]
+    assert impact["behind"]["devices"] == [plug_thing] == [client_thing]
+    assert impact["behind"]["another_network"] == [meter]
+
+    home_again = _row(impact["behind"]["uses"], "automation", "automation.home_again")
+    assert home_again["another_network"] is False
+    at_night = _row(impact["behind"]["reached"], "automation", "automation.at_night")
+    assert at_night["devices"] == [meter]
+    assert (at_night["behind"], at_night["of"]) == (1, 2)
+    assert at_night["another_network"] is True
+
+    usages = await async_get_xray_usage(hass).async_usages()
+    access_point = next(
+        hub
+        for hub in single_points(model, usages)
+        if hub["device_id"] == home["access_point"]
+    )
+    assert access_point["behind"] == 1
+    assert access_point["another_network"] == 1
+    assert access_point["places"] == len(PLACES_NAMING_THE_PLUG)
+    assert access_point["places_another_network"] == 0
+
+
+async def test_counts_and_single_points(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test the counts for the whole home, and the hub the most depends on."""
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+    counts = async_usage_counts(hass, model, usages)
+
+    # Named by two automations, the script, the scene, the template helper
+    # and the dashboard, and the blueprint's input. Reached by the kitchen,
+    # its alias, upstairs and the label on it.
+    assert counts["things"][home["lamp"]] == {"direct": 7, "through": 4}
+    # Only through the floor its room is on.
+    assert counts["things"][home["router"]] == {"direct": 0, "through": 2}
+    # The label is on the lamp, not on the kitchen.
+    assert counts["areas"][home["kitchen"]] == {"direct": 7, "through": 3}
+    assert counts["places"] == len(usages.places)
+
+    hubs = single_points(model, usages)
+    # The router, the sensor behind it, and the lamp.
+    assert {key: hubs[0][key] for key in ("device_id", "behind")} == {
+        "device_id": home["coordinator"],
+        "behind": 3,
+    }
+
+
+async def test_reach_of_an_automation(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test an automation that targets the floor touches all upstairs, and the hub."""
+    model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    (key,) = async_find_place(usages, "Upstairs")
+    reach = async_reach(hass, model, usages, key)
+
+    assert set(reach["devices"]) == {
+        home["coordinator"],
+        home["router"],
+        home["sensor"],
+        home["lamp"],
+    }
+    assert reach["devices"][home["lamp"]] == [f"floor:{home['upstairs']}"]
+    assert reach["hubs"] == {home["coordinator"]: 3, home["router"]: 1}
+
+
+async def test_kept_until_a_place_changes(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test the places are read once, and again only where one changed."""
+    usage = async_get_xray_usage(hass)
+    first = await usage.async_usages()
+    again = await usage.async_usages()
+    assert again is first
+
+    words = hass.config_entries.async_get_entry(home["words"])
+    assert words is not None
+    hass.config_entries.async_update_entry(
+        words, options={**words.options, "state": "{{ states('switch.plug') }}"}
+    )
+    after = await usage.async_usages()
+
+    assert after.version == first.version + 1
+    assert ("config_entry", home["words"]) not in after.naming(
+        "entity", home["kitchen_lamp"]
+    )
+    assert ("config_entry", home["words"]) in after.naming(
+        "entity", home["plug_switch"]
+    )
+    # Only the helper was read again: the rest is the very same reading.
+    assert all(
+        after.places[key] is place
+        for key, place in first.places.items()
+        if key != ("config_entry", home["words"])
+    )
+
+
+@pytest.mark.usefixtures("home")
+async def test_the_one_pass_reads_every_place(hass: HomeAssistant) -> None:
+    """Test the pass on its own reads what the kept places hold."""
+    unreadable: set[str] = set()
+    places = await async_read_every_place(hass, unreadable_dashboards=unreadable)
+    usages = await async_get_xray_usage(hass).async_usages()
+
+    assert {(place.kind, place.id) for place in places} == {
+        (place.kind, place.id) for place in usages.places.values()
+    }
+    assert not unreadable

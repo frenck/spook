@@ -6964,3 +6964,106 @@ def states_compared_with_numbers_in_configuration(
 ) -> frozenset[StateComparedWithNumber]:
     """Return the states the templates of a configuration hold equal to a number or a boolean."""
     return _in_configuration(config, shadowed, states_compared_with_numbers_in_reading)
+
+
+# Why part of what a configuration names cannot be told from reading it. For
+# whoever says who uses what: an answer that leaves these out claims more
+# than was read.
+#
+# A template that could not be read at all.
+UNSURE_NOT_READ = "template_not_read"
+# A template that works out what it names only when it runs: an entity ID
+# built from parts, a name handed in from outside, a target it writes out.
+UNSURE_WORKED_OUT = "worked_out_when_it_runs"
+# A template that goes through many entities at once, like every light, or
+# every entity of an integration. Which of them it uses, only running tells.
+UNSURE_GOES_THROUGH_MANY = "goes_through_many"
+
+# The names Home Assistant hands every template of an automation or script
+# itself. What they hold comes from what the configuration names elsewhere,
+# like the entity a trigger names, so they hide nothing.
+_HANDED_BY_HOME_ASSISTANT = frozenset({"trigger", "this", "repeat", "wait"})
+
+# What a lookup of things can be handed: a template that hands one of these
+# a name it leaves open looks up something only running tells.
+_KINDS_OF_THINGS = frozenset(
+    {
+        Kind.ENTITY_ID,
+        Kind.DEVICE_ID,
+        Kind.DEVICE_NAME,
+        Kind.AREA_ID,
+        Kind.AREA_NAME,
+        Kind.AREA_ALIAS,
+        Kind.FLOOR_ID,
+        Kind.FLOOR_NAME,
+        Kind.FLOOR_ALIAS,
+        Kind.LABEL_ID,
+        Kind.LABEL_NAME,
+    }
+)
+
+# The lookups that hand back the entities of something no reader turns into
+# entities: every entity of an integration.
+_LOOKUPS_OF_MANY = frozenset({"integration_entities"})
+
+
+def _unsure_in_reading(
+    reading: TemplateReading,
+    written_is_reference: bool,  # noqa: FBT001 - the shape every view has
+    given: Mapping[str, Iterable[Any]],
+) -> set[str]:
+    """Return why what one template names cannot be told from reading it."""
+    if reading.unread is not None:
+        return {UNSURE_NOT_READ}
+
+    unsure: set[str] = set()
+    if reading.entities_worked_out:
+        unsure.add(UNSURE_WORKED_OUT)
+
+    for finding in reading.names:
+        if finding.in_raw or finding.value in given:
+            continue
+        if finding.value in _HANDED_BY_HOME_ASSISTANT:
+            continue
+        if finding.how is How.LOOKED_UP and not _KINDS_OF_THINGS.isdisjoint(
+            finding.kinds
+        ):
+            unsure.add(UNSURE_WORKED_OUT)
+        elif finding.how is How.WRITTEN and written_is_reference:
+            # `states` written out as a target is every entity there is.
+            unsure.add(
+                UNSURE_GOES_THROUGH_MANY
+                if finding.value == "states"
+                else UNSURE_WORKED_OUT
+            )
+
+    # `states.light | ...` and `states | ...` go through the state machine.
+    if "states" in reading.read or any(
+        finding.lookup in _LOOKUPS_OF_MANY for finding in reading.findings
+    ):
+        unsure.add(UNSURE_GOES_THROUGH_MANY)
+
+    return unsure
+
+
+def unsure_in_configuration(
+    config: Any, shadowed: frozenset[str] = frozenset()
+) -> frozenset[str]:
+    """Return why part of what a configuration names cannot be told from reading it.
+
+    One of the `UNSURE_` reasons for each kind of template that hides what
+    it names, see `_unsure_in_reading`. Empty when every template says what
+    it names. Read with the same walk and the same readings as the entities
+    a configuration names, and remembered with them.
+    """
+    if not config:
+        return frozenset()
+
+    found_in = _found_in(config)
+    key = (_unsure_in_reading, (), shadowed)
+    if (known := found_in.get(key)) is None:
+        found: set[str] = set()
+        for _ in _read_one_by_one(config, shadowed, _unsure_in_reading, found):
+            pass
+        known = found_in[key] = frozenset(found)
+    return known

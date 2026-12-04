@@ -21,7 +21,9 @@ from homeassistant.helpers import (
     entity_registry as er,
     floor_registry as fr,
 )
+from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.helpers.json import json_bytes
+from homeassistant.setup import async_setup_component
 
 from custom_components.spook.xray import (
     KIND_HUB,
@@ -32,9 +34,16 @@ from custom_components.spook.xray import (
     async_read_model,
     between,
 )
+from custom_components.spook.configuration_cache import forget_dashboards
+from custom_components.spook.usage_finding import async_sources
+from custom_components.spook.xray_usage import (
+    XrayUsage,
+    async_impact,
+    async_usage_counts,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Awaitable, Callable
 
     from homeassistant.core import HomeAssistant
 
@@ -221,3 +230,189 @@ async def test_large_home(hass: HomeAssistant) -> None:  # pylint: disable=too-m
     assert focus < _FOCUS_SECONDS, report
     assert focus_bytes < _FOCUS_BYTES, report
     assert apart < _BETWEEN_SECONDS, report
+
+
+_AUTOMATIONS = 150
+_SCRIPTS = 40
+_DASHBOARDS = 10
+_CARDS = 40
+
+# Ceilings for who uses what, a few times what a laptop takes.
+_USAGES_COLD_SECONDS = 5.0
+# Taken at every ask, so it has to be far under a millisecond.
+_FINGERPRINT_SECONDS = 0.001
+_USAGES_WARM_SECONDS = 0.002
+# Home Assistant resolves every room, floor and label that reaches the hub
+# behind it, the way an action would: a floor is thousands of entities.
+_IMPACT_SECONDS = 0.025
+_COUNTS_SECONDS = 0.25
+
+
+def _actions(
+    random_: random.Random, entity_ids: list[str], area_ids: list[str]
+) -> list[Any]:
+    """Return a few actions naming entities, an area, and a template."""
+    return [
+        {
+            "action": "light.turn_on",
+            "target": {"entity_id": random_.sample(entity_ids, 3)},
+        },
+        {"action": "light.turn_off", "target": {"area_id": random_.choice(area_ids)}},
+        {
+            "condition": "template",
+            "value_template": "{{ is_state('"
+            + random_.choice(entity_ids)
+            + "', 'on') }}",
+        },
+    ]
+
+
+async def _places(
+    hass: HomeAssistant, hass_storage: dict[str, Any], area_ids: list[str]
+) -> None:
+    """Put the automations, scripts and dashboards of a large home in place."""
+    random_ = random.Random(2027)  # noqa: S311
+    entity_ids = sorted(er.async_get(hass).entities)
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": f"automation_{number}",
+                    "alias": f"Automation {number}",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": random_.choice(entity_ids),
+                            "to": "on",
+                        }
+                    ],
+                    "actions": _actions(random_, entity_ids, area_ids),
+                }
+                for number in range(_AUTOMATIONS)
+            ]
+        },
+    )
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                f"script_{number}": {
+                    "alias": f"Script {number}",
+                    "sequence": _actions(random_, entity_ids, area_ids),
+                }
+                for number in range(_SCRIPTS)
+            }
+        },
+    )
+
+    assert await async_setup_component(hass, "lovelace", {})
+    dashboards = hass.data["lovelace"].dashboards
+    for number in range(_DASHBOARDS):
+        hass_storage[f"lovelace.dash_{number}"] = {
+            "version": 1,
+            "key": f"lovelace.dash_{number}",
+            "data": {
+                "config": {
+                    "views": [
+                        {
+                            "path": f"view_{view}",
+                            "cards": [
+                                {"type": "tile", "entity": random_.choice(entity_ids)}
+                                for _ in range(_CARDS)
+                            ],
+                        }
+                        for view in range(3)
+                    ]
+                }
+            },
+        }
+        dashboards[f"dash-{number}"] = LovelaceStorage(
+            hass,
+            {"id": f"dash_{number}", "url_path": f"dash-{number}", "mode": "storage"},
+        )
+    await hass.async_block_till_done()
+
+
+async def _best(function: Callable[[], Awaitable[Any]], rounds: int) -> float:
+    """Return the best time an async function took of a few rounds, in seconds."""
+    best = float("inf")
+    for _ in range(rounds):
+        started = time.perf_counter()
+        await function()
+        best = min(best, time.perf_counter() - started)
+    return best
+
+
+async def test_who_uses_what_in_a_large_home(  # pylint: disable=too-many-locals
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Test who uses what in a large home is read, kept and asked within its ceilings."""
+    # The tests run the event loop in debug mode, which looks up where
+    # every task and callback came from. Each dashboard hands the loop a
+    # turn, and in debug mode that turn costs many times what it costs in
+    # a running Home Assistant: it would be most of what is measured.
+    hass.loop.set_debug(False)
+    area_ids = large_home(hass)
+    await _places(hass, hass_storage, area_ids)
+    model = async_read_model(hass, await async_integration_names(hass))
+    usage = XrayUsage(hass)
+
+    # Cold: every automation, script and dashboard read for the first time.
+    started = time.perf_counter()
+    usages = await usage.async_usages()
+    cold = time.perf_counter() - started
+
+    # The dashboards on their own, read again from scratch: the part of the
+    # cold read that grows with every card.
+    forget_dashboards()
+    dashboard_sources = [
+        source for source in await async_sources(hass) if source.key[0] == "dashboard"
+    ]
+    started = time.perf_counter()
+    for source in dashboard_sources:
+        await source.read()
+    dashboards_cold = time.perf_counter() - started
+
+    # What every ask takes first: what each place is read from, nothing read.
+    fingerprint = await _best(lambda: async_sources(hass), 20)
+    warm = await _best(usage.async_usages, 20)
+    assert await usage.async_usages() is usages
+
+    hub = max(model.devices.values(), key=lambda device: len(device.behind))
+    impact = await _best(
+        _awaitable(lambda: async_impact(hass, model, usages, device_id=hub.id)), 5
+    )
+    impact_bytes = len(json_bytes(async_impact(hass, model, usages, device_id=hub.id)))
+    counts = await _best(_awaitable(lambda: async_usage_counts(hass, model, usages)), 3)
+    counts_bytes = len(json_bytes(async_usage_counts(hass, model, usages)))
+
+    report = (
+        f"{len(usages.places)} places: read {cold * 1000:.0f} ms cold, "
+        f"of which {_DASHBOARDS} dashboards of {_CARDS * 3} cards "
+        f"{dashboards_cold * 1000:.0f} ms, "
+        f"fingerprint {fingerprint * 1000:.3f} ms, warm ask "
+        f"{warm * 1000:.3f} ms, impact of a hub of {len(hub.behind)} "
+        f"{impact * 1000:.2f} ms {impact_bytes:,} bytes, counts "
+        f"{counts * 1000:.1f} ms {counts_bytes:,} bytes"
+    )
+    print(report)  # noqa: T201
+
+    assert len(usages.places) == _AUTOMATIONS + _SCRIPTS + _DASHBOARDS
+    assert cold < _USAGES_COLD_SECONDS, report
+    assert fingerprint < _FINGERPRINT_SECONDS, report
+    assert warm < _USAGES_WARM_SECONDS, report
+    assert impact < _IMPACT_SECONDS, report
+    assert counts < _COUNTS_SECONDS, report
+
+
+def _awaitable(function: Callable[[], Any]) -> Callable[[], Awaitable[Any]]:
+    """Return a function that does the same, to be awaited."""
+
+    async def _call() -> Any:
+        return function()
+
+    return _call

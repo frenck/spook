@@ -90,8 +90,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "ea32cc957f0d88b0",
-      "source": "a540d1e620df4519",
+      "hash": "e1409dd51e6f9c6d",
+      "source": "883e676aeddc64d8",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -101,9 +101,11 @@
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
         "floor": "フロア",
+        "helper": "ヘルパー",
         "integration": "統合",
         "issue": "問題",
         "label": "ラベル",
+        "scene": "シーン",
         "script": "スクリプト",
         "trigger": "トリガー",
         "list": "リスト"

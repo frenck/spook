@@ -1,0 +1,92 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import probatio
+
+from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.helpers.llm import ToolResult
+
+from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....xray import async_get_xray
+from ....xray_tools import device_row, not_read_says
+from ....xray_usage import async_get_xray_usage, async_not_read, single_points
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import LLMContext
+
+_NEXT = (
+    "Use spook__xray_impact on one of these for the places that break, and "
+    "spook__xray_neighbours for what hangs on it."
+)
+
+
+# A tool does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookTool(AbstractSpookTool):
+    """Show the hubs the most of the home depends on."""
+
+    domain = DOMAIN
+    name = "spook__xray_single_points"
+    title = "What the home depends on most"
+    description = (
+        "Show the devices the most depends on: hubs like a Zigbee "
+        "coordinator, a bridge or an access point, with how many devices "
+        "go for certain with each (`behind`: what connects through it in "
+        "its own network, parts and twins included) and how many "
+        "automations, scripts, scenes, groups, helpers and dashboards name "
+        "one of those (`places`, by kind). What connects through another "
+        "network, like the lights behind a bridge that is a Wi-Fi client of "
+        "an access point, may find another way: it is counted apart, in "
+        "`another_network` and `places_another_network`, never added in. "
+        "Most places first: a hub with many devices nothing uses matters "
+        "less than one with a few that every morning routine needs. Places "
+        "that only reach those devices through an area, floor or label are "
+        "not counted. Use it to answer 'what is my single point of failure' "
+        "or 'which hub should have a spare'."
+    )
+    annotations = READ_ONLY
+    parameters = probatio.Schema(
+        {
+            probatio.Optional(
+                "limit",
+                description=(
+                    "Maximum number of hubs to name "
+                    f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
+                ),
+                default=DEFAULT_LIMIT,
+            ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
+        }
+    )
+
+    @override
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
+    ) -> ToolResult:
+        """Rank the hubs."""
+        limit: int = args["limit"]
+        model = await async_get_xray(hass).async_index()
+        usages = await async_get_xray_usage(hass).async_usages()
+
+        hubs = single_points(model, usages)
+        return ToolResult(
+            data={
+                "total": len(hubs),
+                "hubs": [
+                    {
+                        **device_row(model, hub["device_id"]),
+                        "behind": hub["behind"],
+                        "places": hub["places"],
+                        "by_kind": hub["by_kind"],
+                        "another_network": hub["another_network"],
+                        "places_another_network": hub["places_another_network"],
+                    }
+                    for hub in hubs[:limit]
+                ],
+                "not_read": not_read_says(async_not_read(hass, usages).as_dict()),
+                "hint": _NEXT,
+            }
+        )
