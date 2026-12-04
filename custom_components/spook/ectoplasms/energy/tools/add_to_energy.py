@@ -70,14 +70,44 @@ def _already(
     return None
 
 
-def _refusal(state: State, place: str, args: Mapping[str, Any]) -> str | None:
-    """Return why the sensor cannot go in this place, as asked, or None."""
-    if args.get("included_in") and place != "device":
+def _misasked(args: Mapping[str, Any], place: str) -> str | None:
+    """Return why what is asked does not go together, or None."""
+    if "included_in" not in args:
+        return None
+
+    if place != "device":
         return (
             "Only an individual device can be part of another one. Leave "
             "'included_in' out for a source."
         )
-    return sensor_refusal(state, place)
+    if not args["included_in"].strip():
+        return (
+            "'included_in' is empty. Give the energy sensor of the individual "
+            "device it is part of, or leave it out."
+        )
+    return None
+
+
+def _usable_sensor(
+    hass: HomeAssistant, entity_id: str, place: str
+) -> State | ToolResult:
+    """Return the state of the sensor, or why it cannot go in this place."""
+    if isinstance(state := lookup_sensor(hass, entity_id), ToolResult):
+        return state
+    if (refusal := sensor_refusal(state, place)) is not None:
+        return error(refusal)
+    return state
+
+
+def _already_or_twice(
+    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str, place: str
+) -> ToolResult | None:
+    """Return the answer for a sensor on the dashboard, or counting energy twice."""
+    if (answer := _already(preferences, entity_id, place)) is not None:
+        return answer
+    if (twice := counted_twice(hass, preferences, entity_id)) is not None:
+        return error(f"{entity_id} is not added. {twice}")
+    return None
 
 
 def _device_fields(args: Mapping[str, Any], place: str) -> dict[str, str | None]:
@@ -165,24 +195,25 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Check the sensor the way the energy dashboard does, then add it."""
-        if isinstance(state := lookup_sensor(hass, args["entity_id"]), ToolResult):
-            return state
-
         place: str = args["as"]
-        if (refusal := _refusal(state, place, args)) is not None:
+        if (refusal := _misasked(args, place)) is not None:
             return error(refusal)
 
+        # On it as an individual device, it gets what is given for it. Its
+        # sensor is not judged again, the same as the action: a device whose
+        # sensor is unavailable can still get a new name.
         preferences = await async_preferences(hass)
-        if (answer := _already(preferences, state.entity_id, place)) is not None:
-            # On it as an individual device, it gets what is given for it.
-            return (
-                answer
-                if answer.error or not _device_fields(args, place)
-                else await self._async_add_device(hass, state, args, None)
-            )
+        entity_id = args["entity_id"].strip().lower()
+        if place == "device" and is_place_on_dashboard(preferences, entity_id, place):
+            return await self._async_add_device(hass, entity_id, args, None)
 
-        if (twice := counted_twice(hass, preferences, state.entity_id)) is not None:
-            return error(f"{state.entity_id} is not added. {twice}")
+        if isinstance(state := _usable_sensor(hass, entity_id, place), ToolResult):
+            return state
+
+        if (
+            answer := _already_or_twice(hass, preferences, entity_id, place)
+        ) is not None:
+            return answer
 
         checked = (await async_check(hass, [state.entity_id], place))[state.entity_id]
         if checked.reasons:
@@ -192,14 +223,17 @@ class SpookTool(AbstractSpookTool):
             )
 
         if place == "device":
-            add = self._async_add_device(hass, state, args, checked)
+            add = self._async_add_device(hass, state.entity_id, args, checked)
         else:
             add = self._async_add_source(hass, state, place, args, checked.warnings)
         return await add
 
     @staticmethod
     async def _async_add_device(
-        hass: HomeAssistant, state: State, args: dict[str, Any], checked: Checked | None
+        hass: HomeAssistant,
+        entity_id: str,
+        args: dict[str, Any],
+        checked: Checked | None,
     ) -> ToolResult:
         """Put an individual device on, the way the energy.add_device action does.
 
@@ -209,9 +243,9 @@ class SpookTool(AbstractSpookTool):
         try:
             done = await async_add_devices(
                 hass,
-                [state.entity_id],
+                [entity_id],
                 _device_fields(args, "device"),
-                checked=None if checked is None else {state.entity_id: checked},
+                checked=None if checked is None else {entity_id: checked},
             )
         except ServiceValidationError as err:
             # Home Assistant leaves the full stop off a translated message.
@@ -224,21 +258,22 @@ class SpookTool(AbstractSpookTool):
             (
                 item
                 for item in (await async_preferences(hass)).get(DEVICES) or []
-                if item["stat_consumption"] == state.entity_id
+                if item["stat_consumption"] == entity_id
             ),
             {},
         )
+        state = hass.states.get(entity_id)
         data: dict[str, Any] = {
-            "entity_id": state.entity_id,
+            "entity_id": entity_id,
             "as": "device",
-            "name": device.get("name") or state.name,
+            "name": device.get("name") or (state.name if state else entity_id),
             "power_entity_id": device.get("stat_rate"),
             "included_in": device.get("included_in_stat"),
         }
 
         if done.added:
             note = (
-                f"{state.entity_id} is on the energy dashboard now, as "
+                f"{entity_id} is on the energy dashboard now, as "
                 f"{place_words('device')}. {FILLS_IN}"
             )
             return ToolResult(
@@ -253,7 +288,7 @@ class SpookTool(AbstractSpookTool):
 
         if done.changed:
             note = (
-                f"{state.entity_id} was on the energy dashboard as "
+                f"{entity_id} was on the energy dashboard as "
                 f"{place_words('device')} already, and has what was asked now."
             )
             return ToolResult(
@@ -261,7 +296,7 @@ class SpookTool(AbstractSpookTool):
             )
 
         note = (
-            f"{state.entity_id} is on the energy dashboard as "
+            f"{entity_id} is on the energy dashboard as "
             f"{place_words('device')} already, with what was asked. Nothing "
             "changed."
         )

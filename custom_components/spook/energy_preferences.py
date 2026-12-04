@@ -352,9 +352,19 @@ def devices_without(
     """Return a list of devices without these, the way the energy settings do it.
 
     Taking a device off its settings page leaves the devices that were part
-    of it on, and they stop saying so. The list passed in is left alone.
+    of it on, and they stop saying so. Nothing else of them changes: a power
+    sensor that happens to be the energy sensor of a device that goes, is
+    still there. Not like taking out what is unknown, which is gone from
+    every setting. The list passed in is left alone.
     """
-    return _devices(copy.deepcopy(devices), removed)
+    kept = []
+    for device in copy.deepcopy(devices):
+        if device.get("stat_consumption") in removed:
+            continue
+        if device.get("included_in_stat") in removed:
+            del device["included_in_stat"]
+        kept.append(device)
+    return kept
 
 
 def energy_preferences_without(

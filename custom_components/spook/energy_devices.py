@@ -17,9 +17,14 @@ import probatio
 import voluptuous as vol
 
 from homeassistant.components.energy.data import async_get_manager
+from homeassistant.components.energy.validate import POWER_USAGE_UNITS
 from homeassistant.components.recorder.statistics import valid_statistic_id
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
-from homeassistant.const import ATTR_DEVICE_CLASS, STATE_UNAVAILABLE
+from homeassistant.const import (
+    ATTR_DEVICE_CLASS,
+    ATTR_UNIT_OF_MEASUREMENT,
+    STATE_UNAVAILABLE,
+)
 from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -176,6 +181,18 @@ def _not_taken(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
             translation_key="energy_device_no_last_reset",
             translation_placeholders={"statistic_id": statistic_id},
         )
+    if issue_type == "statistic_not_checked":
+        return ServiceValidationError(
+            translation_domain=SPOOK_DOMAIN,
+            translation_key="energy_device_recorder_busy",
+            translation_placeholders={"statistic_id": statistic_id},
+        )
+    if issue_type == "statistic_without_sum":
+        return ServiceValidationError(
+            translation_domain=SPOOK_DOMAIN,
+            translation_key="energy_device_no_sum",
+            translation_placeholders={"statistic_id": statistic_id},
+        )
     if issue_type in ("statistic_not_found", "entity_not_defined"):
         return ServiceValidationError(
             translation_domain=SPOOK_DOMAIN,
@@ -210,6 +227,15 @@ def _check_power(
             translation_domain=SPOOK_DOMAIN,
             translation_key="energy_device_power_not_power",
             translation_placeholders={"stat_rate": power},
+        )
+
+    # The settings page only offers a sensor in a unit of power.
+    unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
+    if unit not in POWER_USAGE_UNITS[SensorDeviceClass.POWER]:
+        raise ServiceValidationError(
+            translation_domain=SPOOK_DOMAIN,
+            translation_key="energy_device_power_unit",
+            translation_placeholders={"stat_rate": power, "unit": unit or "none"},
         )
 
     for device in devices:
@@ -353,6 +379,9 @@ async def async_add_devices(
             None,
         )
         if device is None:
+            # Looked at again, as it is now: it may have gone unavailable
+            # while the recorder answered.
+            _check_sensor(hass, statistic_id)
             # With the devices of this call that went before it: two energy
             # sensors of one power sensor in the same call count it twice too.
             _check_new(hass, {**preferences, DEVICES: devices}, statistic_id)

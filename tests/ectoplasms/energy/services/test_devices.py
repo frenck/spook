@@ -24,13 +24,13 @@ from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook import energy_tools
+from custom_components.spook import energy_devices, energy_tools
 from custom_components.spook.ectoplasms.energy.services import (
     add_device,
     remove_device,
 )
 import pytest
-from tests.ectoplasms.energy.tools.conftest import ENERGY, before, set_sensor
+from tests.ectoplasms.energy.tools.conftest import ENERGY, POWER, before, set_sensor
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -273,23 +273,87 @@ async def test_not_recorded(
     assert _devices(energy) == [FRIDGE]
 
 
-async def _add_supplier(hass: HomeAssistant, unit: str) -> None:
-    """Put the statistics of an energy supplier in, without an entity."""
-    top_of_the_hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+async def _add_supplier(
+    hass: HomeAssistant, unit: str, *, has_sum: bool = True
+) -> None:
+    """Put the statistics of an energy supplier in, without an entity.
+
+    A running total, or without one: a mean, like a meter that only says
+    how much it used in each hour.
+    """
+    start = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    start -= timedelta(hours=1)
     async_add_external_statistics(
         hass,
         {
-            "mean_type": StatisticMeanType.NONE,
-            "has_sum": True,
+            "mean_type": (
+                StatisticMeanType.NONE if has_sum else StatisticMeanType.ARITHMETIC
+            ),
+            "has_sum": has_sum,
             "name": "Energy used",
             "source": "supplier",
             "statistic_id": SUPPLIER,
             "unit_class": None,
             "unit_of_measurement": unit,
         },
-        [{"start": top_of_the_hour - timedelta(hours=1), "sum": 1.0, "state": 1.0}],
+        [
+            {"start": start, "sum": 1.0, "state": 1.0}
+            if has_sum
+            else {"start": start, "mean": 1.0, "min": 1.0, "max": 1.0}
+        ],
     )
     await async_wait_recording_done(hass)
+
+
+async def test_statistics_without_a_running_total(
+    hass: HomeAssistant, energy: EnergyManager
+) -> None:
+    """Test statistics the energy dashboard cannot draw a total from are refused."""
+    await _add_supplier(hass, "kWh", has_sum=False)
+
+    with pytest.raises(ServiceValidationError, match="keep no running total"):
+        await _add(hass, stat_consumption=SUPPLIER)
+
+    assert _devices(energy) == [FRIDGE]
+
+
+async def test_statistics_without_a_sensor_wait_for_the_recorder(
+    hass: HomeAssistant, energy: EnergyManager, writes: MagicMock
+) -> None:
+    """Test statistics without a sensor are refused while the recorder is busy.
+
+    Its statistics are all there is to check of one, so a typo would go
+    on unchecked. An energy sensor has its state to check, and goes on.
+    """
+    with patch.object(energy_tools, "async_migration_in_progress", return_value=True):
+        with pytest.raises(ServiceValidationError, match="Try again in a moment"):
+            await _add(hass, stat_consumption="supplier:typo")
+
+        assert writes.call_count == 0
+
+        await _add(hass, stat_consumption=SMART_PLUG)
+
+    assert _devices(energy) == [FRIDGE, {"stat_consumption": SMART_PLUG}]
+
+
+async def test_a_sensor_gone_unavailable_while_the_recorder_answered(
+    hass: HomeAssistant, energy: EnergyManager, writes: MagicMock
+) -> None:
+    """Test a sensor is looked at again, as it is, before it goes on."""
+    asked = energy_devices.async_check
+
+    async def _gone_meanwhile(*args: Any, **kwargs: Any) -> Any:
+        set_sensor(hass, "smart_plug_energy", "unavailable", "kWh", ENERGY)
+        return await asked(*args, **kwargs)
+
+    with (
+        patch.object(energy_devices, "async_check", _gone_meanwhile),
+        pytest.raises(ServiceValidationError, match="is unavailable right now"),
+    ):
+        await _add(hass, stat_consumption=SMART_PLUG)
+
+    assert writes.call_count == 0
+    assert _devices(energy) == [FRIDGE]
 
 
 async def test_statistics_without_a_sensor(
@@ -431,12 +495,22 @@ async def test_home_assistant_refuses(
         ("sensor.nothing_here", r"There is no sensor sensor\.nothing_here"),
         ("sensor.living_room_temperature", "does not measure power"),
         ("sensor.dishwasher_power", r"power sensor of sensor\.fridge_energy already"),
+        ("sensor.power_in_kwh", r"measures in kWh, which is not a unit of power"),
+        (
+            "sensor.power_without_unit",
+            r"measures in none, which is not a unit of power",
+        ),
     ],
 )
 async def test_the_power_sensor(
     hass: HomeAssistant, energy: EnergyManager, stat_rate: str, message: str
 ) -> None:
-    """Test a power sensor that is none, or another device's, is refused."""
+    """Test a power sensor that is none, not in a unit of power, or taken, is refused.
+
+    The settings page offers a sensor in a unit of power only.
+    """
+    set_sensor(hass, "power_in_kwh", "3", "kWh", POWER)
+    set_sensor(hass, "power_without_unit", "3", None, POWER)
     assert energy.data is not None
     taken = [{**FRIDGE, "stat_rate": "sensor.dishwasher_power"}]
     await energy.async_update({"device_consumption": taken})  # type: ignore[typeddict-item]
@@ -498,6 +572,46 @@ async def test_a_loop_through_a_device_in_between(
 
     assert writes.call_count == 0
     assert _devices(energy) == devices
+
+
+async def test_several_devices_in_one_upstream_device(
+    hass: HomeAssistant, energy: EnergyManager
+) -> None:
+    """Test the upstream device goes for every device given, unlike a name."""
+    await _add(hass, stat_consumption=HEAT_PUMP)
+
+    await _add(
+        hass, stat_consumption=[COMPRESSOR, SMART_PLUG], included_in_stat=HEAT_PUMP
+    )
+
+    assert _devices(energy)[-2:] == [
+        {"stat_consumption": COMPRESSOR, "included_in_stat": HEAT_PUMP},
+        {"stat_consumption": SMART_PLUG, "included_in_stat": HEAT_PUMP},
+    ]
+
+
+async def test_remove_leaves_the_power_sensor_of_another_device(
+    hass: HomeAssistant, energy: EnergyManager
+) -> None:
+    """Test removing a device only unhooks the devices that were part of it.
+
+    The old row of the probe counted its energy; the new one shows it as the
+    power sensor of the smart plug. That one keeps it.
+    """
+    await energy.async_update(  # type: ignore[typeddict-item]
+        {
+            "device_consumption": [
+                {"stat_consumption": "sensor.probe"},
+                {"stat_consumption": SMART_PLUG, "stat_rate": "sensor.probe"},
+            ]
+        }
+    )
+
+    await _remove(hass, stat_consumption="sensor.probe")
+
+    assert _devices(energy) == [
+        {"stat_consumption": SMART_PLUG, "stat_rate": "sensor.probe"}
+    ]
 
 
 async def test_remove_a_replaced_device(
@@ -663,6 +777,66 @@ async def test_the_tool_asks_the_recorder_once(
     assert not result.error, result.data
     assert _devices(energy)[-1] == {"stat_consumption": SMART_PLUG}
     assert asked.call_count == 1
+
+
+async def test_the_tool_changes_a_device_whose_sensor_is_unavailable(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the tool renames a device on the list, as the action does, sensor or not."""
+    hass.states.async_set("sensor.fridge_energy", "unavailable")
+
+    result = await call(
+        "spook__add_to_energy",
+        hass_admin_user,
+        entity_id="sensor.fridge_energy",
+        name="Old fridge",
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "updated"
+    assert _devices(energy) == [
+        {"stat_consumption": "sensor.fridge_energy", "name": "Old fridge"}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("included_in", "outcome"),
+    [
+        (" ", None),
+        (f"  {HEAT_PUMP.upper()} ", HEAT_PUMP),
+    ],
+)
+async def test_the_tool_trims_the_upstream_device(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    included_in: str,
+    outcome: str | None,
+) -> None:
+    """Test a blank upstream device is refused, and a padded one is read."""
+    await call("spook__add_to_energy", hass_admin_user, entity_id=HEAT_PUMP)
+
+    result = await call(
+        "spook__add_to_energy",
+        hass_admin_user,
+        entity_id=COMPRESSOR,
+        included_in=included_in,
+    )
+
+    if outcome is None:
+        assert result.error
+        assert "'included_in' is empty" in result.data["error"]
+        assert _devices(energy)[-1] == {"stat_consumption": HEAT_PUMP}
+        return
+
+    assert not result.error, result.data
+    assert _devices(energy)[-1] == {
+        "stat_consumption": COMPRESSOR,
+        "included_in_stat": outcome,
+    }
 
 
 async def test_the_tool_takes_part_of_for_a_device_only(

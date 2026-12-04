@@ -205,9 +205,9 @@ PLACES: Final = {
 }
 
 FILLS_IN = (
-    "The energy dashboard fills in over the next hours: Home Assistant makes "
-    "statistics of a sensor every five minutes, and the dashboard draws "
-    "them by the hour. It starts from now, there is no history from before."
+    "The energy dashboard draws it from the statistics Home Assistant makes "
+    "of a sensor every five minutes, by the hour. Statistics kept from before "
+    "show up as well; a sensor without them fills in over the next hours."
 )
 
 
@@ -615,6 +615,14 @@ _REASONS: Final = {
     ),
     "entity_not_defined": "it has no state",
     "statistic_not_found": "Home Assistant has no statistics of that name",
+    "statistic_not_checked": (
+        "the recorder did not answer in time, and its statistics are all there "
+        "is to check of it. Try again in a moment"
+    ),
+    "statistic_without_sum": (
+        "its statistics keep no running total, and the energy dashboard draws "
+        "that total"
+    ),
 }
 
 
@@ -782,17 +790,20 @@ def _statistic_issues(
     Statistics an integration hands the recorder directly, like those of an
     energy supplier. The energy dashboard only checks there are any. Those
     of a meter it has no entity of never come by themselves later, so none
-    at all keeps it off, and so does a unit it does not take. Without an
-    answer of the recorder, neither is known.
+    at all keeps it off, and so does a unit it does not take, or no running
+    total: the dashboard draws the sum. The recorder is all there is to ask,
+    so without its answer it stays off too, for now.
     """
     if not answered:
-        return {}
+        return {"statistic_not_checked": None}
     if metadata is None:
         return {"statistic_not_found": None}
 
     unit = metadata[1].get("unit_of_measurement")
     if not any(unit in units for units in place_spec.units.values()):
         return {place_spec.unit_error: unit}
+    if not metadata[1].get("has_sum"):
+        return {"statistic_without_sum": None}
     return {}
 
 

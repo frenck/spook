@@ -550,7 +550,7 @@ Data:
 
 - `stat_consumption` (required, entity, one or a list): The energy sensors of the devices, or the statistic IDs of energy statistics that have no sensor. Example: `sensor.washing_machine_energy`.
 - `name` (optional, text): The name the energy dashboard shows, for one device. Empty, or null in YAML, for the name of the sensor. Example: `Washing machine`.
-- `stat_rate` (optional, entity): The sensor that measures the power of the device, for one device. Left out, an energy sensor made from a power sensor brings that one along. Null in YAML for none. Example: `sensor.washing_machine_power`.
+- `stat_rate` (optional, entity): The sensor that measures the power of the device, for one device. Left out when a device is added, an energy sensor made from a power sensor brings that one along. Null in YAML for none. Example: `sensor.washing_machine_power`.
 - `included_in_stat` (optional, entity): The individual device these are part of, which counts their energy already, like a heat pump's own meter inside the main meter of the house. It has to be on the energy dashboard as an individual device. Null in YAML for none. Example: `sensor.heat_pump_energy`.
 
 Documentation: https://spook.boo/energy#add-an-individual-device

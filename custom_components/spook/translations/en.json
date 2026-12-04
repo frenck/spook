@@ -1557,6 +1557,15 @@
     "energy_device_power_not_power": {
       "message": "{stat_rate} does not measure power. The power of an individual device comes from a sensor with device class power."
     },
+    "energy_device_power_unit": {
+      "message": "{stat_rate} measures in {unit}, which is not a unit of power."
+    },
+    "energy_device_recorder_busy": {
+      "message": "{statistic_id} has no sensor, so its statistics are all there is to check, and the recorder did not answer in time. Try again in a moment."
+    },
+    "energy_device_no_sum": {
+      "message": "The statistics of {statistic_id} keep no running total, and the energy dashboard draws that total."
+    },
     "energy_device_power_taken": {
       "message": "{stat_rate} is the power sensor of {device} already. The energy settings give each power sensor to one device."
     },
@@ -4244,7 +4253,7 @@
         },
         "stat_rate": {
           "name": "Device power consumption",
-          "description": "The sensor that measures the power of the device, for one device. Left out, an energy sensor made from a power sensor brings that one along. Null in YAML for none."
+          "description": "The sensor that measures the power of the device, for one device. Left out when a device is added, an energy sensor made from a power sensor brings that one along. Null in YAML for none."
         },
         "included_in_stat": {
           "name": "Upstream device",

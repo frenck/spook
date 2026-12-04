@@ -3166,8 +3166,8 @@ energy_add_device:
       name: Device power consumption
       description: >-
         The sensor that measures the power of the device, for one device. Left
-        out, an energy sensor made from a power sensor brings that one along.
-        Null in YAML for none.
+        out when a device is added, an energy sensor made from a power sensor
+        brings that one along. Null in YAML for none.
       required: false
       example: sensor.washing_machine_power
       selector:
