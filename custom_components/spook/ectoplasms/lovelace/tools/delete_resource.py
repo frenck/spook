@@ -64,14 +64,18 @@ async def _async_delete(
     have started using one from this file.
     """
     listed, read = looked_at
-    if not await async_as_read(hass, read):
-        return error(
-            f"A dashboard changed while Spook looked at what uses {url}. "
-            "Nothing was deleted. Call again to look once more."
-        )
-
     deleted = 0
     for item in listed:
+        # Before every listing, not once: each delete waits on Home
+        # Assistant's listeners, and a dashboard can start using the card
+        # from a listing that is still left.
+        if not await async_as_read(hass, read):
+            return error(
+                f"A dashboard changed while Spook looked at what uses {url}. "
+                f"{deleted} of the {len(listed)} listings of it were deleted. "
+                "Call again to look once more."
+            )
+
         # Looking for the cards took turns of the event loop, and so does
         # each delete: the Resources page can have given this ID another
         # URL or type meanwhile. Asked right before, with nothing awaited in
