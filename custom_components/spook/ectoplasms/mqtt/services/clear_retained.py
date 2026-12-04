@@ -8,8 +8,10 @@ from typing import TYPE_CHECKING
 import voluptuous as vol
 
 from homeassistant.core import SupportsResponse
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
+from ....const import DOMAIN
 from ....services import AbstractSpookAdminService
 from ..retained import (
     DEFAULT_WAIT,
@@ -21,6 +23,10 @@ from ..retained import (
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall, ServiceResponse
+
+# The topics an error names at most, of the ones left: there can be
+# thousands.
+_NAMED = 10
 
 
 class SpookService(AbstractSpookAdminService):
@@ -47,13 +53,28 @@ class SpookService(AbstractSpookAdminService):
     supports_response = SupportsResponse.OPTIONAL
 
     async def async_handle_service(self, call: ServiceCall) -> ServiceResponse:
-        """Handle the service call."""
+        """Handle the service call.
+
+        Fails when a topic still holds its retained message after clearing:
+        the action did not do what it says.
+        """
         retained = await async_clear_retained(
             self.hass,
             call.data["topic"],
             wait=call.data["wait"],
             dry_run=call.data["dry_run"],
         )
+
+        if retained.not_cleared:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="mqtt_clear_retained_not_cleared",
+                translation_placeholders={
+                    "count": str(len(retained.not_cleared)),
+                    "total": str(len(retained.topics)),
+                    "topics": ", ".join(retained.not_cleared[:_NAMED]),
+                },
+            )
 
         if not call.return_response:
             return None

@@ -112,7 +112,8 @@ async def test_a_list_of_filters(
         "zigbee2mqtt/old_sensor/availability",
     ]
     assert sorted(topic for topic, *_ in broker.published) == response["topics"]
-    assert broker.subscribed == ["zigbee2mqtt/old_sensor/#", "zigbee2mqtt/+"]
+    # Twice: once to find, once to check they are gone.
+    assert broker.subscribed == ["zigbee2mqtt/old_sensor/#", "zigbee2mqtt/+"] * 2
     assert broker.retained == {}
 
 
@@ -293,7 +294,7 @@ async def test_unsubscribed_afterwards(
 
     await async_call(hass, hass_admin_user, topic="zigbee2mqtt/old_sensor/#", wait=WAIT)
 
-    assert broker.subscribed == ["zigbee2mqtt/old_sensor/#"]
+    assert broker.subscribed == ["zigbee2mqtt/old_sensor/#"] * 2
     assert not action.is_active_subscription("zigbee2mqtt/old_sensor/#")
 
 
@@ -461,12 +462,22 @@ async def test_invalid_data(
 
 @pytest.mark.usefixtures("action")
 @pytest.mark.parametrize(
-    "topic", ["homeassistant/#", "homeassistant/+/#", "homeassistant/+/+/+"]
+    "topic",
+    [
+        "homeassistant/#",
+        "homeassistant/+/#",
+        "homeassistant/+/+/+",
+        "homeassistant/+/+/config",
+        "homeassistant/+/+/+/config",
+        "+/+/+/config",
+        # A `#` matches the level above it too: the config topic itself.
+        "homeassistant/+/+/config/#",
+    ],
 )
 async def test_all_of_discovery_refused(
     hass: HomeAssistant, hass_admin_user: MockUser, broker: FakeBroker, topic: str
 ) -> None:
-    """The discovery prefix with only wildcards would remove every device."""
+    """A filter that covers every discovery topic would remove every device."""
     broker.retained["homeassistant/sensor/old_sensor/config"] = b"{}"
 
     with pytest.raises(ServiceValidationError) as raised:
@@ -526,7 +537,8 @@ async def test_listens_after_the_confirmation(
 ) -> None:
     """A retained message that comes a moment after the confirmation counts."""
     broker.retained.update(OLD_SENSOR)
-    broker.late["zigbee2mqtt/old_sensor/battery"] = b"80"
+    broker.retained["zigbee2mqtt/old_sensor/battery"] = b"80"
+    broker.late.add("zigbee2mqtt/old_sensor/battery")
 
     response = await async_call(
         hass, hass_admin_user, topic="zigbee2mqtt/old_sensor/#", wait=WAIT
@@ -557,3 +569,77 @@ async def test_many_filters_on_a_slow_broker(
     )
 
     assert response["topics"] == sorted(devices)
+
+
+@pytest.mark.usefixtures("action")
+@pytest.mark.parametrize(
+    "mqtt_config_entry_options",
+    [{mqtt.CONF_BIRTH_MESSAGE: {}, mqtt.CONF_DISCOVERY_PREFIX: "house/homeassistant"}],
+)
+@pytest.mark.parametrize(
+    "topic",
+    [
+        "house/#",
+        "+/homeassistant/#",
+        "+/+/+/+/config",
+        "house/homeassistant/+/+/+/config",
+    ],
+)
+async def test_a_parent_of_the_discovery_prefix_refused(
+    hass: HomeAssistant, hass_admin_user: MockUser, broker: FakeBroker, topic: str
+) -> None:
+    """Above a prefix of more levels, or with wildcards for it, is all of it."""
+    broker.retained["house/homeassistant/sensor/old_sensor/config"] = b"{}"
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_call(hass, hass_admin_user, topic=topic, wait=WAIT)
+
+    assert raised.value.translation_key == "mqtt_clear_retained_all_discovery"
+    assert broker.subscribed == []
+
+
+@pytest.mark.usefixtures("action")
+@pytest.mark.parametrize(
+    "mqtt_config_entry_options",
+    [{mqtt.CONF_BIRTH_MESSAGE: {}, mqtt.CONF_DISCOVERY_PREFIX: "house/homeassistant"}],
+)
+async def test_one_device_under_a_deep_prefix(
+    hass: HomeAssistant, hass_admin_user: MockUser, broker: FakeBroker
+) -> None:
+    """One device under the prefix, and a sibling of it, are fine."""
+    old_sensor = "house/homeassistant/sensor/old_sensor/config"
+    broker.retained.update({old_sensor: b"{}", "house/lights/hall": b"on"})
+
+    response = await async_call(
+        hass,
+        hass_admin_user,
+        topic=["house/homeassistant/+/old_sensor/#", "house/lights/#"],
+        wait=WAIT,
+    )
+
+    assert response["topics"] == [
+        "house/homeassistant/sensor/old_sensor/config",
+        "house/lights/hall",
+    ]
+
+
+@pytest.mark.usefixtures("action")
+async def test_a_clear_the_broker_ignores(
+    hass: HomeAssistant, hass_admin_user: MockUser, broker: FakeBroker
+) -> None:
+    """Acknowledged is not cleared: the check after clearing finds it."""
+    broker.retained.update(OLD_SENSOR)
+    broker.ignores.add("zigbee2mqtt/old_sensor/availability")
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_call(
+            hass, hass_admin_user, topic="zigbee2mqtt/old_sensor/#", wait=WAIT
+        )
+
+    assert raised.value.translation_key == "mqtt_clear_retained_not_cleared"
+    assert raised.value.translation_placeholders == {
+        "count": "1",
+        "total": "2",
+        "topics": "zigbee2mqtt/old_sensor/availability",
+    }
+    assert broker.retained == {"zigbee2mqtt/old_sensor/availability": b"offline"}

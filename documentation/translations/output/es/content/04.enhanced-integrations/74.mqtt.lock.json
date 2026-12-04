@@ -42,8 +42,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "c7ebea3848de1df1",
-      "source": "b9c6e278ca5ade3a",
+      "hash": "81246dd1d7e4d85e",
+      "source": "ca3fba451347c28c",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",
@@ -54,6 +54,7 @@
         "action": "acción",
         "attribute": "atributo",
         "automation": "automatización",
+        "cover": "persiana",
         "device": "dispositivo",
         "entity": "entidad",
         "integration": "integración",

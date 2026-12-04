@@ -1300,10 +1300,13 @@
       "message": "Cannot ask {device_id}: there is no such device."
     },
     "mqtt_clear_retained_all_discovery": {
-      "message": "The topic filter {topic} is the discovery prefix {prefix} and only wildcards: it would remove every device MQTT discovery added to Home Assistant. Give a filter for what is gone, like {prefix}/+/old_sensor/#."
+      "message": "The topic filter {topic} covers every discovery topic under {prefix}: it would remove every device MQTT discovery added to Home Assistant. Give a filter for what is gone, like {prefix}/+/old_sensor/#."
     },
     "mqtt_clear_retained_failed": {
       "message": "Clearing the retained messages stopped at {topic}, after {cleared} of {total} topics: {error}"
+    },
+    "mqtt_clear_retained_not_cleared": {
+      "message": "{count} of {total} topics still hold a retained message after clearing, like {topics}. The broker may not let the MQTT user of Home Assistant publish there, or a device published them again."
     },
     "mqtt_clear_retained_system_topic": {
       "message": "The topic filter {topic} is for the broker's own topics, which start with $. A broker does not let anyone clear those."
@@ -5857,11 +5860,11 @@
     },
     "mqtt_clear_retained": {
       "name": "Clear retained messages",
-      "description": "Finds the topics on the MQTT broker that hold a retained message under a topic filter, and clears them. Retained messages stay behind when a device or integration is removed, and MQTT discovery brings its devices back. Clearing a discovery topic removes what it set up from Home Assistant. Home Assistant's own birth and will topics are never cleared.",
+      "description": "Finds the topics on the MQTT broker that hold a retained message under a topic filter, clears them, and checks they are gone. Retained messages stay behind when a device or integration is removed, and MQTT discovery brings its devices back. Clearing a discovery topic removes what it set up from Home Assistant. Home Assistant's own birth and will topics are never cleared.",
       "fields": {
         "topic": {
           "name": "Topic filter",
-          "description": "The topics to clear, as MQTT topic filters with + and # as wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only wildcards, like #, the discovery prefix with only wildcards, like homeassistant/#, and the broker's own topics, starting with $."
+          "description": "The topics to clear, as MQTT topic filters with + and # as wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only wildcards, like #, one that covers all of MQTT discovery, like homeassistant/#, and the broker's own topics, starting with $."
         },
         "wait": {
           "name": "Wait",

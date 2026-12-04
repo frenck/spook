@@ -42,8 +42,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "46b7e0815c72ac47",
-      "source": "b9c6e278ca5ade3a",
+      "hash": "ae6a6f4aa9c1229a",
+      "source": "ca3fba451347c28c",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -54,6 +54,7 @@
         "action": "アクション",
         "attribute": "属性",
         "automation": "オートメーション",
+        "cover": "カバー",
         "device": "デバイス",
         "entity": "エンティティ",
         "integration": "統合",

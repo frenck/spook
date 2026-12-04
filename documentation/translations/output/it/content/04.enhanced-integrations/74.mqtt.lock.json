@@ -42,8 +42,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "4effc959cbab611b",
-      "source": "b9c6e278ca5ade3a",
+      "hash": "76be8a8fe6d76b94",
+      "source": "ca3fba451347c28c",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
@@ -54,6 +54,7 @@
         "action": "azione",
         "attribute": "attributo",
         "automation": "automazione",
+        "cover": "copertura",
         "device": "dispositivo",
         "entity": "entità",
         "integration": "integrazione",

@@ -43,11 +43,13 @@ class SpookTool(AbstractSpookTool):
         "and a device that is still around publishes its messages again. "
         "Lists only by default (dry_run true): show the person what was "
         "found, and call again with dry_run false only once they agree. "
-        "Refused: a filter of only wildcards, like # or +/#, the discovery "
-        "prefix with only wildcards, like homeassistant/#, and the broker's "
+        "Refused: a filter of only wildcards, like # or +/#, one that covers "
+        "all of MQTT discovery, like homeassistant/#, and the broker's "
         "own topics, starting with $. A broad filter on a bridge, like "
         "zigbee2mqtt/#, also clears its bridge/state: aim at one device. "
-        "Home Assistant's own birth and will topics are never cleared."
+        "Home Assistant's own birth and will topics are never cleared. "
+        "After clearing, it checks the broker again: a topic that still "
+        "holds its message is in not_cleared, and the call fails."
     )
     # Clearing deletes what the broker kept, for good: discovery config,
     # last states. Doing it twice finds nothing the second time.
@@ -106,8 +108,18 @@ class SpookTool(AbstractSpookTool):
         except HomeAssistantError as err:
             return error(str(err))
 
-        if retained.cleared:
-            note = f"Cleared the retained messages of {len(retained.topics)} topics."
+        if retained.not_cleared:
+            note = (
+                f"{len(retained.not_cleared)} of {len(retained.topics)} topics "
+                "still hold a retained message after clearing, in not_cleared. "
+                "The broker may not let Home Assistant's MQTT user publish "
+                "there, or a device published them again."
+            )
+        elif retained.cleared:
+            note = (
+                f"Cleared the retained messages of {len(retained.topics)} "
+                "topics, and checked the broker no longer holds them."
+            )
         else:
             note = (
                 f"Dry run: {len(retained.topics)} topics hold a retained "
@@ -127,6 +139,8 @@ class SpookTool(AbstractSpookTool):
                 "topics": retained.topics[:MAX_LIMIT],
                 "more_topics": max(0, len(retained.topics) - MAX_LIMIT),
                 "skipped": retained.skipped,
+                "not_cleared": retained.not_cleared[:MAX_LIMIT],
                 "note": note,
-            }
+            },
+            error=bool(retained.not_cleared),
         )

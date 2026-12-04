@@ -54,9 +54,9 @@ class FakeBroker:  # pylint: disable=too-many-instance-attributes
     #: to subscribers as they come in, never flagged as retained.
     live: dict[str, bytes] = field(default_factory=dict)
 
-    #: Retained messages that take a while: sent LATE seconds after the
-    #: confirmation, still flagged as retained.
-    late: dict[str, bytes] = field(default_factory=dict)
+    #: Retained topics the broker sends LATE seconds after the rest, still
+    #: flagged as retained.
+    late: set[str] = field(default_factory=set)
 
     #: How long the broker takes to confirm each subscription, in seconds.
     confirm_delay: float = 0
@@ -68,10 +68,15 @@ class FakeBroker:  # pylint: disable=too-many-instance-attributes
     #: Topics a publish to fails on.
     refuses: set[str] = field(default_factory=set)
 
+    #: Topics it acknowledges a clear for, and keeps anyway: what a broker
+    #: does with a publish the user may not make, with only a reason code
+    #: in its acknowledgement to say so.
+    ignores: set[str] = field(default_factory=set)
+
     #: Every publish it got: topic, payload, quality of service, retain.
     published: list[tuple[str, bytes, int, bool]] = field(default_factory=list)
 
-    #: Every topic filter it got a subscription for.
+    #: Every topic filter it got a subscription for, each time.
     subscribed: list[str] = field(default_factory=list)
 
     def send(self, hass: HomeAssistant, topic_filter: str) -> None:
@@ -80,15 +85,11 @@ class FakeBroker:  # pylint: disable=too-many-instance-attributes
         Each on the next turn of the loop, after the confirmation, as a
         broker sends them after it confirmed the subscription.
         """
-        for messages, retain, delay in (
-            (self.retained, True, 0),
-            (self.live, False, 0),
-            (self.late, True, LATE),
-        ):
+        for messages, retain in ((self.retained, True), (self.live, False)):
             for topic, payload in messages.items():
                 if topic_matches_sub(topic_filter, topic):
                     hass.loop.call_later(
-                        delay,
+                        LATE if topic in self.late else 0,
                         partial(
                             async_fire_mqtt_message,
                             hass,
@@ -176,7 +177,7 @@ def broker(hass: HomeAssistant, mqtt_client_mock: MagicMock) -> FakeBroker:
         if topic in fake.refuses:
             return _Refused()
 
-        if retain:
+        if retain and topic not in fake.ignores:
             fake.keep(topic, payload)
         return publish(topic, payload, qos, *args)
 

@@ -75,6 +75,9 @@ class RetainedMessages:
     #: Whether the topics were cleared. Not on a dry run.
     cleared: bool
 
+    #: The topics that still held a retained message after clearing.
+    not_cleared: list[str]
+
 
 def _wildcards(levels: list[str]) -> bool:
     """Return whether every one of these levels is a wildcard."""
@@ -91,21 +94,41 @@ def only_wildcards(topic_filter: str) -> bool:
     return _wildcards(topic_filter.split("/"))
 
 
-def all_of_discovery(topic_filter: str, prefix: str) -> bool:
-    """Return whether a topic filter matches everything MQTT discovery set up.
+def _matches(topic_filter: str, topic: str) -> bool:
+    """Return whether a topic filter matches a topic, the way MQTT does."""
+    topic_levels = topic.split("/")
+    filter_levels = topic_filter.split("/")
 
-    The discovery prefix and only wildcards after it, like `homeassistant/#`
-    or `homeassistant/+/#`. Clearing that removes every device MQTT
-    discovery added to Home Assistant. A filter that goes deeper, like
+    for index, level in enumerate(filter_levels):
+        # A `#` also matches its parent level: `a/#` matches `a`.
+        if level == "#":
+            return True
+
+        if index >= len(topic_levels):
+            return False
+
+        if level not in {"+", topic_levels[index]}:
+            return False
+
+    return len(filter_levels) == len(topic_levels)
+
+
+def all_of_discovery(topic_filter: str, prefix: str) -> bool:
+    """Return whether a topic filter covers everything MQTT discovery set up.
+
+    Like `homeassistant/#`, `homeassistant/+/+/config`, or `+/#` and a
+    parent level like `house/#` when the prefix is `house/homeassistant`.
+    Clearing that removes every device MQTT discovery added to Home
+    Assistant. A filter for one device, like
     `homeassistant/+/old_sensor/#`, is the cleanup this is for.
+
+    Tried on a discovery topic of each shape, with and without a node ID,
+    and levels no filter can name: a null character is never in a valid
+    filter. A filter that matches those, matches every device.
     """
-    prefix_levels = prefix.split("/")
-    levels = topic_filter.split("/")
-    after = levels[len(prefix_levels) :]
-    return (
-        levels[: len(prefix_levels)] == prefix_levels
-        and bool(after)
-        and _wildcards(after)
+    return any(
+        _matches(topic_filter, f"{prefix}/{shape}/config")
+        for shape in ("\0/\0", "\0/\0/\0")
     )
 
 
@@ -205,6 +228,11 @@ async def _async_find(
     Subscribes to each filter, waits for the broker to confirm them, and
     listens a while for what it sends. Unsubscribed again afterwards, also
     when something fails or the action is stopped.
+
+    Home Assistant also tells a subscription is done when the broker did
+    not answer it in time, and there is no telling the two apart. A broker
+    that does not answer sends nothing, so nothing is found: what is
+    cleared is only ever a topic the broker sent as retained.
     """
     # pylint: disable-next=import-outside-toplevel
     from homeassistant.components import mqtt  # noqa: PLC0415
@@ -354,11 +382,24 @@ async def async_clear_retained(
     own = own_topics(entry)
     topics = [topic for topic in found if topic not in own]
 
-    if not dry_run:
+    not_cleared: list[str] = []
+    if not dry_run and topics:
         await _async_clear(hass, topics)
+
+        # The broker acknowledging a clear does not mean it did it: Home
+        # Assistant does not read the reason in an acknowledgement, so one
+        # the broker refused, like a topic Home Assistant's user may not
+        # publish to, looks the same. Asking again what it retains does.
+        cleared = set(topics)
+        not_cleared = [
+            topic
+            for topic in await _async_find(hass, topic_filters, wait)
+            if topic in cleared
+        ]
 
     return RetainedMessages(
         topics=topics,
         skipped=[topic for topic in found if topic in own],
         cleared=not dry_run,
+        not_cleared=not_cleared,
     )

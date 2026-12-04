@@ -42,8 +42,8 @@
     },
     {
       "id": "clear-retained-messages",
-      "hash": "37663710e8a6d7ac",
-      "source": "b9c6e278ca5ade3a",
+      "hash": "422f4a7916cfd701",
+      "source": "ca3fba451347c28c",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -54,6 +54,7 @@
         "action": "动作",
         "attribute": "属性",
         "automation": "自动化",
+        "cover": "卷帘",
         "device": "设备",
         "entity": "实体",
         "integration": "集成",

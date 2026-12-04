@@ -175,3 +175,19 @@ async def test_refused_for_a_non_admin(
     assert result.error
     assert broker.subscribed == []
     assert broker.retained == OLD_SENSOR
+
+
+@pytest.mark.usefixtures("tools")
+async def test_a_clear_the_broker_ignores(
+    hass: HomeAssistant, hass_admin_user: MockUser, broker: FakeBroker
+) -> None:
+    """What the broker kept anyway is told, as a failure."""
+    broker.retained.update(OLD_SENSOR)
+    broker.ignores.add("zigbee2mqtt/old_sensor")
+
+    result = await _call(
+        hass, hass_admin_user, topics=["zigbee2mqtt/old_sensor/#"], dry_run=False
+    )
+
+    assert result.error
+    assert result.data["not_cleared"] == ["zigbee2mqtt/old_sensor"]

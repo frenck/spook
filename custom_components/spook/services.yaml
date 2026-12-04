@@ -6306,17 +6306,18 @@ mqtt_clear_retained:
   name: Clear retained messages 👻
   description: >-
     Finds the topics on the MQTT broker that hold a retained message under a
-    topic filter, and clears them. Retained messages stay behind when a
-    device or integration is removed, and MQTT discovery brings its devices
-    back. Clearing a discovery topic removes what it set up from Home
-    Assistant. Home Assistant's own birth and will topics are never cleared.
+    topic filter, clears them, and checks they are gone. Retained messages
+    stay behind when a device or integration is removed, and MQTT discovery
+    brings its devices back. Clearing a discovery topic removes what it set
+    up from Home Assistant. Home Assistant's own birth and will topics are
+    never cleared.
   fields:
     topic:
       name: Topic filter
       description: >-
         The topics to clear, as MQTT topic filters with + and # as
         wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only
-        wildcards, like #, the discovery prefix with only wildcards, like
+        wildcards, like #, one that covers all of MQTT discovery, like
         homeassistant/#, and the broker's own topics, starting with $.
       required: true
       example: "zigbee2mqtt/old_sensor/#"
