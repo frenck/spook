@@ -310,10 +310,16 @@ def unit_refusal(look: StatisticsLook, statistic_id: str) -> str | None:
         return no_problem(statistic_id)
 
     if UNITS_CHANGED not in kinds:
-        return (
+        refusal = (
             f"Setting the unit only fixes a unit that changed, and the problem "
-            f"of {statistic_id} is {', '.join(sorted(kinds))}. "
-            "spook__clear_statistics clears statistics with that problem."
+            f"of {statistic_id} is {', '.join(sorted(kinds))}."
+        )
+        # Only point at clearing where clearing would take it.
+        if kinds & CLEARABLE:
+            return f"{refusal} spook__clear_statistics clears statistics with that problem."
+        return (
+            f"{refusal} Clearing does not fix that either: its fix is in "
+            "Home Assistant's settings, like recording the entity again."
         )
     return None
 
