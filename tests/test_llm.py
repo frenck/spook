@@ -445,6 +445,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__create_sidebar_shortcut",
         "spook__update_sidebar_shortcut",
         "spook__delete_sidebar_shortcut",
+        "spook__get_browser_tab",
+        "spook__set_browser_tab",
         "spook__ignore_ghost",
         "spook__unignore_ghost",
         "spook__fix_ghost",
@@ -505,6 +507,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__sign_out",
         "spook__add_note",
         "spook__delete_note",
+        "spook__set_browser_tab",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent
@@ -517,6 +520,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     # Writing a note over loses what it said, a removed one does not come back.
     assert tools["spook__add_note"].annotations.destructive
     assert tools["spook__delete_note"].annotations.destructive
+    # Clearing the icon deletes the image uploaded for it.
+    assert tools["spook__set_browser_tab"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:

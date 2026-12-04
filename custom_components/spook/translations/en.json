@@ -6951,6 +6951,28 @@
           "description": "I listen on your network, over Bluetooth and to your infrared receivers, for devices that need an integration you do not have yet. What I find shows up as discovered under Settings, Devices & services. I only know the devices on my own reviewed list, and nothing is installed until you select Install. Switched off, I stop listening and take down what I found. Integrations you installed stay installed."
         }
       },
+      "browser_tab": {
+        "title": "Browser tab",
+        "intro": "Your own name and icon for this Home Assistant, in place of its own. Handy with several of them in as many tabs, or a tablet on the wall. Open tabs show them right away. Home Assistant installed as an app picks them up the next time it checks.",
+        "tab_title": {
+          "name": "Title",
+          "description": "Shown after the name of the page, in place of \"Home Assistant\". Empty keeps Home Assistant's own."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "A square image of at least 512 by 512 pixels, up to 10 MB. Home Assistant keeps it with its other uploaded images, and replaced or cleared, I delete it. None uploaded keeps Home Assistant's own.",
+          "upload": "Drop or select an image",
+          "types": "PNG, JPEG or GIF",
+          "clear": "Clear the icon",
+          "wrong_type": "That is not a PNG, JPEG or GIF image.",
+          "too_large": "That image is over 10 MB.",
+          "unreadable": "I could not read that image.",
+          "wrong_shape": "That image is not square, or smaller than 512 by 512 pixels.",
+          "upload_failed": "Home Assistant did not take that image.",
+          "restarting": "I am restarting. Try that image again in a moment.",
+          "refused": "I could not set that icon."
+        }
+      },
       "units": {
         "days": "days",
         "hours": "hours",
