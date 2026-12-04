@@ -488,6 +488,100 @@ async def test_snoozing_the_issue_in_its_place_takes_over(
     assert dismissals.async_dismissed("graveyard", "graveyard") == set()
 
 
+@pytest.mark.usefixtures("running")
+async def test_an_end_keeps_what_another_snooze_holds(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a snooze ending leaves what an overlapping snooze still holds.
+
+    Ghost and wraith snoozed for an hour, then ghost and specter for three:
+    the first end brings back the wraith only, the ghost waits for the
+    second.
+    """
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost", "light.wraith"})
+    await _snooze(hass, DOMAIN, _spook_issue_id(hass), duration={"hours": 1})
+    await repair.async_look({"light.ghost", "light.specter"})
+    issue_id = _spook_issue_id(hass)
+    await _snooze(hass, DOMAIN, issue_id, duration={"hours": 3})
+    dismissals = async_get_dismissals(hass)
+
+    await _pass(hass, freezer, timedelta(hours=2))
+    assert _ignored(hass, DOMAIN, issue_id)
+    assert dismissals.async_dismissed("graveyard", "graveyard") == {
+        "light.ghost",
+        "light.specter",
+    }
+
+    await _pass(hass, freezer, timedelta(hours=1, minutes=1))
+    assert not _ignored(hass, DOMAIN, issue_id)
+    assert dismissals.async_dismissed("graveyard", "graveyard") == set()
+
+
+async def test_an_end_after_a_restart_keeps_what_another_snooze_holds(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, running: _Running
+) -> None:
+    """Test the first end, caught up after a restart, leaves the later snooze.
+
+    Ghost snoozed for an hour, then ghost and specter for three, and a
+    restart after two. Nothing is said yet about any issue when the snoozes
+    catch up, so the later issue's findings come from its own snooze.
+    """
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost"})
+    await _snooze(hass, DOMAIN, _spook_issue_id(hass), duration={"hours": 1})
+    await repair.async_look({"light.ghost", "light.specter"})
+    issue_id = _spook_issue_id(hass)
+    await _snooze(hass, DOMAIN, issue_id, duration={"hours": 3})
+
+    await running.async_restart()
+    freezer.tick(timedelta(hours=2))
+    async_catch_up_repair_snoozes(hass)
+    assert _ignored(hass, DOMAIN, issue_id)
+
+    await _pass(hass, freezer, timedelta(hours=1, minutes=1))
+    assert not _ignored(hass, DOMAIN, issue_id)
+
+
+async def test_nothing_ends_before_the_dismissals_are_read_back(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test a snooze ending before Spook read back what was ignored waits.
+
+    Snoozed in the moments after a start, and ended before the dismissals
+    are read back: taken back then, the ghost read back from disk would
+    have Spook ignore it again the next time it looks. The catch-up after
+    reading them back brings it back instead.
+    """
+    hass_storage["spook.dismissals"] = {
+        "version": 1,
+        "key": "spook.dismissals",
+        "data": {"graveyard": {"graveyard": ["light.ghost"]}},
+    }
+    assert await async_setup_component(hass, "repairs", {})
+    stop_snoozes = await async_setup_repair_snoozes(hass)
+    snooze.SpookService(hass).async_register()
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost"})
+    issue_id = _spook_issue_id(hass)
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=True)
+
+    await _snooze(hass, DOMAIN, issue_id, duration={"minutes": 1})
+    await _pass(hass, freezer, timedelta(minutes=2))
+    assert _ignored(hass, DOMAIN, issue_id)
+
+    stop_dismissals = await async_setup_dismissals(hass)
+    async_catch_up_repair_snoozes(hass)
+    await repair.async_look({"light.ghost"})
+
+    assert not _ignored(hass, DOMAIN, issue_id)
+    assert async_get_dismissals(hass).async_dismissed("graveyard", "graveyard") == set()
+    stop_snoozes()
+    stop_dismissals()
+
+
 async def test_a_spook_issue_snoozed_before_its_repair_looked(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, running: _Running
 ) -> None:
