@@ -49,6 +49,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import CoreState, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -58,8 +59,6 @@ from .const import DOMAIN, LOGGER
 from .device_availability import SETTLE_AFTER_START
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
     from homeassistant.core import (
         CALLBACK_TYPE,
         Event,
@@ -83,6 +82,10 @@ DATA_XRAY_UNREACHABLE_MEMORY: HassKey[_Memory] = HassKey(
 #: that is not told otherwise. That is no device that came back, and should
 #: not cost the moment it went.
 BACK_AFTER: Final = timedelta(minutes=1)
+
+#: Sent with the IDs of the devices that got a moment without a state that
+#: changed, at settling. Every other moment comes with a change X-ray hears.
+SIGNAL_XRAY_UNREACHABLE_NOTED: Final = f"{DOMAIN}_xray_unreachable_noted"
 
 # Since when is a matter of minutes or days. A few seconds late on disk
 # changes nothing, and a reload that flips a device and back never gets
@@ -257,15 +260,18 @@ class _Memory:
     @callback
     def async_note(
         self, device_id: str, unreachable: Unreachable, *, again: bool = False
-    ) -> None:
-        """Note a device that is not reachable.
+    ) -> bool:
+        """Note a device that is not reachable, and return whether it was new.
 
         One that was already keeps its moment, unless it went `again`: it
         was back in between.
         """
-        if again or device_id not in self.unreachable:
-            self.unreachable[device_id] = unreachable
-            self.async_schedule_save()
+        if not again and device_id in self.unreachable:
+            return False
+
+        self.unreachable[device_id] = unreachable
+        self.async_schedule_save()
+        return True
 
     @callback
     def async_forget(self, device_id: str) -> None:
@@ -406,6 +412,7 @@ class UnreachableTracker:
         self.settled = True
         memory = self._memory
         now = dt_util.utcnow()
+        noted: list[str] = []
 
         for device_id in {*memory.unreachable, *self._owners.values()}:
             reach = _async_reach(self._hass, device_id)
@@ -416,12 +423,18 @@ class UnreachableTracker:
 
             memory.reporting_since.pop(device_id, None)
             if reach is _Reach.UNREACHABLE:
-                memory.async_note(device_id, Unreachable(at=now, exact=False))
+                if memory.async_note(device_id, Unreachable(at=now, exact=False)):
+                    noted.append(device_id)
             else:
                 memory.async_forget(device_id)
 
         memory.async_drop_the_back(now)
         self._async_drop_when_back()
+
+        # Unknown since when until now, without a state that changed: X-ray
+        # would not know to ask again.
+        if noted:
+            async_dispatcher_send(self._hass, SIGNAL_XRAY_UNREACHABLE_NOTED, noted)
 
     @callback
     def _async_drop_when_back(self) -> None:
@@ -553,42 +566,6 @@ def async_unreachable_since(hass: HomeAssistant, device_id: str) -> Unreachable 
     if (tracker := hass.data.get(DATA_XRAY_UNREACHABLE)) is None:
         return None
     return tracker.async_since(device_id)
-
-
-@callback
-def async_thing_unreachable_since(
-    hass: HomeAssistant, leader_id: str, twin_ids: Iterable[str]
-) -> Unreachable | None:
-    """Return since when a physical thing is not reachable, its twins taken in.
-
-    Follows how the panel marks twins, in `withTwins` of `xray.ts`: the
-    leader's mark, unless the leader is disabled. Then the thing is not
-    reachable only when none of its enabled twins is, since the last of them
-    went. Exact only when each of them is.
-    """
-    devices = dr.async_get(hass)
-    leader = devices.async_get(leader_id)
-    if leader is None or leader.disabled_by is None:
-        return async_unreachable_since(hass, leader_id)
-
-    working = [
-        twin_id
-        for twin_id in twin_ids
-        if (twin := devices.async_get(twin_id)) is not None and twin.disabled_by is None
-    ]
-    if not working:
-        return None
-
-    moments: list[Unreachable] = []
-    for twin_id in working:
-        if (unreachable := async_unreachable_since(hass, twin_id)) is None:
-            return None
-        moments.append(unreachable)
-
-    exact = all(moment.exact for moment in moments)
-    if any(moment.at is None for moment in moments):
-        return Unreachable(at=None, exact=False)
-    return Unreachable(at=max(moment.at for moment in moments), exact=exact)
 
 
 async def _async_load_memory(hass: HomeAssistant) -> _Memory:

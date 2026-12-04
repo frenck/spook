@@ -45,7 +45,6 @@ from custom_components.spook.xray_unreachable import (
     _may_change_reach,
     async_remove_xray_unreachable,
     async_setup_xray_unreachable,
-    async_thing_unreachable_since,
     async_unreachable_since,
 )
 
@@ -777,97 +776,6 @@ async def test_a_new_device_without_a_state_is_not_exact(
     assert unreachable is not None
     assert not unreachable.exact
     assert lamp in tracker._memory.unreachable
-
-
-async def test_twins_mirror_with_twins_of_the_panel(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Test a physical thing with twins follows `withTwins` in the panel's `xray.ts`.
-
-    Change one, change the other.
-
-    The leader's mark, unless the leader is disabled: then the thing is not
-    reachable only when no enabled twin is, since the last of them went.
-    """
-    plugs = _Home(hass, "shelly")
-    router = _Home(hass, "unifi")
-    leader = plugs.device("plug")
-    leader_switch = plugs.entity(leader, "switch")
-    twin = router.device("client")
-    twin_tracker = router.entity(twin, "tracker")
-    _settled(hass)
-
-    leader_went = await _later(hass, freezer, timedelta(minutes=1))
-    _set(hass, leader_switch, STATE_UNAVAILABLE)
-    await hass.async_block_till_done()
-    # The twin still reports. X-ray marks the leader's state all the same.
-    assert async_thing_unreachable_since(hass, leader, [twin]) == Unreachable(
-        at=leader_went, exact=True
-    )
-
-    await _later(hass, freezer, timedelta(minutes=1))
-    _set(hass, twin_tracker, STATE_UNAVAILABLE)
-    await hass.async_block_till_done()
-    assert async_thing_unreachable_since(hass, leader, [twin]) == Unreachable(
-        at=leader_went, exact=True
-    )
-
-    # The leader disabled: its twins decide.
-    _set(hass, twin_tracker, "home")
-    third = router.device("third")
-    third_tracker = router.entity(third, "tracker")
-    dr.async_get(hass).async_update_device(
-        leader, disabled_by=dr.DeviceEntryDisabler.USER
-    )
-    await hass.async_block_till_done()
-    assert async_thing_unreachable_since(hass, leader, [twin, third]) is None
-
-    first_went = await _later(hass, freezer, timedelta(minutes=1))
-    _set(hass, twin_tracker, STATE_UNAVAILABLE)
-    await hass.async_block_till_done()
-    assert async_thing_unreachable_since(hass, leader, [twin, third]) is None
-
-    last_went = await _later(hass, freezer, timedelta(minutes=1))
-    _set(hass, third_tracker, STATE_UNAVAILABLE)
-    await hass.async_block_till_done()
-    assert first_went < last_went
-    assert async_thing_unreachable_since(hass, leader, [twin, third]) == Unreachable(
-        at=last_went, exact=True
-    )
-
-    # All of them disabled: switched off, not unreachable.
-    for device_id in (twin, third):
-        dr.async_get(hass).async_update_device(
-            device_id, disabled_by=dr.DeviceEntryDisabler.USER
-        )
-    await hass.async_block_till_done()
-    assert async_thing_unreachable_since(hass, leader, [twin, third]) is None
-
-
-async def test_twins_mirror_with_twins_not_exact_when_one_is_not(
-    hass: HomeAssistant, freezer: FrozenDateTimeFactory
-) -> None:
-    """Test the thing is exact only when each of its twins is, and unknown when one is."""
-    plugs = _Home(hass, "shelly")
-    router = _Home(hass, "unifi")
-    leader = plugs.device("plug", disabled_by=dr.DeviceEntryDisabler.USER)
-    twin = router.device("client")
-    twin_tracker = router.entity(twin, "tracker")
-    third = router.device("third")
-    router.entity(third, "tracker", STATE_UNAVAILABLE)
-    tracker = _starting(hass, _Memory(None))
-    await _started(hass)
-    _set(hass, twin_tracker, STATE_UNAVAILABLE)
-    await hass.async_block_till_done()
-
-    # Nothing known yet for either.
-    assert async_thing_unreachable_since(hass, leader, [twin, third]) == UNKNOWN
-
-    settled_at = await _later(hass, freezer, SETTLE_AFTER_START)
-    assert tracker.settled
-    assert async_thing_unreachable_since(hass, leader, [twin, third]) == Unreachable(
-        at=settled_at, exact=False
-    )
 
 
 async def test_writes_are_delayed_and_batched(
