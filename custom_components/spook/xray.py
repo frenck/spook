@@ -76,6 +76,8 @@ _DEVICE_FIELDS: Final = frozenset(
         "via_device_id",
     }
 )
+# What makes a device the same thing as another.
+_TWIN_FIELDS: Final = frozenset({"composite_device_id", "connections"})
 _ENTITY_FIELDS: Final = frozenset(
     {
         "area_id",
@@ -212,10 +214,10 @@ def _same_things(devices: Iterable[dr.DeviceEntry]) -> dict[str, tuple[str, ...]
             device_id = parent[device_id]
         return device_id
 
-    first_with: dict[tuple[str, str], str] = {}
+    first_with: dict[tuple[str, ...], str] = {}
     for device in devices:
         parent.setdefault(device.id, device.id)
-        keys = [("connection", f"{kind}:{value}") for kind, value in device.connections]
+        keys = [("connection", kind, value) for kind, value in device.connections]
         if device.composite_device_id is not None:
             keys.append(("composite", device.composite_device_id))
         for key in keys:
@@ -669,7 +671,8 @@ def _async_device_areas(
     """
     device_id = data["device_id"]
     areas: set[str | None] = set()
-    if model is not None and (before := model.devices.get(device_id)) is not None:
+    before = model.devices.get(device_id) if model is not None else None
+    if before is not None:
         areas.add(before.area_id)
 
     if data["action"] == "remove":
@@ -677,8 +680,26 @@ def _async_device_areas(
     elif data["action"] == "update" and "area_id" in data["changes"]:
         areas.add(data["changes"]["area_id"])
 
-    if (now := dr.async_get(hass).async_get(device_id)) is not None:
+    registry = dr.async_get(hass)
+    if (now := registry.async_get(device_id)) is not None:
         areas.add(dr.async_get_effective_area_id(hass, now))
+
+    # A device that came, went, or got another connection may have joined
+    # or left a twin, and a device without an area is where its twins are.
+    if data["action"] != "update" or not _TWIN_FIELDS.isdisjoint(data["changes"]):
+        if model is not None and before is not None:
+            areas.update(
+                model.devices[twin].area_id
+                for twin in before.same_as
+                if twin in model.devices
+            )
+        if isinstance(now, dr.DeviceEntry):
+            twins = registry.async_get_devices(connections=now.connections)
+            if now.composite_device_id is not None:
+                twins += registry.async_get_devices_for_composite_device_id(
+                    now.composite_device_id
+                )
+            areas.update(twin.area_id for twin in twins)
     return areas
 
 

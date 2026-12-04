@@ -574,6 +574,45 @@ async def test_a_move_is_read_again_and_ticks_once(
     assert moved.devices[lamp.id].area_id == hall.id
 
 
+async def test_a_new_twin_ticks_for_where_it_lands(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a client that turns out to be the plug in the kitchen ticks there.
+
+    Its own area does not change: it has none. Where it is does.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    registry = dr.async_get(hass)
+    plug = _device(
+        hass, "shelly", "plug", connections={(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    )
+    registry.async_update_device(plug.id, area_id=kitchen.id)
+    client = _device(hass, "unifi", "client")
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(
+        client.id, new_connections={(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    )
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, None})]
+    assert (await xray.async_index()).devices[client.id].area_id == kitchen.id
+
+
+async def test_connections_are_not_mixed_up(hass: HomeAssistant) -> None:
+    """Test connections that read the same when glued together stay apart."""
+    one = _device(hass, "zha", "one", connections={("a", "b:c")})
+    other = _device(hass, "hue", "other", connections={("a:b", "c")})
+
+    model = async_read_model(hass)
+
+    assert model.devices[one.id].same_as == ()
+    assert model.devices[other.id].same_as == ()
+
+
 async def test_an_entity_moving_ticks_for_both_areas(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
