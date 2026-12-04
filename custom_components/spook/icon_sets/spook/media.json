@@ -300,6 +300,7 @@
   "trombone": ["trombone", "brass", "schuif", "posaune", "instrument"],
   "tuba": ["tuba", "brass", "sousaphone", "bass horn"],
   "tuning-fork": ["tuning fork", "stemvork", "tune", "pitch", "a 440"],
+  "video-input-hdmi-off": ["hdmi", "video input", "hdmi input", "source", "cec", "ingang", "eingang", "no signal", "off", "disabled"],
   "vinyl-multiple": ["records", "vinyl", "collection", "lp", "crate", "albums"],
   "vinyl-sleeve": ["record sleeve", "lp", "album", "vinyl", "album cover"],
   "volume-alert": ["volume", "too loud", "alert", "noise"],
