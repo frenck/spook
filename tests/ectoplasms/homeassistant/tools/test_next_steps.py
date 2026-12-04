@@ -750,7 +750,9 @@ async def test_unreadable_dashboards_are_said_next_to_the_findings(
 
 
 def _batteries(
-    monkeypatch: pytest.MonkeyPatch, rows: list[tuple[str, str | None, str, Any]]
+    monkeypatch: pytest.MonkeyPatch,
+    rows: list[tuple[str, str | None, str, Any]],
+    unreadable: int = 0,
 ) -> None:
     """Have these batteries be low: device ID, name, entity ID, level."""
 
@@ -766,7 +768,7 @@ def _batteries(
                 for device_id, name, entity_id, level in rows
             ],
             devices=len(rows),
-            unreadable=0,
+            unreadable=unreadable,
         )
 
     monkeypatch.setattr(house_tools, "async_low_batteries", _async_low)
@@ -794,6 +796,32 @@ async def test_batteries_count_devices_not_names(
         "Devices with a battery at or below 20%: Door sensor, Door sensor, "
         "sensor.remote_battery_1"
     )
+
+
+async def test_batteries_without_a_reading_are_said(
+    call: CallTool, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test devices whose battery gives no reading are named, not passed over.
+
+    With nothing low, an empty list would read as every battery being
+    fine; with something low, the step stays next to the note.
+    """
+    _batteries(monkeypatch, [], unreadable=2)
+
+    result = await call(_NAME, hass_admin_user, group="maintain")
+
+    assert _steps(result) == []
+    (row,) = result.data["could_not_read"]
+    assert row["source"] == "batteries"
+    assert row["reason"].startswith("2 devices with a battery gave no reading")
+
+    _batteries(monkeypatch, [("front", "Door", "sensor.front_battery", 5)], 1)
+
+    result = await call(_NAME, hass_admin_user, group="maintain")
+
+    (step,) = _steps(result)
+    assert step["count"] == 1
+    assert [row["source"] for row in result.data["could_not_read"]] == ["batteries"]
 
 
 @pytest.mark.parametrize(

@@ -671,7 +671,9 @@ async def _async_backups(hass: HomeAssistant, _llm_context: LLMContext) -> list[
     return []
 
 
-async def _async_batteries(hass: HomeAssistant, _llm_context: LLMContext) -> list[Step]:
+async def _async_batteries(
+    hass: HomeAssistant, _llm_context: LLMContext
+) -> list[Step] | PartlyRead:
     """Return the devices with a low battery, at the level in Spook's settings."""
     # pylint: disable-next=import-outside-toplevel
     from .house_tools import async_low_batteries  # noqa: PLC0415
@@ -691,9 +693,22 @@ async def _async_batteries(hass: HomeAssistant, _llm_context: LLMContext) -> lis
         devices.setdefault(row["device_id"], str(row["device"] or row["entity_id"]))
         if row["level"] == "low":
             says_low.add(row["device_id"])
-    if not devices:
-        return []
 
+    steps = [] if not devices else [_battery_step(devices, says_low, level)]
+
+    # A device whose batteries give no reading at all is neither low nor
+    # fine: said, so an empty list is not read as every battery being good.
+    if batteries.unreadable:
+        return PartlyRead(
+            steps,
+            f"{batteries.unreadable} devices with a battery gave no reading, "
+            "so whether theirs is low is unknown",
+        )
+    return steps
+
+
+def _battery_step(devices: dict[str, str], says_low: set[str], level: int) -> Step:
+    """Return the step for the devices with a low battery."""
     if not says_low:
         which = f"Devices with a battery at or below {level}%"
     elif len(says_low) == len(devices):
@@ -704,17 +719,15 @@ async def _async_batteries(hass: HomeAssistant, _llm_context: LLMContext) -> lis
             "battery is low"
         )
 
-    return [
-        Step(
-            group=MAINTAIN,
-            fact=f"{which}: {_names(list(devices.values()))}",
-            count=len(devices),
-            unit="devices",
-            tool="spook__health",
-            arguments={"section": "batteries"},
-            severity="warning",
-        )
-    ]
+    return Step(
+        group=MAINTAIN,
+        fact=f"{which}: {_names(list(devices.values()))}",
+        count=len(devices),
+        unit="devices",
+        tool="spook__health",
+        arguments={"section": "batteries"},
+        severity="warning",
+    )
 
 
 # Grow.
