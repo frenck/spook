@@ -454,6 +454,41 @@ async def test_follows_link_quality_turned_on_later(
     assert ticks == [{kitchen}]
 
 
+async def test_ticks_when_link_quality_is_turned_off(
+    hass: HomeAssistant,
+    readers: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a signal that goes, as its link quality is turned off, ticks."""
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    zigbee2mqtt = Zigbee2Mqtt(hass)
+    await zigbee2mqtt.async_bridge()
+    kitchen = await zigbee2mqtt.async_device(KITCHEN, "Kitchen sensor")
+    await zigbee2mqtt.async_state("Kitchen sensor", linkquality=230)
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await settle()
+    ticks.clear()
+
+    entity_registry = er.async_get(hass)
+    link_quality = entity_registry.async_get_entity_id(
+        "sensor", "mqtt", f"{KITCHEN}_linkquality_zigbee2mqtt"
+    )
+    assert link_quality is not None
+    entity_registry.async_update_entity(
+        link_quality, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+    await settle()
+
+    assert ticks == [{kitchen}]
+
+
 async def test_follows_zigbee2mqtt_installed_later(
     hass: HomeAssistant,
     readers: XrayLinks,

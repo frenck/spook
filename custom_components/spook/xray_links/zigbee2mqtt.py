@@ -289,8 +289,16 @@ class Zigbee2MqttLinks(LinkReader):
     def _async_registry_changed(
         self, _: Event[er.EventEntityRegistryUpdatedData]
     ) -> None:
-        """Follow again: one may be turned on, off, renamed, new or gone."""
+        """Follow again: one may be turned on, off, renamed, new or gone.
+
+        One that goes takes its signal along, and its state listener goes
+        before its state does: no state change says so. So a change in what
+        is followed is a change to compare.
+        """
+        following = self._following
         self._async_follow()
+        if self._following != following:
+            self.changed()
 
     @callback
     def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:
