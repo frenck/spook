@@ -91,7 +91,8 @@ async def test_a_weak_router_carries_what_routes_over_it(
     assert result.data["total"] == 2  # noqa: PLR2004
     (link,) = result.data["links"]
     assert link["from"]["id"] == house.hallway
-    assert {row["id"] for row in link["behind"]} == {house.hallway, house.sensor}
+    # The link's own device first, then by name.
+    assert [row["id"] for row in link["behind"]] == [house.hallway, house.sensor]
 
 
 async def test_a_loop_counts_each_device_once(

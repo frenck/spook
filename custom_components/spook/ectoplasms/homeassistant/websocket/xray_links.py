@@ -48,7 +48,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         How well in `strength`, a word, and `value` in `unit`. `heard_by`
         says which end measured it. `measured` says when: `at` and whether
         it is `exact`, at least that old when not, `at` null when nobody
-        knows. `sleeps`: `from` sleeps, and what is known of it is old.
+        knows. A link that rests on more than one reading is as old as the
+        oldest. `sleeps`: `from` sleeps, and what is known of it is old.
 
         `signals`: per device, how well its last message arrived. Not a
         route: in a mesh, only the last hop.

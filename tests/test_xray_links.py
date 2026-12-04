@@ -297,9 +297,9 @@ async def test_a_route_over_a_node_nobody_knows(hass: HomeAssistant) -> None:
     """
     zigbee = Zigbee(hass)
     plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
-    zigbee.routes_home(KITCHEN_PLUG, 0x7777)
-    # A route still being found is no route.
+    # A route still being found is no route, even when it comes first.
     zigbee.routes_home(KITCHEN_PLUG, 0x1234, status="Discovery_Underway")
+    zigbee.routes_home(KITCHEN_PLUG, 0x7777)
     readers = XrayLinks(hass)
     readers.async_start()
 
@@ -359,6 +359,63 @@ async def test_a_green_power_switch_among_them(hass: HomeAssistant) -> None:
     assert {signal.device: signal.strength for signal in found.signals}[
         switch
     ] == STRONG
+
+
+async def test_a_green_power_address_is_no_router(hass: HomeAssistant) -> None:
+    """Test a Green Power switch whose address is a router's takes no route.
+
+    zigpy makes a Green Power device's address up from its own, and says
+    it may be one a router has too.
+    """
+    house = House(hass)
+    house.zigbee.add_green_power(
+        "00:12:4b:00:00:00:00:98", 0x1A1A, "Green switch", lqi=210
+    )
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    route = route_of(found.links, [house.hallway or ""])
+    assert [link.to_device for link in route] == [house.kitchen, house.coordinator]
+
+
+async def test_an_unknown_kind_with_an_empty_table(hass: HomeAssistant) -> None:
+    """Test a device ZHA cannot tell the kind of is no router by an empty table.
+
+    Its table is empty because ZHA looked it up, not because it was read.
+    The coordinator hears it as an end device.
+    """
+    zigbee = Zigbee(hass)
+    sensor = zigbee.add(BEDROOM_SENSOR, 0x5555, "end_device", "Bedroom sensor")
+    zigbee.devices[BEDROOM_SENSOR].is_router = None
+    zigbee.hears(COORDINATOR, BEDROOM_SENSOR, 200, kind="end_device")
+    zigbee.topology.neighbors[zigbee.devices[BEDROOM_SENSOR].ieee] = []
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert route_of(found.links, [sensor or ""]) == []
+
+
+async def test_a_former_child_says_nothing_of_how_well(hass: HomeAssistant) -> None:
+    """Test a router's route home is measured by its own row, not an old one.
+
+    The coordinator still has the plug as a former child, weakly. The plug
+    hears the coordinator well, right now.
+    """
+    zigbee = Zigbee(hass)
+    plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    zigbee.hears(COORDINATOR, KITCHEN_PLUG, 30, relationship="PreviousChild")
+    zigbee.hears(KITCHEN_PLUG, COORDINATOR, 150, kind="coordinator")
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    (route,) = route_of(found.links, [plug or ""])
+    assert (route.heard_by, route.strength, route.value) == ("from", MEDIUM, 150)
 
 
 async def test_a_router_that_left_the_coordinator(hass: HomeAssistant) -> None:
@@ -726,6 +783,50 @@ async def test_a_change_right_after_the_start_ticks(
     stop()
 
     assert ticks == [{house.sensor, house.hallway}]
+
+
+async def test_ticks_when_a_network_comes_back_the_same(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a quick reload ticks, even with the same routes as before.
+
+    In between, a page may have read it as not loaded.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    house = House(hass)
+    entry = house.zigbee.entry
+    stop = await async_setup_xray_links(hass)
+
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stop()
+
+    assert ticks == [{house.sensor, house.hallway, house.kitchen, house.coordinator}]
+
+
+async def test_ticks_when_a_network_without_links_loads(
+    hass: HomeAssistant,
+    links: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a network that loads with no links yet still ticks.
+
+    It is no longer "not loaded": a page says so.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    zigbee = Zigbee(hass, loaded=False)
+
+    zigbee.entry.mock_state(hass, ConfigEntryState.LOADED)
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert ticks == [set()]
 
 
 async def test_ticks_when_a_network_loads_later(

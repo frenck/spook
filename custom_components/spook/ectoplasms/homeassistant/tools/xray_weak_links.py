@@ -91,8 +91,14 @@ def _things_behind(
                 seen.add(node)
                 waiting.append(further)
 
+    # The link's own device first, as the description promises, then by
+    # name: the first few are named, the rest only counted.
     return sorted(
-        things.values(), key=lambda device_id: model.devices[device_id].name.casefold()
+        things.values(),
+        key=lambda device_id: (
+            device_id != link.from_device,
+            model.devices[device_id].name.casefold(),
+        ),
     )
 
 

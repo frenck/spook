@@ -69,7 +69,9 @@ MEASURED_DESCRIPTION = (
     "measured: a hint for this way, not a measurement of it. "
     "`measured` says when: `at`, and whether that is `exact`. When not "
     "exact, it was measured at that moment or before: say 'at least' that "
-    "old. `at` null means nobody knows when. Always tell the age with the "
+    "old. `at` null means nobody knows when. A link that rests on more "
+    "than one reading, like a route from one table and its strength from "
+    "another, is as old as the oldest of them. Always tell the age with the "
     "strength: Zigbee networks read their tables every few hours, and a "
     "device that sleeps is as old as its last word."
 )

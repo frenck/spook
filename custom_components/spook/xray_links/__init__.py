@@ -137,7 +137,7 @@ def _judged(found: Found) -> _Judged:
     }
 
 
-class XrayLinks:
+class XrayLinks:  # pylint: disable=too-many-instance-attributes
     """Every reader of every loaded network, and a tick when links change.
 
     Started with Spook, so a reader hears the scans its network runs from
@@ -153,6 +153,9 @@ class XrayLinks:
         # The links of each entry when last compared.
         self._known: dict[str, _Judged] = {}
         self._dirty: set[str] = set()
+        # The entries that loaded or went since the last comparison: a page
+        # may have read them in between, whatever their links are now.
+        self._loaded_or_went: set[str] = set()
         self._changed = Debouncer(
             hass,
             LOGGER,
@@ -198,9 +201,11 @@ class XrayLinks:
             # drawn it not loaded. Only what is loaded at the start is no
             # change.
             self._known.setdefault(entry.entry_id, {})
+            self._loaded_or_went.add(entry.entry_id)
             self._async_start_reader(entry)
         elif not loaded and entry.entry_id in self._readers:
             self._async_stop_reader(entry.entry_id)
+            self._loaded_or_went.add(entry.entry_id)
             self._async_note(entry.entry_id)
 
     @callback
@@ -324,11 +329,13 @@ class XrayLinks:
         """Tick for the devices whose links, or their strength in words, changed.
 
         The first comparison of an entry loaded when X-ray started only
-        notes what it knows: no page drew anything yet. One that loads
-        later, or is not loaded for a while, compares with nothing, so its
-        links coming tick. One that is removed is forgotten.
+        notes what it knows: no page drew anything yet. One that loads or
+        goes while X-ray follows ticks, with all it had and has, even when
+        that is the same or nothing: a page may have read it not loaded in
+        between. One that is removed is forgotten.
         """
         dirty, self._dirty = self._dirty, set()
+        loaded_or_went, self._loaded_or_went = self._loaded_or_went, set()
         devices: set[str] = set()
         for entry_id in dirty:
             first = entry_id not in self._known
@@ -343,14 +350,17 @@ class XrayLinks:
             if first:
                 continue
 
+            # Loaded or went: everything it had or has, even when the same.
+            changed_anyway = entry_id in loaded_or_went
             for key in before.keys() | now.keys():
-                if before.get(key) == now.get(key):
+                if before.get(key) == now.get(key) and not changed_anyway:
                     continue
                 for link in (before.get(key), now.get(key)):
                     if link is not None:
                         devices.update(end for end in link[3:] if end is not None)
 
-        if devices:
+        # A network that loaded or went ticks, links or not: a page says so.
+        if devices or loaded_or_went:
             async_dispatcher_send(self.hass, SIGNAL_XRAY_LINKS_CHANGED, devices)
 
 

@@ -158,7 +158,13 @@ class _Tables:
         self.routes: dict[str, list[Any]] = {
             str(router): list(rows) for router, rows in topology.routes.items()
         }
-        self._ieee_of = {int(device.nwk): str(device.ieee) for device in devices}
+        # Not a Green Power device: zigpy makes its address up from its own,
+        # and it may be one a router has too.
+        self._ieee_of = {
+            int(device.nwk): str(device.ieee)
+            for device in devices
+            if hasattr(device, "is_router")
+        }
         for rows in self.heard.values():
             for node, row in rows.items():
                 self._ieee_of.setdefault(int(row.nwk), node)
@@ -177,8 +183,23 @@ class _Tables:
         return self._scans.measured(self._scans.routes_at, router)
 
     def row(self, router: str, node: str) -> Any:
-        """Return how a router heard a node, None when it does not."""
-        return self.heard.get(router, {}).get(node)
+        """Return how a router hears a node, None when it does not.
+
+        Not a former child: that one left, and its row is an old one.
+        """
+        row = self.heard.get(router, {}).get(node)
+        if row is None or row.relationship.name == _PREVIOUS_CHILD:
+            return None
+        return row
+
+    def end_devices(self) -> set[str]:
+        """Return the nodes some router hears as an end device."""
+        return {
+            node
+            for rows in self.heard.values()
+            for node, row in rows.items()
+            if row.device_type.name == _END_DEVICE
+        }
 
     def parents(self) -> dict[str, tuple[str, Any]]:
         """Return the parent of each end device, with the row it is a child in.
@@ -220,9 +241,11 @@ class _Tables:
                 return self._ieee_of.get(nwk, _node(nwk)), True
 
         coordinator = self.coordinator
-        for row in (self.row(router, coordinator), self.row(coordinator, router)):
-            if row is not None and row.relationship.name != _PREVIOUS_CHILD:
-                return coordinator, False
+        if (
+            self.row(router, coordinator) is not None
+            or self.row(coordinator, router) is not None
+        ):
+            return coordinator, False
         return None, False
 
     def hearing(self, taken: Iterable[tuple[str, str]]) -> Iterable[tuple[str, str]]:
@@ -331,19 +354,22 @@ class ZhaLinks(LinkReader):
                 sleeps=row.rx_on_when_idle.name == _ASLEEP_WHEN_IDLE,
             )
 
-        # A router by what ZHA knows of it, or by a table of its own. Not one
-        # ZHA knows is no router: ZHA's own lookups leave empty tables behind
-        # for end devices too. A Green Power device has no `is_router` at
-        # all, and routes nothing.
+        # A router by what ZHA knows of it, or by a table of its own that
+        # was read: ZHA's own lookups leave empty tables behind for every
+        # device. Not one ZHA knows is no router, nor one a router hears as
+        # an end device. A Green Power device has no `is_router` at all,
+        # and routes nothing.
         is_router = {
             str(device.ieee): getattr(device, "is_router", False) for device in devices
         }
         routers = {node for node, router in is_router.items() if router}
-        routers.update(tables.heard, tables.routes)
+        routers.update(node for node, rows in tables.heard.items() if rows)
+        routers.update(node for node, rows in tables.routes.items() if rows)
         routers.difference_update(
             parents,
             {coordinator},
             (node for node, router in is_router.items() if router is False),
+            (node for node in tables.end_devices() if not is_router.get(node)),
         )
         for router in routers:
             if (route := self._route_home(tables, router)) is not None:
