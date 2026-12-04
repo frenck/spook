@@ -9,7 +9,8 @@ import { useXrayFollow } from "./xray-follow";
 
 /**
  * The devices in no room yet. Asked again when a tick names no room, where
- * a device that got a room leaves, or an area a row names.
+ * a device that got a room leaves, or an area a row names, or for any
+ * change to a device. See `changesNoRoom`.
  */
 export const useXrayNoRoom = () => {
   const { answer, problem } = useXrayFollow(

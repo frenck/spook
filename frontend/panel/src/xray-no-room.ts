@@ -236,14 +236,16 @@ export const areasNamed = (answer: XrayArea): Set<string> =>
 
 /**
  * Whether a tick changes the list: it names no room, where devices came or
- * went, or an area the rows name. Any other change in the home leaves the
- * list as it is, and is not asked for.
+ * went, or an area the rows name. Or a device changed anywhere: one in the
+ * kitchen that starts to connect through a bridge in no room makes that
+ * bridge a hub, and the tick names only the kitchen. Those are rare. A
+ * state elsewhere in the home changes all the time, and is not asked for.
  */
 export const changesNoRoom = (
   tick: XrayTick,
   answer: XrayArea | undefined,
 ): boolean => {
-  if (tick.areas.includes(null)) {
+  if (tick.areas.includes(null) || tick.changed.includes("devices")) {
     return true;
   }
   if (!answer) {

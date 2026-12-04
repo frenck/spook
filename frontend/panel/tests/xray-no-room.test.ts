@@ -336,10 +336,10 @@ describe("what a row says", () => {
 });
 
 describe("which ticks change the list", () => {
-  const tick = (areas: (string | null)[]): XrayTick => ({
-    changed: ["devices"],
-    areas,
-  });
+  const tick = (
+    areas: (string | null)[],
+    changed: string[] = ["states"],
+  ): XrayTick => ({ changed, areas });
   const answer = noRoom({
     others: { coordinator: { name: "Coordinator", area: "utility" } },
   });
@@ -356,6 +356,14 @@ describe("which ticks change the list", () => {
   it("leaves the list be for any other area", () => {
     expect(changesNoRoom(tick(["kitchen"]), answer)).toBe(false);
     expect(changesNoRoom(tick([]), answer)).toBe(false);
+    expect(changesNoRoom(tick(["kitchen"], ["entities"]), answer)).toBe(false);
+  });
+
+  it("asks again for any change to a device, wherever it is", () => {
+    // A device in the kitchen that starts to connect through a bridge in
+    // no room makes that bridge a hub. The tick names only the kitchen.
+    expect(changesNoRoom(tick(["kitchen"], ["devices"]), answer)).toBe(true);
+    expect(changesNoRoom(tick([], ["devices", "states"]), answer)).toBe(true);
   });
 });
 
@@ -394,7 +402,7 @@ const withNoRoom = (answer: XrayArea) => {
   }) as typeof faked);
 
   /** Sends a tick of `spook/xray/subscribe`, like the backend does. */
-  const tick = (areas: (string | null)[]) => {
+  const tick = (areas: (string | null)[], changed = ["devices"]) => {
     const subscribe = vi.mocked(assistant.hass.connection.subscribeMessage);
     const [callback] = [...subscribe.mock.calls]
       .reverse()
@@ -402,7 +410,7 @@ const withNoRoom = (answer: XrayArea) => {
         ([, message]) =>
           (message as { type: string }).type === "spook/xray/subscribe",
       )!;
-    callback({ changed: ["devices"], areas });
+    callback({ changed, areas });
   };
 
   const asks = () =>
@@ -481,7 +489,7 @@ describe("the list of No room yet", () => {
     expect(asks()).toBe(1);
 
     // Somewhere else in the home: the list stays as it is.
-    tick(["kitchen"]);
+    tick(["kitchen"], ["states"]);
     await flushPromises();
     expect(asks()).toBe(1);
 
