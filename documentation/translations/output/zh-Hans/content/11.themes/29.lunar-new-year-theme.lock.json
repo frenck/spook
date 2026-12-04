@@ -1,0 +1,31 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/29.lunar-new-year-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/29.lunar-new-year-theme.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "fed6936c4945e829",
+      "source": "58a3b587c3142b81",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "string": "字符串"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "17e823fc09a303fa",
+      "source": "09bf578eb25bb881",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "template": "模板",
+        "string": "字符串"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
