@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "d5ace0f6952873d8",
-      "source": "bc779e482b62634b",
+      "hash": "681a769b43c25fcf",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "action",
         "condition": "condition",
@@ -27,7 +27,7 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -336,8 +336,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "de4108458e6b0a2d",
-      "source": "c798b51a6f8bce1a",
+      "hash": "a72c9d1460f21935",
+      "source": "6e24e39c8089fca2",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -373,7 +373,7 @@
         "string": "chaîne"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",

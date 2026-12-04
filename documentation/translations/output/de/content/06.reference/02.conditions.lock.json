@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "969d853ebe8e31bd",
-      "source": "b332de73b99d2503",
+      "hash": "82a05be7ffa39b29",
+      "source": "b2d6f5dd7cadd692",
       "glossary": {
         "Add condition": "Bedingung hinzufügen",
         "automation": "Automation",
@@ -25,7 +25,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "triggered-by-a-user",

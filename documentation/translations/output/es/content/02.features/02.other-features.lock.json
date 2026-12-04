@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "41cd2442f9f33253",
-      "source": "bc779e482b62634b",
+      "hash": "79005434ed422892",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "acción",
         "condition": "condición",
@@ -27,7 +27,7 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -328,8 +328,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "c891f1f29563212a",
-      "source": "c798b51a6f8bce1a",
+      "hash": "7eeeec2b6bdd6b51",
+      "source": "6e24e39c8089fca2",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -364,7 +364,7 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",

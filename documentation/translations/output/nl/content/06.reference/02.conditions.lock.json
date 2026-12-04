@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "82e4d1ad8bd4f71b",
-      "source": "b332de73b99d2503",
+      "hash": "3a74e8fda025079b",
+      "source": "b2d6f5dd7cadd692",
       "glossary": {
         "Add condition": "Voorwaarde toevoegen",
         "automation": "automatisering",
@@ -25,7 +25,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "triggered-by-a-user",

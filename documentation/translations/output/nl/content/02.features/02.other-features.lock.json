@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "e903b17866735b55",
-      "source": "bc779e482b62634b",
+      "hash": "6c09368b98aaec8b",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",
@@ -27,7 +27,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -246,8 +246,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "486442f6ad6be3a4",
-      "source": "c798b51a6f8bce1a",
+      "hash": "261f298193cc12a2",
+      "source": "6e24e39c8089fca2",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -272,7 +272,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",

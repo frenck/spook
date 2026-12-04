@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "74b8009e4ac77e37",
-      "source": "bc779e482b62634b",
+      "hash": "ca604a0e1e97ec57",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "Aktion",
         "condition": "Bedingung",
@@ -27,7 +27,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -243,8 +243,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "97c77a910d2cc95a",
-      "source": "c798b51a6f8bce1a",
+      "hash": "886a673121b06efe",
+      "source": "6e24e39c8089fca2",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -268,7 +268,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",

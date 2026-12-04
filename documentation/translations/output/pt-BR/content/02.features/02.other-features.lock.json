@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "2bc6e2a9085eeb70",
-      "source": "bc779e482b62634b",
+      "hash": "3bef676e63653470",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "ação",
         "condition": "condição",
@@ -27,7 +27,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -258,8 +258,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "67a19c339bc4d829",
-      "source": "c798b51a6f8bce1a",
+      "hash": "4d35c79270ae2fb6",
+      "source": "6e24e39c8089fca2",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -286,7 +286,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
