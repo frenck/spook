@@ -73,6 +73,8 @@ const row = (overrides: Partial<NoRoomRow> = {}): NoRoomRow => ({
   manufacturer: null,
   model: null,
   off: false,
+  mark: "device",
+  battery: null,
   through: null,
   partOf: null,
   ...overrides,
@@ -264,6 +266,61 @@ describe("the rows", () => {
     expect(off?.off).toBe(true);
   });
 
+  it("marks a low battery, not reachable and switched off, like in the picture", () => {
+    const rows = rowsOf(
+      noRoom({
+        devices: [
+          device("door", { battery: 8, battery_low: true }),
+          device("motion", { battery: 60 }),
+          device("plug", { state: "unavailable" }),
+          device("phone", { state: "disabled" }),
+        ],
+      }),
+    );
+    const marks = Object.fromEntries(
+      rows.map((each) => [each.id, [each.mark, each.battery]]),
+    );
+
+    expect(marks).toEqual({
+      door: ["low", 8],
+      motion: ["device", 60],
+      plug: ["unreachable", null],
+      phone: ["off", null],
+    });
+  });
+
+  it("says not reachable over a low battery, like in the picture", () => {
+    const [both] = rowsOf(
+      noRoom({
+        devices: [
+          device("door", {
+            state: "unavailable",
+            battery: 8,
+            battery_low: true,
+          }),
+        ],
+      }),
+    );
+    expect(both?.mark).toBe("unreachable");
+  });
+
+  it("has the emptiest battery of a twin, low when any half is", () => {
+    const [door] = rowsOf(
+      noRoom({
+        devices: [
+          device("door", { battery: 60, same_as: ["client"] }),
+          device("client", {
+            battery: 8,
+            battery_low: true,
+            same_as: ["door"],
+            twin_of: "door",
+          }),
+        ],
+      }),
+    );
+    expect([door?.mark, door?.battery]).toEqual(["low", 8]);
+  });
+
   it("is a hub when any half of a twin is one, like in the picture", () => {
     const [bridge] = rowsOf(
       noRoom({
@@ -344,6 +401,26 @@ describe("what a row says", () => {
     ).toBe(
       'xray.no_room.part_of {"device":"Power strip","area":"Area office"}',
     );
+  });
+
+  it("says first what needs a look, the way the list does", () => {
+    expect(
+      sentenceOf(
+        row({ mark: "low", battery: 8, manufacturer: "Aqara" }),
+        t,
+        areaName,
+      ),
+    ).toBe(
+      'xray.list.device.low {"level":8} xray.no_room.made_one {"made":"Aqara"}',
+    );
+    expect(sentenceOf(row({ mark: "low" }), t, areaName)).toBe(
+      "xray.list.device.low_no_level",
+    );
+    expect(sentenceOf(row({ mark: "unreachable" }), t, areaName)).toBe(
+      "xray.list.device.unreachable",
+    );
+    // Switched off has its badge, and nothing more to say.
+    expect(sentenceOf(row({ mark: "off", off: true }), t, areaName)).toBe("");
   });
 
   it("says nothing when there is nothing to say", () => {
@@ -528,6 +605,43 @@ describe("the list of No room yet", () => {
     expect(wrapper.find('[data-xray-known="off"]').text()).toContain(
       'xray.no_room.off_one {"device":"Old phone"}',
     );
+  });
+
+  it("marks a row that needs a look, the way the list does", async () => {
+    const answer = twelve();
+    answer.devices[1] = device("door", {
+      name: "Door sensor",
+      hub: "coordinator",
+      battery: 8,
+      battery_low: true,
+    });
+    answer.devices.push(
+      device("plug", { name: "Plug", state: "unavailable", battery: 5 }),
+    );
+    const { hass } = withNoRoom(answer);
+    const { wrapper } = await mountPanel(hass, "/xray/no-room");
+
+    const door = wrapper.find('[data-no-room-row="door"]');
+    expect(door.attributes("data-mark")).toBe("low");
+    expect(door.find('[data-badge="low"]').text()).toContain(
+      'xray.list.badge.level {"level":8}',
+    );
+    const described = wrapper.find(`#${door.attributes("aria-describedby")}`);
+    expect(described.text()).toContain('xray.list.device.low {"level":8}');
+
+    const plug = wrapper.find('[data-no-room-row="plug"]');
+    expect(plug.attributes("data-mark")).toBe("unreachable");
+    expect(plug.find('[data-badge="unreachable"]').exists()).toBe(true);
+    expect(plug.find('[data-badge="low"]').exists()).toBe(false);
+
+    const phone = wrapper.find('[data-no-room-row="phone"]');
+    expect(phone.attributes("data-mark")).toBe("off");
+    expect(phone.find('[data-badge="off"]').text()).toContain(
+      "xray.no_room.off",
+    );
+    expect(
+      wrapper.find('[data-no-room-row="motion"]').find("[data-badge]").exists(),
+    ).toBe(false);
   });
 
   it("drops a device that got a room by itself, asking only when no room changed", async () => {
@@ -758,9 +872,29 @@ describe("the nudge when most of the home has no room", () => {
       '<component.spook.config_panel.xray.no_room.group_label {"integration":"Shelly","count":5}>',
       '<component.spook.config_panel.xray.no_room.group_label {"integration":"Philips Hue","count":2}>',
     ]);
-    // The house is still there, beside it, with the switch to the list.
+    // The house is still there, below it, with the switch to the list.
     expect(hero.find("[data-xray-area]").exists()).toBe(true);
     expect(hero.find('[data-xray-view="list"]').exists()).toBe(true);
+  });
+
+  it("gives the house the whole width, the groups above it", async () => {
+    // Beside the groups, the house had what was left of the width, and
+    // fitted at half its size or less.
+    const { hass, state } = homeAssistant();
+    state.xray = homeOf(2, [...away(5), ...away(2, "Philips Hue")]);
+    const { wrapper } = await mountPanel(hass, "/xray?view=picture");
+
+    const groups = wrapper.find("[data-xray-hero-groups]");
+    const house = wrapper.find("[data-xray-hero-picture]");
+    expect(house.exists()).toBe(true);
+    expect(groups.element.parentElement).toBe(house.element.parentElement);
+    expect(groups.element.parentElement!.className).not.toMatch(/flex-row/);
+    expect(
+      groups.element.compareDocumentPosition(house.element) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Tall enough to read, with the page scrolling for what is above it.
+    expect(house.classes().join(" ")).toMatch(/lg:min-h-/);
   });
 
   it("leads the list too, above it, without the squares", async () => {

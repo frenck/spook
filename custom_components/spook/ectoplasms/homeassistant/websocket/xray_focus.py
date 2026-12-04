@@ -46,8 +46,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         at, through a twin when the device itself hangs on nothing. What
         connects through it in `behind`, by room, its child devices in
         `parts`. Those, and its own twins, come once each in `others`.
-        And `pages`: where its
-        device and its entities are in Home Assistant.
+        The device and each of those say since when they are not
+        reachable in `unavailable_since`: `at` and whether it is `exact`,
+        `at` null when nobody knows yet, null itself while reachable. And
+        `pages`: where its device and its entities are in Home Assistant.
 
         It has no subscription of its own: ask again on a tick of
         `spook/xray/subscribe`.

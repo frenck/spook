@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "55f69dd4df9b9f91",
-      "source": "8d59276789c5ff51",
+      "hash": "910f25fbf91c1775",
+      "source": "917dbf6d2b7c5037",
       "glossary": {
         "action": "acción",
         "issue": "problema",
         "repair": "reparación",
+        "snooze": "posponer",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
@@ -105,14 +106,14 @@
     },
     {
       "id": "actions",
-      "hash": "0a9b74ec2f2a23b4",
-      "source": "d2dd50a2ec9951a9",
+      "hash": "c71de2396a41c9b7",
+      "source": "616d1b777487f601",
       "glossary": {
         "action": "acción",
         "repair": "reparación"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-issue",
@@ -297,6 +298,56 @@
       "date": "2026-11-25"
     },
     {
+      "id": "snooze-issue",
+      "hash": "f45c0700ea09f32b",
+      "source": "2e4e58b46a3a210c",
+      "glossary": {
+        "Repairs: List issues 👻": "Repairs: Listar problemas 👻",
+        "Add action": "Añadir acción",
+        "Domain": "Dominio",
+        "Issue ID": "ID de problema",
+        "Duration": "Duración",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Ignore": "Ignorar",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "integration": "integración",
+        "issue": "problema",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "repairs dashboard": "página de reparaciones",
+        "restart": "reiniciar",
+        "script": "script",
+        "snooze": "posponer",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list": "lista",
+        "datetime": "fecha y hora",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "unignore-all-issues",
       "hash": "312426d8b847bb51",
       "source": "b7c2c0316c026170",
@@ -344,17 +395,18 @@
     },
     {
       "id": "use-cases",
-      "hash": "f7464e9fe6321329",
-      "source": "b198df650cc0ff75",
+      "hash": "98557c5050054a7a",
+      "source": "be5592f5e5848954",
       "glossary": {
         "dashboard": "panel de control",
         "device": "dispositivo",
         "issue": "problema",
         "repair": "reparación",
+        "snooze": "posponer",
         "use cases": "casos de uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

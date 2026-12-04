@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
@@ -78,6 +78,20 @@ def _read_dismissed(stored: object) -> dict[str, dict[str, set[str]]]:
     return dismissed
 
 
+class DismissalsFollower(Protocol):
+    """Somebody keeping findings of their own, next to the dismissals."""
+
+    def async_offered(
+        self, issue_id: str, repair: str, owner: str, references: frozenset[str]
+    ) -> None:
+        """Hear what an issue is about."""
+
+    def async_owner_moved(
+        self, repairs: frozenset[str], old_owner: str, new_owner: str
+    ) -> None:
+        """Hear that what these repairs found in one thing moved to another."""
+
+
 class Dismissals:  # pylint: disable=too-many-instance-attributes
     """The findings somebody ignored, per repair and per thing they were in.
 
@@ -129,6 +143,23 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
         self._owned_by_entities: frozenset[str] | None = None
         self._renames_waiting: list[tuple[str, str]] = []
 
+        # Whoever keeps findings of their own, like a snoozed issue: told
+        # what an issue is about once Spook says so, and when what was
+        # ignored moves along with a rename.
+        self._followers: list[DismissalsFollower] = []
+
+    @callback
+    def async_follow(self, follower: DismissalsFollower) -> CALLBACK_TYPE:
+        """Tell this follower what issues are about, and about renames."""
+        self._followers.append(follower)
+
+        @callback
+        def _async_stop_following() -> None:
+            if follower in self._followers:
+                self._followers.remove(follower)
+
+        return _async_stop_following
+
     @property
     def is_written_down(self) -> bool:
         """Return whether this is the copy that goes to disk."""
@@ -149,6 +180,8 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
     ) -> None:
         """Remember what an issue is about, so ignoring it can be written down."""
         self._offered[issue_id] = _Offered(repair, owner, frozenset(references))
+        for follower in list(self._followers):
+            follower.async_offered(issue_id, repair, owner, frozenset(references))
 
         if issue_id in self._taken_back:
             self._taken_back.discard(issue_id)
@@ -158,6 +191,17 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
     def async_was_offered(self, issue_id: str) -> bool:
         """Return whether Spook said what this issue is about, this run."""
         return issue_id in self._offered
+
+    @callback
+    def async_offered(self, issue_id: str) -> tuple[str, str, frozenset[str]] | None:
+        """Return what Spook said this issue is about, this run, if it did.
+
+        As the repair, the thing it was found in, and the findings.
+        """
+        if (offered := self._offered.get(issue_id)) is None:
+            return None
+
+        return offered.repair, offered.owner, offered.references
 
     @callback
     def async_dismiss_offered(self, issue_id: str) -> None:
@@ -189,15 +233,24 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
         if (offered := self._offered.get(issue_id)) is None:
             return
 
-        owners = self._dismissed.get(offered.repair, {})
-        if not (dismissed := owners.get(offered.owner)) or not (
-            offered.references & dismissed
-        ):
+        self.async_undismiss(offered.repair, offered.owner, offered.references)
+
+    @callback
+    def async_undismiss(
+        self,
+        repair: str,
+        owner: str,
+        references: Iterable[str],
+    ) -> None:
+        """Take back ignoring these findings."""
+        references = set(references)
+        owners = self._dismissed.get(repair, {})
+        if not (dismissed := owners.get(owner)) or not (references & dismissed):
             return
 
-        dismissed -= offered.references
+        dismissed -= references
         if not dismissed:
-            del owners[offered.owner]
+            del owners[owner]
         self._async_schedule_save()
 
     @callback
@@ -287,6 +340,8 @@ class Dismissals:  # pylint: disable=too-many-instance-attributes
         twice moves it once.
         """
         repairs = self._owned_by_entities or frozenset()
+        for follower in list(self._followers):
+            follower.async_owner_moved(repairs, old_owner, new_owner)
 
         moved = False
         for repair in repairs:

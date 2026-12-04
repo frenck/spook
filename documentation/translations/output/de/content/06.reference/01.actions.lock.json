@@ -923,6 +923,19 @@
       "date": "2026-12-03"
     },
     {
+      "id": "frontend-update-panel",
+      "hash": "41b542e34b2db567",
+      "source": "aeea54bdf0f52437",
+      "glossary": {
+        "action": "Aktion",
+        "dashboard": "Dashboard",
+        "icon": "Symbol",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "465c02e0364e026e",
       "source": "f013fde69736ec00",
@@ -2151,6 +2164,40 @@
       "date": "2026-12-02"
     },
     {
+      "id": "person-create",
+      "hash": "5ffe1282748f4d1a",
+      "source": "24834a5c4dfca1bf",
+      "glossary": {
+        "action": "Aktion",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-delete",
+      "hash": "f49c1255265abb88",
+      "source": "6dbff5a9f76b9fea",
+      "glossary": {
+        "action": "Aktion",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-update",
+      "hash": "47f3f9424ac448ff",
+      "source": "3c131ef362102c48",
+      "glossary": {
+        "action": "Aktion",
+        "device": "Gerät",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "2541be00b1b5f868",
       "source": "49e6c182192889dc",
@@ -2273,6 +2320,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "repairs-snooze-issue",
+      "hash": "29d6d8f5b5bf28da",
+      "source": "f9934d1e2e62e627",
+      "glossary": {
+        "action": "Aktion",
+        "issue": "Problem",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "snooze": "schlummern"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs-unignore-all-issues",
@@ -2546,6 +2607,36 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "tag-create",
+      "hash": "cfd6bbc55a9d22af",
+      "source": "95baca64b93c1be8",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-delete",
+      "hash": "132c981f7cb36153",
+      "source": "7c04f0d524433724",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-update",
+      "hash": "76f4c7b20e16f845",
+      "source": "ed76a34b27cd88a9",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "threshold-set-limits",

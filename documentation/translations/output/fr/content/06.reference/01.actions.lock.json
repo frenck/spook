@@ -1014,6 +1014,20 @@
       "date": "2026-12-03"
     },
     {
+      "id": "frontend-update-panel",
+      "hash": "3e4190c1b652ad46",
+      "source": "aeea54bdf0f52437",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "sidebar": "barre latérale",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "32b66ddcdd77c268",
       "source": "f013fde69736ec00",
@@ -2387,6 +2401,43 @@
       "date": "2026-12-02"
     },
     {
+      "id": "person-create",
+      "hash": "9ec5748ce41c506f",
+      "source": "24834a5c4dfca1bf",
+      "glossary": {
+        "action": "action",
+        "user": "utilisateur",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-delete",
+      "hash": "8bfce8aab59bcf67",
+      "source": "6dbff5a9f76b9fea",
+      "glossary": {
+        "action": "action",
+        "user": "utilisateur",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-update",
+      "hash": "67bd72d56a8bd5dd",
+      "source": "3c131ef362102c48",
+      "glossary": {
+        "action": "action",
+        "device": "appareil",
+        "user": "utilisateur",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "73c2e0f6faad31d5",
       "source": "49e6c182192889dc",
@@ -2521,6 +2572,21 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "repairs-snooze-issue",
+      "hash": "16d52149d8833296",
+      "source": "f9934d1e2e62e627",
+      "glossary": {
+        "action": "action",
+        "issue": "problème",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "snooze": "mettre en veille",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs-unignore-all-issues",
@@ -2821,6 +2887,39 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "tag-create",
+      "hash": "f787312800d46d43",
+      "source": "95baca64b93c1be8",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-delete",
+      "hash": "9963c5567c870865",
+      "source": "7c04f0d524433724",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-update",
+      "hash": "14479b9c14a9942c",
+      "source": "ed76a34b27cd88a9",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "threshold-set-limits",

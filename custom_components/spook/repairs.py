@@ -306,6 +306,24 @@ def _fingerprint(references: Iterable[str]) -> str:
     return digest.hexdigest()[:_FINGERPRINT_LENGTH]
 
 
+def is_issue_about(issue_id: str, repair: str, owner: str) -> bool:
+    """Return whether an issue is one a repair filed about this one thing.
+
+    Under the thing alone, or under it and a fingerprint of what was found
+    in it, which changes whenever the findings do.
+    """
+    prefix = f"{repair}_{owner}"
+    if issue_id == prefix:
+        return True
+
+    fingerprint = issue_id.removeprefix(f"{prefix}_")
+    return (
+        fingerprint != issue_id
+        and len(fingerprint) == _FINGERPRINT_LENGTH
+        and all(character in "0123456789abcdef" for character in fingerprint)
+    )
+
+
 class AbstractSpookRepairBase(ABC):  # pylint: disable=too-many-instance-attributes
     """Abstract base class to hold a Spook repairs."""
 

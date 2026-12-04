@@ -1,0 +1,173 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+import asyncio
+from typing import TYPE_CHECKING, Any, override
+
+from aiohasupervisor import SupervisorError
+from aiohasupervisor.models import AddonState
+import probatio
+
+from homeassistant.helpers.llm import ToolResult
+
+from ....app_tools import (
+    AbstractSpookAppTool,
+    async_installed_apps,
+    async_resolve_installed_app,
+    human_bytes,
+    supervisor_message,
+)
+from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY
+
+if TYPE_CHECKING:
+    from aiohasupervisor import SupervisorClient
+    from aiohasupervisor.models import AddonsStats, InstalledAddon
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import LLMContext
+    from homeassistant.util.json import JsonObjectType
+
+
+def _row(app: InstalledAddon, stats: AddonsStats) -> JsonObjectType:
+    """Return what an app uses, in units people read."""
+    return {
+        "slug": app.slug,
+        "name": app.name,
+        "cpu_percent": round(stats.cpu_percent, 1),
+        "memory_used": human_bytes(stats.memory_usage),
+        "memory_limit": human_bytes(stats.memory_limit),
+        "memory_percent": round(stats.memory_percent, 1),
+        "network_received": human_bytes(stats.network_rx),
+        "network_sent": human_bytes(stats.network_tx),
+        "disk_read": human_bytes(stats.blk_read),
+        "disk_written": human_bytes(stats.blk_write),
+    }
+
+
+def _unreadable(app: InstalledAddon, err: SupervisorError) -> JsonObjectType:
+    """Return the row of an app the Supervisor could not read the use of."""
+    return {
+        "slug": app.slug,
+        "name": app.name,
+        "error": (
+            f"could not read: {supervisor_message(str(err)) or type(err).__name__}"
+        ),
+    }
+
+
+def _next(after: int, total: int) -> str:
+    """Return what to call now for the rest of the apps, if any are left."""
+    if total <= after:
+        return "That is all of them."
+    return (
+        f"spook__app_stats with the same limit and an offset of {after} for "
+        f"the rest of the {total} apps."
+    )
+
+
+# A tool does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookTool(AbstractSpookAppTool):
+    """Tell what the running apps use of the machine."""
+
+    name = "spook__app_stats"
+    title = "Show what apps use"
+    description = (
+        "What the running Home Assistant apps (formerly add-ons) use of the "
+        "machine right now: CPU, memory used against its limit, network "
+        "received and sent, and disk read and written since the app "
+        "started. The heaviest on memory first. For every running app, or "
+        "one named. An app the Supervisor could not read is listed as such."
+    )
+    annotations = READ_ONLY
+    doing = "read what the apps use"
+    parameters = probatio.Schema(
+        {
+            probatio.Optional(
+                "app",
+                description=(
+                    "Only this app, by its slug like 'core_mosquitto', or by "
+                    "its name. Leave out for every running app."
+                ),
+            ): str,
+            probatio.Optional(
+                "limit",
+                description=(
+                    "Maximum number of apps to return "
+                    f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
+                ),
+                default=DEFAULT_LIMIT,
+            ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
+            probatio.Optional(
+                "offset",
+                description="How many apps to skip, for the next page (default: 0).",
+                default=0,
+            ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
+        }
+    )
+
+    @override
+    async def _async_run_with(
+        self,
+        hass: HomeAssistant,
+        client: SupervisorClient,
+        args: dict[str, Any],
+        llm_context: LLMContext,
+    ) -> ToolResult:
+        """Ask the Supervisor for every app at once, and sort what came back."""
+        if reference := args.get("app"):
+            app = await async_resolve_installed_app(client, reference)
+            if app.state != AddonState.STARTED:
+                return ToolResult(
+                    data={
+                        "total": 0,
+                        "apps": [],
+                        "hint": (
+                            f"{app.name} ({app.slug}) is {app.state}, not "
+                            "running, so it uses nothing to read."
+                        ),
+                    }
+                )
+            running = [app]
+        else:
+            running = [
+                app
+                for app in await async_installed_apps(client)
+                if app.state == AddonState.STARTED
+            ]
+
+        if not running:
+            return ToolResult(
+                data={"total": 0, "apps": [], "hint": "No app is running."}
+            )
+
+        results = await asyncio.gather(
+            *(client.addons.addon_stats(app.slug) for app in running),
+            return_exceptions=True,
+        )
+
+        read: list[tuple[InstalledAddon, AddonsStats]] = []
+        unreadable: list[JsonObjectType] = []
+        for app, result in zip(running, results, strict=True):
+            if isinstance(result, SupervisorError):
+                unreadable.append(_unreadable(app, result))
+            elif isinstance(result, BaseException):
+                # Not the Supervisor saying no: a fault, and not hidden.
+                raise result
+            else:
+                read.append((app, result))
+
+        read.sort(key=lambda pair: (-pair[1].memory_usage, pair[0].slug))
+        offset: int = args["offset"]
+        page = read[offset : offset + args["limit"]]
+        data: JsonObjectType = {
+            "total": len(running),
+            "apps": [_row(app, stats) for app, stats in page],
+            "next": _next(offset + len(page), len(read)),
+        }
+        # Never cut by the limit: an app that could not be read is not one
+        # that uses nothing.
+        if unreadable:
+            data["could_not_read"] = unreadable
+        return ToolResult(data=data)

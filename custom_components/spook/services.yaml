@@ -3132,6 +3132,61 @@ file_delete:
         text:
           multiple: true
 
+frontend_update_panel:
+  name: Update panel 👻
+  description: >-
+    Changes a panel of the sidebar for everybody: its name, its icon, whether
+    it shows in the sidebar, and whether only administrators have it in their
+    sidebar. Give at least one of those, the rest stays as it is. The same as
+    editing it under Settings > Dashboards, from an automation.
+  fields:
+    url_path:
+      name: Panel
+      description: >-
+        The panels to change, by the path after the address of Home Assistant,
+        like energy, logbook or dashboard-halloween.
+      required: true
+      example: dashboard-halloween
+      selector:
+        text:
+          multiple: true
+    title:
+      name: Title
+      description: >-
+        The name it shows in the sidebar. Empty, or null in YAML, for the name
+        it comes with.
+      required: false
+      example: Halloween
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: >-
+        The icon it shows in the sidebar. Empty, or null in YAML, for the icon
+        it comes with.
+      required: false
+      example: mdi:halloween
+      selector:
+        icon:
+    show_in_sidebar:
+      name: Show in sidebar
+      description: >-
+        Whether it shows in the sidebar. Hidden, its page still opens by its
+        address. Null in YAML for what it comes with.
+      required: false
+      selector:
+        boolean:
+    require_admin:
+      name: Administrators only
+      description: >-
+        Whether only administrators have it in their sidebar. It protects
+        nothing: for everybody else Home Assistant only leaves it out of the
+        sidebar, and what is on it can still be read. Null in YAML for what it
+        comes with.
+      required: false
+      selector:
+        boolean:
+
 persistent_notification_list:
   name: List notifications 👻
   description: >-
@@ -4827,6 +4882,115 @@ person_remove_device_tracker:
           filter:
             - domain: device_tracker
 
+person_create:
+  name: Create a person 👻
+  description: >-
+    Creates a new person, the same as adding one on the People page. Returns
+    the entity ID of the new person.
+  fields:
+    name:
+      name: Name
+      description: The name of the new person.
+      required: true
+      selector:
+        text:
+    person_id:
+      name: Person entity ID
+      description: >-
+        The entity ID for the new person. The person. prefix is added
+        automatically. If not provided, the entity ID will be generated based
+        on the name.
+      required: false
+      selector:
+        text:
+    user_id:
+      name: User ID
+      description: >-
+        The ID of the user to link the person to, so they can log in as that
+        person. A user is linked to one person only.
+      required: false
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+    device_trackers:
+      name: Device trackers
+      description: The device trackers that say where the person is.
+      required: false
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: device_tracker
+    picture:
+      name: Picture
+      description: The URL of a picture of the person.
+      required: false
+      example: /local/people/frenck.jpg
+      selector:
+        text:
+
+person_delete:
+  name: Delete a person 👻
+  description: >-
+    Deletes persons made in the UI or with the create a person action. The
+    user a person is linked to stays. Persons set up in YAML cannot be deleted
+    by Spook.
+  fields:
+    entity_id:
+      name: Entity ID
+      description: The person(s) to delete.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: person
+
+person_update:
+  name: Update a person 👻
+  description: >-
+    Changes persons made in the UI, the same as editing them on the People
+    page, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: person
+  fields:
+    name:
+      name: Name
+      description: The new name of the person. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    user_id:
+      name: User ID
+      description: >-
+        The ID of the user to link the person to. A user is linked to one
+        person only. Use null in YAML to unlink the user.
+      required: false
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+    device_trackers:
+      name: Device trackers
+      description: >-
+        The device trackers that say where the person is. These replace the
+        ones the person has.
+      required: false
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: device_tracker
+    picture:
+      name: Picture
+      description: >-
+        The URL of a picture of the person. Use null in YAML to take it away.
+      required: false
+      example: /local/people/frenck.jpg
+      selector:
+        text:
+
 repairs_create:
   name: Create issue 👻
   description: >-
@@ -4951,6 +5115,48 @@ repairs_remove:
       required: true
       selector:
         text:
+
+repairs_snooze:
+  name: Snooze issue 👻
+  description: >-
+    Ignores an issue for a while, and brings it back when the time is up. Give
+    how long, or until when, one of them. It survives a restart of Home
+    Assistant, so a snooze does not quietly become an ignore for good.
+  fields:
+    domain:
+      name: Domain
+      description: >-
+        The integration that raised the issue. The List issues action gives
+        it.
+      required: true
+      example: hue
+      selector:
+        text:
+    issue_id:
+      name: Issue ID
+      description: >-
+        The ID of the issue. The List issues action gives it.
+      required: true
+      example: deprecated_bridge
+      selector:
+        text:
+    duration:
+      name: Duration
+      description: >-
+        How long the issue stays ignored. Give this or Until, not both.
+      required: false
+      example: "336:00:00"
+      selector:
+        duration:
+          enable_day: true
+    until:
+      name: Until
+      description: >-
+        When the issue comes back. Give this or Duration, not both.
+      required: false
+      example: "2027-01-15 09:00:00"
+      selector:
+        datetime:
 
 repairs_unignore_all:
   name: Unignore all issues 👻
@@ -7052,3 +7258,72 @@ filter_set_options:
           min: 0
           mode: box
           step: 1
+
+tag_create:
+  name: Create a tag 👻
+  description: >-
+    Creates a new tag, the same as adding one on the Tags page. Returns the
+    entity ID of the new tag, and its tag ID.
+  fields:
+    name:
+      name: Name
+      description: The name of the new tag.
+      required: true
+      selector:
+        text:
+    tag_id:
+      name: Tag ID
+      description: >-
+        The ID of the tag, the one a phone reads from it. If not provided, one
+        is made up.
+      required: false
+      selector:
+        text:
+    description:
+      name: Description
+      description: What the tag is for, or where it is.
+      required: false
+      selector:
+        text:
+          multiline: true
+
+tag_delete:
+  name: Delete a tag 👻
+  description: >-
+    Deletes tags, with their entities, the same as deleting them on the Tags
+    page.
+  fields:
+    entity_id:
+      name: Entity ID
+      description: The tag(s) to delete.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: tag
+
+tag_update:
+  name: Update a tag 👻
+  description: >-
+    Changes the name or description of tags, the same as editing them on the
+    Tags page, and the change stays. What you leave out keeps what it has. The
+    entity ID and the tag ID stay the same.
+  target:
+    entity:
+      domain: tag
+  fields:
+    name:
+      name: Name
+      description: The new name of the tag. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    description:
+      name: Description
+      description: >-
+        What the tag is for, or where it is. Use null in YAML to empty it.
+      required: false
+      selector:
+        text:
+          multiline: true

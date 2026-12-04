@@ -1,0 +1,158 @@
+"""Tests for the spook__app_stats tool."""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from aiohasupervisor import SupervisorError
+import pytest
+from tests.ectoplasms.hassio.conftest import installed_app, stats
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from tests.ectoplasms.hassio.conftest import CallTool, Supervisor
+
+_NAME = "spook__app_stats"
+
+
+@pytest.fixture
+def running(supervisor: Supervisor) -> Supervisor:
+    """Install four apps: three running, of which one can not be read."""
+    supervisor.installed = {
+        "core_mosquitto": installed_app("core_mosquitto", "Mosquitto broker"),
+        "core_ssh": installed_app("core_ssh", "Terminal & SSH"),
+        "a0d7b954_vscode": installed_app("a0d7b954_vscode", "Studio Code Server"),
+        "core_samba": installed_app("core_samba", "Samba share", state="stopped"),
+    }
+    supervisor.stats = {
+        "core_mosquitto": stats(50 * 1024**2),
+        "core_ssh": SupervisorError("Can't read stats"),
+        "a0d7b954_vscode": stats(800 * 1024**2, cpu_percent=7.86),
+    }
+    return supervisor
+
+
+async def test_heaviest_first(
+    hass_admin_user: MockUser, call: CallTool, running: Supervisor
+) -> None:
+    """Test every running app, heaviest on memory first, in units people read."""
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error
+    assert result.data["total"] == 3  # noqa: PLR2004
+    assert result.data["apps"] == [
+        {
+            "slug": "a0d7b954_vscode",
+            "name": "Studio Code Server",
+            "cpu_percent": 7.9,
+            "memory_used": "800.0 MiB",
+            "memory_limit": "4.0 GiB",
+            "memory_percent": 12.3,
+            "network_received": "1.5 KiB",
+            "network_sent": "512 B",
+            "disk_read": "10.0 MiB",
+            "disk_written": "0 B",
+        },
+        {
+            "slug": "core_mosquitto",
+            "name": "Mosquitto broker",
+            "cpu_percent": 1.2,
+            "memory_used": "50.0 MiB",
+            "memory_limit": "4.0 GiB",
+            "memory_percent": 12.3,
+            "network_received": "1.5 KiB",
+            "network_sent": "512 B",
+            "disk_read": "10.0 MiB",
+            "disk_written": "0 B",
+        },
+    ]
+    # One that could not be read is listed, not dropped.
+    assert result.data["could_not_read"] == [
+        {
+            "slug": "core_ssh",
+            "name": "Terminal & SSH",
+            "error": "could not read: Can't read stats",
+        }
+    ]
+    # A stopped app is not asked.
+    assert "core_samba" not in running.asked_for_stats
+
+
+@pytest.mark.usefixtures("running")
+async def test_limit_keeps_what_could_not_be_read(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a limit cuts the list, never the apps that could not be read."""
+    result = await call(_NAME, hass_admin_user, limit=1)
+
+    assert [row["slug"] for row in result.data["apps"]] == ["a0d7b954_vscode"]
+    assert "an offset of 1 for the rest of the 2 apps" in result.data["next"]
+    assert len(result.data["could_not_read"]) == 1
+
+
+@pytest.mark.usefixtures("running")
+async def test_offset_pages_on(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test an offset hands out the next page, and says when that was all."""
+    result = await call(_NAME, hass_admin_user, limit=1, offset=1)
+
+    assert [row["slug"] for row in result.data["apps"]] == ["core_mosquitto"]
+    assert result.data["next"] == "That is all of them."
+    # Every page says which could not be read.
+    assert len(result.data["could_not_read"]) == 1
+
+
+async def test_one_app(
+    hass_admin_user: MockUser, call: CallTool, running: Supervisor
+) -> None:
+    """Test one app by name asks the Supervisor about that one only."""
+    result = await call(_NAME, hass_admin_user, app="Mosquitto broker")
+
+    assert [row["slug"] for row in result.data["apps"]] == ["core_mosquitto"]
+    assert running.asked_for_stats == ["core_mosquitto"]
+
+
+@pytest.mark.usefixtures("running")
+async def test_one_app_that_is_stopped(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a stopped app is said to be stopped, not shown as using nothing."""
+    result = await call(_NAME, hass_admin_user, app="core_samba")
+
+    assert not result.error
+    assert result.data["apps"] == []
+    assert "is stopped" in result.data["hint"]
+
+
+@pytest.mark.usefixtures("running")
+async def test_unknown_app(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test an app that is not installed is an error, with the close names."""
+    result = await call(_NAME, hass_admin_user, app="samba")
+
+    assert result.error
+    assert "No app installed goes by 'samba'" in result.data["error"]
+    assert result.data["did_you_mean"] == [
+        {"slug": "core_samba", "name": "Samba share"}
+    ]
+
+
+@pytest.mark.usefixtures("supervisor")
+async def test_nothing_running(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test no running app is an answer, not an error."""
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error
+    assert result.data == {"total": 0, "apps": [], "hint": "No app is running."}
+
+
+async def test_supervisor_down_is_an_error(
+    hass_admin_user: MockUser, call: CallTool, running: Supervisor
+) -> None:
+    """Test a Supervisor that does not answer is said, not taken for no apps."""
+    running.down = True
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.error
+    assert "could not read what the apps use" in result.data["error"]

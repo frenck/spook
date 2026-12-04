@@ -52,6 +52,7 @@ from .happiness.sources.batteries import async_battery_devices, async_battery_is
 from .llm_tools import async_on_put_away
 from .settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from .word_search import KeptIndex
+from .xray_unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -1093,13 +1094,28 @@ def _by_area(model: Model, device_ids: Iterable[str]) -> list[dict[str, Any]]:
 
 
 @callback
+def _async_unavailable_since(
+    hass: HomeAssistant, device_id: str
+) -> dict[str, Any] | None:
+    """Return since when a device is not reachable, the way an answer says it.
+
+    None while it is reachable. Not on the overview's rows: the overview
+    stays small, the focus has room.
+    """
+    if (unreachable := async_unreachable_since(hass, device_id)) is None:
+        return None
+    return unreachable.as_dict()
+
+
+@callback
 def _async_focus_row(
     hass: HomeAssistant, model: Model, device: ModelDevice, low_at: int
 ) -> dict[str, Any]:
-    """Return a device the way the focus names it: its row, and its area."""
+    """Return a device the way the focus names it: its row, area, and since when."""
     return {
         **_async_device_row(hass, model, device, low_at),
         "area": device.area_id,
+        "unavailable_since": _async_unavailable_since(hass, device.id),
     }
 
 
@@ -1144,7 +1160,10 @@ def async_focus(
         named = {*chain_of(device.id, home), *device.behind, *device.parts}
         named.update(device.same_as)
         named.discard(device.id)
-        detail = _async_device_detail(hass, model, device, low_at)
+        detail = {
+            **_async_device_detail(hass, model, device, low_at),
+            "unavailable_since": _async_unavailable_since(hass, device.id),
+        }
         shown.extend(
             row["entity_id"]
             for row in (*detail["entities"], *detail["entities_elsewhere"])
@@ -1332,6 +1351,7 @@ class Xray(KeptIndex[Model]):
 
         The registries, for the model. The states and Spook's battery level,
         for a device becoming reachable or not and a battery running low.
+        And since when a device is not reachable, once that is known.
         """
         bus = self.hass.bus
         self._low_at = async_get_settings(self.hass).low_battery_level
@@ -1339,6 +1359,11 @@ class Xray(KeptIndex[Model]):
             bus.async_listen(EVENT_STATE_CHANGED, self._async_state_changed),
             async_dispatcher_connect(
                 self.hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
+            ),
+            async_dispatcher_connect(
+                self.hass,
+                SIGNAL_XRAY_UNREACHABLE_NOTED,
+                self._async_unreachable_noted,
             ),
             bus.async_listen(
                 fr.EVENT_FLOOR_REGISTRY_UPDATED, self._async_floor_changed
@@ -1428,6 +1453,18 @@ class Xray(KeptIndex[Model]):
         self._low_at = low_at
         if (model := self._index) is not None:
             self._async_tick_about(CHANGED_STATES, model.devices_in)
+
+    @callback
+    def _async_unreachable_noted(self, device_ids: list[str]) -> None:
+        """Tick where devices got a moment since when they are not reachable."""
+        if (model := self._index) is None:
+            return
+
+        areas: set[str | None] = set()
+        for device_id in device_ids:
+            areas.update(_areas_drawn(model, device_id))
+        if areas:
+            self._async_tick_about(CHANGED_STATES, areas)
 
     @callback
     def _async_floor_changed(self, _: Event[Any]) -> None:

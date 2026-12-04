@@ -283,7 +283,7 @@ async def test_the_house_language(
 
     answer = _data(await call(_TOOL, hass_admin_user, id="light.turn_on"))
 
-    assert answer["name"] == "Licht aanzetten"
+    assert answer["name"] == "Lamp aanzetten"
     assert _field(answer, "brightness_pct")["name"] == "Helderheid"
     assert _field(answer, "flash")["selector"]["select"]["options"] == [
         {"value": "long", "label": "Lang"},

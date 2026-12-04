@@ -35,6 +35,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.core_compat import async_is_issue_hidden
 from custom_components.spook.happiness.catalogue import CHECKS_BY_KEY, Lens
 from custom_components.spook.happiness.gathering import async_setup_happiness
 from custom_components.spook.happiness.lasts import (
@@ -722,10 +723,12 @@ async def test_a_reauth_from_before_a_restart_is_not_open(
 async def test_a_reauth_of_a_disabled_entry_is_not_open(
     hass: HomeAssistant, flaky: _Flaky
 ) -> None:
-    """Test disabling the entry ends the login it asked for, issue and all.
+    """Test disabling the entry ends the login it asked for, its issue out of sight.
 
     Disabling reloads the entry, and a reload aborts its reauth flows
-    (`config_entries.py:2724`, `:2678`), which takes the issue down.
+    (`config_entries.py:2694`). Home Assistant Core 2026.12 keeps the issue
+    of a disabled entry for when it is enabled again (`:1504-1511`), but
+    hidden, as Home Assistant Core 2026.11 hides every issue of one.
     """
     flaky.fails_with = None
     entry = await _flaky_entry(hass)
@@ -737,12 +740,11 @@ async def test_a_reauth_of_a_disabled_entry_is_not_open(
     )
     await hass.async_block_till_done()
 
-    assert (
-        ir.async_get(hass).async_get_issue(
-            "homeassistant", f"config_entry_reauth_{FLAKY}_{entry.entry_id}"
-        )
-        is None
+    issue_registry = ir.async_get(hass)
+    issue = issue_registry.async_get_issue(
+        "homeassistant", f"config_entry_reauth_{FLAKY}_{entry.entry_id}"
     )
+    assert issue is None or async_is_issue_hidden(issue_registry, issue)
     assert _read(hass, Lasts(hass))[NEEDS_REAUTH] == PASSED
 
 

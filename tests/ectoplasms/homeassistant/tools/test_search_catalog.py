@@ -148,9 +148,9 @@ async def test_the_house_language_and_english(
     """Test a Dutch house finds by the Dutch name, and the English one."""
     hass.config.language = "nl"
 
-    result = await call(_TOOL, hass_admin_user, queries=["licht aanzetten"])
+    result = await call(_TOOL, hass_admin_user, queries=["lamp aanzetten"])
     assert _ids(result)[0] == "action:light.turn_on"
-    assert result.data["results"][0]["name"] == "Licht aanzetten"
+    assert result.data["results"][0]["name"] == "Lamp aanzetten"
 
     result = await call(_TOOL, hass_admin_user, queries=["turn on light"])
     assert _ids(result)[0] == "action:light.turn_on"

@@ -14,7 +14,10 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
+from homeassistant.util import dt as dt_util
 import pytest
+
+from custom_components.spook.device_availability import SETTLE_AFTER_START
 
 from custom_components.spook.xray import (
     async_area,
@@ -23,6 +26,7 @@ from custom_components.spook.xray import (
     async_overview,
     async_read_model,
 )
+from custom_components.spook.xray_unreachable import BACK_AFTER
 from tests.bare_spook_helpers import bare_spook
 
 if TYPE_CHECKING:
@@ -168,6 +172,103 @@ async def test_one_thing_in_focus(
         response = await _call(client, type=FOCUS, **message)
         assert not response["success"], message
         assert response["error"]["code"] == code, message
+
+
+async def test_since_when_a_thing_in_focus_is_not_reachable(  # pylint: disable=too-many-locals
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the device in focus and the others say since when they are not reachable.
+
+    Spook added to a home that runs waits before it notes anything: until
+    then nobody knows since when. A device that went after is exact, one
+    that reports says nothing. Not on the overview.
+    """
+    _kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
+    entry = hass.config_entries.async_entries("hue")[0]
+    registry = dr.async_get(hass)
+    bridge_id = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("hue", "bridge")}, name="Bridge"
+    ).id
+    registry.async_update_device(lamp_id, via_device_id=bridge_id)
+    entities = er.async_get(hass)
+    light = entities.async_get_or_create(
+        "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+    ).entity_id
+    bridge = entities.async_get_or_create(
+        "binary_sensor", "hue", "bridge", config_entry=entry, device_id=bridge_id
+    ).entity_id
+    hass.states.async_set(light, "on")
+    hass.states.async_set(bridge, "unavailable")
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    focus = (await _call(client, type=FOCUS, device_id=lamp_id))["result"]
+    assert focus["device"]["unavailable_since"] is None
+    assert focus["others"][bridge_id]["unavailable_since"] == {
+        "at": None,
+        "exact": False,
+    }
+
+    freezer.tick(SETTLE_AFTER_START)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    settled_at = dt_util.utcnow()
+    focus = (await _call(client, type=FOCUS, device_id=lamp_id))["result"]
+    assert focus["others"][bridge_id]["unavailable_since"] == {
+        "at": settled_at.isoformat(),
+        "exact": False,
+    }
+
+    freezer.tick(BACK_AFTER)
+    hass.states.async_set(light, "unavailable")
+    await hass.async_block_till_done()
+    went = dt_util.utcnow()
+    focus = (await _call(client, type=FOCUS, device_id=lamp_id))["result"]
+    assert focus["device"]["unavailable_since"] == {
+        "at": went.isoformat(),
+        "exact": True,
+    }
+
+    overview = (await _call(client, type=OVERVIEW))["result"]
+    assert all("unavailable_since" not in row for row in overview["devices"])
+
+
+async def test_a_moment_known_at_settling_ticks(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test settling ticks where a device got its moment.
+
+    No state changed: without the tick, a page in focus would keep saying
+    nobody knows since when.
+    """
+    kitchen_id, lamp_id = _lamp_in_the_kitchen(hass)
+    entry = hass.config_entries.async_entries("hue")[0]
+    light = er.async_get(hass).async_get_or_create(
+        "light", "hue", "lamp", config_entry=entry, device_id=lamp_id
+    )
+    hass.states.async_set(light.entity_id, "unavailable")
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    assert (await _call(client, type=FOCUS, device_id=lamp_id))["success"]
+    msg_id = (await _call(client, type=SUBSCRIBE))["id"]
+
+    freezer.tick(SETTLE_AFTER_START)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    freezer.tick(_PAST_TICK)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert await _next_event(client, msg_id) == {
+        "changed": ["states"],
+        "areas": [kitchen_id],
+    }
 
 
 @pytest.mark.parametrize(

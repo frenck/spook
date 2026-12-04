@@ -928,6 +928,19 @@
       "date": "2026-12-03"
     },
     {
+      "id": "frontend-update-panel",
+      "hash": "5857d080501c0236",
+      "source": "aeea54bdf0f52437",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard",
+        "icon": "icoon",
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "floors-create-a-floor",
       "hash": "3b706e658ab393c2",
       "source": "f013fde69736ec00",
@@ -2156,6 +2169,40 @@
       "date": "2026-12-02"
     },
     {
+      "id": "person-create",
+      "hash": "a3482b460b897ae8",
+      "source": "24834a5c4dfca1bf",
+      "glossary": {
+        "action": "actie",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-delete",
+      "hash": "411fe5f57a04b1f8",
+      "source": "6dbff5a9f76b9fea",
+      "glossary": {
+        "action": "actie",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-update",
+      "hash": "d91ddf563aa2ffdc",
+      "source": "3c131ef362102c48",
+      "glossary": {
+        "action": "actie",
+        "device": "apparaat",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "d6d5a176de7b721d",
       "source": "49e6c182192889dc",
@@ -2278,6 +2325,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "repairs-snooze-issue",
+      "hash": "df5e4b03fc258b65",
+      "source": "f9934d1e2e62e627",
+      "glossary": {
+        "action": "actie",
+        "issue": "probleem",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "snooze": "snoozen"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs-unignore-all-issues",
@@ -2551,6 +2612,36 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "tag-create",
+      "hash": "351533a6af4bee4b",
+      "source": "95baca64b93c1be8",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-delete",
+      "hash": "9c422712ae45f757",
+      "source": "7c04f0d524433724",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-update",
+      "hash": "28913aba87218c2a",
+      "source": "ed76a34b27cd88a9",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "threshold-set-limits",

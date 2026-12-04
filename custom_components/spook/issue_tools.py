@@ -20,13 +20,22 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import IntegrationNotFound, async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .core_compat import async_is_issue_hidden
+from .issue_ignoring import (
+    IgnoreError,
+    async_get_repair_snoozes,
+    async_visible_issue,
+    snooze_end,
+    why_it_cannot_be_ignored,
+)
 from .llm_tools import AbstractSpookTool, conversation_language, error, render
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Mapping
+    from datetime import datetime
 
     from homeassistant.components.repairs import (
         RepairsFlowManager,
@@ -138,26 +147,6 @@ def async_ghost(hass: HomeAssistant, issue_id: str) -> ir.IssueEntry | None:
     return async_visible_issue(hass, DOMAIN, issue_id)
 
 
-@callback
-def async_visible_issue(
-    hass: HomeAssistant, domain: str, issue_id: str
-) -> ir.IssueEntry | None:
-    """Return the issue of any integration, by ID, if the dashboard shows it.
-
-    The same issues as `async_ghosts` and Home Assistant's own
-    `repairs__get_issues`: up, and not hidden with a disabled config entry.
-    """
-    issue_registry = ir.async_get(hass)
-    issue = issue_registry.async_get_issue(domain, issue_id)
-    if (
-        issue is None
-        or not issue.active
-        or async_is_issue_hidden(issue_registry, issue)
-    ):
-        return None
-    return issue
-
-
 def unknown_ghost(issue_id: str) -> ToolResult:
     """Return the answer for an issue ID that is not one of Spook's."""
     return error(
@@ -220,43 +209,27 @@ async def async_fix_flow(
             manager.async_abort(result["flow_id"])
 
 
-# The Repairs dashboard hands these to a dialog of their own, rather than to
-# its plain issue dialog, and only the plain one has an ignore button. Read
-# from `_openShowMoreDialog` in the frontend's `ha-config-repairs.ts`.
-_ISSUES_WITH_A_DIALOG_OF_THEIR_OWN: Final = frozenset(
-    {
-        ("homeassistant", "config_entry_reauth"),
-        ("vacuum", "segments_changed"),
-        ("sensor", "entity_not_recorded"),
-        ("sensor", "entity_no_longer_recorded"),
-        ("sensor", "state_class_removed"),
-        ("sensor", "units_changed"),
-        ("sensor", "mean_type_changed"),
-        ("sensor", "no_state"),
-    }
-)
+# Why the Repairs dashboard offers no ignore, in words for a model, with
+# what to do instead.
+_CANNOT_BE_IGNORED: Final[dict[str, str]] = {
+    "is_fixable": (
+        "The Repairs dashboard has no ignore for an issue that comes with "
+        "a fix. Run the fix with repairs__start_fix_flow instead."
+    ),
+    "own_dialog": (
+        "The Repairs dashboard handles this issue in a dialog of its own, "
+        "which has no ignore. Open it in the Repairs dashboard instead."
+    ),
+}
 
-
-def _why_it_cannot_be_ignored(issue: ir.IssueEntry) -> str | None:
-    """Return why the Repairs dashboard offers no ignore, or None if it does.
-
-    Home Assistant itself would ignore any issue it is asked to. The
-    dashboard is pickier, and an assistant gets no more than a person
-    selecting buttons does.
-    """
-    if issue.is_fixable:
-        return (
-            "The Repairs dashboard has no ignore for an issue that comes with "
-            "a fix. Run the fix with repairs__start_fix_flow instead."
-        )
-
-    if (issue.domain, issue.translation_key) in _ISSUES_WITH_A_DIALOG_OF_THEIR_OWN:
-        return (
-            "The Repairs dashboard handles this issue in a dialog of its own, "
-            "which has no ignore. Open it in the Repairs dashboard instead."
-        )
-
-    return None
+# What is wrong with a time to bring an issue back, in words for a model.
+_CANNOT_SNOOZE_UNTIL: Final[dict[str, str]] = {
+    "in_the_past": (
+        "That time is not ahead. Give one that is, or leave until out to "
+        "ignore it for good."
+    ),
+    "nonexistent_time": "That time is past the end of the calendar.",
+}
 
 
 async def _async_issue_title(
@@ -378,18 +351,18 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
         if (issue := async_visible_issue(hass, domain, issue_id)) is None:
             return _unknown_issue(hass, domain, issue_id)
 
-        # Spook's own issues could always be ignored here, fix or no fix.
-        # That stays: it is what this tool did before it took any integration.
-        reason = None if domain == DOMAIN else _why_it_cannot_be_ignored(issue)
+        problem = why_it_cannot_be_ignored(issue)
+        reason = None if problem is None else _CANNOT_BE_IGNORED[problem]
         if self.ignore and reason is not None:
             return error(f"Not ignored. {reason}")
 
-        # Only when it changes: ignoring again would move the version it was
-        # ignored in to this one, and that version is what Home Assistant
-        # keeps of the person's first decision.
-        changed = (issue.dismissed_version is not None) != self.ignore
-        if changed:
-            ir.async_ignore_issue(hass, domain, issue_id, ignore=self.ignore)
+        until: datetime | None = None
+        if "until" in args:
+            if isinstance(snooze := _snooze_until(hass, args["until"]), ToolResult):
+                return snooze
+            until = snooze
+
+        changed = self._async_ignore(hass, issue, until)
 
         # Worked out after the change, so nothing waits between the last look
         # at the issue and acting on it.
@@ -409,6 +382,66 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
         # the undo would only be refused, so say why instead.
         if reason is not None:
             answer["undo"] = f"Not possible: it cannot be ignored again. {reason}"
+        if until is not None:
+            answer["until"] = dt_util.as_local(until).isoformat()
         if (title := await _async_issue_title(hass, llm_context, issue)) is not None:
             answer["title"] = title
         return ToolResult(data=answer)
+
+    @callback
+    def _async_ignore(
+        self, hass: HomeAssistant, issue: ir.IssueEntry, until: datetime | None
+    ) -> bool:
+        """Ignore the issue, for good or until then, or take that back.
+
+        Returns whether that changed anything.
+        """
+        domain, issue_id = issue.domain, issue.issue_id
+        snoozes = async_get_repair_snoozes(hass)
+
+        # Only when it changes: ignoring again would move the version it was
+        # ignored in to this one, and that version is what Home Assistant
+        # keeps of the person's first decision.
+        changed = (issue.dismissed_version is not None) != self.ignore
+
+        if until is not None and snoozes is not None:
+            changed = changed or snoozes.async_until(domain, issue_id) != until
+            snoozes.async_snooze(domain, issue_id, until)
+            return changed
+
+        # Ignored for good, or taken back: either way somebody decided, and a
+        # snooze still running for the issue lets go of it.
+        if snoozes is not None and snoozes.async_let_go(domain, issue_id):
+            changed = True
+
+        if (issue.dismissed_version is not None) != self.ignore:
+            ir.async_ignore_issue(hass, domain, issue_id, ignore=self.ignore)
+
+        return changed
+
+
+def _snooze_until(hass: HomeAssistant, text: str) -> datetime | ToolResult:
+    """Return when to bring an issue back, in UTC, or why that cannot be."""
+    try:
+        until = dt_util.parse_datetime(text.strip())
+    except ValueError:
+        until = None
+    if until is None:
+        return error(
+            f"Not ignored. {text!r} is not a date and time: give one like "
+            "'2027-01-15T09:00:00', in the time zone of Home Assistant "
+            "unless it says otherwise."
+        )
+
+    try:
+        end = snooze_end(until=until)
+    except IgnoreError as err:
+        return error(f"Not ignored. {_CANNOT_SNOOZE_UNTIL[err.code]}")
+
+    # Set up with Spook, so only missing in a Home Assistant without it.
+    if async_get_repair_snoozes(hass) is None:
+        return error(
+            "Not ignored. Spook is not set up, so nothing would bring it back."
+        )
+
+    return end

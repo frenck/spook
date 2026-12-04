@@ -639,6 +639,22 @@ Data:
 
 Documentation: https://spook.boo/filter#set-options
 
+## frontend
+
+### `frontend.update_panel`: Update panel
+
+Changes a panel of the sidebar for everybody: its name, its icon, whether it shows in the sidebar, and whether only administrators have it in their sidebar. Give at least one of those, the rest stays as it is. The same as editing it under Settings > Dashboards, from an automation.
+
+Data:
+
+- `url_path` (required, text, one or a list): The panels to change, by the path after the address of Home Assistant, like energy, logbook or dashboard-halloween. Example: `dashboard-halloween`.
+- `title` (optional, text): The name it shows in the sidebar. Empty, or null in YAML, for the name it comes with. Example: `Halloween`.
+- `icon` (optional, icon): The icon it shows in the sidebar. Empty, or null in YAML, for the icon it comes with. Example: `mdi:halloween`.
+- `show_in_sidebar` (optional, boolean): Whether it shows in the sidebar. Hidden, its page still opens by its address. Null in YAML for what it comes with.
+- `require_admin` (optional, boolean): Whether only administrators have it in their sidebar. It protects nothing: for everybody else Home Assistant only leaves it out of the sidebar, and what is on it can still be read. Null in YAML for what it comes with.
+
+Documentation: https://spook.boo/frontend#update-panel
+
 ## generic_hygrostat
 
 ### `generic_hygrostat.set_tolerances`: Set tolerances
@@ -2532,6 +2548,32 @@ Data:
 
 Documentation: https://spook.boo/person#add-a-device-tracker
 
+### `person.create`: Create a person
+
+Creates a new person, the same as adding one on the People page. Returns the entity ID of the new person.
+
+Response: on request.
+
+Data:
+
+- `name` (required, text): The name of the new person.
+- `person_id` (optional, text): The entity ID for the new person. The person. prefix is added automatically. If not provided, the entity ID will be generated based on the name.
+- `user_id` (optional, text): The ID of the user to link the person to, so they can log in as that person. A user is linked to one person only. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `device_trackers` (optional, entity, one or a list): The device trackers that say where the person is.
+- `picture` (optional, text): The URL of a picture of the person. Example: `/local/people/frenck.jpg`.
+
+Documentation: https://spook.boo/person#create-a-person
+
+### `person.delete`: Delete a person
+
+Deletes persons made in the UI or with the create a person action. The user a person is linked to stays. Persons set up in YAML cannot be deleted by Spook.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The person(s) to delete.
+
+Documentation: https://spook.boo/person#delete-a-person
+
 ### `person.remove_device_tracker`: Remove a device tracker
 
 Remove a device tracker from a person.
@@ -2542,6 +2584,21 @@ Data:
 - `device_tracker` (required, entity, one or a list): The device tracker entity ID to remove from the person.
 
 Documentation: https://spook.boo/person#remove-a-device-tracker
+
+### `person.update`: Update a person
+
+Changes persons made in the UI, the same as editing them on the People page, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `person` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the person. The entity ID stays the same.
+- `user_id` (optional, text): The ID of the user to link the person to. A user is linked to one person only. Use null in YAML to unlink the user. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `device_trackers` (optional, entity, one or a list): The device trackers that say where the person is. These replace the ones the person has.
+- `picture` (optional, text): The URL of a picture of the person. Use null in YAML to take it away. Example: `/local/people/frenck.jpg`.
+
+Documentation: https://spook.boo/person#update-a-person
 
 ## recorder
 
@@ -2663,6 +2720,19 @@ Data:
 - `issue_id` (required, text): The issue ID to remove.
 
 Documentation: https://spook.boo/repairs#remove-issue
+
+### `repairs.snooze`: Snooze issue
+
+Ignores an issue for a while, and brings it back when the time is up. Give how long, or until when, one of them. It survives a restart of Home Assistant, so a snooze does not quietly become an ignore for good.
+
+Data:
+
+- `domain` (required, text): The integration that raised the issue. The List issues action gives it. Example: `hue`.
+- `issue_id` (required, text): The ID of the issue. The List issues action gives it. Example: `deprecated_bridge`.
+- `duration` (optional, duration): How long the issue stays ignored. Give this or Until, not both. Example: `336:00:00`.
+- `until` (optional, datetime): When the issue comes back. Give this or Duration, not both. Example: `2027-01-15 09:00:00`.
+
+Documentation: https://spook.boo/repairs#snooze-issue
 
 ### `repairs.unignore_all`: Unignore all issues
 
@@ -2974,6 +3044,45 @@ Data:
 - `limit` (optional, number): At most this many entries, the most recent ones. Leave it empty for all of them. Example: `10`.
 
 Documentation: https://spook.boo/system-log#list-errors-and-warnings
+
+## tag
+
+### `tag.create`: Create a tag
+
+Creates a new tag, the same as adding one on the Tags page. Returns the entity ID of the new tag, and its tag ID.
+
+Response: on request.
+
+Data:
+
+- `name` (required, text): The name of the new tag.
+- `tag_id` (optional, text): The ID of the tag, the one a phone reads from it. If not provided, one is made up.
+- `description` (optional, text): What the tag is for, or where it is.
+
+Documentation: https://spook.boo/tag#create-a-tag
+
+### `tag.delete`: Delete a tag
+
+Deletes tags, with their entities, the same as deleting them on the Tags page.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The tag(s) to delete.
+
+Documentation: https://spook.boo/tag#delete-a-tag
+
+### `tag.update`: Update a tag
+
+Changes the name or description of tags, the same as editing them on the Tags page, and the change stays. What you leave out keeps what it has. The entity ID and the tag ID stay the same.
+
+Target: `tag` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the tag. The entity ID stays the same.
+- `description` (optional, text): What the tag is for, or where it is. Use null in YAML to empty it.
+
+Documentation: https://spook.boo/tag#update-a-tag
 
 ## threshold
 
