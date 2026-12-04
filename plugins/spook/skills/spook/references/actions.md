@@ -412,6 +412,18 @@ Data:
 
 Documentation: https://spook.boo/counter#create-a-counter
 
+### `counter.decrement`: Decrement counter
+
+Counts a counter down by its step, or by the amount you give, within its limits.
+
+Target: `counter` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `amount` (optional, number): How much to count down by, a multiple of the counter's step. Leave it out to move one step. Example: `5`.
+
+Documentation: https://spook.boo/counter#decrement-counter
+
 ### `counter.delete`: Delete a counter
 
 Deletes counter helpers made in the UI or with the create a counter action. Counters set up in YAML cannot be deleted by Spook.
@@ -421,6 +433,18 @@ Data:
 - `entity_id` (required, entity, one or a list): The counter(s) to delete.
 
 Documentation: https://spook.boo/counter#delete-a-counter
+
+### `counter.increment`: Increment counter
+
+Counts a counter up by its step, or by the amount you give, within its limits.
+
+Target: `counter` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `amount` (optional, number): How much to count up by, a multiple of the counter's step. Leave it out to move one step. Example: `5`.
+
+Documentation: https://spook.boo/counter#increment-counter
 
 ## cover
 

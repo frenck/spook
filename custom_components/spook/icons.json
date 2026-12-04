@@ -193,6 +193,12 @@
     "climate_turn_on_for": {
       "service": "mdi:timer-outline"
     },
+    "counter_decrement": {
+      "service": "mdi:numeric-negative-1"
+    },
+    "counter_increment": {
+      "service": "mdi:numeric-positive-1"
+    },
     "counter_create": {
       "service": "mdi:counter"
     },

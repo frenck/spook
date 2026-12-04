@@ -573,6 +573,28 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-decrement-counter",
+      "hash": "6ea97917aa81f74e",
+      "source": "d9afc986f3bb1657",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "counter-increment-counter",
+      "hash": "650251682c4a9d4c",
+      "source": "99a411e86d3f35fd",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
       "id": "cover-increase-position",
       "hash": "b9e5e7606b3f7cbd",
       "source": "54587b992c95b8ad",

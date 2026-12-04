@@ -5,39 +5,85 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ee6936fb51a66bcd",
-      "source": "c519eaeac9c0179f",
+      "hash": "89170e16cf3e9cea",
+      "source": "5ac36213dff506f6",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "helper": "helper",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "998a49bb088cddc9",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "f16d501f6c81e26d",
+      "source": "18a4ae4d165cee49",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "helper": "helper",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "5fb9256e8bc806d3",
-      "source": "933de5462d51e7ba",
+      "hash": "f47c7c8174d66b23",
+      "source": "964427f006e728fa",
       "glossary": {
         "action": "ação"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "2fd4e241afa55288",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Amount": "Quantidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "9edb679d30705edd",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Amount": "Quantidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
@@ -102,14 +148,14 @@
     },
     {
       "id": "use-cases",
-      "hash": "791c9ac1110e3213",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "019d8e08648c6371",
+      "source": "a12bc3d3099b094a",
       "glossary": {
         "helper": "helper",
         "script": "script"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     }
   ]
 }

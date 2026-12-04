@@ -839,6 +839,14 @@ const actions: Shot[] = [
   action("input_text.delete", {
     data: { entity_id: "input_text.welcome_message" },
   }),
+  action("counter.increment", {
+    target: { entity_id: "counter.coffee_cups" },
+    data: { amount: 2 },
+  }),
+  action("counter.decrement", {
+    target: { entity_id: "counter.coffee_cups" },
+    data: { amount: 2 },
+  }),
   action("counter.create", (name) => ({
     data: {
       name: name("examples.new_counter"),
