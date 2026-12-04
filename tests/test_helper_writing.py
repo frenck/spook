@@ -28,6 +28,7 @@ from custom_components.spook.ectoplasms.input_boolean.services import create, de
 from custom_components.spook.helper_collections import async_get_storage_collection
 from custom_components.spook.helper_flows import FlowFinished, async_walk_flow
 import pytest
+from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -412,6 +413,19 @@ async def test_delete_without_confirm_shows_usages(
     assert hass.states.get("input_boolean.away") is not None
 
 
+async def test_delete_says_which_dashboards_it_could_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard that would not load is said, not skipped in silence."""
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": BrokenDashboard()})
+
+    result = await _call(hass, _DELETE, hass_admin_user, entity_id="input_boolean.away")
+
+    assert not result.error
+    assert result.data["not_looked_at"] == ["Dashboards that would not load: broken."]
+    assert hass.states.get("input_boolean.away") is not None
+
+
 async def test_delete_with_confirm(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -633,7 +647,7 @@ async def test_delete_removes_what_was_looked_up(
     await hass.async_block_till_done()
     registry = er.async_get(hass)
 
-    async def _rename_meanwhile(*_: Any) -> list[dict[str, str]]:
+    async def _rename_meanwhile(*_: Any, **__: Any) -> list[dict[str, str]]:
         registry.async_update_entity(
             "input_boolean.away", new_entity_id="input_boolean.moved"
         )

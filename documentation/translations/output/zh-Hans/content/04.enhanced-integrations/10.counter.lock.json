@@ -5,21 +5,21 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f65d0467bced4cf9",
-      "source": "5ac36213dff506f6",
+      "hash": "094b5233f1f557cc",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "helper": "辅助元素",
         "script": "脚本"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "791615386761d5ef",
-      "source": "18a4ae4d165cee49",
+      "hash": "9f9f3343b9d8fc68",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -27,17 +27,17 @@
         "script": "脚本",
         "template": "模板"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "e5eb2922ac381c5f",
-      "source": "964427f006e728fa",
+      "hash": "14a8f3ebcf223acd",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "动作"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -207,15 +207,66 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-counter",
+      "hash": "a63b445583723d5f",
+      "source": "08b95ad12c2db2d0",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Initial value": "初始值",
+        "Minimum": "最小值",
+        "Maximum": "最大值",
+        "Step": "步长",
+        "Restore": "恢复",
+        "Icon": "图标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "integer": "整数",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "f16f69cde9e49a3e",
-      "source": "a12bc3d3099b094a",
+      "hash": "55f2ca9c62bfef93",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "辅助元素",
         "script": "脚本",
         "use cases": "使用场景"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     }
   ]

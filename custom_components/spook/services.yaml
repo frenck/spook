@@ -3387,6 +3387,85 @@ input_select_delete:
           filter:
             - domain: input_select
 
+input_select_update:
+  name: Update an input select 👻
+  description: >-
+    Changes the settings of input selects made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_select
+  fields:
+    name:
+      name: Name
+      description: The new name of the input select. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    options:
+      name: Options
+      description: >-
+        All options to choose from, in order. Each option can only be in it
+        once. To add or remove a few, use the add options and remove options
+        actions instead.
+      required: false
+      selector:
+        text:
+          multiple: true
+    initial:
+      name: Initial option
+      description: >-
+        The option it starts on when Home Assistant starts, which has to be one
+        of the options.
+      required: false
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The new icon of the input select.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:form-dropdown
+
+input_select_add_options:
+  name: Add options 👻
+  description: >-
+    Adds options to input selects made in the UI, at the end, and they stay.
+    An option already there is left where it is.
+  target:
+    entity:
+      domain: input_select
+  fields:
+    options:
+      name: Options
+      description: The options to add, in the order they should come.
+      required: true
+      example: Guest room
+      selector:
+        text:
+          multiple: true
+
+input_select_remove_options:
+  name: Remove options 👻
+  description: >-
+    Removes options from input selects made in the UI, and they stay removed.
+    An option that is not there is skipped. An input select keeps one option
+    at least.
+  target:
+    entity:
+      domain: input_select
+  fields:
+    options:
+      name: Options
+      description: The options to remove.
+      required: true
+      example: Guest room
+      selector:
+        text:
+          multiple: true
+
 input_select_random:
   name: Select random option 👻
   description: >-
@@ -3709,6 +3788,67 @@ counter_delete:
           filter:
             - domain: counter
 
+counter_update:
+  name: Update a counter 👻
+  description: >-
+    Changes the settings of counters made in the UI, the same as editing them,
+    and the change stays. What you leave out keeps what it has. The entity ID
+    stays the same.
+  target:
+    entity:
+      domain: counter
+  fields:
+    name:
+      name: Name
+      description: The new name of the counter. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    initial:
+      name: Initial value
+      description: The value the counter starts at, and goes back to on a reset.
+      required: false
+      selector:
+        number:
+          mode: box
+    minimum:
+      name: Minimum
+      description: The lowest value the counter can go down to.
+      required: false
+      selector:
+        number:
+          mode: box
+    maximum:
+      name: Maximum
+      description: The highest value the counter can go up to.
+      required: false
+      selector:
+        number:
+          mode: box
+    step:
+      name: Step
+      description: How much the counter goes up or down by each time.
+      required: false
+      selector:
+        number:
+          min: 1
+          mode: box
+    restore:
+      name: Restore
+      description: >-
+        Restore the value of the counter when Home Assistant starts, rather than
+        starting over at the initial value.
+      required: false
+      selector:
+        boolean:
+    icon:
+      name: Icon
+      description: The new icon of the counter.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:counter
+
 input_boolean_create:
   name: Create an input boolean 👻
   description: >-
@@ -3761,6 +3901,36 @@ input_boolean_delete:
           multiple: true
           filter:
             - domain: input_boolean
+
+input_boolean_update:
+  name: Update an input boolean 👻
+  description: >-
+    Changes the settings of input booleans made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_boolean
+  fields:
+    name:
+      name: Name
+      description: The new name of the input boolean. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    initial:
+      name: Initial value
+      description: The value it starts with when Home Assistant starts.
+      required: false
+      selector:
+        boolean:
+    icon:
+      name: Icon
+      description: The new icon of the input boolean.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:toggle-switch-outline
 
 input_boolean_turn_on_for:
   name: Turn on for 👻
@@ -3895,6 +4065,77 @@ input_text_delete:
           filter:
             - domain: input_text
 
+input_text_update:
+  name: Update an input text 👻
+  description: >-
+    Changes the settings of input texts made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_text
+  fields:
+    name:
+      name: Name
+      description: The new name of the input text. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    initial:
+      name: Initial value
+      description: The text it starts with when Home Assistant starts.
+      required: false
+      selector:
+        text:
+    min:
+      name: Minimum length
+      description: The shortest the text can be.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: box
+    max:
+      name: Maximum length
+      description: The longest the text can be.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 255
+          mode: box
+    pattern:
+      name: Pattern
+      description: A regular expression the text has to match.
+      required: false
+      selector:
+        text:
+    mode:
+      name: Mode
+      description: Show the text as is, or hide it like a password.
+      required: false
+      selector:
+        select:
+          options:
+            - label: Text
+              value: text
+            - label: Password
+              value: password
+    icon:
+      name: Icon
+      description: The new icon of the input text.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:form-textbox
+    unit_of_measurement:
+      name: Unit of measurement
+      description: The unit to show next to the text.
+      required: false
+      selector:
+        text:
+
 input_button_create:
   name: Create an input button 👻
   description: >-
@@ -3939,6 +4180,30 @@ input_button_delete:
           multiple: true
           filter:
             - domain: input_button
+
+input_button_update:
+  name: Update an input button 👻
+  description: >-
+    Changes the settings of input buttons made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_button
+  fields:
+    name:
+      name: Name
+      description: The new name of the input button. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The new icon of the input button.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:gesture-tap-button
 
 input_datetime_create:
   name: Create an input datetime 👻
@@ -4007,6 +4272,53 @@ input_datetime_delete:
           multiple: true
           filter:
             - domain: input_datetime
+
+input_datetime_update:
+  name: Update an input datetime 👻
+  description: >-
+    Changes the settings of input datetimes made in the UI, the same as
+    editing them, and the change stays. What you leave out keeps what it has.
+    The entity ID stays the same.
+  target:
+    entity:
+      domain: input_datetime
+  fields:
+    name:
+      name: Name
+      description: >-
+        The new name of the input datetime. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    has_date:
+      name: Has a date
+      description: >-
+        Whether it holds a date. At least one of date and time has to be on.
+      required: false
+      selector:
+        boolean:
+    has_time:
+      name: Has a time
+      description: >-
+        Whether it holds a time. At least one of date and time has to be on.
+      required: false
+      selector:
+        boolean:
+    initial:
+      name: Initial value
+      description: >-
+        The date and/or time it starts with, like 2026-12-31, 08:30:00, or
+        2026-12-31 08:30:00.
+      required: false
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The new icon of the input datetime.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:calendar-clock
 
 input_number_create:
   name: Create an input number 👻
@@ -4106,6 +4418,73 @@ input_number_delete:
           multiple: true
           filter:
             - domain: input_number
+
+input_number_update:
+  name: Update an input number 👻
+  description: >-
+    Changes the settings of input numbers made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_number
+  fields:
+    name:
+      name: Name
+      description: The new name of the input number. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    min:
+      name: Minimum
+      description: The minimum value of the input number.
+      required: false
+      selector:
+        number:
+          mode: box
+          step: any
+    max:
+      name: Maximum
+      description: The maximum value of the input number.
+      required: false
+      selector:
+        number:
+          mode: box
+          step: any
+    step:
+      name: Step size
+      description: The step size of the input number.
+      required: false
+      selector:
+        number:
+          min: 0.000000001
+          mode: box
+          step: any
+    mode:
+      name: Display mode
+      description: >-
+        The display mode of the input number, which can be either a slider or
+        an input box.
+      required: false
+      selector:
+        select:
+          options:
+            - label: Slider
+              value: slider
+            - label: Input field
+              value: box
+    icon:
+      name: Icon
+      description: The new icon of the input number.
+      required: false
+      selector:
+        icon:
+    unit_of_measurement:
+      name: Unit of measurement
+      description: The unit of measurement of the input number.
+      required: false
+      selector:
+        text:
 
 schedule_create:
   name: Create a schedule 👻
@@ -4521,6 +4900,44 @@ timer_delete:
           multiple: true
           filter:
             - domain: timer
+
+timer_update:
+  name: Update a timer 👻
+  description: >-
+    Changes the settings of timers made in the UI, the same as editing them,
+    and the change stays. What you leave out keeps what it has. The entity ID
+    stays the same. A running timer keeps running.
+  target:
+    entity:
+      domain: timer
+  fields:
+    name:
+      name: Name
+      description: The new name of the timer. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    duration:
+      name: Duration
+      description: How long the timer runs when it is started.
+      required: false
+      selector:
+        duration:
+    restore:
+      name: Restore
+      description: >-
+        Restore the state of the timer when Home Assistant starts, so a running
+        timer keeps running across a restart.
+      required: false
+      selector:
+        boolean:
+    icon:
+      name: Icon
+      description: The new icon of the timer.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:timer-outline
 
 timer_set_duration:
   name: Set duration 👻

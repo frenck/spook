@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6d93d039121d405b",
-      "source": "153a06ee4048ed34",
+      "hash": "9c57b77f7ab3c817",
+      "source": "078a78028e2dffeb",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -15,12 +15,12 @@
         "boolean": "booleano"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "2288c86cb9e77e34",
-      "source": "1e76f4dd0a42c7be",
+      "hash": "dc710207c02864d1",
+      "source": "8ce2f4371fcc5f5c",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -33,18 +33,18 @@
         "boolean": "booleano"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "fde233932a7c9769",
-      "source": "1e46280a15adf8de",
+      "hash": "a49b5a37296073aa",
+      "source": "3db18690dbd7a98a",
       "glossary": {
         "action": "acción",
         "boolean": "booleano"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-boolean",
@@ -135,6 +135,51 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-boolean",
+      "hash": "e398cd843cb909a3",
+      "source": "50fcbca5a879c8de",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Name": "Nombre",
+        "Initial value": "Valor inicial",
+        "Icon": "Icono",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "boolean": "booleano",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "turn-on-for",
       "hash": "a11d60153de511fb",
       "source": "d31fdc62bc4baa75",
@@ -218,15 +263,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "2e362530b71c0653",
-      "source": "06da78e35d12b180",
+      "hash": "a08c66d4c84d43fb",
+      "source": "6e7e38edd7c4ab95",
       "glossary": {
+        "automation": "automatización",
         "helper": "ayudante",
+        "icon": "icono",
         "script": "script",
         "use cases": "casos de uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

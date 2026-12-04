@@ -46,11 +46,13 @@
     },
     {
       "id": "the-tools",
-      "hash": "d04d32e13ed4dc9c",
-      "source": "4d172fca385e7b1a",
+      "hash": "267c804bf354f427",
+      "source": "9b6569f853aee85b",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Delete": "删除",
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
@@ -62,6 +64,8 @@
         "floor": "楼层",
         "helper": "辅助元素",
         "icon": "图标",
+        "integration": "集成",
+        "integration entry": "集成条目",
         "issue": "问题",
         "label": "标签",
         "repair": "修复",
@@ -75,7 +79,7 @@
         "optional": "可选",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

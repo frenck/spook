@@ -25,6 +25,7 @@ from ....config_writing import (
     writing,
 )
 from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -116,8 +117,11 @@ class SpookTool(AbstractSpookTool):
                 return found
             kind, key = found
 
-            used_by = await async_used_by(hass, entity_id)
-            described = {
+            unreadable: set[str] = set()
+            used_by = await async_used_by(
+                hass, entity_id, unreadable_dashboards=unreadable
+            )
+            described: dict[str, Any] = {
                 "kind": kind.domain,
                 "entity_id": entity_id,
                 "id": key,
@@ -125,6 +129,11 @@ class SpookTool(AbstractSpookTool):
                 "used_by_total": len(used_by),
                 "used_by": used_by[:DEFAULT_LIMIT],
             }
+
+            # A dashboard that would not load was not read: said, so the
+            # person does not take the list for all of it.
+            if not_read := dashboards_not_read(unreadable):
+                described["not_looked_at"] = list(not_read)
 
             if not args["confirm"]:
                 return ToolResult(

@@ -100,13 +100,13 @@
     },
     {
       "id": "seasons",
-      "hash": "93a4ac7598d72b2b",
-      "source": "9f3d607679525ae5",
+      "hash": "b53f93a531b2081d",
+      "source": "8bf3468022729fb3",
       "glossary": {
         "automation": "オートメーション"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     }
   ]
 }

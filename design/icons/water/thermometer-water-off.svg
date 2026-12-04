@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>thermometer water, water temperature, hot water, warm water, warmwasser, off, disabled</keywords>
+    <next-to>thermometer-water, thermometer-off</next-to>
+  </metadata>
+  <path d="M10 13C10.38 13.28 10.72 13.62 11 14C12.66 16.21 12.21 19.34 10 21C7.79 22.66 4.66 22.21 3 20C1.34 17.79 1.79 14.66 4 13V5.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L10 11.89ZM18 7C18 7 22 11.34 22 14.07C22 15.55 21.36 16.61 20.45 17.25L14.75 11.55C15.91 9.27 18 7 18 7ZM10 6.8L5.56 2.36C5.99 2.13 6.48 2 7 2C8.66 2 10 3.34 10 5Z"/>
+</svg>

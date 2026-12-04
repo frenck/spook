@@ -1,0 +1,10 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "confirm": {
+        "description": "Set up {name}?"
+      }
+    }
+  }
+}

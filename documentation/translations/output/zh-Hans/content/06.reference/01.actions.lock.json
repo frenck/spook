@@ -573,6 +573,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-update",
+      "hash": "a3ec911d39aae89b",
+      "source": "29579248f572c432",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "counter-decrement-counter",
       "hash": "26ee54ce56e24347",
       "source": "d9afc986f3bb1657",
@@ -1330,6 +1341,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-boolean-update",
+      "hash": "e2ec7f3424ed81a1",
+      "source": "75ba2f69203e4a24",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-boolean-turn-on-for",
       "hash": "be5a9b937d3257c4",
       "source": "558fb6489cf60f16",
@@ -1380,6 +1404,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-button-update",
+      "hash": "980a5ca27915e565",
+      "source": "9fa3d1cec2b6613d",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-datetime-create",
       "hash": "b64d1ef31b29bb29",
       "source": "f64bad322606e1ac",
@@ -1406,6 +1442,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-datetime-update",
+      "hash": "871dc9d3940c7c46",
+      "source": "f7665b73314188b4",
+      "glossary": {
+        "action": "动作",
+        "datetime": "日期时间",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-number-create",
       "hash": "2f58a5ebdb680e5a",
       "source": "50d14866a6f13b85",
@@ -1428,6 +1476,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-update",
+      "hash": "2331bdd86ce96a2d",
+      "source": "070b1253443411cb",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "input-number-decrease-value",
@@ -1511,6 +1570,40 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-select-update",
+      "hash": "5d271af292a7a543",
+      "source": "1e27a95f04b1a3ba",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-add-options",
+      "hash": "065de43a4e00d979",
+      "source": "f57147a0a10a45e4",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-remove-options",
+      "hash": "5fd225976a1ef131",
+      "source": "74d4222162e21570",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-select-select-random-option",
       "hash": "1c414a902ad02a26",
       "source": "589bebfabf24bbaa",
@@ -1586,6 +1679,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-text-update",
+      "hash": "19065c2d92d66376",
+      "source": "482ced74323dfadf",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-all-discovered-devices-services",
@@ -2658,6 +2762,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-update",
+      "hash": "74871fb79b7c9194",
+      "source": "fa91807b722b4fe4",
+      "glossary": {
+        "action": "动作",
+        "icon": "图标",
+        "restart": "重启",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "timer-set-duration",

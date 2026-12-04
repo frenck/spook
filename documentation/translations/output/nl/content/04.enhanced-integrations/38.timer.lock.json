@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "67637f2b60903a6f",
-      "source": "247d83c876fa0013",
+      "hash": "fd8adb184ec579dd",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "37c45e467571ba7c",
-      "source": "317500d8d878a502",
+      "hash": "733b73da864348d4",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -27,17 +27,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "25857cc47085ccee",
-      "source": "4422191643f08c79",
+      "hash": "e16d5c16e6eeac4b",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -94,6 +94,36 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "7c369234fdb29126",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Duration": "Duur",
+        "Restore": "Herstellen",
+        "Icon": "Icoon",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "dbca7011aa674ccf",
       "source": "4ee0679030720850",
@@ -145,15 +175,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "6c449b13997e05e7",
-      "source": "5c353632e6cd0508",
+      "hash": "683bdae652591996",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "actie",
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     }
   ]
 }

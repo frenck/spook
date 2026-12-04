@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f9850cf67af538a9",
-      "source": "6226c457b8732d1e",
+      "hash": "c12c335ab31be151",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "ação",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "ec266a5fe48e1b1d",
-      "source": "b79eda09f8b2b434",
+      "hash": "812491fac4ede63d",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -28,17 +28,17 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "0d49d6fb7105016c",
-      "source": "f2c38ceb1f056de9",
+      "hash": "b618d82acbc9a401",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
@@ -103,6 +103,42 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "526a040f89d234ed",
+      "source": "728536389a4e1be3",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Minimum": "Mínimo",
+        "Maximum": "Máximo",
+        "Step size": "Tamanho do passo",
+        "Display mode": "Modo de exibição",
+        "Icon": "Ícone",
+        "Unit of measurement": "Unidade de medida",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -221,8 +257,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "a8d51264c6038bdd",
-      "source": "5ea8298990cc24c0",
+      "hash": "770f325649774df3",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -231,7 +267,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

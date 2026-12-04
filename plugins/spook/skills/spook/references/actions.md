@@ -446,6 +446,24 @@ Data:
 
 Documentation: https://spook.boo/counter#increment-counter
 
+### `counter.update`: Update a counter
+
+Changes the settings of counters made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `counter` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the counter. The entity ID stays the same.
+- `initial` (optional, number): The value the counter starts at, and goes back to on a reset.
+- `minimum` (optional, number): The lowest value the counter can go down to.
+- `maximum` (optional, number): The highest value the counter can go up to.
+- `step` (optional, number): How much the counter goes up or down by each time.
+- `restore` (optional, boolean): Restore the value of the counter when Home Assistant starts, rather than starting over at the initial value.
+- `icon` (optional, icon): The new icon of the counter.
+
+Documentation: https://spook.boo/counter#update-a-counter
+
 ## cover
 
 ### `cover.decrease_position`: Decrease position
@@ -1609,6 +1627,20 @@ Data:
 
 Documentation: https://spook.boo/input-boolean#turn-on-for
 
+### `input_boolean.update`: Update an input boolean
+
+Changes the settings of input booleans made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_boolean` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input boolean. The entity ID stays the same.
+- `initial` (optional, boolean): The value it starts with when Home Assistant starts.
+- `icon` (optional, icon): The new icon of the input boolean.
+
+Documentation: https://spook.boo/input-boolean#update-an-input-boolean
+
 ## input_button
 
 ### `input_button.create`: Create an input button
@@ -1634,6 +1666,19 @@ Data:
 - `entity_id` (required, entity, one or a list): The input button(s) to delete.
 
 Documentation: https://spook.boo/input-button#delete-an-input-button
+
+### `input_button.update`: Update an input button
+
+Changes the settings of input buttons made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_button` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input button. The entity ID stays the same.
+- `icon` (optional, icon): The new icon of the input button.
+
+Documentation: https://spook.boo/input-button#update-an-input-button
 
 ## input_datetime
 
@@ -1663,6 +1708,22 @@ Data:
 - `entity_id` (required, entity, one or a list): The input datetime(s) to delete.
 
 Documentation: https://spook.boo/input-datetime#delete-an-input-datetime
+
+### `input_datetime.update`: Update an input datetime
+
+Changes the settings of input datetimes made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_datetime` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input datetime. The entity ID stays the same.
+- `has_date` (optional, boolean): Whether it holds a date. At least one of date and time has to be on.
+- `has_time` (optional, boolean): Whether it holds a time. At least one of date and time has to be on.
+- `initial` (optional, text): The date and/or time it starts with, like 2026-12-31, 08:30:00, or 2026-12-31 08:30:00.
+- `icon` (optional, icon): The new icon of the input datetime.
+
+Documentation: https://spook.boo/input-datetime#update-an-input-datetime
 
 ## input_number
 
@@ -1752,7 +1813,37 @@ Data:
 
 Documentation: https://spook.boo/input-number#set-range
 
+### `input_number.update`: Update an input number
+
+Changes the settings of input numbers made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_number` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input number. The entity ID stays the same.
+- `min` (optional, number): The minimum value of the input number.
+- `max` (optional, number): The maximum value of the input number.
+- `step` (optional, number): The step size of the input number.
+- `mode` (optional, one of `slider`, `box`): The display mode of the input number, which can be either a slider or an input box.
+- `icon` (optional, icon): The new icon of the input number.
+- `unit_of_measurement` (optional, text): The unit of measurement of the input number.
+
+Documentation: https://spook.boo/input-number#update-an-input-number
+
 ## input_select
+
+### `input_select.add_options`: Add options
+
+Adds options to input selects made in the UI, at the end, and they stay. An option already there is left where it is.
+
+Target: `input_select` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `options` (required, text, one or a list): The options to add, in the order they should come. Example: `Guest room`.
+
+Documentation: https://spook.boo/input-select#add-options
 
 ### `input_select.create`: Create an input select
 
@@ -1792,6 +1883,18 @@ Data:
 
 Documentation: https://spook.boo/input-select#select-random-option
 
+### `input_select.remove_options`: Remove options
+
+Removes options from input selects made in the UI, and they stay removed. An option that is not there is skipped. An input select keeps one option at least.
+
+Target: `input_select` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `options` (required, text, one or a list): The options to remove. Example: `Guest room`.
+
+Documentation: https://spook.boo/input-select#remove-options
+
 ### `input_select.reverse`: Reverse options
 
 Reverses the order of the selectable options for an `input_select` entity, back to front. This is not persistent and will be undone once reloaded or Home Assistant restarts.
@@ -1815,6 +1918,21 @@ Sorts the list of selectable options for an `input_select` entity. This is not p
 Target: `input_select` entities, or the devices, areas, floors and labels holding them.
 
 Documentation: https://spook.boo/input-select#sort-options
+
+### `input_select.update`: Update an input select
+
+Changes the settings of input selects made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_select` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input select. The entity ID stays the same.
+- `options` (optional, text, one or a list): All options to choose from, in order. Each option can only be in it once. To add or remove a few, use the add options and remove options actions instead.
+- `initial` (optional, text): The option it starts on when Home Assistant starts, which has to be one of the options.
+- `icon` (optional, icon): The new icon of the input select.
+
+Documentation: https://spook.boo/input-select#update-an-input-select
 
 ## input_text
 
@@ -1847,6 +1965,25 @@ Data:
 - `entity_id` (required, entity, one or a list): The input text(s) to delete.
 
 Documentation: https://spook.boo/input-text#delete-an-input-text
+
+### `input_text.update`: Update an input text
+
+Changes the settings of input texts made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_text` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input text. The entity ID stays the same.
+- `initial` (optional, text): The text it starts with when Home Assistant starts.
+- `min` (optional, number, 0 to 255): The shortest the text can be.
+- `max` (optional, number, 1 to 255): The longest the text can be.
+- `pattern` (optional, text): A regular expression the text has to match.
+- `mode` (optional, one of `text`, `password`): Show the text as is, or hide it like a password.
+- `icon` (optional, icon): The new icon of the input text.
+- `unit_of_measurement` (optional, text): The unit to show next to the text.
+
+Documentation: https://spook.boo/input-text#update-an-input-text
 
 ## light
 
@@ -2799,6 +2936,21 @@ Data:
 - `mode` (optional, one of `exact`, `at_least`, `at_most`): Exactly this, at least this (only ever adds time), or at most this (only ever takes time off). Default: `exact`.
 
 Documentation: https://spook.boo/timer#set-remaining-time
+
+### `timer.update`: Update a timer
+
+Changes the settings of timers made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same. A running timer keeps running.
+
+Target: `timer` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the timer. The entity ID stays the same.
+- `duration` (optional, duration): How long the timer runs when it is started.
+- `restore` (optional, boolean): Restore the state of the timer when Home Assistant starts, so a running timer keeps running across a restart.
+- `icon` (optional, icon): The new icon of the timer.
+
+Documentation: https://spook.boo/timer#update-a-timer
 
 ## tod
 

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "026c0d24f46b7026",
-      "source": "247d83c876fa0013",
+      "hash": "4c63282be4fb2695",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -14,12 +14,12 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "3ca483fb08b88841",
-      "source": "317500d8d878a502",
+      "hash": "66c1adb8f1bbffd3",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -27,17 +27,17 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "925382be27eb0375",
-      "source": "4422191643f08c79",
+      "hash": "2c49e6b68a031692",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -130,6 +130,53 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "5fab86e5b50937e3",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Duration": "持续时间",
+        "Restore": "恢复",
+        "Icon": "图标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "a55272f367b1dee0",
       "source": "4ee0679030720850",
@@ -214,8 +261,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "ec1062ad0abe495b",
-      "source": "5c353632e6cd0508",
+      "hash": "3bbc7b7ca0f8993d",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "动作",
         "helper": "辅助元素",
@@ -223,7 +270,7 @@
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -5,41 +5,42 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5b3ba45a4cc25c58",
-      "source": "fe4a2ba405564943",
+      "hash": "a6685037346d2c48",
+      "source": "42e168e8feac4987",
       "glossary": {
         "action": "动作",
         "helper": "辅助元素",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "532bc4f0693f3657",
-      "source": "c89a989020522630",
+      "hash": "1c46ff051361e11f",
+      "source": "2e147ab7760f4790",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "condition": "条件",
         "helper": "辅助元素",
         "integration": "集成",
+        "restart": "重启",
         "trigger": "触发条件",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "173aa5127f423f7c",
-      "source": "5a1d8d541b3ac839",
+      "hash": "859437fdf467f5cc",
+      "source": "a1f600029a03e2b7",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-select",
@@ -130,6 +131,138 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "update-an-input-select",
+      "hash": "3496901e7edf347b",
+      "source": "c0f6914ba73c262d",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Options": "选项",
+        "Initial option": "初始选项",
+        "Icon": "图标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "list of strings": "字符串列表",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-options",
+      "hash": "53b2dec4c661fd2e",
+      "source": "d24695127c174a8c",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Options": "选项",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "list of strings": "字符串列表",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-options",
+      "hash": "c07f469d61ca97e8",
+      "source": "e79a5fe59ee0bd7e",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Options": "选项",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "list of strings": "字符串列表",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "select-random-option",
@@ -270,17 +403,18 @@
     },
     {
       "id": "use-cases",
-      "hash": "ffafc6a99aff8063",
-      "source": "5c59df5a3620ca22",
+      "hash": "6cf8777927828082",
+      "source": "4f85aab87ee016a3",
       "glossary": {
         "automation": "自动化",
         "helper": "辅助元素",
+        "restart": "重启",
         "scene": "场景",
         "script": "脚本",
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

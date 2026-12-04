@@ -5,39 +5,40 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d672b48908c537d9",
-      "source": "fe4a2ba405564943",
+      "hash": "05867c1aa87de36a",
+      "source": "42e168e8feac4987",
       "glossary": {
         "action": "actie",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "7faaee450fe8ee78",
-      "source": "c89a989020522630",
+      "hash": "b76e643dd9b10bb2",
+      "source": "2e147ab7760f4790",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "helper": "helper",
         "integration": "integratie",
+        "restart": "herstarten",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "040fe8959b5778b4",
-      "source": "5a1d8d541b3ac839",
+      "hash": "8f05564d38a239c6",
+      "source": "a1f600029a03e2b7",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-select",
@@ -91,6 +92,84 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "update-an-input-select",
+      "hash": "12d90bf6dffe6700",
+      "source": "c0f6914ba73c262d",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Options": "Opties",
+        "Initial option": "Beginoptie",
+        "Icon": "Icoon",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-options",
+      "hash": "afe8ad9a2b275ead",
+      "source": "d24695127c174a8c",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "helper": "helper",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-options",
+      "hash": "84f3735458691b7f",
+      "source": "e79a5fe59ee0bd7e",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "helper": "helper",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "select-random-option",
@@ -172,16 +251,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "995670b8c04b12ed",
-      "source": "5c59df5a3620ca22",
+      "hash": "52e41550e38ad84e",
+      "source": "4f85aab87ee016a3",
       "glossary": {
         "automation": "automatisering",
         "helper": "helper",
+        "restart": "herstarten",
         "scene": "scène",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

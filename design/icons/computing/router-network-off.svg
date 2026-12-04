@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>router, network router, gateway, ethernet, lan, netwerk, offline, off, disabled</keywords>
+    <next-to>router-network, router-wireless-off, access-point-network-off</next-to>
+  </metadata>
+  <path d="M5 9H7.11L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L20.11 22H15C15 22.55 14.55 23 14 23H10C9.45 23 9 22.55 9 22H2V20H9C9 19.45 9.45 19 10 19H11V17H5C3.9 17 3 16.11 3 15V11C3 9.9 3.9 9 5 9ZM19.96 16.76L12.2 9H19C20.11 9 21 9.9 21 11V15C21 15.76 20.58 16.42 19.96 16.76ZM18.11 20L15.11 17H13V19H14C14.55 19 15 19.45 15 20H18.11ZM6 12V14H8V12ZM11.5 13.39L10.11 12H9.5V14H11.5V13.39Z"/>
+</svg>

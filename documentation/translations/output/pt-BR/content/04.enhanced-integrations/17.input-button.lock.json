@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a54224713c8abe5a",
-      "source": "caccc3a039ac2c44",
+      "hash": "337139082a0c477d",
+      "source": "0828b61d9417dbc7",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "cf55b6890066395e",
-      "source": "0a2bc2fe6ef86db2",
+      "hash": "0b2c1f458f3cb5ab",
+      "source": "ad6d3758eb764b22",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -30,17 +30,17 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "594a59cac4ee2f14",
-      "source": "2517ec4323ff6656",
+      "hash": "4a0773c392ff1245",
+      "source": "6e62d5943531857e",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-button",
@@ -100,15 +100,48 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "df48de184f6df50a",
-      "source": "ab5bbd2537fedd8a",
+      "id": "update-an-input-button",
+      "hash": "ffae164fd6c04160",
+      "source": "3753f8f0c3349053",
       "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
         "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "387661728e4afb29",
+      "source": "7b31c1619f19d563",
+      "glossary": {
+        "automation": "automação",
+        "helper": "helper",
+        "icon": "ícone",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

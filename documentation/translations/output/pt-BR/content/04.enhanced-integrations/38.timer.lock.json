@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c16dc64f7d7570b2",
-      "source": "247d83c876fa0013",
+      "hash": "8bc9bfd5d215beed",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "604b4784a0b45523",
-      "source": "317500d8d878a502",
+      "hash": "e19326c3e2ff6d5f",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -28,17 +28,17 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "7ccea11167d0002a",
-      "source": "4422191643f08c79",
+      "hash": "622f9909d02b19e7",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -100,6 +100,38 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "0686bb91c3309f3c",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Duration": "Duração",
+        "Restore": "Restaurar",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "02baad2c4af03aa9",
       "source": "4ee0679030720850",
@@ -155,15 +187,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "503dc46121d9be4d",
-      "source": "5c353632e6cd0508",
+      "hash": "68218eac63ca8867",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "ação",
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     }
   ]
 }
