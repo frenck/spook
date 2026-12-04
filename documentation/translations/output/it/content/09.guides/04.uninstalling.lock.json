@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "92ca40a15388a582",
-      "source": "bdf4695a2d27fee4",
+      "hash": "d90cda41793270dd",
+      "source": "28ef7a60f8166f22",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -22,13 +22,13 @@
         "integration": "integrazione",
         "integration entry": "voce dell'integrazione"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "f66cb62fc753c441",
-      "source": "65be3552ba538762",
+      "hash": "dda6c44d43e4de33",
+      "source": "a05300a8df69fb99",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -41,13 +41,15 @@
         "dashboard": "plancia",
         "device": "dispositivo",
         "helper": "aiutante",
+        "icon": "icona",
         "script": "script",
+        "snooze": "rimandare",
         "state": "stato",
         "trigger": "attivazione",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "remove-spook",
@@ -76,8 +78,8 @@
     },
     {
       "id": "id-2-remove-the-integration",
-      "hash": "fa8b657287808144",
-      "source": "c88e49099e34854b",
+      "hash": "2d00a1822138af3b",
+      "source": "640216e121550854",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -85,10 +87,11 @@
         "action": "azione",
         "device": "dispositivo",
         "integration": "integrazione",
-        "integration entry": "voce dell'integrazione"
+        "integration entry": "voce dell'integrazione",
+        "repair": "riparazione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "id-3-remove-the-files",
@@ -119,42 +122,50 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "d1c8c206c37c1b74",
-      "source": "3cf941060ae06233",
+      "hash": "26a4ccd1bceffed1",
+      "source": "6bb11d0172d1416e",
       "glossary": {
         "action": "azione",
         "condition": "condizione",
         "dashboard": "plancia",
         "device": "dispositivo",
         "helper": "aiutante",
+        "icon": "icona",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni",
-        "restart": "riavviare",
+        "sidebar": "barra laterale",
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-stays",
-      "hash": "71d22329b7e465d5",
-      "source": "37704d26f6f15e19",
+      "hash": "bb48e2d128c40a17",
+      "source": "61f8e681e9897fff",
       "glossary": {
+        "Settings": "Impostazioni",
+        "Areas, labels & zones": "Aree, etichette e zone",
         "action": "azione",
         "area": "area",
         "automation": "automazione",
         "dashboard": "plancia",
         "device": "dispositivo",
+        "label": "etichetta",
         "repair": "riparazione",
-        "script": "script"
+        "scene": "scena",
+        "script": "script",
+        "state": "stato"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-breaks",
-      "hash": "4a2ae51e7d168602",
-      "source": "05e831f887eb74f5",
+      "hash": "7e4f43d477a8051a",
+      "source": "539368079f1e44fc",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -162,12 +173,12 @@
         "dashboard": "plancia",
         "entity": "entità",
         "helper": "aiutante",
+        "icon": "icona",
         "script": "script",
-        "snooze": "rimandare",
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }
