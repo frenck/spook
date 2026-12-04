@@ -1,0 +1,142 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/07.about-the-project/09.spook-vs-haghs.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/07.about-the-project/09.spook-vs-haghs.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9af4793fc7d59d3d",
+      "source": "cacaaa1b80b098fb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "f1f1b8fce53c53b3",
+      "source": "5fc7e36d8e041e93",
+      "glossary": {
+        "integration": "集成",
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-haghs-does",
+      "hash": "271c9ca02f476b74",
+      "source": "c2f8710d32ae54de",
+      "glossary": {
+        "attribute": "属性",
+        "automation": "自动化",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "b9e2360324a17e8a",
+      "source": "20f2e3aefe3cfdbb",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "repair": "修复",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-haghs-compared",
+      "hash": "b4286de3af02e9dd",
+      "source": "d71a561d0751113f",
+      "glossary": {
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-haghs-is-the-better-pick",
+      "hash": "6ebae1a4a3a1d7c6",
+      "source": "3ab421537297669c",
+      "glossary": {
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "0ada8f58f2dc5d00",
+      "source": "364d76ea1a89942e",
+      "glossary": {
+        "area": "区域",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "6e1c3de1bec9b1bb",
+      "source": "56c7ddc0ec7b3935",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "repairs dashboard": "修复页面"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "5213120076cbae85",
+      "source": "247489ee37e7c148",
+      "glossary": {
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
