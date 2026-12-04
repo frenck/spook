@@ -2497,6 +2497,22 @@ Data:
 
 Documentation: https://spook.boo/mobile-app#ask
 
+## mqtt
+
+### `mqtt.clear_retained`: Clear retained messages
+
+Finds the topics on the MQTT broker that hold a retained message under a topic filter, clears them, and checks they are gone. Retained messages stay behind when a device or integration is removed, and MQTT discovery brings its devices back. Clearing a discovery topic removes what it set up from Home Assistant. Home Assistant's own birth and will topics are never cleared.
+
+Response: on request.
+
+Data:
+
+- `topic` (required, text, one or a list): The topics to clear, as MQTT topic filters with + and # as wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only wildcards, like #, one that covers all of MQTT discovery, like homeassistant/#, and the broker's own topics, starting with $. Example: `zigbee2mqtt/old_sensor/#`.
+- `wait` (optional, duration): How long to listen for retained messages, after the broker confirmed the subscription. The broker sends them all right away, so the default of 2 seconds is plenty, unless it is slow or far away. At most 30 seconds. Default: `{'hours': 0, 'minutes': 0, 'seconds': 2}`.
+- `dry_run` (optional, boolean): Find the retained messages, but clear nothing. The response says which topics would have been cleared. Default: `false`.
+
+Documentation: https://spook.boo/mqtt#clear-retained-messages
+
 ## number
 
 ### `number.decrement`: Decrease value

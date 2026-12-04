@@ -265,14 +265,16 @@
     },
     {
       "id": "radios",
-      "hash": "b346d0c2829781fa",
-      "source": "b49cd9d394a655e3",
+      "hash": "f03f29c73ad7eb01",
+      "source": "1dfa3a36e2dd39c6",
       "glossary": {
         "action": "动作",
         "device": "设备",
-        "state": "状态"
+        "integration": "集成",
+        "state": "状态",
+        "list": "列表"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

@@ -2132,6 +2132,18 @@
       "date": "2026-12-02"
     },
     {
+      "id": "mqtt-clear-retained-messages",
+      "hash": "853d83c3a1ea9f61",
+      "source": "7bff4cf8a5da58e5",
+      "glossary": {
+        "action": "ação",
+        "device": "dispositivo",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "number-decrease-value",
       "hash": "ed19f58274ccde62",
       "source": "35485b249f9d26f2",

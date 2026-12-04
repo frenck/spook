@@ -682,6 +682,9 @@
     "mobile_app_ask": {
       "service": "mdi:message-question"
     },
+    "mqtt_clear_retained": {
+      "service": "mdi:broom"
+    },
     "number_decrement": {
       "service": "mdi:minus-box"
     },
