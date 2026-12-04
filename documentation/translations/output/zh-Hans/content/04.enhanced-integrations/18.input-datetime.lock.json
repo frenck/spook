@@ -36,10 +36,12 @@
     },
     {
       "id": "actions",
-      "hash": "302dacae1717cea5",
-      "source": "2992c6060daa8b1f",
+      "hash": "7af732fdcc431f3d",
+      "source": "6d26092c11789d2d",
       "glossary": {
         "action": "动作",
+        "automation": "自动化",
+        "script": "脚本",
         "datetime": "日期时间"
       },
       "model": "manual",
@@ -139,8 +141,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "2d006a256a564d8a",
-      "source": "f1ac8c356bd4633f",
+      "hash": "3e05a345f6ddd638",
+      "source": "786db0a2752799c5",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -163,7 +165,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",

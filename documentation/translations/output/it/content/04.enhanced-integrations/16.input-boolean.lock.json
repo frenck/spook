@@ -48,8 +48,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "7cd58c7f201ff1a0",
-      "source": "a4f1fd02469c1216",
+      "hash": "13c3a1157a6820c7",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input boolean: Create an input boolean 👻": "Input booleano: Crea un input booleano 👻",
@@ -90,12 +90,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "b0f47adbeab95cc3",
-      "source": "10f448373f41db35",
+      "hash": "103ac9ee03e9c00c",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input boolean: Delete an input boolean 👻": "Input booleano: Elimina un input booleano 👻",
@@ -135,12 +135,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "663ffbe5f2e450a8",
-      "source": "50fcbca5a879c8de",
+      "hash": "96a488bf9d95fdbd",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -161,7 +161,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",

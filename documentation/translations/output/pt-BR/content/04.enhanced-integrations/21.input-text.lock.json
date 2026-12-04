@@ -33,10 +33,13 @@
     },
     {
       "id": "actions",
-      "hash": "f7658e96991dd2f6",
-      "source": "bd70bd8cc6a0eb36",
+      "hash": "49cd699d0bfeef8c",
+      "source": "77a0d747710d537d",
       "glossary": {
-        "action": "ação"
+        "action": "ação",
+        "automation": "automação",
+        "script": "script",
+        "by hand": "à mão"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -106,8 +109,8 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "43680940cf081d68",
-      "source": "450e96ee92227364",
+      "hash": "ec3a374e382293d6",
+      "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -134,7 +137,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuário",
         "search for": "pesquise por",
         "string": "texto"
       },

@@ -48,8 +48,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "820f745cb0db1d8b",
-      "source": "a4f1fd02469c1216",
+      "hash": "a407acd3ddb0badd",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input boolean: Create an input boolean 👻": "Entrée logique: Créer une bascule 👻",
@@ -89,12 +89,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "41a670f49ab8d3f1",
-      "source": "10f448373f41db35",
+      "hash": "8f2a5b345eb78ed3",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input boolean: Delete an input boolean 👻": "Entrée logique: Supprimer une bascule 👻",
@@ -133,12 +133,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "6c87c9e1cd9ad4fd",
-      "source": "50fcbca5a879c8de",
+      "hash": "2c939f0a9f7e6b1a",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -159,7 +159,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",

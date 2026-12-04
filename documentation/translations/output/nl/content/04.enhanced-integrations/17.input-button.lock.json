@@ -34,10 +34,12 @@
     },
     {
       "id": "actions",
-      "hash": "53f4ec51b84bcf26",
-      "source": "6e62d5943531857e",
+      "hash": "ad90141bd4ddba30",
+      "source": "13946493f6720ade",
       "glossary": {
-        "action": "actie"
+        "action": "actie",
+        "automation": "automatisering",
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -95,8 +97,8 @@
     },
     {
       "id": "update-an-input-button",
-      "hash": "3701b3fb24e6ceb6",
-      "source": "3753f8f0c3349053",
+      "hash": "c44bae21e0031d78",
+      "source": "dfef32295c861d44",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -116,8 +118,7 @@
         "icon": "icoon",
         "label": "label",
         "restart": "herstarten",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"

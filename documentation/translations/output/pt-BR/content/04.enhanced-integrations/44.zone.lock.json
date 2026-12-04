@@ -31,13 +31,16 @@
     },
     {
       "id": "actions",
-      "hash": "aa532c3d05247959",
-      "source": "ffe2ee49494b50b5",
+      "hash": "9c98dd87ee281758",
+      "source": "867f237b885c955f",
       "glossary": {
-        "action": "ação"
+        "action": "ação",
+        "automation": "automação",
+        "script": "script",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-zone",

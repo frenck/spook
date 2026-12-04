@@ -44,8 +44,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "13ff0ffebcf8caac",
-      "source": "60ce32d4e1925c8f",
+      "hash": "527d6d49de9a2eec",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Create an input select 👻": "输入选择表: 创建下拉选择辅助元素 👻",
@@ -87,12 +87,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "9b344dbf94967079",
-      "source": "7324349b407e1966",
+      "hash": "5194538bdde29e74",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "添加动作",
         "Input select: Delete an input select 👻": "输入选择表: 删除下拉选择辅助元素 👻",
@@ -130,12 +130,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "3496901e7edf347b",
-      "source": "c0f6914ba73c262d",
+      "hash": "11163e8bfe8b9e98",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -157,7 +157,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -182,8 +181,8 @@
     },
     {
       "id": "add-options",
-      "hash": "53b2dec4c661fd2e",
-      "source": "d24695127c174a8c",
+      "hash": "e7f0691699a05c8d",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -199,7 +198,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -224,8 +222,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "c07f469d61ca97e8",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "98ec4140def7d986",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -241,7 +239,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",

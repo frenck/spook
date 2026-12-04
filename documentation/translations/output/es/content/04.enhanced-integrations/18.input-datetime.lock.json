@@ -36,10 +36,12 @@
     },
     {
       "id": "actions",
-      "hash": "142f5c6b4636ec3d",
-      "source": "2992c6060daa8b1f",
+      "hash": "1fa62736371dc807",
+      "source": "6d26092c11789d2d",
       "glossary": {
         "action": "acción",
+        "automation": "automatización",
+        "script": "script",
         "datetime": "fecha y hora"
       },
       "model": "manual",
@@ -138,8 +140,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "a50b463743d36dc9",
-      "source": "f1ac8c356bd4633f",
+      "hash": "f851ffb5cd2b0246",
+      "source": "786db0a2752799c5",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -162,7 +164,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",

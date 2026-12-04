@@ -34,10 +34,12 @@
     },
     {
       "id": "actions",
-      "hash": "444c9b8c7543a599",
-      "source": "2992c6060daa8b1f",
+      "hash": "2ed98d99d65fb2f7",
+      "source": "6d26092c11789d2d",
       "glossary": {
-        "action": "Aktion"
+        "action": "Aktion",
+        "automation": "Automation",
+        "script": "Skript"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -98,8 +100,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "936554c2935243a1",
-      "source": "f1ac8c356bd4633f",
+      "hash": "718f318d61cdc901",
+      "source": "786db0a2752799c5",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -121,8 +123,7 @@
         "icon": "Symbol",
         "label": "Label",
         "restart": "neu starten",
-        "script": "Skript",
-        "user": "Benutzer"
+        "script": "Skript"
       },
       "model": "manual",
       "date": "2026-12-04"

@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "c964165fd9cef602",
-      "source": "60ce32d4e1925c8f",
+      "hash": "a03a04ba883f3617",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Create an input select 👻": "Invoer selecteren: Een invoerselectie aanmaken 👻",
@@ -67,12 +67,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "f7b766f15ca179c0",
-      "source": "7324349b407e1966",
+      "hash": "fc73484ddc1e491f",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input select: Delete an input select 👻": "Invoer selecteren: Een invoerselectie verwijderen 👻",
@@ -91,12 +91,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "12d90bf6dffe6700",
-      "source": "c0f6914ba73c262d",
+      "hash": "ca90d5d24a5a0f56",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -117,16 +117,15 @@
         "icon": "icoon",
         "label": "label",
         "restart": "herstarten",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "add-options",
-      "hash": "afe8ad9a2b275ead",
-      "source": "d24695127c174a8c",
+      "hash": "1f5531ddca79b0dc",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -141,16 +140,15 @@
         "helper": "helper",
         "label": "label",
         "restart": "herstarten",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "remove-options",
-      "hash": "84f3735458691b7f",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "c70f4c24fd0d28c7",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -165,8 +163,7 @@
         "helper": "helper",
         "label": "label",
         "restart": "herstarten",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"
