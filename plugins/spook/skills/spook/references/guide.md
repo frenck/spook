@@ -53,7 +53,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - Decide: idempotent or event, and say the rule in one plain sentence.
 - Read the topics the draft needs.
 - Draft. A dashboard draft, then spook__check_draft.
-- Save with spook__save_config, and read what it reports back.
+- Save an automation, script or scene with spook__save_config, a dashboard card or view with spook__save_card or spook__save_view, and read what it reports back.
 - Test with spook__test_trigger and spook__test_condition, then read the trace of the first real run.
 
 ## Topics
