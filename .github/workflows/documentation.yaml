@@ -6,6 +6,8 @@ on:
     paths:
       - "documentation/**"
       - "design/**"
+      # The site reads the minimum Home Assistant version from it.
+      - "hacs.json"
       - ".github/workflows/documentation.yaml"
   push:
     branches:
@@ -13,6 +15,8 @@ on:
     paths:
       - "documentation/**"
       - "design/**"
+      # The site reads the minimum Home Assistant version from it.
+      - "hacs.json"
       - ".github/workflows/documentation.yaml"
   workflow_dispatch:
 
