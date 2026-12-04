@@ -24,7 +24,6 @@ declare module 'vue' {
     OnlyRuleBar: typeof import('./src/components/OnlyRuleBar.vue')['default']
     OwnSettings: typeof import('./src/components/OwnSettings.vue')['default']
     PanelCard: typeof import('./src/components/PanelCard.vue')['default']
-    PreviewFeatureRow: typeof import('./src/components/PreviewFeatureRow.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     RuleRow: typeof import('./src/components/RuleRow.vue')['default']
