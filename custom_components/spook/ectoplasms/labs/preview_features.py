@@ -15,7 +15,7 @@ from homeassistant.components.labs import (
     async_update_preview_feature,
 )
 from homeassistant.components.labs.const import LABS_DATA
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from ...backups import async_get_backup_manager
 from ...const import DOMAIN, LOGGER
@@ -68,7 +68,7 @@ def is_shown(hass: HomeAssistant, feature: LabPreviewFeature) -> bool:
 def _find(hass: HomeAssistant, key: str) -> LabPreviewFeature:
     """Return the preview feature with this full key, or raise."""
     if (feature := preview_features(hass).get(key)) is None:
-        raise HomeAssistantError(
+        raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="labs_preview_feature_not_found",
             translation_placeholders={"preview_feature": key},
@@ -140,7 +140,7 @@ async def async_set_preview_feature(
         return Switched(changed=False)
 
     if enabled and not is_shown(hass, feature):
-        raise HomeAssistantError(
+        raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="labs_preview_feature_not_loaded",
             translation_placeholders={

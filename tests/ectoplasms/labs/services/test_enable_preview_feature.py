@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from pytest_homeassistant.common import MockUser
+    from pytest_homeassistant.typing import WebSocketGenerator
 
     from homeassistant.core import Event, HomeAssistant
 
@@ -462,6 +463,59 @@ async def test_custom_integration(
     )
     assert not async_is_preview_feature_enabled(hass, "haunted_house", "poltergeist")
     assert stored(hass_storage) == []
+
+
+@pytest.mark.parametrize(
+    ("preview_feature", "message"),
+    [
+        (
+            "frontend.summer_mode",
+            (
+                "Home Assistant Labs has no preview feature frontend.summer_mode. Use "
+                "its full name: the integration, a dot, and the feature, like "
+                "frontend.winter_mode"
+            ),
+        ),
+        (
+            NOT_SET_UP,
+            (
+                "kitchen_sink.special_repair is a preview feature of kitchen_sink, "
+                "which is not loaded. The Labs page only shows it once kitchen_sink "
+                "is set up, so it is not switched on before that"
+            ),
+        ),
+    ],
+    ids=["unknown", "not set up"],
+)
+async def test_a_refusal_says_why_in_the_frontend(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    preview_feature: str,
+    message: str,
+) -> None:
+    """Test the frontend shows why a call is refused, not "Unknown error".
+
+    The frontend runs an action through `execute_script`, which only passes
+    the message on for a validation error.
+    """
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": "execute_script",
+            "sequence": [
+                {
+                    "action": f"labs.{_ACTION}",
+                    "metadata": {},
+                    "data": {"preview_feature": preview_feature},
+                }
+            ],
+        }
+    )
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == "service_validation_error"
+    assert response["error"]["message"] == message
 
 
 async def test_refused_for_a_non_admin(
