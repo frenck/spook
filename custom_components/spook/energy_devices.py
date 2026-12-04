@@ -385,7 +385,7 @@ async def async_add_devices(
             # With the devices of this call that went before it: two energy
             # sensors of one power sensor in the same call count it twice too.
             _check_new(hass, {**preferences, DEVICES: devices}, statistic_id)
-            device = _new_device(hass, statistic_id, fields)
+            device = _new_device(hass, devices, statistic_id, fields)
             devices.append(device)
             added.append(statistic_id)
         elif _set_fields(device, fields):
@@ -437,13 +437,17 @@ def _check_fields(
 
 
 def _new_device(
-    hass: HomeAssistant, statistic_id: str, fields: Mapping[str, str | None]
+    hass: HomeAssistant,
+    devices: list[dict[str, Any]],
+    statistic_id: str,
+    fields: Mapping[str, str | None],
 ) -> dict[str, Any]:
     """Return a device for the list, shaped the way the settings page writes it.
 
     An energy sensor made from a power sensor shows that power sensor,
-    unless one is given, or none. One another device shows already never
-    gets here: its energy would be counted twice, and is refused before.
+    unless one is given, or none. Only one the settings page would offer:
+    nobody asked for it, so one in a unit that is not power, or in none,
+    is left off rather than refusing the device.
     """
     device: dict[str, Any] = {"stat_consumption": statistic_id}
 
@@ -451,7 +455,12 @@ def _new_device(
         "stat_rate" not in fields
         and (power := power_sensor_of(hass, statistic_id)) is not None
     ):
-        device["stat_rate"] = power
+        try:
+            _check_power(hass, devices, power, {statistic_id})
+        except ServiceValidationError:
+            pass
+        else:
+            device["stat_rate"] = power
 
     _set_fields(device, fields)
     return device

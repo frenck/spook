@@ -439,6 +439,34 @@ async def test_a_name_or_power_sensor_is_for_one_device(
     assert _devices(energy) == [FRIDGE]
 
 
+@pytest.mark.parametrize(
+    ("source", "shown"),
+    [
+        ("sensor.smart_plug_power", "sensor.smart_plug_power"),
+        ("sensor.power_in_kwh", None),
+        ("sensor.power_without_unit", None),
+    ],
+)
+async def test_only_a_power_sensor_the_settings_page_offers_comes_along(
+    hass: HomeAssistant, energy: EnergyManager, source: str, shown: str | None
+) -> None:
+    """Test the power sensor an energy sensor is made from is checked like a given one.
+
+    Nobody asked for it, so one that does not pass is left off, and the
+    device goes on without it.
+    """
+    set_sensor(hass, "power_in_kwh", "3", "kWh", POWER)
+    set_sensor(hass, "power_without_unit", "3", None, POWER)
+
+    with patch.object(energy_devices, "power_sensor_of", return_value=source):
+        await _add(hass, stat_consumption=SMART_PLUG)
+
+    expected: dict[str, str] = {"stat_consumption": SMART_PLUG}
+    if shown is not None:
+        expected["stat_rate"] = shown
+    assert _devices(energy) == [FRIDGE, expected]
+
+
 async def test_no_power_sensor_for_a_made_energy_sensor(
     hass: HomeAssistant, energy: EnergyManager
 ) -> None:
