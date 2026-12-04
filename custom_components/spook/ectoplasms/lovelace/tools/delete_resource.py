@@ -18,22 +18,60 @@ from ....resource_usage import (
     file_name_of,
     named_alike,
 )
+from ....usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
+    from homeassistant.components.lovelace.resources import (
+        ResourceStorageCollection,
+    )
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
 
-async def _async_named_like(hass: HomeAssistant, url: str) -> dict[str, list[str]]:
-    """Return the custom cards named like the file, and the dashboards using each."""
+async def _async_named_like(
+    hass: HomeAssistant, url: str, unreadable: set[str]
+) -> dict[str, list[str]]:
+    """Return the custom cards named like the file, and the dashboards using each.
+
+    A dashboard that would not load goes in `unreadable`.
+    """
     file_name = file_name_of(url)
+    in_use = await async_custom_types_in_use(hass, unreadable=unreadable)
     return {
         f"{CUSTOM_PREFIX}{custom_type}": sorted(used_by)
-        for custom_type, used_by in sorted(
-            (await async_custom_types_in_use(hass)).items()
-        )
+        for custom_type, used_by in sorted(in_use.items())
         if named_alike(file_name, custom_type)
     }
+
+
+async def _async_delete(
+    resources: ResourceStorageCollection, url: str, listed: list[dict[str, Any]]
+) -> int | ToolResult:
+    """Delete every listing of the resource, and return how many went.
+
+    Through the collection, the way the Resources page deletes one.
+    """
+    deleted = 0
+    for item in listed:
+        # Looking for the cards took turns of the event loop, and so does
+        # each delete: the Resources page can have given this ID another
+        # URL or type meanwhile. Asked right before, with nothing awaited in
+        # between.
+        if resources.data.get(item["id"]) != item:
+            return error(
+                f"The resource {url} changed while Spook looked at what uses "
+                f"it. {deleted} of the {len(listed)} listings of it were "
+                "deleted. Look at it again with spook__list_resources."
+            )
+        try:
+            await resources.async_delete_item(item["id"])
+        except HomeAssistantError as err:
+            return error(
+                f"Home Assistant did not delete the resource: {err}. {deleted} "
+                f"of the {len(listed)} listings of it were deleted."
+            )
+        deleted += 1
+    return deleted
 
 
 # A tool does one thing, so it has one method to show.
@@ -50,8 +88,9 @@ class SpookTool(AbstractSpookTool):
         "gives it. Listed more than once, every one goes. When a dashboard "
         "uses a custom card named like the file, it is refused with those "
         "cards and dashboards: they stop showing without it. That match is "
-        "a guess, by name. delete_anyway deletes it all the same, only when "
-        "the person said so. When the resources are set in YAML, it is "
+        "a guess, by name. A dashboard Spook could not read is named, and "
+        "refused the same way: it could be the one using it. delete_anyway "
+        "deletes it all the same, only when the person said so. When the resources are set in YAML, it is "
         "refused."
     )
     # A deleted resource only comes back by adding it again. Asked twice,
@@ -69,7 +108,8 @@ class SpookTool(AbstractSpookTool):
                 "delete_anyway",
                 description=(
                     "Delete it even though a dashboard uses a custom card "
-                    "named like it. Only when the person said so."
+                    "named like it, or could not be read. Only when the "
+                    "person said so."
                 ),
                 default=False,
             ): bool,
@@ -97,43 +137,31 @@ class SpookTool(AbstractSpookTool):
                 "them. Nothing was deleted."
             )
 
-        named_like = await _async_named_like(hass, url)
-        if named_like and not args["delete_anyway"]:
-            return ToolResult(
-                data={
-                    "error": (
-                        "Dashboards use custom cards named like this file, "
-                        "and those stop showing without it. A guess by the "
-                        "name, so show the person. Only when they say so, "
-                        "call again with delete_anyway. Nothing was deleted."
-                    ),
-                    "cards_named_like_it": named_like,
-                },
-                error=True,
-            )
+        unreadable: set[str] = set()
+        named_like = await _async_named_like(hass, url, unreadable)
+        # A dashboard that would not load could be the one using it: not
+        # knowing is no reason to go ahead.
+        not_read = list(dashboards_not_read(unreadable))
+        if (named_like or not_read) and not args["delete_anyway"]:
+            refusal: dict[str, Any] = {
+                "error": (
+                    "Dashboards use custom cards named like this file, and "
+                    "those stop showing without it, or Spook could not read "
+                    "every dashboard to tell. Show the person. Only when "
+                    "they say so, call again with delete_anyway. Nothing "
+                    "was deleted."
+                ),
+            }
+            if named_like:
+                refusal["cards_named_like_it"] = named_like
+            if not_read:
+                refusal["not_looked_at"] = not_read
+            return ToolResult(data=refusal, error=True)
 
-        # Through the collection, the way the Resources page deletes one.
-        deleted = 0
-        for item in listed:
-            # Looking for the cards took turns of the event loop, and so does
-            # each delete: the Resources page can have given this ID another
-            # URL or type meanwhile. Asked right before, with nothing awaited
-            # in between.
-            if resources.data.get(item["id"]) != item:
-                return error(
-                    f"The resource {url} changed while Spook looked at what "
-                    f"uses it. {deleted} of the {len(listed)} listings of it "
-                    "were deleted. Look at it again with spook__list_resources."
-                )
-            try:
-                await resources.async_delete_item(item["id"])
-            except HomeAssistantError as err:
-                return error(
-                    f"Home Assistant did not delete the resource: {err}. "
-                    f"{deleted} of the {len(listed)} listings of it were "
-                    "deleted."
-                )
-            deleted += 1
+        if isinstance(
+            deleted := await _async_delete(resources, url, listed), ToolResult
+        ):
+            return deleted
 
         data: dict[str, Any] = {
             "action": "deleted",
@@ -144,6 +172,8 @@ class SpookTool(AbstractSpookTool):
                 "opened or reloaded in the browser."
             ),
         }
+        if not_read:
+            data["not_looked_at"] = not_read
         if named_like:
             data["cards_named_like_it"] = named_like
             data["note"] += (

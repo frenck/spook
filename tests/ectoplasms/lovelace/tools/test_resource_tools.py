@@ -5,13 +5,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.exceptions import HomeAssistantError
+
 from custom_components.spook.ectoplasms.lovelace.tools import delete_resource
 from custom_components.spook.resource_usage import file_name_of, named_alike
 import pytest
 
 from tests.tool_helpers import async_call_tool
 
-from .house import KITCHEN, async_set_up_house
+from .house import HALLWAY, KITCHEN, async_set_up_house
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
@@ -132,10 +134,12 @@ async def test_delete_resource_refused_when_it_changed_meanwhile(
     resources = hass.data["lovelace"].resources
     looking = delete_resource.async_custom_types_in_use
 
-    async def _looking_while_it_changes(*args: Any) -> dict[str, set[str]]:
+    async def _looking_while_it_changes(
+        *args: Any, **kwargs: Any
+    ) -> dict[str, set[str]]:
         """Look for the cards, while the Resources page changes the URL."""
         await resources.async_update_item("button", {"url": "/local/other.js"})
-        return await looking(*args)
+        return await looking(*args, **kwargs)
 
     monkeypatch.setattr(
         delete_resource, "async_custom_types_in_use", _looking_while_it_changes
@@ -146,6 +150,53 @@ async def test_delete_resource_refused_when_it_changed_meanwhile(
     assert result.error
     assert "changed while Spook looked" in result.data["error"]
     assert ("/local/other.js", "module") in _urls(hass)
+
+
+@pytest.fixture
+def hallway_unreadable(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have the hallway dashboard fail to load, like one with broken YAML."""
+
+    async def _async_load(**_: Any) -> dict[str, Any]:
+        """Fail, the way a dashboard that will not load does."""
+        msg = "broken"
+        raise HomeAssistantError(msg)
+
+    monkeypatch.setattr(
+        hass.data["lovelace"].dashboards[HALLWAY], "async_load", _async_load
+    )
+
+
+@pytest.mark.usefixtures("house", "hallway_unreadable")
+async def test_delete_resource_refused_when_a_dashboard_was_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard that would not load could be the user, so it takes a yes."""
+    refused = await async_call_tool(hass, _DELETE, hass_admin_user, url=_BUTTON)
+
+    assert refused.error
+    assert "delete_anyway" in refused.data["error"]
+    assert HALLWAY in refused.data["not_looked_at"][0]
+    assert "cards_named_like_it" not in refused.data
+    assert (_BUTTON, "module") in _urls(hass)
+
+    deleted = await async_call_tool(
+        hass, _DELETE, hass_admin_user, url=_BUTTON, delete_anyway=True
+    )
+
+    assert not deleted.error, deleted.data
+    assert HALLWAY in deleted.data["not_looked_at"][0]
+    assert (_BUTTON, "module") not in _urls(hass)
+
+
+@pytest.mark.usefixtures("house", "hallway_unreadable")
+async def test_list_resources_names_a_dashboard_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the list says which dashboard it could not look in."""
+    result = await async_call_tool(hass, "spook__list_resources", hass_admin_user)
+
+    assert not result.error, result.data
+    assert HALLWAY in result.data["not_looked_at"][0]
 
 
 @pytest.mark.parametrize(

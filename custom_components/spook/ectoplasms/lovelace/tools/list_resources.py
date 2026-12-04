@@ -17,6 +17,7 @@ from ....resource_usage import (
     file_name_of,
     named_alike,
 )
+from ....usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -100,7 +101,8 @@ class SpookTool(AbstractSpookTool):
         # normally the dashboard. Read straight, they could be none yet.
         await resources.async_get_info()
         items = [item for item in resources.async_items() or [] if item.get("url")]
-        in_use = await async_custom_types_in_use(hass)
+        unreadable: set[str] = set()
+        in_use = await async_custom_types_in_use(hass, unreadable=unreadable)
 
         rows, unmatched = _rows(items, in_use)
 
@@ -109,6 +111,10 @@ class SpookTool(AbstractSpookTool):
             "total": len(rows),
             "resources": rows[: args["limit"]],
         }
+        # A dashboard that would not load uses cards nobody knows of: said,
+        # so the person does not take the list for all of it.
+        if not_read := dashboards_not_read(unreadable):
+            data["not_looked_at"] = list(not_read)
         if unmatched:
             data["custom_types_without_a_file_named_like_them"] = [
                 {"type": f"{CUSTOM_PREFIX}{name}", "used_by": sorted(in_use[name])}

@@ -69,16 +69,19 @@ def named_alike(file_name: str, custom_type: str) -> bool:
     )
 
 
-async def async_custom_types_in_use(hass: HomeAssistant) -> dict[str, set[str]]:
+async def async_custom_types_in_use(
+    hass: HomeAssistant, *, unreadable: set[str] | None = None
+) -> dict[str, set[str]]:
     """Return every custom type the dashboards use, and the dashboards using it.
 
     Read from what the dashboards show, like the repairs read them: the
     views and the strategy, not the templates kept at the root for a card
-    to fill in.
+    to fill in. Given `unreadable`, the URL path of a dashboard that would
+    not load goes in it: that one could use any card, nobody knows.
     """
     in_use: dict[str, set[str]] = {}
     async for _dashboard, url_path, config in async_dashboard_configs(
-        dashboards(hass) or {}
+        dashboards(hass) or {}, unreadable=unreadable
     ):
         found: set[str] = set()
         _collect_custom_types(views_and_strategy(config), found)
