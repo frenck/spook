@@ -5,8 +5,10 @@
  * by himself, so that one gets no button.
  *
  * Keyboard focus is kept: the button stays focusable while it is busy (a
- * disabled button drops the focus to nothing), and once the home is there,
- * the focus goes to the first thing on the page to reach.
+ * disabled button drops the focus to nothing). A retry that finds Spook
+ * gone takes the button away, so the focus goes to what it says instead.
+ * Once the home is there, the focus goes to the first thing on the page to
+ * reach.
  */
 import { nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from "vue";
 import type { RulesProblem } from "../../composables/rules";
@@ -25,6 +27,7 @@ const emit = defineEmits<{ retry: [] }>();
 const t = useStrings();
 const hass = useHass();
 const root = useTemplateRef<HTMLElement>("root");
+const said = useTemplateRef<HTMLElement>("said");
 
 // A retry that failed leaves the same words. Drawn anew, the live region
 // says them again, so a screen reader hears it did not work.
@@ -36,6 +39,21 @@ watch(
       attempts.value++;
     }
   },
+);
+
+// Read before the button goes, while it still has the focus.
+watch(
+  () => props.problem,
+  (now, before) => {
+    if (
+      before === "failed" &&
+      now !== "failed" &&
+      root.value?.contains(document.activeElement)
+    ) {
+      void nextTick(() => said.value?.focus({ preventScroll: true }));
+    }
+  },
+  { flush: "pre" },
 );
 
 const press = () => {
@@ -79,7 +97,7 @@ onBeforeUnmount(() => {
     data-xray-problem
   >
     <SpookGhost :light="!hass.themes.darkMode" mood="ghosted" :size="72" />
-    <div role="status">
+    <div ref="said" role="status" tabindex="-1" class="outline-none">
       <p :key="attempts" class="text-sm text-muted">
         {{ t(`xray.problems.${problem}`) }}
       </p>

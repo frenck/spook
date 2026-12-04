@@ -390,6 +390,36 @@ describe("trying again after a read that failed", () => {
     );
   });
 
+  it("keeps the focus when trying again finds Spook gone, and hands it on once back", async () => {
+    vi.useFakeTimers();
+    const { hass, state } = homeAssistant();
+    state.xray = twoFloors();
+    state.refuseXray = { code: "unknown_error", message: "No" };
+    const { wrapper } = await mountPanel(hass, "/xray");
+
+    state.refuseXray = undefined;
+    state.refuseXraySubscribe = { code: "not_loaded", message: "Not now" };
+    const button = wrapper.find("[data-xray-retry]");
+    (button.element as HTMLElement).focus();
+    await button.trigger("click");
+    await flushPromises();
+
+    // The button went with the failure, the focus stays with what it says.
+    expect(wrapper.find("[data-xray-retry]").exists()).toBe(false);
+    expect(document.activeElement).toBe(
+      wrapper.find("[data-xray-problem] [role=status]").element,
+    );
+
+    state.refuseXraySubscribe = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-xray-area]")).toHaveLength(2);
+    expect(document.activeElement?.getAttribute("aria-label")).toContain(
+      "xray.picture.label",
+    );
+  });
+
   it("keeps saying so when trying again fails too, ready for another try", async () => {
     const { hass, state, callWS } = homeAssistant();
     state.refuseXray = { code: "unknown_error", message: "No" };
