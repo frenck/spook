@@ -255,7 +255,14 @@ class _Memory:
 
     @callback
     def async_next_back(self) -> datetime | None:
-        """Return when the first noted device that reports again is back."""
+        """Return when the first noted device that reports again is back.
+
+        None while Home Assistant stops: nothing is forgotten then, so a
+        timer for it would only fire again and again.
+        """
+        if self._frozen:
+            return None
+
         return min(
             (
                 since + BACK_AFTER

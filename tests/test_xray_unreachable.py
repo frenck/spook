@@ -51,7 +51,7 @@ from custom_components.spook.xray_unreachable import (
 from .test_xray_benchmark import large_home
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from freezegun.api import FrozenDateTimeFactory
 
@@ -519,6 +519,32 @@ async def test_nothing_is_noted_or_forgotten_while_home_assistant_stops(
     await _later(hass, freezer, timedelta(seconds=10))
 
     assert memory.unreachable == noted
+
+
+async def test_a_device_back_during_a_stop_sets_no_timer_again(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device that reports past its minute during a stop.
+
+    It is not forgotten then, so it is not back either: no timer that fires
+    again and again for it.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    memory = _Memory(
+        hass, None, {"devices": {lamp: {"at": A_MONTH_AGO.isoformat(), "exact": True}}}
+    )
+    tracker = _settled(hass, memory)
+    _set(hass, light, STATE_ON)
+    await hass.async_block_till_done()
+    await _later(hass, freezer, BACK_AFTER - timedelta(seconds=5))
+
+    hass.set_state(CoreState.stopping)
+    await _later(hass, freezer, timedelta(seconds=10))
+
+    assert memory.unreachable == {lamp: Unreachable(at=A_MONTH_AGO, exact=True)}
+    assert tracker._stop_dropping is None
 
 
 async def test_settling_while_home_assistant_stops_notes_nothing(
@@ -1173,7 +1199,10 @@ async def test_what_one_state_change_costs(hass: HomeAssistant) -> None:  # pyli
     The benchmark home of X-ray: 400 devices, 3,000 entities. Most changes
     are a value that becomes another value, which the filter stops. One to
     or from unavailable reads only that entity's device: timed for the last
-    entity of a device going, and coming back.
+    entity of a device going, and coming back. Each time the first time:
+    written down anew, and a timer set anew. Most of coming back is that
+    timer, and most of the timer is the stack asyncio keeps in debug mode,
+    which tests run in.
 
     Timed in processor time: the frozen clock of these tests stops the
     others, and the work never waits.
@@ -1205,21 +1234,42 @@ async def test_what_one_state_change_costs(hass: HomeAssistant) -> None:  # pyli
     )
 
     rounds = 10_000
+    memory = tracker._memory
 
-    def _per_change(function: Any, event: Event) -> float:
-        started = time.process_time()
+    def _per_change(
+        function: Any, event: Event, before: Callable[[], None] = lambda: None
+    ) -> float:
+        spent = 0
         for _ in range(rounds):
+            before()
+            started = time.process_time_ns()
             function(event)
-        return (time.process_time() - started) / rounds
+            spent += time.process_time_ns() - started
+        return spent / rounds / 1e9
+
+    def _was_back() -> None:
+        # Back for a while: it goes at an exact moment, written down anew.
+        memory.unreachable.pop(device_id, None)
+        memory.reporting_since[device_id] = dt_util.utcnow() - BACK_AFTER
+
+    def _was_gone() -> None:
+        # Written down, and no timer yet: coming back sets one.
+        memory.unreachable[device_id] = Unreachable(at=A_MONTH_AGO, exact=True)
+        memory.reporting_since.pop(device_id, None)
+        if tracker._stop_dropping is not None:
+            tracker._stop_dropping()
+            tracker._stop_dropping = None
 
     def _filtered(event: Event) -> None:
         if _may_change_reach(event.data):
             tracker._async_state_changed(event)
 
     value_cost = _per_change(_filtered, value)
-    going_cost = _per_change(_filtered, going)
+    going_cost = _per_change(_filtered, going, _was_back)
+    assert memory.unreachable[device_id].exact
     hass.states.async_set(entity_id, old.state)
-    back_cost = _per_change(_filtered, coming_back)
+    back_cost = _per_change(_filtered, coming_back, _was_gone)
+    assert tracker._stop_dropping is not None
 
     started = time.process_time()
     tracker._async_settled()
