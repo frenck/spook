@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "bef1fdfd3fcb253d",
-      "source": "917a5d1cc6cbd18e",
+      "hash": "a7fc126f9a2ea00e",
+      "source": "d95fca4eae031420",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -76,7 +76,8 @@
         "template": "plantilla",
         "trigger": "disparador",
         "tools": "herramientas",
-        "list": "lista"
+        "list": "lista",
+        "frontend": "frontend"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-04"
