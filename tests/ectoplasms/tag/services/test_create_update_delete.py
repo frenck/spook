@@ -26,6 +26,8 @@ from custom_components.spook.helper_collections import async_get_storage_collect
 from tests.stored_helper_helpers import async_change, async_not_an_admin, async_stored
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
 
@@ -374,6 +376,59 @@ async def test_a_tag_nobody_named_is_put_back_without_a_name(
     assert _tags(hass)["aa-bb"] == before
     assert _name(entity_registry, "tag.aa_bb") is None
     assert _name(entity_registry, GARAGE) == "Garage door"
+
+
+async def _fail_the_garage_then_put_back_the_mailbox(
+    hass: HomeAssistant, while_put_back: Callable[[], None]
+) -> None:
+    """Rename the mailbox and the garage door, with the garage door failing.
+
+    The mailbox, a tag nobody named, is written first, and put back after.
+    `while_put_back` runs while the others are told it is put back.
+    """
+    await async_scan_tag(hass, "aa-bb", None)
+    await hass.async_block_till_done()
+    told: list[str] = []
+
+    async def _listener(
+        _change_type: str, item_id: str, _config: dict[str, Any]
+    ) -> None:
+        told.append(item_id)
+        if item_id == GARAGE_ID and told.count(GARAGE_ID) == 1:
+            raise HomeAssistantError(item_id)
+        if item_id == "aa-bb" and told.count("aa-bb") == 2:  # noqa: PLR2004
+            while_put_back()
+
+    async_get_storage_collection(hass, DOMAIN).async_add_listener(_listener)
+
+    with pytest.raises(HomeAssistantError, match=GARAGE_ID):
+        await async_change(hass, DOMAIN, "update", ["tag.aa_bb", GARAGE], name="Door")
+
+
+async def test_a_put_back_that_fails_still_gives_the_name_back(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Something told about the put back fails: the mailbox has no name again."""
+
+    def _fail() -> None:
+        message = "Not listening"
+        raise HomeAssistantError(message)
+
+    await _fail_the_garage_then_put_back_the_mailbox(hass, _fail)
+
+    assert _name(entity_registry, "tag.aa_bb") is None
+
+
+async def test_a_rename_during_the_put_back_stays(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Renamed while the others are told, that name is not this call's to undo."""
+    await _fail_the_garage_then_put_back_the_mailbox(
+        hass,
+        lambda: entity_registry.async_update_entity("tag.aa_bb", name="Mailbox"),
+    )
+
+    assert _name(entity_registry, "tag.aa_bb") == "Mailbox"
 
 
 async def test_asking_for_nothing_is_refused(hass: HomeAssistant) -> None:

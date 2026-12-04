@@ -127,15 +127,23 @@ class SpookService(AbstractSpookUpdateHelperService):
         tag as it was goes in place first, and storing nothing on top of it
         has Home Assistant save it and tell the rest. That also hands the
         entity any name stored with the tag, so the name the entity had goes
-        back after. Renamed by something else since, `held` is None: then
-        it keeps the name it has now.
+        back after, also when something told about it fails. Renamed by
+        something else since, `held` is None: then it keeps the name it has
+        now. Renamed while the others were told, it keeps that name.
         """
         entity_registry = er.async_get(self.hass)
         if held is None:
             held = self._held(entity)
 
-        collection.data[item_id] = dict(stored)
-        await collection.async_update_item(item_id, {})
+        # What storing it leaves on the entity, before anything is told.
+        left = stored.get(CONF_NAME) or self._held(entity)
+        if isinstance(left, str):
+            left = (left,)
 
-        if held is not None and entity_registry.async_get(entity.entity_id):
-            entity_registry.async_update_entity(entity.entity_id, name=held[0])
+        collection.data[item_id] = dict(stored)
+        try:
+            await collection.async_update_item(item_id, {})
+        finally:
+            now = self._held(entity)
+            if held is not None and now is not None and now == left:
+                entity_registry.async_update_entity(entity.entity_id, name=held[0])
