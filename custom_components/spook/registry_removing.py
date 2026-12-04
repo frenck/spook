@@ -132,6 +132,8 @@ type Snapshot = tuple[tuple[str, ...], tuple[str, ...]]
 
 
 @dataclass(slots=True)
+# Each is part of what the list shows, or of how it is checked again.
+# pylint: disable-next=too-many-instance-attributes
 class Removal:
     """What removing a config entry or a device takes along."""
 
@@ -149,6 +151,10 @@ class Removal:
     #: The IDs of everything that goes: its entities, its devices, and the
     #: config entry. A place that is one of those goes along with it.
     going: frozenset[str] = frozenset()
+    #: Where a person removes it when the list is too long to show.
+    elsewhere: str = (
+        "Remove it in Home Assistant's UI instead, under Settings, Devices & services."
+    )
 
     def places(self) -> int:
         """Return how many places use any of it."""
@@ -207,8 +213,7 @@ class Removal:
             return (
                 f"One of the lists has {longest} rows, more than the "
                 f"{MAX_LIMIT} one answer can show. A confirm only removes what "
-                "the person saw, so there is no confirm token. Remove it in "
-                "Home Assistant's UI instead, under Settings, Devices & services."
+                f"the person saw, so there is no confirm token. {self.elsewhere}"
             )
         return (
             f"One of the lists has {longest} rows, and a limit of {limit} does "
@@ -316,6 +321,24 @@ async def _async_removal(
             | ({entry_id} if entry_id else set())
         ),
     )
+
+
+async def async_usages_removal(
+    hass: HomeAssistant,
+    look: Callable[[], tuple[list[Any], list[str]]],
+    *,
+    elsewhere: str,
+) -> Removal:
+    """Return the devices and entities `look` names, with every place using them.
+
+    For something removed somewhere else that leaves them behind, like an
+    app the Supervisor uninstalls: no place using them goes along. `elsewhere`
+    says where a person removes it when the list is too long to show.
+    """
+    removal = await _async_removal(hass, look)
+    removal.going = frozenset()
+    removal.elsewhere = elsewhere
+    return removal
 
 
 def _with_child_devices(

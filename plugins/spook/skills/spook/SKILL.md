@@ -36,6 +36,7 @@ Call them like any core action: `domain.action`, fields under `data`, entities u
   - Energy: `spook__energy_validate`, `spook__energy_gaps`, `spook__create_energy_sensor`, `spook__add_to_energy` and `spook__energy_setup`.
   - Updates and backups: `spook__list_updates`, `spook__release_notes`, `spook__install_update`, `spook__skip_update`, `spook__list_backups` and `spook__create_backup`.
   - Home Assistant's Marketplace: `spook__marketplace_search`, `spook__marketplace_info`, `spook__marketplace_installed`, `spook__marketplace_warnings`, `spook__marketplace_install`, `spook__marketplace_set_version`, `spook__marketplace_uninstall` and `spook__marketplace_add_repository`.
+  - Apps (formerly add-ons): `spook__app_search`, `spook__app_info`, `spook__app_stats`, `spook__app_install`, `spook__app_uninstall`, `spook__app_set_options` and `spook__app_set_settings`.
   - People, users and zones: `spook__whoami`, `spook__list_people`, `spook__list_users`, `spook__list_sessions`, `spook__sign_out`, `spook__list_zones`, `spook__create_zone` and `spook__update_zone`.
   - Voice: `spook__list_pipelines`, `spook__pipeline_runs`, `spook__test_sentence`, `spook__exposure_audit`, `spook__set_exposure` and `spook__assistant_setup_check`.
   - To-do lists: `spook__add_todo_items`, `spook__copy_todo_items`, `spook__set_todo_items_status` and `spook__shift_todo_due`.
