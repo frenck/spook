@@ -1970,6 +1970,33 @@ async def test_list_features(hass: HomeAssistant, hass_admin_user: MockUser) -> 
     assert set(result.data) == {"actions"}
 
 
+async def test_list_features_in_summary(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a summary hands back the names per kind, and nothing else."""
+
+    def _boo(_call: ServiceCall) -> None:
+        """Stand in for Spook's own action."""
+
+    hass.services.async_register(DOMAIN, "boo", _boo)
+
+    full = await _call(hass, "spook__list_features", hass_admin_user)
+    result = await _call(hass, "spook__list_features", hass_admin_user, summary=True)
+
+    assert set(result.data) == {"triggers", "conditions", "actions", "helpers"}
+    for kind, listed in full.data.items():
+        assert result.data[kind] == [feature["name"] for feature in listed]
+    assert "spook.cron" in result.data["triggers"]
+    assert "spook.boo" in result.data["actions"]
+
+    result = await _call(
+        hass, "spook__list_features", hass_admin_user, kind="actions", summary=True
+    )
+    assert result.data == {
+        "actions": [action["name"] for action in full.data["actions"]]
+    }
+
+
 async def test_find_usages_in_scenes_and_helpers(
     hass: HomeAssistant,
     hass_admin_user: MockUser,

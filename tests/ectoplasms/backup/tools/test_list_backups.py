@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock
 
@@ -13,6 +14,7 @@ from homeassistant.components.backup.manager import (
 )
 from homeassistant.components.backup.agent import BackupAgentUnreachableError
 from homeassistant.components.backup.models import AddonInfo, Folder
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.llm_tools import MAX_LIMIT
@@ -93,6 +95,13 @@ async def test_list_backups(hass_admin_user: MockUser, call: CallTool) -> None:
     }
     assert newest["failed_apps"] == ["broken"]
     assert result.data["backups"][2]["automatic"] is None
+
+    # What did not fail is left out, rather than listed empty.
+    assert "failed_locations" not in newest
+    assert "failed_folders" not in newest
+    assert not {"failed_locations", "failed_apps", "failed_folders"} & set(
+        result.data["backups"][1]
+    )
     assert "locations_not_reached" not in result.data
 
 
@@ -194,3 +203,119 @@ async def test_list_without_a_user(call: CallTool) -> None:
 
     assert not result.error
     assert result.data["total"] == 3  # noqa: PLR2004
+
+
+async def test_a_failed_location_is_named(
+    hass_admin_user: MockUser,
+    manager: BackupManager,
+    listed: AsyncMock,
+    call: CallTool,
+) -> None:
+    """Test a location a backup did not reach comes with the name the page shows.
+
+    One that is not there anymore has no name, so its ID stands in.
+    """
+    manager.backup_agents["backblaze_b2.bucket"] = SimpleNamespace(name="Backblaze B2")
+    backups, _ = listed.return_value
+    backups["newest"] = _backup(
+        "newest",
+        0.5,
+        failed_agent_ids=["backblaze_b2.bucket", "cloud.cloud"],
+        failed_folders=[Folder.MEDIA],
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    newest = result.data["backups"][0]
+    assert newest["failed_locations"] == [
+        {"id": "backblaze_b2.bucket", "name": "Backblaze B2"},
+        {"id": "cloud.cloud", "name": "cloud.cloud"},
+    ]
+    assert newest["failed_folders"] == ["media"]
+    assert "failed_apps" not in newest
+
+
+def _automatic_backup_failed(
+    hass: HomeAssistant, translation_key: str, placeholders: dict[str, str] | None
+) -> None:
+    """Raise the issue the backup integration raises for a failed automatic backup."""
+    ir.async_create_issue(
+        hass,
+        "backup",
+        "automatic_backup_failed",
+        is_fixable=False,
+        is_persistent=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=translation_key,
+        translation_placeholders=placeholders,
+    )
+
+
+@pytest.mark.usefixtures("listed", "automatic_backups")
+async def test_what_went_wrong_with_the_automatic_backup(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the issue of the backup integration says what failed, by name."""
+    result = await call(_NAME, hass_admin_user)
+    assert "last_automatic_backup_problem" not in result.data
+
+    _automatic_backup_failed(
+        hass,
+        "automatic_backup_failed_upload_agents",
+        {"failed_agents": "Backblaze B2, cloud.cloud"},
+    )
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["last_automatic_backup_problem"] == {
+        "what": "The backup was made, but did not reach every location.",
+        "failed_locations": "Backblaze B2, cloud.cloud",
+    }
+
+    # A placeholder that names nothing is left out.
+    _automatic_backup_failed(
+        hass,
+        "automatic_backup_failed_agents_addons_folders",
+        {
+            "failed_agents": "-",
+            "failed_addons": "Mosquitto broker",
+            "failed_folders": "-",
+        },
+    )
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["last_automatic_backup_problem"] == {
+        "what": "The backup was made, with errors.",
+        "failed_apps": "Mosquitto broker",
+    }
+
+    _automatic_backup_failed(hass, "automatic_backup_failed_create", None)
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["last_automatic_backup_problem"] == {
+        "what": "The backup could not be made. The log of Home Assistant says why."
+    }
+
+
+@pytest.mark.usefixtures("listed")
+async def test_a_running_backup_hides_what_went_wrong_before(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    automatic_backups: BackupManager,
+    call: CallTool,
+) -> None:
+    """Test the issue of an earlier attempt is not told while one runs.
+
+    The running one could be the next automatic backup, which replaces it.
+    """
+    _automatic_backup_failed(
+        hass,
+        "automatic_backup_failed_upload_agents",
+        {"failed_agents": "Backblaze B2"},
+    )
+    automatic_backups.async_on_backup_event(
+        CreateBackupEvent(reason=None, stage=None, state=CreateBackupState.IN_PROGRESS)
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert "last_automatic_backup_problem" not in result.data

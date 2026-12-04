@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "9885d0abfc167abe",
-      "source": "97c45411485bef3d",
+      "hash": "1d556bf415f7111a",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -170,15 +170,15 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "6b8da7ae11a0746e",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "369496da2a20a063",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "设备",
         "integration": "集成",
         "restart": "重启",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
