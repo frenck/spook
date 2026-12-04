@@ -868,6 +868,37 @@ async def test_a_trigger_that_is_no_trigger_does_not_stop_the_linter(
     assert [row["rule"] for row in found] == ["toggle_when_reevaluating"]
 
 
+@pytest.mark.parametrize("limit", [10**400, -(10**400), "high", "nan", [5], None])
+async def test_a_limit_that_is_no_number_does_not_stop_the_linter(
+    call: CallTool, hass_admin_user: MockUser, limit: Any
+) -> None:
+    """Test a numeric state limit can be anything, a number too large as well.
+
+    A whole number too large for a float is no `ValueError`. The rule has
+    nothing to say about it then, and the other rules still answer.
+    """
+    found = await _lint(
+        call,
+        hass_admin_user,
+        "automation",
+        {
+            "alias": "Draft",
+            "triggers": [
+                {
+                    "trigger": "numeric_state",
+                    "entity_id": "sensor.power",
+                    "above": limit,
+                    "below": 5,
+                },
+                {"platform": "time", "at": "07:00:00"},
+            ],
+            "actions": [],
+        },
+    )
+
+    assert [row["rule"] for row in found] == ["trigger_platform"]
+
+
 async def test_nothing_found_sends_nowhere(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:

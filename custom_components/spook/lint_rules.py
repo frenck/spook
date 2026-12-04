@@ -658,16 +658,15 @@ def _threshold(value: Any) -> float | None:
     A number, or text that is one (Home Assistant coerces it). An entity or
     a template is only known when it runs.
     """
-    if isinstance(value, bool):
+    if isinstance(value, bool) or not isinstance(value, int | float | str):
         return None
-    if isinstance(value, int | float):
+
+    # Text that is no number, and a whole number too large to be a float: a
+    # draft is linted before Home Assistant validated it.
+    try:
         return float(value)
-    if isinstance(value, str):
-        try:
-            return float(value)
-        except ValueError:
-            return None
-    return None
+    except ValueError, OverflowError:
+        return None
 
 
 def _numeric_state_never(draft: Draft) -> Iterator[Hit]:
