@@ -518,6 +518,31 @@ async def test_an_end_keeps_what_another_snooze_holds(
     assert dismissals.async_dismissed("graveyard", "graveyard") == set()
 
 
+async def test_an_end_after_a_restart_keeps_what_another_snooze_holds(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, running: _Running
+) -> None:
+    """Test the first end, caught up after a restart, leaves the later snooze.
+
+    Ghost snoozed for an hour, then ghost and specter for three, and a
+    restart after two. Nothing is said yet about any issue when the snoozes
+    catch up, so the later issue's findings come from its own snooze.
+    """
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost"})
+    await _snooze(hass, DOMAIN, _spook_issue_id(hass), duration={"hours": 1})
+    await repair.async_look({"light.ghost", "light.specter"})
+    issue_id = _spook_issue_id(hass)
+    await _snooze(hass, DOMAIN, issue_id, duration={"hours": 3})
+
+    await running.async_restart()
+    freezer.tick(timedelta(hours=2))
+    async_catch_up_repair_snoozes(hass)
+    assert _ignored(hass, DOMAIN, issue_id)
+
+    await _pass(hass, freezer, timedelta(hours=1, minutes=1))
+    assert not _ignored(hass, DOMAIN, issue_id)
+
+
 async def test_nothing_ends_before_the_dismissals_are_read_back(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

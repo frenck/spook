@@ -30,7 +30,6 @@ if TYPE_CHECKING:
 
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
 
-    from .dismissals import Dismissals
 
 STORAGE_KEY = f"{DOMAIN}.repair_snoozes"
 STORAGE_VERSION = 1
@@ -499,7 +498,7 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
         ignored by that snooze, and taken back when it ends. Somebody
         deciding about the new one decides about that snooze as well.
         """
-        dismissals = async_get_dismissals(self._hass)
+        known = self._async_findings_of(issue_id) if domain == DOMAIN else None
         return [
             key
             for key, snooze in self._snoozes.items()
@@ -507,9 +506,24 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
             or (
                 domain == DOMAIN
                 and snooze.about is not None
-                and _covers(snooze.about, issue_id, dismissals)
+                and _covers(snooze.about, issue_id, known)
             )
         ]
+
+    @callback
+    def _async_findings_of(self, issue_id: str) -> frozenset[str] | None:
+        """Return what one of Spook's issues holds, None if that is not known.
+
+        As Spook said this run, or else as kept with the issue's own snooze:
+        right after a start, Spook has said nothing yet when the snoozes
+        catch up.
+        """
+        dismissals = async_get_dismissals(self._hass)
+        if (offered := dismissals.async_offered(issue_id)) is not None:
+            return offered[2]
+
+        own = self._snoozes.get((DOMAIN, issue_id))
+        return None if own is None or own.about is None else own.about[2]
 
     @callback
     def _async_registry_updated(
@@ -633,11 +647,11 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
             if domain != DOMAIN or issue.dismissed_version is None:
                 continue
 
-            if other_id != issue_id and not _covers(about, other_id, dismissals):
+            known = self._async_findings_of(other_id)
+            if other_id != issue_id and not _covers(about, other_id, known):
                 continue
 
-            offered = dismissals.async_offered(other_id)
-            if offered is not None and offered[2] <= held:
+            if known is not None and known <= held:
                 continue
 
             ir.async_ignore_issue(self._hass, DOMAIN, other_id, ignore=False)
@@ -674,20 +688,19 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
         return data
 
 
-def _covers(about: _About, issue_id: str, dismissals: Dismissals) -> bool:
+def _covers(about: _About, issue_id: str, known: frozenset[str] | None) -> bool:
     """Return whether one of Spook's issues is within what a snooze was about.
 
     Filed by the same repair about the same thing, and with nothing in it
-    the snooze did not have. One Spook has not said yet what it is about,
-    as in the minutes after a start, counts: Spook takes back its note of
-    it once it does.
+    the snooze did not have. One whose findings are not known, as in the
+    minutes after a start, counts: Spook takes back its note of it once it
+    says what it is about.
     """
     repair, owner, findings = about
     if not is_issue_about(issue_id, repair, owner):
         return False
 
-    offered = dismissals.async_offered(issue_id)
-    return offered is None or offered[2] <= findings
+    return known is None or known <= findings
 
 
 def _overruled(snooze: _Snooze, issue: ir.IssueEntry) -> bool:
