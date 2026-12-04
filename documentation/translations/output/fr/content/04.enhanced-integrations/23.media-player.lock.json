@@ -188,8 +188,8 @@
     },
     {
       "id": "announce",
-      "hash": "b408e08da2e90ed0",
-      "source": "5131ad8e2249582a",
+      "hash": "fc33ec67526e08c9",
+      "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -222,6 +222,7 @@
         "Spook's influence": "influence de Spook",
         "tools": "outils",
         "newly added action": "nouvelle action",
+        "string": "chaîne",
         "float": "nombre décimal",
         "number": "nombre",
         "try this action": "essayer cette action"

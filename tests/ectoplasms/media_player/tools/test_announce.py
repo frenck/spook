@@ -76,7 +76,7 @@ async def test_the_tool_answers_while_it_plays(
     )
 
     assert not result.error
-    assert result.data["started"] == [KITCHEN]
+    assert result.data["sent"] == [KITCHEN]
     assert kitchen.told == [("volume", 0.4), ("play", "provider", SAY_IT, None)]
     state = hass.states.get(KITCHEN)
     assert state is not None
@@ -104,7 +104,14 @@ async def test_the_tool_answers_what_was_done_when_it_is_done_at_once(
 
     assert not result.error
     assert result.data == {
-        "players": {KITCHEN: {"announce": True, "volume": None, "finished": None}}
+        "players": {
+            KITCHEN: {
+                "announce": True,
+                "volume": None,
+                "finished": None,
+                "volume_restored": None,
+            }
+        }
     }
 
 

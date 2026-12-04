@@ -189,8 +189,8 @@
     },
     {
       "id": "announce",
-      "hash": "a8812ba7d7386074",
-      "source": "5131ad8e2249582a",
+      "hash": "37e6bf09d6fea3d6",
+      "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -224,6 +224,7 @@
         "tools": "strumenti",
         "newly added action": "nuova azione aggiunta",
         "optional": "facoltativo",
+        "string": "stringa",
         "float": "decimale",
         "number": "numero",
         "try this action": "prova questa azione"

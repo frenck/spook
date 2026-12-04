@@ -113,6 +113,8 @@ class Speaker(MediaPlayerEntity):  # pylint: disable=too-many-instance-attribute
         self.refuses: Exception | None = None
         # What it was handed besides, like an announcement volume of its own.
         self.extra: dict[str, Any] | None = None
+        # Takes a volume, and then says it failed, once.
+        self.fails_after_setting: Exception | None = None
         # Held up on setting a volume, until the test sets it.
         self.gate: asyncio.Event | None = None
 
@@ -124,6 +126,10 @@ class Speaker(MediaPlayerEntity):  # pylint: disable=too-many-instance-attribute
         self.told.append(("volume", volume))
         self._attr_volume_level = volume
         self.async_write_ha_state()
+
+        fails, self.fails_after_setting = self.fails_after_setting, None
+        if isinstance(fails, Exception):
+            raise fails
 
     async def async_mute_volume(self, mute: bool) -> None:  # noqa: FBT001
         """Mute or unmute, the volume left where it is."""

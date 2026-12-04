@@ -2315,8 +2315,8 @@ Target: `media_player` entities, or the devices, areas, floors and labels holdin
 Data:
 
 - `media` (required, media): What to play, like a sound from your media, or a text-to-speech message. Example: `{"media_content_id": "media-source://media_source/local/doorbell.mp3", "media_content_type": "audio/mpeg"}`.
-- `volume` (optional, number, 0 to 1): The volume to play it at, from 0 for silent to 1 for full volume. Leave it out to play it at the volume each player has. Example: `0.6`.
-- `timeout` (optional, number, 1 to 300 seconds): How long to wait for a player to say it is done, in seconds. After that, its volume is put back anyway. Default: `30`. Example: `30`.
+- `volume` (optional, number, 0 to 1): The volume to play it at, from 0 to 1 for full volume. A player that makes announcements gets it as the announcement volume of its integration, where it has one, 0 being the quietest it plays; one without plays at its own volume. Leave it out to play it at the volume each player has. Example: `0.6`.
+- `timeout` (optional, number, 1 to 300 seconds): How long to wait for a player to say it is done, in seconds. After that, Spook tries to put its volume back anyway, unless somebody changed it meanwhile. Default: `30`. Example: `30`.
 
 Documentation: https://spook.boo/media-player#announce
 

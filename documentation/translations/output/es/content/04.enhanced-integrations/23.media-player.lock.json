@@ -184,8 +184,8 @@
     },
     {
       "id": "announce",
-      "hash": "ecd9fe87f52a6b5a",
-      "source": "5131ad8e2249582a",
+      "hash": "7fcee71fc56b9b6e",
+      "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -217,6 +217,7 @@
         "spook's influence": "influencia de Spook",
         "tools": "herramientas",
         "newly added action": "acción nueva",
+        "string": "cadena",
         "float": "decimal",
         "number": "número",
         "try this action": "prueba esta acción"

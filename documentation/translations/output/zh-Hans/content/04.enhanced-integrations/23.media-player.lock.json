@@ -187,8 +187,8 @@
     },
     {
       "id": "announce",
-      "hash": "f79a93ff20f923e2",
-      "source": "5131ad8e2249582a",
+      "hash": "192ea09b1f26872c",
+      "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -222,6 +222,7 @@
         "tools": "工具",
         "newly added action": "新增动作",
         "optional": "可选",
+        "string": "字符串",
         "float": "浮点数",
         "try this action": "试试这个动作"
       },

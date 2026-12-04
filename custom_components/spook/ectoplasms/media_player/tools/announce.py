@@ -42,10 +42,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Play a chime or a spoken message on media players at a volume of "
         "its own, the same as the media_player.announce action. Answers as "
-        "soon as it is playing: putting each player's volume back once it "
-        "is done goes on after the answer. A player that can make "
-        "announcements ducks what it plays and resumes it; any other player "
-        "stops what it was playing. For a spoken message, use a "
+        "soon as it is sent, without waiting for the end: putting each "
+        "player's volume back once it is done goes on after the answer. A "
+        "player that can make announcements ducks what it plays and resumes "
+        "it; any other player stops what it was playing. For a spoken "
+        "message, use a "
         "text-to-speech media source as the media_content_id, like "
         "'media-source://tts/tts.home_assistant_cloud?message=The+washing+"
         "machine+is+done', with media_content_type 'provider'. Good for "
@@ -86,16 +87,19 @@ class SpookTool(AbstractSpookTool):
                 CONF_VOLUME,
                 description=(
                     "The volume to play it at, from 0 to 1, like 0.4 for 40 "
-                    "percent. Leave it out to play at the volume each "
-                    "player has."
+                    "percent. A player that makes announcements gets it as "
+                    "the announcement volume of its integration, where it "
+                    "has one, 0 being the quietest it plays. Leave it out "
+                    "to play at the volume each player has."
                 ),
             ): probatio.Coerce(float),
             probatio.Optional(
                 CONF_TIMEOUT,
                 description=(
                     "The most seconds to wait for a player to say it is "
-                    f"done, from 1 to {MAX_TIMEOUT}. After that its volume "
-                    f"is put back anyway. {DEFAULT_TIMEOUT} unless given."
+                    f"done, from 1 to {MAX_TIMEOUT}. After that Spook tries "
+                    "to put its volume back anyway, unless somebody changed "
+                    f"it meanwhile. {DEFAULT_TIMEOUT} unless given."
                 ),
                 default=DEFAULT_TIMEOUT,
             ): probatio.Coerce(float),
@@ -145,10 +149,11 @@ class SpookTool(AbstractSpookTool):
         if not done:
             return ToolResult(
                 data={
-                    "started": entity_ids,
+                    "sent": entity_ids,
                     "note": (
-                        "Playing. Each player gets its volume back once it "
-                        "is done; that goes on after this answer."
+                        "Sent to the players, and still going: a player may "
+                        "still be getting it ready. Each gets its volume "
+                        "back once it is done, after this answer."
                     ),
                 }
             )

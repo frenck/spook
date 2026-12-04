@@ -130,8 +130,8 @@
     },
     {
       "id": "announce",
-      "hash": "029c329de3249825",
-      "source": "5131ad8e2249582a",
+      "hash": "7938cb2dc630ecf2",
+      "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -151,7 +151,8 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "search for": "pesquise por"
+        "search for": "pesquise por",
+        "string": "texto"
       },
       "model": "manual",
       "date": "2026-12-04"

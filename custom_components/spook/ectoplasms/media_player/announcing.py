@@ -59,6 +59,7 @@ PLAYING = (MediaPlayerState.PLAYING, MediaPlayerState.BUFFERING)
 ANSWER_ANNOUNCE = "announce"
 ANSWER_VOLUME = "volume"
 ANSWER_FINISHED = "finished"
+ANSWER_VOLUME_RESTORED = "volume_restored"
 
 # How far a player may report off from the volume Spook set, and still be
 # at it. The same give as a fade: players round through a scale of their own.
@@ -280,6 +281,7 @@ class _Announcer:
             ANSWER_ANNOUNCE: True,
             ANSWER_VOLUME: volume if extra is not None else None,
             ANSWER_FINISHED: None,
+            ANSWER_VOLUME_RESTORED: None,
         }
 
     async def async_play_and_put_back(
@@ -305,18 +307,18 @@ class _Announcer:
                 await asyncio.shield(self._async_leave_on_the_side(player, deadline))
             raise
 
-        if not await asyncio.shield(self._async_leave_on_the_side(player, deadline)):
-            finished = False
+        restored = await asyncio.shield(self._async_leave_on_the_side(player, deadline))
 
         return {
             ANSWER_ANNOUNCE: False,
             ANSWER_VOLUME: volume if volume_set else None,
             ANSWER_FINISHED: finished,
+            ANSWER_VOLUME_RESTORED: restored,
         }
 
     def _async_leave_on_the_side(
         self, player: _Player, deadline: datetime
-    ) -> asyncio.Task[bool]:
+    ) -> asyncio.Task[bool | None]:
         """Leave the player in a task of its own, which a stopped script does not stop.
 
         Putting the volume back can wait for a player out of reach to come
@@ -359,18 +361,20 @@ class _Announcer:
             if volume is None or player.volume is None:
                 return False
 
+            # Written down before each call: a call that fails or is stopped
+            # after the player took it still has to be put back.
+            player.announcement_volume = volume
             await self._async_call(
                 SERVICE_VOLUME_SET, {ATTR_MEDIA_VOLUME_LEVEL: volume}
             )
-            player.announcement_volume = volume
 
             # Decided by what it was before the first one, not by what it says
             # right now: the one before may still be on its way to unmute it.
             if player.muted and not player.unmuted:
+                player.unmuted = True
                 await self._async_call(
                     SERVICE_VOLUME_MUTE, {ATTR_MEDIA_VOLUME_MUTED: False}
                 )
-                player.unmuted = True
 
             return True
 
@@ -408,16 +412,17 @@ class _Announcer:
 
         return True
 
-    async def _async_leave(self, player: _Player, deadline: datetime) -> bool:
+    async def _async_leave(self, player: _Player, deadline: datetime) -> bool | None:
         """Leave the player, the last announcement on it putting things back.
 
-        Returns False when the player was out of reach until the timeout,
-        and nothing could be put back.
+        Returns whether this one put the volume back: False when the player
+        was out of reach until the timeout, nothing when it had nothing to
+        put back, left it to one still playing, or found it changed by hand.
         """
         async with player.lock:
             player.announcements -= 1
             if player.announcements or player.announcement_volume is None:
-                return True
+                return None
 
             put_back = await self._async_put_back(player, deadline)
 
@@ -426,7 +431,7 @@ class _Announcer:
             player.volume = player.announcement_volume = None
             return put_back
 
-    async def _async_put_back(self, player: _Player, deadline: datetime) -> bool:
+    async def _async_put_back(self, player: _Player, deadline: datetime) -> bool | None:
         """Put the mute and the volume back, unless somebody changed the volume."""
         if (state := await self._async_reachable(deadline)) is None:
             LOGGER.debug(
@@ -442,7 +447,7 @@ class _Announcer:
         if reported is not None and not within(
             reported, [player.announcement_volume], _SLACK
         ):
-            return True
+            return None
 
         # Muted first, so what plays next is not heard at the volume it had
         # for a moment before it is muted again.
@@ -481,13 +486,17 @@ class _Announcer:
         )
         try:
             async with asyncio.timeout(_left(deadline)):
-                await back.wait()
+                # Back for a moment and gone again by now is not back.
+                while True:
+                    await back.wait()
+                    back.clear()
+                    state = self._hass.states.get(self._entity_id)
+                    if state is not None and state.state not in AWAY:
+                        return state
         except TimeoutError:
             return None
         finally:
             unsubscribe()
-
-        return self._hass.states.get(self._entity_id)
 
 
 @callback

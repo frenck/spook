@@ -187,8 +187,8 @@
     },
     {
       "id": "announce",
-      "hash": "df336572b7d67410",
-      "source": "5131ad8e2249582a",
+      "hash": "f5ec11740013adf3",
+      "source": "372cdb34155de54b",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -222,6 +222,7 @@
         "tools": "ツール",
         "newly added action": "新しく追加されたアクション",
         "optional": "任意",
+        "string": "文字列",
         "float": "浮動小数点数",
         "try this action": "このアクションを試す"
       },

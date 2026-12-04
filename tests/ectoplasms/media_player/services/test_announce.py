@@ -220,7 +220,14 @@ async def test_the_volume_is_set_and_put_back_once_it_is_done(
 
     assert players.kitchen.told[-1] == ("volume", KITCHEN_VOLUME)
     assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
-    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": True}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": True,
+        }
+    }
 
 
 async def test_a_player_that_ducks_keeps_its_own_volume(
@@ -239,7 +246,14 @@ async def test_a_player_that_ducks_keeps_its_own_volume(
     assert players.soundbar.told == [("play", CHIME_TYPE, CHIME, True)]
     assert players.soundbar.extra == {}
     assert _volume(hass, SOUNDBAR) == pytest.approx(KITCHEN_VOLUME)
-    assert response == {SOUNDBAR: {"announce": True, "volume": None, "finished": None}}
+    assert response == {
+        SOUNDBAR: {
+            "announce": True,
+            "volume": None,
+            "finished": None,
+            "volume_restored": None,
+        }
+    }
 
 
 async def test_a_player_that_ducks_gets_the_volume_its_integration_takes(
@@ -261,7 +275,12 @@ async def test_a_player_that_ducks_gets_the_volume_its_integration_takes(
     assert sonos.extra == {"volume": 60}
     assert _volume(hass, DINING_ROOM) == pytest.approx(KITCHEN_VOLUME)
     assert response == {
-        DINING_ROOM: {"announce": True, "volume": 0.6, "finished": None}
+        DINING_ROOM: {
+            "announce": True,
+            "volume": 0.6,
+            "finished": None,
+            "volume_restored": None,
+        }
     }
 
 
@@ -324,7 +343,14 @@ async def test_without_a_volume_nothing_about_the_volume_changes(
     response = await _async_finished(hass, task)
 
     assert players.kitchen.told == [("play", CHIME_TYPE, CHIME, None)]
-    assert response == {KITCHEN: {"announce": False, "volume": None, "finished": True}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": None,
+            "finished": True,
+            "volume_restored": None,
+        }
+    }
 
 
 async def test_the_volume_is_put_back_on_the_timeout(
@@ -345,7 +371,14 @@ async def test_the_volume_is_put_back_on_the_timeout(
     response = await _async_finished(hass, task)
 
     assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
-    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": False}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": False,
+            "volume_restored": True,
+        }
+    }
 
 
 async def test_the_timeout_defaults_to_half_a_minute(
@@ -581,7 +614,14 @@ async def test_waiting_for_a_player_to_come_back_is_part_of_the_timeout(
     await _async_pass(hass, freezer, 5)
     response = await _async_finished(hass, task)
 
-    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": False}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": False,
+        }
+    }
 
 
 async def test_buffering_what_it_played_is_not_the_start(
@@ -638,6 +678,65 @@ async def test_a_stopped_script_still_puts_the_volume_back(
     assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
 
 
+async def test_buffering_and_playing_what_it_played_is_not_the_start(
+    hass: HomeAssistant,
+) -> None:
+    """Test what it played, buffering and playing again, is not the announcement."""
+    players = await _async_set_up(hass)
+    players.kitchen.show(MediaPlayerState.PLAYING, MUSIC)
+    players.kitchen.says_it_plays = False
+
+    task = _start(hass, KITCHEN, volume=0.6)
+    await _async_settle(hass)
+
+    players.kitchen.show(MediaPlayerState.BUFFERING, MUSIC)
+    players.kitchen.show(MediaPlayerState.PLAYING, MUSIC)
+    players.kitchen.show(MediaPlayerState.PLAYING, CHIME)
+    await _async_settle(hass)
+    assert not task.done(), "the music playing on was taken for the start"
+
+    players.kitchen.finish()
+    await _async_finished(hass, task)
+
+
+async def test_a_volume_the_player_took_before_failing_is_put_back(
+    hass: HomeAssistant,
+) -> None:
+    """Test a volume call that fails after the player took it still gets put back."""
+    players = await _async_set_up(hass)
+    players.kitchen.fails_after_setting = HomeAssistantError("The speaker hiccups")
+
+    with pytest.raises(HomeAssistantError, match="The speaker hiccups"):
+        await _announce(hass, KITCHEN, volume=0.6)
+
+    assert players.kitchen.told == [("volume", 0.6), ("volume", KITCHEN_VOLUME)]
+    assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
+
+
+async def test_a_player_back_and_gone_again_is_waited_for(
+    hass: HomeAssistant,
+) -> None:
+    """Test a player back for a moment and gone again is waited for once more."""
+    players = await _async_set_up(hass)
+    players.kitchen.says_it_plays = False
+
+    task = _start(hass, KITCHEN, volume=0.6)
+    await _async_settle(hass)
+    players.kitchen.drop_off()
+    await _async_settle(hass)
+
+    players.kitchen.come_back()
+    players.kitchen.drop_off()
+    await _async_settle(hass)
+    assert not task.done(), "back for a moment was taken for back"
+
+    players.kitchen.come_back()
+    response = await _async_finished(hass, task)
+
+    assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
+    assert response[KITCHEN]["volume_restored"] is True  # type: ignore[index]
+
+
 async def test_a_volume_changed_by_hand_stays(hass: HomeAssistant) -> None:
     """Test somebody turning the knob during the announcement keeps their volume."""
     players = await _async_set_up(hass)
@@ -656,7 +755,14 @@ async def test_a_volume_changed_by_hand_stays(hass: HomeAssistant) -> None:
         ("play", CHIME_TYPE, CHIME, None),
     ]
     assert _volume(hass, KITCHEN) == pytest.approx(0.8)
-    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": True}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": None,
+        }
+    }
 
 
 async def test_a_player_without_a_volume_to_set_plays_as_it_is(
@@ -671,7 +777,14 @@ async def test_a_player_without_a_volume_to_set_plays_as_it_is(
     response = await _async_finished(hass, task)
 
     assert players.radio.told == [("play", CHIME_TYPE, CHIME, None)]
-    assert response == {RADIO: {"announce": False, "volume": None, "finished": True}}
+    assert response == {
+        RADIO: {
+            "announce": False,
+            "volume": None,
+            "finished": True,
+            "volume_restored": None,
+        }
+    }
 
 
 async def test_a_player_that_is_off_plays_at_the_volume_it_has(
@@ -688,7 +801,14 @@ async def test_a_player_that_is_off_plays_at_the_volume_it_has(
     response = await _async_finished(hass, task)
 
     assert players.kitchen.told == [("play", CHIME_TYPE, CHIME, None)]
-    assert response == {KITCHEN: {"announce": False, "volume": None, "finished": True}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": None,
+            "finished": True,
+            "volume_restored": None,
+        }
+    }
 
 
 async def test_many_players_each_get_their_own_volume_back(
@@ -714,8 +834,18 @@ async def test_many_players_each_get_their_own_volume_back(
 
     assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
     assert response == {
-        KITCHEN: {"announce": False, "volume": 0.6, "finished": True},
-        LIVING_ROOM: {"announce": False, "volume": 0.6, "finished": True},
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": True,
+        },
+        LIVING_ROOM: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": True,
+        },
     }
 
 
@@ -811,13 +941,20 @@ async def test_a_player_dropping_off_gets_its_volume_once_back(
     response = await _async_finished(hass, task)
 
     assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
-    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": True}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": True,
+        }
+    }
 
 
-async def test_a_player_that_stays_away_is_not_finished(
+async def test_a_player_that_stays_away_does_not_get_its_volume_back(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
-    """Test a player out of reach for the whole timeout answers it is not finished."""
+    """Test a player out of reach for the whole timeout keeps the announcement volume."""
     players = await _async_set_up(hass)
 
     task = _start(hass, KITCHEN, volume=0.6, timeout=10)
@@ -833,7 +970,14 @@ async def test_a_player_that_stays_away_is_not_finished(
         ("volume", 0.6),
         ("play", CHIME_TYPE, CHIME, None),
     ]
-    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": False}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": False,
+        }
+    }
 
 
 async def test_a_title_alone_is_not_something_new(hass: HomeAssistant) -> None:
@@ -1026,4 +1170,11 @@ async def test_an_area_passes_over_what_cannot_announce(hass: HomeAssistant) -> 
     players.kitchen.finish()
     response = await _async_finished(hass, task)
 
-    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": True}}
+    assert response == {
+        KITCHEN: {
+            "announce": False,
+            "volume": 0.6,
+            "finished": True,
+            "volume_restored": True,
+        }
+    }
