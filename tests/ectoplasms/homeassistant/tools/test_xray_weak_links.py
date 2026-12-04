@@ -1,0 +1,176 @@
+"""Tests for Spook's X-ray tools about real links: the weakest, and the route."""
+
+# pylint: disable=redefined-outer-name
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.config_entries import ConfigEntryState
+import pytest
+
+from custom_components.spook.xray import DATA_XRAY
+from custom_components.spook.xray_links import async_setup_xray_links
+from tests.test_xray_links import (
+    BEDROOM_SENSOR,
+    HALLWAY_PLUG,
+    KITCHEN_PLUG,
+    STRANGER,
+    House,
+)
+from tests.xray_zigbee import Zigbee
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.core import HomeAssistant
+
+    from .conftest import CallTool
+
+WEAK_LINKS = "spook__xray_weak_links"
+PATH = "spook__xray_path"
+
+
+@pytest.fixture(autouse=True)
+async def links(hass: HomeAssistant) -> AsyncIterator[None]:
+    """Follow the links the way Spook does, and stop it all after."""
+    stop = await async_setup_xray_links(hass)
+    yield
+    stop()
+    if (xray := hass.data.get(DATA_XRAY)) is not None:
+        xray.async_stop()
+    for entry in hass.config_entries.async_entries("zha"):
+        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+async def test_the_weakest_link_and_what_hangs_behind(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the weak route of the sleeping sensor, with its age and what is behind."""
+    house = House(hass)
+
+    result = await call(WEAK_LINKS, hass_admin_user)
+
+    assert not result.error, result.data
+    assert result.data["total"] == 1
+    (link,) = result.data["links"]
+    assert link["from"]["id"] == house.sensor
+    assert link["to"]["name"] == "Hallway plug"
+    assert (link["strength"], link["value"], link["unit"]) == ("weak", 40, "lqi")
+    assert link["sleeps"] is True
+    assert link["measured"]["exact"] is False
+    assert [row["id"] for row in link["behind"]] == [house.sensor]
+    assert link["behind_total"] == 1
+    # How the sensor's last message arrived: weak too, and no route.
+    assert [row["device"]["id"] for row in result.data["weak_signals"]] == [
+        house.sensor
+    ]
+    assert result.data["networks"] == []
+    assert result.data["networks_read"] == ["Zigbee"]
+
+
+async def test_a_weak_router_carries_what_routes_over_it(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a weak router names everything whose route goes over it."""
+    house = House(hass)
+    zigbee = house.zigbee
+    # The kitchen plug hears the hallway plug badly now.
+    for row in zigbee.topology.neighbors[
+        zigbee.devices["00:12:4b:00:00:00:00:0a"].ieee
+    ]:
+        if str(row.ieee) == "00:12:4b:00:00:00:00:0b":
+            row.lqi = 30
+
+    result = await call(WEAK_LINKS, hass_admin_user, limit=1)
+
+    assert result.data["total"] == 2  # noqa: PLR2004
+    (link,) = result.data["links"]
+    assert link["from"]["id"] == house.hallway
+    assert {row["id"] for row in link["behind"]} == {house.hallway, house.sensor}
+
+
+async def test_a_loop_counts_each_device_once(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test two routers that each say the other is their way home.
+
+    What hangs behind each weak link is counted once, and the count ends.
+    """
+    zigbee = Zigbee(hass)
+    kitchen = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    hallway = zigbee.add(HALLWAY_PLUG, 0x1B1B, "router", "Hallway plug")
+    sensor = zigbee.add(BEDROOM_SENSOR, 0x5555, "end_device", "Bedroom sensor")
+    zigbee.routes_home(KITCHEN_PLUG, 0x1B1B)
+    zigbee.routes_home(HALLWAY_PLUG, 0x1A1A)
+    zigbee.hears(KITCHEN_PLUG, HALLWAY_PLUG, 30)
+    zigbee.hears(HALLWAY_PLUG, KITCHEN_PLUG, 30)
+    zigbee.hears(
+        HALLWAY_PLUG, BEDROOM_SENSOR, 150, kind="end_device", relationship="Child"
+    )
+
+    result = await call(WEAK_LINKS, hass_admin_user)
+
+    assert result.data["total"] == 2  # noqa: PLR2004
+    for link in result.data["links"]:
+        behind = [row["id"] for row in link["behind"]]
+        assert sorted(behind) == sorted([kitchen, hallway, sensor])
+        assert link["behind_total"] == len(behind)
+
+
+async def test_a_network_that_could_not_be_read(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a network that could not be read is said, not taken for strong."""
+    Zigbee(hass, loaded=False)
+
+    result = await call(WEAK_LINKS, hass_admin_user)
+
+    assert result.data["links"] == []
+    assert result.data["networks"] == [
+        {
+            "protocol": "zigbee",
+            "integration": "zha",
+            "title": "Zigbee",
+            "problem": "Its integration is set up, but not loaded right now.",
+        }
+    ]
+
+
+async def test_the_path_has_the_real_route(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the path keeps the registry's chain, and adds the route over the air."""
+    house = House(hass)
+
+    result = await call(PATH, hass_admin_user, thing=house.sensor)
+
+    assert not result.error, result.data
+    assert [row["id"] for row in result.data["chain"]] == [house.sensor]
+    assert [
+        (hop["from"]["name"], hop["to"]["name"], hop["strength"])
+        for hop in result.data["route"]
+    ] == [
+        ("Bedroom sensor", "Hallway plug", "weak"),
+        ("Hallway plug", "Kitchen plug", "medium"),
+        ("Kitchen plug", "Coordinator", "strong"),
+    ]
+    assert result.data["route_known"] is True
+
+
+async def test_a_node_without_a_device_is_named_by_its_address(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a route over a node Home Assistant has no device for."""
+    zigbee = Zigbee(hass)
+    sensor = zigbee.add(BEDROOM_SENSOR, 0x5555, "end_device", "Bedroom sensor")
+    zigbee.add(STRANGER, 0xEEEE, "router", None)
+    zigbee.hears(STRANGER, BEDROOM_SENSOR, 10, kind="end_device", relationship="Child")
+
+    result: Any = await call(PATH, hass_admin_user, thing=sensor)
+
+    assert [hop["to"] for hop in result.data["route"]] == [
+        {"node": STRANGER, "protocol": "zigbee"}
+    ]
+    assert result.data["route_known"] is False

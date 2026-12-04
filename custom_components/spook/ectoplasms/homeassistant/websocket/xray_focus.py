@@ -9,11 +9,16 @@ import voluptuous as vol
 from homeassistant.components.websocket_api import ERR_INVALID_FORMAT, ERR_NOT_FOUND
 
 from ....websocket import AbstractSpookWebSocketCommand
-from ....xray import async_focus, async_get_xray
+from ....xray import async_focus, async_focus_rows, async_get_xray, one_thing
+from ....xray_links import async_get_links
+from ....xray_links.link import links_of, route_known, route_of
 
 if TYPE_CHECKING:
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
+
+    from ....xray import Model
+    from ....xray_links.link import Link
 
 
 # A command does one thing, so it has one method to show.
@@ -51,6 +56,14 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `at` null when nobody knows yet, null itself while reachable. And
         `pages`: where its device and its entities are in Home Assistant.
 
+        Next to `way_home`, which is how Home Assistant's registry hangs it
+        together, the real one: `route`, the hops its network says it
+        takes, each a link the way `spook/xray/links` gives one, and
+        `route_known`, whether that route reaches Home Assistant. And
+        `links`: every real link of the device, the route and what it only
+        hears. Of the device, or of a twin. Empty, and `route_known` false,
+        when no network X-ray reads knows of it.
+
         It has no subscription of its own: ask again on a tick of
         `spook/xray/subscribe`.
         """
@@ -72,4 +85,37 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             )
             return
 
-        connection.send_result(msg["id"], focus)
+        connection.send_result(msg["id"], await _async_with_links(hass, model, focus))
+
+
+async def _async_with_links(
+    hass: HomeAssistant, model: Model, focus: dict[str, Any]
+) -> dict[str, Any]:
+    """Add the real links of the device in focus, next to its way home.
+
+    Its own, or a twin's: they are one physical thing. Every device at the
+    other end of one is named in `others` too.
+    """
+    route: list[Link] = []
+    links: list[Link] = []
+    device = model.devices.get(focus["device"]["id"]) if focus["device"] else None
+    if device is not None and (readers := async_get_links(hass)) is not None:
+        found = await readers.async_read()
+        thing = one_thing(model, device.id)
+        route = route_of(found.links, thing)
+        links = links_of(found.links, thing)
+
+    ends = {
+        end
+        for link in (*route, *links)
+        for end in (link.from_device, link.to_device)
+        if end is not None and end not in focus["others"]
+    }
+    ends.discard(device.id if device is not None else None)
+    return {
+        **focus,
+        "route": [link.as_dict() for link in route],
+        "route_known": route_known(route),
+        "links": [link.as_dict() for link in links],
+        "others": {**focus["others"], **async_focus_rows(hass, model, ends)},
+    }

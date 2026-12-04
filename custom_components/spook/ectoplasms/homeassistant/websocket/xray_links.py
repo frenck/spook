@@ -1,0 +1,68 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import voluptuous as vol
+
+from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
+from ....xray_links import async_get_links
+from ....xray_links.link import PROTOCOLS
+
+if TYPE_CHECKING:
+    from homeassistant.components.websocket_api import ActiveConnection
+    from homeassistant.core import HomeAssistant
+
+
+# A command does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+    """Show the real links of the home: who talks to whom, how well, since when.
+
+    For administrators only, like the rest of X-ray.
+    """
+
+    command = "spook/xray/links"
+    admin_only = True
+    schema = {vol.Optional("protocol"): vol.In(PROTOCOLS)}
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Answer with the links the networks know of, of one `protocol` or all.
+
+        `links`: each between two nodes, `from` and `to` their devices, null
+        for a node Home Assistant has no device for, which `from_node` and
+        `to_node` name anyway, in the network of `entry_id`: an address is
+        only unique there. `to` is the end nearer Home Assistant. `uses`
+        says it is the route `from` takes, and `to_home` that `to` is Home
+        Assistant's own radio. Without `uses`, the two only hear each other.
+        `known_from` says how the network knows: `route_table`, `child`, or
+        `hearing`, worked out from who hears whom: for a route, the likely
+        one.
+        How well in `strength`, a word, and `value` in `unit`. `heard_by`
+        says which end measured it. `measured` says when: `at` and whether
+        it is `exact`, at least that old when not, `at` null when nobody
+        knows. `sleeps`: `from` sleeps, and what is known of it is old.
+
+        `signals`: per device, how well its last message arrived. Not a
+        route: in a mesh, only the last hop.
+
+        `sources`: every network set up, and its `problem` when it could not
+        be read, null when it was.
+
+        Ask again on a tick of `spook/xray/subscribe` that says `links`.
+        """
+        if (links := async_get_links(hass)) is None:
+            connection.send_error(
+                msg["id"], ERR_NOT_LOADED, "Spook is not loaded right now."
+            )
+            return
+
+        found = await links.async_read(msg.get("protocol"))
+        connection.send_result(msg["id"], found.as_dict())

@@ -52,6 +52,7 @@ from .happiness.sources.batteries import async_battery_devices, async_battery_is
 from .llm_tools import async_on_put_away
 from .settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from .word_search import KeptIndex
+from .xray_links import SIGNAL_XRAY_LINKS_CHANGED
 from .xray_unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
@@ -139,6 +140,9 @@ CHANGED_DEVICES: Final = "devices"
 CHANGED_ENTITIES: Final = "entities"
 # A device became reachable or not, or how its battery is doing changed.
 CHANGED_STATES: Final = "states"
+# The route a device takes over its network, or how strong it is in words,
+# changed. Not in the model: the networks know, see `xray_links`.
+CHANGED_LINKS: Final = "links"
 
 # What a device is, in X-ray.
 KIND_DEVICE: Final = "device"
@@ -890,6 +894,17 @@ def _up_through_twin(
     return None
 
 
+def one_thing(model: Model, device_id: str) -> list[str]:
+    """Return a device and its twins: the one physical thing, in a fixed order.
+
+    The device itself first, then the twin that stands for the thing, then
+    the others by ID.
+    """
+    device = model.devices[device_id]
+    leader = device.twin_of or device.id
+    return [device.id, *sorted(device.same_as, key=lambda twin: (twin != leader, twin))]
+
+
 def way_home(model: Model, device_id: str) -> list[dict[str, str]]:
     """Return the way home of a device: the links up to where it all ends.
 
@@ -1116,6 +1131,22 @@ def _async_focus_row(
         **_async_device_row(hass, model, device, low_at),
         "area": device.area_id,
         "unavailable_since": _async_unavailable_since(hass, device.id),
+    }
+
+
+@callback
+def async_focus_rows(
+    hass: HomeAssistant, model: Model, device_ids: Iterable[str]
+) -> dict[str, dict[str, Any]]:
+    """Return devices the way the focus names them in `others`, by ID.
+
+    One the model does not know is left out.
+    """
+    low_at = async_get_settings(hass).low_battery_level
+    return {
+        device_id: _async_focus_row(hass, model, model.devices[device_id], low_at)
+        for device_id in sorted(device_ids)
+        if device_id in model.devices
     }
 
 
@@ -1351,7 +1382,8 @@ class Xray(KeptIndex[Model]):
 
         The registries, for the model. The states and Spook's battery level,
         for a device becoming reachable or not and a battery running low.
-        And since when a device is not reachable, once that is known.
+        And since when a device is not reachable, once that is known, and
+        the real links of a device, once they changed.
         """
         bus = self.hass.bus
         self._low_at = async_get_settings(self.hass).low_battery_level
@@ -1364,6 +1396,9 @@ class Xray(KeptIndex[Model]):
                 self.hass,
                 SIGNAL_XRAY_UNREACHABLE_NOTED,
                 self._async_unreachable_noted,
+            ),
+            async_dispatcher_connect(
+                self.hass, SIGNAL_XRAY_LINKS_CHANGED, self.async_links_changed
             ),
             bus.async_listen(
                 fr.EVENT_FLOOR_REGISTRY_UPDATED, self._async_floor_changed
@@ -1465,6 +1500,18 @@ class Xray(KeptIndex[Model]):
             areas.update(_areas_drawn(model, device_id))
         if areas:
             self._async_tick_about(CHANGED_STATES, areas)
+
+    @callback
+    def async_links_changed(self, device_ids: Iterable[str]) -> None:
+        """Tick where devices got another route, or one of another strength.
+
+        The model stays: the links are not in it.
+        """
+        areas: set[str | None] = set()
+        if (model := self._index) is not None:
+            for device_id in device_ids:
+                areas.update(_areas_drawn(model, device_id))
+        self._async_tick_about(CHANGED_LINKS, areas)
 
     @callback
     def _async_floor_changed(self, _: Event[Any]) -> None:

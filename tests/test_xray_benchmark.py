@@ -2,8 +2,9 @@
 
 A made-up home, the same every time: 30 areas on three floors, 400 devices
 and 3,000 entities. Three Zigbee sticks with devices behind them, plugs the
-router sees too, a few devices without a room. The numbers are printed, and
-held to ceilings well above them, so only a real slowdown fails.
+router sees too, a few devices without a room. And a Zigbee network of its
+own, for its links: 60 devices, 15 of them routers. The numbers are printed,
+and held to ceilings well above them, so only a real slowdown fails.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -32,6 +34,9 @@ from custom_components.spook.xray import (
     async_read_model,
     between,
 )
+from custom_components.spook.xray_links import XrayLinks
+from custom_components.spook.xray_links.link import route_of
+from tests.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -70,6 +75,10 @@ _FOCUS_BYTES = 30_000
 # The slowest chain there is: two devices that do not hang together, so
 # all that hangs together with the first is walked.
 _BETWEEN_SECONDS = 0.002
+# A Zigbee network of 60 devices, read from memory, every time it is asked.
+_LINKS_SECONDS = 0.02
+_LINKS_BYTES = 80_000
+_ROUTE_SECONDS = 0.002
 
 
 def _time(function: Callable[[], Any], rounds: int) -> float:
@@ -221,3 +230,99 @@ async def test_large_home(hass: HomeAssistant) -> None:  # pylint: disable=too-m
     assert focus < _FOCUS_SECONDS, report
     assert focus_bytes < _FOCUS_BYTES, report
     assert apart < _BETWEEN_SECONDS, report
+
+
+def zigbee_network(hass: HomeAssistant) -> tuple[Zigbee, list[str]]:
+    """Build a Zigbee network of 60 devices: 15 routers, 44 that sleep.
+
+    The routers stand in a mesh where each hears a few others, some of them
+    the coordinator. Each routes home over one it hears, nearer the
+    coordinator. Each end device is a child of a router. Returns the
+    network and its end devices.
+    """
+    random_ = random.Random(2026)  # noqa: S311
+    zigbee = Zigbee(hass, loaded=False)
+
+    routers = [f"00:12:4b:00:00:00:01:{number:02x}" for number in range(15)]
+    for number, router in enumerate(routers):
+        zigbee.add(router, 0x1000 + number, "router", f"Router {number}")
+    end_devices = [f"00:12:4b:00:00:00:02:{number:02x}" for number in range(44)]
+    for number, end_device in enumerate(end_devices):
+        zigbee.add(
+            end_device,
+            0x2000 + number,
+            "end_device",
+            f"Sensor {number}",
+            lqi=random_.randint(20, 255),
+            last_seen=1_764_800_000.0,
+        )
+
+    # The first four hear the coordinator. Every other routes over one
+    # before it, and hears a few more.
+    for number, router in enumerate(routers):
+        if number < 4:  # noqa: PLR2004
+            zigbee.hears(COORDINATOR, router, random_.randint(150, 255))
+            zigbee.hears(
+                router, COORDINATOR, random_.randint(150, 255), kind="coordinator"
+            )
+            zigbee.routes_home(router, 0x0000)
+            continue
+
+        parent = random_.randrange(number)
+        zigbee.routes_home(router, 0x1000 + parent)
+        for other in {parent, *random_.sample(range(number), min(3, number))}:
+            zigbee.hears(routers[other], router, random_.randint(30, 255))
+            zigbee.hears(router, routers[other], random_.randint(30, 255))
+
+    for end_device in end_devices:
+        zigbee.hears(
+            random_.choice(routers),
+            end_device,
+            random_.randint(20, 255),
+            kind="end_device",
+            relationship="Child",
+            sleeps=True,
+        )
+
+    zigbee.entry.mock_state(hass, ConfigEntryState.LOADED)
+    return zigbee, end_devices
+
+
+async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:
+    """Test the links of a large Zigbee network are read and sized well."""
+    zigbee, end_devices = zigbee_network(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    started = time.perf_counter()
+    found = await readers.async_read()
+    cold = time.perf_counter() - started
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    links_gzipped = len(gzip.compress(json_bytes(found.as_dict())))
+
+    devices = dr.async_get(hass)
+    sensor = devices.async_get_device_by_identifier(
+        ("zha", end_devices[0]), zigbee.entry.entry_id
+    )
+    assert sensor is not None
+    route = _time(lambda: route_of(found.links, [sensor.id]), 5)
+    readers.async_stop()
+    zigbee.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    report = (
+        f"{len(found.links)} links, {len(found.signals)} signals: read "
+        f"{cold * 1000:.1f} ms cold, {best * 1000:.1f} ms again, "
+        f"{links_bytes:,} bytes, {links_gzipped:,} gzipped, route of a sensor "
+        f"{route * 1000:.2f} ms"
+    )
+    print(report)  # noqa: T201
+
+    assert sum(link.uses for link in found.links) == 15 + 44
+    assert best < _LINKS_SECONDS, report
+    assert links_bytes < _LINKS_BYTES, report
+    assert route < _ROUTE_SECONDS, report

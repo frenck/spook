@@ -1,0 +1,737 @@
+"""Tests for X-ray's real links, and the Zigbee links ZHA knows of.
+
+The network is zigpy's own topology, filled the way a scan fills it. See
+`xray_zigbee.py` for what is real and what stands in for ZHA.
+"""
+
+# pylint: disable=redefined-outer-name
+from __future__ import annotations
+
+from datetime import timedelta
+from importlib.metadata import version
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, override
+
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+
+from homeassistant import const as ha_const
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util import dt as dt_util
+import pytest
+
+from custom_components.spook import xray_links
+from custom_components.spook.xray import CHANGED_LINKS, SIGNAL_XRAY_CHANGED, Xray
+from custom_components.spook.xray_links import (
+    DATA_XRAY_LINKS,
+    SIGNAL_XRAY_LINKS_CHANGED,
+    XrayLinks,
+    async_setup_xray_links,
+)
+from custom_components.spook.xray_links.link import (
+    KNOWN_CHILD,
+    KNOWN_HEARING,
+    KNOWN_ROUTE_TABLE,
+    MEDIUM,
+    NONE,
+    PROBLEM_COULD_NOT_READ,
+    PROBLEM_NOT_LOADED,
+    PROBLEMS,
+    STRONG,
+    UNKNOWN,
+    WEAK,
+    Found,
+    Link,
+    LinkReader,
+    Links,
+    Measured,
+    links_of,
+    older,
+    route_known,
+    route_of,
+)
+from custom_components.spook.xray_links.zha import ZIGBEE_LQI
+from tests.xray_zigbee import COORDINATOR, Zigbee
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator, Iterator
+
+    from freezegun.api import FrozenDateTimeFactory
+
+    from homeassistant.core import HomeAssistant
+
+
+KITCHEN_PLUG = "00:12:4b:00:00:00:00:0a"
+HALLWAY_PLUG = "00:12:4b:00:00:00:00:0b"
+BEDROOM_SENSOR = "00:12:4b:00:00:00:00:05"
+STRANGER = "00:12:4b:00:00:00:00:ee"
+
+# Past the wait before a change of links is compared.
+_PAST_COMPARE = timedelta(seconds=31)
+
+# The links of the house: three routes, and the stranger only heard.
+_HOUSE_LINKS = 4
+
+_COMPONENTS = Path(ha_const.__file__).parent / "components"
+
+
+class House:  # pylint: disable=too-few-public-methods
+    """A small Zigbee home: two plugs that route, and a sensor that sleeps.
+
+    The sensor sits in the bedroom, a child of the hallway plug, which
+    routes over the kitchen plug, which hears the coordinator well. The
+    kitchen plug also hears a router Home Assistant has no device for.
+    """
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Build it, with the tables of the last scan before the start."""
+        zigbee = self.zigbee = Zigbee(hass)
+        self.coordinator = zigbee.coordinator
+        self.kitchen = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+        self.hallway = zigbee.add(HALLWAY_PLUG, 0x1B1B, "router", "Hallway plug")
+        self.sensor = zigbee.add(
+            BEDROOM_SENSOR,
+            0x5555,
+            "end_device",
+            "Bedroom sensor",
+            lqi=72,
+            rssi=-81,
+            last_seen=1_764_800_000.0,
+        )
+        zigbee.add(STRANGER, 0xEEEE, "router", None)
+
+        zigbee.hears(COORDINATOR, KITCHEN_PLUG, 230)
+        zigbee.hears(KITCHEN_PLUG, COORDINATOR, 220, kind="coordinator")
+        zigbee.hears(KITCHEN_PLUG, HALLWAY_PLUG, 120)
+        zigbee.hears(KITCHEN_PLUG, STRANGER, 60)
+        zigbee.hears(HALLWAY_PLUG, KITCHEN_PLUG, 80)
+        zigbee.hears(
+            HALLWAY_PLUG,
+            BEDROOM_SENSOR,
+            40,
+            kind="end_device",
+            relationship="Child",
+            sleeps=True,
+        )
+        zigbee.routes_home(KITCHEN_PLUG, 0x0000)
+        zigbee.routes_home(HALLWAY_PLUG, 0x1A1A)
+
+
+@pytest.fixture(autouse=True)
+def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
+    """Leave the stand-in networks not loaded, once the test is done.
+
+    Home Assistant unloads what is loaded when a test ends, and could not
+    import their integrations to do so.
+    """
+    yield
+    for entry in hass.config_entries.async_entries():
+        if entry.domain in ("zha", "broken"):
+            entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+@pytest.fixture
+async def links(hass: HomeAssistant) -> AsyncIterator[XrayLinks]:
+    """Follow the links the way Spook does from its setup, and stop after."""
+    stop = await async_setup_xray_links(hass)
+    yield hass.data[DATA_XRAY_LINKS]
+    stop()
+
+
+def _between(found: Links, from_node: str, to_node: str) -> Link:
+    """Return the one link between two nodes."""
+    (link,) = (
+        link
+        for link in found.links
+        if (link.from_node, link.to_node) == (from_node, to_node)
+    )
+    return link
+
+
+async def test_the_route_a_sensor_really_takes(hass: HomeAssistant) -> None:
+    """Test the route goes over the plugs, not straight to the coordinator.
+
+    Its registry says the sensor connects through the coordinator. Over
+    the air it is a child of the hallway plug, which routes over the
+    kitchen plug. Each hop says how well, measured by the end nearer home.
+    """
+    house = House(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    found = await readers.async_read()
+    route = route_of(found.links, [house.sensor])
+    readers.async_stop()
+
+    assert [(link.from_device, link.to_device) for link in route] == [
+        (house.sensor, house.hallway),
+        (house.hallway, house.kitchen),
+        (house.kitchen, house.coordinator),
+    ]
+    assert [(link.strength, link.value, link.unit) for link in route] == [
+        (WEAK, 40, "lqi"),
+        (MEDIUM, 120, "lqi"),
+        (STRONG, 230, "lqi"),
+    ]
+    assert [link.heard_by for link in route] == ["to", "to", "to"]
+    assert [link.known_from for link in route] == [
+        KNOWN_CHILD,
+        KNOWN_ROUTE_TABLE,
+        KNOWN_ROUTE_TABLE,
+    ]
+    assert {link.entry_id for link in route} == {house.zigbee.entry.entry_id}
+    assert [link.sleeps for link in route] == [True, False, False]
+    assert [link.to_home for link in route] == [False, False, True]
+    assert route_known(route)
+
+
+async def test_what_only_hears_is_no_route(hass: HomeAssistant) -> None:
+    """Test a node that is only heard is a link, never a route, and once.
+
+    The kitchen plug hears a router Home Assistant has no device for: it
+    is there by its address, with no device made up for it.
+    """
+    house = House(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    stranger = _between(found, STRANGER, KITCHEN_PLUG)
+    assert not stranger.uses
+    assert (stranger.from_device, stranger.to_device) == (None, house.kitchen)
+    assert (stranger.strength, stranger.value) == (WEAK, 60)
+    assert stranger.known_from == KNOWN_HEARING
+
+    # Each pair once, and the routes first.
+    pairs = [frozenset((link.from_node, link.to_node)) for link in found.links]
+    assert len(pairs) == len(set(pairs)) == _HOUSE_LINKS
+    assert [link.uses for link in found.links] == [True, True, True, False]
+
+
+async def test_how_old_each_link_is(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a link is as old as the tables it rests on, and says so.
+
+    Before a scan, the tables are from before X-ray listened: at least that
+    old. Once zigpy read a router's tables, they are exactly that old.
+    """
+    started = dt_util.utcnow()
+    house = House(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    found = await readers.async_read()
+    assert {link.measured for link in found.links} == {Measured(started, exact=False)}
+
+    # A read of the kitchen plug that failed: zigpy tells all the same, with
+    # the tables it had.
+    freezer.tick(timedelta(hours=2))
+    house.zigbee.scanned(KITCHEN_PLUG, failed=True)
+
+    freezer.tick(timedelta(hours=2))
+    house.zigbee.scanned(HALLWAY_PLUG)
+    scanned = dt_util.utcnow()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    # Read from the hallway plug's own table.
+    sensor = _between(found, BEDROOM_SENSOR, HALLWAY_PLUG)
+    assert sensor.measured == Measured(scanned, exact=True)
+    # Its route from its table, how well from the kitchen plug's.
+    hallway = _between(found, HALLWAY_PLUG, KITCHEN_PLUG)
+    assert hallway.measured == Measured(started, exact=False)
+    # The kitchen plug was not read again: its read failed.
+    kitchen = _between(found, KITCHEN_PLUG, COORDINATOR)
+    assert kitchen.measured == Measured(started, exact=False)
+
+
+async def test_tables_never_grow(hass: HomeAssistant) -> None:
+    """Test reading leaves zigpy's tables as they were.
+
+    Both are defaultdicts: a lookup of a node zigpy never scanned would
+    leave an empty table behind.
+    """
+    house = House(hass)
+    neighbours = set(house.zigbee.topology.neighbors)
+    routes = set(house.zigbee.topology.routes)
+    readers = XrayLinks(hass)
+    readers.async_start()
+    await readers.async_read()
+    readers.async_stop()
+
+    assert set(house.zigbee.topology.neighbors) == neighbours
+    assert set(house.zigbee.topology.routes) == routes
+
+
+async def test_a_router_next_to_the_coordinator(hass: HomeAssistant) -> None:
+    """Test a router without a route that hears the coordinator sends to it.
+
+    A router sends to a neighbour directly. Its age is that of the table
+    that says they hear each other.
+    """
+    zigbee = Zigbee(hass)
+    plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    zigbee.hears(COORDINATOR, KITCHEN_PLUG, 150)
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    route = route_of((await readers.async_read()).links, [plug or ""])
+    readers.async_stop()
+
+    assert [(link.to_device, link.strength) for link in route] == [
+        (zigbee.coordinator, MEDIUM)
+    ]
+    assert route[0].heard_by == "to"
+    # Worked out from who hears whom, and said so: the likely way.
+    assert route[0].known_from == KNOWN_HEARING
+    assert route_known(route)
+
+
+async def test_a_route_over_a_node_nobody_knows(hass: HomeAssistant) -> None:
+    """Test a route whose next hop is unknown ends there, honestly.
+
+    Its address is all that is known, nothing about how well it hears.
+    """
+    zigbee = Zigbee(hass)
+    plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    zigbee.routes_home(KITCHEN_PLUG, 0x7777)
+    # A route still being found is no route.
+    zigbee.routes_home(KITCHEN_PLUG, 0x1234, status="Discovery_Underway")
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    route = route_of((await readers.async_read()).links, [plug or ""])
+    readers.async_stop()
+
+    assert [(link.to_node, link.to_device) for link in route] == [("0x7777", None)]
+    assert (route[0].strength, route[0].value, route[0].heard_by) == (None, None, None)
+    assert not route_known(route)
+
+
+async def test_a_loop_in_the_routes_ends(hass: HomeAssistant) -> None:
+    """Test two routers that each say the other is their way home.
+
+    A routing table can say so for a moment. The route ends where it would
+    pass a node twice, with the hops up to there, and is not known.
+    """
+    zigbee = Zigbee(hass)
+    kitchen = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    hallway = zigbee.add(HALLWAY_PLUG, 0x1B1B, "router", "Hallway plug")
+    zigbee.routes_home(KITCHEN_PLUG, 0x1B1B)
+    zigbee.routes_home(HALLWAY_PLUG, 0x1A1A)
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    route = route_of((await readers.async_read()).links, [kitchen or ""])
+    readers.async_stop()
+
+    assert [(link.from_device, link.to_device) for link in route] == [
+        (kitchen, hallway),
+        (hallway, kitchen),
+    ]
+    assert not route_known(route)
+
+
+def _hop(  # noqa: PLR0913 # pylint: disable=too-many-arguments
+    network: str,
+    from_node: str,
+    to_node: str,
+    *,
+    from_device: str | None = None,
+    to_device: str | None = None,
+    to_home: bool = False,
+) -> Link:
+    """Return a route hop of a network, the rest of it of no matter here."""
+    return Link(
+        protocol="zigbee",
+        source="zha",
+        entry_id=network,
+        from_node=from_node,
+        to_node=to_node,
+        from_device=from_device,
+        to_device=to_device,
+        uses=True,
+        known_from=KNOWN_ROUTE_TABLE,
+        strength=None,
+        value=None,
+        unit=None,
+        heard_by=None,
+        measured=UNKNOWN,
+        to_home=to_home,
+    )
+
+
+def test_an_address_is_only_one_in_its_network() -> None:
+    """Test a route never goes on in another network over a shared address.
+
+    Two Zigbee networks, like ZHA and Zigbee2MQTT, each with a node 0x2222.
+    The plug's route goes to the one in its own network, which has no route
+    known: the other network's route home is not its.
+    """
+    links = [
+        _hop("first", "0x1111", "0x2222", from_device="plug"),
+        _hop("second", "0x2222", "0x0000", to_home=True),
+    ]
+
+    route = route_of(links, ["plug"])
+
+    assert route == [links[0]]
+    assert not route_known(route)
+
+
+def test_one_thing_in_two_networks_gets_the_route_of_one() -> None:
+    """Test a device two networks know is never given a route stitched from both.
+
+    The plug, and its twin in a second network. Each network knows part of
+    a route; only the second's reaches home, and it wins whole.
+    """
+    first = [
+        _hop("first", "0x1111", "0x2222", from_device="plug", to_device="router"),
+    ]
+    second = [
+        _hop("second", "0xaaaa", "0xbbbb", from_device="twin", to_device="router"),
+        _hop("second", "0xbbbb", "0x0000", from_device="router", to_home=True),
+    ]
+
+    route = route_of([*first, *second], ["plug", "twin"])
+
+    assert route == second
+    assert {link.entry_id for link in route} == {"second"}
+    assert route_known(route)
+
+
+def test_a_route_that_reaches_home_beats_a_longer_one() -> None:
+    """Test of two routes of one thing, the one that reaches home wins."""
+    unknown = [
+        _hop("first", "0x1111", "0x2222", from_device="plug"),
+        _hop("first", "0x2222", "0x3333"),
+    ]
+    known = [_hop("second", "0xaaaa", "0x0000", from_device="twin", to_home=True)]
+
+    assert route_of([*unknown, *known], ["plug", "twin"]) == known
+    assert route_of(unknown, ["plug"]) == unknown
+
+
+async def test_a_sensor_that_moved(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a sensor in two routers' tables has the parent read last.
+
+    Its old parent keeps it as a child until its table is read again.
+    """
+    zigbee = Zigbee(hass)
+    kitchen = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    hallway = zigbee.add(HALLWAY_PLUG, 0x1B1B, "router", "Hallway plug")
+    sensor = zigbee.add(BEDROOM_SENSOR, 0x5555, "end_device", "Bedroom sensor")
+    for router, lqi in ((KITCHEN_PLUG, 200), (HALLWAY_PLUG, 90)):
+        zigbee.hears(
+            router, BEDROOM_SENSOR, lqi, kind="end_device", relationship="Child"
+        )
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    # Neither read since: the one that hears it better.
+    route = route_of((await readers.async_read()).links, [sensor or ""])
+    assert route[0].to_device == kitchen
+
+    freezer.tick(timedelta(hours=1))
+    zigbee.scanned(HALLWAY_PLUG)
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert route_of(found.links, [sensor or ""])[0].to_device == hallway
+    # The old parent's claim is no route, and no hearing either.
+    assert not [link for link in found.links if link.to_node == KITCHEN_PLUG]
+
+
+async def test_how_well_the_last_message_arrived(hass: HomeAssistant) -> None:
+    """Test a device's last message is a signal, never a route."""
+    house = House(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    (signal,) = found.signals
+    assert signal.as_dict() == {
+        "device": house.sensor,
+        "node": BEDROOM_SENSOR,
+        "protocol": "zigbee",
+        "source": "zha",
+        "entry_id": house.zigbee.entry.entry_id,
+        "strength": WEAK,
+        "value": 72,
+        "unit": "lqi",
+        "rssi": -81,
+        "measured": {"at": "2025-12-03T22:13:20+00:00", "exact": True},
+    }
+
+
+async def test_a_network_not_loaded(hass: HomeAssistant, links: XrayLinks) -> None:
+    """Test a network set up but not loaded says so, and has no links."""
+    Zigbee(hass, loaded=False)
+
+    found = await links.async_read()
+
+    assert found.links == found.signals == ()
+    assert [source.problem for source in found.sources] == [PROBLEM_NOT_LOADED]
+
+
+async def test_a_reader_that_breaks_leaves_the_rest(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a reader that raises is said to be unreadable, alone, logged once."""
+
+    class Broken(LinkReader):
+        """A network whose integration changed under Spook."""
+
+        domain = "broken"
+        protocol = "zwave"
+
+        @override
+        def async_start(self) -> None:
+            """Fail to follow."""
+            msg = "start"
+            raise KeyError(msg)
+
+        @override
+        async def async_read(self) -> Found:
+            """Fail to read."""
+            msg = "read"
+            raise AttributeError(msg)
+
+    monkeypatch.setitem(xray_links.READERS, "broken", Broken)
+    House(hass)
+    broken = MockConfigEntry(domain="broken", title="Broken")
+    broken.add_to_hass(hass)
+    broken.mock_state(hass, ConfigEntryState.LOADED)
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    caplog.clear()
+    first = await readers.async_read()
+    second = await readers.async_read()
+    readers.async_stop()
+
+    assert first == second
+    assert {source.integration: source.problem for source in first.sources} == {
+        "zha": None,
+        "broken": PROBLEM_COULD_NOT_READ,
+    }
+    assert len(first.links) == _HOUSE_LINKS
+    assert caplog.text.count("X-ray could not read the zwave links of Broken") == 1
+
+
+async def test_follows_without_the_gateway(hass: HomeAssistant) -> None:
+    """Test a reader that could not listen still reads, of unknown age."""
+    house = House(hass)
+    gateway_proxy = house.zigbee.gateway_proxy
+    hass.data["zha"].gateway_proxy = None
+    readers = XrayLinks(hass)
+    readers.async_start()
+    hass.data["zha"].gateway_proxy = gateway_proxy
+
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert len(found.links) == _HOUSE_LINKS
+    assert {link.measured for link in found.links} == {UNKNOWN}
+
+
+def _listening(topology: Any) -> int:
+    """Return how many listen to zigpy's topology: zigpy keeps no other count."""
+    return len(topology._listeners)  # noqa: SLF001 # pylint: disable=protected-access
+
+
+async def test_follows_the_entry(hass: HomeAssistant, links: XrayLinks) -> None:
+    """Test listening starts and stops with ZHA loading and going."""
+    house = House(hass)
+    topology = house.zigbee.topology
+    entry = house.zigbee.entry
+    # Loaded after X-ray started following.
+    assert _listening(topology) == 1
+
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    assert not _listening(topology)
+    found = await links.async_read()
+    assert [source.problem for source in found.sources] == [PROBLEM_NOT_LOADED]
+
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert _listening(topology) == 1
+
+
+async def test_ticks_on_a_new_word_not_a_new_number(
+    hass: HomeAssistant,
+    links: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a route changing ticks, a number that wobbles does not.
+
+    A whole scan is one change: it waits a while for the next router.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    house = House(hass)
+    zigbee = house.zigbee
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    # What it knows when it starts is no change.
+    await settle()
+    assert not ticks
+
+    # Weak at 40, weak at 42.
+    sensor_row = zigbee.topology.neighbors[zigbee.devices[HALLWAY_PLUG].ieee][-1]
+    sensor_row.lqi = 42
+    zigbee.scanned(HALLWAY_PLUG)
+    await settle()
+    assert not ticks
+
+    # Medium at 140: the sensor and its parent.
+    sensor_row.lqi = 140
+    zigbee.scanned(HALLWAY_PLUG)
+    zigbee.scanned(KITCHEN_PLUG)
+    await settle()
+    assert ticks == [{house.sensor, house.hallway}]
+
+
+async def test_xray_ticks_about_links(hass: HomeAssistant) -> None:
+    """Test X-ray ticks `links` for a link that changed, keeping its model."""
+    heard: list[list[str]] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: heard.append(changed)
+    )
+    xray = Xray(hass)
+
+    xray.async_links_changed({"device"})
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=2))
+    await hass.async_block_till_done()
+    xray.async_stop()
+
+    assert heard == [[CHANGED_LINKS]]
+
+
+def test_strength_in_words() -> None:
+    """Test Zigbee's link quality turns into the words of its table."""
+    assert [ZIGBEE_LQI.word(lqi) for lqi in (255, 201, 200, 101, 100, 1, 0)] == [
+        STRONG,
+        STRONG,
+        MEDIUM,
+        MEDIUM,
+        WEAK,
+        WEAK,
+        NONE,
+    ]
+    assert ZIGBEE_LQI.word(None) is None
+
+
+def test_older() -> None:
+    """Test what rests on two measurements is as old as the oldest."""
+    now = dt_util.utcnow()
+    before = now - timedelta(hours=1)
+    assert older(Measured(now, exact=True), Measured(before, exact=False)) == Measured(
+        before, exact=False
+    )
+    assert older(Measured(now, exact=True), Measured(now, exact=False)) == Measured(
+        now, exact=False
+    )
+    assert older(Measured(now, exact=True), Measured(None, exact=False)).at is None
+
+
+async def test_links_of_a_thing(hass: HomeAssistant) -> None:
+    """Test the links of a device, and its route through a twin."""
+    house = House(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert {
+        (link.from_device, link.to_device)
+        for link in links_of(found.links, [house.kitchen or ""])
+    } == {
+        (house.hallway, house.kitchen),
+        (house.kitchen, house.coordinator),
+        (None, house.kitchen),
+    }
+    # A twin without a route of its own goes through the one with.
+    route = route_of(found.links, ["twin", house.sensor or ""])
+    assert route[0].from_device == house.sensor
+
+
+def test_every_problem_has_its_sentence() -> None:
+    """Test the panel has a sentence for every reason a network could not be read."""
+    translations = json.loads(
+        (
+            Path(__file__).parent.parent
+            / "custom_components/spook/translations/en.json"
+        ).read_text()
+    )
+    problems = translations["config_panel"]["xray"]["links"]["problems"]
+    assert set(problems) == set(PROBLEMS)
+
+
+@pytest.mark.parametrize(
+    ("path", "premise"),
+    [
+        # Where ZHA keeps its gateway proxy, and what is on it.
+        (
+            ("zha", "helpers.py"),
+            "    gateway_proxy: ZHAGatewayProxy | None = dataclasses.field(default=None)\n",
+        ),
+        (
+            ("zha", "helpers.py"),
+            "        self.device_proxies: dict[EUI64, ZHADeviceProxy] = {}\n",
+        ),
+        # Where ZHA's own command reads the topology, and how it names a device.
+        (
+            ("zha", "helpers.py"),
+            "topology = self.gateway_proxy.gateway.application_controller.topology\n",
+        ),
+        (
+            ("zha", "helpers.py"),
+            "for neighbor in topology.neighbors[self.device.ieee]\n",
+        ),
+        (("zha", "helpers.py"), "for route in topology.routes[self.device.ieee]\n"),
+        (("zha", "helpers.py"), "identifiers={(DOMAIN, str(zha_device.ieee))},\n"),
+        (("zha", "helpers.py"), "ATTR_LAST_SEEN: info.last_seen,\n"),
+    ],
+)
+def test_home_assistant_keeps_them_where_spook_reads(
+    path: tuple[str, str], premise: str
+) -> None:
+    """Test the installed Home Assistant still has what the reader rests on."""
+    assert premise in _COMPONENTS.joinpath(*path).read_text()
+
+
+def test_zigpy_is_the_one_home_assistant_runs() -> None:
+    """Test the zigpy the tests build with is the one Home Assistant's ZHA uses.
+
+    Home Assistant pins `zha`, and `zha` pins `zigpy`. When Home Assistant
+    moves to another `zha`, check the reader against its zigpy, then pin
+    both here and in `pyproject.toml`. On Home Assistant's development
+    branch, the daily check fails here first.
+    """
+    manifest = json.loads(_COMPONENTS.joinpath("zha", "manifest.json").read_text())
+    assert "zha==2.5.2" in manifest["requirements"], (
+        "Home Assistant moved to another zha: check X-ray's Zigbee reader "
+        "against the zigpy it pins, and pin that one."
+    )
+    assert version("zigpy") == "2.5.2"
+
+
+def test_measured_as_an_answer() -> None:
+    """Test a moment reads the same as since when a device is not reachable."""
+    now = dt_util.utcnow()
+    assert Measured(now, exact=True).as_dict() == {
+        "at": now.isoformat(),
+        "exact": True,
+    }

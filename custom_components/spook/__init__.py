@@ -68,6 +68,7 @@ from .statistics_sources import async_setup_abandoned_statistics_watching
 from .themes import async_setup_themes
 from .timed_states import async_setup_timed_states
 from .websocket import async_setup_websocket_commands
+from .xray_links import async_setup_xray_links
 from .xray_unreachable import (
     async_remove_xray_unreachable,
     async_setup_xray_unreachable,
@@ -279,6 +280,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # Since when a device is not reachable, for X-ray. From the start too:
     # X-ray reads its model only once somebody looks.
     entry.async_on_unload(await async_setup_xray_unreachable(hass))
+
+    # The links of every network X-ray reads, for X-ray. From the start as
+    # well: a network scans by itself, and when it did is its age.
+    entry.async_on_unload(await async_setup_xray_links(hass))
 
     # Starting the repairs takes a moment, and on a normal start that moment
     # comes after this setup is long done. Spook can be disabled or reloaded
