@@ -7,18 +7,89 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.const import CONF_ID
+from homeassistant.const import ATTR_ENTITY_ID, CONF_ID, CONF_NAME
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....helper_collections import async_update_stored_helper
+from ....helper_collections import (
+    async_get_storage_collection,
+    async_update_stored_helper,
+)
 from ....helper_flows import FlowFinished, async_walk_flow
-from ....helper_writing import ENTITY_ID_DESCRIPTION, Helper, async_lookup, writing
+from ....helper_writing import (
+    ENTITY_ID_DESCRIPTION,
+    Helper,
+    async_lookup,
+    caller,
+    writing,
+)
 from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+
+# Kept like a UI helper, with rules of their own on top of their fields:
+# a user linked to one person only, the name of a tag kept on its entity.
+# Their update action knows those, so that is what changes them.
+CHANGED_BY_THEIR_ACTION = ("person", "tag")
+
+
+def _as_set_up(hass: HomeAssistant, helper: Helper, item_id: str) -> dict[str, Any]:
+    """Return a person or tag as it is set up, its name as it shows."""
+    stored = dict(async_get_storage_collection(hass, helper.integration).data[item_id])
+    entry = er.async_get(hass).async_get(helper.entity_id)
+    if helper.integration == "tag" and entry is not None:
+        stored[CONF_NAME] = entry.name or entry.original_name
+    return stored
+
+
+async def _async_update_with_action(
+    hass: HomeAssistant,
+    helper: Helper,
+    item_id: str,
+    options: dict[str, Any],
+    llm_context: LLMContext,
+) -> ToolResult:
+    """Change a person or a tag with Spook's own update action for it.
+
+    The same action an automation would call, with its checks, as the
+    person who asked.
+    """
+    domain = helper.integration
+    if not hass.services.has_service(domain, "update"):
+        return error(
+            f"Spook's {domain}.update action is not there: the {domain} "
+            "integration is not loaded. Nothing changed."
+        )
+
+    before = _as_set_up(hass, helper, item_id)
+    try:
+        await hass.services.async_call(
+            domain,
+            "update",
+            {**options, ATTR_ENTITY_ID: helper.entity_id},
+            blocking=True,
+            context=caller(llm_context),
+        )
+    except probatio.Invalid as err:
+        return error(f"Home Assistant did not take the change: {err}. Nothing changed.")
+    except HomeAssistantError as err:
+        return error(f"{helper.entity_id} could not be changed: {err}")
+
+    after = _as_set_up(hass, helper, item_id)
+    return ToolResult(
+        data={
+            "action": "updated",
+            **helper.as_dict(hass),
+            "changed": sorted(
+                key
+                for key in set(before) | set(after)
+                if before.get(key) != after.get(key)
+            ),
+        }
+    )
 
 
 async def _async_update_ui_helper(
@@ -105,7 +176,9 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Change the settings of one helper made in the UI: a toggle, "
         "number, counter, timer or other, or a helper with an integration of "
-        "its own, like a template, group or derivative. Only what is given "
+        "its own, like a template, group or derivative. Also a person, like "
+        "{'user_id': ..., 'device_trackers': [...]}, or the name and "
+        "description of a tag. Only what is given "
         "in options changes, and Home Assistant checks it. The entity ID "
         "never changes. When the settings of a helper ask for a field that "
         "is missing or wrong, nothing changes and the fields come back, to "
@@ -153,6 +226,13 @@ class SpookTool(AbstractSpookTool):
                 helper := await async_lookup(hass, args["entity_id"]), ToolResult
             ):
                 return helper
+
+            if helper.item_id is not None and (
+                helper.integration in CHANGED_BY_THEIR_ACTION
+            ):
+                return await _async_update_with_action(
+                    hass, helper, helper.item_id, args["options"], llm_context
+                )
 
             if helper.item_id is not None:
                 return await _async_update_ui_helper(

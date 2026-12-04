@@ -712,6 +712,15 @@
     "person_remove_device_tracker": {
       "service": "mdi:account-minus"
     },
+    "person_create": {
+      "service": "mdi:account-plus-outline"
+    },
+    "person_delete": {
+      "service": "mdi:account-remove"
+    },
+    "person_update": {
+      "service": "mdi:account-edit"
+    },
     "random_fail": {
       "service": "mdi:dice-5"
     },
@@ -909,6 +918,15 @@
     },
     "zwave_js_reinterview_node": {
       "service": "mdi:chat-question"
+    },
+    "tag_create": {
+      "service": "mdi:tag-plus-outline"
+    },
+    "tag_delete": {
+      "service": "mdi:tag-remove-outline"
+    },
+    "tag_update": {
+      "service": "mdi:tag-edit-outline"
     }
   }
 }

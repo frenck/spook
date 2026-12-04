@@ -1,0 +1,133 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/73.tag.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/73.tag.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "12cb30bce2d1b81c",
+      "source": "d81bfbc6c014f782",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "6406b05b9d2f18d0",
+      "source": "aa1e610758a04059",
+      "glossary": {
+        "Settings": "Configurações",
+        "action": "ação",
+        "automation": "automação",
+        "integration": "integração",
+        "script": "script",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "a7043e91756d4160",
+      "source": "1bc83521c864ee41",
+      "glossary": {
+        "action": "ação",
+        "entity": "entidade"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "create-a-tag",
+      "hash": "fffe3b2ec7a9f448",
+      "source": "c95210d14e5c4dec",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Name": "Nome",
+        "Description": "Descrição",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-tag",
+      "hash": "41fde854ce9bd64e",
+      "source": "85595f949932c958",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Entity ID": "ID da entidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-tag",
+      "hash": "e1ee3e2d9bcd1ff7",
+      "source": "6d7f2cab03641e57",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Description": "Descrição",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "240914da9e0838d3",
+      "source": "0bf5bf149d6ac6a7",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

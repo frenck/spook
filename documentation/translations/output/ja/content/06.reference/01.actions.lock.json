@@ -2371,6 +2371,46 @@
       "date": "2026-12-02"
     },
     {
+      "id": "person-create",
+      "hash": "173ca6475fe06b31",
+      "source": "24834a5c4dfca1bf",
+      "glossary": {
+        "action": "アクション",
+        "person": "人",
+        "user": "ユーザー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-delete",
+      "hash": "99e17d8d8073da20",
+      "source": "6dbff5a9f76b9fea",
+      "glossary": {
+        "action": "アクション",
+        "person": "人",
+        "user": "ユーザー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-update",
+      "hash": "1588a05b1b538a5b",
+      "source": "3c131ef362102c48",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス",
+        "person": "人",
+        "user": "ユーザー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "3e941e7d51e7d54d",
       "source": "49e6c182192889dc",
@@ -2808,6 +2848,39 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "tag-create",
+      "hash": "b5da1f30bf213ddb",
+      "source": "95baca64b93c1be8",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-delete",
+      "hash": "a20752c7d325ef3f",
+      "source": "7c04f0d524433724",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-update",
+      "hash": "1a89b84742abf26c",
+      "source": "ed76a34b27cd88a9",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "threshold-set-limits",

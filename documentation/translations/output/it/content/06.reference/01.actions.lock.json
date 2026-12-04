@@ -2404,6 +2404,45 @@
       "date": "2026-12-02"
     },
     {
+      "id": "person-create",
+      "hash": "7560df3712528602",
+      "source": "24834a5c4dfca1bf",
+      "glossary": {
+        "action": "azione",
+        "user": "utente",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-delete",
+      "hash": "11786e1c62762ba0",
+      "source": "6dbff5a9f76b9fea",
+      "glossary": {
+        "action": "azione",
+        "user": "utente",
+        "made in the UI": "creato nell'interfaccia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "person-update",
+      "hash": "cc824380cba8c27f",
+      "source": "3c131ef362102c48",
+      "glossary": {
+        "action": "azione",
+        "device": "dispositivo",
+        "user": "utente",
+        "made in the UI": "creato nell'interfaccia",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "person-add-a-device-tracker",
       "hash": "511254b13fa15ce0",
       "source": "49e6c182192889dc",
@@ -2840,6 +2879,39 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "tag-create",
+      "hash": "eef4bf7cf1f8fd81",
+      "source": "95baca64b93c1be8",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-delete",
+      "hash": "2ee8f6a33f04122e",
+      "source": "7c04f0d524433724",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "tag-update",
+      "hash": "28abd1ec11ea69f0",
+      "source": "ed76a34b27cd88a9",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "threshold-set-limits",

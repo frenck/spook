@@ -1,0 +1,125 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/73.tag.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/73.tag.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f2def236c4373a63",
+      "source": "d81bfbc6c014f782",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "e2994f9e1e89f724",
+      "source": "aa1e610758a04059",
+      "glossary": {
+        "Settings": "Instellingen",
+        "action": "actie",
+        "automation": "automatisering",
+        "integration": "integratie",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "4dbe5a853141cff1",
+      "source": "1bc83521c864ee41",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "create-a-tag",
+      "hash": "c80804989b6cabd6",
+      "source": "c95210d14e5c4dec",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Name": "Naam",
+        "Description": "Omschrijving",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-tag",
+      "hash": "d33e9bf3d7c0236b",
+      "source": "85595f949932c958",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Entity ID": "Entiteit-ID",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-tag",
+      "hash": "6e0be3e1dd344c2d",
+      "source": "6d7f2cab03641e57",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Description": "Omschrijving",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "240914da9e0838d3",
+      "source": "0bf5bf149d6ac6a7",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

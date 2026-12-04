@@ -61,7 +61,8 @@ class SpookTool(AbstractSpookTool):
     name = "spook__delete_helper"
     title = "Delete a helper"
     description = (
-        "Remove one helper made in the UI, with all of its entities. Two "
+        "Remove one helper made in the UI, with all of its entities, or a "
+        "person or a tag. A person's user account stays. Two "
         "steps: called without confirm, it deletes nothing, and returns the "
         "helper and every automation, script, scene, dashboard and helper "
         "that uses it. Show that to the person. Only after they agree, call "

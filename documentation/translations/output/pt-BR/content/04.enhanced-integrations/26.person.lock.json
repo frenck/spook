@@ -5,39 +5,40 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b4c44601da83c444",
-      "source": "83cc650f7e75f40e",
+      "hash": "38eeb89221dd5abd",
+      "source": "0fd21457a39a1b30",
       "glossary": {
         "action": "ação",
         "device": "dispositivo"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "851ddbdc4f500dc8",
-      "source": "95990e131e14122d",
+      "hash": "cc7ad1201c2f0e72",
+      "source": "e6dd8ead7315fb71",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "device": "dispositivo",
         "integration": "integração",
         "script": "script",
-        "user": "usuário"
+        "user": "usuário",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "96bccc9dde415426",
-      "source": "bc268b8dec90236b",
+      "hash": "054e806159809574",
+      "source": "eda8c7a063b37a8c",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-a-device-tracker",
@@ -93,6 +94,92 @@
       "date": "2026-11-25"
     },
     {
+      "id": "create-a-person",
+      "hash": "16e30fd77d588495",
+      "source": "2ab20826aa54a53b",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Name": "Nome",
+        "User ID": "ID do usuário",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "logs": "logs",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-person",
+      "hash": "2a7bf169fc149d70",
+      "source": "40bbf2a04cacb04d",
+      "glossary": {
+        "Users": "Usuários",
+        "Add action": "Adicionar ação",
+        "Entity ID": "ID da entidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-person",
+      "hash": "e2088f3f4d99bd3d",
+      "source": "5de33a718d0248d3",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "User ID": "ID do usuário",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "repairs",
       "hash": "a01062e0e48ba34e",
       "source": "255e97737016a6a7",
@@ -126,13 +213,15 @@
     },
     {
       "id": "use-cases",
-      "hash": "ecea9ec15f2628c7",
-      "source": "f3a5dca341347a82",
+      "hash": "e43410e139f3bbe8",
+      "source": "d3ad8da6952521e2",
       "glossary": {
-        "device": "dispositivo"
+        "device": "dispositivo",
+        "script": "script",
+        "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

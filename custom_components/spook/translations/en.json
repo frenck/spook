@@ -1311,6 +1311,21 @@
     "person_not_editable": {
       "message": "This person is not editable: {entity_id}."
     },
+    "person_user_system_generated": {
+      "message": "{user} is a user Home Assistant made for itself, which nobody logs in as, so a person cannot be linked to it."
+    },
+    "person_user_taken": {
+      "message": "{user} is already linked to {person}. A user is linked to one person only."
+    },
+    "person_user_one_person": {
+      "message": "A user is linked to one person only, so {user_id} cannot be linked to more than one person at once."
+    },
+    "person_device_tracker_not_found": {
+      "message": "There is no device tracker {entity_id}."
+    },
+    "tag_id_taken": {
+      "message": "There already is a tag with the ID {tag_id}."
+    },
     "restart_failed": {
       "message": "Spook encountered an error while restarting Home Assistant."
     },
@@ -1457,6 +1472,9 @@
     },
     "helper_options_from_yaml": {
       "message": "{entity_id} is set up in YAML, so its settings are in your configuration. Change them there."
+    },
+    "helper_create_refused": {
+      "message": "Home Assistant did not take the new {domain}: {error}"
     },
     "helper_options_refused": {
       "message": "Home Assistant did not take the new settings of {entity_id}: {error}"
@@ -4880,6 +4898,64 @@
         }
       }
     },
+    "person_create": {
+      "name": "Create a person",
+      "description": "Creates a new person, the same as adding one on the People page. Returns the entity ID of the new person.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The name of the new person."
+        },
+        "person_id": {
+          "name": "Person entity ID",
+          "description": "The entity ID for the new person. The person. prefix is added automatically. If not provided, the entity ID will be generated based on the name."
+        },
+        "user_id": {
+          "name": "User ID",
+          "description": "The ID of the user to link the person to, so they can log in as that person. A user is linked to one person only."
+        },
+        "device_trackers": {
+          "name": "Device trackers",
+          "description": "The device trackers that say where the person is."
+        },
+        "picture": {
+          "name": "Picture",
+          "description": "The URL of a picture of the person."
+        }
+      }
+    },
+    "person_delete": {
+      "name": "Delete a person",
+      "description": "Deletes persons made in the UI or with the create a person action. The user a person is linked to stays. Persons set up in YAML cannot be deleted by Spook.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity ID",
+          "description": "The person(s) to delete."
+        }
+      }
+    },
+    "person_update": {
+      "name": "Update a person",
+      "description": "Changes persons made in the UI, the same as editing them on the People page, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the person. The entity ID stays the same."
+        },
+        "user_id": {
+          "name": "User ID",
+          "description": "The ID of the user to link the person to. A user is linked to one person only. Use null in YAML to unlink the user."
+        },
+        "device_trackers": {
+          "name": "Device trackers",
+          "description": "The device trackers that say where the person is. These replace the ones the person has."
+        },
+        "picture": {
+          "name": "Picture",
+          "description": "The URL of a picture of the person. Use null in YAML to take it away."
+        }
+      }
+    },
     "repairs_create": {
       "name": "Create issue",
       "description": "Manually create and raise an issue in Home Assistant repairs.",
@@ -6143,6 +6219,48 @@
         "precision": {
           "name": "Precision",
           "description": "The number of decimals the filter rounds its value to."
+        }
+      }
+    },
+    "tag_create": {
+      "name": "Create a tag",
+      "description": "Creates a new tag, the same as adding one on the Tags page. Returns the entity ID of the new tag, and its tag ID.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The name of the new tag."
+        },
+        "tag_id": {
+          "name": "Tag ID",
+          "description": "The ID of the tag, the one a phone reads from it. If not provided, one is made up."
+        },
+        "description": {
+          "name": "Description",
+          "description": "What the tag is for, or where it is."
+        }
+      }
+    },
+    "tag_delete": {
+      "name": "Delete a tag",
+      "description": "Deletes tags, with their entities, the same as deleting them on the Tags page.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity ID",
+          "description": "The tag(s) to delete."
+        }
+      }
+    },
+    "tag_update": {
+      "name": "Update a tag",
+      "description": "Changes the name or description of tags, the same as editing them on the Tags page, and the change stays. What you leave out keeps what it has. The entity ID and the tag ID stay the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the tag. The entity ID stays the same."
+        },
+        "description": {
+          "name": "Description",
+          "description": "What the tag is for, or where it is. Use null in YAML to empty it."
         }
       }
     }
