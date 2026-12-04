@@ -716,6 +716,33 @@
       "date": "2026-11-25"
     },
     {
+      "id": "energy-add-an-individual-device",
+      "hash": "4842808cb1f0c6db",
+      "source": "e5a6e0aa2884374f",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy-remove-an-individual-device",
+      "hash": "9e3c34c9421a7e3b",
+      "source": "77ef6a8fad992873",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "delete-all-orphaned-entities",
       "hash": "fdd5a6c498190d65",
       "source": "52b1aa872f0e0c1d",

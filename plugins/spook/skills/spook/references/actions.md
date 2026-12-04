@@ -540,6 +540,31 @@ Data:
 
 Documentation: https://spook.boo/derivative#set-time-window
 
+## energy
+
+### `energy.add_device`: Add an individual device
+
+Puts devices on the energy dashboard, under Individual electrical devices, the same as adding one in the energy settings. Everything else on it stays as it is. A device on it already stays where it is, and gets what you give for it. Asked again, nothing changes.
+
+Data:
+
+- `stat_consumption` (required, entity, one or a list): The energy sensors of the devices, or the statistic IDs of energy statistics that have no sensor. Example: `sensor.washing_machine_energy`.
+- `name` (optional, text): The name the energy dashboard shows, for one device. Empty, or null in YAML, for the name of the sensor. Example: `Washing machine`.
+- `stat_rate` (optional, entity): The sensor that measures the power of the device, for one device. Left out when a device is added, an energy sensor made from a power sensor brings that one along. Null in YAML for none. Example: `sensor.washing_machine_power`.
+- `included_in_stat` (optional, entity): The individual device these are part of, which counts their energy already, like a heat pump's own meter inside the main meter of the house. It has to be on the energy dashboard as an individual device. Null in YAML for none. Example: `sensor.heat_pump_energy`.
+
+Documentation: https://spook.boo/energy#add-an-individual-device
+
+### `energy.remove_device`: Remove an individual device
+
+Takes devices off the energy dashboard, from Individual electrical devices, the same as deleting one in the energy settings. Their statistics stay. Devices that were part of one stay on, and stop saying so. A device that is not on it is no change.
+
+Data:
+
+- `stat_consumption` (required, entity, one or a list): The energy sensors of the devices, or the statistic IDs they are on the energy dashboard by. Example: `sensor.old_fridge_energy`.
+
+Documentation: https://spook.boo/energy#remove-an-individual-device
+
 ## fan
 
 ### `fan.next_preset_mode`: Next preset mode
