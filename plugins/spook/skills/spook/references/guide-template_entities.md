@@ -41,11 +41,11 @@ See also: [Templates](guide-templates.md), [Helpers](guide-helpers.md).
 
   Documentation: https://www.home-assistant.io/integrations/template/#state-based-sensor---changing-the-unit-of-measurement-of-another-sensor
 
-- **Write:** Know when it updates. An entity without triggers is rendered again when an entity its templates name changes. One with triggers only on its triggers: give it a state trigger for each entity it reads, with to: null.
+- **Write:** Know when it updates. An entity without triggers is rendered again when an entity its templates name changes. One with triggers only on its triggers: give it a state trigger for each entity it reads, with to: null for a state, and with attribute for an attribute it reads.
 
-  **Not:** Triggers on one entity and templates that read three.
+  **Not:** Triggers on one entity and templates that read three. And to: null on an entity whose attribute the templates read.
 
-  **Why:** An entity with triggers does not follow the states its templates read. It does keep its state over a restart.
+  **Why:** An entity with triggers does not follow the states its templates read. to: null skips a change of only an attribute, so a value read from an attribute would stay as it was. It does keep its state over a restart.
 
   Documentation: https://www.home-assistant.io/integrations/template/#trigger-based-template-entities
 

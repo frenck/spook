@@ -34,7 +34,7 @@ See also: [Triggers](guide-triggers.md), [Waits and delays](guide-waits.md), [Mo
 
   Documentation: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#conditions-check-the-current-state
 
-- **Write:** Trigger on everything the decision reads: one state trigger listing every input, with to: null. Add a trigger for the moment a duration is over, and time triggers for points in time.
+- **Write:** Trigger on everything the decision reads: one state trigger listing every input, with to: null, and one with attribute for an input read from an attribute. Add a trigger for the moment a duration is over, and time triggers for points in time.
 
   **Not:** A decision that reads the sun, a mode and a sensor, with a trigger on the sensor only. And a state trigger with no to or from on an entity with busy attributes, like sun.sun.
 

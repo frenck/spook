@@ -56,8 +56,9 @@ lines:
     docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#conditions-check-the-current-state
   - write: >-
       Trigger on everything the decision reads: one state trigger listing
-      every input, with to: null. Add a trigger for the moment a duration is
-      over, and time triggers for points in time.
+      every input, with to: null, and one with attribute for an input read
+      from an attribute. Add a trigger for the moment a duration is over, and
+      time triggers for points in time.
     not: >-
       A decision that reads the sun, a mode and a sensor, with a trigger on
       the sensor only. And a state trigger with no to or from on an entity

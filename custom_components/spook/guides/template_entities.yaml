@@ -59,12 +59,14 @@ lines:
       Know when it updates. An entity without triggers is rendered again when
       an entity its templates name changes. One with triggers only on its
       triggers: give it a state trigger for each entity it reads, with
-      to: null.
+      to: null for a state, and with attribute for an attribute it reads.
     not: >-
-      Triggers on one entity and templates that read three.
+      Triggers on one entity and templates that read three. And to: null on
+      an entity whose attribute the templates read.
     why: >-
       An entity with triggers does not follow the states its templates read.
-      It does keep its state over a restart.
+      to: null skips a change of only an attribute, so a value read from an
+      attribute would stay as it was. It does keep its state over a restart.
     docs: https://www.home-assistant.io/integrations/template/#trigger-based-template-entities
   - write: >-
       Use delay_on and delay_off on a template binary sensor for a state that
