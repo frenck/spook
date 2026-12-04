@@ -26,6 +26,7 @@ from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
     entity_registry as er,
+    label_registry as lr,
 )
 
 from custom_components.spook import repairs
@@ -101,8 +102,8 @@ _CHANGES: dict[str, Callable[[er.EntityRegistry, str, dict[str, str]], object]] 
     "icon": lambda registry, entity_id, _: registry.async_update_entity(
         entity_id, icon="mdi:door"
     ),
-    "labels": lambda registry, entity_id, _: registry.async_update_entity(
-        entity_id, labels={"front"}
+    "labels": lambda registry, entity_id, ids: registry.async_update_entity(
+        entity_id, labels={ids["label"]}
     ),
     "options": lambda registry, entity_id, _: registry.async_update_entity_options(
         entity_id, "vacuum", {"area_mapping": {"hall": ["front"]}}
@@ -138,6 +139,7 @@ async def _changed(
         config_entry_id=entry.entry_id, identifiers={("test", "door")}
     )
     area = ar.async_get(hass).async_create("Hall")
+    label = lr.async_get(hass).async_create("Front")
 
     registry = er.async_get(hass)
     entity = registry.async_get_or_create(
@@ -154,7 +156,12 @@ async def _changed(
     change(
         registry,
         entity.entity_id,
-        {"area": area.id, "device": device.id, "other_entry": other_entry.entry_id},
+        {
+            "area": area.id,
+            "device": device.id,
+            "label": label.label_id,
+            "other_entry": other_entry.entry_id,
+        },
     )
     await hass.async_block_till_done()
 

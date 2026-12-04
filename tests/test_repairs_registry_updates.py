@@ -8,7 +8,11 @@ from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import async_fire_time_changed
 
-from homeassistant.helpers import area_registry as ar, entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    entity_registry as er,
+    label_registry as lr,
+)
 
 from custom_components.spook.repairs import AbstractSpookRepair
 import pytest
@@ -120,6 +124,7 @@ async def test_what_the_repair_reads_is_looked_at(
     a repair saying so.
     """
     area_registry.async_create("Living room")
+    lr.async_get(hass).async_create("TV")
     repair, entry = await _activated(hass, freezer, entity_registry)
 
     entity_registry.async_update_entity(entry.entity_id, **changes)
