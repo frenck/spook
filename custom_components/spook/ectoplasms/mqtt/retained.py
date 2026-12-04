@@ -1,0 +1,364 @@
+"""Spook - Your homie. Retained MQTT messages: find them, and clear them.
+
+What the `mqtt.clear_retained` action and its tool for assistants share.
+
+A retained message stays on the broker until somebody clears it, also
+after whatever published it is long gone. Remove an integration, or a
+Zigbee2MQTT device, and its state and discovery messages stay behind, and
+MQTT discovery brings the devices back with every restart.
+
+Everything here goes through Home Assistant's own connection to the broker,
+by the public API of its MQTT integration.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+from datetime import timedelta
+from functools import partial
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+
+from ...const import DOMAIN
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from homeassistant.components.mqtt import ReceiveMessage
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import CALLBACK_TYPE, HomeAssistant
+
+# By value: importing the MQTT integration needs its library, which is only
+# there once it is set up. Every action and tool module is imported when
+# Spook sets up, whether MQTT is there or not. Its own code is imported in
+# the functions below, which only run once it is.
+MQTT_DOMAIN: Final = "mqtt"
+
+# A broker sends what it retains for a filter right after it confirmed the
+# subscription, one message after the other, and nothing marks the last.
+# So after the confirmation there is a while to listen. Thousands of
+# messages from a broker on the same network take well under a second;
+# two leaves room for a busy broker or a slow link. Longer than half a
+# minute is a broker that is not answering, and an action that holds up
+# its script for nothing.
+DEFAULT_WAIT: Final = timedelta(seconds=2)
+MAX_WAIT: Final = timedelta(seconds=30)
+
+# As long as Home Assistant's MQTT client itself waits for a broker to
+# confirm one subscription. It sends a filter with a wildcard on its own,
+# and waits for each, after the ones queued before it: after a reconnect,
+# every filter Home Assistant holds. So the time to wait for a
+# confirmation counts this once per filter asked for, and once more for
+# what is in the queue ahead of them.
+_CONFIRM_TIMEOUT: Final = 10
+
+# Home Assistant tells a subscription is confirmed by its filter and its
+# quality of service. That is the highest any subscriber on the filter
+# asked for, which can be another integration's, so all three are listened
+# for.
+_QOS_LEVELS: Final = (0, 1, 2)
+
+
+@dataclass(frozen=True, kw_only=True, slots=True)
+class RetainedMessages:
+    """The topics found holding a retained message, and what became of them."""
+
+    #: The topics with a retained message, sorted.
+    topics: list[str]
+
+    #: Home Assistant's own birth and will topics among them, left alone.
+    skipped: list[str]
+
+    #: Whether the topics were cleared. Not on a dry run.
+    cleared: bool
+
+
+def _wildcards(levels: list[str]) -> bool:
+    """Return whether every one of these levels is a wildcard."""
+    return all(level in {"+", "#"} for level in levels)
+
+
+def only_wildcards(topic_filter: str) -> bool:
+    """Return whether a topic filter matches every topic, or close to it.
+
+    Like `#` or `+/#`: every level a wildcard, and not one level of its
+    own. Clearing that clears what every device and program on the broker
+    retains.
+    """
+    return _wildcards(topic_filter.split("/"))
+
+
+def all_of_discovery(topic_filter: str, prefix: str) -> bool:
+    """Return whether a topic filter matches everything MQTT discovery set up.
+
+    The discovery prefix and only wildcards after it, like `homeassistant/#`
+    or `homeassistant/+/#`. Clearing that removes every device MQTT
+    discovery added to Home Assistant. A filter that goes deeper, like
+    `homeassistant/+/old_sensor/#`, is the cleanup this is for.
+    """
+    prefix_levels = prefix.split("/")
+    levels = topic_filter.split("/")
+    after = levels[len(prefix_levels) :]
+    return (
+        levels[: len(prefix_levels)] == prefix_levels
+        and bool(after)
+        and _wildcards(after)
+    )
+
+
+def system_topic(topic_filter: str) -> bool:
+    """Return whether a topic filter is for the broker's own topics.
+
+    Topics starting with `$`, like `$SYS`, are the broker's. It does not
+    take a publish there from a client, so nothing there can be cleared.
+    """
+    return topic_filter.startswith("$")
+
+
+def valid_topic_filter(value: Any) -> str:
+    """Validate an MQTT topic filter, the way Home Assistant's MQTT does."""
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.mqtt import valid_subscribe_topic  # noqa: PLC0415
+
+    return valid_subscribe_topic(value)
+
+
+@callback
+def async_connected_entry(hass: HomeAssistant) -> ConfigEntry[Any]:
+    """Return the MQTT config entry, refused when it cannot reach the broker.
+
+    Subscribing while Home Assistant is not connected does not fail: the
+    subscription waits for the connection, and nothing is found meanwhile.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components import mqtt  # noqa: PLC0415
+
+    if not (entries := hass.config_entries.async_loaded_entries(MQTT_DOMAIN)):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="mqtt_not_set_up",
+        )
+
+    if not mqtt.is_connected(hass):
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="mqtt_not_connected",
+        )
+
+    return entries[0]
+
+
+def _config(entry: ConfigEntry[Any]) -> dict[str, Any]:
+    """Return what Home Assistant's MQTT client is set up with."""
+    return {**entry.data, **entry.options}
+
+
+def discovery_prefix(entry: ConfigEntry[Any]) -> str:
+    """Return the topic prefix MQTT discovery listens on."""
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.mqtt import (  # noqa: PLC0415
+        CONF_DISCOVERY_PREFIX,
+        DEFAULT_PREFIX,
+    )
+
+    return _config(entry).get(CONF_DISCOVERY_PREFIX, DEFAULT_PREFIX)
+
+
+def own_topics(entry: ConfigEntry[Any]) -> set[str]:
+    """Return the topics of Home Assistant's own birth and will messages.
+
+    Other integrations and devices read them to see whether Home Assistant
+    is online. Each is on by default, and off once its options are empty.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.mqtt import (  # noqa: PLC0415
+        ATTR_TOPIC,
+        CONF_BIRTH_MESSAGE,
+        CONF_WILL_MESSAGE,
+    )
+
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.mqtt.const import (  # noqa: PLC0415
+        DEFAULT_BIRTH,
+        DEFAULT_WILL,
+    )
+
+    config = _config(entry)
+    return {
+        message[ATTR_TOPIC]
+        for key, default in (
+            (CONF_BIRTH_MESSAGE, DEFAULT_BIRTH),
+            (CONF_WILL_MESSAGE, DEFAULT_WILL),
+        )
+        if (message := config.get(key, default))
+    }
+
+
+async def _async_find(
+    hass: HomeAssistant, topic_filters: list[str], wait: timedelta
+) -> list[str]:
+    """Return the topics that hold a retained message, sorted.
+
+    Subscribes to each filter, waits for the broker to confirm them, and
+    listens a while for what it sends. Unsubscribed again afterwards, also
+    when something fails or the action is stopped.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components import mqtt  # noqa: PLC0415
+
+    found: set[str] = set()
+
+    @callback
+    def _async_received(message: ReceiveMessage) -> None:
+        """Remember the topic of a retained message.
+
+        A broker flags a message retained only when it sends it for a new
+        subscription. One that arrives because something publishes it right
+        now is not flagged, retained or not: that topic is in use.
+        """
+        if message.retain:
+            found.add(message.topic)
+
+    confirmations: dict[asyncio.Future[None], str] = {}
+    undo: list[CALLBACK_TYPE] = []
+
+    @callback
+    def _async_confirm(confirmation: asyncio.Future[None]) -> None:
+        """Mark one subscription as confirmed by the broker."""
+        if not confirmation.done():
+            confirmation.set_result(None)
+
+    try:
+        for topic_filter in topic_filters:
+            # Raw bytes: a payload that is not text would otherwise fail to
+            # decode, and its message would never arrive here.
+            undo.append(
+                await mqtt.async_subscribe(
+                    hass, topic_filter, _async_received, qos=0, encoding=None
+                )
+            )
+
+            # Only after subscribing: until then, the same filter of another
+            # subscriber counts as confirmed already.
+            confirmation: asyncio.Future[None] = hass.loop.create_future()
+            confirmations[confirmation] = topic_filter
+            undo.extend(
+                mqtt.async_on_subscribe_done(
+                    hass,
+                    topic_filter,
+                    qos,
+                    partial(_async_confirm, confirmation),
+                )
+                for qos in _QOS_LEVELS
+            )
+
+        _, unconfirmed = await asyncio.wait(
+            confirmations, timeout=_CONFIRM_TIMEOUT * (len(topic_filters) + 1)
+        )
+        if unconfirmed:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="mqtt_subscription_not_confirmed",
+                translation_placeholders={
+                    "topic": ", ".join(
+                        confirmations[confirmation] for confirmation in unconfirmed
+                    )
+                },
+            )
+
+        await asyncio.sleep(wait.total_seconds())
+    finally:
+        for undo_one in undo:
+            undo_one()
+
+    return sorted(found)
+
+
+async def _async_clear(hass: HomeAssistant, topics: list[str]) -> None:
+    """Clear the retained message of each topic, one after the other.
+
+    An empty retained message is how MQTT clears one: the broker drops what
+    it kept, and keeps nothing in its place. With a quality of service of
+    1, so each waits for the broker to acknowledge it.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components import mqtt  # noqa: PLC0415
+
+    for done, topic in enumerate(topics):
+        try:
+            await mqtt.async_publish(hass, topic, b"", qos=1, retain=True)
+        except HomeAssistantError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="mqtt_clear_retained_failed",
+                translation_placeholders={
+                    "cleared": str(done),
+                    "total": str(len(topics)),
+                    "topic": topic,
+                    "error": str(err),
+                },
+            ) from err
+
+
+def _matching(topic_filters: list[str], refused: Callable[[str], bool]) -> str:
+    """Return the filters of a kind that is refused, for its error message."""
+    return ", ".join(
+        topic_filter for topic_filter in topic_filters if refused(topic_filter)
+    )
+
+
+async def async_clear_retained(
+    hass: HomeAssistant,
+    topic_filters: list[str],
+    *,
+    wait: timedelta,
+    dry_run: bool,
+) -> RetainedMessages:
+    """Find the retained messages under the topic filters, and clear them.
+
+    A filter of only wildcards, one for all of MQTT discovery, and one for
+    the broker's own topics are refused. Home Assistant's own birth and
+    will topics are found, but never cleared.
+    """
+    if too_broad := _matching(topic_filters, only_wildcards):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="mqtt_clear_retained_too_broad",
+            translation_placeholders={"topic": too_broad},
+        )
+
+    if system := _matching(topic_filters, system_topic):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="mqtt_clear_retained_system_topic",
+            translation_placeholders={"topic": system},
+        )
+
+    entry = async_connected_entry(hass)
+
+    prefix = discovery_prefix(entry)
+    if all_discovery := _matching(
+        topic_filters, partial(all_of_discovery, prefix=prefix)
+    ):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN,
+            translation_key="mqtt_clear_retained_all_discovery",
+            translation_placeholders={"topic": all_discovery, "prefix": prefix},
+        )
+
+    found = await _async_find(hass, topic_filters, wait)
+
+    own = own_topics(entry)
+    topics = [topic for topic in found if topic not in own]
+
+    if not dry_run:
+        await _async_clear(hass, topics)
+
+    return RetainedMessages(
+        topics=topics,
+        skipped=[topic for topic in found if topic in own],
+        cleared=not dry_run,
+    )

@@ -1,0 +1,103 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/74.mqtt.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/74.mqtt.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "98a377fffb40d15d",
+      "source": "1a0a16491ccaa63c",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "145e4e9506b13ec6",
+      "source": "33b8acf8184308f1",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス",
+        "integration": "統合",
+        "restart": "再起動",
+        "tools": "ツール"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "b6a06f36f875db14",
+      "source": "1e4a35139e589b75",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "clear-retained-messages",
+      "hash": "46b7e0815c72ac47",
+      "source": "b9c6e278ca5ade3a",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "Description": "説明",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "state": "状態",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no targets": "対象なし",
+        "optional": "任意",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "d86d1384265f16ad",
+      "source": "3ea15a5e765976dc",
+      "glossary": {
+        "device": "デバイス",
+        "integration": "統合",
+        "restart": "再起動",
+        "use cases": "使用例"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

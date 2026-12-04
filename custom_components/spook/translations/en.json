@@ -1299,6 +1299,27 @@
     "mobile_app_ask_unknown_device": {
       "message": "Cannot ask {device_id}: there is no such device."
     },
+    "mqtt_clear_retained_all_discovery": {
+      "message": "The topic filter {topic} is the discovery prefix {prefix} and only wildcards: it would remove every device MQTT discovery added to Home Assistant. Give a filter for what is gone, like {prefix}/+/old_sensor/#."
+    },
+    "mqtt_clear_retained_failed": {
+      "message": "Clearing the retained messages stopped at {topic}, after {cleared} of {total} topics: {error}"
+    },
+    "mqtt_clear_retained_system_topic": {
+      "message": "The topic filter {topic} is for the broker's own topics, which start with $. A broker does not let anyone clear those."
+    },
+    "mqtt_clear_retained_too_broad": {
+      "message": "The topic filter {topic} is only wildcards: it would clear what every device and program on the MQTT broker retains. Give a filter with a level of its own, like zigbee2mqtt/old_sensor/#."
+    },
+    "mqtt_not_connected": {
+      "message": "Home Assistant is not connected to the MQTT broker right now. Try again once it is."
+    },
+    "mqtt_not_set_up": {
+      "message": "MQTT is not set up, so there is no broker to clear retained messages on."
+    },
+    "mqtt_subscription_not_confirmed": {
+      "message": "The MQTT broker did not confirm the subscription to {topic} in time, so it is not known which retained messages it holds. Nothing was cleared."
+    },
     "no_max_value": {
       "message": "Entity {entity_id} has no max value."
     },
@@ -5831,6 +5852,24 @@
         "data": {
           "name": "Data",
           "description": "Extra notification data for the app, like priority, ttl, channel, image or push. Spook sets actions and tag itself."
+        }
+      }
+    },
+    "mqtt_clear_retained": {
+      "name": "Clear retained messages",
+      "description": "Finds the topics on the MQTT broker that hold a retained message under a topic filter, and clears them. Retained messages stay behind when a device or integration is removed, and MQTT discovery brings its devices back. Clearing a discovery topic removes what it set up from Home Assistant. Home Assistant's own birth and will topics are never cleared.",
+      "fields": {
+        "topic": {
+          "name": "Topic filter",
+          "description": "The topics to clear, as MQTT topic filters with + and # as wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only wildcards, like #, the discovery prefix with only wildcards, like homeassistant/#, and the broker's own topics, starting with $."
+        },
+        "wait": {
+          "name": "Wait",
+          "description": "How long to listen for retained messages, after the broker confirmed the subscription. The broker sends them all right away, so the default of 2 seconds is plenty, unless it is slow or far away. At most 30 seconds."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Find the retained messages, but clear nothing. The response says which topics would have been cleared."
         }
       }
     },

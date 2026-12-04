@@ -2313,6 +2313,19 @@
       "date": "2026-12-02"
     },
     {
+      "id": "mqtt-clear-retained-messages",
+      "hash": "2a9d2b6d3d8f79a5",
+      "source": "7bff4cf8a5da58e5",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス",
+        "integration": "統合",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "number-decrease-value",
       "hash": "3d1a806face55070",
       "source": "35485b249f9d26f2",

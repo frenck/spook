@@ -38,6 +38,7 @@
     "media_player",
     "media_source",
     "mobile_app",
+    "mqtt",
     "persistent_notification",
     "proximity",
     "remote",

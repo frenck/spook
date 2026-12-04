@@ -1,0 +1,103 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/74.mqtt.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/74.mqtt.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "2a02fe823804139a",
+      "source": "1a0a16491ccaa63c",
+      "glossary": {
+        "action": "azione",
+        "device": "dispositivo",
+        "integration": "integrazione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "18049de9201793a2",
+      "source": "33b8acf8184308f1",
+      "glossary": {
+        "action": "azione",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "restart": "riavviare",
+        "tools": "strumenti"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "3affa4bdd2e60eeb",
+      "source": "1e4a35139e589b75",
+      "glossary": {
+        "action": "azione",
+        "device": "dispositivo"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "clear-retained-messages",
+      "hash": "4effc959cbab611b",
+      "source": "b9c6e278ca5ade3a",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "Description": "Descrizione",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "state": "stato",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no targets": "nessun destinatario",
+        "newly added action": "nuova azione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "boolean": "booleano",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "b55af92353815c0f",
+      "source": "3ea15a5e765976dc",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "restart": "riavviare",
+        "use cases": "casi d'uso"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}
