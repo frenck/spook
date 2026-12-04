@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e8e656b9fdb52d15",
-      "source": "c202c08d0744b396",
+      "hash": "67ef63a444df2fd7",
+      "source": "e5a7af38432710c0",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,12 +14,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "1cb3f5de5ad27fd6",
-      "source": "7a369eeaa92297b8",
+      "hash": "fe86e19ed34efeef",
+      "source": "662eaf1603f98725",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -29,17 +29,17 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "0f6214eaed2847dc",
-      "source": "d6bef3be40b741b7",
+      "hash": "a29a069f94089ec3",
+      "source": "bd70bd8cc6a0eb36",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-text",
@@ -99,15 +99,51 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "12dd57c8104e637a",
-      "source": "ee89b4aa3cd550d7",
+      "id": "update-an-input-text",
+      "hash": "8c006fe1f5c96760",
+      "source": "450e96ee92227364",
       "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Initial value": "Startwert",
+        "Minimum length": "Minimale Länge",
+        "Maximum length": "Maximale Länge",
+        "Pattern": "Muster",
+        "Mode": "Modus",
+        "Icon": "Symbol",
+        "Unit of measurement": "Maßeinheit",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "cca9b69b7cedc66f",
+      "source": "600b243679d4f5f5",
+      "glossary": {
+        "automation": "Automation",
         "helper": "Helfer",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

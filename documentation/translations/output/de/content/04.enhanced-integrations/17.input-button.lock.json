@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "0e74397dacfda317",
-      "source": "caccc3a039ac2c44",
+      "hash": "fa005f1724d4b15e",
+      "source": "0828b61d9417dbc7",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,12 +14,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "e0579dbc9bec3839",
-      "source": "0a2bc2fe6ef86db2",
+      "hash": "8d584b26f8c46e38",
+      "source": "ad6d3758eb764b22",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -30,17 +30,17 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "99e2605867f47452",
-      "source": "2517ec4323ff6656",
+      "hash": "44656a19e7c018ad",
+      "source": "6e62d5943531857e",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-button",
@@ -94,15 +94,46 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "6e9a8d3e93691043",
-      "source": "ab5bbd2537fedd8a",
+      "id": "update-an-input-button",
+      "hash": "db668fc6df429a4a",
+      "source": "3753f8f0c3349053",
       "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Icon": "Symbol",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "709f52b0c79c3207",
+      "source": "7b31c1619f19d563",
+      "glossary": {
+        "automation": "Automation",
+        "helper": "Helfer",
+        "icon": "Symbol",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

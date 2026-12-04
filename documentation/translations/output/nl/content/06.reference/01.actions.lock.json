@@ -525,6 +525,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-update",
+      "hash": "a1cb819eeab6e7d6",
+      "source": "29579248f572c432",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "counter-decrement-counter",
       "hash": "a8db16030cfbf68a",
       "source": "d9afc986f3bb1657",
@@ -1214,6 +1224,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-boolean-update",
+      "hash": "7c4b9a1f5441b63f",
+      "source": "75ba2f69203e4a24",
+      "glossary": {
+        "action": "actie",
+        "icon": "icoon"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-boolean-turn-on-for",
       "hash": "76da6e50f72af34a",
       "source": "558fb6489cf60f16",
@@ -1258,6 +1279,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-button-update",
+      "hash": "5766cc46e53c765f",
+      "source": "9fa3d1cec2b6613d",
+      "glossary": {
+        "action": "actie",
+        "icon": "icoon"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-datetime-create",
       "hash": "c23f1d4a1053ecb7",
       "source": "f64bad322606e1ac",
@@ -1280,6 +1312,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-datetime-update",
+      "hash": "0c0e7efa55027d3f",
+      "source": "f7665b73314188b4",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-number-create",
       "hash": "592aa5683e2a17a2",
       "source": "50d14866a6f13b85",
@@ -1300,6 +1342,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-update",
+      "hash": "208772483eb627f3",
+      "source": "070b1253443411cb",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "input-number-decrease-value",
@@ -1376,6 +1428,37 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-select-update",
+      "hash": "ee859039bd22add3",
+      "source": "1e27a95f04b1a3ba",
+      "glossary": {
+        "action": "actie",
+        "icon": "icoon"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-add-options",
+      "hash": "8edce6d5e8c17d2a",
+      "source": "f57147a0a10a45e4",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-remove-options",
+      "hash": "27a0914ca52c3629",
+      "source": "74d4222162e21570",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-select-select-random-option",
       "hash": "b536c8e380579d5b",
       "source": "589bebfabf24bbaa",
@@ -1440,6 +1523,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-text-update",
+      "hash": "cb5012baec93acc9",
+      "source": "482ced74323dfadf",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-all-discovered-devices-services",
@@ -2416,6 +2509,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-update",
+      "hash": "447fbfa520fc4bae",
+      "source": "fa91807b722b4fe4",
+      "glossary": {
+        "action": "actie",
+        "icon": "icoon",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "timer-set-duration",

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6e3b9b70a15bb47b",
-      "source": "caccc3a039ac2c44",
+      "hash": "26c82a87195f4668",
+      "source": "0828b61d9417dbc7",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "477ed45cb73f480f",
-      "source": "0a2bc2fe6ef86db2",
+      "hash": "940368bad55b4292",
+      "source": "ad6d3758eb764b22",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -30,17 +30,17 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "44aab28f785a47db",
-      "source": "2517ec4323ff6656",
+      "hash": "fbbca4288357303e",
+      "source": "6e62d5943531857e",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-button",
@@ -129,16 +129,63 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "76077aa1a8a56dac",
-      "source": "ab5bbd2537fedd8a",
+      "id": "update-an-input-button",
+      "hash": "d3b174923fe38a01",
+      "source": "3753f8f0c3349053",
       "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Name": "Nom",
+        "Icon": "Icône",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
         "helper": "entrée",
+        "icon": "icône",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "13b0235867a33202",
+      "source": "7b31c1619f19d563",
+      "glossary": {
+        "automation": "automatisation",
+        "helper": "entrée",
+        "icon": "icône",
         "script": "script",
         "use cases": "cas d'usage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -1145,6 +1145,9 @@
     "input_number_not_editable": {
       "message": "This input number is not editable: {entity_id}."
     },
+    "input_select_needs_an_option": {
+      "message": "Removing these would leave {entity_id} without options. An input select needs one option at least."
+    },
     "integration_entries_required": {
       "message": "Name the integration entries to change, or their integration."
     },
@@ -4083,6 +4086,48 @@
         }
       }
     },
+    "input_select_update": {
+      "name": "Update an input select",
+      "description": "Changes the settings of input selects made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the input select. The entity ID stays the same."
+        },
+        "options": {
+          "name": "Options",
+          "description": "All options to choose from, in order. Each option can only be in it once. To add or remove a few, use the add options and remove options actions instead."
+        },
+        "initial": {
+          "name": "Initial option",
+          "description": "The option it starts on when Home Assistant starts, which has to be one of the options."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the input select."
+        }
+      }
+    },
+    "input_select_add_options": {
+      "name": "Add options",
+      "description": "Adds options to input selects made in the UI, at the end, and they stay. An option already there is left where it is.",
+      "fields": {
+        "options": {
+          "name": "Options",
+          "description": "The options to add, in the order they should come."
+        }
+      }
+    },
+    "input_select_remove_options": {
+      "name": "Remove options",
+      "description": "Removes options from input selects made in the UI, and they stay removed. An option that is not there is skipped. An input select keeps one option at least.",
+      "fields": {
+        "options": {
+          "name": "Options",
+          "description": "The options to remove."
+        }
+      }
+    },
     "input_select_random": {
       "name": "Select random option",
       "description": "Select a random option for an input_select entity.",
@@ -4255,6 +4300,40 @@
         }
       }
     },
+    "counter_update": {
+      "name": "Update a counter",
+      "description": "Changes the settings of counters made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the counter. The entity ID stays the same."
+        },
+        "initial": {
+          "name": "Initial value",
+          "description": "The value the counter starts at, and goes back to on a reset."
+        },
+        "minimum": {
+          "name": "Minimum",
+          "description": "The lowest value the counter can go down to."
+        },
+        "maximum": {
+          "name": "Maximum",
+          "description": "The highest value the counter can go up to."
+        },
+        "step": {
+          "name": "Step",
+          "description": "How much the counter goes up or down by each time."
+        },
+        "restore": {
+          "name": "Restore",
+          "description": "Restore the value of the counter when Home Assistant starts, rather than starting over at the initial value."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the counter."
+        }
+      }
+    },
     "input_boolean_create": {
       "name": "Create an input boolean",
       "description": "Creates a new input boolean (toggle) helper on the fly. Returns the entity ID of the new input boolean.",
@@ -4284,6 +4363,24 @@
         "entity_id": {
           "name": "Entity ID",
           "description": "The input boolean(s) to delete."
+        }
+      }
+    },
+    "input_boolean_update": {
+      "name": "Update an input boolean",
+      "description": "Changes the settings of input booleans made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the input boolean. The entity ID stays the same."
+        },
+        "initial": {
+          "name": "Initial value",
+          "description": "The value it starts with when Home Assistant starts."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the input boolean."
         }
       }
     },
@@ -4359,6 +4456,44 @@
         }
       }
     },
+    "input_text_update": {
+      "name": "Update an input text",
+      "description": "Changes the settings of input texts made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the input text. The entity ID stays the same."
+        },
+        "initial": {
+          "name": "Initial value",
+          "description": "The text it starts with when Home Assistant starts."
+        },
+        "min": {
+          "name": "Minimum length",
+          "description": "The shortest the text can be."
+        },
+        "max": {
+          "name": "Maximum length",
+          "description": "The longest the text can be."
+        },
+        "pattern": {
+          "name": "Pattern",
+          "description": "A regular expression the text has to match."
+        },
+        "mode": {
+          "name": "Mode",
+          "description": "Show the text as is, or hide it like a password."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the input text."
+        },
+        "unit_of_measurement": {
+          "name": "Unit of measurement",
+          "description": "The unit to show next to the text."
+        }
+      }
+    },
     "input_button_create": {
       "name": "Create an input button",
       "description": "Creates a new input button helper on the fly. Returns the entity ID of the new input button.",
@@ -4384,6 +4519,20 @@
         "entity_id": {
           "name": "Entity ID",
           "description": "The input button(s) to delete."
+        }
+      }
+    },
+    "input_button_update": {
+      "name": "Update an input button",
+      "description": "Changes the settings of input buttons made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the input button. The entity ID stays the same."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the input button."
         }
       }
     },
@@ -4424,6 +4573,32 @@
         "entity_id": {
           "name": "Entity ID",
           "description": "The input datetime(s) to delete."
+        }
+      }
+    },
+    "input_datetime_update": {
+      "name": "Update an input datetime",
+      "description": "Changes the settings of input datetimes made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the input datetime. The entity ID stays the same."
+        },
+        "has_date": {
+          "name": "Has a date",
+          "description": "Whether it holds a date. At least one of date and time has to be on."
+        },
+        "has_time": {
+          "name": "Has a time",
+          "description": "Whether it holds a time. At least one of date and time has to be on."
+        },
+        "initial": {
+          "name": "Initial value",
+          "description": "The date and/or time it starts with, like 2026-12-31, 08:30:00, or 2026-12-31 08:30:00."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the input datetime."
         }
       }
     },
@@ -4476,6 +4651,40 @@
         "entity_id": {
           "name": "Entity ID",
           "description": "The input number(s) to delete."
+        }
+      }
+    },
+    "input_number_update": {
+      "name": "Update an input number",
+      "description": "Changes the settings of input numbers made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the input number. The entity ID stays the same."
+        },
+        "min": {
+          "name": "Minimum",
+          "description": "The minimum value of the input number."
+        },
+        "max": {
+          "name": "Maximum",
+          "description": "The maximum value of the input number."
+        },
+        "step": {
+          "name": "Step size",
+          "description": "The step size of the input number."
+        },
+        "mode": {
+          "name": "Display mode",
+          "description": "The display mode of the input number, which can be either a slider or an input box."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the input number."
+        },
+        "unit_of_measurement": {
+          "name": "Unit of measurement",
+          "description": "The unit of measurement of the input number."
         }
       }
     },
@@ -4794,6 +5003,28 @@
         "entity_id": {
           "name": "Entity ID",
           "description": "The timer(s) to delete."
+        }
+      }
+    },
+    "timer_update": {
+      "name": "Update a timer",
+      "description": "Changes the settings of timers made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same. A running timer keeps running.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "The new name of the timer. The entity ID stays the same."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long the timer runs when it is started."
+        },
+        "restore": {
+          "name": "Restore",
+          "description": "Restore the state of the timer when Home Assistant starts, so a running timer keeps running across a restart."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The new icon of the timer."
         }
       }
     },

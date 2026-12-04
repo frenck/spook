@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c020518cade037ef",
-      "source": "2d9cb02279deaf3e",
+      "hash": "b8609682ba9147f6",
+      "source": "5878cf0a59674eac",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -14,12 +14,12 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "4af7a3df8c6c211b",
-      "source": "4b0d56434b5b3b42",
+      "hash": "8bfa55a8536ded66",
+      "source": "1334a89e6b50959c",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -30,17 +30,17 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b777d667c721afee",
-      "source": "6b808c121174299f",
+      "hash": "4c5a95d0490359d9",
+      "source": "2992c6060daa8b1f",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-datetime",
@@ -133,16 +133,64 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-datetime",
+      "hash": "b8d4a0e34b31c8af",
+      "source": "f1ac8c356bd4633f",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Has a date": "日付あり",
+        "Has a time": "時刻あり",
+        "Initial value": "初期値",
+        "Icon": "アイコン",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "boolean": "ブール値",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "c1c06ed580a789df",
-      "source": "4759c34f27b633d5",
+      "hash": "c01c5850be658526",
+      "source": "f5d35fed2b0fdb34",
       "glossary": {
         "helper": "ヘルパー",
         "script": "スクリプト",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

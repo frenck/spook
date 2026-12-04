@@ -5,20 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a7b7746da8471e5f",
-      "source": "6226c457b8732d1e",
+      "hash": "7893fe84c6475aac",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "action",
         "helper": "entrée",
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "cd668b5d75f4127f",
-      "source": "b79eda09f8b2b434",
+      "hash": "4386c1373dd66ec5",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -30,18 +30,18 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "99e0f6317e833e73",
-      "source": "f2c38ceb1f056de9",
+      "hash": "0955c13e480c92ec",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "action",
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
@@ -137,6 +137,58 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "5ce90c2f6117b8ba",
+      "source": "728536389a4e1be3",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Name": "Nom",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Step size": "Taille du pas",
+        "Display mode": "Mode d'affichage",
+        "Icon": "Icône",
+        "Unit of measurement": "Unité de mesure",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "helper": "entrée",
+        "icon": "icône",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "float": "nombre décimal",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -326,8 +378,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "b628a1ae79d7f983",
-      "source": "5ea8298990cc24c0",
+      "hash": "dbec880deefea486",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -338,7 +390,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

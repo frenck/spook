@@ -205,6 +205,9 @@
     "counter_delete": {
       "service": "mdi:delete"
     },
+    "counter_update": {
+      "service": "mdi:pencil-box"
+    },
     "cover_decrease_position": {
       "service": "mdi:arrow-down-box"
     },
@@ -496,6 +499,9 @@
     "input_boolean_delete": {
       "service": "mdi:delete"
     },
+    "input_boolean_update": {
+      "service": "mdi:pencil-box"
+    },
     "input_boolean_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },
@@ -508,11 +514,17 @@
     "input_button_delete": {
       "service": "mdi:delete"
     },
+    "input_button_update": {
+      "service": "mdi:pencil-box"
+    },
     "input_datetime_create": {
       "service": "mdi:calendar-clock"
     },
     "input_datetime_delete": {
       "service": "mdi:delete"
+    },
+    "input_datetime_update": {
+      "service": "mdi:calendar-edit"
     },
     "input_number_create": {
       "service": "mdi:numeric"
@@ -522,6 +534,9 @@
     },
     "input_number_delete": {
       "service": "mdi:delete"
+    },
+    "input_number_update": {
+      "service": "mdi:pencil-box"
     },
     "input_number_increment": {
       "service": "mdi:plus-box"
@@ -541,6 +556,15 @@
     "input_select_delete": {
       "service": "mdi:delete"
     },
+    "input_select_update": {
+      "service": "mdi:playlist-edit"
+    },
+    "input_select_add_options": {
+      "service": "mdi:playlist-plus"
+    },
+    "input_select_remove_options": {
+      "service": "mdi:playlist-minus"
+    },
     "input_select_random": {
       "service": "mdi:dice-multiple"
     },
@@ -558,6 +582,9 @@
     },
     "input_text_delete": {
       "service": "mdi:delete"
+    },
+    "input_text_update": {
+      "service": "mdi:text-box-edit"
     },
     "light_decrease_brightness": {
       "service": "mdi:brightness-5"
@@ -768,6 +795,9 @@
     },
     "timer_delete": {
       "service": "mdi:timer-remove"
+    },
+    "timer_update": {
+      "service": "mdi:timer-cog-outline"
     },
     "timer_set_duration": {
       "service": "mdi:timer-edit"

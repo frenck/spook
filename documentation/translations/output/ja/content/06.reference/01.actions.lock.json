@@ -573,6 +573,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-update",
+      "hash": "0883331ad63e93b3",
+      "source": "29579248f572c432",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "counter-decrement-counter",
       "hash": "6ea97917aa81f74e",
       "source": "d9afc986f3bb1657",
@@ -1331,6 +1342,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-boolean-update",
+      "hash": "ac462b6538ae62fa",
+      "source": "75ba2f69203e4a24",
+      "glossary": {
+        "action": "アクション",
+        "icon": "アイコン",
+        "boolean": "ブール値",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-boolean-turn-on-for",
       "hash": "de36d9a9e7511485",
       "source": "558fb6489cf60f16",
@@ -1381,6 +1405,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-button-update",
+      "hash": "be70ad8fdd9004c9",
+      "source": "9fa3d1cec2b6613d",
+      "glossary": {
+        "action": "アクション",
+        "icon": "アイコン",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-datetime-create",
       "hash": "6c6a8d47f35716d2",
       "source": "f64bad322606e1ac",
@@ -1405,6 +1441,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-datetime-update",
+      "hash": "dd12e431b920ada7",
+      "source": "f7665b73314188b4",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-number-create",
       "hash": "9d657cdbaa3b400b",
       "source": "50d14866a6f13b85",
@@ -1427,6 +1474,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-update",
+      "hash": "b68e8fc3e68e092d",
+      "source": "070b1253443411cb",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "input-number-decrease-value",
@@ -1510,6 +1568,40 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-select-update",
+      "hash": "bd723cb4004064f4",
+      "source": "1e27a95f04b1a3ba",
+      "glossary": {
+        "action": "アクション",
+        "icon": "アイコン",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-add-options",
+      "hash": "6feea36a014c7936",
+      "source": "f57147a0a10a45e4",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-remove-options",
+      "hash": "97fc1d1e31e421e6",
+      "source": "74d4222162e21570",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-select-select-random-option",
       "hash": "d97130423890bfb6",
       "source": "589bebfabf24bbaa",
@@ -1585,6 +1677,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-text-update",
+      "hash": "41b83a7f36c283fa",
+      "source": "482ced74323dfadf",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-all-discovered-devices-services",
@@ -2659,6 +2762,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-update",
+      "hash": "c7acdab6027d6776",
+      "source": "fa91807b722b4fe4",
+      "glossary": {
+        "action": "アクション",
+        "icon": "アイコン",
+        "restart": "再起動",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "timer-set-duration",

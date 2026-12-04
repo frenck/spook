@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import math
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import voluptuous as vol
 
@@ -20,22 +19,10 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....helper_collections import async_get_storage_collection
 from ....services import AbstractSpookEntityComponentService
+from . import finite
 
 if TYPE_CHECKING:
     from homeassistant.core import ServiceCall
-
-
-def _finite(value: Any) -> float:
-    """Validate a number that is an actual number.
-
-    `float` takes "inf" and "nan" happily, and Home Assistant stores those as
-    nothing, which leaves a helper with a range it cannot load again.
-    """
-    number = float(vol.Coerce(float)(value))
-    if not math.isfinite(number):
-        message = "The range has to be made of finite numbers"
-        raise vol.Invalid(message)
-    return number
 
 
 class SpookService(AbstractSpookEntityComponentService[InputNumber]):
@@ -52,9 +39,9 @@ class SpookService(AbstractSpookEntityComponentService[InputNumber]):
     # somebody changing it.
     admin_only = True
     schema = {
-        vol.Optional(CONF_MIN): _finite,
-        vol.Optional(CONF_MAX): _finite,
-        vol.Optional(CONF_STEP): vol.All(_finite, vol.Range(min=1e-9)),
+        vol.Optional(CONF_MIN): finite,
+        vol.Optional(CONF_MAX): finite,
+        vol.Optional(CONF_STEP): vol.All(finite, vol.Range(min=1e-9)),
     }
 
     async def async_handle_service(

@@ -5,21 +5,21 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "de0489c0a91967ac",
-      "source": "5ac36213dff506f6",
+      "hash": "1da3821fb1a37bef",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "helper": "Helfer",
         "script": "Skript"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "79a93cd2dc312656",
-      "source": "18a4ae4d165cee49",
+      "hash": "cb5382cece8b360b",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -27,17 +27,17 @@
         "script": "Skript",
         "template": "Template"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "93b55e67036b0d7e",
-      "source": "964427f006e728fa",
+      "hash": "7d36fd1fadc0353d",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "Aktion"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -140,14 +140,47 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-counter",
+      "hash": "5b1092bf5186499b",
+      "source": "08b95ad12c2db2d0",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Initial value": "Startwert",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Step": "Schritt",
+        "Restore": "Wiederherstellen",
+        "Icon": "Symbol",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "25217bea74e8a8d0",
-      "source": "a12bc3d3099b094a",
+      "hash": "c1cc50ae63f26230",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "Helfer",
         "script": "Skript"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     }
   ]
