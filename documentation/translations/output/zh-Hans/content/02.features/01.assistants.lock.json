@@ -109,8 +109,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "53f039e30b9bcbb6",
-      "source": "8cf2e137b6656d85",
+      "hash": "77ab124961dd1b08",
+      "source": "9768836818271a77",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -122,7 +122,7 @@
         "trigger": "触发条件",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

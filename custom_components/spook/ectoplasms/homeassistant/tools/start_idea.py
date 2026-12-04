@@ -366,9 +366,9 @@ def _inspiration(match: CatalogueMatch, hass: HomeAssistant) -> dict[str, Any]:
         )
         + "Work it out with the person: which of their entities play which "
         "part, and what they would like it to do. Tell them Spook brought "
-        "the idea up, and where it was seen. Then write the automation, "
-        "check it with spook__check_draft, and save it with "
-        "spook__save_config once they agree."
+        "the idea up, and where it was seen. Then write the automation, and "
+        "save it with spook__save_config once they agree: it checks and "
+        "lints what it saves."
     )
     return data
 
@@ -400,8 +400,8 @@ class SpookTool(AbstractSpookTool):
         "Get one idea from spook__list_ideas in full. One with draft true "
         "becomes a draft automation, or the options of a helper, filled in "
         "with this house's entities. It saves nothing. Show the draft to the "
-        "person first. Then check an automation with spook__check_draft and "
-        "save it with spook__save_config; make a helper with "
+        "person first. Then save an automation with spook__save_config, "
+        "which checks and lints it; make a helper with "
         "spook__create_helper. It picks the entities named for the role "
         "first, and the rest by name; give entities to pick others, and area "
         "for an idea about one area. assumes says what is guessed, like "
@@ -505,9 +505,9 @@ class SpookTool(AbstractSpookTool):
                 if len(notify) > 1:
                     data["notify_choices"] = notify
         data["next"] = (
-            f"Show the draft to the person. Check it with spook__check_draft "
-            f"as kind {idea.kind}, then save it with spook__save_config once "
-            "they agree." + _ask_first(data)
+            f"Show the draft to the person. Save it with spook__save_config "
+            f"as kind {idea.kind} once they agree, and read what it reports "
+            "back: it checks and lints what it saves." + _ask_first(data)
         )
 
         _add_what_the_linter_finds(hass, idea.kind, data)

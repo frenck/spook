@@ -39,6 +39,9 @@ if TYPE_CHECKING:
 _SAVE = "spook__save_config"
 _DELETE = "spook__delete_config"
 
+# How many of the linter's findings a save hands back in full.
+_LINT_SHOWN = 10
+
 _CONFIGURATION = """
 homeassistant:
   packages:
@@ -446,7 +449,7 @@ async def test_what_is_refused_stays_refused_when_the_linter_fails(
     assert result.error
     assert "does not take" in result.data["error"]
     assert result.data["error"].endswith("Nothing was saved.")
-    assert "could not look up advice for the automation" in caplog.text
+    assert "could not lint the automation" in caplog.text
     assert _text(hass, "automations.yaml") == before
 
 
@@ -979,3 +982,341 @@ async def test_a_load_error_leaves_out_what_a_template_read(
     assert error is not None
     assert "hunter2" not in error
     assert "api_key" not in error
+
+
+async def test_a_save_lints_what_it_saves_and_saves_it_anyway(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test what the linter finds comes back, the worst first, and is saved.
+
+    How it is written informs, it never holds a save back: Home Assistant
+    takes this, so it is saved as given.
+    """
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={
+            **_NEW_AUTOMATION,
+            "actions": [
+                {"service": "light.turn_off", "target": {"entity_id": "light.kitchen"}},
+                {"wait_template": "{{ true }}", "continue_on_timeout": False},
+            ],
+        },
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "created"
+    assert _stored(hass, "automations.yaml", result.data["id"]) is not None
+
+    assert result.data["lint_counts"] == {"mistake": 1, "renamed": 1}
+    assert [row["rule"] for row in result.data["lint"]] == [
+        "wait_without_timeout",
+        "service_renamed",
+    ]
+    assert set(result.data["rules"]) == {"wait_without_timeout", "service_renamed"}
+    assert result.data["next"].startswith("Read spook__best_practices")
+    assert "spook__check_draft" not in result.data["next"]
+    assert "something to fix in how it is written" in result.data["note"]
+
+
+async def test_a_save_with_only_advice_says_it_is_advice(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test advice is said to be advice, not something to fix."""
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={
+            **_NEW_AUTOMATION,
+            "conditions": [
+                {
+                    "condition": "template",
+                    "value_template": "{{ is_state('light.kitchen', 'on') }}",
+                }
+            ],
+        },
+    )
+
+    assert not result.error, result.data
+    assert result.data["lint_counts"] == {"advice": 1}
+    assert "advice on how it is written" in result.data["note"]
+    assert "something to fix" not in result.data["note"]
+
+
+async def test_a_save_hands_back_the_worst_of_the_linter_and_counts_the_rest(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a save keeps to the token budget, and says where the rest is."""
+    step = {"service": "light.turn_off", "target": {"entity_id": "light.kitchen"}}
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={**_NEW_AUTOMATION, "actions": [dict(step) for _ in range(12)]},
+    )
+
+    assert not result.error, result.data
+    assert result.data["lint_counts"] == {"renamed": 12}
+    assert len(result.data["lint"]) == _LINT_SHOWN
+    assert "This shows 10 of 12: spook__check_draft" in result.data["next"]
+
+
+async def test_a_clean_save_has_nothing_to_lint(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a save the linter has nothing on says nothing about it."""
+    result = await _call(
+        hass, _SAVE, hass_admin_user, kind="automation", config=_NEW_AUTOMATION
+    )
+
+    assert not result.error, result.data
+    assert not {"lint", "lint_counts", "rules", "next", "lint_error"} & set(result.data)
+    assert "linter" not in result.data["note"]
+
+
+async def test_a_save_is_saved_when_the_linter_trips(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a linter that cannot read the draft costs the lint, not the save."""
+
+    def _trips(*_: Any) -> None:
+        message = "A rule that cannot read this"
+        raise TypeError(message)
+
+    monkeypatch.setattr(
+        "custom_components.spook.ectoplasms.homeassistant.tools.save_config.lint",
+        _trips,
+    )
+
+    result = await _call(
+        hass, _SAVE, hass_admin_user, kind="automation", config=_NEW_AUTOMATION
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "created"
+    assert "was not linted" in result.data["lint_error"]
+    assert "could not lint the automation" in caplog.text
+
+
+async def test_a_new_one_had_nothing_before(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a save of a new one says there was nothing, and how to undo it."""
+    result = await _call(
+        hass, _SAVE, hass_admin_user, kind="automation", config=_NEW_AUTOMATION
+    )
+
+    assert not result.error, result.data
+    assert result.data["before"] is None
+    assert "spook__delete_config" in result.data["undo"]
+
+
+async def test_a_change_hands_back_what_was_there_to_undo_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a change returns what it replaced, and saving that back undoes it."""
+    stored_before = _stored(hass, "automations.yaml", "1700000000000")
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.wake_up",
+        config={**_NEW_AUTOMATION, "alias": "Wake up gently"},
+    )
+
+    assert not result.error, result.data
+    assert result.data["before"] == {
+        key: value for key, value in stored_before.items() if key != "id"
+    }
+    assert "save before back" in result.data["undo"]
+
+    undone = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.wake_up",
+        config=result.data["before"],
+    )
+
+    assert not undone.error, undone.data
+    assert _stored(hass, "automations.yaml", "1700000000000") == stored_before
+
+
+async def test_a_change_of_one_written_the_old_way_is_not_taken_for_a_race(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test checking what is stored leaves what is stored as it was.
+
+    Home Assistant's validation rewrites an old `service` to `action` in
+    place. Done to what was read from the file, that read no longer matched
+    the file, and every change of one written the old way was refused as
+    changed meanwhile.
+    """
+    _write(
+        hass,
+        "automations.yaml",
+        _AUTOMATIONS.replace("- action: script.morning", "- service: script.morning"),
+    )
+    await hass.services.async_call("automation", "reload", blocking=True)
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.wake_up",
+        config={**_NEW_AUTOMATION, "alias": "Wake up"},
+    )
+
+    assert not result.error, result.data
+    assert result.data["before"]["actions"] == [{"service": "script.morning"}]
+
+
+async def test_a_change_of_a_big_one_says_it_left_out_what_was_there(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test what was there is left out whole when it is too big, and said."""
+    monkeypatch.setattr(config_writing, "_BEFORE_CHARACTERS", 10)
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        entity_id="automation.wake_up",
+        config=_NEW_AUTOMATION,
+    )
+
+    assert not result.error, result.data
+    assert "before" not in result.data
+    assert "undo" not in result.data
+    assert "too big to hand back whole" in result.data["before_left_out"]
+
+
+async def test_delete_hands_back_what_it_deleted(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a delete returns what it was, and saving that makes it again."""
+    stored_before = _stored(hass, "scenes.yaml", "1700000000003")
+
+    shown = await _call(hass, _DELETE, hass_admin_user, entity_id="scene.night")
+    assert "before" not in shown.data
+
+    result = await _call(
+        hass, _DELETE, hass_admin_user, entity_id="scene.night", confirm=True
+    )
+
+    assert not result.error, result.data
+    assert result.data["before"] == {
+        "name": "Night",
+        "entities": {"light.kitchen": "off"},
+    }
+    assert "spook__save_config" in result.data["undo"]
+
+    again = await _call(
+        hass, _SAVE, hass_admin_user, kind="scene", config=result.data["before"]
+    )
+
+    assert not again.error, again.data
+    assert _stored(hass, "scenes.yaml", again.data["id"]) == {
+        "id": again.data["id"],
+        **{key: value for key, value in stored_before.items() if key != "id"},
+    }
+
+
+def test_what_was_there_is_left_out_when_it_has_no_json() -> None:
+    """Test what the tool result cannot encode is left out, and said.
+
+    Measured leniently, bytes from `!!binary` passed, and the result then
+    failed to encode after the write had already happened.
+    """
+    before = config_writing.as_it_was(
+        {"id": "1", "alias": "Blob", "variables": {"blob": b"\x00\x01"}}
+    )
+
+    assert "before" not in before
+    assert "cannot be handed back as JSON" in before["before_left_out"]
+
+
+async def test_delete_of_a_script_without_an_alias_says_to_give_it_one(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the undo of a script without an alias says it needs one.
+
+    A new script takes its ID from its alias, so saved back as it was, it
+    is refused.
+    """
+    _write(hass, "scripts.yaml", _SCRIPTS + "nameless:\n  sequence:\n    - delay: 1\n")
+    await hass.services.async_call("script", "reload", blocking=True)
+
+    result = await _call(
+        hass, _DELETE, hass_admin_user, entity_id="script.nameless", confirm=True
+    )
+
+    assert not result.error, result.data
+    assert result.data["before"] == {"sequence": [{"delay": 1}]}
+    assert "add an alias" in result.data["undo"]
+
+    again = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        config={**result.data["before"], "alias": "Nameless"},
+    )
+
+    assert not again.error, again.data
+    assert again.data["id"] == "nameless"
+
+
+async def test_delete_of_a_script_with_an_alias_says_nothing_of_one(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the undo of a script with an alias does not ask for one."""
+    result = await _call(
+        hass, _DELETE, hass_admin_user, entity_id="script.evening", confirm=True
+    )
+
+    assert not result.error, result.data
+    assert "alias" not in result.data["undo"]
+
+
+async def test_saving_what_is_there_still_lints_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test handing in what the file holds is linted, with nothing to undo."""
+    _write(
+        hass,
+        "scripts.yaml",
+        _SCRIPTS.replace("- action: light.turn_on", "- service: light.turn_on"),
+    )
+    await hass.services.async_call("script", "reload", blocking=True)
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        entity_id="script.morning",
+        config=_file(hass, "scripts.yaml")["morning"],
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "unchanged"
+    assert result.data["lint_counts"] == {"renamed": 1}
+    assert [row["rule"] for row in result.data["lint"]] == ["service_renamed"]
+    assert "see lint" in result.data["note"]
+    assert "before" not in result.data
+    assert "undo" not in result.data

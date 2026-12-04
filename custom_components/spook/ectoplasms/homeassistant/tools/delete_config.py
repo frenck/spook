@@ -13,6 +13,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....config_writing import (
     Kind,
+    as_it_was,
     async_read,
     async_stored_key,
     async_used_by,
@@ -20,6 +21,7 @@ from ....config_writing import (
     domain_of,
     kind_of,
     mutation_lock,
+    new_key,
     remove,
     stored,
     writing,
@@ -59,6 +61,50 @@ async def _async_lookup(
     return kind, key
 
 
+async def _async_delete(
+    hass: HomeAssistant, kind: Kind, key: str, entity_id: str
+) -> dict[str, Any] | ToolResult:
+    """Take it out of the file, and return what it was, or why it could not.
+
+    Read once more right before the write: finding the usages waited, and
+    the editor can have saved meanwhile. Under the editor's own lock, so its
+    save cannot land in between.
+    """
+    async with mutation_lock(hass, kind):
+        if isinstance(current := await async_read(hass, kind), ToolResult):
+            return current
+        if (deleted := stored(hass, kind, current, key)) is None:
+            return error(f"{entity_id} was deleted just now. Nothing was deleted.")
+
+        remove(hass, kind, current, key)
+        try:
+            await async_write(hass, kind, current)
+        except (HomeAssistantError, OSError) as err:
+            return error(f"Could not write {kind.file}: {err}. Nothing was deleted.")
+    return deleted
+
+
+def _undo(kind: Kind, deleted: Any) -> dict[str, Any]:
+    """Return what it was, and how a following turn makes it again."""
+    before = as_it_was(deleted)
+    if "before" not in before:
+        return before
+
+    before["undo"] = (
+        "To undo, save before with spook__save_config, without entity_id. "
+        "It comes back as a new one, under a new ID."
+    )
+
+    # Made again, it gets its ID the way a new one does. A script takes it
+    # from its alias, and one stored without an alias cannot be made again.
+    if isinstance(deleted, dict) and new_key(kind, deleted) is None:
+        before["undo"] += (
+            " It has no alias, and a new script needs one: add an alias to "
+            "before when saving it back."
+        )
+    return before
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -73,7 +119,8 @@ class SpookTool(AbstractSpookTool):
         "nothing, and returns every automation, script, scene, dashboard "
         "and helper that uses it. Show that to the person. Only after they "
         "agree, call again with confirm set to true, which looks again and "
-        "deletes. Anything that used it then points at something that is "
+        "deletes, and returns what it was under before, to save again for "
+        "an undo. Anything that used it then points at something that is "
         "not there. One written by hand in YAML is refused, with where it is."
     )
     prompt_hint = (
@@ -147,24 +194,9 @@ class SpookTool(AbstractSpookTool):
                     }
                 )
 
-            # Read once more right before the write: finding the usages
-            # waited, and the editor can have saved meanwhile. Under the
-            # editor's own lock, so its save cannot land in between.
-            async with mutation_lock(hass, kind):
-                if isinstance(current := await async_read(hass, kind), ToolResult):
-                    return current
-                if stored(hass, kind, current, key) is None:
-                    return error(
-                        f"{entity_id} was deleted just now. Nothing was deleted."
-                    )
-
-                remove(hass, kind, current, key)
-                try:
-                    await async_write(hass, kind, current)
-                except (HomeAssistantError, OSError) as err:
-                    return error(
-                        f"Could not write {kind.file}: {err}. Nothing was deleted."
-                    )
+            deleted = await _async_delete(hass, kind, key, entity_id)
+            if isinstance(deleted, ToolResult):
+                return deleted
 
             # What the editor's view does after a delete: the registry entry
             # goes, and the entity with it. No reload needed.
@@ -176,6 +208,7 @@ class SpookTool(AbstractSpookTool):
             data={
                 "action": "deleted",
                 **described,
+                **_undo(kind, deleted),
                 "note": (
                     f"The {kind.domain} {entity_id} was deleted from "
                     f"{kind.file}. Nothing else changed"

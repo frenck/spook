@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import asyncio
 from contextlib import suppress
+from copy import deepcopy
 from dataclasses import dataclass
 import inspect
+import json
 from pathlib import PurePath
 import time
 from typing import TYPE_CHECKING, Any, Final
@@ -62,6 +64,7 @@ from homeassistant.helpers import (
     entity_registry as er,
     issue_registry as ir,
 )
+from homeassistant.helpers.json import JSONEncoder
 from homeassistant.util import slugify
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.hass_dict import HassKey
@@ -83,6 +86,10 @@ SAVE_ANYWAY_DESCRIPTION: Final = (
     "Save even though the check found something that does not exist. Only "
     "when the person said so."
 )
+
+# Past this, a configuration as it was is not handed back to save again:
+# the same cap Spook's diagnostics hand over by.
+_BEFORE_CHARACTERS: Final = 20_000
 
 _WRITING: HassKey[asyncio.Lock] = HassKey("spook_config_writing")
 _VIEWS: HassKey[dict[str, BaseEditConfigView[Any]]] = HassKey("spook_config_views")
@@ -111,6 +118,43 @@ _KINDS: Final = {
 def kind_of(domain: str) -> Kind:
     """Return the kind by its domain, one of `KINDS`."""
     return _KINDS[domain]
+
+
+def without_id(config: dict[str, Any]) -> dict[str, Any]:
+    """Return a configuration without its ID, which Spook picks and keeps."""
+    return {key: value for key, value in config.items() if key != CONF_ID}
+
+
+def as_it_was(config: Any) -> dict[str, Any]:
+    """Return a configuration as it was, for an assistant to save back.
+
+    That is the undo: no journal, the conversation holds it. Without its
+    ID, which a save leaves out anyway. One too big to hand back whole is
+    left out, and that is said: cut short, it cannot be saved back.
+    """
+    # A hand-edited file can hold something that is not a mapping at all.
+    before = without_id(config) if isinstance(config, dict) else config
+    # Measured with the encoder the tool result goes through, and nothing
+    # more lenient: what it cannot encode, like `!!binary` bytes or a key
+    # YAML loaded as a date, fails the result after the write happened.
+    try:
+        characters = len(json.dumps(before, ensure_ascii=False, cls=JSONEncoder))
+    except TypeError, ValueError:
+        return {
+            "before_left_out": (
+                "It holds something that cannot be handed back as JSON. "
+                "A backup of Home Assistant holds it."
+            )
+        }
+    if characters <= _BEFORE_CHARACTERS:
+        return {"before": before}
+
+    return {
+        "before_left_out": (
+            f"It was {characters} characters, too big to hand back whole. "
+            "A backup of Home Assistant holds it."
+        )
+    }
 
 
 def writing(hass: HomeAssistant) -> asyncio.Lock:
@@ -422,7 +466,10 @@ async def async_new_findings(
     # be fixing. It then had no references worth holding against the fix.
     had: dict[str, list[str]] = {}
     if isinstance(before, dict):
-        before, blueprint = await async_as_run(hass, kind, key, before)
+        # A copy: validating the steps rewrites an old `service` to `action`
+        # in place. Done to what was read, that read would no longer match
+        # the file, and the save would be refused as changed meanwhile.
+        before, blueprint = await async_as_run(hass, kind, key, deepcopy(before))
         with suppress(DraftError):
             had = await async_check_draft(
                 hass, kind.domain, before, blueprint=blueprint
