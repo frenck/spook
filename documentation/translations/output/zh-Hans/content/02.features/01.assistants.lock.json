@@ -205,12 +205,14 @@
     },
     {
       "id": "voice",
-      "hash": "f3fa3cda37d7d6f5",
-      "source": "e40d583e03cc5805",
+      "hash": "d16712a23e9123bb",
+      "source": "f83cbe172b0655f9",
       "glossary": {
-        "cover": "卷帘"
+        "cover": "卷帘",
+        "device": "设备",
+        "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

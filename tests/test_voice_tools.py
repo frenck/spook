@@ -27,6 +27,7 @@ from custom_components.spook.voice_tools import (
     STATUS_NOTES,
     is_exposed,
     pipeline_data,
+    pipelines,
     preferred_pipeline_id,
 )
 import pytest
@@ -1030,3 +1031,451 @@ async def test_no_judging_while_home_assistant_starts(
 
     assert result.data["checked"] is False
     assert "missing_apis" not in result.data
+
+
+# Writing pipelines.
+
+
+# A stand-in only answers what the pipeline tools ask.
+# pylint: disable-next=too-few-public-methods
+class _Piper:
+    """A text-to-speech provider from before engines were entities."""
+
+    name = "Piper"
+    has_entity = False
+    supported_languages = ["en-US", "nl-BE", "nl-NL"]
+    _voices = {
+        "en-US": ["en_US-amy"],
+        "nl-BE": ["nl_BE-nathalie", "nl_BE-rdh"],
+        "nl-NL": ["nl_NL-mls"],
+    }
+
+    def async_get_supported_voices(self, language: str) -> list[Any] | None:
+        """Return the voices for a language, None for one it does not speak."""
+        if language not in self._voices:
+            return None
+        return [
+            SimpleNamespace(voice_id=voice, name=voice)
+            for voice in self._voices[language]
+        ]
+
+
+@pytest.fixture
+async def engines(
+    hass: HomeAssistant,
+    assist: None,  # noqa: ARG001 # pylint: disable=unused-argument
+) -> None:
+    """Add a speech-to-text and a text-to-speech engine, both speaking Dutch."""
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.stt.const import DATA_PROVIDERS  # noqa: PLC0415
+
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.tts.const import DATA_TTS_MANAGER  # noqa: PLC0415
+
+    hass.data[DATA_PROVIDERS]["whisper"] = SimpleNamespace(
+        name="Whisper", supported_languages=["en", "nl-NL", "nl-BE"]
+    )
+    hass.data[DATA_TTS_MANAGER].providers["piper"] = _Piper()
+
+
+def _stored(hass: HomeAssistant, name: str) -> Any:
+    """Return the pipeline Assist keeps by this name, None if there is none."""
+    return next(
+        (
+            pipeline
+            for pipeline in pipeline_data(hass).pipeline_store.async_items()
+            if pipeline.name == name
+        ),
+        None,
+    )
+
+
+def test_the_pipeline_writers_wait_for_assist(hass: HomeAssistant) -> None:
+    """Test no pipeline writers without Assist."""
+    assert not offered_tools(hass) & {
+        "spook__create_pipeline",
+        "spook__update_pipeline",
+        "spook__set_preferred_pipeline",
+        "spook__delete_pipeline",
+    }
+
+
+@pytest.mark.usefixtures("engines")
+async def test_create_pipeline(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
+    """Test a pipeline with speech, each language picked to match."""
+    result = await async_call_tool(
+        hass,
+        "spook__create_pipeline",
+        hass_admin_user,
+        name="Keuken",
+        language="nl",
+        stt_engine="whisper",
+        tts_engine="piper",
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "created"
+    pipeline = result.data["pipeline"]
+    assert pipeline["name"] == "Keuken"
+    assert pipeline["preferred"] is False
+    assert pipeline["conversation"]["engine"] == "conversation.home_assistant"
+    assert pipeline["conversation"]["language"] == "nl"
+    assert pipeline["speech_to_text"] == {"engine": "whisper", "language": "nl-NL"}
+    assert pipeline["text_to_speech"] == {
+        "engine": "piper",
+        "language": "nl-NL",
+        "voice": "nl_NL-mls",
+    }
+
+    stored = _stored(hass, "Keuken")
+    assert stored is not None
+    assert stored.id == pipeline["pipeline_id"]
+    assert stored.stt_language == "nl-NL"
+    assert stored.tts_voice == "nl_NL-mls"
+    assert preferred_pipeline_id(hass) != stored.id
+
+
+@pytest.mark.usefixtures("assist")
+async def test_create_pipeline_with_only_a_name(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test Home Assistant's own agent in the house's language, no speech."""
+    result = await async_call_tool(
+        hass, "spook__create_pipeline", hass_admin_user, name="Typing"
+    )
+
+    assert not result.error, result.data
+    pipeline = result.data["pipeline"]
+    assert pipeline["language"] == hass.config.language
+    assert pipeline["conversation"]["engine"] == "conversation.home_assistant"
+    assert pipeline["speech_to_text"] is None
+    assert pipeline["text_to_speech"] is None
+
+
+@pytest.mark.usefixtures("engines")
+@pytest.mark.parametrize(
+    ("settings", "named"),
+    [
+        ({"stt_engine": "stt.gone"}, "whisper (Whisper)"),
+        ({"tts_engine": "tts.gone"}, "piper (Piper)"),
+        ({"conversation_engine": "conversation.gone"}, "conversation.home_assistant"),
+        ({"tts_engine": "piper", "tts_language": "de-DE"}, "nl-BE"),
+        ({"tts_engine": "piper", "tts_voice": "nl_BE-rdh"}, "nl_NL-mls"),
+        ({"stt_engine": "whisper", "language": "fr"}, "nl-NL"),
+    ],
+)
+async def test_create_pipeline_refuses_what_is_not_there(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    settings: dict[str, str],
+    named: str,
+) -> None:
+    """Test an engine, language or voice that is not there, with what is."""
+    result = await async_call_tool(
+        hass,
+        "spook__create_pipeline",
+        hass_admin_user,
+        name="Keuken",
+        **{"language": "nl", **settings},
+    )
+
+    assert result.error
+    assert result.data["error"].startswith("Nothing was created.")
+    assert named in result.data["error"]
+    assert _stored(hass, "Keuken") is None
+
+
+@pytest.mark.usefixtures("assist")
+async def test_create_pipeline_refuses_a_name_taken(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a name another pipeline has, in any case: devices pick by name."""
+    result = await async_call_tool(
+        hass, "spook__create_pipeline", hass_admin_user, name="home assistant"
+    )
+
+    assert result.error
+    assert "picks its pipeline by name" in result.data["error"]
+    assert len(pipeline_data(hass).pipeline_store.async_items()) == 1
+
+
+@pytest.mark.usefixtures("engines")
+async def test_update_pipeline(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
+    """Test only what is given changes, with the pipeline before and after."""
+    created = await async_call_tool(
+        hass,
+        "spook__create_pipeline",
+        hass_admin_user,
+        name="Keuken",
+        language="nl",
+        tts_engine="piper",
+    )
+    pipeline_id = created.data["pipeline"]["pipeline_id"]
+
+    result = await async_call_tool(
+        hass,
+        "spook__update_pipeline",
+        hass_admin_user,
+        pipeline="Keuken",
+        tts_language="nl-BE",
+        prefer_local_intents=True,
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "updated"
+    assert result.data["changed"] is True
+    assert result.data["before"] == created.data["pipeline"]
+    after = result.data["after"]
+    assert after["pipeline_id"] == pipeline_id
+    assert after["name"] == "Keuken"
+    assert after["conversation"]["prefer_local_intents"] is True
+    # The voice it had does not speak Flemish, so the first one that does.
+    assert after["text_to_speech"] == {
+        "engine": "piper",
+        "language": "nl-BE",
+        "voice": "nl_BE-nathalie",
+    }
+    assert "moved_to_preferred" not in result.data
+
+    # A voice alone keeps the Flemish somebody chose, not the first match.
+    result = await async_call_tool(
+        hass,
+        "spook__update_pipeline",
+        hass_admin_user,
+        pipeline=pipeline_id,
+        tts_voice="nl_BE-rdh",
+    )
+    assert result.data["after"]["text_to_speech"]["language"] == "nl-BE"
+    assert result.data["after"]["text_to_speech"]["voice"] == "nl_BE-rdh"
+
+    # The same change again is the same pipeline.
+    result = await async_call_tool(
+        hass,
+        "spook__update_pipeline",
+        hass_admin_user,
+        pipeline=pipeline_id,
+        tts_voice="nl_BE-rdh",
+    )
+    assert result.data["changed"] is False
+
+    # Switched off.
+    result = await async_call_tool(
+        hass,
+        "spook__update_pipeline",
+        hass_admin_user,
+        pipeline=pipeline_id,
+        tts_engine=None,
+    )
+    assert result.data["after"]["text_to_speech"] is None
+    assert _stored(hass, "Keuken").tts_voice is None
+
+
+@pytest.mark.usefixtures("engines")
+async def test_update_pipeline_refuses_and_keeps_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a refused change leaves the pipeline as it was, and says why."""
+    await _async_pipeline(hass, "Keuken")
+    before = _stored(hass, "Keuken").to_json()
+
+    for settings, why in (
+        ({"stt_engine": "stt.gone"}, "whisper (Whisper)"),
+        ({"name": "Home Assistant"}, "picks its pipeline by name"),
+        ({}, "Nothing to change"),
+    ):
+        result = await async_call_tool(
+            hass,
+            "spook__update_pipeline",
+            hass_admin_user,
+            pipeline="Keuken",
+            **settings,
+        )
+        assert result.error
+        assert why in result.data["error"]
+
+    result = await async_call_tool(
+        hass, "spook__update_pipeline", hass_admin_user, pipeline="Gone", name="X"
+    )
+    assert "spook__list_pipelines" in result.data["error"]
+    assert _stored(hass, "Keuken").to_json() == before
+
+
+@pytest.mark.usefixtures("assist")
+async def test_update_pipeline_refuses_a_setting_for_a_step_that_is_off(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a language or voice for a step without an engine is refused, not dropped."""
+    created = await async_call_tool(
+        hass, "spook__create_pipeline", hass_admin_user, name="Zolder"
+    )
+    assert not created.error, created.data
+
+    for settings in ({"tts_voice": "anna"}, {"stt_language": "nl"}):
+        result = await async_call_tool(
+            hass,
+            "spook__update_pipeline",
+            hass_admin_user,
+            pipeline="Zolder",
+            **settings,
+        )
+        assert result.error
+        assert "is off in this pipeline" in result.data["error"]
+
+
+@pytest.mark.usefixtures("assist")
+async def test_update_pipeline_names_the_devices_a_rename_moves(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a voice device that picked the old name, which Assist moves."""
+    await _async_pipeline(hass, "Keuken")
+    _voice_device(hass, "Keuken")
+
+    result = await async_call_tool(
+        hass,
+        "spook__update_pipeline",
+        hass_admin_user,
+        pipeline="Keuken",
+        name="Kitchen",
+    )
+
+    assert not result.error, result.data
+    assert result.data["before"]["name"] == "Keuken"
+    assert result.data["after"]["name"] == "Kitchen"
+    assert result.data["moved_to_preferred"] == [
+        {"device_id": ANY, "name": "Hallway", "follows_preferred": False}
+    ]
+    assert "preferred pipeline" in result.data["next"]
+
+
+@pytest.mark.usefixtures("assist")
+async def test_set_preferred_pipeline(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the preferred pipeline changes, and who moves along."""
+    default_id = preferred_pipeline_id(hass)
+    await _async_pipeline(hass, "Keuken")
+    _voice_device(hass, "preferred")
+
+    result = await async_call_tool(
+        hass, "spook__set_preferred_pipeline", hass_admin_user, pipeline="keuken"
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "set_preferred"
+    assert result.data["pipeline"]["name"] == "Keuken"
+    assert result.data["previous"] == {
+        "pipeline_id": default_id,
+        "name": "Home Assistant",
+    }
+    assert result.data["devices_moved"] == [
+        {"device_id": ANY, "name": "Hallway", "follows_preferred": True}
+    ]
+    assert preferred_pipeline_id(hass) == _stored(hass, "Keuken").id
+
+    result = await async_call_tool(
+        hass, "spook__set_preferred_pipeline", hass_admin_user, pipeline="Keuken"
+    )
+    assert result.data["action"] == "nothing_changed"
+
+    result = await async_call_tool(
+        hass, "spook__set_preferred_pipeline", hass_admin_user, pipeline="Gone"
+    )
+    assert result.error
+    assert "spook__list_pipelines" in result.data["error"]
+
+
+@pytest.mark.usefixtures("assist")
+async def test_delete_pipeline(hass: HomeAssistant, hass_admin_user: MockUser) -> None:
+    """Test the list first, with the devices on it, then the delete."""
+    await _async_pipeline(hass, "Keuken")
+    _voice_device(hass, "Keuken")
+
+    preview = await async_call_tool(
+        hass, "spook__delete_pipeline", hass_admin_user, pipeline="Keuken"
+    )
+
+    assert not preview.error, preview.data
+    assert preview.data["action"] == "nothing_deleted"
+    assert preview.data["pipeline"]["devices"] == [
+        {"device_id": ANY, "name": "Hallway", "follows_preferred": False}
+    ]
+    assert "assist action" in preview.data["not_looked_at"]
+    assert _stored(hass, "Keuken") is not None
+
+    result = await async_call_tool(
+        hass,
+        "spook__delete_pipeline",
+        hass_admin_user,
+        pipeline="Keuken",
+        confirm=preview.data["confirm"],
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "deleted"
+    assert "preferred pipeline now" in result.data["next"]
+    assert _stored(hass, "Keuken") is None
+
+
+@pytest.mark.usefixtures("assist")
+async def test_delete_pipeline_refuses_a_list_out_of_date(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a confirm for a list that no longer holds, or of another list."""
+    await _async_pipeline(hass, "Keuken")
+    preview = await async_call_tool(
+        hass, "spook__delete_pipeline", hass_admin_user, pipeline="Keuken"
+    )
+
+    # A voice device picked it since the list was shown.
+    _voice_device(hass, "Keuken")
+
+    for confirm in (preview.data["confirm"], "not-a-token"):
+        result = await async_call_tool(
+            hass,
+            "spook__delete_pipeline",
+            hass_admin_user,
+            pipeline="Keuken",
+            confirm=confirm,
+        )
+        assert result.error
+        assert "Nothing was deleted" in result.data["error"]
+
+    assert _stored(hass, "Keuken") is not None
+
+
+@pytest.mark.usefixtures("assist")
+async def test_delete_pipeline_refuses_the_preferred_one(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the preferred pipeline stays, as Home Assistant keeps it too."""
+    preview = await async_call_tool(
+        hass, "spook__delete_pipeline", hass_admin_user, pipeline="Home Assistant"
+    )
+
+    assert preview.error
+    assert "spook__set_preferred_pipeline" in preview.data["error"]
+    assert _stored(hass, "Home Assistant") is not None
+
+
+@pytest.mark.usefixtures("assist")
+async def test_the_pipeline_writers_are_for_administrators(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test no change for a user who is not an administrator, or for nobody."""
+    await _async_pipeline(hass, "Keuken")
+    before = [pipeline.to_json() for pipeline in pipelines(hass)]
+    preferred = preferred_pipeline_id(hass)
+
+    for user in (hass_read_only_user, None):
+        for name, arguments in (
+            ("spook__create_pipeline", {"name": "New"}),
+            ("spook__update_pipeline", {"pipeline": "Keuken", "name": "New"}),
+            ("spook__set_preferred_pipeline", {"pipeline": "Keuken"}),
+            ("spook__delete_pipeline", {"pipeline": "Keuken"}),
+        ):
+            result = await async_call_tool(hass, name, user, **arguments)
+            assert result.error
+            assert "administrator" in result.data["error"]
+
+    assert [pipeline.to_json() for pipeline in pipelines(hass)] == before
+    assert preferred_pipeline_id(hass) == preferred

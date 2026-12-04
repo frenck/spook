@@ -206,12 +206,14 @@
     },
     {
       "id": "voice",
-      "hash": "f61dee5bdd3fed6f",
-      "source": "e40d583e03cc5805",
+      "hash": "e542fe8499c471e4",
+      "source": "f83cbe172b0655f9",
       "glossary": {
-        "cover": "persiana"
+        "cover": "persiana",
+        "device": "dispositivo",
+        "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
