@@ -8,6 +8,8 @@ import type {
   XrayOverview,
 } from "@spook/shared/websocket/xray-overview";
 import type { XrayTick } from "@spook/shared/websocket/xray-subscribe";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { readHome } from "../src/xray";
@@ -231,6 +233,33 @@ describe("the rows", () => {
   it("says when a device is switched off", () => {
     const [off] = rowsOf(
       noRoom({ devices: [device("phone", { state: "disabled" })] }),
+    );
+    expect(off?.off).toBe(true);
+  });
+
+  it("is switched off only when every half of a twin is, like in the picture", () => {
+    // The leader is disabled, its twin still works: the thing is on.
+    const [working] = rowsOf(
+      noRoom({
+        devices: [
+          device("plug", { state: "disabled", same_as: ["client"] }),
+          device("client", { same_as: ["plug"], twin_of: "plug" }),
+        ],
+      }),
+    );
+    expect(working?.off).toBe(false);
+
+    const [off] = rowsOf(
+      noRoom({
+        devices: [
+          device("plug", { state: "disabled", same_as: ["client"] }),
+          device("client", {
+            state: "disabled",
+            same_as: ["plug"],
+            twin_of: "plug",
+          }),
+        ],
+      }),
     );
     expect(off?.off).toBe(true);
   });
@@ -697,5 +726,45 @@ describe("the nudge when most of the home has no room", () => {
     const list = (await mountPanel(hass, "/xray?view=list")).wrapper;
     expect(list.find("[data-xray-hero]").exists()).toBe(false);
     expect(list.find("[data-xray-list]").exists()).toBe(true);
+  });
+});
+
+describe("touch on a phone", () => {
+  // The canvas takes touch for itself, to pan and zoom the house. Where the
+  // page scrolls under it, like on a phone, a swipe that starts there has
+  // to scroll the page again.
+  const xrayCss = readFileSync(
+    join(import.meta.dirname, "../src/assets/xray.css"),
+    "utf8",
+  );
+  const backdrop =
+    /\.xray-canvas\.xray-backdrop\s*\{[^}]*touch-action:\s*([a-z-]+)/;
+
+  it("hands touch back to the page on a canvas that is only a backdrop", () => {
+    expect(xrayCss).toMatch(/\.xray-canvas\s*\{[^}]*touch-action:\s*none/);
+    expect(xrayCss.match(backdrop)?.[1]).not.toBe("none");
+    expect(xrayCss.match(backdrop)?.[1]).toBeDefined();
+  });
+
+  it("scrolls the list of No room yet with a swipe", async () => {
+    const { hass } = withNoRoom(twelve());
+    const { wrapper } = await mountPanel(hass, "/xray/no-room");
+
+    expect(wrapper.find("[data-xray-no-room]").classes()).toContain(
+      "xray-backdrop",
+    );
+  });
+
+  it("scrolls past the nudge with a swipe, and leaves the house its gestures", async () => {
+    const { hass, state } = homeAssistant();
+    state.xray = homeOf(2, away(5));
+    const { wrapper } = await mountPanel(hass, "/xray?view=picture");
+
+    expect(wrapper.find("[data-xray-hero]").classes()).toContain(
+      "xray-backdrop",
+    );
+    const house = wrapper.find('[data-xray-hero] [role="group"].xray-canvas');
+    expect(house.exists()).toBe(true);
+    expect(house.classes()).not.toContain("xray-backdrop");
   });
 });

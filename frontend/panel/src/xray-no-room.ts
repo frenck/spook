@@ -59,6 +59,23 @@ export interface NoRoomRow {
 export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
   const listed = new Map(answer.devices.map((device) => [device.id, device]));
 
+  // The halves left out, by the leader that has the row.
+  const twinsOf = new Map<string, XrayAreaDevice[]>();
+  for (const device of answer.devices) {
+    if (device.twin_of !== null) {
+      const twins = twinsOf.get(device.twin_of) ?? [];
+      twins.push(device);
+      twinsOf.set(device.twin_of, twins);
+    }
+  }
+
+  // Off only when every half is: a disabled leader whose twin still works
+  // is a thing that works. The picture reads it the same way.
+  const isOff = (device: XrayAreaDevice): boolean =>
+    [device, ...(twinsOf.get(device.id) ?? [])].every(
+      (half) => half.state === "disabled",
+    );
+
   const neighbour = (id: string | null): Neighbour | null => {
     if (id === null) {
       return null;
@@ -82,7 +99,7 @@ export const rowsOf = (answer: XrayArea): NoRoomRow[] => {
       integration: device.integration_name,
       manufacturer: device.manufacturer,
       model: device.model,
-      off: device.state === "disabled",
+      off: isOff(device),
       through: neighbour(device.hub),
       partOf: neighbour(device.part_of),
     }));
@@ -172,10 +189,9 @@ export const groupByIntegration = <
 
   const byIntegration = new Map<string | null, Item[]>();
   for (const item of items) {
-    byIntegration.set(item.integration, [
-      ...(byIntegration.get(item.integration) ?? []),
-      item,
-    ]);
+    const grouped = byIntegration.get(item.integration) ?? [];
+    grouped.push(item);
+    byIntegration.set(item.integration, grouped);
   }
 
   const groups = [...byIntegration]

@@ -90,7 +90,7 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
       <section
         ref="list"
-        class="xray-canvas min-h-0 flex-1 px-4 pt-4 pb-10 sm:px-6 lg:overflow-y-auto"
+        class="xray-canvas xray-backdrop min-h-0 flex-1 px-4 pt-4 pb-10 sm:px-6 lg:overflow-y-auto"
         data-xray-no-room
       >
         <nav

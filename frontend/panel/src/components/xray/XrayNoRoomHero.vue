@@ -76,7 +76,7 @@ const openAreas = (event: MouseEvent) => {
     :class="
       view === 'list'
         ? 'flex flex-col'
-        : 'xray-canvas flex flex-col gap-4 p-4 sm:p-5 lg:overflow-y-auto'
+        : 'xray-canvas xray-backdrop flex flex-col gap-4 p-4 sm:p-5 lg:overflow-y-auto'
     "
     data-xray-hero
   >
