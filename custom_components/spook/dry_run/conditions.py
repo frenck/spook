@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import CONF_CONDITION, CONF_ENABLED
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, TemplateError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.condition import (
     async_extract_devices,
@@ -27,6 +27,7 @@ from homeassistant.helpers.condition import (
     async_from_config,
 )
 from homeassistant.helpers.condition.conditions import DisabledConditionChecker
+from homeassistant.helpers.template import Template
 from homeassistant.helpers.trace import (
     suppress_template_error_logging,
     trace_get,
@@ -35,7 +36,7 @@ from homeassistant.helpers.trace import (
 
 from ..trace_errors import safe_error_message
 from .plain import plain
-from .reading import NotKnown, check_reads, entity_ids_in
+from .reading import NotKnown, check_reads, entity_ids_in, render, uses_random
 from .unknown import UnknownRead, noticing_unknown_reads
 
 if TYPE_CHECKING:
@@ -112,6 +113,53 @@ def _check_house_reads(
         )
     if (why := taint.read(entity_ids)) is not None:
         raise NotKnown(why)
+
+
+def _decided_before_reading(
+    taint: Taint, config: Any, row: dict[str, Any]
+) -> tuple[bool | None, str | None] | None:
+    """Return what a condition says before what it reads counts, or None.
+
+    A condition drawn at random is unknown: one draw is no prediction of
+    the next, a real run can draw the other. A disabled one holds.
+    """
+    if uses_random(config):
+        why = "a template draws something at random"
+        row["result"] = None
+        row["unknown"] = why
+        return None, why
+
+    try:
+        enabled = _enabled(taint, config)
+    except NotKnown as err:
+        row["result"] = None
+        row["unknown"] = err.why
+        return None, err.why
+    except TemplateError as err:
+        row["result"] = False
+        row["error"] = safe_error_message(str(err))
+        return False, None
+
+    if not enabled:
+        row["skipped"] = "disabled"
+        return True, None
+    return None
+
+
+def _enabled(taint: Taint, config: Any) -> bool:
+    """Return whether a condition is enabled.
+
+    Home Assistant renders a template for it before it looks at the rest of
+    the condition, limited and without the variables of the run. A disabled
+    condition holds, whatever the rest of it reads.
+    """
+    if not isinstance(config, dict):
+        return True
+
+    enabled = config.get(CONF_ENABLED, True)
+    if isinstance(enabled, Template):
+        enabled = render(taint, enabled, {}, limited=True)
+    return bool(enabled)
 
 
 def _check(
@@ -199,12 +247,11 @@ async def _async_check_one(
     row: dict[str, Any],
 ) -> tuple[bool | None, str | None]:
     """Check one condition, fill in its row, and return what it says, and why."""
-    if isinstance(config, dict) and config.get(CONF_ENABLED) is False:
-        row["skipped"] = "disabled"
-        return True, None
+    if (decided := _decided_before_reading(taint, config, row)) is not None:
+        return decided
 
     try:
-        check_reads(taint, config, variables)
+        check_reads(taint, config, variables, structural=True)
         _check_house_reads(hass, taint, config)
     except NotKnown as err:
         row["result"] = None

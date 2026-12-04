@@ -68,6 +68,17 @@ def _what_to_walk(
     return kind, config
 
 
+def _trigger(trigger: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Return the trigger asked for, its data also when it came in as a JSON string.
+
+    Its data is an object without fixed properties, which Gemini gets as
+    one string, like the variables.
+    """
+    if trigger is None or "data" not in trigger:
+        return trigger
+    return {**trigger, "data": draft_config(trigger["data"])}
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -84,9 +95,11 @@ class SpookTool(AbstractSpookTool):
         "with its data rendered, invalid data, an action that does not exist, "
         "and the entities it reaches, each judged against its state now: "
         "already (a run changes nothing there), changes (with before and "
-        "after), every_run (a toggle, a step, a notification: it changes "
-        "something every time), or unknown with why. changes_nothing says "
-        "whether the whole run would change nothing: the idempotency check. "
+        "after), every_run (a toggle, a notification: it changes something "
+        "every time), or unknown with why. changes_nothing says whether a "
+        "run right now would change nothing at all. Every entity already "
+        "where the run takes it is what an idempotent automation leaves "
+        "behind after its first run; every_run never is. "
         "Whatever Spook does not know, like trigger data not given, an "
         "action's response, or the state of an entity an earlier step "
         "changes, is said to be unknown, never guessed. Steps it does not "
@@ -176,7 +189,7 @@ class SpookTool(AbstractSpookTool):
                 kind,
                 config,
                 entity_id=args.get("entity_id"),
-                trigger=args.get("trigger"),
+                trigger=_trigger(args.get("trigger")),
                 variables=draft_config(args.get("variables") or {}),
                 skip_conditions=args["skip_conditions"],
                 limit=args["limit"],

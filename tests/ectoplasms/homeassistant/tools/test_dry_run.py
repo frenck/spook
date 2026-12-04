@@ -116,6 +116,38 @@ async def test_dry_run_a_script_and_a_draft(
     assert not evening
 
 
+async def test_trigger_data_as_a_json_string(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test trigger data that came in as one JSON string, the way Gemini sends it."""
+    hass.states.async_set("person.paulus", "home")
+    draft = {
+        "kind": "automation",
+        "config": {
+            "triggers": [
+                {"trigger": "state", "entity_id": "person.paulus", "id": "arrived"}
+            ],
+            "conditions": [
+                {
+                    "condition": "template",
+                    "value_template": "{{ trigger.to_state.state == 'home' }}",
+                }
+            ],
+            "actions": [{"stop": "Welcome"}],
+        },
+    }
+
+    result = await call(
+        _TOOL,
+        hass_admin_user,
+        draft=draft,
+        trigger={"id": "arrived", "data": {"json": '{"to_state": "home"}'}},
+    )
+
+    assert result.data["conditions"]["result"] is True
+    assert result.data["ends"] == "stopped"
+
+
 @pytest.mark.usefixtures("evening")
 @pytest.mark.parametrize(
     ("arguments", "message"),

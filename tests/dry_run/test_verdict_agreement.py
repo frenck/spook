@@ -150,6 +150,24 @@ CASES: Final = {
         _AFTER,
     ],
     "all_lights_with_one_unavailable": [_call("all", brightness=120)],
+    "entity_ids_in_one_string": [
+        {
+            "action": "light.turn_on",
+            "data": {"entity_id": "light.hall, light.desk", "brightness": 200},
+        }
+    ],
+    "all_lights_but_some": [
+        {
+            "action": "light.turn_on",
+            "target": {
+                "entity_id": "all",
+                "exclude": {
+                    "entity_id": ["light.downstairs", "light.reading", "light.strip"]
+                },
+            },
+            "data": {"brightness": 200},
+        }
+    ],
 }
 
 
@@ -163,7 +181,7 @@ def _same(before: Any, after: Any) -> bool:
 
 def _hold_to(verdict: Any, before: State, after: State) -> None:
     """Fail when an entity did not end where its verdict said."""
-    if verdict in ("already", "skipped_unavailable"):
+    if verdict in ("already", "refuses", "skipped_unavailable"):
         assert after.state == before.state, after.entity_id
         assert after.attributes == before.attributes, after.entity_id
     elif isinstance(verdict, dict) and "changes" in verdict:
@@ -245,6 +263,8 @@ async def test_the_verdicts_the_cases_are_about(hass: HomeAssistant) -> None:
     effect = await _answer("an_effect_for_a_light_without_effects")
     number = await _answer("a_number_out_of_range")
     every = await _answer("all_lights_with_one_unavailable")
+    split = await _answer("entity_ids_in_one_string")
+    but_some = await _answer("all_lights_but_some")
 
     assert "unknown" in group["steps"][0]["entities"]["light.downstairs"]
     assert tiny["steps"][0]["entities"]["light.desk"] == {
@@ -259,6 +279,15 @@ async def test_the_verdicts_the_cases_are_about(hass: HomeAssistant) -> None:
     assert number["ends"] == "error"
     assert every["steps"][0]["entities"]["light.porch"] == "skipped_unavailable"
     assert "unknown" in every["steps"][0]["entities"]["light.downstairs"]
+    assert split["steps"][0]["entities"] == {
+        "light.desk": "already",
+        "light.hall": {"changes": {"state": ["off", "on"], "brightness": [None, 200]}},
+    }
+    assert but_some["steps"][0]["entities"] == {
+        "light.desk": "already",
+        "light.hall": {"changes": {"state": ["off", "on"], "brightness": [None, 200]}},
+        "light.porch": "skipped_unavailable",
+    }
 
 
 @pytest.mark.usefixtures("lit_house")

@@ -12,7 +12,7 @@ A verdict is one of:
   second run of this call changes nothing.
 - `changes`: something differs, with the values before and after.
 - `every_run`: the call changes something every time, whatever the state:
-  a toggle, a step, a notification. A fact about idempotency on its own.
+  a toggle, a notification. A fact about idempotency on its own.
 - `unknown`: with why.
 
 A device can round what it is asked for, a bulb asked for 153 can report
@@ -61,22 +61,25 @@ ALREADY: Final = "already"
 EVERY_RUN: Final = "every_run"
 
 # Actions that change something every time they run, whatever the state.
-_EVERY_RUN_ACTIONS: Final = frozenset(
+_EVERY_RUN_ACTIONS: Final = frozenset({"media_play_pause", "toggle"})
+
+# Actions that step from where an entity is. Most stop at the end of their
+# range: an input_number at its max stays there, and so does a select_next
+# that does not cycle. Spook's own stepping family too: increase_brightness,
+# next_preset_mode and the like. Where an entity is decides, so they get a
+# verdict by its state, or unknown.
+_STEPS: Final = frozenset(
     {
         "decrement",
         "increment",
-        "media_play_pause",
         "random",
         "select_next",
         "select_previous",
-        "toggle",
         "volume_down",
         "volume_up",
     }
 )
-# And Spook's own stepping family: increase_brightness, decrease_position,
-# next_preset_mode and the like, each one step further every run.
-_EVERY_RUN_PREFIXES: Final = ("decrease_", "increase_", "next_", "previous_")
+_STEP_PREFIXES: Final = ("decrease_", "increase_", "next_", "previous_")
 
 # What only says something: running it twice says it twice. It changes no
 # state, so it taints nothing either.
@@ -120,7 +123,9 @@ _NOT_ABOUT_THE_END_STATE: Final = {
 _LIGHT_ATTRIBUTES: Final = frozenset(
     {ATTR_BRIGHTNESS, ATTR_BRIGHTNESS_PCT, ATTR_COLOR_TEMP_KELVIN, ATTR_EFFECT}
 )
-_LIGHT_EVERY_RUN: Final = frozenset({"brightness_step", "brightness_step_pct", "flash"})
+_LIGHT_EVERY_RUN: Final = frozenset({"flash"})
+# A brightness step stops at full, and at off.
+_LIGHT_STEPS: Final = frozenset({"brightness_step", "brightness_step_pct"})
 
 # Plain setters: the action, and the field it sets the state to. Each holds
 # the value to what the entity says it takes first: a number to its range,
@@ -137,6 +142,13 @@ _NUMBER_SETTERS: Final = frozenset({"input_number", "number"})
 _OPTION_SETTERS: Final = frozenset({"input_select", "select"})
 _PICK_FROM_OPTIONS: Final = {"select_first": 0, "select_last": -1}
 
+# What is a number, and the same number however it is written: 40 and
+# "40.0". Anything else, like an option or a text, is only the same as
+# written: "01" is another option than "1".
+_NUMERIC_ATTRIBUTES: Final = frozenset(
+    {ATTR_BRIGHTNESS, ATTR_COLOR_TEMP_KELVIN, "percentage"}
+)
+
 
 def says_something(domain: str, service: str) -> bool:
     """Return whether this action only says something, and changes no state."""
@@ -147,11 +159,17 @@ def says_something(domain: str, service: str) -> bool:
 
 def every_run(domain: str, service: str) -> bool:
     """Return whether this action changes something every time it runs."""
-    return (
-        service in _EVERY_RUN_ACTIONS
-        or service.startswith(_EVERY_RUN_PREFIXES)
-        or says_something(domain, service)
-    )
+    return service in _EVERY_RUN_ACTIONS or says_something(domain, service)
+
+
+def can_refuse(domain: str, service: str) -> bool:
+    """Return whether this action can refuse an entity, by what the entity takes."""
+    return (domain, service) in _SETTERS
+
+
+def _steps(service: str) -> bool:
+    """Return whether this action steps from where an entity is."""
+    return service in _STEPS or service.startswith(_STEP_PREFIXES)
 
 
 def unknown(why: str) -> dict[str, str]:
@@ -159,20 +177,31 @@ def unknown(why: str) -> dict[str, str]:
     return {"unknown": why}
 
 
-def _same(before: Any, after: Any) -> bool:
+def _same(before: Any, after: Any, *, numeric: bool) -> bool:
     """Return whether two values are the same, numbers by their value."""
-    try:
-        return float(before) == float(after)
-    except TypeError, ValueError:
-        return str(before) == str(after)
+    if numeric:
+        try:
+            return float(before) == float(after)
+        except TypeError, ValueError:
+            pass
+    return str(before) == str(after)
 
 
-def _changes(state: State, wanted: dict[str, Any]) -> str | dict[str, Any]:
-    """Return `already`, or what differs between the state and what is wanted."""
+def _changes(
+    state: State, wanted: dict[str, Any], *, numeric_state: bool = False
+) -> str | dict[str, Any]:
+    """Return `already`, or what differs between the state and what is wanted.
+
+    The state is compared as a number with `numeric_state`, an attribute
+    when it is one of the numeric ones; anything else exactly as written.
+    """
     differs: dict[str, list[Any]] = {}
     for key, after in wanted.items():
-        before = state.state if key == "state" else state.attributes.get(key)
-        if before is None or not _same(before, after):
+        if key == "state":
+            before, numeric = state.state, numeric_state
+        else:
+            before, numeric = state.attributes.get(key), key in _NUMERIC_ATTRIBUTES
+        if before is None or not _same(before, after, numeric=numeric):
             differs[key] = [before, after]
     return {"changes": differs} if differs else ALREADY
 
@@ -195,6 +224,9 @@ def judge(  # noqa: PLR0911
 
     if (domain, service) in _SETTERS:
         return _judge_setter(state, domain, data, _SETTERS[domain, service])
+
+    if _steps(service):
+        return _judge_step(state, domain, service, data)
 
     if service in _PICK_FROM_OPTIONS and domain in ("input_select", "select"):
         options = state.attributes.get(ATTR_OPTIONS)
@@ -299,7 +331,52 @@ def _judge_setter(state: State, domain: str, data: dict[str, Any], field: str) -
             f"{state.entity_id} may not take this text: it says nothing of "
             "what it takes, or the text is too long, too short or off its pattern"
         )
-    return _changes(state, {"state": data[field]})
+    return _changes(
+        state, {"state": data[field]}, numeric_state=domain in _NUMBER_SETTERS
+    )
+
+
+def _judge_step(
+    state: State, domain: str, service: str, data: dict[str, Any]
+) -> str | dict[str, Any]:
+    """Return what a step does, where Spook knows how far it goes.
+
+    An input_number steps by its step and stops at its range. A select that
+    cycles through more than one option always moves on. The rest stop
+    somewhere Spook does not know, so they are unknown.
+    """
+    if domain == "input_number" and service in ("increment", "decrement"):
+        attributes = state.attributes
+        try:
+            value = float(state.state)
+            step = float(attributes["step"])
+            stepped = (
+                min(value + step, float(attributes["max"]))
+                if service == "increment"
+                else max(value - step, float(attributes["min"]))
+            )
+        except KeyError, TypeError, ValueError:
+            return unknown(f"{state.entity_id} does not say its value, step and range")
+        return _changes(state, {"state": stepped}, numeric_state=True)
+
+    if (
+        domain in _OPTION_SETTERS
+        and service in ("select_next", "select_previous")
+        and data.get("cycle") is True
+    ):
+        # Two options with the same label would let it move on to the same.
+        options = state.attributes.get(ATTR_OPTIONS)
+        if (
+            isinstance(options, list)
+            and len(set(options)) == len(options) > 1
+            and state.state in options
+        ):
+            return EVERY_RUN
+
+    return unknown(
+        f"{domain}.{service} steps from where {state.entity_id} is, and stops "
+        "at the end of its range, which Spook does not judge yet"
+    )
 
 
 def _text_is_taken(state: State, value: Any) -> bool:
@@ -339,7 +416,8 @@ def _judge_on_off(
     return _changes(state, wanted)
 
 
-def _judge_light(
+# pylint: disable-next=too-many-return-statements
+def _judge_light(  # noqa: PLR0911
     hass: HomeAssistant, state: State, service: str, data: dict[str, Any]
 ) -> str | dict[str, Any]:
     """Return what turning a light on or off does.
@@ -351,6 +429,11 @@ def _judge_light(
     """
     if _LIGHT_EVERY_RUN.intersection(data):
         return EVERY_RUN
+    if _LIGHT_STEPS.intersection(data):
+        return unknown(
+            "it steps the brightness, which stops at full and at off; "
+            "Spook does not judge that yet"
+        )
 
     judged = set(_LIGHT_ATTRIBUTES) if service == "turn_on" else set()
     if (key := _not_judged("light", data, judged)) is not None:
@@ -370,7 +453,7 @@ def _judge_light(
     if service == "turn_off":
         return _changes(state, {"state": STATE_OFF})
 
-    if _default_profile_applies(hass, state.entity_id):
+    if _default_profile_applies(hass, state, data):
         return unknown("a default light profile applies to it")
 
     return _judge_light_on(state, data, brightness)
@@ -433,14 +516,20 @@ def _within_kelvin_range(state: State, kelvin: Any) -> bool:
         return False
 
 
-def _default_profile_applies(hass: HomeAssistant, entity_id: str) -> bool:
+def _default_profile_applies(
+    hass: HomeAssistant, state: State, data: dict[str, Any]
+) -> bool:
     """Return whether a default light profile fills in what a call leaves open.
 
     It does for a call to an off light, or one without data, and what it
-    holds is the profile's, not the call's.
+    holds is the profile's, not the call's. To a light that is on, a call
+    with data only gets the profile's transition, which ends up nowhere.
     """
+    if state.state == STATE_ON and data:
+        return False
     if (profiles := hass.data.get(DATA_PROFILES)) is None:
         return False
     return any(
-        f"{name}.default" in profiles.data for name in (entity_id, "group.all_lights")
+        f"{name}.default" in profiles.data
+        for name in (state.entity_id, "group.all_lights")
     )

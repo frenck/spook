@@ -58,25 +58,26 @@ def on_its_own[T](work: Callable[..., T], *args: Any) -> T:
     return copy_context().run(_outside_any_trace)
 
 
-def templates_in(value: Any) -> Iterator[Template]:
+def templates_in(value: Any, *, structural: bool = False) -> Iterator[Template]:
     """Return every template in a part of a validated configuration.
 
-    Not the one that says whether a part is enabled. For a condition, Home
-    Assistant renders that limited and without the variables of the run,
-    when it sets the condition up. For a step, the walk renders it itself,
-    with the run's variables, before it looks at the rest of the step.
+    With `structural`, for conditions: not the one that says whether a
+    condition is enabled. Home Assistant renders that limited and without
+    the variables of the run, when it sets the condition up. Anywhere else,
+    like data or variables, `enabled` is a key like any other, and Home
+    Assistant renders it with the rest.
     """
     if isinstance(value, Template):
         yield value
     elif isinstance(value, dict):
         for key, inner in value.items():
-            if key == CONF_ENABLED:
+            if structural and key == CONF_ENABLED:
                 continue
-            yield from templates_in(key)
-            yield from templates_in(inner)
+            yield from templates_in(key, structural=structural)
+            yield from templates_in(inner, structural=structural)
     elif isinstance(value, (list, tuple)):
         for inner in value:
-            yield from templates_in(inner)
+            yield from templates_in(inner, structural=structural)
 
 
 def entity_ids_in(value: Any) -> set[str]:
@@ -103,7 +104,12 @@ def uses_random(value: Any) -> bool:
 
 
 def check_reads(
-    taint: Taint, value: Any, variables: Mapping[str, Any], *, limited: bool = False
+    taint: Taint,
+    value: Any,
+    variables: Mapping[str, Any],
+    *,
+    limited: bool = False,
+    structural: bool = False,
 ) -> None:
     """Raise `NotKnown` when a template here reads something the walk lacks.
 
@@ -112,16 +118,17 @@ def check_reads(
     collects which states it read: an entity an earlier step changes is not
     known as it would be by then. A limited template reads no state at all,
     and rendering it unlimited here would compile it the wrong way for the
-    render after.
+    render after. `structural` is that of `templates_in`.
     """
-    for template in templates_in(value):
+    templates = list(templates_in(value, structural=structural))
+    for template in templates:
         if unknown := unknown_reads(template, variables):
             raise NotKnown(unknown[0].reason)
 
     if limited:
         return
 
-    for template in templates_in(value):
+    for template in templates:
         if template.is_static:
             continue
 

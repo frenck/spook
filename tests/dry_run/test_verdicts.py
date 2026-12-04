@@ -119,15 +119,102 @@ _ON_OFF_LIGHT = State("light.porch", "off", {"supported_color_modes": ["onoff"]}
             _ON_LIGHT,
             {"unknown": "it asks for rgb_color, which Spook does not judge yet"},
         ),
-        ("light.turn_on", {"brightness_step_pct": 10}, _ON_LIGHT, "every_run"),
+        # A brightness step stops at full: at 255, it changes nothing.
+        (
+            "light.turn_on",
+            {"brightness_step_pct": 10},
+            _ON_LIGHT,
+            {
+                "unknown": (
+                    "it steps the brightness, which stops at full and at off; "
+                    "Spook does not judge that yet"
+                )
+            },
+        ),
         ("light.turn_on", {"flash": "short"}, _ON_LIGHT, "every_run"),
         # Every run.
         ("light.toggle", {}, _ON_LIGHT, "every_run"),
-        ("input_number.increment", {}, State("input_number.level", "4"), "every_run"),
-        ("counter.decrement", {}, State("counter.visits", "4"), "every_run"),
-        ("light.increase_brightness", {}, _ON_LIGHT, "every_run"),
-        ("input_select.select_next", {}, State("input_select.mode", "a"), "every_run"),
         ("tts.speak", {"message": "Boo"}, State("tts.cloud", "unknown"), "every_run"),
+        # Steps, which stop at the end of their range.
+        (
+            "input_number.increment",
+            {},
+            State("input_number.level", "4.0", {**_NUMBER, "step": 1}),
+            {"changes": {"state": ["4.0", 5.0]}},
+        ),
+        (
+            "input_number.increment",
+            {},
+            State("input_number.level", "100.0", {**_NUMBER, "step": 1}),
+            "already",
+        ),
+        (
+            "input_number.decrement",
+            {},
+            State("input_number.level", "0.5", {**_NUMBER, "step": 1}),
+            {"changes": {"state": ["0.5", 0.0]}},
+        ),
+        (
+            "input_number.increment",
+            {},
+            State("input_number.level", "4"),
+            {"unknown": "input_number.level does not say its value, step and range"},
+        ),
+        (
+            "counter.decrement",
+            {},
+            State("counter.visits", "4"),
+            {
+                "unknown": (
+                    "counter.decrement steps from where counter.visits is, and "
+                    "stops at the end of its range, which Spook does not judge yet"
+                )
+            },
+        ),
+        (
+            "light.increase_brightness",
+            {},
+            _ON_LIGHT,
+            {
+                "unknown": (
+                    "light.increase_brightness steps from where light.lounge is, "
+                    "and stops at the end of its range, which Spook does not "
+                    "judge yet"
+                )
+            },
+        ),
+        (
+            "input_select.select_next",
+            {"cycle": True},
+            State("input_select.mode", "away", _OPTIONS),
+            "every_run",
+        ),
+        # Not cycling, the last option stays where it is.
+        (
+            "input_select.select_next",
+            {"cycle": False},
+            State("input_select.mode", "eco", _OPTIONS),
+            {
+                "unknown": (
+                    "input_select.select_next steps from where input_select.mode "
+                    "is, and stops at the end of its range, which Spook does not "
+                    "judge yet"
+                )
+            },
+        ),
+        # Options and texts are the same only as written: "01" is no "1".
+        (
+            "input_select.select_option",
+            {"option": "1"},
+            State("input_select.code", "01", {"options": ["01", "1"]}),
+            {"changes": {"state": ["01", "1"]}},
+        ),
+        (
+            "input_text.set_value",
+            {"value": "1"},
+            State("input_text.code", "01", _TEXT),
+            {"changes": {"state": ["01", "1"]}},
+        ),
         # Plain setters.
         (
             "input_number.set_value",
@@ -314,6 +401,22 @@ async def test_a_default_light_profile_is_not_judged(hass: HomeAssistant) -> Non
     assert judge(hass, "light", "turn_on", {}, _ON_LIGHT) == {
         "unknown": "a default light profile applies to it"
     }
+    assert judge(hass, "light", "turn_on", {"brightness": 200}, _OFF_LIGHT) == {
+        "unknown": "a default light profile applies to it"
+    }
+
+
+async def test_a_default_light_profile_leaves_a_light_that_is_on(
+    hass: HomeAssistant,
+) -> None:
+    """Test a call with data to a light that is on only gets the transition."""
+
+    class _Profiles:  # pylint: disable=too-few-public-methods
+        data = {"group.all_lights.default": object()}
+
+    hass.data[DATA_PROFILES] = _Profiles()  # type: ignore[assignment]
+
+    assert judge(hass, "light", "turn_on", {"brightness": 153}, _ON_LIGHT) == "already"
 
 
 @pytest.mark.parametrize(

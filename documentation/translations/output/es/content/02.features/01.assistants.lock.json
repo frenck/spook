@@ -113,8 +113,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "aeb0a6e1d7dc0a37",
-      "source": "dfcc44d777b719aa",
+      "hash": "a0314b5087074faf",
+      "source": "6c9f499c07659d2f",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -127,7 +127,7 @@
         "trigger": "disparador",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

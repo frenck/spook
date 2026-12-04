@@ -11,8 +11,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.helpers import device_registry as dr, entity_registry as er
-from pytest_homeassistant.common import MockConfigEntry
+from homeassistant.helpers import (
+    area_registry as ar,
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
+import probatio
+from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
 from custom_components.spook.dry_run import DryRunError
 import pytest
@@ -570,3 +576,257 @@ async def test_only_triggers_that_hand_on_an_entity_get_one(
 
     assert "entity_id" not in answer["trigger"]
     assert answer["steps"][0]["data"].startswith("unknown: it reads trigger.entity_id")
+
+
+async def test_data_that_aims_is_split_like_the_schema_splits_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test entity IDs in one string reach each entity, the way the schema splits them."""
+    async_mock_service(
+        hass,
+        "light",
+        "turn_on",
+        schema=cv.make_entity_service_schema({}, extra=probatio.ALLOW_EXTRA),
+    )
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "light.turn_on",
+                "data": {"entity_id": "light.hall, light.lounge"},
+            }
+        ),
+    )
+
+    assert set(_step(answer, "action/0")["entities"]) == {"light.hall", "light.lounge"}
+
+
+async def test_an_unknown_value_keeps_what_the_data_aims_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a brightness nobody knows leaves the light the data names."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "light.turn_on",
+                "data": {
+                    "entity_id": "light.hall",
+                    "brightness": "{{ trigger.to_state.attributes.level }}",
+                },
+            },
+            _is("light.hall", "off"),
+        ),
+    )
+
+    assert list(_step(answer, "action/0")["entities"]) == ["light.hall"]
+    assert "unknown" in _step(answer, "action/0")["entities"]["light.hall"]
+    # And it is tainted: a later look at the hall cannot be told.
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/1"
+
+
+async def test_data_that_aims_somewhere_unknown_cannot_be_told(
+    hass: HomeAssistant,
+) -> None:
+    """Test data that aims with what nobody gave ends the walk."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "light.turn_on",
+                "data": {"entity_id": "{{ trigger.entity_id }}", "brightness": 10},
+            }
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["why"].startswith("what it aims at is not known")
+
+
+async def test_entity_id_none_leaves_the_area(hass: HomeAssistant) -> None:
+    """Test an entity_id of none next to an area still reaches the area."""
+    area = ar.async_get(hass).async_create("Kitchen")
+    entry = er.async_get(hass).async_get_or_create(
+        "light", "test", "kitchen", suggested_object_id="kitchen"
+    )
+    er.async_get(hass).async_update_entity(entry.entity_id, area_id=area.id)
+    hass.states.async_set("light.kitchen", "off")
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "light.turn_on",
+                "target": {"entity_id": "none", "area_id": area.id},
+            }
+        ),
+    )
+
+    assert _step(answer, "action/0")["entities"] == {
+        "light.kitchen": {"changes": {"state": ["off", "on"]}}
+    }
+
+
+async def test_a_script_that_does_not_exist_stops_the_run(
+    hass: HomeAssistant,
+) -> None:
+    """Test a script that is not there is an error, not a run Spook cannot follow."""
+    answer = await dry_run(hass, automation({"action": "script.no_such_script"}))
+
+    assert answer["ends"] == "error"
+    assert _step(answer, "action/0")["not_found"] is True
+
+
+async def test_a_refusal_leaves_the_others_changed(hass: HomeAssistant) -> None:
+    """Test the entities that take a call change, also when another refuses it.
+
+    Home Assistant calls every entity before it raises the refusal. With
+    continue_on_error, the run goes on, and select.a is party by then.
+    """
+    async_mock_service(hass, "select", "select_option")
+    hass.states.async_set("select.a", "home", {"options": ["home", "party"]})
+    hass.states.async_set("select.b", "home", {"options": ["home"]})
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "select.select_option",
+                "target": {"entity_id": ["select.a", "select.b"]},
+                "data": {"option": "party"},
+                "continue_on_error": True,
+            },
+            _is("select.a", "home"),
+        ),
+    )
+
+    assert _step(answer, "action/0")["entities"] == {
+        "select.a": {"changes": {"state": ["home", "party"]}},
+        "select.b": "refuses",
+    }
+    assert answer["ends"] == "cannot_tell"
+    assert answer["why"] == "it reads select.a, which action/0 changes"
+
+
+async def test_a_later_call_on_a_changed_entity_is_unknown(
+    hass: HomeAssistant,
+) -> None:
+    """Test a call on an entity an earlier step changes is not judged on now."""
+    answer = await dry_run(
+        hass,
+        automation(
+            HALL_ON, {"action": "light.turn_off", "target": {"entity_id": "light.hall"}}
+        ),
+    )
+
+    assert _step(answer, "action/1")["entities"] == {
+        "light.hall": {"unknown": "it reads light.hall, which action/0 changes"}
+    }
+
+
+async def test_a_refusal_after_a_change_cannot_be_told(hass: HomeAssistant) -> None:
+    """Test whether a changed entity refuses a call is not judged on now."""
+    async_mock_service(hass, "input_select", "set_options")
+    async_mock_service(hass, "input_select", "select_option")
+    hass.states.async_set("input_select.mode", "home", {"options": ["home", "away"]})
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "input_select.set_options",
+                "target": {"entity_id": "input_select.mode"},
+                "data": {"options": ["home", "party"]},
+            },
+            {
+                "action": "input_select.select_option",
+                "target": {"entity_id": "input_select.mode"},
+                "data": {"option": "party"},
+            },
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/1"
+
+
+async def test_a_disabled_condition_is_not_read(hass: HomeAssistant) -> None:
+    """Test a condition disabled by a template is skipped before its body is read."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {"stop": "Done"},
+            conditions=[
+                {
+                    "condition": "template",
+                    "value_template": "{{ trigger.to_state.state == 'on' }}",
+                    "enabled": "{{ false }}",
+                }
+            ],
+        ),
+    )
+
+    assert answer["conditions"]["checked"][0]["skipped"] == "disabled"
+    assert answer["ends"] == "stopped"
+
+
+async def test_a_key_named_enabled_in_variables_is_read(hass: HomeAssistant) -> None:
+    """Test a variable with an enabled key reads the house like any other."""
+    answer = await dry_run(
+        hass,
+        automation(
+            HALL_ON,
+            {"variables": {"payload": {"enabled": "{{ states('light.hall') }}"}}},
+            {
+                "condition": "template",
+                "value_template": "{{ payload.enabled == 'off' }}",
+            },
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/2"
+
+
+async def test_trigger_variables_see_the_ones_before_them(hass: HomeAssistant) -> None:
+    """Test trigger variables render one by one, like Home Assistant sets them up."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {"variables": {"level": "{{ derived }}"}},
+            trigger_variables={"base": 5, "derived": "{{ base + 1 }}"},
+        ),
+    )
+
+    assert answer["ends"] == "finished"
+    assert _step(answer, "action/0")["variables"] == {"level": 6}
+
+
+@pytest.mark.parametrize(
+    ("step", "at"),
+    [
+        ({**HALL_ON, "enabled": "{{ [true, false] | random }}"}, "action/0"),
+        (
+            {
+                "if": [
+                    {
+                        "condition": "template",
+                        "value_template": "{{ [true, false] | random }}",
+                    }
+                ],
+                "then": [HALL_ON],
+            },
+            "action/0",
+        ),
+    ],
+)
+async def test_a_random_decision_is_not_predicted(
+    hass: HomeAssistant, step: dict[str, Any], at: str
+) -> None:
+    """Test a draw deciding whether something runs is no answer for a real run."""
+    answer = await dry_run(hass, automation(step))
+
+    assert answer["changes_nothing"] is None
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"].startswith(at)

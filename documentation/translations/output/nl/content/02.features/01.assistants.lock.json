@@ -105,8 +105,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "3e5c0a50a51ce839",
-      "source": "dfcc44d777b719aa",
+      "hash": "20e9e03f4ba423d6",
+      "source": "6c9f499c07659d2f",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -118,7 +118,7 @@
         "script": "script",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

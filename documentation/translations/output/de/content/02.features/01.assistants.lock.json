@@ -104,8 +104,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "5317602594803326",
-      "source": "dfcc44d777b719aa",
+      "hash": "9513e483ec7cb7a5",
+      "source": "6c9f499c07659d2f",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -117,7 +117,7 @@
         "script": "Skript",
         "trigger": "Auslöser"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

@@ -411,11 +411,15 @@ def _check_trigger_variables(
 ) -> None:
     """End the walk when the trigger variables do not render, limited.
 
-    Home Assistant renders them when it sets up the triggers. When that
-    fails, it sets up no trigger at all, and nothing ever starts the run.
+    Home Assistant renders them when it sets up the triggers, one by one,
+    each seeing the ones before it. When that fails, it sets up no trigger
+    at all, and nothing ever starts the run.
     """
+    scope: dict[str, Any] = {"this": this}
     try:
-        render(walk.taint, trigger_variables, {"this": this}, limited=True)
+        for key, value in trigger_variables.items():
+            if key not in scope:
+                scope[key] = render(walk.taint, value, scope, limited=True)
     except NotKnown as err:
         why = err.why
     except TemplateError as err:

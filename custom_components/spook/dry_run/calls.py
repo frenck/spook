@@ -19,17 +19,18 @@ from homeassistant.const import (
     ATTR_ENTITY_ID,
     CONF_ACTION,
     CONF_CONTINUE_ON_ERROR,
+    CONF_EXCLUDE,
     CONF_RESPONSE_VARIABLE,
     CONF_SERVICE_DATA,
     CONF_SERVICE_DATA_TEMPLATE,
     CONF_SERVICE_TEMPLATE,
     CONF_TARGET,
     ENTITY_MATCH_ALL,
-    ENTITY_MATCH_NONE,
     STATE_UNAVAILABLE,
 )
 from homeassistant.core import SupportsResponse, split_entity_id
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.service import async_prepare_call_from_config
 from homeassistant.helpers.target import (
@@ -45,6 +46,7 @@ from .unknown import Unknown, noticing_unknown_reads
 from .verdicts import (
     ALREADY,
     EVERY_RUN,
+    can_refuse,
     every_run,
     judge,
     refusal,
@@ -54,12 +56,15 @@ from .verdicts import (
 from .walk import CANNOT_TELL, Ended, StepError
 
 if TYPE_CHECKING:
+    from .taint import Taint
     from .walk import Walk
 
 # What a call aims at.
 _TARGET_KEYS: Final = frozenset(
     {"area_id", "device_id", "entity_id", "floor_id", "label_id"}
 )
+# And what it leaves out of that, which is no data for the action either.
+_AIM_KEYS: Final = _TARGET_KEYS | {CONF_EXCLUDE}
 _ACTION_KEYS: Final = (CONF_ACTION, CONF_SERVICE_TEMPLATE)
 _AIMED_KEYS: Final = (CONF_TARGET, ATTR_ENTITY_ID)
 _DATA_KEYS: Final = (CONF_SERVICE_DATA, CONF_SERVICE_DATA_TEMPLATE)
@@ -75,8 +80,12 @@ _RUNS_SOMETHING_ELSE_ACTIONS: Final = frozenset(
 _MISSING: Final = "missing"
 _PASSED_BY: Final = "passed_by"
 _SKIPPED_UNAVAILABLE: Final = "skipped_unavailable"
+# The entity says no, like a number outside its range. It stays as it is.
+_REFUSES: Final = "refuses"
 # What an entity gets that neither changes it, nor was asked of it.
-_NOT_CHANGED: Final = frozenset({ALREADY, _MISSING, _PASSED_BY, _SKIPPED_UNAVAILABLE})
+_NOT_CHANGED: Final = frozenset(
+    {ALREADY, _MISSING, _PASSED_BY, _REFUSES, _SKIPPED_UNAVAILABLE}
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +123,7 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
         data={
             key: value
             for key, value in params["service_data"].items()
-            if key not in _TARGET_KEYS
+            if key not in _AIM_KEYS
         },
         data_unknown=data_unknown,
     )
@@ -136,6 +145,17 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
             "passed over. Spook cannot tell whether it would."
         )
 
+    # What Home Assistant refuses before it acts comes first: a script that
+    # does not exist stops the run, even one the walk would not follow.
+    processed = _check_call(walk, config, call, aimed_at, row)
+    if processed is not None:
+        # The schema made a list of "light.hall, light.lounge", and the
+        # entities are worked out from what it made.
+        aimed_at = {key: value for key, value in processed.items() if key in _AIM_KEYS}
+        call = replace(call, judged=_as_handed_over(processed))
+    elif call.data_unknown is not None:
+        aimed_at = _as_the_schema_splits_it(walk, call, aimed_at)
+
     reached = _entities(walk, call.domain, aimed_at)
     if _runs_something_else(call, set(reached)):
         raise Ended(
@@ -146,8 +166,6 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
                 "the dry run does yet."
             ),
         )
-
-    call = replace(call, judged=_check_call(walk, config, call, aimed_at, row))
 
     if reached:
         _judge_entities(walk, row, call, reached)
@@ -186,7 +204,7 @@ def _prepare(
         check_reads(walk.taint, _part(config, _DATA_KEYS), walk.variables)
     except NotKnown as err:
         data_unknown = err.why
-        config = {key: value for key, value in config.items() if key not in _DATA_KEYS}
+        config = _only_what_data_aims_at(walk, config, path, err.why)
 
     with noticing_unknown_reads() as touched:
         try:
@@ -205,6 +223,65 @@ def _prepare(
 def _part(config: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
     """Return the part of a step under these keys."""
     return {key: config[key] for key in keys if key in config}
+
+
+def _only_what_data_aims_at(
+    walk: Walk, config: dict[str, Any], path: str, why: str
+) -> dict[str, Any]:
+    """Return the step with only what its data aims at, from data not all known.
+
+    Data can aim too, like `data: {entity_id: light.hall}`, and that has to
+    be known like a target: the brightness next to it not being known leaves
+    a call to the hall light all the same.
+    """
+    kept = {key: value for key, value in config.items() if key not in _DATA_KEYS}
+    for key in _DATA_KEYS:
+        if key not in config:
+            continue
+
+        data = config[key]
+        # A template for all of the data, or for one of its keys, can aim
+        # at anything.
+        if not isinstance(data, dict) or not all(
+            isinstance(inner, str) for inner in data
+        ):
+            raise Ended(
+                CANNOT_TELL, at=path, why=f"what it aims at is not known: {why}"
+            )
+
+        aims = {inner: value for inner, value in data.items() if inner in _AIM_KEYS}
+        try:
+            check_reads(walk.taint, aims, walk.variables)
+        except NotKnown as err:
+            raise Ended(
+                CANNOT_TELL, at=path, why=f"what it aims at is not known: {err.why}"
+            ) from None
+        if aims:
+            kept[key] = aims
+    return kept
+
+
+def _as_the_schema_splits_it(
+    walk: Walk, call: _Call, aimed_at: dict[str, Any]
+) -> dict[str, Any]:
+    """Return what the call aims at, split the way its schema splits entity IDs.
+
+    For a call whose data is not all known, so the schema was not run.
+    Without a schema, Home Assistant hands over the entity IDs as written.
+    """
+    action = walk.hass.services.async_services_for_domain(call.domain).get(call.service)
+    if action is None or action.schema is None or ATTR_ENTITY_ID not in aimed_at:
+        return aimed_at
+
+    try:
+        entity_ids = cv.comp_entity_ids(aimed_at[ATTR_ENTITY_ID])
+    except probatio.Invalid:
+        raise Ended(
+            CANNOT_TELL,
+            at=call.path,
+            why="what it aims at may not be valid, and the rest of its data is not known",
+        ) from None
+    return {**aimed_at, ATTR_ENTITY_ID: entity_ids}
 
 
 def _runs_something_else(call: _Call, entity_ids: set[str]) -> bool:
@@ -234,14 +311,14 @@ def _entities(
         return {}
 
     hass = walk.hass
+    # An entity_id of none names no entity, and leaves the rest as it is:
+    # an area next to it still brings its entities along.
     selection = TargetSelection(aimed_at)
     named: set[str] = set()
     if aimed_at.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
         # Every entity of the domain, less what the call leaves out.
         candidates = set(hass.states.async_entity_ids(domain))
         candidates -= async_extract_excluded_entity_ids(hass, selection)
-    elif aimed_at.get(ATTR_ENTITY_ID) == ENTITY_MATCH_NONE:
-        return {}
     else:
         referenced = async_extract_referenced_entity_ids(hass, selection)
         named = referenced.referenced
@@ -276,11 +353,12 @@ def _check_call(
     aimed_at: dict[str, Any],
     row: dict[str, Any],
 ) -> dict[str, Any] | None:
-    """Return the data as the action gets it, after what Home Assistant refuses.
+    """Return the data as the action's schema hands it over, targets and all.
 
-    Raises `StepError` for what it refuses before it acts, which stops a run
-    also with continue_on_error. The data is only held to the schema when
-    all of it is known; None when it is not, or the action has no schema.
+    Raises `StepError` for what Home Assistant refuses before it acts, which
+    stops a run also with continue_on_error. The data is only held to the
+    schema when all of it is known; None when it is not, or the action has
+    no schema.
     """
     hass = walk.hass
     if not hass.services.has_service(call.domain, call.service):
@@ -305,19 +383,17 @@ def _check_call(
     except probatio.Invalid as err:
         row["invalid"] = safe_error_message(str(err))
         raise StepError(row["invalid"], stops_always=True) from None
-    return _as_handed_over(processed)
+    return processed if isinstance(processed, dict) else None
 
 
-def _as_handed_over(processed: Any) -> dict[str, Any] | None:
+def _as_handed_over(processed: dict[str, Any]) -> dict[str, Any]:
     """Return what the schema made of the data, without what it aims at.
 
     Some actions, like light.turn_on, work the data over in their schema
     and hand it on under `params`: a percentage becomes a brightness, a
     brightness is clamped. That is what the action acts on.
     """
-    if not isinstance(processed, dict):
-        return None
-    data = {key: value for key, value in processed.items() if key not in _TARGET_KEYS}
+    data = {key: value for key, value in processed.items() if key not in _AIM_KEYS}
     if set(data) == {"params"} and isinstance(data["params"], dict):
         return dict(data["params"])
     return data
@@ -340,12 +416,21 @@ def _taint_handed_entities(walk: Walk, call: _Call, reached: set[str]) -> None:
 def _judge_entities(
     walk: Walk, row: dict[str, Any], call: _Call, reached: dict[str, str | None]
 ) -> None:
-    """Give each entity the call reaches its verdict, and taint what changes."""
+    """Give each entity the call reaches its verdict, and taint what changes.
+
+    Raises the `StepError` of the first entity that refuses the call, after
+    the others are judged: Home Assistant calls every entity first, and
+    the ones that take it change all the same.
+    """
     hass = walk.hass
-    verdicts = {
-        entity_id: _verdict(walk, row, call, entity_id, passed_by)
-        for entity_id, passed_by in reached.items()
-    }
+    verdicts: dict[str, Any] = {}
+    refused: StepError | None = None
+    for entity_id, passed_by in reached.items():
+        try:
+            verdicts[entity_id] = _verdict(walk, row, call, entity_id, passed_by)
+        except StepError as err:
+            verdicts[entity_id] = _REFUSES
+            refused = refused or err
 
     _taint_handed_entities(walk, call, set(reached))
 
@@ -371,6 +456,9 @@ def _judge_entities(
     if len(verdicts) > len(shown):
         row["more_entities"] = len(verdicts) - len(shown)
 
+    if refused is not None:
+        raise refused
+
 
 def _verdict(
     walk: Walk, row: dict[str, Any], call: _Call, entity_id: str, passed_by: str | None
@@ -378,21 +466,40 @@ def _verdict(
     """Return the verdict for one entity the call reaches.
 
     Raises `StepError` when the action refuses the entity, like a number
-    outside its range: the call fails there.
+    outside its range: the call fails there. Ends the walk when whether it
+    refuses is not known.
     """
     if passed_by is not None:
         return passed_by
-    if call.data_unknown is not None:
-        return unknown(f"its data is not known: {call.data_unknown}")
     if (state := walk.hass.states.get(entity_id)) is None:
         return _MISSING
+
+    # An earlier step changes it, or the data is not known: either way, what
+    # the call does to it is not known. When the call could refuse it, and
+    # stop the run there, neither is the rest of the run.
+    why = _not_known_why(walk.taint, call, entity_id)
+    if why is not None:
+        if can_refuse(call.domain, call.service):
+            raise Ended(
+                CANNOT_TELL,
+                at=call.path,
+                why=f"whether {entity_id} takes the call is not known: {why}",
+            )
+        return unknown(why)
 
     data = call.judged if call.judged is not None else call.data
     if (refused := refusal(call.domain, call.service, data, state)) is not None:
         message, stops_always = refused
-        row["refused_by"] = entity_id
+        row.setdefault("refused_by", entity_id)
         raise StepError(message, stops_always=stops_always)
     return judge(walk.hass, call.domain, call.service, data, state)
+
+
+def _not_known_why(taint: Taint, call: _Call, entity_id: str) -> str | None:
+    """Return why what the call does to this entity is not known, or None."""
+    if call.data_unknown is not None:
+        return f"its data is not known: {call.data_unknown}"
+    return taint.read([entity_id])
 
 
 def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> None:

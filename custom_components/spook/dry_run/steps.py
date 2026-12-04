@@ -140,6 +140,14 @@ def _is_enabled(walk: Walk, step: dict[str, Any], path: str) -> bool:
     if not isinstance(enabled, Template):
         return bool(enabled)
 
+    # One draw is no prediction of the next: a real run can draw the other.
+    if uses_random(enabled):
+        raise Ended(
+            CANNOT_TELL,
+            at=path,
+            why="whether it is enabled is drawn at random",
+        )
+
     try:
         return bool(render(walk.taint, enabled, walk.variables))
     except NotKnown as err:
