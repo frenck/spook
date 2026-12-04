@@ -56,8 +56,8 @@
     },
     {
       "id": "ignore-them-all-at-once",
-      "hash": "45bd55a5a94e6d05",
-      "source": "600fd9f507923914",
+      "hash": "8b5c8731e2b5c07a",
+      "source": "0d4725fe30899b72",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -67,7 +67,7 @@
         "search for": "pesquise por"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-them-as-soon-as-they-turn-up",
@@ -107,8 +107,8 @@
     },
     {
       "id": "what-to-keep-in-mind",
-      "hash": "f50de29186f4c82c",
-      "source": "cbfc4df7629c0ed1",
+      "hash": "a58889d4139a0d18",
+      "source": "b650fbe48de16421",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -119,7 +119,7 @@
         "by hand": "à mão"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     }
   ]
 }
