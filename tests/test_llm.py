@@ -36,6 +36,7 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels impo
 )
 import probatio
 import pytest
+from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 from tests.entity_objects import give_entity_objects
 from tests.repair_helpers import async_add_config_entry, async_disable_config_entry
 
@@ -469,6 +470,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__rename_impact",
         "spook__replace_reference",
         "spook__remove_reference",
+        "spook__remove_config_entry",
+        "spook__remove_device",
         "spook__save_config",
         "spook__delete_config",
         "spook__test_condition",
@@ -499,6 +502,8 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_config",
         "spook__replace_reference",
         "spook__remove_reference",
+        "spook__remove_config_entry",
+        "spook__remove_device",
         "spook__set_exposure",
         "spook__update_sidebar_item",
         "spook__create_sidebar_shortcut",
@@ -522,6 +527,9 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     assert tools["spook__delete_note"].annotations.destructive
     # Clearing the icon deletes the image uploaded for it.
     assert tools["spook__set_browser_tab"].annotations.destructive
+    # A removed entry or device only comes back by adding it again.
+    assert tools["spook__remove_config_entry"].annotations.destructive
+    assert tools["spook__remove_device"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:
@@ -1069,6 +1077,23 @@ async def test_find_usages(hass: HomeAssistant, hass_admin_user: MockUser) -> No
     assert by_id["automation.wake_up"]["name"] == "Wake up"
     assert by_id["lovelace"]["edit_url"] == "/lovelace/upstairs?edit=1"
     assert by_id["lovelace"]["matched_as"] == "entity"
+
+
+async def test_find_usages_says_which_dashboards_it_could_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard that would not load is said, not skipped in silence.
+
+    Without it, an empty list reads as used nowhere.
+    """
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": BrokenDashboard()})
+
+    result = await _call(
+        hass, "spook__find_usages", hass_admin_user, reference="light.bedroom"
+    )
+
+    assert result.data["usages"] == []
+    assert result.data["not_looked_at"] == ["Dashboards that would not load: broken."]
 
 
 async def test_find_usages_wants_more_than_spaces(

@@ -46,11 +46,13 @@
     },
     {
       "id": "the-tools",
-      "hash": "8730663cbcb8739d",
-      "source": "47c5094d2c51e50c",
+      "hash": "da6143cedf4c5e9b",
+      "source": "917a5d1cc6cbd18e",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
+        "Delete": "Elimina",
         "action": "azione",
         "area": "area",
         "automation": "automazione",
@@ -62,6 +64,8 @@
         "floor": "piano",
         "helper": "aiutante",
         "icon": "icona",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
         "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
@@ -76,7 +80,7 @@
         "optional": "facoltativo",
         "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

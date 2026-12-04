@@ -488,15 +488,25 @@ def loaded(hass: HomeAssistant, kind: Kind, key: str) -> dict[str, Any]:
     return answer
 
 
-async def async_used_by(hass: HomeAssistant, entity_id: str) -> list[dict[str, str]]:
+async def async_used_by(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    unreadable_dashboards: set[str] | None = None,
+) -> list[dict[str, str]]:
     """Return what uses this one, the way spook__find_usages finds it.
 
     A script is used as an entity and as an action, `script.wake_up` both.
     What it uses itself, like an automation turning itself off, goes with it.
+    Given `unreadable_dashboards`, the URL path of a dashboard that would not
+    load goes in it, so whoever asked can say it was not read.
     """
     used_by: dict[tuple[str, str], dict[str, str]] = {}
     for usage in await async_find_usages(
-        hass, entity_id, reference_types_for(entity_id)
+        hass,
+        entity_id,
+        reference_types_for(entity_id),
+        unreadable_dashboards=unreadable_dashboards,
     ):
         if usage.id != entity_id:
             used_by.setdefault((usage.kind, usage.id), usage.as_dict())
