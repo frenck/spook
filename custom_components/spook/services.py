@@ -13,6 +13,7 @@ import voluptuous as vol
 
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import (
+    EntityServiceResponse,
     Event,
     HomeAssistant,
     Service,
@@ -338,6 +339,7 @@ class AbstractSpookBatchedEntityComponentService(
     """
 
     required_features: list[int] | None = None
+    supports_response: SupportsResponse = SupportsResponse.NONE
 
     @final
     @callback
@@ -351,6 +353,7 @@ class AbstractSpookBatchedEntityComponentService(
             schema=self.schema,
             func=self.async_handle_service,
             required_features=self.required_features,
+            supports_response=self.supports_response,
         )
 
         return True
@@ -360,8 +363,12 @@ class AbstractSpookBatchedEntityComponentService(
         self,
         entities: list[_EntityT],
         call: ServiceCall,
-    ) -> None:
-        """Handle the service call, for all its entities at once."""
+    ) -> EntityServiceResponse | None:
+        """Handle the service call, for all its entities at once.
+
+        A response, when there is one, is per entity, by its entity ID: the
+        shape Home Assistant gives the response of any entity action.
+        """
         raise NotImplementedError
 
 

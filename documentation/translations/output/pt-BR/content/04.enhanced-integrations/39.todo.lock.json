@@ -5,40 +5,85 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e8e0e4d2732a6589",
-      "source": "396b5265c9a2fdb0",
+      "hash": "7b5caeb840023874",
+      "source": "6f61fd6eceeee922",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "5bc7ab4e31554eb8",
-      "source": "c37530147318d680",
+      "hash": "6f0bf7474a796c33",
+      "source": "8b7a5612410f10f1",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "aa64afd00f8aeca4",
-      "source": "cd63842061c7df3a",
+      "hash": "5ed872a7ab98a3ce",
+      "source": "49bb7dbc6c9a6568",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "add-items",
+      "hash": "28a832370b269736",
+      "source": "2bf320871ff80aae",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Description": "Descrição",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-items-status",
+      "hash": "cb59c6ca45f15d89",
+      "source": "734aa7b0f58f66fe",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "move-item",
-      "hash": "5edb1761556c1000",
-      "source": "c6a9855145948849",
+      "hash": "12e44c5f180cf87d",
+      "source": "f549b83b430657e0",
       "glossary": {
         "Add action": "Adicionar ação",
         "To-do list: Move item 👻": "Lista de tarefas: Mover item 👻",
@@ -61,7 +106,77 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "copy-items",
+      "hash": "985f968154ea5149",
+      "source": "ef135762e4a1e765",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "move-items",
+      "hash": "fafceb37acaabda2",
+      "source": "208446ddd248c67c",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "shift-due",
+      "hash": "655ad3febb19bc01",
+      "source": "71c33b2f658ae9a9",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

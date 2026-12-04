@@ -5,40 +5,81 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6d5dc3c0360daae2",
-      "source": "396b5265c9a2fdb0",
+      "hash": "7ef84d93e4d4ada0",
+      "source": "6f61fd6eceeee922",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "69990c7d30ebef7b",
-      "source": "c37530147318d680",
+      "hash": "ed18a2d3a038a997",
+      "source": "8b7a5612410f10f1",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "a4a850270f78d8ad",
-      "source": "cd63842061c7df3a",
+      "hash": "f359cf1d53d7762b",
+      "source": "49bb7dbc6c9a6568",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "add-items",
+      "hash": "03c28e11fad3f095",
+      "source": "2bf320871ff80aae",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Description": "Beschreibung",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-items-status",
+      "hash": "764fb8f3db1a3676",
+      "source": "734aa7b0f58f66fe",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "move-item",
-      "hash": "963a9e2fe8924ba6",
-      "source": "c6a9855145948849",
+      "hash": "8d0077b56472ac13",
+      "source": "f549b83b430657e0",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "To-do list: Move item 👻": "To-do-Liste: Eintrag verschieben 👻",
@@ -59,7 +100,71 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "copy-items",
+      "hash": "c5341c4bdd2eec03",
+      "source": "ef135762e4a1e765",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "move-items",
+      "hash": "5a6dd962bd58ab8d",
+      "source": "208446ddd248c67c",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "shift-due",
+      "hash": "fce71d03004977e5",
+      "source": "71c33b2f658ae9a9",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

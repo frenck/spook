@@ -5529,6 +5529,100 @@ switch_turn_off_for:
       selector:
         duration:
 
+todo_add_items:
+  name: Add items 👻
+  description: >-
+    Adds many items to to-do lists at once, in the order given, optionally
+    skipping what is already on the list.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.CREATE_TODO_ITEM
+  fields:
+    items:
+      required: true
+      example:
+        - Flour
+        - Eggs
+        - Milk
+      selector:
+        text:
+          multiple: true
+    due_date:
+      required: false
+      filter:
+        supported_features:
+          - todo.TodoListEntityFeature.SET_DUE_DATE_ON_ITEM
+      example: "2026-12-24"
+      selector:
+        date:
+    due_datetime:
+      required: false
+      filter:
+        supported_features:
+          - todo.TodoListEntityFeature.SET_DUE_DATETIME_ON_ITEM
+      example: "2026-12-24 18:00:00"
+      selector:
+        datetime:
+    description:
+      required: false
+      filter:
+        supported_features:
+          - todo.TodoListEntityFeature.SET_DESCRIPTION_ON_ITEM
+      example: For the pancakes
+      selector:
+        text:
+          multiline: true
+    skip_existing:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+todo_copy_items:
+  name: Copy items 👻
+  description: >-
+    Copies items from to-do lists to another to-do list, as items still to
+    do.
+  target:
+    entity:
+      domain: todo
+  fields:
+    to:
+      required: true
+      example: todo.shopping_list
+      selector:
+        entity:
+          filter:
+            - domain: todo
+              supported_features:
+                - todo.TodoListEntityFeature.CREATE_TODO_ITEM
+    items:
+      required: false
+      example:
+        - Toothbrush
+        - Passport
+      selector:
+        text:
+          multiple: true
+    status:
+      required: false
+      example:
+        - needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          multiple: true
+          options:
+            - needs_action
+            - completed
+    skip_existing:
+      required: false
+      default: false
+      selector:
+        boolean:
+
 todo_move_item:
   name: Move item 👻
   description: >-
@@ -5558,6 +5652,117 @@ todo_move_item:
           options:
             - top
             - bottom
+
+todo_move_items:
+  name: Move items 👻
+  description: >-
+    Moves items from to-do lists to another to-do list, as items still to
+    do.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.DELETE_TODO_ITEM
+  fields:
+    to:
+      required: true
+      example: todo.tomorrow
+      selector:
+        entity:
+          filter:
+            - domain: todo
+              supported_features:
+                - todo.TodoListEntityFeature.CREATE_TODO_ITEM
+    items:
+      required: false
+      example:
+        - Call the plumber
+      selector:
+        text:
+          multiple: true
+    status:
+      required: false
+      example:
+        - needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          multiple: true
+          options:
+            - needs_action
+            - completed
+    skip_existing:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+todo_set_items_status:
+  name: Set items status 👻
+  description: >-
+    Marks many items in to-do lists as completed, or as needing action
+    again, at once.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.UPDATE_TODO_ITEM
+  fields:
+    items:
+      required: false
+      example:
+        - Toothbrush
+        - Passport
+      selector:
+        text:
+          multiple: true
+    status:
+      required: true
+      example: needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          options:
+            - needs_action
+            - completed
+
+todo_shift_due:
+  name: Shift due 👻
+  description: >-
+    Moves when items in to-do lists are due, later or earlier, by the same
+    amount of time.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.UPDATE_TODO_ITEM
+  fields:
+    duration:
+      required: true
+      example:
+        days: 7
+      selector:
+        duration:
+          enable_day: true
+          allow_negative: true
+    items:
+      required: false
+      example:
+        - Clean the gutters
+      selector:
+        text:
+          multiple: true
+    status:
+      required: false
+      default:
+        - needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          multiple: true
+          options:
+            - needs_action
+            - completed
 
 zwave_js_rebuild_node_routes:
   name: Rebuild device routes 👻
