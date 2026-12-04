@@ -1,0 +1,29 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/33.valentines-day-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/33.valentines-day-theme.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "444123720743bbcf",
+      "source": "ce30e32f9e7dc256",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "9d434105906414e4",
+      "source": "d17a137db014b365",
+      "glossary": {
+        "dashboard": "panel de control",
+        "scene": "escena",
+        "template": "plantilla"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

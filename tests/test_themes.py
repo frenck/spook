@@ -72,6 +72,7 @@ _SPOOK_THEMES = {
     "Solarized 👻",
     "Synthwave 👻",
     "Tokyo Night 👻",
+    "Valentine's Day 👻",
 }
 
 # The themes without a light mode. The frontend shows them dark, always.
@@ -201,6 +202,7 @@ def test_theme_files_are_themes() -> None:
         "spook_midnight.yaml",
         "synthwave.yaml",
         "tokyo_night.yaml",
+        "valentines_day.yaml",
     ]
 
     themes = load_themes()
@@ -546,6 +548,12 @@ def _buttons_too_low(colours: dict[str, str], mode: str, minimum: float) -> list
         ("Solarized 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Synthwave 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
         ("Tokyo Night 👻", 4.5, 3, (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES)),
+        (
+            "Valentine's Day 👻",
+            4.5,
+            3,
+            (*_TEXT, *_FOCUS_AND_ICONS, *_OUTLINES),
+        ),
         # Level AAA, disabled text included, and more than asked for the rest.
         (
             "Spook High Contrast 👻",
@@ -900,6 +908,7 @@ def _stack(under: str, layers: list[tuple[str, float]]) -> str:
         "Solarized 👻",
         "Synthwave 👻",
         "Tokyo Night 👻",
+        "Valentine's Day 👻",
     ],
 )
 def test_code_reads_on_the_active_line(theme: str) -> None:
@@ -959,6 +968,7 @@ _CODE_COLOURS = (*_FRONTEND_DARK_CODE, "codemirror-string2")
         "Solarized 👻",
         "Synthwave 👻",
         "Tokyo Night 👻",
+        "Valentine's Day 👻",
     ],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
@@ -1070,6 +1080,7 @@ _TELL_APART = 10
         "Solarized 👻",
         "Synthwave 👻",
         "Tokyo Night 👻",
+        "Valentine's Day 👻",
     ],
 )
 @pytest.mark.parametrize("mode", ["light", "dark"])
