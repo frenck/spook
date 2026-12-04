@@ -1841,7 +1841,7 @@ def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:
 def _helper_made_of(hass: HomeAssistant, entry: ConfigEntry) -> tuple[object, ...]:
     """Return what a helper is read from.
 
-    A changed helper gets new options. A Bayesian helper keeps its
+    A changed helper gets new options, a renamed one a new title. A Bayesian helper keeps its
     observations apart, each with data of its own. And what the registry
     says: the entity ID of the helper, and of each source a helper keeps by
     registry ID, which a rename changes without touching the helper.
@@ -1849,6 +1849,7 @@ def _helper_made_of(hass: HomeAssistant, entry: ConfigEntry) -> tuple[object, ..
     entity_registry = er.async_get(hass)
     return (
         entry,
+        entry.title,
         entry.options,
         tuple(subentry.data for subentry in entry.subentries.values()),
         (

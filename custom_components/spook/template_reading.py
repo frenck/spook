@@ -7224,8 +7224,7 @@ def _unsure_in_reading(
     written_is_reference: bool,  # noqa: FBT001 - the shape every view has
     given: Mapping[str, Iterable[Any]],
     *,
-    defined: Mapping[str, list[Any]],
-    asked: frozenset[str] = frozenset(),
+    defined: _Defined,
 ) -> set[str]:
     """Return why what one template names cannot be told from reading it.
 
@@ -7252,7 +7251,7 @@ def _unsure_in_reading(
 
     for finding in reading.names:
         if (
-            why := _unsure_of_name(finding, written_is_reference, given, defined, asked)
+            why := _unsure_of_name(finding, written_is_reference, given, defined)
         ) is not None:
             unsure.add(why)
 
@@ -7265,12 +7264,24 @@ def _unsure_in_reading(
     return unsure
 
 
+@dataclass(frozen=True, slots=True)
+class _Defined:
+    """The templates each variable is given, which are asked about, and the answers."""
+
+    templates: Mapping[str, list[Any]]
+    asked: frozenset[str]
+    #: Whether a variable is worked out when it runs, by its name and what
+    #: the templates are given. Without it, variables that each pick
+    #: between the two before them are read again on every path, twice as
+    #: often for each one more.
+    worked_out: dict[tuple[str, int], bool]
+
+
 def _unsure_of_name(
     finding: Finding,
     written_is_reference: bool,  # noqa: FBT001 - as the view has it
     given: Mapping[str, Iterable[Any]],
-    defined: Mapping[str, list[Any]],
-    asked: frozenset[str],
+    defined: _Defined,
 ) -> str | None:
     """Return why a name left open hides what a template names, if it does.
 
@@ -7287,7 +7298,7 @@ def _unsure_of_name(
     if _rendered_item(finding, given):
         return UNSURE_WORKED_OUT
     if finding.value in given:
-        worked_out = _worked_out_variable(finding.value, given, defined, asked)
+        worked_out = _worked_out_variable(finding.value, given, defined)
         return UNSURE_WORKED_OUT if worked_out else None
     if _named_by_the_configuration(finding):
         return None
@@ -7298,10 +7309,7 @@ def _unsure_of_name(
 
 
 def _worked_out_variable(
-    name: str,
-    given: Mapping[str, Iterable[Any]],
-    defined: Mapping[str, list[Any]],
-    asked: frozenset[str],
+    name: str, given: Mapping[str, Iterable[Any]], defined: _Defined
 ) -> bool:
     """Return whether what a variable holds is worked out only when it runs.
 
@@ -7310,18 +7318,21 @@ def _worked_out_variable(
     of a variable given a literal is not. Also when another block gives it
     a literal, or one branch of the template does: the other may win.
     """
-    if name in asked:
+    if name in defined.asked:
         return False
-    return any(
+    if (known := defined.worked_out.get((name, id(given)))) is not None:
+        return known
+
+    known = defined.worked_out[name, id(given)] = any(
         _unsure_in_reading(
             _remembered_reading(template, frozenset()),
             True,  # noqa: FBT003 - what it writes out is what the variable holds
             given,
-            defined=defined,
-            asked=asked | {name},
+            defined=replace(defined, asked=defined.asked | {name}),
         )
-        for template in defined.get(name, ())
+        for template in defined.templates.get(name, ())
     )
+    return known
 
 
 def unsure_in_template(template: str, shadowed: frozenset[str]) -> frozenset[str]:
@@ -7336,9 +7347,26 @@ def unsure_in_template(template: str, shadowed: frozenset[str]) -> frozenset[str
             _remembered_reading(template, shadowed),
             False,  # noqa: FBT003 - its output is text
             {},
-            defined={},
+            defined=_Defined({}, frozenset(), {}),
         )
     )
+
+
+def _templates_held(held: Any) -> list[str]:
+    """Return the templates a variable is given, also inside a list or mapping.
+
+    `lamps: ["light.kitchen", "{{ states('input_text.lamp') }}"]` holds what
+    the helper says too.
+    """
+    if isinstance(held, str):
+        return [held] if is_template_string(held) else []
+    if isinstance(held, dict):
+        return [
+            each for item in (*held, *held.values()) for each in _templates_held(item)
+        ]
+    if isinstance(held, (list, tuple)):
+        return [each for item in held for each in _templates_held(item)]
+    return []
 
 
 def unsure_in_configuration(
@@ -7358,10 +7386,8 @@ def unsure_in_configuration(
     key = (_unsure_in_reading, (), shadowed)
     if (known := found_in.get(key)) is None:
         defined: defaultdict[str, list[Any]] = defaultdict(list)
-        _collect_values(
-            config, defined, lambda held: [held] if is_template_string(held) else []
-        )
-        view = partial(_unsure_in_reading, defined=defined)
+        _collect_values(config, defined, _templates_held)
+        view = partial(_unsure_in_reading, defined=_Defined(defined, frozenset(), {}))
         found: set[str] = set()
         for _ in _read_one_by_one(
             config, shadowed, view, found, targets_are_references=True

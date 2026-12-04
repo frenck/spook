@@ -948,6 +948,21 @@ async def test_a_reload_or_other_members_tick(
     )
 
 
+async def test_a_helper_renamed_is_read_again(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a helper given another title, and nothing else, is called that."""
+    usage = async_get_xray_usage(hass)
+    await usage.async_usages()
+    words = hass.config_entries.async_get_entry(home["words"])
+    assert words is not None
+
+    hass.config_entries.async_update_entry(words, title="The lamp, said")
+    usages = await usage.async_usages()
+
+    assert usages.places[("config_entry", words.entry_id)].name == "The lamp, said"
+
+
 def test_a_dashboard_view_named_by_an_alias_is_the_one_to_edit() -> None:
     """Test the view that names the kitchen by its alias is the one opened."""
     place = Place(
@@ -1061,6 +1076,12 @@ def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
             {"a": "{{ trigger.payload }}", "b": "{{ a }}"},
             {UNSURE_WORKED_OUT},
         ),
+        # A list given with a template in it.
+        (
+            "{{ lamps }}",
+            {"lamps": ["light.kitchen", "{{ states('input_text.lamp') }}"]},
+            {UNSURE_WORKED_OUT},
+        ),
         # One branch known, the other only running tells.
         (
             "{{ lamp }}",
@@ -1075,7 +1096,7 @@ def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
     ],
 )
 def test_what_only_running_tells(
-    target: str, variables: dict[str, str], unsure: set[str]
+    target: str, variables: dict[str, Any], unsure: set[str]
 ) -> None:
     """Test a target worked out when it runs is said, and a known one is not."""
     config = {
@@ -1110,6 +1131,25 @@ async def test_a_rendered_loop_item_keeps_the_literals_next_to_it() -> None:
     }
 
     assert "light.kitchen" in await async_entity_ids_in_configuration(config)
+    assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
+
+
+def test_variables_that_pick_between_each_other_are_each_asked_once() -> None:
+    """Test a long chain of variables, each picking one of the two before it.
+
+    Asked again on every path, that is twice the work for every one more.
+    """
+    variables = {"pick_0": "{{ trigger.payload }}", "pick_1": "light.kitchen"}
+    for number in range(2, 40):
+        variables[f"pick_{number}"] = (
+            f"{{{{ pick_{number - 1} if trigger.id == 'a' else pick_{number - 2} }}}}"
+        )
+    config = {
+        "triggers": [{"trigger": "event", "event_type": "lamp"}],
+        "variables": variables,
+        "actions": [_turn_on({"entity_id": "{{ pick_39 }}"})],
+    }
+
     assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
 
 
