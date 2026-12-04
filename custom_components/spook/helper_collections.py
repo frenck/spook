@@ -9,14 +9,14 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components.input_datetime import valid_initial
-from homeassistant.const import CONF_ENTITY_ID, CONF_ID
+from homeassistant.const import CONF_ENTITY_ID, CONF_ID, CONF_NAME
 from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.collection import CollectionEntity
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
-from .const import DOMAIN
+from .const import DOMAIN, LOGGER
 from .errors import entity_not_found
 from .services import (
     AbstractSpookAdminService,
@@ -94,6 +94,14 @@ def null_or(validator: Any) -> Callable[[Any], Any]:
         return schema(value)
 
     return validate
+
+
+def not_blank(value: str) -> str:
+    """Validate a name that has something in it, not only spaces."""
+    if not value.strip():
+        message = "A name cannot be empty"
+        raise vol.Invalid(message)
+    return value
 
 
 def checked(domain: str, helper: dict[str, Any]) -> dict[str, Any]:
@@ -282,8 +290,9 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
     with nothing changed on any of them. While they are written one after
     the other, something else can change one still to come, so that it is
     refused after all. The ones this call already wrote are then stored
-    again as they were before it, and the call fails. One deleted in the
-    meantime is skipped. A helper the change leaves as it is, is not
+    again as they were before it, and the call fails. Not one changed again
+    since by something else: that change is not this call's to undo. One
+    deleted in the meantime is skipped. A helper the change leaves as it is, is not
     written at all. The entity ID stays what it is.
 
     An admin action: it changes how something is set up, not what it is
@@ -320,8 +329,9 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         for entity, item_id in helpers:
             await self._async_planned(collection, entity.entity_id, item_id, call.data)
 
-        # What this call writes: as it was stored before, and what it held.
-        written: list[tuple[Entity, str, dict[str, Any], Any]] = []
+        # What this call writes: as it was stored before, what it held, and
+        # what this call stores.
+        written: list[tuple[Entity, str, dict[str, Any], Any, dict[str, Any]]] = []
         try:
             for entity, item_id in helpers:
                 # Deleted while the one before was written. Gone is gone:
@@ -335,22 +345,48 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
                     collection, entity.entity_id, item_id, call.data
                 )
                 if planned is not None:
+                    changed, after = planned
                     stored = collection.data[item_id]
                     # Nothing for most helpers, by default.
                     held = self._held(entity)  # pylint: disable=assignment-from-none
 
                     # Noted before it is stored: Home Assistant stores it
                     # first and then tells the rest, which can still fail.
-                    written.append((entity, item_id, stored, held))
-                    await self._async_store(collection, entity, item_id, planned)
+                    written.append((entity, item_id, stored, held, after))
+                    await self._async_store(collection, entity, item_id, changed)
         except Exception:
-            for entity, item_id, stored, held in reversed(written):
-                # Gone, or never replaced: nothing to put back.
-                if collection.data.get(item_id, stored) is not stored:
-                    await self._async_put_back(
-                        collection, entity, item_id, stored, held
-                    )
+            await self._async_put_all_back(collection, written)
             raise
+
+    async def _async_put_all_back(
+        self,
+        collection: DictStorageCollection,
+        written: list[tuple[Entity, str, dict[str, Any], Any, dict[str, Any]]],
+    ) -> None:
+        """Put back what this call stored, each helper on its own.
+
+        Only a helper still stored as this call left it: one never stored,
+        deleted, or changed by something else since, is not this call's to
+        put back. One that fails to go back does not stop the others.
+        """
+        for entity, item_id, stored, held, after in reversed(written):
+            if collection.data.get(item_id) != after:
+                LOGGER.debug(
+                    "Not putting %s back: it is not stored as this call left it",
+                    entity.entity_id,
+                )
+                continue
+
+            try:
+                await self._async_put_back(collection, entity, item_id, stored, held)
+            except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+                # Whatever it is: the others still go back, and the refusal
+                # is what the call fails with.
+                LOGGER.warning(
+                    "Could not put %s back as it was before this call",
+                    entity.entity_id,
+                    exc_info=True,
+                )
 
     def _held(
         self,
@@ -430,10 +466,11 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         entity_id: str,
         item_id: str,
         data: Mapping[str, Any],
-    ) -> dict[str, Any] | None:
-        """Return what to store for one helper, or None when it stays the same.
+    ) -> tuple[dict[str, Any], dict[str, Any]] | None:
+        """Return what to store for one helper, and what it is stored as.
 
-        Raises when Home Assistant would refuse it, with nothing stored.
+        None when it stays the same. Raises when Home Assistant would refuse
+        it, with nothing stored.
         """
         stored = collection.data[item_id]
         changed = self._changed(entity_id, stored, data)
@@ -460,7 +497,7 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
 
         if after == stored:
             return None
-        return changed
+        return changed, after
 
 
 class AbstractSpookUpdateHelperService(AbstractSpookChangeHelperService):
@@ -497,6 +534,11 @@ class AbstractSpookUpdateHelperService(AbstractSpookChangeHelperService):
             )
             for marker, validator in cls.fields.items()
         }
+
+        # Not every domain refuses an empty name, and none one of only
+        # spaces. A helper without a name shows nothing to pick it by.
+        if CONF_NAME in cls.schema:
+            cls.schema[CONF_NAME] = vol.All(cls.schema[CONF_NAME], not_blank)
 
     async def async_handle_service(
         self,

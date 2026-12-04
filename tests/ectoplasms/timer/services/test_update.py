@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import pytest
+import voluptuous as vol
 
 from homeassistant.components.timer import DOMAIN
 from homeassistant.exceptions import ServiceValidationError
@@ -95,3 +96,12 @@ async def test_null_takes_the_icon_away(
     assert "icon" not in hass.states.get(BATHROOM_FAN).attributes
     stored = (await async_stored(hass, hass_storage, DOMAIN))["bathroom_fan"]
     assert stored == {key: value for key, value in STORED.items() if key != "icon"}
+
+
+@pytest.mark.parametrize("name", ["", "   "])
+async def test_an_empty_name_is_refused(hass: HomeAssistant, name: str) -> None:
+    """Home Assistant takes it for a timer; a timer without a name is lost."""
+    with pytest.raises(vol.Invalid, match="cannot be empty"):
+        await async_change(hass, DOMAIN, "update", BATHROOM_FAN, name=name)
+
+    assert hass.states.get(BATHROOM_FAN).name == "Bathroom fan"

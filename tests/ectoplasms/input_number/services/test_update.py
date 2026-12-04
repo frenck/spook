@@ -349,3 +349,60 @@ async def test_a_helper_stored_before_it_fails_is_put_back_too(
     stored = await async_stored(hass, hass_storage, DOMAIN)
     assert stored["pool_temperature"]["step"] == 0.5  # noqa: PLR2004
     assert stored["spa_temperature"]["step"] == 0.5  # noqa: PLR2004
+
+
+async def test_one_changed_again_since_is_not_put_back(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Something else changed the pool after this call did: that change stays.
+
+    The spa is refused at its turn, as before. The pool is no longer what
+    this call stored, so putting it back would undo somebody else's change.
+    """
+    collection = async_get_storage_collection(hass, DOMAIN)
+
+    async def _change_both(
+        _change_type: str, item_id: str, _config: dict[str, Any]
+    ) -> None:
+        if item_id == "pool_temperature" and collection.data[SPA_ID]["min"] != 32:  # noqa: PLR2004
+            await collection.async_update_item(
+                SPA_ID, with_changes(collection.data[SPA_ID], {"min": 32})
+            )
+            await collection.async_update_item(
+                "pool_temperature",
+                with_changes(collection.data["pool_temperature"], {"mode": "box"}),
+            )
+
+    collection.async_add_listener(_change_both)
+
+    with pytest.raises(ServiceValidationError, match=SPA):
+        await _update(hass, [POOL, SPA], max=30)
+
+    stored = (await async_stored(hass, hass_storage, DOMAIN))["pool_temperature"]
+    assert (stored["max"], stored["mode"]) == (30, "box")
+
+
+async def test_one_that_fails_to_go_back_does_not_stop_the_others(
+    hass: HomeAssistant, hass_storage: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    """Something listening fails on every change of the spa, putting it back too.
+
+    The pool still goes back, the failure is logged, and the call fails with
+    what stopped it.
+    """
+    collection = async_get_storage_collection(hass, DOMAIN)
+
+    async def _fail_on_the_spa(
+        _change_type: str, item_id: str, _config: dict[str, Any]
+    ) -> None:
+        if item_id == SPA_ID:
+            raise HomeAssistantError(item_id)
+
+    collection.async_add_listener(_fail_on_the_spa)
+
+    with pytest.raises(HomeAssistantError, match=SPA_ID):
+        await _update(hass, [POOL, SPA], step=1)
+
+    stored = await async_stored(hass, hass_storage, DOMAIN)
+    assert stored["pool_temperature"]["step"] == 0.5  # noqa: PLR2004
+    assert f"Could not put {SPA} back" in caplog.text

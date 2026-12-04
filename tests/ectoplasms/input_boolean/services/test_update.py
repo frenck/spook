@@ -85,3 +85,11 @@ async def test_null_does_not_take_the_name_away(hass: HomeAssistant) -> None:
         await async_change(hass, DOMAIN, "update", GUEST_MODE, name=None)
 
     assert hass.states.get(GUEST_MODE).name == "Guest mode"
+
+
+async def test_a_name_of_only_spaces_is_refused(hass: HomeAssistant) -> None:
+    """Not empty to Home Assistant, but nothing to pick it by either."""
+    with pytest.raises(vol.Invalid, match="cannot be empty"):
+        await async_change(hass, DOMAIN, "update", GUEST_MODE, name="   ")
+
+    assert hass.states.get(GUEST_MODE).name == "Guest mode"
