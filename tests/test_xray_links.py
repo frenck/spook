@@ -122,8 +122,8 @@ class House:  # pylint: disable=too-few-public-methods
 def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """Leave the stand-in networks not loaded, once the test is done.
 
-    Home Assistant unloads what is loaded when a test ends, and could not
-    import their integrations to do so.
+    Home Assistant unloads what is loaded when a test ends, which a
+    stand-in cannot be.
     """
     yield
     for entry in hass.config_entries.async_entries():
@@ -717,7 +717,7 @@ def test_zigpy_is_the_one_home_assistant_runs() -> None:
 
     Home Assistant pins `zha`, and `zha` pins `zigpy`. When Home Assistant
     moves to another `zha`, check the reader against its zigpy, then pin
-    both here and in `pyproject.toml`. On Home Assistant's development
+    both here, and `zha` in `pyproject.toml`. On Home Assistant's development
     branch, the daily check fails here first.
     """
     manifest = json.loads(_COMPONENTS.joinpath("zha", "manifest.json").read_text())

@@ -1,12 +1,13 @@
 """A Zigbee network the way ZHA keeps one, for X-ray's link tests.
 
 zigpy is real: its topology, and the neighbour and routing table rows a
-scan fills it with. ZHA itself is not installed for the tests, it pulls in
-a library per radio, so what ZHA wraps around zigpy is a stand-in at
-exactly the boundary Spook reads: the gateway proxy in `hass.data["zha"]`,
-its device proxies, and the few properties of a ZHA device read there.
-The Home Assistant side of that boundary is pinned on the installed Home
-Assistant's own files, in `test_xray_links.py`.
+scan fills it with. What ZHA wraps around zigpy is a stand-in at exactly
+the boundary Spook reads: the gateway proxy in `hass.data["zha"]`, its
+device proxies, and the few properties of a ZHA device read there. That
+keeps a test to the tables it is about. The boundary itself is checked on
+Home Assistant's own ZHA, set up for real, in
+`tests/ectoplasms/zha/test_xray_links.py`, and pinned on its files in
+`test_xray_links.py`.
 """
 
 from __future__ import annotations
