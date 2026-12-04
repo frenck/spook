@@ -89,7 +89,12 @@ def check_config(config: Any) -> None:
 
     Home Assistant saves whatever object it is handed, and the dashboard
     then fails in the browser of whoever opens it. A dashboard has its
-    views in a list, or a strategy that makes them as it opens.
+    views in a list, or a strategy that makes them as it opens: an object
+    with the type of the strategy.
+
+    The frontend draws the strategy when there is one, and leaves the
+    views be. Views next to a strategy would never show, which is not what
+    anybody saving them meant, so that is refused too.
     """
     if not isinstance(config, dict):
         raise ServiceValidationError(
@@ -106,9 +111,26 @@ def check_config(config: Any) -> None:
                 translation_domain=DOMAIN,
                 translation_key="lovelace_config_views_not_a_list",
             )
+
+    if "strategy" in config:
+        strategy = config["strategy"]
+        if not (
+            isinstance(strategy, dict)
+            and isinstance(strategy.get("type"), str)
+            and strategy["type"].strip()
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="lovelace_config_strategy_without_type",
+            )
+        if config.get("views"):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="lovelace_config_views_beside_strategy",
+            )
         return
 
-    if not isinstance(config.get("strategy"), dict):
+    if "views" not in config:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
             translation_key="lovelace_config_not_a_dashboard",
@@ -334,7 +356,7 @@ async def async_create_dashboard(
         # The collection checks it all once more, and tells Lovelace to set
         # the dashboard up, the way the dashboards page creates one.
         try:
-            await collection.async_create_item(item)
+            made = await collection.async_create_item(item)
         except (HomeAssistantError, probatio.Invalid) as err:
             raise ServiceValidationError(
                 translation_domain=DOMAIN,
@@ -343,7 +365,19 @@ async def async_create_dashboard(
             ) from err
 
         if config is not None:
-            await find_dashboard(hass, item["url_path"]).async_save(deepcopy(config))
+            try:
+                await find_dashboard(hass, item["url_path"]).async_save(
+                    deepcopy(config)
+                )
+            except HomeAssistantError as err:
+                # Half made is worse than not made: a retry would find it
+                # there, and leave it without its configuration.
+                await collection.async_delete_item(made["id"])
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="lovelace_dashboard_config_not_saved",
+                    translation_placeholders={"error": str(err)},
+                ) from err
 
     return {**_described(item, config), "created": True}
 
@@ -396,14 +430,22 @@ async def async_delete_dashboards(
             dashboard, collection, item_id = deletable_dashboard(hass, url_path)
             found.setdefault(url_path_of(dashboard), (dashboard, collection, item_id))
 
-        described = [
-            _described(collection.data[item_id], await _async_config_of(dashboard))
-            for dashboard, collection, item_id in found.values()
-        ]
+        # Every one is read before the first goes: one that will not load
+        # stops them all.
+        for dashboard, _collection, _item_id in found.values():
+            await _async_config_of(dashboard)
 
-        # Through the collection, the way the dashboards page deletes: Home
-        # Assistant takes the panel down and removes what it stored.
-        for _dashboard, collection, item_id in found.values():
+        described = []
+        for dashboard, collection, item_id in found.values():
+            # Read again right before its own delete. Loaded once, reading
+            # takes no turn of the event loop, and the collection takes the
+            # dashboard out before it waits on anything: a save in the
+            # dashboard editor while an earlier one went is in what comes
+            # back, and none can slip in between.
+            config = await _async_config_of(dashboard)
+            described.append(_described(collection.data[item_id], config))
+            # Through the collection, the way the dashboards page deletes:
+            # Home Assistant takes the panel down and removes what it stored.
             await collection.async_delete_item(item_id)
 
     return {"dashboards": described, "not_found": sorted(set(not_found))}

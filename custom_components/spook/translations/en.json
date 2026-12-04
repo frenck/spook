@@ -1657,6 +1657,12 @@
     "lovelace_config_views_not_a_list": {
       "message": "Under views, the configuration of a dashboard has a list of views, each one an object."
     },
+    "lovelace_config_strategy_without_type": {
+      "message": "Under strategy, the configuration of a dashboard has an object with the type of the strategy, like type: map."
+    },
+    "lovelace_config_views_beside_strategy": {
+      "message": "This configuration has a strategy and views. A strategy makes the views as the dashboard opens, so these views would never show. Leave out one of the two."
+    },
     "lovelace_url_path_not_a_slug": {
       "message": "{url_path} is not a URL path Home Assistant takes: letters, digits, underscores and hyphens only, like {suggestion}."
     },
@@ -1677,6 +1683,9 @@
     },
     "lovelace_dashboard_not_created": {
       "message": "Home Assistant did not create the dashboard: {error}"
+    },
+    "lovelace_dashboard_config_not_saved": {
+      "message": "Home Assistant did not save the configuration of the new dashboard, so the dashboard was not made either: {error}"
     },
     "lovelace_default_dashboard_kept": {
       "message": "The Overview is the dashboard Home Assistant opens by default, and keeps for itself. Spook does not delete it."

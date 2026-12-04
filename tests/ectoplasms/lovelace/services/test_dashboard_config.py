@@ -218,7 +218,21 @@ async def test_save_refuses_a_yaml_dashboard(hass: HomeAssistant) -> None:
     ("config", "key"),
     [
         ({"title": "No views"}, "lovelace_config_not_a_dashboard"),
-        ({"strategy": "map"}, "lovelace_config_not_a_dashboard"),
+        ({"strategy": "map"}, "lovelace_config_strategy_without_type"),
+        ({"strategy": {}}, "lovelace_config_strategy_without_type"),
+        ({"strategy": {"type": " "}}, "lovelace_config_strategy_without_type"),
+        (
+            {"views": [], "strategy": "map"},
+            "lovelace_config_strategy_without_type",
+        ),
+        (
+            {"views": [{"title": "Home"}], "strategy": {"type": "map"}},
+            "lovelace_config_views_beside_strategy",
+        ),
+        (
+            {"views": "Home", "strategy": {"type": "map"}},
+            "lovelace_config_views_not_a_list",
+        ),
         ({"views": {"title": "Home"}}, "lovelace_config_views_not_a_list"),
         ({"views": ["Home"]}, "lovelace_config_views_not_a_list"),
     ],
@@ -240,8 +254,12 @@ async def test_save_refuses_what_no_dashboard_opens_with(
 async def test_save_takes_a_strategy_without_views(hass: HomeAssistant) -> None:
     """Test a dashboard that a strategy draws has no views of its own to give."""
     await _save(hass, url_path=HALLWAY, config={"strategy": {"type": "areas"}})
-
     assert await async_saved(hass, HALLWAY) == {"strategy": {"type": "areas"}}
+
+    # No views next to it is nothing to lose.
+    config = {"views": [], "strategy": {"type": "map"}}
+    await _save(hass, url_path=HALLWAY, config=config)
+    assert await async_saved(hass, HALLWAY) == config
 
 
 async def test_save_keeps_a_copy_of_its_own(hass: HomeAssistant) -> None:

@@ -12,8 +12,13 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import frontend
 from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.core import Context
-from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
 import pytest
 
 from custom_components.spook.dashboard_writing import dashboards_collection
@@ -331,6 +336,61 @@ async def test_delete_is_all_or_nothing(
     assert _dashboards(hass) == dashboards
     assert _stored(hass) == stored
     assert await async_saved(hass) == kitchen()
+
+
+async def test_delete_hands_back_a_save_made_while_another_went(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test what comes back is what each dashboard held as it went.
+
+    The hallway is saved in the dashboard editor while the kitchen is being
+    deleted. What comes back for the hallway is that save, not what it held
+    before.
+    """
+    collection = dashboards_collection(hass)
+    delete = collection.async_delete_item
+    saved_meanwhile = {"views": [{"title": "Saved meanwhile", "cards": []}]}
+
+    async def _delete_and_save_the_hallway(item_id: str) -> None:
+        await delete(item_id)
+        if item_id == "kitchen":
+            await hass.data["lovelace"].dashboards[HALLWAY].async_save(saved_meanwhile)
+
+    monkeypatch.setattr(collection, "async_delete_item", _delete_and_save_the_hallway)
+
+    response = await _delete(hass, url_path=[KITCHEN, HALLWAY])
+
+    assert [dashboard["config"] for dashboard in response["dashboards"]] == [
+        kitchen(),
+        saved_meanwhile,
+    ]
+
+
+async def test_create_takes_back_a_dashboard_whose_config_was_not_saved(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a dashboard is not left half made, so trying again makes it whole."""
+    stored = _stored(hass)
+    save = LovelaceStorage.async_save
+
+    async def _fail(*_args: Any) -> None:
+        msg = "disk full"
+        raise HomeAssistantError(msg)
+
+    monkeypatch.setattr(LovelaceStorage, "async_save", _fail)
+    with pytest.raises(HomeAssistantError) as raised:
+        await _create(hass, url_path=GUEST, title="Guest", config=WELCOME)
+
+    assert raised.value.translation_key == "lovelace_dashboard_config_not_saved"
+    assert GUEST not in _dashboards(hass)
+    assert GUEST not in hass.data[DATA_PANELS]
+    assert _stored(hass) == stored
+
+    monkeypatch.setattr(LovelaceStorage, "async_save", save)
+    response = await _create(hass, url_path=GUEST, title="Guest", config=WELCOME)
+
+    assert response["created"] is True
+    assert await async_saved(hass, GUEST) == WELCOME
 
 
 async def test_delete_is_idempotent(hass: HomeAssistant) -> None:
