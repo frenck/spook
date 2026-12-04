@@ -42,7 +42,8 @@ class SpookTool(AbstractSpookTool):
         "how many it covers, and next: the tool to call, with its "
         "arguments, for the details or to act. Worst first within a group, "
         "then the biggest. could_not_read lists the sources that could not "
-        "be looked at, so an empty group is not taken as all clear. Start "
+        "be looked at, skipped those with nothing to look at in this house, "
+        "so an empty group is not taken as all clear. Start "
         "here for 'what should I do' or 'what needs attention'."
     )
     prompt_hint = (
@@ -111,6 +112,8 @@ class SpookTool(AbstractSpookTool):
             )
         if found.could_not_read:
             data["could_not_read"] = found.could_not_read
+        if found.skipped:
+            data["skipped"] = found.skipped
         if any(step.tool == "spook__list_ideas" for step in shown):
             data["credit"] = CREDIT
 

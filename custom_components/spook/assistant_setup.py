@@ -64,15 +64,28 @@ def _registering_entry(hass: HomeAssistant, api_id: str) -> ConfigEntry | None:
     return entries[0] if len(entries) == 1 else None
 
 
+# What an entry that did not load and gave up is in. Home Assistant tries
+# no more until somebody does something: the entry is broken, not on its way.
+_GAVE_UP: Final = frozenset(
+    {
+        ConfigEntryState.SETUP_ERROR,
+        ConfigEntryState.MIGRATION_ERROR,
+        ConfigEntryState.FAILED_UNLOAD,
+    }
+)
+
+
 def _on_its_way(entry: ConfigEntry | None) -> bool:
     """Return whether an entry did not load yet, and may still.
 
-    A disabled entry is not on its way.
+    Setting up, retrying, or not loaded yet. A disabled entry is not on its
+    way, and neither is one that gave up.
     """
     return (
         entry is not None
         and entry.disabled_by is None
         and entry.state is not ConfigEntryState.LOADED
+        and entry.state not in _GAVE_UP
     )
 
 
@@ -126,11 +139,19 @@ def _missing_apis(
 
             row = {**_place_row(selection, integration), "api": api_id}
             entry = _registering_entry(hass, api_id)
-            if entry is not None and _on_its_way(entry):
+
+            # The entry that would register it is said, also when it gave
+            # up: that is where the fix is.
+            if entry is not None and (
+                _on_its_way(entry)
+                or (entry.disabled_by is None and entry.state in _GAVE_UP)
+            ):
                 row["from_entry"] = entry.entry_id
                 row["from_integration"] = entry.domain
                 row["state"] = entry.state.value
                 row["reason"] = entry.reason
+
+            if entry is not None and _on_its_way(entry):
                 waiting.append(row)
             else:
                 missing.append(row)

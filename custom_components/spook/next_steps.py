@@ -7,8 +7,8 @@ that tool to call for the details or to act. So it is only as good as what
 is under it.
 
 A source that cannot be read is said, not left out: an empty group would
-otherwise claim something nobody looked at. A source whose integration is
-not there has nothing to say, and is left out without a word.
+otherwise claim something nobody looked at. So is a source that has nothing
+to read here, as what it is about is not set up: skipped, not failed.
 
 Every source imports what it reads from inside its own function. The
 engines under it lean on parts of Home Assistant that move, like the
@@ -28,7 +28,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import llm
 
 from .const import DOMAIN, LOGGER
-from .llm_tools import async_get_spook_tools
+from .llm_tools import DATA_TOOLS, async_get_spook_tools
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable, Mapping
@@ -85,6 +85,10 @@ def severity_rank(severity: str | None) -> int:
 
 class CouldNotReadError(Exception):
     """Raised by a source that could not be read, with why, in plain words."""
+
+
+class NotSetUpError(Exception):
+    """Raised by a source whose integration is there, but not set up."""
 
 
 @dataclass(slots=True)
@@ -262,9 +266,6 @@ async def _async_unavailable(
     a restart is no reason for a step.
     """
     # pylint: disable-next=import-outside-toplevel
-    from homeassistant.const import STATE_UNAVAILABLE  # noqa: PLC0415
-
-    # pylint: disable-next=import-outside-toplevel
     from .house_tools import (  # noqa: PLC0415
         async_failed_entries,
         async_unavailable,
@@ -277,9 +278,10 @@ async def _async_unavailable(
     if not unavailable.rows and note is None:
         return []
 
-    if not unavailable.rows and not any(
-        state.state == STATE_UNAVAILABLE for state in hass.states.async_all()
-    ):
+    # Unavailable right now, for any time at all, by the same rules: not
+    # disabled, not of an integration that failed. Without one, a restart is
+    # no reason for a step.
+    if not unavailable.rows and not async_unavailable(hass, timedelta(0), failed).rows:
         return []
 
     integrations = [name for name, _ in unavailable.per_integration.most_common()]
@@ -450,8 +452,9 @@ async def _async_marketplace(
 
     try:
         marketplace = async_get_marketplace(hass)
-    except HomeAssistantError:
-        return []
+    except HomeAssistantError as err:
+        msg = "the Marketplace is not set up"
+        raise NotSetUpError(msg) from err
 
     critical = await async_critical_warnings(hass, marketplace)
     removed = removed_warnings(marketplace)
@@ -490,7 +493,7 @@ async def _async_marketplace(
 
 async def _async_saved_configuration(
     hass: HomeAssistant, _llm_context: LLMContext
-) -> list[Step]:
+) -> list[Step] | PartlyRead:
     """Return what the linter finds in everything saved, one step per rule.
 
     A rule about what fails or is gone is a fix, one about an old way of
@@ -524,6 +527,14 @@ async def _async_saved_configuration(
                 arguments={"rule": rule_id},
                 severity=severity,
             )
+        )
+
+    # What could not be read is said, next to what was found in the rest.
+    if result.unreadable:
+        return PartlyRead(
+            steps,
+            "these dashboards could not be read, so they were not checked: "
+            f"{_names(result.unreadable)}",
         )
     return steps
 
@@ -670,16 +681,33 @@ async def _async_batteries(hass: HomeAssistant, _llm_context: LLMContext) -> lis
 
     level = async_get_settings(hass).low_battery_level
     batteries = async_low_batteries(hass, level)
-    devices = list(
-        dict.fromkeys(str(row["device"] or row["entity_id"]) for row in batteries.rows)
-    )
+
+    # Per device, by its ID: two devices can share a name, and one device
+    # can have two batteries. A device either reports a level or says low
+    # on its own, never both: what it says decides.
+    devices: dict[str, str] = {}
+    says_low: set[str] = set()
+    for row in batteries.rows:
+        devices.setdefault(row["device_id"], str(row["device"] or row["entity_id"]))
+        if row["level"] == "low":
+            says_low.add(row["device_id"])
     if not devices:
         return []
+
+    if not says_low:
+        which = f"Devices with a battery at or below {level}%"
+    elif len(says_low) == len(devices):
+        which = "Devices that say their battery is low"
+    else:
+        which = (
+            f"Devices with a battery at or below {level}%, or that say their "
+            "battery is low"
+        )
 
     return [
         Step(
             group=MAINTAIN,
-            fact=f"Devices with a battery at or below {level}%: {_names(devices)}",
+            fact=f"{which}: {_names(list(devices.values()))}",
             count=len(devices),
             unit="devices",
             tool="spook__health",
@@ -794,6 +822,14 @@ async def _async_helper_candidates(
     ]
 
 
+@dataclass(slots=True)
+class PartlyRead:
+    """What a source found in what it could read, and why not all of it."""
+
+    steps: list[Step]
+    reason: str
+
+
 @dataclass(frozen=True, slots=True)
 class Source:
     """Where steps come from, and the tools they send a model to."""
@@ -803,7 +839,7 @@ class Source:
     #: The tool its steps send a model to. The source is only read while
     #: that tool is on offer: a step must never name a tool a model lacks.
     tool: str
-    read: Callable[[HomeAssistant, LLMContext], Awaitable[list[Step]]]
+    read: Callable[[HomeAssistant, LLMContext], Awaitable[list[Step] | PartlyRead]]
 
 
 # In the order steps that rank the same are shown in.
@@ -845,10 +881,17 @@ SOURCES: Final = (
 
 @dataclass(slots=True)
 class NextSteps:
-    """The steps of every source read, ranked, and the sources that failed."""
+    """The steps of every source read, ranked, and the sources that were not.
+
+    A source that failed could not be read. One that was skipped has
+    nothing to read here: what it is about is not set up, or the tool it
+    sends a model to is not on offer. Both are said, so an empty group is
+    never taken for all clear.
+    """
 
     steps: list[Step]
     could_not_read: list[JsonObjectType]
+    skipped: list[JsonObjectType]
 
 
 def _why_not(source: Source, failure: BaseException) -> str:
@@ -882,6 +925,25 @@ async def _async_home_assistant_tools(
     return {tool.name for tool in instance.tools}
 
 
+def _why_skipped(hass: HomeAssistant, source: Source) -> str:
+    """Return why a source is not read: its tool is not on offer here."""
+    if not source.tool.startswith("spook__"):
+        return (
+            "Home Assistant does not offer this tool to this request: its "
+            "administrator API has no such tool before 2026.12"
+        )
+
+    domain = next(
+        (
+            tool.domain
+            for tool in hass.data.get(DATA_TOOLS, ())
+            if tool.name == source.tool
+        ),
+        None,
+    )
+    return f"the {domain} integration is not set up" if domain else "not set up"
+
+
 async def async_next_steps(
     hass: HomeAssistant, llm_context: LLMContext, groups: tuple[str, ...] = GROUPS
 ) -> NextSteps:
@@ -893,10 +955,18 @@ async def async_next_steps(
     it, and is said.
     """
     wanted = [source for source in SOURCES if set(source.groups) & set(groups)]
-    on_offer = {tool.name for tool in async_get_spook_tools(hass)}
+    on_offer = {tool.name: tool.domain for tool in async_get_spook_tools(hass)}
     if any(not source.tool.startswith("spook__") for source in wanted):
-        on_offer |= await _async_home_assistant_tools(hass, llm_context)
+        on_offer |= dict.fromkeys(
+            await _async_home_assistant_tools(hass, llm_context), _HOME_ASSISTANT_API
+        )
+
     sources = [source for source in wanted if source.tool in on_offer]
+    skipped = [
+        {"source": source.name, "tool": source.tool, "why": _why_skipped(hass, source)}
+        for source in wanted
+        if source.tool not in on_offer
+    ]
 
     results = await asyncio.gather(
         *(source.read(hass, llm_context) for source in sources),
@@ -906,6 +976,12 @@ async def async_next_steps(
     steps: list[Step] = []
     could_not_read: list[JsonObjectType] = []
     for source, result in zip(sources, results, strict=True):
+        if isinstance(result, NotSetUpError):
+            skipped.append(
+                {"source": source.name, "tool": source.tool, "why": str(result)}
+            )
+            continue
+
         if isinstance(result, BaseException):
             could_not_read.append(
                 {
@@ -915,8 +991,16 @@ async def async_next_steps(
                 }
             )
             continue
-        steps.extend(step for step in result if step.group in groups)
+
+        found = result
+        if isinstance(result, PartlyRead):
+            could_not_read.append(
+                {"source": source.name, "tool": source.tool, "reason": result.reason}
+            )
+            found = result.steps
+
+        steps.extend(step for step in found if step.group in groups)
 
     # Sorted is stable: steps that rank the same keep the order of SOURCES.
     steps.sort(key=lambda step: (GROUPS.index(step.group), step.rank()))
-    return NextSteps(steps, could_not_read)
+    return NextSteps(steps, could_not_read, skipped)

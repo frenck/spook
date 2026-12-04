@@ -20,17 +20,20 @@ import voluptuous as vol
 from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import issue_registry as ir, llm
+from homeassistant.helpers import entity_registry as er, issue_registry as ir, llm
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import (
     helper_tools,
     house_tools,
     idea_tools,
+    migration_checking,
     next_steps,
 )
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.idea_catalogue import CREDIT
+from custom_components.spook.lint_rules import RULES
+from custom_components.spook.migration_checking import MigrationCheck
 from custom_components.spook.llm_tools import DATA_TOOLS, async_get_spook_tools
 import pytest
 from tests.ectoplasms.homeassistant.tools.conftest import offered
@@ -330,10 +333,11 @@ async def test_an_integration_not_there_is_no_failure(
     hass_admin_user: MockUser,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Test the sources of integrations that are not loaded are left out quietly.
+    """Test the sources of integrations that are not loaded are skipped.
 
     No energy, recorder, backups, updates, Marketplace or conversation here:
-    none of them is read, and none is said to have failed.
+    none of them is read, none is said to have failed, and each is said to
+    be skipped, with why.
     """
     read: list[str] = []
 
@@ -362,6 +366,21 @@ async def test_an_integration_not_there_is_no_failure(
         "spook_repairs",
         "unavailable",
     ]
+    skipped = {row["source"]: row["why"] for row in result.data["skipped"]}
+    assert set(skipped) == {
+        "marketplace",
+        "assistants",
+        "home_assistant_repairs",
+        "statistics",
+        "energy_dashboard",
+        "backups",
+        "updates",
+        "energy_gaps",
+    }
+    assert skipped["backups"] == "the backup integration is not set up"
+    assert skipped["home_assistant_repairs"].startswith(
+        "Home Assistant does not offer this tool"
+    )
 
 
 async def test_limit_offset_and_next(
@@ -584,6 +603,14 @@ async def test_home_assistant_repairs_without_its_tool(
 
     assert _steps(result) == []
     assert "could_not_read" not in result.data
+    assert {
+        "source": "home_assistant_repairs",
+        "tool": "repairs__get_issues",
+        "why": (
+            "Home Assistant does not offer this tool to this request: its "
+            "administrator API has no such tool before 2026.12"
+        ),
+    } in result.data["skipped"]
 
 
 async def test_a_source_that_cannot_import_is_said(
@@ -653,3 +680,152 @@ async def test_unavailable_says_when_it_cannot_tell(
     (step,) = _steps(result, "fix")
     assert step["count"] == 1
     assert "note" not in step
+
+
+async def test_a_marketplace_without_its_entry_is_skipped(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a Marketplace that is loaded but not set up is skipped, not failed."""
+    hass.config.components.add("marketplace")
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert "could_not_read" not in result.data
+    assert {
+        "source": "marketplace",
+        "tool": "spook__marketplace_warnings",
+        "why": "the Marketplace is not set up",
+    } in result.data["skipped"]
+
+
+async def test_unavailable_of_a_failed_integration_is_no_step(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an entity of a failed integration does not bring the restart note.
+
+    That is one step, at the integration, as spook__health counts it too.
+    """
+    entry = MockConfigEntry(domain="broken", title="Broken hub")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY, reason="Hub is offline")
+    entity = er.async_get(hass).async_get_or_create(
+        "sensor", "broken", "power", config_entry=entry
+    )
+    hass.states.async_set(entity.entity_id, "unavailable")
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert [step["unit"] for step in _steps(result, "fix")] == ["integrations"]
+
+
+async def test_unreadable_dashboards_are_said_next_to_the_findings(
+    call: CallTool, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test what could not be read is said, and what was read still counts."""
+    rule = next(rule for rule in RULES if rule.family == "mistake")
+
+    async def _async_check(_hass: HomeAssistant) -> MigrationCheck:
+        return MigrationCheck(
+            findings=[{"kind": "automation", "id": "a", "rule": rule.id}],
+            unreadable=["broken_dashboard"],
+        )
+
+    monkeypatch.setattr(migration_checking, "async_migration_check", _async_check)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert [step["next"] for step in _steps(result, "fix")] == [
+        {"tool": "spook__migration_check", "arguments": {"rule": rule.id}}
+    ]
+    assert result.data["could_not_read"] == [
+        {
+            "source": "saved_configuration",
+            "tool": "spook__migration_check",
+            "reason": (
+                "these dashboards could not be read, so they were not checked: "
+                "broken_dashboard"
+            ),
+        }
+    ]
+
+
+def _batteries(
+    monkeypatch: pytest.MonkeyPatch, rows: list[tuple[str, str | None, str, Any]]
+) -> None:
+    """Have these batteries be low: device ID, name, entity ID, level."""
+
+    def _async_low(_hass: HomeAssistant, _below: int) -> house_tools.LowBatteries:
+        return house_tools.LowBatteries(
+            [
+                {
+                    "device_id": device_id,
+                    "device": name,
+                    "entity_id": entity_id,
+                    "level": level,
+                }
+                for device_id, name, entity_id, level in rows
+            ],
+            devices=len(rows),
+            unreadable=0,
+        )
+
+    monkeypatch.setattr(house_tools, "async_low_batteries", _async_low)
+
+
+async def test_batteries_count_devices_not_names(
+    call: CallTool, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test two devices of the same name are two, one with two batteries is one."""
+    _batteries(
+        monkeypatch,
+        [
+            ("front", "Door sensor", "sensor.front_battery", 5),
+            ("back", "Door sensor", "sensor.back_battery", 8),
+            ("remote", None, "sensor.remote_battery_1", 10),
+            ("remote", None, "sensor.remote_battery_2", 12),
+        ],
+    )
+
+    result = await call(_NAME, hass_admin_user, group="maintain")
+
+    (step,) = _steps(result)
+    assert step["count"] == 3  # noqa: PLR2004
+    assert step["fact"] == (
+        "Devices with a battery at or below 20%: Door sensor, Door sensor, "
+        "sensor.remote_battery_1"
+    )
+
+
+@pytest.mark.parametrize(
+    ("levels", "fact"),
+    [
+        (["low", "low"], "Devices that say their battery is low: A, B"),
+        (
+            [5, "low"],
+            (
+                "Devices with a battery at or below 20%, or that say their battery "
+                "is low: A, B"
+            ),
+        ),
+    ],
+)
+async def test_batteries_that_say_low_have_no_percentage(
+    call: CallTool,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+    levels: list[Any],
+    fact: str,
+) -> None:
+    """Test a device that only says low is not said to be below a percentage."""
+    _batteries(
+        monkeypatch,
+        [
+            (name.lower(), name, f"binary_sensor.{name.lower()}", level)
+            for name, level in zip(("A", "B"), levels, strict=True)
+        ],
+    )
+
+    result = await call(_NAME, hass_admin_user, group="maintain")
+
+    (step,) = _steps(result)
+    assert step["fact"] == fact
