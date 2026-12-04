@@ -43,6 +43,7 @@ _SOURCES = {
 
 _LINK = re.compile(rf"{re.escape(WEBSITE)}/[^\s\"'<>)]*")
 _HEADING = re.compile(r"^#{2,6}\s+(?P<title>.+?)\s*#*\s*$", re.MULTILINE)
+_FENCE = re.compile(r"^\s*(?P<fence>`{3,}|~{3,})")
 _EXPLICIT = re.compile(r"""<a\s+(?:id|name)=["'](?P<id>[^"']+)["']""")
 _INCLUDE = re.compile(r"{%-?\s*include\s+(?P<file>[\w./-]+)")
 
@@ -120,6 +121,33 @@ def _as_read(title: str) -> str:
     return title.replace("&nbsp;", " ")
 
 
+def without_code(page: str) -> str:
+    """Return a page without its fenced code.
+
+    A comment in an example starts with a hash too. Read as a heading it
+    makes an anchor the website does not have, and it shifts the number of
+    a heading that comes back further down.
+    """
+    kept = []
+    open_fence: str | None = None
+
+    for line in page.splitlines():
+        fence = _FENCE.match(line)
+
+        if open_fence is None:
+            if fence:
+                open_fence = fence["fence"]
+            else:
+                kept.append(line)
+            continue
+
+        # A fence closes on the same character, at least as long.
+        if fence and fence["fence"].startswith(open_fence):
+            open_fence = None
+
+    return "\n".join(kept)
+
+
 def anchors(page: str) -> set[str]:
     """Return the anchors a page has, the way the website makes them.
 
@@ -131,7 +159,7 @@ def anchors(page: str) -> set[str]:
     found = set(_EXPLICIT.findall(page))
     seen: dict[str, int] = {}
 
-    for match in _HEADING.finditer(page):
+    for match in _HEADING.finditer(without_code(page)):
         text = _as_read(match["title"]).lower().strip()
         slug = re.sub(r"[^\w-]", "", text.replace(" ", "-"))
 
