@@ -19,7 +19,8 @@ class SpookTool(AbstractSpookIgnoreTool):
         "Ignore one repair issue, the same as selecting ignore in the Repairs "
         "dashboard. Spook's own ghosts by default, or any integration's issue "
         "from repairs__get_issues when its domain is given. Refuses an issue "
-        "the dashboard has no ignore for, like one that comes with a fix."
+        "of another integration that the dashboard has no ignore for, like "
+        "one that comes with a fix."
     )
     ignore = True
     undo_tool = "spook__unignore_ghost"
