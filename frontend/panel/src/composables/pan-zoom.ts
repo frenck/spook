@@ -33,6 +33,12 @@ export const PAN_STEP = 60;
 export const FIT_MARGIN = 24;
 /** A pointer that moved less than this did not drag: it selected. */
 export const DRAG_THRESHOLD = 4;
+/** A line of a wheel that turns by lines, in pixels. */
+export const LINE_HEIGHT = 16;
+
+// `WheelEvent.deltaMode`, without needing a browser to read them from.
+const LINE = 1;
+const PAGE = 2;
 
 export interface Size {
   width: number;
@@ -249,13 +255,38 @@ export const usePanZoom = (
     pointers.delete(event.pointerId);
   };
 
+  // A gesture the browser took over ends without a select after it. Nothing
+  // is left to swallow: the next select, like on zoom, is meant.
+  const onPointerCancel = (event: PointerEvent) => {
+    pointers.delete(event.pointerId);
+    dragged.value = false;
+  };
+
+  // Links are dragged by the browser on their own, which would take the
+  // pointer from a pan that starts on an area.
+  const onDragStart = (event: DragEvent) => {
+    event.preventDefault();
+  };
+
+  /** A wheel's turn in pixels: some count lines, or whole pages. */
+  const pixelsOf = (event: WheelEvent) => {
+    let unit = 1;
+    if (event.deltaMode === LINE) {
+      unit = LINE_HEIGHT;
+    } else if (event.deltaMode === PAGE) {
+      unit = boxSize.value.height || LINE_HEIGHT;
+    }
+    return { x: event.deltaX * unit, y: event.deltaY * unit };
+  };
+
   const onWheel = (event: WheelEvent) => {
     event.preventDefault();
+    const delta = pixelsOf(event);
     if (event.ctrlKey || event.metaKey) {
-      zoomBy(Math.exp(-event.deltaY / 300), local(event), false);
+      zoomBy(Math.exp(-delta.y / 300), local(event), false);
       return;
     }
-    panBy(-event.deltaX, -event.deltaY);
+    panBy(-delta.x, -delta.y);
   };
 
   /** A select right after a drag was the end of the drag: it goes nowhere. */
@@ -307,7 +338,8 @@ export const usePanZoom = (
       pointerdown: onPointerDown,
       pointermove: onPointerMove,
       pointerup: onPointerUp,
-      pointercancel: onPointerUp,
+      pointercancel: onPointerCancel,
+      dragstart: onDragStart,
       wheel: onWheel,
       keydown: onKeydown,
     },

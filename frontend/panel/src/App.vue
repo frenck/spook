@@ -8,7 +8,7 @@
  */
 import { useRoute, useRouter } from "vue-router";
 import { useStrings, useTranslationsLoaded } from "./composables/strings";
-import { computed, inject, ref } from "vue";
+import { computed, inject, nextTick, ref, useTemplateRef } from "vue";
 import { DOOR, NARROW, navigateInHomeAssistant, PORTAL, useHass } from "./hass";
 import SpookGhost from "./components/SpookGhost.vue";
 import { XRAY_ICON } from "./spook-icons";
@@ -88,10 +88,33 @@ const isXray = computed(
   () => route.path === "/xray" || route.path.startsWith("/xray/"),
 );
 
+const shell = useTemplateRef<HTMLElement>("shell");
+
+// X-ray and the other pages put the tabs in another place, so between them
+// the tabs are drawn anew. Whoever was on a tab, like with the arrow keys,
+// lands on the selected one again, and the next arrow goes on from there.
+const switchTo = async (path: string) => {
+  const focused = document.activeElement;
+  const onTabs =
+    focused instanceof HTMLElement &&
+    shell.value?.contains(focused) === true &&
+    focused.closest("[role=tablist]") !== null;
+
+  await router.push(path);
+  if (!onTabs || focused.isConnected) {
+    return;
+  }
+
+  await nextTick();
+  shell.value
+    ?.querySelector<HTMLElement>("[role=tab][aria-selected=true]")
+    ?.focus();
+};
+
 const tab = computed({
   // Inside a room of X-ray, the X-ray tab stays the one selected.
   get: () => (isXray.value ? "/xray" : route.path),
-  set: (path: string) => void router.push(path),
+  set: (path: string) => void switchTo(path),
 });
 
 /** A link that goes to a page of Home Assistant, in the main window. */
@@ -120,6 +143,7 @@ const openSidebar = (event: MouseEvent) => {
 <template>
   <UApp :portal="portal">
     <div
+      ref="shell"
       class="bg-muted text-default"
       :class="isXray ? 'flex min-h-dvh flex-col lg:h-dvh' : 'min-h-dvh'"
     >
@@ -133,7 +157,11 @@ const openSidebar = (event: MouseEvent) => {
           icon="i-mdi-menu"
           variant="ghost"
           color="neutral"
-          :aria-label="loaded ? t('xray.open_sidebar') : undefined"
+          :aria-label="
+            loaded
+              ? t('xray.open_sidebar')
+              : hass.localize('ui.sidebar.sidebar_toggle')
+          "
           @click="openSidebar"
         />
         <UIcon :name="XRAY_ICON" class="ms-1.5 size-5.5 text-primary" />

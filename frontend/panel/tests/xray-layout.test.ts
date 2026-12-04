@@ -10,6 +10,7 @@ import type {
 } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import {
+  columnsIn,
   COLUMN_WIDTH,
   HOUSE_WIDTH,
   HOUSE_X,
@@ -249,6 +250,41 @@ describe("reading the home", () => {
     expect(read.low.map((noted) => noted.device.id)).toEqual(["lamp"]);
   });
 
+  it("keeps a thing on while a twin of it still works", () => {
+    const overview = home({}, {});
+    overview.devices = [
+      // The leader has the room, but its integration is switched off.
+      device("lamp", { state: "disabled" }),
+      device("lamp-matter", { twin_of: "lamp" }),
+      device("plug", { state: "disabled" }),
+      device("plug-matter", { twin_of: "plug", state: "disabled" }),
+    ];
+    overview.areas = [area("hall", null, ["lamp", "plug"])];
+
+    const read = readHome(overview);
+
+    expect(
+      Object.fromEntries(
+        read.loose[0]!.devices.map((item) => [item.id, item.mark]),
+      ),
+    ).toEqual({ lamp: "device", plug: "off" });
+    expect(read.off).toBe(1);
+  });
+
+  it("draws a hub as a hub when a twin of it is one", () => {
+    const overview = home({}, {});
+    overview.devices = [
+      device("bridge"),
+      device("bridge-hub", { twin_of: "bridge", kind: "hub" }),
+    ];
+    overview.areas = [area("hall", null, ["bridge"])];
+
+    const read = readHome(overview);
+
+    expect(read.loose[0]?.devices[0]?.mark).toBe("hub");
+    expect(read.counts.hubs).toBe(1);
+  });
+
   it("lists the low batteries emptiest first", () => {
     const overview = home({}, {});
     overview.devices = [
@@ -314,6 +350,63 @@ describe("where everything goes", () => {
       (tileOf(layout, "laundry").x + tileOf(layout, "laundry").width - loft.x) /
         2;
     expect(Math.abs(middle - (HOUSE_X + HOUSE_WIDTH / 2))).toBeLessThan(1);
+  });
+
+  it("keeps a full room in the gable inside the roof", () => {
+    const layout = draw(home({ top: { a: 75 }, bottom: { e: 1 } }));
+
+    const attic = tileOf(layout, "a");
+    const roof = layout.lines.find((line) => line.kind === "roof")!;
+    const [left, apex] = [...roof.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(
+      ([, x, y]) => ({ x: Number(x), y: Number(y) }),
+    );
+    // How far the roof reaches from the middle, at the top of the room.
+    const reach =
+      ((apex!.x - left!.x) * (attic.y - apex!.y)) / (left!.y - apex!.y);
+
+    expect(attic.y + attic.height).toBeLessThan(left!.y);
+    expect(attic.width / 2).toBeLessThanOrEqual(reach);
+  });
+
+  it("keeps the roof in proportion for the widest row the gable takes", () => {
+    // A row takes the gable up to half the house wide, so the roof always
+    // reaches past it with room to spare, however full or long-named the
+    // rooms are, and whatever they say.
+    const sayOf: SayOf = () => "Something needs a look here, ".repeat(4);
+    const names = ["a", "living room", "a room with a rather long name"];
+    for (const name of names) {
+      for (const count of [1, 20, 40, 60, 75, 77, 78, 120]) {
+        for (const rooms of [1, 2, 3]) {
+          const top = Object.fromEntries(
+            Array.from({ length: rooms }, (_, index) => [
+              `${name} ${index}`,
+              count,
+            ]),
+          );
+          const layout = draw(home({ top, bottom: { e: 1 } }), sayOf);
+
+          const roof = layout.lines.find((line) => line.kind === "roof")!;
+          const [left, apex] = [
+            ...roof.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g),
+          ].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
+          const gable = layout.tiles.filter((tile) => tile.y < left!.y);
+          if (gable.length === 0) {
+            continue;
+          }
+
+          const rowTop = Math.min(...gable.map((tile) => tile.y));
+          const rowBottom = Math.max(
+            ...gable.map((tile) => tile.y + tile.height),
+          );
+          const rowLeft = Math.min(...gable.map((tile) => tile.x));
+          const reach =
+            ((apex!.x - left!.x) * (rowTop - apex!.y)) / (left!.y - apex!.y);
+          expect(apex!.x - rowLeft).toBeLessThanOrEqual(reach);
+          // The row sits just under the ghost, not far below it.
+          expect(rowTop - apex!.y).toBeLessThanOrEqual(rowBottom - rowTop + 40);
+        }
+      }
+    }
   });
 
   it("lowers the roof when the top floor does not fit in the gable", () => {
@@ -402,6 +495,16 @@ describe("where everything goes", () => {
       "middle",
       "down",
     ]);
+  });
+
+  it("never puts more squares in a row than a tile has room for", () => {
+    // Padding and the border take 26 pixels, a square and its gap 14, and
+    // the last square in a row needs no gap.
+    for (let width = 84; width <= 920; width++) {
+      const columns = columnsIn(width);
+      expect(columns * 14 - 5).toBeLessThanOrEqual(width - 26);
+      expect((columns + 1) * 14 - 5).toBeGreaterThan(width - 26);
+    }
   });
 
   it("gives a tile room for what it says", () => {
