@@ -46,14 +46,13 @@
     },
     {
       "id": "the-tools",
-      "hash": "ced574490f9225c9",
-      "source": "6b3e147d65f64c58",
+      "hash": "e3ccf6c7f2bc2c67",
+      "source": "4098d63ce92c4c96",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Delete": "Elimina",
-        "Statistics": "Statistiche",
         "action": "azione",
         "area": "area",
         "automation": "automazione",
@@ -76,7 +75,6 @@
         "scene": "scena",
         "script": "script",
         "sidebar": "barra laterale",
-        "state": "stato",
         "template": "modello",
         "trigger": "attivazione",
         "tools": "strumenti",
@@ -85,7 +83,7 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
@@ -232,14 +230,19 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "582389bd9a1a9516",
-      "source": "ce0e3b9d3243c45e",
+      "hash": "b16e3cded5a4a4a8",
+      "source": "c5c9a41fbef33461",
       "glossary": {
+        "Statistics": "Statistiche",
+        "Settings": "Impostazioni",
         "dashboard": "plancia",
         "diagnostics": "diagnostica",
-        "integration": "integrazione"
+        "entity": "entità",
+        "integration": "integrazione",
+        "state": "stato",
+        "list": "lista"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
