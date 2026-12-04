@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>battery charging, charger, charging, not charging, accu, opladen, laden, akku, outline, off, disabled</keywords>
+    <next-to>battery-charging-outline, battery-off-outline</next-to>
+  </metadata>
+  <path d="M18.02 19.91L14.04 15.93V20.63C14.04 21.36 13.44 21.95 12.72 21.95H3.42C2.69 21.95 2.1 21.36 2.1 20.63V5.36C2.1 4.98 2.26 4.64 2.51 4.4L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.66 20.55L18.02 21.95ZM12 19.96L12.02 13.91L4.14 6.03H4.09L4.04 19.96ZM23 11L20.25 17.05L18.02 14.82V13.99H17.19L15.76 12.56L20.01 4.04V11ZM12.72 4.04C13.45 4.04 14.04 4.63 14.04 5.36V10.84L12.04 8.84L12.05 6.03H9.23L5.25 2.05H11.05V4.04Z"/>
+</svg>

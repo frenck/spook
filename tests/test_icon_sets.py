@@ -378,6 +378,24 @@ def test_a_cover_rises_to_its_open_drawing(name: str) -> None:
     ) == pytest.approx(0, abs=0.01)
 
 
+def test_a_valve_turns_to_its_open_drawing() -> None:
+    """A quarter turn later, the disc of a valve stands upright, like `valve-open`.
+
+    Unlike the straight edges of a curtain, the round disc goes through
+    curves rounded to two decimals: closed and open differ by a hair from
+    the icons of Material Design Icons, not by a pixel.
+    """
+    generator = _generator()
+    valve = next(cover for cover in generator.COVERS if cover.turns)
+
+    assert _difference(
+        generator.draw_position(valve, 0), generator.icon_path(valve.closed)
+    ) == pytest.approx(0, abs=0.1)
+    assert _difference(
+        generator.draw_position(valve, 100), generator.icon_path(valve.open)
+    ) == pytest.approx(0, abs=0.1)
+
+
 def test_each_position_differs_from_the_next() -> None:
     """At 24 pixels, a step looks different from the steps next to it.
 

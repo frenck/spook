@@ -59,6 +59,8 @@
   "roller-brush-alert": ["main brush", "replace", "tangled", "brush jammed", "roller brush", "robot vacuum", "alert", "error"],
   "side-brush": ["side brush", "edge brush", "corner brush", "robot vacuum", "vacuum", "replace", "zijborstel", "seitenb\u00fcrste"],
   "side-brush-alert": ["side brush", "edge brush", "robot vacuum", "replace", "worn", "alert", "consumable", "zijborstel vervangen", "seitenb\u00fcrste"],
+  "spray-bottle-off": ["spray bottle", "cleaner", "cleaning", "mister", "plantenspuit", "spr\u00fchflasche", "off"],
+  "spray-off": ["spray", "spray can", "aerosol", "paint", "spuitbus", "spr\u00fchdose", "off"],
   "steam-cleaner": ["steam cleaner", "canister steam cleaner", "stoomreiniger", "dampfreiniger", "steam"],
   "steam-mop": ["steam mop", "stoomreiniger", "dampfmopp", "steam", "floor", "cleaning"],
   "stick-vacuum": ["stick vacuum", "cordless vacuum", "vacuum cleaner", "hoover", "stofzuiger", "staubsauger", "cleaning"],

@@ -1,5 +1,6 @@
 {
   "access-reader": ["card reader", "access control", "rfid reader", "badge reader", "nfc"],
+  "alarm-bell-off": ["alarm bell", "siren", "chime", "ring", "sirene", "alarmbel", "alarmglocke", "off", "silent", "disabled"],
   "alarm-hub": ["alarm hub", "control panel", "alarm base station", "security system"],
   "alarm-keypad": ["alarm keypad", "keypad", "zigbee keypad", "code", "pin"],
   "alarm-keypad-off": ["alarm keypad", "disarmed", "off", "keypad"],
@@ -9,7 +10,9 @@
   "alarm-panel-lock": ["alarm panel", "keypad", "armed"],
   "alarm-panel-moon": ["alarm panel", "keypad", "armed night"],
   "alarm-panel-off": ["alarm panel", "keypad", "disarmed", "off"],
+  "alarm-panel-off-outline": ["alarm panel", "alarm system", "keypad", "security", "alarmsysteem", "alarmanlage", "off", "disabled"],
   "bullhorn-off": ["siren", "off", "silent", "alarm", "horn"],
+  "bullhorn-off-outline": ["bullhorn", "megaphone", "announcement", "siren", "megafoon", "megafon", "off", "mute", "disabled"],
   "bullhorn-variant-off": ["siren", "off", "silent", "megaphone"],
   "camera-dome": ["dome camera", "ceiling camera", "cctv", "security camera", "beveiligingscamera", "\u00fcberwachungskamera"],
   "camera-dome-account": ["dome camera", "ceiling camera", "cctv", "person", "people detected", "persoon"],

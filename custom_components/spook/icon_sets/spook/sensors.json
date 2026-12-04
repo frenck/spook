@@ -15,6 +15,7 @@
   "presence-sensor": ["presence sensor", "mmwave", "radar", "occupancy", "presence", "motion sensor", "aanwezigheidssensor", "praesenzmelder", "clear"],
   "presence-sensor-account": ["presence sensor", "mmwave", "radar", "occupancy", "occupied", "presence", "person detected", "someone home", "detected", "motion sensor"],
   "presence-sensor-off": ["presence", "mmwave", "clear", "off"],
+  "radar-off": ["radar", "radar sensor", "mmwave", "presence radar", "motion radar", "radarsensor", "off", "disabled"],
   "rain-sensor": ["rain sensor", "rain switch", "rain shut-off", "irrigation rain sensor", "regensensor", "regenschalter", "regenmelder", "beregening"],
   "rain-sensor-alert": ["rain sensor", "rain switch", "irrigation rain sensor", "fault", "not responding", "regensensor storing", "regensensor fehler", "alert"],
   "rain-sensor-off": ["rain sensor", "rain switch", "rain shut-off", "irrigation rain sensor", "regensensor", "regenschalter", "regenmelder", "beregening", "off"],
