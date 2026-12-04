@@ -8,7 +8,10 @@
  * Every save of the page waits its turn, also one of an earlier visit to
  * it, and what comes back never overwrites an edit that is newer.
  */
-import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
+import type {
+  SpookNumberSettings,
+  SpookSettings,
+} from "@spook/shared/websocket/settings-subscribe";
 import { SETTING_LIMITS } from "@spook/shared/websocket/settings-update";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
@@ -16,7 +19,7 @@ import { inLine, lastKnown, SAVE_AFTER } from "../composables/settings";
 import { useStrings } from "../composables/strings";
 
 const props = defineProps<{
-  setting: keyof SpookSettings;
+  setting: keyof SpookNumberSettings;
   /** What Spook holds now. */
   saved: number;
   name: string;

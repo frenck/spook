@@ -533,7 +533,7 @@
       "no_infrared_emitter": "{name} sends its commands through an infrared emitter, and Home Assistant has none right now. Once it has one, find {name} under **Settings** > **Devices & services** to set it up."
     },
     "create_entry": {
-      "spooked": "Spook is floating around 👻\n\nGive it a moment to look around. Anything it finds shows up under [Repairs](/config/repairs).\n\nThe extra actions, triggers and conditions are waiting for you in the automation and script editors. Curious what else Spook can do? The [documentation]({documentation_url}) has it all.\n\nEnjoying Spook? 👻 A ⭐ on [GitHub]({repository_url}) lets others know Spook is actually pretty great. [Sponsoring Frenck]({sponsor_url}) keeps this ghost well fed. And his free bi-weekly [newsletter]({newsletter_url}) keeps your inner ghost well fed."
+      "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? My panel is under **Settings** > **Devices & services** > **Spook**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
     },
     "error": {
       "not_installed": "{name} is not installed yet. Install it in the Marketplace first, then select Continue."
@@ -6895,11 +6895,6 @@
     "browser_page": {
       "intro": "What holds for this browser, and for no other. Another browser, phone or tablet keeps its own. I save it in this browser, not in Home Assistant.",
       "refused": "This browser did not keep that. Check that it allows cookies for Home Assistant.",
-      "bundle_off": {
-        "title": "This needs Spook on your dashboards",
-        "description": "Switch on the preview feature Spook on your dashboards, on the Settings page. Until then, this browser opens on the default dashboard of Home Assistant.",
-        "open_settings": "Open Settings"
-      },
       "opens_on": {
         "title": "Opens on",
         "name": "Dashboard",
@@ -6912,22 +6907,7 @@
     },
     "settings_page": {
       "intro": "What you can switch about me, in one place.",
-      "failed": "I could not ask Home Assistant for my preview features. Reload this page to try again.",
-      "documentation": "Read about this preview feature",
       "refused": "I could not confirm that switch. The switches show how things are now.",
-      "previews": {
-        "title": "Preview features",
-        "intro": "Things I am still growing. These are the same switches as under Settings, System, Labs in Home Assistant: switch one here or there, and both show it.",
-        "open_labs": "Open Labs",
-        "empty": "I have no preview features right now."
-      },
-      "confirm": {
-        "enable": "Switch on {name}?",
-        "disable": "Switch off {name}?",
-        "cancel": "Cancel",
-        "switch_on": "Switch on",
-        "switch_off": "Switch off"
-      },
       "batteries": {
         "title": "Batteries",
         "level": {
@@ -6964,6 +6944,13 @@
           "description": "Something new gets this many days to be set up before I point out that it is empty or unused. A blueprint counts from when its file last changed."
         }
       },
+      "discovery": {
+        "title": "Discovery",
+        "find_devices": {
+          "name": "Find devices",
+          "description": "I listen on your network, over Bluetooth and to your infrared receivers, for devices that need an integration you do not have yet. What I find shows up as discovered under Settings, Devices & services. I only know the devices on my own reviewed list, and nothing is installed until you select Install. Switched off, I stop listening and take down what I found. Integrations you installed stay installed."
+        }
+      },
       "units": {
         "days": "days",
         "hours": "hours",
@@ -6976,10 +6963,6 @@
           "not_loaded": "Spook is not loaded right now. I show my settings again once it is back.",
           "failed": "Spook could not ask Home Assistant for its settings. Reload this page to try again."
         }
-      },
-      "panel_off": {
-        "title": "Switch off Spook's panel?",
-        "text": "This page goes away the moment you do, for every administrator. I take you to Labs, where you can switch it back on. Your rules and exclusions stay as they are."
       }
     },
     "sidebar_page": {
@@ -7049,23 +7032,6 @@
         "integrations": "Integrations",
         "apps": "Apps"
       }
-    }
-  },
-  "preview_features": {
-    "dashboard_elements": {
-      "name": "Spook on your dashboards",
-      "description": "Cards and card features from Spook, for your dashboards. The first one: automation actions, under the tile card of an automation. Run it, snooze it for a while, or turn it on for a while, with one button.",
-      "enable_confirmation": "Reload Home Assistant in your browser, or restart the app, once. Until then, Spook's cards and card features do not show up there.",
-      "disable_confirmation": "Dashboards that use Spook's cards, card features or badges show an error in their place, until you remove them or switch this back on."
-    },
-    "panel": {
-      "name": "Spook's panel",
-      "description": "Spook's own page in Home Assistant: how happy Spook is with your home and why, its repairs, its rules, what it keeps out, and its settings. Open it with the gear on Spook's card in **Settings** > **Devices & services**. Administrators only."
-    },
-    "discovery": {
-      "name": "Spook finds devices",
-      "description": "Spook listens for devices on your network and over Bluetooth that need a custom integration from the Marketplace, and to your infrared receivers for remote controls Home Assistant has an integration for. It shows them as discovered under **Settings** > **Devices & services**. Spook only knows the devices on its own reviewed list, and nothing is installed until you select **Install**.",
-      "disable_confirmation": "Spook stops listening, and takes down the devices it found. Integrations you installed stay installed."
     }
   }
 }

@@ -2,8 +2,7 @@
 
 Somebody puts `boat.svg` in `spook/icons/` in their configuration, and
 `my:boat` is an icon, anywhere Home Assistant takes one. Drawn by
-Spook's dashboard bundle, like the `spook:` icons, so only while that is
-switched on in Labs.
+Spook's dashboard bundle, like the `spook:` icons.
 
 The browser never gets the file. An SVG can hold scripts, styles, links and
 pictures from elsewhere, and a dashboard is seen by every user. Spook reads

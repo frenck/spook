@@ -82,23 +82,6 @@
   "integration_type": "hub",
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/frenck/spook/issues",
-  "preview_features": {
-    "dashboard_elements": {
-      "feedback_url": "https://github.com/frenck/spook/discussions",
-      "learn_more_url": "https://spook.boo/dashboards",
-      "report_issue_url": "https://github.com/frenck/spook/issues/new?template=bug_report.yml"
-    },
-    "panel": {
-      "feedback_url": "https://github.com/frenck/spook/discussions",
-      "learn_more_url": "https://spook.boo/panel",
-      "report_issue_url": "https://github.com/frenck/spook/issues"
-    },
-    "discovery": {
-      "feedback_url": "https://github.com/frenck/spook/discussions",
-      "learn_more_url": "https://spook.boo/discovery",
-      "report_issue_url": "https://github.com/frenck/spook/issues/new?template=bug_report.yml"
-    }
-  },
   "requirements": [],
   "version": "0.0.0"
 }

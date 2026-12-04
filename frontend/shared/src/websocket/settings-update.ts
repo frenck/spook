@@ -4,11 +4,15 @@
  */
 import type { HomeAssistant } from "../hass";
 import { callSpookCommand } from "./command";
-import type { SpookSettings, SpookSettingsEvent } from "./settings-subscribe";
+import type {
+  SpookNumberSettings,
+  SpookSettings,
+  SpookSettingsEvent,
+} from "./settings-subscribe";
 
-/** What each setting can be, the lowest and the highest, like Spook has it. */
+/** What each number can be, the lowest and the highest, like Spook has it. */
 export const SETTING_LIMITS: Record<
-  keyof SpookSettings,
+  keyof SpookNumberSettings,
   { lowest: number; highest: number }
 > = {
   low_battery_level: { lowest: 1, highest: 99 },

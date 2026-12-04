@@ -219,9 +219,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # does: finding where something is used reads dashboards as well.
     entry.async_on_unload(async_setup_forgetting_changed_dashboards(hass))
 
-    # The sidebar shortcuts made in Spook's panel. Not behind the panel's
-    # preview feature: they are items of Home Assistant's sidebar, the panel
-    # is only where they are made. Before the API for assistants and the
+    # The sidebar shortcuts made in Spook's panel. Also without a panel
+    # built: they are items of Home Assistant's sidebar, the panel is only
+    # where they are made. Before the API for assistants and the
     # websocket commands: both change them, and a shortcut added before this
     # went to a list that is never written down.
     entry.async_on_unload(await async_setup_sidebar_shortcuts(hass))
@@ -316,16 +316,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # The files of Spook's frontends, for its cards and its panel to load.
     await async_setup_static_files(hass)
 
-    # Spook's own panel, while it is switched on in Labs. After the files,
-    # which it is built into.
+    # Spook's own panel. After the files, which it is built into.
     entry.async_on_unload(await async_setup_panel(hass))
 
-    # The dashboard bundle, for who switched it on in Labs. After the files,
-    # so a page is never told to load what is not served.
+    # The dashboard bundle, on every page. After the files, so a page is
+    # never told to load what is not served.
     entry.async_on_unload(await async_setup_dashboard_bundle(hass))
 
-    # Discovery of devices that need an integration from the Marketplace, for
-    # who switched it on in Labs.
+    # Discovery of devices that need an integration from the Marketplace,
+    # unless somebody switched it off in Spook's settings.
     entry.async_on_unload(await async_setup_discovery(hass))
 
     # Yay, we didn't got spooked!

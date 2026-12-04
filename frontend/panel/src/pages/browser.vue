@@ -4,27 +4,19 @@
  * other. Kept in a cookie of the browser, never in Home Assistant.
  *
  * For now one thing: the dashboard this browser opens on. Spook's dashboard
- * bundle does the opening, so without that preview feature on, the page
- * says so.
+ * bundle does the opening.
  */
 import { computed } from "vue";
-import { useRouter } from "vue-router";
 import PanelCard from "../components/PanelCard.vue";
 import { dashboardChoices } from "../browser-dashboard";
 import { useBrowserDashboard } from "../composables/browser-dashboard";
-import { useSpookLabs } from "../composables/labs";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
 
-/** The preview feature that loads the dashboard bundle on every page. */
-const BUNDLE_FEATURE = "dashboard_elements";
-
 const t = useStrings();
 const hass = useHass();
-const router = useRouter();
 const toast = useToast();
 const { dashboard, pick } = useBrowserDashboard();
-const { features, loaded } = useSpookLabs();
 
 const choices = computed(() =>
   dashboardChoices(hass.value.panels, hass.value.localize),
@@ -48,16 +40,6 @@ const items = computed(() => [
   ...(gone.value ? [{ label: dashboard.value!, value: dashboard.value! }] : []),
 ]);
 
-// Only once Labs answered, so the warning does not flash by on a load.
-const bundleOff = computed(
-  () =>
-    loaded.value &&
-    features.value.some(
-      (feature) =>
-        feature.preview_feature === BUNDLE_FEATURE && !feature.enabled,
-    ),
-);
-
 const choose = (path: string | undefined) => {
   if (!pick(path)) {
     toast.add({
@@ -72,28 +54,6 @@ const choose = (path: string | undefined) => {
 <template>
   <div class="flex flex-col gap-4">
     <p class="text-sm text-muted">{{ t("browser_page.intro") }}</p>
-
-    <UAlert
-      v-if="bundleOff"
-      color="warning"
-      variant="soft"
-      icon="i-mdi-flask-outline"
-      :title="t('browser_page.bundle_off.title')"
-      :description="t('browser_page.bundle_off.description')"
-      data-bundle-off
-    >
-      <template #actions>
-        <UButton
-          size="xs"
-          color="warning"
-          variant="outline"
-          data-open-settings
-          @click="router.push('/settings')"
-        >
-          {{ t("browser_page.bundle_off.open_settings") }}
-        </UButton>
-      </template>
-    </UAlert>
 
     <PanelCard
       :title="t('browser_page.opens_on.title')"

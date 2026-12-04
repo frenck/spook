@@ -22,7 +22,9 @@ from custom_components.spook.ectoplasms.spook.websocket.settings_subscribe impor
 from custom_components.spook.settings import (
     DEFAULT_LOW_BATTERY_LEVEL,
     LOW_BATTERY_LEVEL,
+    DISCOVERY,
     NUMBER_SETTINGS,
+    SWITCH_SETTINGS,
     async_get_settings,
 )
 
@@ -40,10 +42,13 @@ UPDATE = "spook/settings/update"
 SET_LEVEL = 30
 
 
-def _settings(**changes: int) -> dict[str, Any]:
+def _settings(**changes: int | bool) -> dict[str, Any]:
     """Return an event with every setting at its default, but these."""
     return {
-        "settings": {key: setting.default for key, setting in NUMBER_SETTINGS.items()}
+        "settings": {
+            **{key: setting.default for key, setting in NUMBER_SETTINGS.items()},
+            **SWITCH_SETTINGS,
+        }
         | changes
     }
 
@@ -157,6 +162,62 @@ async def test_several_settings_are_one_change(
     assert (await client.receive_json())["event"] == expected
     assert (await client.receive_json())["result"] == expected
     assert await _nothing_sent(client)
+
+
+async def test_an_administrator_switches_discovery_off(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test discovery is on until switched off, and followers hear the flip."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    assert (await _next_event(client, msg_id))["settings"]["discovery"] is True
+
+    await client.send_json_auto_id({"type": UPDATE, "discovery": False})
+
+    assert (await client.receive_json())["event"] == _settings(discovery=False)
+    response = await client.receive_json()
+    assert response["success"], response
+    assert response["result"] == _settings(discovery=False)
+    assert not async_get_settings(hass).switch(DISCOVERY)
+
+
+async def test_a_number_and_a_switch_are_one_change(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a number and a switch asked together are heard about once."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    msg_id = await _subscribe(client)
+    await _next_event(client, msg_id)
+
+    await client.send_json_auto_id(
+        {"type": UPDATE, "low_battery_level": SET_LEVEL, "discovery": False}
+    )
+
+    expected = _settings(low_battery_level=SET_LEVEL, discovery=False)
+    assert (await client.receive_json())["event"] == expected
+    assert (await client.receive_json())["result"] == expected
+    assert await _nothing_sent(client)
+
+
+@pytest.mark.parametrize("switch", [0, 1, "off", "false", None])
+async def test_a_switch_that_is_no_yes_or_no_is_refused(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    switch: Any,
+) -> None:
+    """Test anything but true or false changes nothing: no guessing."""
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id({"type": UPDATE, "discovery": switch})
+    response = await client.receive_json()
+
+    assert not response["success"]
+    assert response["error"]["code"] == websocket_api.ERR_INVALID_FORMAT
+    assert async_get_settings(hass).switch(DISCOVERY)
 
 
 @pytest.mark.parametrize("days", [0, 366, 7.5])
@@ -273,9 +334,15 @@ async def test_the_frontend_types_match(hass: HomeAssistant) -> None:
     subscribe = (shared / "settings-subscribe.ts").read_text(encoding="utf-8")
     update = (shared / "settings-update.ts").read_text(encoding="utf-8")
 
-    match = re.search(r"export interface SpookSettings \{(.*?)\}", subscribe, re.DOTALL)
-    assert match
-    keys = re.findall(r"^\s*(\w+)\??:", match.group(1), re.MULTILINE)
+    # The numbers and the switches each have an interface of their own, and
+    # `SpookSettings` is the two together.
+    keys: list[str] = []
+    for interface in ("SpookNumberSettings", "SpookSwitchSettings"):
+        match = re.search(
+            rf"export interface {interface} \{{(.*?)\}}", subscribe, re.DOTALL
+        )
+        assert match
+        keys += re.findall(r"^\s*(\w+)\??:", match.group(1), re.MULTILINE)
     assert keys == list(async_describe_settings(hass))
 
     limits = {

@@ -6,7 +6,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SAVE_AFTER } from "../src/composables/settings";
 import { RETRY_AFTER } from "../src/composables/rules";
-import { homeAssistant, mountPanel, previewFeature } from "./home-assistant";
+import { homeAssistant, mountPanel } from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -37,21 +37,121 @@ const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
 describe("the settings page", () => {
   it("names what a setting does, never the key it is stored under", async () => {
     const { hass, state } = homeAssistant();
-    state.labs = [previewFeature({ preview_feature: "dashboard_elements" })];
-    const strings = "component.spook.preview_features.dashboard_elements";
-    state.translations = {
-      [`${strings}.name`]: "Spook on your dashboards",
-      [`${strings}.description`]: "Cards and card features from Spook.",
-    };
     const { wrapper } = await mountPanel(hass, "/settings");
-    const text = wrapper.text();
+    // The strings here are their own keys between brackets. Those are not
+    // what somebody reads, so they are left out.
+    const text = wrapper
+      .text()
+      .split("<")
+      .map((part, index) =>
+        index === 0 ? part : part.slice(part.indexOf(">") + 1),
+      )
+      .join("");
 
-    // The row is there, by its name: only its key is not.
-    expect(text).toContain("Spook on your dashboards");
-    expect(text).not.toContain("dashboard_elements");
+    // Every setting has its row, by its name: only its key is not shown.
+    expect(wrapper.findAll("[data-setting]")).toHaveLength(
+      Object.keys(state.settings).length,
+    );
     for (const key of Object.keys(state.settings)) {
       expect(text).not.toContain(key);
     }
+  });
+});
+
+describe("the switch of discovery", () => {
+  const discovery = (wrapper: VueWrapper) =>
+    wrapper.find('[data-setting="discovery"] [role="switch"]');
+
+  it("is on unless somebody switched it off", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("true");
+    expect(wrapper.find("[data-discovery]").text()).toContain(
+      "<component.spook.config_panel.settings_page.discovery.find_devices.description>",
+    );
+  });
+
+  it("saves the moment it is flipped", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", discovery: false },
+    ]);
+    expect(state.settings.discovery).toBe(false);
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("false");
+  });
+
+  it("follows a flip from elsewhere without a reload", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeSettings({ discovery: false });
+    await flushPromises();
+
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("false");
+  });
+
+  it("says when Home Assistant refuses, and the switch stays", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseSettingsUpdate = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.settings_page.refused>",
+    );
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("true");
+    expect(state.settings.discovery).toBe(true);
+  });
+
+  it("asks again when Spook was not there yet, without a toast", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+
+    // Not refused, only asked too early: no toast with its message, and
+    // the switch keeps waiting.
+    expect(document.body.textContent).not.toContain("Reloading");
+    expect(discovery(wrapper).attributes("disabled")).toBeDefined();
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", discovery: false },
+      { type: "spook/settings/update", discovery: false },
+    ]);
+    expect(state.settings.discovery).toBe(false);
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("false");
+    expect(discovery(wrapper).attributes("disabled")).toBeUndefined();
+  });
+
+  it("waits for the answer before it takes another flip", async () => {
+    const { hass, callWS, holdSettingsUpdates } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const release = holdSettingsUpdates();
+
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+    expect(discovery(wrapper).attributes("disabled")).toBeDefined();
+
+    release();
+    await flushPromises();
+
+    expect(discovery(wrapper).attributes("disabled")).toBeUndefined();
+    expect(updates(callWS)).toHaveLength(1);
   });
 });
 
