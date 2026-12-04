@@ -337,21 +337,20 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "9d3c92390a419765",
-      "source": "c4caa506835ad97d",
+      "hash": "7b8923c931249d22",
+      "source": "f1cb12c918355291",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
-        "dashboard": "dashboard",
         "helper": "helper",
         "icon": "icoon",
         "label": "label",
         "repair": "reparatie",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-floors",
