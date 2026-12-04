@@ -62,20 +62,33 @@ const reading = ref<"idle" | "busy" | "failed">("idle");
 /**
  * Reads the home again, at most one read at a time. From nothing: what an
  * earlier read found is not shown as if it were now, also not when this one
- * fails.
+ * fails. Only the answer to the latest ask counts.
  */
+let asked = 0;
 const read = async () => {
+  asked += 1;
+  // Asked again while a read is out: it asks once more when it is back.
   if (reading.value === "busy") {
     return;
   }
 
   ownRead.value = undefined;
   reading.value = "busy";
-  try {
-    ownRead.value = await fetchXrayOverview(hass.value);
-    reading.value = "idle";
-  } catch {
-    reading.value = "failed";
+  for (;;) {
+    const askedNow = asked;
+    try {
+      const answer = await fetchXrayOverview(hass.value);
+      if (askedNow === asked) {
+        ownRead.value = answer;
+        reading.value = "idle";
+        return;
+      }
+    } catch {
+      if (askedNow === asked) {
+        reading.value = "failed";
+        return;
+      }
+    }
   }
 };
 

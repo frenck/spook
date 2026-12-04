@@ -63,10 +63,13 @@ const fold = (text: string): { folded: string; from: number[] } => {
   const from: number[] = [];
   let index = 0;
   for (const character of text) {
+    // A Greek sigma at the end of a word is written apart, but is the
+    // same letter: "ΦΩΣ" finds "Φως".
     const plain = character
       .normalize("NFD")
       .replace(/\p{Diacritic}/gu, "")
-      .toLocaleLowerCase();
+      .toLocaleLowerCase()
+      .replace("ς", "σ");
     for (let step = 0; step < plain.length; step += 1) {
       from.push(index);
     }

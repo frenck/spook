@@ -77,6 +77,8 @@
   box-shadow: var(--xray-shadow);
   color: var(--xray-text);
   font-size: 14px;
+  /* The keys stick to the bottom: a picked row scrolls in above them. */
+  scroll-padding-block-end: 40px;
 }
 
 /* Wider than the field on a wide screen: the names need the room. */

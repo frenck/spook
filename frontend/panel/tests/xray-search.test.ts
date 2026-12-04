@@ -144,6 +144,17 @@ describe("Searching the home", () => {
     ]);
   });
 
+  it("finds a Greek name in capitals, its final sigma too", () => {
+    const greek = readHome(
+      xrayOverview({
+        devices: [device("light", { name: "Φως" })],
+        no_room: ["light"],
+      }),
+    );
+
+    expect(names(searchHome(greek, "ΦΩΣ").devices)).toEqual(["Φως"]);
+  });
+
   it("finds every word somewhere: in the name, the room or the floor", () => {
     expect(names(searchHome(home, "plug ground").devices)).toEqual([
       "Café machine plug",
@@ -570,6 +581,46 @@ describe("The search field of X-ray", () => {
 
     expect(router.currentRoute.value.path).toBe("/xray");
     expect(field.attributes("aria-expanded")).toBe("true");
+  });
+
+  it("goes by the latest ask, also when a read was still out", async () => {
+    const releases: (() => void)[] = [];
+    const { wrapper, field, state } = await openXray(
+      "/xray/no-room",
+      (home) => {
+        const answer = home.callWS.getMockImplementation()!;
+        home.callWS.mockImplementation(async (message) => {
+          if (message.type === "spook/xray/overview") {
+            // What the home is when asked, not when answered.
+            const now = structuredClone(home.state.xray);
+            await new Promise<void>((resolve) => releases.push(resolve));
+            return now;
+          }
+          return answer(message);
+        });
+      },
+    );
+    // Whatever the page itself asked.
+    releases.splice(0).forEach((release) => release());
+    await flushPromises();
+
+    await type(field, "desk");
+    await field.trigger("focusout");
+    state.xray.devices.find((each) => each.id === "desk_plug")!.name =
+      "Standing desk";
+    await type(field, "desk");
+
+    // One read is out, from before the rename. Its answer is not shown.
+    expect(releases).toHaveLength(1);
+    releases.shift()!();
+    await flushPromises();
+    expect(wrapper.find("[data-xray-search-looking]").exists()).toBe(true);
+
+    releases.shift()!();
+    await flushPromises();
+    expect(
+      wrapper.find("[data-xray-search-option=desk_plug]").text(),
+    ).toContain("Standing desk");
   });
 
   it("comes along in Spook's own panel, on X-ray's tab only", async () => {
