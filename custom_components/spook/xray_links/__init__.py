@@ -29,6 +29,12 @@ config entry of `domain`, and stopped when that entry unloads.
   `Signal`s. Read from memory. Raise `CouldNotReadError` with a `PROBLEM_`
   code when there is nothing to read for a reason a person can act on. A
   new code goes in `PROBLEMS`, with its sentence in `translations/en.json`.
+  Raise `NothingHereError` when the entry holds no such network at all,
+  like a broker without Zigbee2MQTT: it is then left out, said nowhere.
+  Set `title` when the entry's title is not what a person calls the
+  network, like Zigbee2MQTT on the MQTT entry. Answer `has_network` when
+  an entry may hold no such network, by what stays while it is not
+  loaded: one without is left out, instead of said not loaded.
   Any other exception is caught, logged once at debug, and said as
   `could_not_read`: a reader never takes X-ray down.
 - `async_start` and `async_stop` are for following, without asking the
@@ -86,10 +92,12 @@ from .link import (
     Link,
     LinkReader,
     Links,
+    NothingHereError,
     Signal,
     Source,
 )
 from .zha import ZhaLinks
+from .zigbee2mqtt import Zigbee2MqttLinks
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -103,7 +111,7 @@ SIGNAL_XRAY_LINKS_CHANGED: Final = "spook_xray_links_changed"
 
 #: Every network X-ray reads links of, by the integration it reads them from.
 READERS: Final[dict[str, type[LinkReader]]] = {
-    reader.domain: reader for reader in (ZhaLinks,)
+    reader.domain: reader for reader in (ZhaLinks, Zigbee2MqttLinks)
 }
 
 # How long a change waits for more. A Zigbee scan goes router by router,
@@ -258,10 +266,35 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             exc_info=True,
         )
 
-    async def _async_read_one(self, reader: LinkReader) -> Found | str:
-        """Return what one reader knows, or the problem that it could not say."""
+    @callback
+    def _async_has_network(
+        self, reader_class: type[LinkReader], entry: ConfigEntry
+    ) -> bool:
+        """Return whether an entry not loaded holds a network to say so of.
+
+        One that cannot tell has one: better a network said not loaded than
+        one left out.
+        """
+        try:
+            return reader_class.has_network(self.hass, entry)
+        except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
+            LOGGER.debug(
+                "X-ray could not tell if %s holds %s links",
+                entry.title,
+                reader_class.protocol,
+                exc_info=True,
+            )
+            return True
+
+    async def _async_read_one(self, reader: LinkReader) -> Found | str | None:
+        """Return what one reader knows, or the problem that it could not say.
+
+        None when its entry holds no network to read at all.
+        """
         try:
             return await reader.async_read()
+        except NothingHereError:
+            return None
         except CouldNotReadError as err:
             return err.problem
         except Exception:  # noqa: BLE001  # pylint: disable=broad-exception-caught
@@ -286,8 +319,12 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             ):
                 problem: str | None = None
                 if (reader := self._readers.get(entry.entry_id)) is None:
+                    if not self._async_has_network(reader_class, entry):
+                        continue
                     problem = PROBLEM_NOT_LOADED
-                elif isinstance(found := await self._async_read_one(reader), str):
+                elif (found := await self._async_read_one(reader)) is None:
+                    continue
+                elif isinstance(found, str):
                     problem = found
                 else:
                     links.extend(found.links)
@@ -298,7 +335,7 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                         protocol=reader_class.protocol,
                         integration=domain,
                         entry_id=entry.entry_id,
-                        title=entry.title,
+                        title=reader_class.title or entry.title,
                         problem=problem,
                     )
                 )
@@ -348,8 +385,8 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             first = entry_id not in self._known and entry_id not in loaded_or_went
             before = self._known.pop(entry_id, {})
             now: _Judged = {}
-            if (reader := self._readers.get(entry_id)) is not None and not isinstance(
-                found := await self._async_read_one(reader), str
+            if (reader := self._readers.get(entry_id)) is not None and isinstance(
+                found := await self._async_read_one(reader), Found
             ):
                 now = _judged(found)
             if self.hass.config_entries.async_get_entry(entry_id) is not None:
