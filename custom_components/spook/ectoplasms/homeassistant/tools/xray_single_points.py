@@ -45,7 +45,10 @@ class SpookTool(AbstractSpookTool):
         "Most places first: a hub with many devices nothing uses matters "
         "less than one with a few that every morning routine needs. Places "
         "that only reach those devices through an area, floor or label are "
-        "not counted. Use it to answer 'what is my single point of failure' "
+        "not counted. A count is what X-ray found by what it can read, "
+        "never all there is: `not_read` says what it could not read, and a "
+        "template written in a way X-ray does not understand can pass as "
+        "read. So a hub with no places is none found, not unused. Use it to answer 'what is my single point of failure' "
         "or 'which hub should have a spare'."
     )
     annotations = READ_ONLY

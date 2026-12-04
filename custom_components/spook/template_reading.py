@@ -7201,6 +7201,15 @@ def _unsure_in_reading(
 
     `defined` are the templates the configuration gives each variable, for
     one that holds nothing reading can tell: see `_worked_out_variable`.
+
+    The limit, said here so nobody meets it in a review first: a name left
+    open is unsure unless it is known, but the rest is sure unless the
+    reader records a doubt. An expression the reader does not model, like
+    an operator, a filter or a macro it does not know, records nothing and
+    passes as sure. So "used nowhere" is "found nowhere by what can be
+    read". Turning that around, sure only when every part is known static,
+    is a follow-up. Nothing may offer to delete or clean up what is used
+    nowhere before that lands.
     """
     if reading.unread is not None:
         return {UNSURE_NOT_READ}

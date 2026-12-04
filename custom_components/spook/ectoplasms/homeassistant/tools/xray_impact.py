@@ -93,7 +93,11 @@ class SpookTool(AbstractSpookTool):
         "with `behind` saying how many of what they reach that way is behind "
         "the hub, like 1 of 6: the rest keeps working. `unsure` says when part of a "
         "place cannot be read, and `not_read` what was not looked at, so "
-        "never call something unused while either says more may use it. Use "
+        "never call something unused while either says more may use it. "
+        "Even then, an empty `uses` means none was found by what X-ray can "
+        "read, not that nothing uses it: a template written in a way X-ray "
+        "does not understand can pass as read. Never advise deleting "
+        "something on that alone. Use "
         "it to answer 'what uses this plug' or 'what breaks if I remove "
         "this coordinator'."
     )
