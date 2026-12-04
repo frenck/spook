@@ -192,12 +192,13 @@
     },
     {
       "id": "voice",
-      "hash": "f7beb4524644f457",
-      "source": "e40d583e03cc5805",
+      "hash": "56b6e8ac8d6326b8",
+      "source": "f83cbe172b0655f9",
       "glossary": {
-        "cover": "cobertura"
+        "cover": "cobertura",
+        "device": "dispositivo"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

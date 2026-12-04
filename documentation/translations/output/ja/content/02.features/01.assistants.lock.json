@@ -208,12 +208,14 @@
     },
     {
       "id": "voice",
-      "hash": "8a0944b21fa11bdd",
-      "source": "e40d583e03cc5805",
+      "hash": "9b3086d2cd36a8ce",
+      "source": "f83cbe172b0655f9",
       "glossary": {
-        "cover": "カバー"
+        "cover": "カバー",
+        "device": "デバイス",
+        "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

@@ -1,3 +1,4 @@
+# pylint: disable=duplicate-code  # Mirrors the house of test_dashboard_tools by design.
 """A house with dashboards, for the tests of the tools that change them.
 
 Three stored dashboards: a kitchen with a masonry view and a sections view,

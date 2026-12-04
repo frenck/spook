@@ -205,12 +205,14 @@
     },
     {
       "id": "voice",
-      "hash": "f9e0cc6fcfc1ada4",
-      "source": "e40d583e03cc5805",
+      "hash": "06d0a02c96ec7e62",
+      "source": "f83cbe172b0655f9",
       "glossary": {
-        "cover": "ouverture"
+        "cover": "ouverture",
+        "device": "appareil",
+        "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

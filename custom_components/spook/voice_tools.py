@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.homeassistant.const import DATA_EXPOSED_ENTITIES
 from homeassistant.const import Platform
+from homeassistant.core import valid_entity_id
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 if TYPE_CHECKING:
@@ -238,3 +239,57 @@ def pipeline_devices(hass: HomeAssistant) -> dict[str, list[JsonObjectType]]:
             )
 
     return devices
+
+
+def _engine(
+    hass: HomeAssistant, engine: str | None, **settings: Any
+) -> JsonObjectType | None:
+    """Return one step of a pipeline: its engine and how it is set, None if off.
+
+    An engine is an entity nowadays, and then its name is known and whether
+    it is there. Older pipelines can name a provider, like `cloud`, which is
+    given as it is: whether one of those is there cannot be told.
+    """
+    if not engine:
+        return None
+
+    step: JsonObjectType = {"engine": engine, **settings}
+    if valid_entity_id(engine):
+        state = hass.states.get(engine)
+        step["name"] = None if state is None else state.name
+        step["found"] = state is not None
+    return step
+
+
+def pipeline_row(
+    hass: HomeAssistant,
+    pipeline: Any,
+    preferred: str,
+    devices: dict[str, list[JsonObjectType]],
+) -> JsonObjectType:
+    """Return how one pipeline is set up, with the voice devices on it."""
+    return {
+        "pipeline_id": pipeline.id,
+        "name": pipeline.name,
+        "preferred": pipeline.id == preferred,
+        "language": pipeline.language,
+        "conversation": _engine(
+            hass,
+            pipeline.conversation_engine,
+            language=pipeline.conversation_language,
+            prefer_local_intents=pipeline.prefer_local_intents,
+        ),
+        "speech_to_text": _engine(
+            hass, pipeline.stt_engine, language=pipeline.stt_language
+        ),
+        "text_to_speech": _engine(
+            hass,
+            pipeline.tts_engine,
+            language=pipeline.tts_language,
+            voice=pipeline.tts_voice,
+        ),
+        "wake_word": _engine(
+            hass, pipeline.wake_word_entity, wake_word_id=pipeline.wake_word_id
+        ),
+        "devices": devices.get(pipeline.id, []),
+    }
