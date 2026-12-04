@@ -3,5 +3,5 @@
     <keywords>end terrace, end-of-terrace, corner house, hoekwoning, hoekhuis, endreihenhaus</keywords>
     <next-to>home, home-group, home-city</next-to>
   </metadata>
-  <path d="M2 21V10.5L5.25 6L8.5 10.5L11.75 6L15 10.5V21ZM16 21V10.5L19 6L22 10.5V21H20.25V15.5H17.75V21ZM10 19.5H13.5V10.99L11.75 8.56L10 10.99ZM3.5 19.5H7V10.99L5.25 8.56L3.5 10.99ZM17.75 11V13H20.25V11Z"/>
+  <path d="M2 21V10.5L5.15 6L8.3 10.5L11.45 6L14.6 10.5V21H12.45V15.5H10.45V21H6.15V15.5H4.15V21ZM16 21V10.5L19 6L22 10.5V21H20V15.5H18V21ZM18 10.5V13H20V10.5Z"/>
 </svg>
