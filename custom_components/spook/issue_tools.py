@@ -384,8 +384,12 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
         if self.ignore and reason is not None:
             return error(f"Not ignored. {reason}")
 
+        # Only when it changes: ignoring again would move the version it was
+        # ignored in to this one, and that version is what Home Assistant
+        # keeps of the person's first decision.
         changed = (issue.dismissed_version is not None) != self.ignore
-        ir.async_ignore_issue(hass, domain, issue_id, ignore=self.ignore)
+        if changed:
+            ir.async_ignore_issue(hass, domain, issue_id, ignore=self.ignore)
 
         # Worked out after the change, so nothing waits between the last look
         # at the issue and acting on it.

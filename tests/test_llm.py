@@ -3,6 +3,8 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import dataclasses
+
 from datetime import timedelta
 import json
 import logging
@@ -936,6 +938,25 @@ async def test_ignore_and_unignore_another_integrations_issue(
     issue = registry.async_get_issue("homeassistant", "country_not_configured")
     assert issue is not None
     assert issue.dismissed_version is not None
+
+    # Ignored in an older version, ignoring it again changes nothing: the
+    # version of the person's first decision stays.
+    registry.issues[("homeassistant", "country_not_configured")] = dataclasses.replace(
+        issue, dismissed_version="2020.1.0"
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="country_not_configured",
+    )
+
+    assert result.data["changed"] is False
+    issue = registry.async_get_issue("homeassistant", "country_not_configured")
+    assert issue is not None
+    assert issue.dismissed_version == "2020.1.0"
 
     result = await _call(
         hass,
