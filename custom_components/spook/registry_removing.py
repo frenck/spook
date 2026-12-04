@@ -1,7 +1,9 @@
 """Spook - Your homie. Removing a config entry or a device, after showing it.
 
 Two tools, `spook__remove_config_entry` and `spook__remove_device`, in two
-steps each. The first call shows what goes along: the devices, the entities,
+steps each. `spook__remove_config_subentry` removes a part of an entry the
+same way, and `spook__disable_config_entry` shows the same list before it
+switches an entry off. The first call shows what goes along: the devices, the entities,
 and every place that uses one of them, found by the same usage finding as
 `spook__find_usages` and `spook__describe`. It hands over a confirm token,
 a fingerprint of all of that. The second call works it out again, and only
@@ -89,22 +91,50 @@ CONFIRM_FIELDS: Final = {
     ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
 }
 
-#: Why a confirm is refused: the house moved on since the list was shown.
-NOT_WHAT_WAS_SHOWN: Final = (
-    "What removing it takes along is not what the list with this confirm "
-    "token showed: a device, an entity or a place using one was added, "
-    "changed or removed since, or the token is of another list. Nothing was "
-    "removed. List again without confirm, show the person that list, and "
-    "confirm with its token."
-)
 
-#: Why a confirm is refused: something joined while Spook was looking.
-CHANGED_WHILE_LOOKING: Final = (
-    "A device or an entity joined or left while Spook looked for what uses "
-    "them, so the list is already out of date. Nothing was removed. List "
-    "again without confirm, show the person that list, and confirm with its "
-    "token."
-)
+@dataclass(frozen=True, slots=True)
+class Doing:
+    """What a confirm does, in the words its messages use.
+
+    Removing an entry and disabling one show the same list, and refuse a
+    confirm for the same reasons. Only the verb differs.
+    """
+
+    verb: str
+    gerund: str
+    past: str
+
+
+REMOVING: Final = Doing("remove", "removing", "removed")
+DISABLING: Final = Doing("disable", "disabling", "disabled")
+
+
+def not_what_was_shown(doing: Doing) -> str:
+    """Return why a confirm is refused: the house moved on since the list."""
+    return (
+        f"What {doing.gerund} it takes along is not what the list with this "
+        "confirm token showed: a device, an entity or a place using one was "
+        "added, changed or removed since, or the token is of another list. "
+        f"Nothing was {doing.past}. List again without confirm, show the "
+        "person that list, and confirm with its token."
+    )
+
+
+def changed_while_looking(doing: Doing) -> str:
+    """Return why a confirm is refused: something joined while Spook looked."""
+    return (
+        "A device or an entity joined or left while Spook looked for what "
+        "uses them, so the list is already out of date. Nothing was "
+        f"{doing.past}. List again without confirm, show the person that "
+        "list, and confirm with its token."
+    )
+
+
+#: Why a confirm to remove is refused: the house moved on since the list.
+NOT_WHAT_WAS_SHOWN: Final = not_what_was_shown(REMOVING)
+
+#: Why a confirm to remove is refused: something joined while Spook looked.
+CHANGED_WHILE_LOOKING: Final = changed_while_looking(REMOVING)
 
 
 def after_removal(places: int) -> str:
@@ -151,10 +181,11 @@ class Removal:
     #: The IDs of everything that goes: its entities, its devices, and the
     #: config entry. A place that is one of those goes along with it.
     going: frozenset[str] = frozenset()
-    #: Where a person removes it when the list is too long to show.
-    elsewhere: str = (
-        "Remove it in Home Assistant's UI instead, under Settings, Devices & services."
-    )
+    #: What a confirm does with it, for the words of the refusals.
+    doing: Doing = REMOVING
+    #: Where a person does it when the list is too long to show. Without
+    #: one, the integration's page under Settings, Devices & services.
+    elsewhere: str | None = None
 
     def places(self) -> int:
         """Return how many places use any of it."""
@@ -209,15 +240,20 @@ class Removal:
         if longest <= limit:
             return None
 
+        verb = self.doing.verb
         if longest > MAX_LIMIT:
+            elsewhere = self.elsewhere or (
+                f"{verb.capitalize()} it in Home Assistant's UI instead, under "
+                "Settings, Devices & services."
+            )
             return (
                 f"One of the lists has {longest} rows, more than the "
-                f"{MAX_LIMIT} one answer can show. A confirm only removes what "
-                f"the person saw, so there is no confirm token. {self.elsewhere}"
+                f"{MAX_LIMIT} one answer can show. A confirm only {verb}s what "
+                f"the person saw, so there is no confirm token. {elsewhere}"
             )
         return (
             f"One of the lists has {longest} rows, and a limit of {limit} does "
-            "not show them all. A confirm only removes what the person saw, so "
+            f"not show them all. A confirm only {verb}s what the person saw, so "
             "there is no confirm token yet: list again with a limit of at least "
             f"{longest}, show the person all of it, and confirm with that same "
             "limit."
@@ -230,11 +266,11 @@ class Removal:
         it is the answer of that moment.
         """
         if (cut := self.cut(limit)) is not None:
-            return f"Nothing was removed. {cut}"
+            return f"Nothing was {self.doing.past}. {cut}"
         if self.look_again() != self.snapshot:
-            return CHANGED_WHILE_LOOKING
+            return changed_while_looking(self.doing)
         if confirm != token:
-            return NOT_WHAT_WAS_SHOWN
+            return not_what_was_shown(self.doing)
         return None
 
     def preview(self, token: str, limit: int, next_step: str) -> JsonObjectType:
@@ -288,6 +324,7 @@ async def _async_removal(
     hass: HomeAssistant,
     look: Callable[[], tuple[list[Any], list[str]]],
     entry_id: str | None = None,
+    doing: Doing = REMOVING,
 ) -> Removal:
     """Return what goes along, with every place that uses it.
 
@@ -320,6 +357,7 @@ async def _async_removal(
             {*entity_ids, *(device.id for device in devices)}
             | ({entry_id} if entry_id else set())
         ),
+        doing=doing,
     )
 
 
@@ -382,8 +420,8 @@ def entry_refusal(entry: ConfigEntry) -> str | None:
         return (
             f"{entry.title} ({entry.domain}) is not an integration in use: it "
             "is a discovery somebody chose to ignore. Removing it would stop "
-            "ignoring it, which is done under ignored integrations in "
-            "Settings, Devices & services. Nothing was removed."
+            "ignoring it, which is what spook__unignore_discovery does. "
+            "Nothing was removed."
         )
 
     # Removing Spook here unloads these tools in the middle of the call, and
@@ -414,8 +452,8 @@ def _needed_by(hass: HomeAssistant, domain: str) -> list[str]:
     return sorted(needed_by)
 
 
-def entry_notes(hass: HomeAssistant, entry: ConfigEntry) -> JsonObjectType:
-    """Return what else the person should know before the entry goes."""
+def last_entry_notes(hass: HomeAssistant, entry: ConfigEntry) -> JsonObjectType:
+    """Return whether the entry is the last one in use, and what needs it then."""
     notes: JsonObjectType = {}
 
     # Like the UI: an ignored or a disabled entry does nothing either.
@@ -429,6 +467,12 @@ def entry_notes(hass: HomeAssistant, entry: ConfigEntry) -> JsonObjectType:
     notes["last_entry_of_integration"] = not others
     if not others and (needed_by := _needed_by(hass, entry.domain)):
         notes["needed_by"] = needed_by
+    return notes
+
+
+def entry_notes(hass: HomeAssistant, entry: ConfigEntry) -> JsonObjectType:
+    """Return what else the person should know before the entry goes."""
+    notes = last_entry_notes(hass, entry)
 
     if entry.source == SOURCE_IMPORT:
         notes["from_yaml"] = (
@@ -461,6 +505,73 @@ async def async_entry_removal(hass: HomeAssistant, entry: ConfigEntry) -> Remova
         return devices, entity_ids
 
     return await _async_removal(hass, _look, entry.entry_id)
+
+
+async def async_entry_disabling(hass: HomeAssistant, entry: ConfigEntry) -> Removal:
+    """Return what disabling a config entry switches off.
+
+    Its devices and entities that are enabled now: those Home Assistant
+    disables along with the entry. What was disabled already stays as it
+    is, so it is not in the list.
+    """
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    def _look() -> tuple[list[Any], list[str]]:
+        devices = [
+            device
+            for device in _with_child_devices(
+                device_registry,
+                dr.async_entries_for_config_entry(device_registry, entry.entry_id),
+            )
+            if device.disabled_by is None
+        ]
+        entity_ids = sorted(
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                entity_registry, entry.entry_id
+            )
+            if entity.disabled_by is None
+        )
+        return devices, entity_ids
+
+    return await _async_removal(hass, _look, doing=DISABLING)
+
+
+async def async_subentry_removal(
+    hass: HomeAssistant, entry: ConfigEntry, subentry_id: str
+) -> Removal:
+    """Return what removing a part of a config entry takes along.
+
+    The devices of that subentry, the devices that are part of those, and
+    the entities of the subentry. An entity of another part of the entry,
+    on one of those devices, stays: Home Assistant only unlinks it from
+    the device.
+    """
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    def _look() -> tuple[list[Any], list[str]]:
+        devices = _with_child_devices(
+            device_registry,
+            [
+                device
+                for device in dr.async_entries_for_config_entry(
+                    device_registry, entry.entry_id
+                )
+                if device.config_subentry_id == subentry_id
+            ],
+        )
+        entity_ids = sorted(
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                entity_registry, entry.entry_id
+            )
+            if entity.config_subentry_id == subentry_id
+        )
+        return devices, entity_ids
+
+    return await _async_removal(hass, _look)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry_id: str) -> JsonObjectType:

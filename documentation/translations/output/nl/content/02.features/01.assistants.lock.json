@@ -43,13 +43,16 @@
     },
     {
       "id": "the-tools",
-      "hash": "404dc5b0295d1926",
-      "source": "4098d63ce92c4c96",
+      "hash": "ac8758ce3fc13d40",
+      "source": "fa0f1ab00216cac3",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Delete": "Verwijderen",
+        "Disable": "Schakel uit",
+        "Ignore": "Negeer",
+        "Discovered": "Ontdekt",
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
@@ -75,7 +78,7 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

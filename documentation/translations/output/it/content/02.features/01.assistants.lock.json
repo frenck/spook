@@ -46,13 +46,16 @@
     },
     {
       "id": "the-tools",
-      "hash": "e3ccf6c7f2bc2c67",
-      "source": "4098d63ce92c4c96",
+      "hash": "f0be4c2210043d2f",
+      "source": "fa0f1ab00216cac3",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Delete": "Elimina",
+        "Disable": "Disabilita",
+        "Ignore": "Ignora",
+        "Discovered": "Rilevato",
         "action": "azione",
         "area": "area",
         "automation": "automazione",
@@ -83,7 +86,7 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

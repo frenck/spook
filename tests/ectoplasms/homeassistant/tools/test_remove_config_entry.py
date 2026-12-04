@@ -107,6 +107,24 @@ async def test_confirm_removes_it_and_says_what_broke(
     assert er.async_get(hass).async_get(SPRINKLER) is None
 
 
+async def test_the_short_id_of_home_assistants_tools(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
+) -> None:
+    """Test the short ID config__get_config_entries gives finds the entry too.
+
+    Its token is the one of the full ID: it is the same list.
+    """
+    short = await call(
+        _NAME, hass_admin_user, entry_id=f"{_GARDEN}:{hub.entry_id[-4:]}"
+    )
+    full = await call(_NAME, hass_admin_user, entry_id=hub.entry_id)
+
+    assert not short.error, short.data
+    assert short.data["config_entry"]["entry_id"] == hub.entry_id
+    assert short.data["confirm"] == full.data["confirm"]
+    assert hass.config_entries.async_get_entry(hub.entry_id) is not None
+
+
 async def test_a_stale_token_is_refused(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
 ) -> None:
