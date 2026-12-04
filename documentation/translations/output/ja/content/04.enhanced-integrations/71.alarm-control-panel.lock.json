@@ -1,0 +1,99 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/71.alarm-control-panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/71.alarm-control-panel.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "147cbd588c972542",
+      "source": "4a6c38336bf76dc2",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "48abcf2f35b5a56d",
+      "source": "3dedb69af9514c84",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "integration": "統合",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "b6e0ad7e3a795995",
+      "source": "490ff3eebbffcb47",
+      "glossary": {
+        "action": "アクション",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-default-code",
+      "hash": "37b60a455179de70",
+      "source": "e401ab135a8a626f",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Entity": "エンティティ",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "logs": "ログ",
+        "person": "人",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "87ef8aa7824eab2c",
+      "source": "cd2db2a25eff2646",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "person": "人",
+        "use cases": "使用例"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

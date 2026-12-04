@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "69e402e26fd87c5d",
-      "source": "b013f22654b09f85",
+      "hash": "e3a86b93828b7051",
+      "source": "84154e451f1eaede",
       "glossary": {
         "action": "ação",
         "integration": "integração"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "63d979f8266d7a09",
-      "source": "2caca31298711372",
+      "hash": "86ec6aed65615cef",
+      "source": "6d3ce5ef68e3db2b",
       "glossary": {
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "3c12a96edc4509ee",
-      "source": "450e1189f2e415a3",
+      "hash": "bea14ce8c2a3e94f",
+      "source": "41486ad5c3ee04a5",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "set-display-precision",
@@ -62,15 +62,41 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "674f22e782fc55d4",
+      "source": "a366be8776186b97",
+      "glossary": {
+        "Unit of measurement": "Unidade de medida",
+        "Add action": "Adicionar ação",
+        "Entity": "Entidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "580f8716eb41b9bd",
-      "source": "0cc6015adf766043",
+      "hash": "c60db20d072fbfe1",
+      "source": "067ce8465874ea07",
       "glossary": {
         "action": "ação",
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

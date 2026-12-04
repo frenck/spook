@@ -29,6 +29,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "alarm-control-panel-set-default-code",
+      "hash": "e29ead0dc70b467d",
+      "source": "2b7b9a7c2f64cde8",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "areas-create-an-area",
       "hash": "fa7c9ddb7f31800a",
       "source": "45363e20afdcda24",
@@ -789,6 +801,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "entity-set-what-it-is-shown-as",
+      "hash": "bb86010df54a6d77",
+      "source": "fcf16a2fed896de7",
+      "glossary": {
+        "action": "アクション",
+        "cover": "カバー",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "entity-add-an-alias",
@@ -2056,6 +2082,18 @@
       "date": "2026-11-29"
     },
     {
+      "id": "lock-set-default-code",
+      "hash": "27f50633d4ba75bf",
+      "source": "812139c6ead4a44e",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "6d1ad0076699661e",
       "source": "133597b330abff63",
@@ -2284,6 +2322,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "number-set-unit-of-measurement",
+      "hash": "88885d49377f3866",
+      "source": "3a6e1e2a83c6c704",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "persistent-notification-list-notifications",
@@ -2610,6 +2659,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "sensor-set-unit-of-measurement",
+      "hash": "5f808b54e3c515e0",
+      "source": "369e89346e93d1cd",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "siren-turn-on-for",
@@ -3085,6 +3145,17 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "weather-set-units",
+      "hash": "e5e1d6098d3ff417",
+      "source": "7d760569d1915d27",
+      "glossary": {
+        "action": "アクション",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "zone-create",
