@@ -61,9 +61,9 @@ baby_care_log:
   building_blocks:
   - event trigger
   - input_datetime.set_datetime
-  - counter.increment
   - timer helper
-  spook: []
+  spook:
+  - counter.increment
   keywords:
   - baby
   - feeding log
@@ -290,9 +290,9 @@ fish_feeding:
     unverified: true
   building_blocks:
   - time trigger
-  - counter.decrement
   - conditional card
   spook:
+  - counter.decrement
   - switch.turn_off_for
   keywords:
   - fish feeder
@@ -575,12 +575,12 @@ litter_box_cleaning:
     unverified: true
   building_blocks:
   - state trigger
-  - counter.increment
   - numeric_state trigger on counter
   - counter.reset
   - counter helper
   - numeric_state trigger
-  spook: []
+  spook:
+  - counter.increment
   keywords:
   - litter box
   - cat

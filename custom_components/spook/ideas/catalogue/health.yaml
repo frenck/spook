@@ -50,8 +50,8 @@ drink_water_reminder:
   - tag scanned trigger
   - counter helper
   - time pattern trigger
-  - counter.increment
   spook:
+  - counter.increment
   - spook.cron
   keywords:
   - hydration
@@ -285,10 +285,10 @@ medication_stock_and_prescription_tracking:
     domain: sensor
     unverified: true
   building_blocks:
-  - counter.decrement
   - numeric_state trigger
   - todo.add_item
-  spook: []
+  spook:
+  - counter.decrement
   keywords:
   - medicine stock
   - prescription

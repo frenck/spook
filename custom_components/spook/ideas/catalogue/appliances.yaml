@@ -117,9 +117,9 @@ coffee_counter:
     unverified: true
   building_blocks:
   - numeric_state trigger
-  - counter.increment
   - counter helper
   spook:
+  - counter.increment
   - spook.debounce
   keywords:
   - coffee counter

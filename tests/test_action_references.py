@@ -36,6 +36,10 @@ _USED_IN_AN_EXAMPLE = re.compile(
 # "your phone" rather than naming anything that exists anywhere.
 _STANDS_FOR_YOUR_OWN = {"notify.my_phone", "notify.phone", "notify.mobile_app_phone"}
 
+# The comparison pages describe other tools, custom integrations with actions
+# of their own. Those exist, just not in Home Assistant or Spook.
+_OF_ANOTHER_TOOL = {"watchman.report"}
+
 # If the wording drifts and the pattern stops matching, this test would pass by
 # having nothing left to check. It has to keep finding at least what it found
 # the day it was written.
@@ -149,6 +153,6 @@ def test_every_action_spook_names_is_one_that_exists() -> None:
     missing = sorted(
         f"{action} ({where})"
         for action, where in referenced
-        if action not in _STANDS_FOR_YOUR_OWN and not _exists(action)
+        if action not in _STANDS_FOR_YOUR_OWN | _OF_ANOTHER_TOOL and not _exists(action)
     )
     assert not missing, "Spook names actions that do not exist: " + ", ".join(missing)

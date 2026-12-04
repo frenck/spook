@@ -207,8 +207,8 @@ nfc_tag_shortcuts:
   - tag scanned trigger
   - tag trigger
   - todo.add_item
+  spook:
   - counter.increment
-  spook: []
   keywords:
   - nfc
   - tag
