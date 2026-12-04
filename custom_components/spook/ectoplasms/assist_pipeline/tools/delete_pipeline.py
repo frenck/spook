@@ -10,6 +10,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboard_tools import fingerprint
 from ....llm_tools import AbstractSpookTool, error
+from ....pipeline_writing import namesake
 from ....voice_tools import (
     find_pipeline,
     pipeline_data,
@@ -55,7 +56,8 @@ def _what_goes(hass: HomeAssistant, pipeline: Any) -> tuple[JsonObjectType, str]
     """Return the pipeline as the list shows it, and the token of that list.
 
     Not the preferred one, so every device listed picked it by name. Those
-    go back to the preferred pipeline once it is gone.
+    go to a pipeline with the same name once it is gone, or else to the
+    preferred one.
     """
     row = pipeline_row(
         hass, pipeline, preferred_pipeline_id(hass), pipeline_devices(hass)
@@ -116,6 +118,15 @@ class SpookTool(AbstractSpookTool):
         row, token = _what_goes(hass, pipeline)
         described = {"pipeline": row, "not_looked_at": _NOT_LOOKED_AT}
 
+        # A device that picked it by name goes to a pipeline with the same
+        # name if there is one, else to the preferred pipeline.
+        other = namesake(hass, pipeline)
+        goes_to = (
+            "the preferred pipeline"
+            if other is None
+            else f"{other.name} ({other.id}), which has the same name"
+        )
+
         if (confirm := args.get("confirm")) is None:
             return ToolResult(
                 data={
@@ -124,9 +135,8 @@ class SpookTool(AbstractSpookTool):
                     "confirm": token,
                     "next": (
                         "Show the person the pipeline and the voice devices "
-                        "that go back to the preferred pipeline. Only when they "
-                        "agree, call again with confirm set to this confirm "
-                        "token."
+                        f"that go to {goes_to}. Only when they agree, call "
+                        "again with confirm set to this confirm token."
                     ),
                 }
             )
@@ -146,7 +156,7 @@ class SpookTool(AbstractSpookTool):
                 "action": "deleted",
                 **described,
                 "next": (
-                    "The voice devices listed use the preferred pipeline now."
+                    f"The voice devices listed use {goes_to} now."
                     if row["devices"]
                     else "No voice device had picked it."
                 ),

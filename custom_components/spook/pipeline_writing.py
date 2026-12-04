@@ -363,6 +363,15 @@ def name_refusal(
         return "A pipeline needs a name."
 
     wanted = name.strip().casefold()
+    # A voice device's pipeline select has an option by this name that
+    # stands for "the preferred one": a pipeline named so cannot be picked.
+    if wanted == "preferred":
+        return (
+            "A voice device's pipeline select uses 'preferred' for the "
+            "preferred pipeline, so a pipeline with that name cannot be "
+            "picked there. Pick another name."
+        )
+
     for pipeline in pipelines(hass):
         if pipeline.id != besides and pipeline.name.casefold() == wanted:
             return (
@@ -371,6 +380,22 @@ def name_refusal(
                 "so two with one name cannot both be picked. Pick another name."
             )
     return None
+
+
+def namesake(hass: HomeAssistant, pipeline: Any) -> Any | None:
+    """Return another pipeline with this one's name, None if there is none.
+
+    Spook refuses a second one, but Assist takes them: one made elsewhere
+    can share the name. A voice device that picked the name goes to it.
+    """
+    return next(
+        (
+            other
+            for other in pipelines(hass)
+            if other.id != pipeline.id and other.name == pipeline.name
+        ),
+        None,
+    )
 
 
 def new_settings(
@@ -414,6 +439,10 @@ def updated_settings(
     """
     settings = pipeline.to_json()
     settings.pop("id")
+
+    # A value given as it already is changes nothing: counted as a change,
+    # it would pick the language again, and a chosen `nl-BE` would go.
+    given = {key: value for key, value in given.items() if settings.get(key) != value}
     settings.update(given)
     if "name" in given:
         settings["name"] = given["name"].strip()

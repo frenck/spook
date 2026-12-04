@@ -14,6 +14,7 @@ from ....pipeline_writing import (
     SETTINGS_FIELDS,
     PipelineRefusedError,
     name_refusal,
+    namesake,
     updated_settings,
 )
 from ....voice_tools import (
@@ -140,7 +141,15 @@ class SpookTool(AbstractSpookTool):
             "before": before,
             "after": after,
         }
-        if moved:
+        if moved and (other := namesake(hass, pipeline)) is not None:
+            data["moved_to"] = {"pipeline_id": other.id, "devices": moved}
+            data["next"] = (
+                "These voice devices picked the pipeline by its old name, "
+                f"which another pipeline has too ({other.id}): they use that "
+                "one now. Pick this one again in their pipeline select if "
+                "they should keep using it."
+            )
+        elif moved:
             data["moved_to_preferred"] = moved
             data["next"] = (
                 "These voice devices picked the pipeline by its old name, "

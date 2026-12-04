@@ -1258,6 +1258,18 @@ async def test_update_pipeline(hass: HomeAssistant, hass_admin_user: MockUser) -
     )
     assert result.data["changed"] is False
 
+    # The language and engine it already has, given again, keep the Flemish.
+    result = await async_call_tool(
+        hass,
+        "spook__update_pipeline",
+        hass_admin_user,
+        pipeline=pipeline_id,
+        language="nl",
+        tts_engine="piper",
+    )
+    assert result.data["after"]["text_to_speech"]["language"] == "nl-BE"
+    assert result.data["changed"] is False
+
     # Switched off.
     result = await async_call_tool(
         hass,
@@ -1281,6 +1293,7 @@ async def test_update_pipeline_refuses_and_keeps_it(
     for settings, why in (
         ({"stt_engine": "stt.gone"}, "whisper (Whisper)"),
         ({"name": "Home Assistant"}, "picks its pipeline by name"),
+        ({"name": "Preferred"}, "uses 'preferred' for the preferred"),
         ({}, "Nothing to change"),
     ):
         result = await async_call_tool(
