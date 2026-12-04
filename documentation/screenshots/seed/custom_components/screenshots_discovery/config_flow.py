@@ -31,4 +31,7 @@ class DiscoveryFlow(ConfigFlow, domain=DOMAIN):
             return self.async_create_entry(
                 title=self.context["title_placeholders"]["name"], data={}
             )
-        return self.async_show_form(step_id="confirm")
+        return self.async_show_form(
+            step_id="confirm",
+            description_placeholders=self.context["title_placeholders"],
+        )

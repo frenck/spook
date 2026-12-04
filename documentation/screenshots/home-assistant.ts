@@ -15,7 +15,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { areaIds, entityIds, names } from "./names";
 
@@ -98,7 +98,7 @@ function fillSeed(language: string, options: { asIds: boolean }): void {
     // Images stay as they are: read as text, they come out broken. A list of
     // what to skip, not of what to fill: the files in `.storage` have no
     // extension at all.
-    const isImage = /\.(png|jpe?g|webp|gif|ico)$/i.test(path);
+    const isImage = /^\.(png|jpe?g|webp|gif|ico)$/i.test(extname(path));
     if (statSync(path).isFile() && !isImage) {
       writeFileSync(path, fill(readFileSync(path, "utf-8"), options));
     }
