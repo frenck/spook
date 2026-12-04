@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HomeAssistant } from "@spook/shared/hass";
+import { isNotLoaded } from "@spook/shared/websocket/command";
+import {
+  isSettingsNotLoaded,
+  subscribeSpookSettings,
+} from "@spook/shared/websocket/settings-subscribe";
 import {
   BrowserTab,
   followBrowserTab,
@@ -15,6 +20,9 @@ const TAB_ICON = `/api/image/serve/${IMAGE_ID}/256x256`;
 const OTHER_ICON = "/api/image/serve/fedcba9876543210fedcba9876543210/256x256";
 
 const DASH = "\u2013";
+
+// What the bundle hands in.
+const calls = { subscribeSpookSettings, isSettingsNotLoaded, isNotLoaded };
 
 // The head the frontend serves, with what matters here.
 const HEAD = `
@@ -352,7 +360,7 @@ describe("following Spook's settings", () => {
   it("shows what Spook has set, and whatever it changes to", async () => {
     const fake = fakeConnection();
     await navigate("Settings");
-    const stop = followBrowserTab(fake.connection);
+    const stop = followBrowserTab(fake.connection, calls);
 
     fake.send(settings("Beach house", IMAGE_ID));
     expect(document.title).toBe(`Settings ${DASH} Beach house`);
@@ -368,7 +376,7 @@ describe("following Spook's settings", () => {
   it("keeps what was set while Spook reloads, and asks again", async () => {
     vi.useFakeTimers();
     const fake = fakeConnection();
-    const stop = followBrowserTab(fake.connection);
+    const stop = followBrowserTab(fake.connection, calls);
     fake.send(settings("Beach house"));
 
     fake.send({ not_loaded: true });
@@ -384,7 +392,7 @@ describe("following Spook's settings", () => {
 
   it("starts over after a reconnect", async () => {
     const fake = fakeConnection();
-    const stop = followBrowserTab(fake.connection);
+    const stop = followBrowserTab(fake.connection, calls);
     await Promise.resolve();
 
     fake.reconnect();
@@ -400,7 +408,7 @@ describe("following Spook's settings", () => {
     const fake = fakeConnection();
     fake.subscribeMessage.mockRejectedValueOnce({ code: "unknown_command" });
 
-    const stop = followBrowserTab(fake.connection);
+    const stop = followBrowserTab(fake.connection, calls);
     await vi.advanceTimersByTimeAsync(RETRY_AFTER);
 
     expect(fake.subscribeMessage).toHaveBeenCalledTimes(2);
@@ -409,7 +417,7 @@ describe("following Spook's settings", () => {
 
   it("stops following, and gives the tab back", async () => {
     const fake = fakeConnection();
-    const stop = followBrowserTab(fake.connection);
+    const stop = followBrowserTab(fake.connection, calls);
     fake.send(settings("Beach house", IMAGE_ID));
     await Promise.resolve();
 
@@ -432,8 +440,8 @@ describe("starting", () => {
 
     try {
       // The bundle of the page, and the one of a dashboard resource.
-      startBrowserTab();
-      startBrowserTab();
+      startBrowserTab(calls);
+      startBrowserTab(calls);
       await observed();
 
       expect(fake.subscribeMessage).toHaveBeenCalledTimes(1);
@@ -453,7 +461,7 @@ describe("starting", () => {
 
     try {
       // The app of the frontend, and so this bundle, ran before its core.
-      startBrowserTab();
+      startBrowserTab(calls);
       await observed();
       expect(fake.subscribeMessage).not.toHaveBeenCalled();
 

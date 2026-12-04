@@ -21,13 +21,24 @@
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { imageUrl } from "@spook/shared/image-upload";
-import { isNotLoaded } from "@spook/shared/websocket/command";
-import {
+import type { isNotLoaded } from "@spook/shared/websocket/command";
+import type {
   isSettingsNotLoaded,
   subscribeSpookSettings,
 } from "@spook/shared/websocket/settings-subscribe";
 
 type Connection = HomeAssistant["connection"];
+
+/**
+ * What following needs of Spook's websocket, handed in by the bundle. The
+ * bundle has these already, for its elements. Imported here as well, they
+ * would go in a chunk of their own: one more file every page loads.
+ */
+export interface SettingsCalls {
+  subscribeSpookSettings: typeof subscribeSpookSettings;
+  isSettingsNotLoaded: typeof isSettingsNotLoaded;
+  isNotLoaded: typeof isNotLoaded;
+}
 
 /** What the tab shows, as Spook has it set: `null` for Home Assistant's own. */
 export interface BrowserTabSettings {
@@ -245,8 +256,10 @@ const isUnknownCommand = (error: unknown): boolean =>
  */
 export const followBrowserTab = (
   connection: Connection,
+  calls: SettingsCalls,
   tab: BrowserTab = new BrowserTab(),
 ): (() => void) => {
+  const { subscribeSpookSettings, isSettingsNotLoaded, isNotLoaded } = calls;
   let generation = 0;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let unsubscribe: Promise<(() => Promise<void>) | undefined> | undefined;
@@ -375,7 +388,7 @@ export const pageConnection = (): PageConnection => {
  * Starts following, over the connection the frontend opens for every page.
  * The bundle has no `hass` of its own: that only reaches elements.
  */
-export const startBrowserTab = (): void => {
+export const startBrowserTab = (calls: SettingsCalls): void => {
   // The bundle can be on a page twice, like from the page and from a
   // dashboard resource. A second follower would take the first one's title
   // and icon for Home Assistant's own, and put those back.
@@ -386,7 +399,7 @@ export const startBrowserTab = (): void => {
   page[STARTED] = true;
 
   pageConnection()
-    .then(({ conn }) => followBrowserTab(conn))
+    .then(({ conn }) => followBrowserTab(conn, calls))
     .catch(() => {
       // No connection, no settings: the tab stays Home Assistant's own.
     });
