@@ -379,6 +379,32 @@ async def test_statistics_without_a_sensor_in_another_unit(
     assert _devices(energy) == [FRIDGE]
 
 
+async def test_a_device_taken_off_while_the_recorder_answered(
+    hass: HomeAssistant, energy: EnergyManager, writes: MagicMock
+) -> None:
+    """Test a device on the list when asked, gone when written, refuses the call.
+
+    It skipped the checks because it was on the list. Put on again now, it
+    would go on unchecked, so nothing goes on, and the removal stays.
+    """
+    asked = energy_devices.async_check
+
+    async def _removed_meanwhile(*args: Any, **kwargs: Any) -> Any:
+        await energy.async_update({"device_consumption": []})
+        return await asked(*args, **kwargs)
+
+    with (
+        patch.object(energy_devices, "async_check", _removed_meanwhile),
+        pytest.raises(
+            ServiceValidationError, match="changed while the devices were checked"
+        ),
+    ):
+        await _add(hass, stat_consumption=["sensor.fridge_energy", SMART_PLUG])
+
+    assert writes.call_count == 1
+    assert not _devices(energy)
+
+
 async def test_counted_twice(hass: HomeAssistant, writes: MagicMock) -> None:
     """Test energy made from a power sensor counted on the dashboard is refused.
 

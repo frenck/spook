@@ -1578,6 +1578,9 @@
     "energy_device_upstream_inside": {
       "message": "{included_in_stat} is part of {statistic_id} already, so {statistic_id} cannot be part of it. Each would count the energy of the other."
     },
+    "energy_devices_changed_meanwhile": {
+      "message": "The energy configuration changed while the devices were checked. Try again."
+    },
     "energy_devices_not_taken": {
       "message": "Home Assistant did not take the change: {error}"
     },

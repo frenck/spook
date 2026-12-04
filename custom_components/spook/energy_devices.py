@@ -369,6 +369,19 @@ async def async_add_devices(
     # changed the list in the meantime, and that change stays.
     preferences = manager.data or {}
     devices = [dict(device) for device in preferences.get(DEVICES) or []]
+
+    # One that was on the list, and skipped the checks for that, may have
+    # been taken off in the meantime. It would go on again unchecked.
+    still_listed = {device["stat_consumption"] for device in devices}
+    if any(
+        statistic_id in listed and statistic_id not in still_listed
+        for statistic_id in wanted
+    ):
+        raise ServiceValidationError(
+            translation_domain=SPOOK_DOMAIN,
+            translation_key="energy_devices_changed_meanwhile",
+        )
+
     _check_fields(hass, devices, wanted, fields)
 
     added: list[str] = []
