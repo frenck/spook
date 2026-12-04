@@ -11,7 +11,6 @@
  * from it until the page reloads.
  */
 import { openBrowserDashboard } from "./browser-dashboard";
-import { startBrowserTab } from "./browser-tab";
 import { registerIconSets, type IconSetDefinition } from "./icon-loader";
 import { registerAll, type SpookElementDefinition } from "./registration";
 
@@ -47,5 +46,10 @@ registerAll(
 );
 
 // The title and icon of the browser tab, if somebody set them for Spook.
-// Last: the elements matter more to a page than its tab.
-startBrowserTab();
+// Last, and loaded on its own: the elements matter more to a page than its
+// tab, and the tab waits for the page's connection anyway.
+import("./browser-tab")
+  .then(({ startBrowserTab }) => startBrowserTab())
+  .catch(() => {
+    // Not loaded, nothing followed: the tab stays Home Assistant's own.
+  });
