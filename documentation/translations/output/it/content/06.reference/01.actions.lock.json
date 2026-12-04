@@ -1952,6 +1952,29 @@
       "date": "2026-11-25"
     },
     {
+      "id": "labs-enable-preview-feature",
+      "hash": "dcdac11973f14a7d",
+      "source": "6b08d2d32be8fdb8",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "labs-disable-preview-feature",
+      "hash": "fb51ae85a39b31a6",
+      "source": "a26ddb1242de0172",
+      "glossary": {
+        "action": "azione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "light-set-brightness",
       "hash": "7688230661b4e995",
       "source": "68a205bacaf6b2fc",

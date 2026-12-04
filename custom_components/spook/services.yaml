@@ -5073,6 +5073,48 @@ alarm_control_panel_set_default_code:
         text:
           type: password
 
+labs_enable_preview_feature:
+  name: Enable preview feature 👻
+  description: >-
+    Switches a preview feature of Home Assistant Labs on, like its switch
+    on the Labs page. One that is on already is left alone.
+  fields:
+    preview_feature:
+      name: Preview feature
+      description: >-
+        The full name of the preview feature: its integration, a dot, and
+        the feature.
+      required: true
+      example: "frontend.winter_mode"
+      selector:
+        text:
+    create_backup:
+      name: Create backup
+      description: >-
+        Make a backup with the automatic backup settings first. If it
+        fails, the preview feature stays off. Like every automatic backup,
+        it follows those settings, so the oldest automatic backups beyond
+        the number they keep may be deleted.
+      default: false
+      selector:
+        boolean:
+
+labs_disable_preview_feature:
+  name: Disable preview feature 👻
+  description: >-
+    Switches a preview feature of Home Assistant Labs off, like its switch
+    on the Labs page. One that is off already is left alone.
+  fields:
+    preview_feature:
+      name: Preview feature
+      description: >-
+        The full name of the preview feature: its integration, a dot, and
+        the feature.
+      required: true
+      example: "frontend.winter_mode"
+      selector:
+        text:
+
 timer_create:
   name: Create a timer 👻
   description: >-

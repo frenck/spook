@@ -2009,6 +2009,29 @@ Data:
 
 Documentation: https://spook.boo/input-text#update-an-input-text
 
+## labs
+
+### `labs.disable_preview_feature`: Disable preview feature
+
+Switches a preview feature of Home Assistant Labs off, like its switch on the Labs page. One that is off already is left alone.
+
+Data:
+
+- `preview_feature` (required, text): The full name of the preview feature: its integration, a dot, and the feature. Example: `frontend.winter_mode`.
+
+Documentation: https://spook.boo/labs#disable-preview-feature
+
+### `labs.enable_preview_feature`: Enable preview feature
+
+Switches a preview feature of Home Assistant Labs on, like its switch on the Labs page. One that is on already is left alone.
+
+Data:
+
+- `preview_feature` (required, text): The full name of the preview feature: its integration, a dot, and the feature. Example: `frontend.winter_mode`.
+- `create_backup` (optional, boolean): Make a backup with the automatic backup settings first. If it fails, the preview feature stays off. Like every automatic backup, it follows those settings, so the oldest automatic backups beyond the number they keep may be deleted. Default: `false`.
+
+Documentation: https://spook.boo/labs#enable-preview-feature
+
 ## light
 
 ### `light.decrease_brightness`: Decrease brightness
