@@ -695,7 +695,7 @@ async def test_without_an_emitter_a_remote_gets_no_card(
 async def test_discovery_switched_off_hears_nothing(
     hass: HomeAssistant, discovery: Discovery
 ) -> None:
-    """Off in Labs: not a single receiver listened to."""
+    """Switched off: not a single receiver listened to."""
     await _set_up_infrared(hass)
     receiver = await _add_receiver(hass)
     await hass.data[DATA_COMPONENT].async_add_entities(

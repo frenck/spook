@@ -1,0 +1,30 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/31.ramadan-and-eid-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/31.ramadan-and-eid-theme.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0f20dc66e837bfe4",
+      "source": "3f79b454606ef65c",
+      "glossary": {
+        "dashboard": "仪表盘"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "02d313d4e3bf8df3",
+      "source": "fddcbde55b46020b",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "template": "模板",
+        "string": "字符串"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

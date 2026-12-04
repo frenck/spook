@@ -212,11 +212,10 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "07551635b4e6e08a",
-      "source": "1fed23ec388d16ab",
+      "hash": "aff43bd11a1e1856",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "área",
-        "dashboard": "dashboard",
         "entity": "entidade",
         "floor": "andar",
         "helper": "helper",
@@ -225,8 +224,8 @@
         "label": "etiqueta",
         "repair": "reparo"
       },
-      "model": "manual",
-      "date": "2026-12-02"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",

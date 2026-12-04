@@ -155,6 +155,13 @@ GAP = (-1.89, 3.2)
 # The smallest part of a cut worth keeping, in square units of the grid.
 CRUMB = 0.25
 
+# How far the drawing reaches under the slash before the two are joined.
+# Cut exactly on the edge of the slash, the drawing and the slash share that
+# edge, and joining them can lose a whole part: the cushion of
+# `car-seat-heater`, a headlight of `car-electric`. Overlapping them a hair
+# joins them cleanly, and the slash covers the overlap.
+OVERLAP = 0.05
+
 # The thinnest a cut may leave a shape, in units of the grid: a pixel at 24.
 # An edge that meets the gap at a shallow angle is cut into a needle, which
 # renders as a smudge. A needle is what an opening this wide wipes, and goes
@@ -1264,7 +1271,8 @@ def cut_off(data: str) -> str:
     parse_path(data, drawing.getPen())
     drawing = pathops.simplify(drawing, fix_winding=True)
 
-    cut = pathops.op(drawing, _side(pathops, *GAP), pathops.PathOp.DIFFERENCE)
+    gap = _side(pathops, GAP[0] + OVERLAP, GAP[1])
+    cut = pathops.op(drawing, gap, pathops.PathOp.DIFFERENCE)
     cut = _without_needles(pathops, cut)
     off = pathops.op(cut, _polygon(pathops, *SLASH), pathops.PathOp.UNION)
 
@@ -1379,7 +1387,7 @@ def derive_off(wanted: str) -> None:  # pylint: disable=too-many-locals
 TENS = (10, 20, 30, 40, 50, 60, 70, 80, 90)
 QUARTERS = (25, 50, 75)
 
-# The family every position is drawn in.
+# The family a position is drawn in, unless its cover says otherwise.
 COVERS_FAMILY = "covers"
 
 
@@ -1427,8 +1435,14 @@ class Cover:  # pylint: disable=too-many-instance-attributes
     # The slats of a pergola turn, where a curtain moves: each corner goes
     # a share of the way to where the open drawing has it. Its travel is 0.
     tilts: bool = False
+    # The disc of a valve turns as a whole, where slats tilt: a quarter
+    # round the middle of the opening, from closed to open. Its travel is 0.
+    turns: bool = False
     # The name of the positions, when there is no closed icon to name them.
     name: str | None = None
+    # Where the positions go when they belong with the icons of another
+    # family, like a valve with the other valves.
+    family: str = COVERS_FAMILY
 
     @property
     def series(self) -> str:
@@ -1453,6 +1467,13 @@ class Cover:  # pylint: disable=too-many-instance-attributes
 # A zip screen drops its bottom bar 11 units, from under the cassette to the
 # sill. A pleated blind travels 6, like a garage door: its pleats fold into
 # the head rail, and the sides of the window show under the bottom rail.
+#
+# A valve is open as far as its disc turned: Material Design Icons draws it
+# flat for closed and upright for open, so 50 is turned halfway, at 45
+# degrees, like plain `valve`. The cover of a pool rolls onto its reel at
+# the left. The pool is 15 units across, and the cover travels 16: at 15,
+# a quarter and a half round to 4 and 7 units, too alike at 24 pixels. At
+# 16 every quarter rolls up 4.
 COVERS = (
     Cover(
         "window-shutter",
@@ -1553,6 +1574,35 @@ COVERS = (
         positions=QUARTERS,
         keywords="pleated blind, plisse, honeycomb, cellular shade, cover, position",
         next_to="roller-shade, roller-shade-closed, blinds-horizontal",
+    ),
+    Cover(
+        "valve-closed",
+        "valve-open",
+        name="valve",
+        family="water",
+        openings=((4, 2, 20, 22),),
+        turns=True,
+        travel=0,
+        positions=QUARTERS,
+        keywords=(
+            "valve, water valve, gas valve, kraan, afsluiter, ventil, "
+            "partly open, position"
+        ),
+        next_to="valve-closed, valve, valve-open",
+    ),
+    Cover(
+        "pool-cover",
+        "pool-cover-open",
+        family="outdoors",
+        openings=((5, 9, 20, 11.5),),
+        direction=(-1, 0),
+        travel=16,
+        positions=QUARTERS,
+        keywords=(
+            "pool cover, zwembadafdekking, poolabdeckung, rolling cover, "
+            "partly open, position"
+        ),
+        next_to="pool, window-shutter, garage",
     ),
 )
 
@@ -1656,6 +1706,24 @@ def _tilted(pathops: ModuleType, closed: Any, opened: Any, share: float) -> Any:
     return tilted
 
 
+def _turned(cover: Cover, curtain: Any, position: int) -> Any:
+    """Return the disc of a valve, turned a share of a quarter round its middle."""
+    left, top, right, bottom = cover.openings[0]
+    middle_x, middle_y = (left + right) / 2, (top + bottom) / 2
+
+    # Up on the right, the way `valve` leans.
+    angle = math.radians(-90 * position / 100)
+    cos, sin = math.cos(angle), math.sin(angle)
+    return curtain.transform(
+        cos,
+        sin,
+        -sin,
+        cos,
+        middle_x - cos * middle_x + sin * middle_y,
+        middle_y - sin * middle_x - cos * middle_y,
+    )
+
+
 def _curtain_at(pathops: ModuleType, cover: Cover, curtain: Any, position: int) -> Any:
     """Return the curtain of a cover at a position, before it is cut to the opening."""
     if cover.tilts:
@@ -1666,6 +1734,9 @@ def _curtain_at(pathops: ModuleType, cover: Cover, curtain: Any, position: int) 
             pathops.PathOp.INTERSECTION,
         )
         return _tilted(pathops, curtain, opened, position / 100)
+
+    if cover.turns:
+        return _turned(cover, curtain, position)
 
     moved = _moved(cover, position)
     across, down = cover.direction
@@ -1714,7 +1785,7 @@ def derive_positions() -> None:
     """Draw every position of every cover again, keeping the words in the files."""
     for cover in COVERS:
         for position in cover.positions:
-            file = HERE / COVERS_FAMILY / f"{cover.series}-{position}.svg"
+            file = HERE / cover.family / f"{cover.series}-{position}.svg"
             metadata = _metadata(
                 f"{cover.keywords}, {_position_words(position)}", cover.next_to
             )

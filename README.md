@@ -46,7 +46,7 @@ Spook's panel shows how happy the ghost is and why, everything Spook found, the 
 
 ![Spook's panel: the ghost, 87 percent happy, what would cheer him up most, the six lenses of his score, and what Spook found.](https://raw.githubusercontent.com/frenck/spook/main/documentation/public/images/screenshots/en/light/readme-panel.webp)
 
-The panel, the dashboard cards and icons, and device discovery are previews for now. Switch them on under **Settings** > **System** > **Labs**. Everything else works the moment Spook is installed.
+Nothing to switch on: it all works the moment Spook is installed. The panel is under **Settings** > **Devices & services** > **Spook**.
 
 ## Safe to try
 

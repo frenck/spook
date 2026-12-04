@@ -4,7 +4,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "yaml";
+import { parse, YAMLError } from "yaml";
+import { wantsTranslation } from "../../shared/utils/translation.ts";
 
 const PIPELINE = dirname(fileURLToPath(import.meta.url));
 
@@ -108,16 +109,60 @@ export function files(directory: string, extension: string): string[] {
   return walk(directory).sort();
 }
 
+/** A post on the blog, as a path relative to `content/`: `blog/<slug>.md`. */
+export function isBlogPost(page: string): boolean {
+  return page.startsWith("blog/");
+}
+
 /**
- * The English pages, as paths relative to `content/`.
+ * The English pages to translate, as paths relative to `content/`.
  *
- * The same set as the `docs` collection in `content.config.ts`: the landing
- * page is a page of its own kind, and `data/` holds data, not pages.
+ * The `docs` collection in `content.config.ts`, and the posts of the blog
+ * that ask for it. The landing page is a page of its own kind, and `data/`
+ * holds data, not pages. A post without `translate: true` is read for its
+ * front matter only: not segmented, not counted, not sent.
  */
-export function pages(): string[] {
-  return files(CONTENT, ".md").filter(
-    (page) => page !== "index.md" && !page.startsWith("data/"),
-  );
+export function pages(content: string = CONTENT): string[] {
+  return files(content, ".md").filter((page) => {
+    if (page === "index.md" || page.startsWith("data/")) {
+      return false;
+    }
+
+    if (isBlogPost(page)) {
+      // A post with broken front matter stops the run, by name. Skipping it
+      // quietly would leave it English without anybody knowing why.
+      try {
+        return wantsTranslation(readFileSync(join(content, page), "utf8"));
+      } catch (error) {
+        if (!(error instanceof YAMLError)) {
+          throw error;
+        }
+
+        throw new Error(`${page}: the front matter is not valid YAML`, {
+          cause: error,
+        });
+      }
+    }
+
+    return true;
+  });
+}
+
+/**
+ * The translated posts of a language that have no post to come from any
+ * more: it was deleted, or it no longer has `translate: true`. Nothing
+ * would ever update them again, so `sync` removes them.
+ */
+export function retiredPosts(
+  lang: string,
+  content: string = CONTENT,
+  output: string = OUTPUT,
+): string[] {
+  const translatable = new Set(pages(content).filter(isBlogPost));
+
+  return files(join(output, lang, "content", "blog"), ".md")
+    .map((name) => `blog/${name}`)
+    .filter((page) => !translatable.has(page));
 }
 
 export function today(): string {

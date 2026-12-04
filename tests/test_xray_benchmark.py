@@ -23,7 +23,12 @@ from homeassistant.helpers import (
 )
 from homeassistant.helpers.json import json_bytes
 
-from custom_components.spook.xray import async_area, async_overview, async_read_model
+from custom_components.spook.xray import (
+    async_area,
+    async_integration_names,
+    async_overview,
+    async_read_model,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -49,7 +54,12 @@ _ENTITIES = 3000
 # Ceilings, a few times what a laptop takes, for a slow runner in CI.
 _READ_SECONDS = 0.25
 _OVERVIEW_SECONDS = 0.1
-_OVERVIEW_BYTES = 120_000
+# A row says enough to draw the device without asking again: what it is,
+# its integration's name, its twin, its room's source, its battery. That is
+# most of the bytes. Home Assistant's websocket compresses what it sends,
+# so what travels is held to a ceiling of its own.
+_OVERVIEW_BYTES = 160_000
+_OVERVIEW_GZIPPED_BYTES = 30_000
 _AREA_BYTES = 50_000
 
 
@@ -150,11 +160,14 @@ async def test_large_home(hass: HomeAssistant) -> None:
     """Test a large home is read, shown and sized well within its ceilings."""
     area_ids = large_home(hass)
 
-    # Cold: the first read of all, before anything is cached anywhere.
+    # Cold: the first read of all, before anything is cached anywhere. The
+    # names of the integrations too: in a home they were looked up while
+    # setting up, here they come from disk.
     started = time.perf_counter()
-    model = async_read_model(hass)
+    names = await async_integration_names(hass)
+    model = async_read_model(hass, names)
     cold = time.perf_counter() - started
-    read = _time(lambda: async_read_model(hass), 5)
+    read = _time(lambda: async_read_model(hass, names), 5)
 
     # What a call of spook/xray/overview does on a kept model: read the
     # states, and turn it into JSON.
@@ -180,4 +193,5 @@ async def test_large_home(hass: HomeAssistant) -> None:
     assert read < _READ_SECONDS, report
     assert warm < _OVERVIEW_SECONDS, report
     assert len(overview) < _OVERVIEW_BYTES, report
+    assert overview_gzipped < _OVERVIEW_GZIPPED_BYTES, report
     assert area_bytes < _AREA_BYTES, report

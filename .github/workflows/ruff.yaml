@@ -4,6 +4,8 @@ name: Ruff
 on:
   pull_request:
   push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -11,6 +13,13 @@ permissions:
 
 env:
   DEFAULT_PYTHON: "3.14"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  # A new push to a pull request replaces its runs. Main groups by event and
+  # commit, as one group holds only one waiting run: every commit gets its
+  # own, and a scheduled run never pushes out a push run of the same commit.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ruff:

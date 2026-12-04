@@ -213,8 +213,8 @@
     },
     {
       "id": "ignore-all-discovered-devices-services",
-      "hash": "d2aa3ea0dd3fd07d",
-      "source": "50bc805c2d017647",
+      "hash": "1f315dc9a68d1bed",
+      "source": "d6650b068f51a14c",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -249,8 +249,8 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "list-integrations",

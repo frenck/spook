@@ -3,10 +3,10 @@ import {
   flushPromises,
   type VueWrapper,
 } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SAVE_AFTER } from "../src/composables/settings";
 import { RETRY_AFTER } from "../src/composables/rules";
-import { homeAssistant, mountPanel, previewFeature } from "./home-assistant";
+import { homeAssistant, mountPanel } from "./home-assistant";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -37,21 +37,121 @@ const updates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
 describe("the settings page", () => {
   it("names what a setting does, never the key it is stored under", async () => {
     const { hass, state } = homeAssistant();
-    state.labs = [previewFeature({ preview_feature: "dashboard_elements" })];
-    const strings = "component.spook.preview_features.dashboard_elements";
-    state.translations = {
-      [`${strings}.name`]: "Spook on your dashboards",
-      [`${strings}.description`]: "Cards and card features from Spook.",
-    };
     const { wrapper } = await mountPanel(hass, "/settings");
-    const text = wrapper.text();
+    // The strings here are their own keys between brackets. Those are not
+    // what somebody reads, so they are left out.
+    const text = wrapper
+      .text()
+      .split("<")
+      .map((part, index) =>
+        index === 0 ? part : part.slice(part.indexOf(">") + 1),
+      )
+      .join("");
 
-    // The row is there, by its name: only its key is not.
-    expect(text).toContain("Spook on your dashboards");
-    expect(text).not.toContain("dashboard_elements");
+    // Every setting has its row, by its name: only its key is not shown.
+    expect(wrapper.findAll("[data-setting]")).toHaveLength(
+      Object.keys(state.settings).length,
+    );
     for (const key of Object.keys(state.settings)) {
       expect(text).not.toContain(key);
     }
+  });
+});
+
+describe("the switch of discovery", () => {
+  const discovery = (wrapper: VueWrapper) =>
+    wrapper.find('[data-setting="discovery"] [role="switch"]');
+
+  it("is on unless somebody switched it off", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("true");
+    expect(wrapper.find("[data-discovery]").text()).toContain(
+      "<component.spook.config_panel.settings_page.discovery.find_devices.description>",
+    );
+  });
+
+  it("saves the moment it is flipped", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", discovery: false },
+    ]);
+    expect(state.settings.discovery).toBe(false);
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("false");
+  });
+
+  it("follows a flip from elsewhere without a reload", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeSettings({ discovery: false });
+    await flushPromises();
+
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("false");
+  });
+
+  it("says when Home Assistant refuses, and the switch stays", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseSettingsUpdate = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.settings_page.refused>",
+    );
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("true");
+    expect(state.settings.discovery).toBe(true);
+  });
+
+  it("asks again when Spook was not there yet, without a toast", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+
+    // Not refused, only asked too early: no toast with its message, and
+    // the switch keeps waiting.
+    expect(document.body.textContent).not.toContain("Reloading");
+    expect(discovery(wrapper).attributes("disabled")).toBeDefined();
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", discovery: false },
+      { type: "spook/settings/update", discovery: false },
+    ]);
+    expect(state.settings.discovery).toBe(false);
+    expect(discovery(wrapper).attributes("aria-checked")).toBe("false");
+    expect(discovery(wrapper).attributes("disabled")).toBeUndefined();
+  });
+
+  it("waits for the answer before it takes another flip", async () => {
+    const { hass, callWS, holdSettingsUpdates } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    const release = holdSettingsUpdates();
+
+    await discovery(wrapper).trigger("click");
+    await flushPromises();
+    expect(discovery(wrapper).attributes("disabled")).toBeDefined();
+
+    release();
+    await flushPromises();
+
+    expect(discovery(wrapper).attributes("disabled")).toBeUndefined();
+    expect(updates(callWS)).toHaveLength(1);
   });
 });
 
@@ -692,5 +792,703 @@ describe("the low battery level", () => {
       { type: "spook/settings/update", low_battery_level: 35 },
     ]);
     expect(followsSettings()).toBe(false);
+  });
+});
+
+describe("the browser tab", () => {
+  const title = (wrapper: VueWrapper) =>
+    wrapper.find<HTMLInputElement>('[data-setting="browser_tab_title"] input');
+  const ICON_ID = "0123456789abcdef0123456789abcdef";
+
+  // The size `createImageBitmap` reads off an image, per test, or `null`
+  // for one it cannot read. Not in happy-dom, which draws nothing.
+  let bitmapSize: { width: number; height: number } | null = {
+    width: 512,
+    height: 512,
+  };
+  beforeEach(() => {
+    bitmapSize = { width: 512, height: 512 };
+    vi.stubGlobal(
+      "createImageBitmap",
+      vi.fn(async () => {
+        if (!bitmapSize) {
+          throw new DOMException("The source image cannot be decoded.");
+        }
+        return { ...bitmapSize, close: () => undefined };
+      }),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** An image file of a type, this many bytes. */
+  function image(name: string, type: string, size = 2048): File {
+    return new File([new Uint8Array(size)], name, { type });
+  }
+
+  const iconInput = (wrapper: VueWrapper) =>
+    wrapper.find<HTMLInputElement>(
+      '[data-setting="browser_tab_icon"] input[type="file"]',
+    );
+
+  /** Selects a file in the icon's field, the way the file dialog does. */
+  const pick = async (wrapper: VueWrapper, file: File) => {
+    const input = iconInput(wrapper);
+    Object.defineProperty(input.element, "files", {
+      value: [file],
+      configurable: true,
+    });
+    await input.trigger("change");
+    await flushPromises();
+  };
+
+  /**
+   * Types into a field, without leaving it. Not `setValue`: that sends a
+   * `change` too, which is the field taking it.
+   */
+  const typeInto = async (input: ReturnType<typeof title>, value: string) => {
+    input.element.value = value;
+    await input.trigger("input");
+  };
+
+  /** Types into a field, and leaves it: the browser's `change`. */
+  const enter = async (input: ReturnType<typeof title>, value: string) => {
+    await typeInto(input, value);
+    await input.trigger("change");
+    await flushPromises();
+  };
+
+  it("shows Home Assistant's own while nothing is set", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(title(wrapper).element.value).toBe("");
+    expect(title(wrapper).attributes("placeholder")).toBe("Home Assistant");
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+    expect(wrapper.find("[data-no-icon]").exists()).toBe(true);
+    expect(wrapper.find("[data-icon-clear]").exists()).toBe(false);
+  });
+
+  it("saves a title once the field takes it, tidied", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "  Beach house ");
+    await flushPromises();
+    // Not while it is typed.
+    expect(updates(callWS)).toEqual([]);
+
+    await title(wrapper).trigger("change");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Beach house");
+    expect(title(wrapper).element.value).toBe("Beach house");
+  });
+
+  it("saves a title on Enter, without leaving the field", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "Beach house");
+    await title(wrapper).trigger("keydown", { key: "Enter" });
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Beach house");
+
+    // A browser that sends `change` on Enter as well: still one save.
+    await title(wrapper).trigger("change");
+    await flushPromises();
+
+    expect(updates(callWS)).toHaveLength(1);
+  });
+
+  it("leaves Enter alone while a word is still being composed", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // Japanese, among others: Enter picks the characters, it is not the
+    // title being done.
+    await typeInto(title(wrapper), "ビーチ");
+    await title(wrapper).trigger("keydown", {
+      key: "Enter",
+      isComposing: true,
+    });
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([]);
+  });
+
+  it("tidies a title the way Spook does, not the way a browser does", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // A browser's `trim()` leaves U+0085 on the end, Spook takes it off:
+    // the same title, so nothing to save.
+    await enter(title(wrapper), "Beach house\u0085");
+
+    expect(updates(callWS)).toEqual([]);
+    expect(title(wrapper).element.value).toBe("Beach house");
+
+    await enter(title(wrapper), "Cabin\u0085");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Cabin" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+    expect(title(wrapper).element.value).toBe("Cabin");
+  });
+
+  it("counts a title the way Spook does, an emoji as one", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    // 64 characters to Spook, 65 to a browser.
+    const longest = `${"a".repeat(63)}👻`;
+
+    expect(title(wrapper).attributes("maxlength")).toBeUndefined();
+    await enter(title(wrapper), longest);
+
+    expect(state.settings.browser_tab_title).toBe(longest);
+    expect(title(wrapper).element.value).toBe(longest);
+
+    // One more is too long, and Spook says so.
+    await enter(title(wrapper), `${longest}a`);
+
+    expect(updates(callWS)).toHaveLength(2);
+    expect(state.settings.browser_tab_title).toBe(longest);
+    expect(document.body.textContent).toContain(
+      "A title is 64 characters at most",
+    );
+  });
+
+  it("hands Spook a title it refuses, never clears the one it has", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Cabin" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // A browser's `trim()` takes U+FEFF off, which leaves nothing: unset.
+    // Spook keeps it, and refuses it as no plain text.
+    await enter(title(wrapper), "\ufeff");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "\ufeff" },
+    ]);
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+    expect(title(wrapper).element.value).toBe("Cabin");
+    expect(document.body.textContent).toContain(
+      "A title is one line of plain text",
+    );
+  });
+
+  it("shows the newest title Spook holds after it refuses one", async () => {
+    const { hass, state, holdSettingsUpdates, settingsUnloaded } =
+      homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const first = await mountPanel(hass, "/settings");
+
+    // Cabin is on its way when the page goes. Opened again, the page still
+    // hears Beach house, and then loses its subscription: Cabin is only in
+    // the answer, which this row never hears of.
+    const release = holdSettingsUpdates();
+    await enter(title(first.wrapper), "Cabin");
+    first.wrapper.unmount();
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(title(wrapper).element.value).toBe("Beach house");
+    settingsUnloaded();
+    await flushPromises();
+    release();
+    await flushPromises();
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+
+    await enter(title(wrapper), "a".repeat(65));
+
+    expect(document.body.textContent).toContain(
+      "A title is 64 characters at most",
+    );
+    expect(title(wrapper).element.value).toBe("Cabin");
+  });
+
+  it("unsets a title left empty", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(title(wrapper).element.value).toBe("Beach house");
+
+    await enter(title(wrapper), "   ");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: null },
+    ]);
+    expect(title(wrapper).element.value).toBe("");
+  });
+
+  it("saves nothing for a field left as it was", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_title: "Beach house" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await enter(title(wrapper), "Beach house ");
+
+    expect(updates(callWS)).toEqual([]);
+  });
+
+  it("uploads an icon, sets it, and shows it", async () => {
+    const { hass, callWS, state, fetchWithAuth } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    // Uploaded through Spook, so Spook knows it is its own.
+    expect(fetchWithAuth).toHaveBeenCalledWith(
+      "/api/spook/browser_tab/icon",
+      expect.objectContaining({ method: "POST" }),
+    );
+    const [imageId] = Object.keys(state.images);
+    expect(state.images[imageId]).toEqual({
+      name: "spook-browser-tab-icon",
+      content_type: "image/png",
+    });
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: imageId },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").attributes("src")).toBe(
+      `/api/image/serve/${imageId}/256x256`,
+    );
+  });
+
+  it.each([
+    [
+      "a type Home Assistant does not take",
+      "wrong_type",
+      image("tab.svg", "image/svg+xml"),
+    ],
+    [
+      "a file that is too large",
+      "too_large",
+      image("tab.png", "image/png", 10 * 1024 * 1024 + 1),
+    ],
+    [
+      "an image that is not square",
+      "wrong_shape",
+      image("tab.png", "image/png"),
+      { width: 512, height: 256 },
+    ],
+    [
+      "an image that is too small",
+      "wrong_shape",
+      image("tab.png", "image/png"),
+      { width: 256, height: 256 },
+    ],
+    [
+      "an image the browser cannot read",
+      "unreadable",
+      image("tab.png", "image/png"),
+      null,
+    ],
+  ])(
+    "refuses %s before uploading it",
+    async (_what, reason, file, size = { width: 512, height: 512 }) => {
+      bitmapSize = size;
+      const { hass, callWS, fetchWithAuth } = homeAssistant();
+      const { wrapper } = await mountPanel(hass, "/settings");
+
+      await pick(wrapper, file);
+
+      expect(fetchWithAuth).not.toHaveBeenCalled();
+      expect(updates(callWS)).toEqual([]);
+      expect(document.body.textContent).toContain(
+        `<component.spook.config_panel.settings_page.browser_tab.icon.${reason}>`,
+      );
+    },
+  );
+
+  it("deletes an upload Spook refuses, and says why", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.refuseSettingsUpdate = {
+      code: "not_found",
+      message: "There is no icon uploaded in Spook's panel",
+    };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    // Uploaded once more, in case a start tidied the first away. No more.
+    expect(updates(callWS)).toHaveLength(2);
+    expect(state.images).toEqual({});
+    expect(document.body.textContent).toContain(
+      "There is no icon uploaded in Spook's panel",
+    );
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+  });
+
+  it("uploads an icon again once, when a start of Spook tidied it away", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // The first is gone by the time it is set: Spook started in between.
+    const answer = callWS.getMockImplementation()!;
+    let started = false;
+    callWS.mockImplementation(async (message) => {
+      if (message.type === "spook/settings/update" && !started) {
+        started = true;
+        delete state.images[message.browser_tab_icon as string];
+        throw { code: "not_found", message: "No icon" };
+      }
+      return answer(message);
+    });
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    // Uploaded again, not the first one asked for twice.
+    const [imageId] = Object.keys(state.images);
+    const [tidiedAway, again] = updates(callWS);
+    expect(Object.keys(state.images)).toHaveLength(1);
+    expect(tidiedAway.browser_tab_icon).not.toBe(imageId);
+    expect(again).toEqual({
+      type: "spook/settings/update",
+      browser_tab_icon: imageId,
+    });
+    expect(updates(callWS)).toHaveLength(2);
+    expect(state.settings.browser_tab_icon).toBe(imageId);
+    expect(document.body.textContent).not.toContain("No icon");
+  });
+
+  it("sets nothing when Home Assistant does not take the upload", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.refuseUpload = 413;
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    expect(updates(callWS)).toEqual([]);
+    expect(document.body.textContent).toContain("413");
+  });
+
+  it("says why Spook did not take the upload, in Spook's words", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.refuseUpload = 400;
+    state.refuseUploadMessage =
+      "An icon is a PNG, JPEG or GIF image, and named as one";
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    expect(updates(callWS)).toEqual([]);
+    expect(document.body.textContent).toContain(
+      "An icon is a PNG, JPEG or GIF image, and named as one",
+    );
+    expect(document.body.textContent).not.toContain("400");
+  });
+
+  it("says Spook is restarting when it refuses an upload while it reloads", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.refuseUpload = 503;
+    state.refuseUploadMessage = "Spook is not set up";
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    expect(updates(callWS)).toEqual([]);
+    expect(document.body.textContent).toContain(
+      "<component.spook.config_panel.settings_page.browser_tab.icon.restarting>",
+    );
+    expect(document.body.textContent).not.toContain("Spook is not set up");
+  });
+
+  it("clears the icon", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_icon: ICON_ID };
+    const { wrapper } = await mountPanel(hass, "/settings");
+    expect(wrapper.find("[data-icon-preview]").attributes("src")).toBe(
+      `/api/image/serve/${ICON_ID}/256x256`,
+    );
+
+    await wrapper.find("[data-icon-clear]").trigger("click");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: null },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+    expect(wrapper.find("[data-icon-clear]").exists()).toBe(false);
+  });
+
+  it("uploads an icon again once Spook is back, when it reloads", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    // Spook's start deletes an upload that is not set, so this one goes.
+    expect(state.images).toEqual({});
+    expect(document.body.textContent).not.toContain("Reloading");
+    expect(
+      wrapper.find('[data-setting="browser_tab_icon"] [data-saving]').classes(),
+    ).not.toContain("invisible");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    const [imageId] = Object.keys(state.images);
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: expect.any(String) },
+      { type: "spook/settings/update", browser_tab_icon: imageId },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").attributes("src")).toBe(
+      `/api/image/serve/${imageId}/256x256`,
+    );
+  });
+
+  it("keeps the upload when the reply to setting it is lost", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    // What the connection rejects with once it drops: no answer at all.
+    state.refuseSettingsUpdate = { code: 3, message: "Connection lost" };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    // Spook may have saved it right before. Its next start tidies it if not.
+    expect(Object.keys(state.images)).toHaveLength(1);
+    expect(updates(callWS)).toHaveLength(1);
+    expect(document.body.textContent).toContain("Connection lost");
+  });
+
+  it("empties the field after every try, so the same file can go again", async () => {
+    const { hass, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    // What the field is set to. A browser keeps the file it had, and fires
+    // no change for that same file selected again.
+    const values: string[] = [];
+    Object.defineProperty(iconInput(wrapper).element, "value", {
+      get: () => values[values.length - 1] ?? "",
+      set: (value: string) => values.push(value),
+      configurable: true,
+    });
+
+    bitmapSize = { width: 512, height: 256 };
+    await pick(wrapper, image("tab.png", "image/png"));
+    expect(values).toEqual([""]);
+
+    bitmapSize = { width: 512, height: 512 };
+    await pick(wrapper, image("tab.png", "image/png"));
+    expect(values).toEqual(["", ""]);
+    expect(Object.keys(state.images)).toHaveLength(1);
+  });
+
+  it("lets no upload of a page that was left set the icon", async () => {
+    const { hass, callWS, state, fetchWithAuth } = homeAssistant();
+
+    // The first upload takes its time, and goes on once the page is left.
+    const answer = fetchWithAuth.getMockImplementation()!;
+    let finish!: () => void;
+    const slow = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    fetchWithAuth.mockImplementationOnce(async (path, init) => {
+      await slow;
+      return answer(path, init);
+    });
+
+    const first = await mountPanel(hass, "/settings");
+    await pick(first.wrapper, image("old.png", "image/png"));
+    first.wrapper.unmount();
+
+    // Back on the page, another icon.
+    const second = await mountPanel(hass, "/settings");
+    await pick(second.wrapper, image("new.png", "image/png"));
+    const [newer] = Object.keys(state.images);
+    expect(state.settings.browser_tab_icon).toBe(newer);
+
+    finish();
+    await flushPromises();
+
+    // The late one is not set, and deleted again: nobody needs it.
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: newer },
+    ]);
+    expect(Object.keys(state.images)).toEqual([newer]);
+    expect(state.settings.browser_tab_icon).toBe(newer);
+  });
+
+  it("sends an icon waiting for Spook right away when the page is left", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await pick(wrapper, image("tab.png", "image/png"));
+    state.refuseSettingsUpdate = undefined;
+
+    // Not after the wait: the page is gone, and the icon still meant.
+    wrapper.unmount();
+    await flushPromises();
+
+    const [imageId] = Object.keys(state.images);
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: expect.any(String) },
+      { type: "spook/settings/update", browser_tab_icon: imageId },
+    ]);
+    expect(state.settings.browser_tab_icon).toBe(imageId);
+
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+    expect(updates(callWS)).toHaveLength(2);
+  });
+
+  it("sends an icon waiting for Spook once more when the page is left, no more", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await pick(wrapper, image("tab.png", "image/png"));
+
+    wrapper.unmount();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER * 3);
+    await flushPromises();
+
+    // Refused again: deleted, like the first, and not asked a third time.
+    expect(updates(callWS)).toHaveLength(2);
+    expect(state.images).toEqual({});
+    expect(state.settings.browser_tab_icon).toBeNull();
+  });
+
+  it("clears the icon once Spook is back, when it reloads", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    state.settings = { ...state.settings, browser_tab_icon: ICON_ID };
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await wrapper.find("[data-icon-clear]").trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).not.toContain("Reloading");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_icon: null },
+      { type: "spook/settings/update", browser_tab_icon: null },
+    ]);
+    expect(wrapper.find("[data-icon-preview]").exists()).toBe(false);
+  });
+
+  it("follows a title set elsewhere, like in another tab", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    changeSettings({ browser_tab_title: "Cabin" });
+    await flushPromises();
+
+    expect(title(wrapper).element.value).toBe("Cabin");
+  });
+
+  it("keeps a title that is typed over one set elsewhere", async () => {
+    const { hass, changeSettings } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "Beach");
+    changeSettings({ browser_tab_title: "Cabin" });
+    await flushPromises();
+
+    expect(title(wrapper).element.value).toBe("Beach");
+  });
+
+  it("saves a title refused while Spook reloads once it is back", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await enter(title(wrapper), "Beach house");
+    expect(title(wrapper).element.value).toBe("Beach house");
+
+    state.refuseSettingsUpdate = undefined;
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+  });
+
+  it("shows a title typed again that a save before it already set", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state, holdSettingsUpdates, settingsUnloaded } =
+      homeAssistant();
+    const first = await mountPanel(hass, "/settings");
+
+    // Cabin is on its way when the page goes. Opened again, the page stops
+    // hearing Spook before Cabin lands: only the answer tells it.
+    const release = holdSettingsUpdates();
+    await enter(title(first.wrapper), "Cabin");
+    first.wrapper.unmount();
+    const again = await mountPanel(hass, "/settings");
+    settingsUnloaded();
+    await flushPromises();
+    release();
+    await flushPromises();
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+
+    // Cabin once more is no change, and the field keeps showing it.
+    await enter(title(again.wrapper), "Cabin");
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Cabin" },
+    ]);
+    expect(title(again.wrapper).element.value).toBe("Cabin");
+  });
+
+  it("never lets a retry save a title that is still being typed", async () => {
+    vi.useFakeTimers();
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    state.refuseSettingsUpdate = { code: "not_loaded", message: "Reloading" };
+    await enter(title(wrapper), "Beach house");
+    state.refuseSettingsUpdate = undefined;
+
+    // Typing again before the retry: the field has not taken it yet.
+    await typeInto(title(wrapper), "Cab");
+    await vi.advanceTimersByTimeAsync(RETRY_AFTER);
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
+    expect(state.settings.browser_tab_title).toBeNull();
+    expect(title(wrapper).element.value).toBe("Cab");
+
+    // Until it does.
+    await enter(title(wrapper), "Cabin");
+    expect(state.settings.browser_tab_title).toBe("Cabin");
+  });
+
+  it("saves what was typed when the page goes", async () => {
+    const { hass, callWS } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await typeInto(title(wrapper), "Beach house");
+    wrapper.unmount();
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", browser_tab_title: "Beach house" },
+    ]);
   });
 });

@@ -11,8 +11,6 @@
 #   HA_NAME=... HA_PORT=... npm run home-assistant
 #                                                a second one, next to it
 #   docker volume rm spook-home-assistant        start over from scratch
-#
-# A fresh volume starts with Spook's previews switched on in Labs.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -39,28 +37,6 @@ sed "s/\"version\": \"0.0.0\"/\"version\": \"$version\"/" \
 
 docker rm --force "$name" > /dev/null 2>&1 || true
 docker pull --quiet "$image" > /dev/null
-
-# Spook's dashboard elements and its panel are previews, off until switched
-# on in Labs. Here they start on. Only in a fresh volume: once Labs keeps its own file,
-# what was switched in Settings stays switched.
-docker run --rm --volume "$name:/config" --entrypoint sh "$image" -c '
-  labs=/config/.storage/core.labs
-  [ -e "$labs" ] && exit 0
-  mkdir -p /config/.storage
-  cat > "$labs" << "LABS"
-{
-  "version": 1,
-  "minor_version": 1,
-  "key": "core.labs",
-  "data": {
-    "preview_feature_status": [
-      { "domain": "spook", "preview_feature": "dashboard_elements" },
-      { "domain": "spook", "preview_feature": "panel" }
-    ]
-  }
-}
-LABS
-'
 
 echo "Home Assistant with Spook $version from this checkout: http://127.0.0.1:$port"
 exec docker run --rm --name "$name" \

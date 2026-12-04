@@ -1,16 +1,13 @@
-"""Spook - Your homie. Load Spook's dashboard bundle, for who switched it on.
+"""Spook - Your homie. Load Spook's dashboard bundle on every page.
 
-The bundle holds Spook's cards, card features and badges. Home Assistant
-loads it on every page, for every user, as an extra module. That is a lot to
-ask of somebody who never wanted any of it, so it is a preview feature, off
-until somebody switches it on under Settings, System, Labs.
+The bundle holds Spook's cards, card features, badges, strategies and icon
+sets. Home Assistant loads it on every page, for every user, as an extra
+module. It is there whenever Spook is: no switch.
 
-Switching it is followed while Home Assistant runs, both ways, no restart.
-A browser that is open already does not notice: the frontend reads its extra
-modules once, when the page loads. The confirmation in Labs says to reload.
+A browser that is open already does not notice a bundle that came or went:
+the frontend reads its extra modules once, when the page loads.
 
-Off means nothing reaches a browser. The files stay served, the panel loads
-from the same place, but no page is told to load the bundle.
+Without a build on disk there is nothing to load, so no page is told to.
 """
 
 from __future__ import annotations
@@ -19,10 +16,6 @@ import hashlib
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
-from homeassistant.components.labs import (
-    async_is_preview_feature_enabled,
-    async_subscribe_preview_feature,
-)
 from homeassistant.core import callback
 from homeassistant.loader import async_get_integration
 
@@ -32,11 +25,7 @@ from .const import DOMAIN, LOGGER
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from homeassistant.components.labs import EventLabsUpdatedData
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
-
-# Forever once shipped: Labs remembers who switched it on by this key.
-PREVIEW_FEATURE: Final = "dashboard_elements"
 
 BUNDLE_URL: Final = f"{static_files.STATIC_URL}/dashboard/spook.js"
 
@@ -72,58 +61,35 @@ def _bundle_url(version: str) -> str | None:
     return f"{BUNDLE_URL}?v={digest[:16]}"
 
 
+async def async_has_dashboard_bundle(hass: HomeAssistant) -> bool:
+    """Return whether there is a bundle for pages to load.
+
+    Asked by who needs to know what a page can draw, like the repairs about
+    icons: without the bundle, nothing on a page knows Spook's icon sets.
+    """
+    return await hass.async_add_executor_job(_bundle_file().is_file)
+
+
 async def async_setup_dashboard_bundle(hass: HomeAssistant) -> CALLBACK_TYPE:
-    """Have browsers load the dashboard bundle while it is switched on in Labs.
+    """Have browsers load the dashboard bundle, if there is one built.
 
     Returns what takes it away again, for when Spook unloads.
     """
     version = str((await async_get_integration(hass, DOMAIN)).version)
     url = await hass.async_add_executor_job(_bundle_url, version)
 
-    # Worked out once, here, so switching is nothing but adding and removing
-    # a URL. Anything that waits in between can end up running after the
-    # next switch, and leave the bundle loading for somebody who said off.
-    registered = False
-
-    @callback
-    def _async_follow(*, enabled: bool) -> None:
-        """Load the bundle on the next page, or stop loading it."""
-        nonlocal registered
-
-        if url is None:
-            if enabled:
-                LOGGER.debug(
-                    "No dashboard bundle is built in %s, so there is nothing to load",
-                    _bundle_file(),
-                )
-            return
-
-        # Off from the start, or off twice in a row: nothing to take back.
-        if enabled == registered:
-            return
-
-        if enabled:
-            add_extra_js_url(hass, url)
-        else:
-            remove_extra_js_url(hass, url)
-
-        registered = enabled
-
-    async def _async_switched(event_data: EventLabsUpdatedData) -> None:
-        """Follow the switch in Labs."""
-        _async_follow(enabled=event_data["enabled"])
-
-    unsubscribe = async_subscribe_preview_feature(
-        hass, DOMAIN, PREVIEW_FEATURE, _async_switched
-    )
-    _async_follow(
-        enabled=async_is_preview_feature_enabled(hass, DOMAIN, PREVIEW_FEATURE)
-    )
+    if url is None:
+        LOGGER.debug(
+            "No dashboard bundle is built in %s, so there is nothing to load",
+            _bundle_file(),
+        )
+    else:
+        add_extra_js_url(hass, url)
 
     @callback
     def _async_unload() -> None:
-        """Stop loading the bundle, and stop following Labs."""
-        unsubscribe()
-        _async_follow(enabled=False)
+        """Stop loading the bundle, if it was."""
+        if url is not None:
+            remove_extra_js_url(hass, url)
 
     return _async_unload

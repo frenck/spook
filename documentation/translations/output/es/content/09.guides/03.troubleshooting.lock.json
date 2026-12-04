@@ -78,11 +78,10 @@
     },
     {
       "id": "excluded-from-spook",
-      "hash": "75ac6ee9d1f465c1",
-      "source": "a26eb98158591ba1",
+      "hash": "3ee5bddd65673e67",
+      "source": "2d5131f888b85804",
       "glossary": {
         "Settings": "Configuración",
-        "System": "Sistema",
         "Devices & services": "Dispositivos y servicios",
         "alert": "alerta",
         "area": "área",
@@ -103,8 +102,8 @@
         "script": "script",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-11-29"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "spooks-label",

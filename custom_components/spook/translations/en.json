@@ -363,6 +363,12 @@
         "exact": "Exactly"
       }
     },
+    "todo_item_status": {
+      "options": {
+        "needs_action": "Not completed",
+        "completed": "Completed"
+      }
+    },
     "todo_move_position": {
       "options": {
         "bottom": "Bottom",
@@ -527,7 +533,7 @@
       "no_infrared_emitter": "{name} sends its commands through an infrared emitter, and Home Assistant has none right now. Once it has one, find {name} under **Settings** > **Devices & services** to set it up."
     },
     "create_entry": {
-      "spooked": "Spook is floating around 👻\n\nGive it a moment to look around. Anything it finds shows up under [Repairs](/config/repairs).\n\nThe extra actions, triggers and conditions are waiting for you in the automation and script editors. Curious what else Spook can do? The [documentation]({documentation_url}) has it all.\n\nEnjoying Spook? 👻 A ⭐ on [GitHub]({repository_url}) lets others know Spook is actually pretty great. [Sponsoring Frenck]({sponsor_url}) keeps this ghost well fed. And his free bi-weekly [newsletter]({newsletter_url}) keeps your inner ghost well fed."
+      "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? My panel is under **Settings** > **Devices & services** > **Spook**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
     },
     "error": {
       "not_installed": "{name} is not installed yet. Install it in the Marketplace first, then select Continue."
@@ -1253,11 +1259,26 @@
     "timer_set_remaining_too_long": {
       "message": "That is more time than {entity_id} can count down: it would finish past the last date there is."
     },
+    "todo_copy_to_itself": {
+      "message": "{entity_id} is one of the lists the items come from, so they cannot go to it as well."
+    },
+    "todo_due_whole_days": {
+      "message": "{item} in {entity_id} is due on a date without a time, so it can only be moved by whole days."
+    },
+    "todo_field_not_supported": {
+      "message": "{entity_id} cannot keep a {field} on its items."
+    },
     "todo_item_after_itself": {
       "message": "An item cannot be moved after itself."
     },
     "todo_item_not_found": {
       "message": "There is no item {item} in {entity_id}."
+    },
+    "todo_list_cannot_add": {
+      "message": "{entity_id} cannot add items, so nothing can go to it."
+    },
+    "todo_list_not_found": {
+      "message": "There is no to-do list {entity_id}, or it is unavailable right now."
     },
     "todo_last_item_after": {
       "message": "Nothing can be moved after the last item in {entity_id}."
@@ -5270,6 +5291,54 @@
         }
       }
     },
+    "todo_add_items": {
+      "name": "Add items",
+      "description": "Adds many items to to-do lists at once, in the order given, optionally skipping what is already on the list.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "The titles of the items to add, in the order they go on the list."
+        },
+        "due_date": {
+          "name": "Due date",
+          "description": "The date every one of these items is due."
+        },
+        "due_datetime": {
+          "name": "Due date and time",
+          "description": "The date and time every one of these items is due."
+        },
+        "description": {
+          "name": "Description",
+          "description": "A description that goes with every one of these items."
+        },
+        "skip_existing": {
+          "name": "Skip existing",
+          "description": "Leave out an item the list already has as not completed, compared without capitals and surrounding spaces. An item given twice is added once."
+        }
+      }
+    },
+    "todo_copy_items": {
+      "name": "Copy items",
+      "description": "Copies items from to-do lists to another to-do list, as items still to do.",
+      "fields": {
+        "to": {
+          "name": "Destination list",
+          "description": "The to-do list the copies go to."
+        },
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items to copy. Leave this out to copy every item."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Only copy items with this status. Leave this out to copy them all."
+        },
+        "skip_existing": {
+          "name": "Skip existing",
+          "description": "Leave out an item the other list already has as not completed, compared without capitals and surrounding spaces."
+        }
+      }
+    },
     "todo_move_item": {
       "name": "Move item",
       "description": "Moves an item in a to-do list to the top, the bottom, or after another item.",
@@ -5285,6 +5354,60 @@
         "position": {
           "name": "Position",
           "description": "Move it to the top or the bottom of the list. Give this or an item to put it after."
+        }
+      }
+    },
+    "todo_move_items": {
+      "name": "Move items",
+      "description": "Moves items from to-do lists to another to-do list, as items still to do.",
+      "fields": {
+        "to": {
+          "name": "Destination list",
+          "description": "The to-do list the items go to."
+        },
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items to move. Leave this out to move every item."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Only move items with this status. Leave this out to move them all."
+        },
+        "skip_existing": {
+          "name": "Skip existing",
+          "description": "Do not add an item the other list already has as not completed, compared without capitals and surrounding spaces. It still leaves the list it came from."
+        }
+      }
+    },
+    "todo_set_items_status": {
+      "name": "Set items status",
+      "description": "Marks many items in to-do lists as completed, or as needing action again, at once.",
+      "fields": {
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items. Leave this out for every item on the list."
+        },
+        "status": {
+          "name": "Status",
+          "description": "The status the items get."
+        }
+      }
+    },
+    "todo_shift_due": {
+      "name": "Shift due",
+      "description": "Moves when items in to-do lists are due, later or earlier, by the same amount of time.",
+      "fields": {
+        "duration": {
+          "name": "Duration",
+          "description": "How much later they are due, or earlier when negative. An item due on a date without a time moves by whole days only."
+        },
+        "items": {
+          "name": "Items",
+          "description": "The titles or uids of the items. Leave this out for every item that has a due."
+        },
+        "status": {
+          "name": "Status",
+          "description": "Only move the due of items with this status. Not completed when left out, so what is done keeps its date."
         }
       }
     },
@@ -6772,11 +6895,6 @@
     "browser_page": {
       "intro": "What holds for this browser, and for no other. Another browser, phone or tablet keeps its own. I save it in this browser, not in Home Assistant.",
       "refused": "This browser did not keep that. Check that it allows cookies for Home Assistant.",
-      "bundle_off": {
-        "title": "This needs Spook on your dashboards",
-        "description": "Switch on the preview feature Spook on your dashboards, on the Settings page. Until then, this browser opens on the default dashboard of Home Assistant.",
-        "open_settings": "Open Settings"
-      },
       "opens_on": {
         "title": "Opens on",
         "name": "Dashboard",
@@ -6789,22 +6907,7 @@
     },
     "settings_page": {
       "intro": "What you can switch about me, in one place.",
-      "failed": "I could not ask Home Assistant for my preview features. Reload this page to try again.",
-      "documentation": "Read about this preview feature",
       "refused": "I could not confirm that switch. The switches show how things are now.",
-      "previews": {
-        "title": "Preview features",
-        "intro": "Things I am still growing. These are the same switches as under Settings, System, Labs in Home Assistant: switch one here or there, and both show it.",
-        "open_labs": "Open Labs",
-        "empty": "I have no preview features right now."
-      },
-      "confirm": {
-        "enable": "Switch on {name}?",
-        "disable": "Switch off {name}?",
-        "cancel": "Cancel",
-        "switch_on": "Switch on",
-        "switch_off": "Switch off"
-      },
       "batteries": {
         "title": "Batteries",
         "level": {
@@ -6841,6 +6944,35 @@
           "description": "Something new gets this many days to be set up before I point out that it is empty or unused. A blueprint counts from when its file last changed."
         }
       },
+      "discovery": {
+        "title": "Discovery",
+        "find_devices": {
+          "name": "Find devices",
+          "description": "I listen on your network, over Bluetooth and to your infrared receivers, for devices that need an integration you do not have yet. What I find shows up as discovered under Settings, Devices & services. I only know the devices on my own reviewed list, and nothing is installed until you select Install. Switched off, I stop listening and take down what I found. Integrations you installed stay installed."
+        }
+      },
+      "browser_tab": {
+        "title": "Browser tab",
+        "intro": "Your own name and icon for this Home Assistant, in place of its own. Handy with several of them in as many tabs, or a tablet on the wall. Open tabs show them right away. Home Assistant installed as an app picks them up the next time it checks.",
+        "tab_title": {
+          "name": "Title",
+          "description": "Shown after the name of the page, in place of \"Home Assistant\". Empty keeps Home Assistant's own."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "A square image of at least 512 by 512 pixels, up to 10 MB. Home Assistant keeps it with its other uploaded images, and replaced or cleared, I delete it. None uploaded keeps Home Assistant's own.",
+          "upload": "Drop or select an image",
+          "types": "PNG, JPEG or GIF",
+          "clear": "Clear the icon",
+          "wrong_type": "That is not a PNG, JPEG or GIF image.",
+          "too_large": "That image is over 10 MB.",
+          "unreadable": "I could not read that image.",
+          "wrong_shape": "That image is not square, or smaller than 512 by 512 pixels.",
+          "upload_failed": "Home Assistant did not take that image.",
+          "restarting": "I am restarting. Try that image again in a moment.",
+          "refused": "I could not set that icon."
+        }
+      },
       "units": {
         "days": "days",
         "hours": "hours",
@@ -6853,10 +6985,6 @@
           "not_loaded": "Spook is not loaded right now. I show my settings again once it is back.",
           "failed": "Spook could not ask Home Assistant for its settings. Reload this page to try again."
         }
-      },
-      "panel_off": {
-        "title": "Switch off Spook's panel?",
-        "text": "This page goes away the moment you do, for every administrator. I take you to Labs, where you can switch it back on. Your rules and exclusions stay as they are."
       }
     },
     "sidebar_page": {
@@ -6926,23 +7054,6 @@
         "integrations": "Integrations",
         "apps": "Apps"
       }
-    }
-  },
-  "preview_features": {
-    "dashboard_elements": {
-      "name": "Spook on your dashboards",
-      "description": "Cards and card features from Spook, for your dashboards. The first one: automation actions, under the tile card of an automation. Run it, snooze it for a while, or turn it on for a while, with one button.",
-      "enable_confirmation": "Reload Home Assistant in your browser, or restart the app, once. Until then, Spook's cards and card features do not show up there.",
-      "disable_confirmation": "Dashboards that use Spook's cards, card features or badges show an error in their place, until you remove them or switch this back on."
-    },
-    "panel": {
-      "name": "Spook's panel",
-      "description": "Spook's own page in Home Assistant: how happy Spook is with your home and why, its repairs, its rules, what it keeps out, and its settings. Open it with the gear on Spook's card in **Settings** > **Devices & services**. Administrators only."
-    },
-    "discovery": {
-      "name": "Spook finds devices",
-      "description": "Spook listens for devices on your network and over Bluetooth that need a custom integration from the Marketplace, and to your infrared receivers for remote controls Home Assistant has an integration for. It shows them as discovered under **Settings** > **Devices & services**. Spook only knows the devices on its own reviewed list, and nothing is installed until you select **Install**.",
-      "disable_confirmation": "Spook stops listening, and takes down the devices it found. Integrations you installed stay installed."
     }
   }
 }

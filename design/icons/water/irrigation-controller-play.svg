@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>irrigation controller, sprinkler controller, run now, start zone, manual run, quick run, nu beregenen, jetzt bewässern, starten</keywords>
+    <next-to>sprinkler-variant, play-circle, timer-play</next-to>
+  </metadata>
+  <path d="M4 3H20C21.1 3 22 3.9 22 5V16C22 16.09 21.99 16.17 21.98 16.26L18.5 14.17V14C18.5 13.72 18.28 13.5 18 13.5H17.39L17.03 13.29Q16.55 13 16 13Q14 13 14 15V18H13.75V22H12.25V18H9.75V22H8.25V18H5.75V22H4.25V18H4C2.9 18 2 17.1 2 16V5C2 3.9 2.9 3 4 3ZM8.6 15.25C10.48 15.25 12 13.73 12 11.85C12 9.58 8.6 5.75 8.6 5.75C8.6 5.75 5.2 9.58 5.2 11.85C5.2 13.73 6.72 15.25 8.6 15.25ZM16 15L21 18L16 21ZM15.5 6C15.22 6 15 6.22 15 6.5V7C15 7.28 15.22 7.5 15.5 7.5H18C18.28 7.5 18.5 7.28 18.5 7V6.5C18.5 6.22 18.28 6 18 6ZM15.5 9.75C15.22 9.75 15 9.97 15 10.25V10.75C15 11.03 15.22 11.25 15.5 11.25H18C18.28 11.25 18.5 11.03 18.5 10.75V10.25C18.5 9.97 18.28 9.75 18 9.75Z"/>
+</svg>

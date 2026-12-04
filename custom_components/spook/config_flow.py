@@ -21,7 +21,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import async_get_custom_components, async_get_integration
 
-from .const import DOMAIN, LOGGER, NEWSLETTER_URL, REPOSITORY_URL, SPONSOR_URL
+from .const import DOMAIN, LOGGER
 from .discovery import DATA_DISCOVERY, marketplace
 from .discovery.guards import async_candidates_to_offer, async_needs_infrared_emitter
 from .discovery.infrared import InfraredServiceInfo
@@ -91,12 +91,9 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
             return self.async_create_entry(
                 title="Your homie",
                 data={},
-                description="spooked",
+                description="welcome",
                 description_placeholders={
                     "documentation_url": str(integration.documentation),
-                    "newsletter_url": NEWSLETTER_URL,
-                    "repository_url": REPOSITORY_URL,
-                    "sponsor_url": SPONSOR_URL,
                 },
             )
 
@@ -175,7 +172,7 @@ class UptimeConfigFlow(ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
 
         # Asked again here: things may have changed since the device was
-        # heard, Labs switched off while that was asked among them.
+        # heard, discovery switched off while that was asked among them.
         # The device can have said goodbye by now too: Home Assistant holds
         # discovered cards back until it finished starting.
         candidates = await async_candidates_to_offer(

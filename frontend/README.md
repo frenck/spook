@@ -252,11 +252,11 @@ dashboards, settings and automations, and a rename breaks them.
   about Spook as a whole, like `spook/info`.
 - **The panel** lives at `/spook`. A dashboard's address needs a hyphen in
   Home Assistant, so no dashboard can ever take it.
-- **The Labs preview feature** that switches the dashboard bundle on is
-  `dashboard_elements`. Labs keys are lower snake case and say what they
-  switch on, like `winter_mode` and `improved_presence_detection` in Home
-  Assistant itself. Off, which it is until somebody switches it on, no page
-  loads the bundle. See `custom_components/spook/dashboard_bundle.py`.
+- **Spook's own settings** are lower snake case and say what they set, with
+  the unit last for a number, like `low_battery_level` and
+  `tidiness_grace_days`. A switch says what it switches on, like
+  `discovery`. They are the keys on disk and over the websocket. See
+  `custom_components/spook/settings.py`.
 - **Files**: the dashboard entry is `spook.js`, the panel entry
   `spook-panel.js` with `spook-panel.css`. Home Assistant is told about
   those, so they keep their names. Everything else gets a hash in its name.
@@ -286,9 +286,8 @@ to it. Stop it with Ctrl+C. It keeps its configuration in a Docker volume,
 so the next start skips the onboarding:
 `docker volume rm spook-home-assistant` starts over.
 
-Spook's dashboard elements and its panel are previews, off until switched on
-under Settings, System, Labs. A fresh volume here starts with both on. An
-older volume keeps what it had: switch them on there by hand.
+Spook's dashboard elements and its panel need no switch: they are there once
+Spook is added and a build exists.
 
 Spook is mounted, not copied, so:
 
