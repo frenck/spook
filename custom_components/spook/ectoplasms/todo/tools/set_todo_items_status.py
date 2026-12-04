@@ -35,8 +35,8 @@ class SpookTool(AbstractSpookTool):
         "Mark many items of one to-do list as completed, or as needs_action "
         "again, at once: the named ones, or every item. The same as the "
         "todo.set_items_status action. An item already at that status is "
-        "left alone. An item named that is not on the list changes nothing "
-        "at all. Good for 'tick off the whole shopping list' or 'reset the "
+        "left alone. An item named that is not on the list refuses the "
+        "whole call, and nothing changes. Good for 'tick off the whole shopping list' or 'reset the "
         "packing list'."
     )
     # The status is all that changes, and the same call again changes nothing.
