@@ -1,28 +1,41 @@
-"""Spook - Your homie. Creating and deleting UI helpers from actions."""
+"""Spook - Your homie. Creating, changing and deleting UI helpers from actions."""
 
 from __future__ import annotations
 
+from abc import abstractmethod
 import asyncio
 from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
+from homeassistant.components.input_datetime import valid_initial
 from homeassistant.const import CONF_ENTITY_ID, CONF_ID
 from homeassistant.core import SupportsResponse, callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from .const import DOMAIN
 from .errors import entity_not_found
-from .services import AbstractSpookAdminService
+from .services import (
+    AbstractSpookAdminService,
+    AbstractSpookBatchedEntityComponentService,
+)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse
     from homeassistant.helpers.collection import DictStorageCollection
+    from homeassistant.helpers.entity import Entity
     from homeassistant.helpers.typing import VolDictType
+
+# What a helper needs that its collection does not check before storing. A
+# date and time helper with an initial value that does not parse is stored,
+# and then fails to load.
+CHECKS_THE_COLLECTION_SKIPS: dict[
+    str, tuple[Callable[[dict[str, Any]], dict[str, Any]], ...]
+] = {"input_datetime": (valid_initial,)}
 
 
 @callback
@@ -49,6 +62,49 @@ def async_get_storage_collection(
         ) from err
 
     return storage_collection  # type: ignore[no-any-return]
+
+
+def with_changes(
+    stored: Mapping[str, Any], changes: Mapping[str, Any]
+) -> dict[str, Any]:
+    """Return a stored UI helper with changes on top, without the ID it is stored by.
+
+    Home Assistant replaces the whole stored helper with what it is given,
+    the way the settings dialog sends every field. So a change goes on top
+    of what is stored: renaming a counter keeps its step, a select its
+    options.
+    """
+    return {key: value for key, value in stored.items() if key != CONF_ID} | dict(
+        changes
+    )
+
+
+def checked(domain: str, helper: dict[str, Any]) -> dict[str, Any]:
+    """Run the checks the collection of a helper domain skips.
+
+    Raises what Home Assistant's own checks raise for a helper that is not
+    right, so both read the same.
+    """
+    for validator in CHECKS_THE_COLLECTION_SKIPS.get(domain, ()):
+        helper = validator(helper)
+    return helper
+
+
+async def async_update_stored_helper(
+    hass: HomeAssistant, domain: str, item_id: str, changes: Mapping[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Change a UI helper as its settings dialog does, and return it before and after.
+
+    The collection checks the result as a whole, like a minimum above the
+    maximum, and refuses it with nothing stored. The entity ID stays what
+    it is.
+    """
+    collection = async_get_storage_collection(hass, domain)
+    before = dict(collection.data[item_id])
+    after = await collection.async_update_item(
+        item_id, checked(domain, with_changes(before, changes))
+    )
+    return before, after
 
 
 class AbstractSpookCreateHelperService(AbstractSpookAdminService):
@@ -198,3 +254,193 @@ class AbstractSpookDeleteHelperService(AbstractSpookAdminService):
         # second time would fail after the first had already gone through.
         for item_id in dict.fromkeys(item_ids):
             await collection.async_delete_item(item_id)
+
+
+class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentService):
+    """Change UI helpers as they are stored, the way their settings dialog does.
+
+    The change stays: after a reload or a restart the helper is what this
+    made it. Every helper is checked before the first one changes: one from
+    YAML, or one Home Assistant would refuse the change for, stops the call
+    with nothing changed on any of them. A helper the change leaves as it
+    is, is not written at all. The entity ID stays what it is.
+
+    An admin action: it changes how something is set up, not what it is
+    doing.
+    """
+
+    admin_only = True
+
+    @abstractmethod
+    def _changed(
+        self, entity_id: str, stored: Mapping[str, Any], data: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Return the whole helper as the call would leave it, without its ID.
+
+        `stored` is the helper as it is stored now, its ID included. Raise
+        for a change that cannot be made to this helper.
+        """
+        raise NotImplementedError
+
+    async def async_handle_service(
+        self,
+        entities: list[Entity],
+        call: ServiceCall,
+    ) -> None:
+        """Handle the service call, for all its helpers at once."""
+        collection = async_get_storage_collection(self.hass, self.domain)
+
+        # By entity ID, so the same call refuses the same helper first, every
+        # time: Home Assistant hands them over in no particular order.
+        helpers = [
+            (entity, self._item_id(entity, collection))
+            for entity in sorted(entities, key=lambda entity: entity.entity_id)
+        ]
+        for entity, item_id in helpers:
+            await self._async_planned(collection, entity.entity_id, item_id, call.data)
+
+        for entity, item_id in helpers:
+            # Deleted while the one before was written. Gone is gone: there
+            # is nothing left to change, and the ones before are written.
+            if item_id not in collection.data:
+                continue
+
+            # Again on what it has now: while the one before was written,
+            # another call may have changed this one.
+            planned = await self._async_planned(
+                collection, entity.entity_id, item_id, call.data
+            )
+            if planned is not None:
+                await collection.async_update_item(item_id, planned)
+                await self._async_written(entity)
+
+    async def _async_written(self, entity: Entity) -> None:
+        """Put right what Home Assistant leaves behind once a helper is stored.
+
+        Nothing by default: the entity follows its new settings by itself.
+        """
+
+    def _item_id(self, entity: Entity, collection: DictStorageCollection) -> str:
+        """Return the ID a helper is stored by, or raise for one from YAML.
+
+        Only a helper made in the UI is stored where this can change it. The
+        same error the actions on helpers with an options flow give.
+        """
+        if (
+            not getattr(entity, "editable", False)
+            or (item_id := entity.unique_id) is None
+            or item_id not in collection.data
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="helper_options_from_yaml",
+                translation_placeholders={
+                    "entity_id": entity.entity_id,
+                },
+            )
+
+        return item_id
+
+    async def _async_planned(
+        self,
+        collection: DictStorageCollection,
+        entity_id: str,
+        item_id: str,
+        data: Mapping[str, Any],
+    ) -> dict[str, Any] | None:
+        """Return what to store for one helper, or None when it stays the same.
+
+        Raises when Home Assistant would refuse it, with nothing stored.
+        """
+        stored = collection.data[item_id]
+        changed = self._changed(entity_id, stored, data)
+
+        try:
+            changed = checked(self.domain, changed)
+            # The check updating it runs, without storing anything. Home
+            # Assistant has no way to ask for only that, and the first of
+            # many helpers must not change before the last is known to pass.
+            # pylint: disable-next=protected-access
+            after = await collection._update_data(stored, changed)  # noqa: SLF001
+        except (vol.Invalid, HomeAssistantError) as err:
+            # Some helpers check more than their fields, like a minimum above
+            # the maximum, and an input select raises its own error for an
+            # option twice.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="helper_options_refused",
+                translation_placeholders={
+                    "entity_id": entity_id,
+                    "error": str(err),
+                },
+            ) from err
+
+        if after == stored:
+            return None
+        return changed
+
+
+class AbstractSpookUpdateHelperService(AbstractSpookChangeHelperService):
+    """Change the settings of UI helpers, any of the fields they are made with.
+
+    What is given goes on top of what is stored; what is left out stays.
+    A field a helper can be without, given as `null`, is taken away. A new
+    name changes the name, not the entity ID.
+    """
+
+    service = "update"
+    fields: VolDictType
+    # The fields core lets a helper be without, and has no default for.
+    # Given as `null`, they are taken away rather than stored.
+    clearable: frozenset[str]
+
+    def __init_subclass__(cls, **kwargs: Any) -> None:
+        """Build each domain's schema from core's own fields, every one optional.
+
+        Without the defaults core fills in for a new helper: a field left
+        out keeps what the helper has, not what it was made with. Core's
+        checks refuse `null`, so without taking it here, an icon once set
+        could never go again.
+        """
+        super().__init_subclass__(**kwargs)
+        cls.clearable = frozenset(
+            str(marker)
+            for marker in cls.fields
+            if isinstance(marker, vol.Optional) and marker.default is vol.UNDEFINED
+        )
+        cls.schema = {
+            vol.Optional(str(marker)): (
+                vol.Any(None, validator) if str(marker) in cls.clearable else validator
+            )
+            for marker, validator in cls.fields.items()
+        }
+
+    async def async_handle_service(
+        self,
+        entities: list[Entity],
+        call: ServiceCall,
+    ) -> None:
+        """Handle the service call, once it says what to change."""
+        if not call.data:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="helper_options_nothing_to_change",
+                translation_placeholders={
+                    "fields": ", ".join(str(marker) for marker in self.fields),
+                },
+            )
+
+        await super().async_handle_service(entities, call)
+
+    def _changed(
+        self,
+        entity_id: str,  # noqa: ARG002
+        stored: Mapping[str, Any],
+        data: Mapping[str, Any],
+    ) -> dict[str, Any]:
+        """Return the helper with the given fields on top of what is stored."""
+        return {
+            key: value
+            for key, value in with_changes(stored, data).items()
+            if value is not None or key not in self.clearable
+        }

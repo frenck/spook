@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "25bf8af609e13104",
-      "source": "caccc3a039ac2c44",
+      "hash": "7f6dd5e8f4a9fa0a",
+      "source": "0828b61d9417dbc7",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "5ef1adcd5b1b0f33",
-      "source": "0a2bc2fe6ef86db2",
+      "hash": "a07fd69d0e44c8b2",
+      "source": "ad6d3758eb764b22",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -30,17 +30,17 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "4de0a03ad8c4f2b5",
-      "source": "2517ec4323ff6656",
+      "hash": "53f4ec51b84bcf26",
+      "source": "6e62d5943531857e",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-button",
@@ -94,15 +94,46 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "df48de184f6df50a",
-      "source": "ab5bbd2537fedd8a",
+      "id": "update-an-input-button",
+      "hash": "3701b3fb24e6ceb6",
+      "source": "3753f8f0c3349053",
       "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Icon": "Icoon",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "e842aa23082e3d47",
+      "source": "7b31c1619f19d563",
+      "glossary": {
+        "automation": "automatisering",
+        "helper": "helper",
+        "icon": "icoon",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

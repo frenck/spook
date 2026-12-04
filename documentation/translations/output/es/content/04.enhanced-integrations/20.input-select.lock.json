@@ -5,41 +5,42 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2ebcf04cf176579e",
-      "source": "fe4a2ba405564943",
+      "hash": "dcc4efa4cd588d86",
+      "source": "42e168e8feac4987",
       "glossary": {
         "action": "acción",
         "helper": "ayudante",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "961114fc1687dae0",
-      "source": "c89a989020522630",
+      "hash": "2e53bfdea580a3da",
+      "source": "2e147ab7760f4790",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
         "condition": "condición",
         "helper": "ayudante",
         "integration": "integración",
+        "restart": "reiniciar",
         "trigger": "disparador",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "37983c0a6fe5d713",
-      "source": "5a1d8d541b3ac839",
+      "hash": "1522628979d9666c",
+      "source": "a1f600029a03e2b7",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-select",
@@ -129,6 +130,135 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "update-an-input-select",
+      "hash": "5c3017ee378411ea",
+      "source": "c0f6914ba73c262d",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Name": "Nombre",
+        "Options": "Opciones",
+        "Initial option": "Opción inicial",
+        "Icon": "Icono",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-options",
+      "hash": "4ea984f3133e637f",
+      "source": "d24695127c174a8c",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Options": "Opciones",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-options",
+      "hash": "9f9177c81ffcfc04",
+      "source": "e79a5fe59ee0bd7e",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Options": "Opciones",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "select-random-option",
@@ -264,17 +394,18 @@
     },
     {
       "id": "use-cases",
-      "hash": "305e15bff4cd95c9",
-      "source": "5c59df5a3620ca22",
+      "hash": "517c2085d6a8fa5e",
+      "source": "4f85aab87ee016a3",
       "glossary": {
         "automation": "automatización",
         "helper": "ayudante",
+        "restart": "reiniciar",
         "scene": "escena",
         "script": "script",
         "use cases": "casos de uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 
@@ -21,6 +21,20 @@ CONF_CYCLE = "cycle"
 
 # Steps are floats, so every comparison against a step boundary needs slack.
 _FLOAT_TOLERANCE = 1e-9
+
+
+def finite(value: Any) -> float:
+    """Validate a number that is an actual number.
+
+    `float` takes "inf" and "nan" happily, and Home Assistant stores those as
+    nothing, which leaves a helper with a range it cannot load again.
+    """
+    number = float(vol.Coerce(float)(value))
+    if not math.isfinite(number):
+        message = "The range has to be made of finite numbers"
+        raise vol.Invalid(message)
+    return number
+
 
 STEP_SERVICE_SCHEMA = {
     vol.Optional(CONF_AMOUNT): vol.Coerce(float),

@@ -573,6 +573,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-update",
+      "hash": "bcdb07249f853269",
+      "source": "29579248f572c432",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "counter-decrement-counter",
       "hash": "8ce56aa8a09fad93",
       "source": "d9afc986f3bb1657",
@@ -1330,6 +1341,19 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-boolean-update",
+      "hash": "6c07ba818edcf53c",
+      "source": "75ba2f69203e4a24",
+      "glossary": {
+        "action": "action",
+        "icon": "icône",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-boolean-turn-on-for",
       "hash": "7d11fd164f5781c1",
       "source": "558fb6489cf60f16",
@@ -1380,6 +1404,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-button-update",
+      "hash": "7308795a79e90713",
+      "source": "9fa3d1cec2b6613d",
+      "glossary": {
+        "action": "action",
+        "icon": "icône",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-datetime-create",
       "hash": "2e1d0f167325f133",
       "source": "f64bad322606e1ac",
@@ -1406,6 +1442,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-datetime-update",
+      "hash": "b69e19f01db514a6",
+      "source": "f7665b73314188b4",
+      "glossary": {
+        "action": "action",
+        "datetime": "date et heure",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-number-create",
       "hash": "17d4031d5e1f4138",
       "source": "50d14866a6f13b85",
@@ -1430,6 +1478,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-update",
+      "hash": "18c7a1946472b5b9",
+      "source": "070b1253443411cb",
+      "glossary": {
+        "action": "action",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "input-number-decrease-value",
@@ -1518,6 +1578,40 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-select-update",
+      "hash": "6ae9e3142ab05eef",
+      "source": "1e27a95f04b1a3ba",
+      "glossary": {
+        "action": "action",
+        "icon": "icône",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-add-options",
+      "hash": "24423d6e5a57e01a",
+      "source": "f57147a0a10a45e4",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-remove-options",
+      "hash": "2f1f76421af16bd6",
+      "source": "74d4222162e21570",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-select-select-random-option",
       "hash": "a4b18cc156ecf5f4",
       "source": "589bebfabf24bbaa",
@@ -1592,6 +1686,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-text-update",
+      "hash": "c6d148e37b698aef",
+      "source": "482ced74323dfadf",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-all-discovered-devices-services",
@@ -2669,6 +2774,19 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-update",
+      "hash": "3db946c46729d5eb",
+      "source": "fa91807b722b4fe4",
+      "glossary": {
+        "action": "action",
+        "icon": "icône",
+        "restart": "redémarrer",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "timer-set-duration",

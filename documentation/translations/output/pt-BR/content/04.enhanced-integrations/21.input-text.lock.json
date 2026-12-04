@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d503509230ad1272",
-      "source": "c202c08d0744b396",
+      "hash": "9799ef75b7901218",
+      "source": "e5a7af38432710c0",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "561e646799e7118f",
-      "source": "7a369eeaa92297b8",
+      "hash": "8ed9f7d83c5d8038",
+      "source": "662eaf1603f98725",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -29,17 +29,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "3a406223d8036525",
-      "source": "d6bef3be40b741b7",
+      "hash": "f7658e96991dd2f6",
+      "source": "bd70bd8cc6a0eb36",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-text",
@@ -105,15 +105,53 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "13dbca6019337ea2",
-      "source": "ee89b4aa3cd550d7",
+      "id": "update-an-input-text",
+      "hash": "43680940cf081d68",
+      "source": "450e96ee92227364",
       "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Initial value": "Valor inicial",
+        "Minimum length": "Comprimento mínimo",
+        "Maximum length": "Comprimento máximo",
+        "Pattern": "Padrão",
+        "Mode": "Modo",
+        "Icon": "Ícone",
+        "Unit of measurement": "Unidade de medida",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "e979b45538edb5b9",
+      "source": "600b243679d4f5f5",
+      "glossary": {
+        "automation": "automação",
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

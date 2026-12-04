@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5120fef2785423f5",
-      "source": "6226c457b8732d1e",
+      "hash": "2f5287425f6f108a",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "アクション",
         "helper": "ヘルパー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "4978558cfef87990",
-      "source": "b79eda09f8b2b434",
+      "hash": "387ea2cd2a706700",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -28,17 +28,17 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "d9eccec7c4b833b6",
-      "source": "f2c38ceb1f056de9",
+      "hash": "6bc110ac3c36e0f1",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
@@ -133,6 +133,58 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "018676a165a5f6d4",
+      "source": "94eea6b779be0612",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Minimum": "最小値",
+        "Maximum": "最大値",
+        "Initial value": "初期値",
+        "Step size": "ステップの大きさ",
+        "Display mode": "表示モード",
+        "Icon": "アイコン",
+        "Unit of measurement": "測定単位",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "float": "浮動小数点数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -319,8 +371,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "d90b1cce3c71227c",
-      "source": "5ea8298990cc24c0",
+      "hash": "0fd550c00b8bf994",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -330,7 +382,7 @@
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

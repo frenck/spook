@@ -5,39 +5,40 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "704874d4ae87b99e",
-      "source": "fe4a2ba405564943",
+      "hash": "1ea7ca375dc581f0",
+      "source": "42e168e8feac4987",
       "glossary": {
         "action": "Aktion",
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "17bdbfa6a93bc93d",
-      "source": "c89a989020522630",
+      "hash": "a637520aa29e39a1",
+      "source": "2e147ab7760f4790",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "condition": "Bedingung",
         "helper": "Helfer",
         "integration": "Integration",
+        "restart": "neu starten",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "d60fc2877cd27f27",
-      "source": "5a1d8d541b3ac839",
+      "hash": "fa912a9cadf1d2c4",
+      "source": "a1f600029a03e2b7",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-select",
@@ -91,6 +92,84 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "update-an-input-select",
+      "hash": "c3052ae814daa206",
+      "source": "c0f6914ba73c262d",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Options": "Optionen",
+        "Initial option": "Startoption",
+        "Icon": "Symbol",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-options",
+      "hash": "28a998a4c7e7ae90",
+      "source": "d24695127c174a8c",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "helper": "Helfer",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-options",
+      "hash": "ddbdcee2f221e7e3",
+      "source": "e79a5fe59ee0bd7e",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Options": "Optionen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "helper": "Helfer",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "select-random-option",
@@ -172,16 +251,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "60795b0a5c72c43c",
-      "source": "5c59df5a3620ca22",
+      "hash": "02ab9d256f25c6e2",
+      "source": "4f85aab87ee016a3",
       "glossary": {
         "automation": "Automation",
         "helper": "Helfer",
+        "restart": "neu starten",
         "scene": "Szene",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

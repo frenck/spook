@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "39d412d33686d8b8",
-      "source": "6226c457b8732d1e",
+      "hash": "067124efad05e929",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "Aktion",
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "8b8ff5db565f5e8e",
-      "source": "b79eda09f8b2b434",
+      "hash": "ee1e118d3612280b",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -28,17 +28,17 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b9081ae0fee6761e",
-      "source": "f2c38ceb1f056de9",
+      "hash": "377ea87e3f86d3dc",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
@@ -97,6 +97,41 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "733eee65d155df6e",
+      "source": "94eea6b779be0612",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Initial value": "Startwert",
+        "Step size": "Schrittlänge",
+        "Display mode": "Anzeigemodus",
+        "Icon": "Symbol",
+        "Unit of measurement": "Maßeinheit",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -209,8 +244,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "abdc1371d0a9a160",
-      "source": "5ea8298990cc24c0",
+      "hash": "0caa4eb34af8ff66",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -219,7 +254,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1d2f37b6380d7884",
-      "source": "6226c457b8732d1e",
+      "hash": "88de3d4bab6113d2",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "actie",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "867e173127a7ace1",
-      "source": "b79eda09f8b2b434",
+      "hash": "b2e026440cbaed39",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -28,17 +28,17 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "5977bb81e2f6f0c0",
-      "source": "f2c38ceb1f056de9",
+      "hash": "5b25fc2b1ea02e2d",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
@@ -97,6 +97,41 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "61d1dff165e6f34d",
+      "source": "94eea6b779be0612",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Initial value": "Beginwaarde",
+        "Step size": "Stapgrootte",
+        "Display mode": "Weergavemodus",
+        "Icon": "Icoon",
+        "Unit of measurement": "Meeteenheid",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -209,8 +244,8 @@
     },
     {
       "id": "use-cases",
-      "hash": "e9af955a17e67fb6",
-      "source": "5ea8298990cc24c0",
+      "hash": "07b9befeccc3f9c4",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -219,7 +254,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

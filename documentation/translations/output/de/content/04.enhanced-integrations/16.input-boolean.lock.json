@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dc1ceb6ba39cf045",
-      "source": "153a06ee4048ed34",
+      "hash": "e19bca5c9b657574",
+      "source": "078a78028e2dffeb",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,12 +14,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "80715ce4a05b990f",
-      "source": "1e76f4dd0a42c7be",
+      "hash": "dce34b56ea62a640",
+      "source": "8ce2f4371fcc5f5c",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -31,17 +31,17 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "c9966712c10a1c43",
-      "source": "1e46280a15adf8de",
+      "hash": "ef5744239bbf6c18",
+      "source": "3db18690dbd7a98a",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-boolean",
@@ -96,6 +96,35 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-boolean",
+      "hash": "da119f0e2eaddb8d",
+      "source": "50fcbca5a879c8de",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Initial value": "Startwert",
+        "Icon": "Symbol",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "turn-on-for",
       "hash": "6c5e43b9e8b73940",
       "source": "d31fdc62bc4baa75",
@@ -147,14 +176,16 @@
     },
     {
       "id": "use-cases",
-      "hash": "16abce41fd72a398",
-      "source": "06da78e35d12b180",
+      "hash": "eaa2ff7a4e32d73f",
+      "source": "6e7e38edd7c4ab95",
       "glossary": {
+        "automation": "Automation",
         "helper": "Helfer",
+        "icon": "Symbol",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

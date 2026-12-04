@@ -301,20 +301,8 @@ class AbstractSpookEntityComponentService(AbstractSpookServiceBase, Generic[_Ent
         entity: _EntityT,
         call: ServiceCall,
     ) -> ServiceResponse:
-        """Handle the call, if whoever made it may change how things are set up.
-
-        The same check Home Assistant does for an admin-only entity action. It
-        is done here rather than asked of Home Assistant, because the option
-        to ask arrived in a later version than the oldest one Spook runs on,
-        and passing it there fails registering every one of these actions.
-        """
-        if call.context.user_id:
-            user = await self.hass.auth.async_get_user(call.context.user_id)
-            if user is None:
-                raise UnknownUser(context=call.context)
-            if not user.is_admin:
-                raise Unauthorized(context=call.context)
-
+        """Handle the call, if whoever made it may change how things are set up."""
+        await _async_ensure_admin(self.hass, call)
         return await self.async_handle_service(entity, call)
 
     @abstractmethod
@@ -340,6 +328,9 @@ class AbstractSpookBatchedEntityComponentService(
 
     required_features: list[int] | None = None
     supports_response: SupportsResponse = SupportsResponse.NONE
+    #: The same as for an entity component service: for an action that
+    #: changes how something is set up. Automations still pass.
+    admin_only: bool = False
 
     @final
     @callback
@@ -351,12 +342,25 @@ class AbstractSpookBatchedEntityComponentService(
         component.async_register_batched_entity_service(
             name=self.service,
             schema=self.schema,
-            func=self.async_handle_service,
+            func=(
+                self._async_handle_service_as_admin
+                if self.admin_only
+                else self.async_handle_service
+            ),
             required_features=self.required_features,
             supports_response=self.supports_response,
         )
 
         return True
+
+    async def _async_handle_service_as_admin(
+        self,
+        entities: list[_EntityT],
+        call: ServiceCall,
+    ) -> EntityServiceResponse | None:
+        """Handle the call, if whoever made it may change how things are set up."""
+        await _async_ensure_admin(self.hass, call)
+        return await self.async_handle_service(entities, call)
 
     @abstractmethod
     async def async_handle_service(
@@ -370,6 +374,24 @@ class AbstractSpookBatchedEntityComponentService(
         shape Home Assistant gives the response of any entity action.
         """
         raise NotImplementedError
+
+
+async def _async_ensure_admin(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Raise when whoever made the call may not change how things are set up.
+
+    The same check Home Assistant does for an admin-only entity action. It
+    is done here rather than asked of Home Assistant, because the option to
+    ask arrived in a later version than the oldest one Spook runs on, and
+    passing it there fails registering every one of these actions.
+    """
+    if not call.context.user_id:
+        return
+
+    user = await hass.auth.async_get_user(call.context.user_id)
+    if user is None:
+        raise UnknownUser(context=call.context)
+    if not user.is_admin:
+        raise Unauthorized(context=call.context)
 
 
 @callback

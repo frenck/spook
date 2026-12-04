@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "281e81453c326d3c",
-      "source": "153a06ee4048ed34",
+      "hash": "c88ae261b4e93342",
+      "source": "078a78028e2dffeb",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f171614089267ef6",
-      "source": "1e76f4dd0a42c7be",
+      "hash": "c31c2aad99e69c5d",
+      "source": "8ce2f4371fcc5f5c",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -31,17 +31,17 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "819e2af5bb6fb6ca",
-      "source": "1e46280a15adf8de",
+      "hash": "5e3b2360e16e5314",
+      "source": "3db18690dbd7a98a",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-boolean",
@@ -96,6 +96,35 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-boolean",
+      "hash": "9777b40b5debef20",
+      "source": "50fcbca5a879c8de",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Initial value": "Beginwaarde",
+        "Icon": "Icoon",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "turn-on-for",
       "hash": "4f230ceeca3b0533",
       "source": "d31fdc62bc4baa75",
@@ -147,14 +176,16 @@
     },
     {
       "id": "use-cases",
-      "hash": "deb50de18fb98191",
-      "source": "06da78e35d12b180",
+      "hash": "1949f4ca3d3bcc31",
+      "source": "6e7e38edd7c4ab95",
       "glossary": {
+        "automation": "automatisering",
         "helper": "helper",
+        "icon": "icoon",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

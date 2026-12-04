@@ -7,29 +7,18 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.components.input_datetime import valid_initial
 from homeassistant.const import CONF_ID
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....helper_collections import async_get_storage_collection
+from ....helper_collections import async_update_stored_helper
 from ....helper_flows import FlowFinished, async_walk_flow
 from ....helper_writing import ENTITY_ID_DESCRIPTION, Helper, async_lookup, writing
 from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
-
-
-# What a helper needs that its collection does not check before storing,
-# the same checks Spook's create actions run. A date and time helper with an
-# initial value that does not parse is stored, and then fails to load.
-_CHECKS_THE_COLLECTION_SKIPS: dict[
-    str, tuple[Callable[[dict[str, Any]], dict[str, Any]], ...]
-] = {"input_datetime": (valid_initial,)}
 
 
 async def _async_update_ui_helper(
@@ -37,24 +26,16 @@ async def _async_update_ui_helper(
 ) -> ToolResult:
     """Change a UI helper in its storage collection, as its settings dialog does.
 
-    Home Assistant replaces the whole stored helper with what it is given,
-    the way the dialog sends every field. So the change goes on top of what
-    is stored: renaming a schedule keeps its time blocks, a counter its step.
-    The collection checks the result as a whole, like a minimum above the
-    maximum. The entity ID stays what it is.
+    The same change the `<domain>.update` actions make: on top of what is
+    stored, checked as a whole, the entity ID kept.
     """
     if CONF_ID in options:
         return error("The ID a helper is stored by cannot change. Nothing changed.")
 
     try:
-        collection = async_get_storage_collection(hass, helper.integration)
-        before = dict(collection.data[item_id])
-        changed = {
-            key: value for key, value in before.items() if key != CONF_ID
-        } | options
-        for validator in _CHECKS_THE_COLLECTION_SKIPS.get(helper.integration, ()):
-            changed = validator(changed)
-        after = await collection.async_update_item(item_id, changed)
+        before, after = await async_update_stored_helper(
+            hass, helper.integration, item_id, options
+        )
     except probatio.Invalid as err:
         return error(f"Home Assistant did not take the change: {err}. Nothing changed.")
     except (HomeAssistantError, KeyError, ValueError) as err:

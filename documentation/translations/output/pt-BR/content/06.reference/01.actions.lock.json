@@ -527,6 +527,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "counter-update",
+      "hash": "dc4ffd88f1d103c1",
+      "source": "29579248f572c432",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "counter-decrement-counter",
       "hash": "59f81e5b7f18feef",
       "source": "d9afc986f3bb1657",
@@ -1217,6 +1227,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-boolean-update",
+      "hash": "721e583515d98cfa",
+      "source": "75ba2f69203e4a24",
+      "glossary": {
+        "action": "ação",
+        "icon": "ícone"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-boolean-turn-on-for",
       "hash": "e52677634309c4f1",
       "source": "558fb6489cf60f16",
@@ -1261,6 +1282,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-button-update",
+      "hash": "7801d3f7553c31a5",
+      "source": "9fa3d1cec2b6613d",
+      "glossary": {
+        "action": "ação",
+        "icon": "ícone"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-datetime-create",
       "hash": "649377bc12322f63",
       "source": "f64bad322606e1ac",
@@ -1283,6 +1315,16 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-datetime-update",
+      "hash": "9b8abe151ecb3dbb",
+      "source": "f7665b73314188b4",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-number-create",
       "hash": "25b207a8989ee228",
       "source": "50d14866a6f13b85",
@@ -1303,6 +1345,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-number-update",
+      "hash": "7a45ba3fca26b6b9",
+      "source": "070b1253443411cb",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "input-number-decrease-value",
@@ -1379,6 +1431,37 @@
       "date": "2026-11-25"
     },
     {
+      "id": "input-select-update",
+      "hash": "dd9af3e549c8701d",
+      "source": "1e27a95f04b1a3ba",
+      "glossary": {
+        "action": "ação",
+        "icon": "ícone"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-add-options",
+      "hash": "cf12c215e3ddd6cf",
+      "source": "f57147a0a10a45e4",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "input-select-remove-options",
+      "hash": "885ba932da59e341",
+      "source": "74d4222162e21570",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "input-select-select-random-option",
       "hash": "d6dbde0510549ef4",
       "source": "589bebfabf24bbaa",
@@ -1443,6 +1526,16 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "input-text-update",
+      "hash": "fc012ad122ed9390",
+      "source": "482ced74323dfadf",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "ignore-all-discovered-devices-services",
@@ -2419,6 +2512,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "timer-update",
+      "hash": "2004bda62380005e",
+      "source": "fa91807b722b4fe4",
+      "glossary": {
+        "action": "ação",
+        "icon": "ícone",
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "timer-set-duration",

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "97167a44128d6384",
-      "source": "153a06ee4048ed34",
+      "hash": "ff0bf0c16803f062",
+      "source": "078a78028e2dffeb",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "23c83eecb08a07e1",
-      "source": "1e76f4dd0a42c7be",
+      "hash": "efa1d81c2cd2c0fb",
+      "source": "8ce2f4371fcc5f5c",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -31,17 +31,17 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "ac6efc8f9a8bf187",
-      "source": "1e46280a15adf8de",
+      "hash": "beb4c2b3f50f454b",
+      "source": "3db18690dbd7a98a",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-boolean",
@@ -102,6 +102,37 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-boolean",
+      "hash": "8283fe851e7c9122",
+      "source": "50fcbca5a879c8de",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Initial value": "Valor inicial",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "turn-on-for",
       "hash": "f5279dc42ab2f616",
       "source": "d31fdc62bc4baa75",
@@ -157,14 +188,16 @@
     },
     {
       "id": "use-cases",
-      "hash": "deb50de18fb98191",
-      "source": "06da78e35d12b180",
+      "hash": "8f86cc1d5819a101",
+      "source": "6e7e38edd7c4ab95",
       "glossary": {
+        "automation": "automação",
         "helper": "helper",
+        "icon": "ícone",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "fbab1b8553977e2f",
-      "source": "caccc3a039ac2c44",
+      "hash": "eb48ae848a173dcc",
+      "source": "0828b61d9417dbc7",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -14,12 +14,12 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "8a6ffa5d2d73d6b6",
-      "source": "0a2bc2fe6ef86db2",
+      "hash": "1107eab473030d4f",
+      "source": "ad6d3758eb764b22",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -30,17 +30,17 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "3e68cb4c1bd3f264",
-      "source": "2517ec4323ff6656",
+      "hash": "82ec8adcafe29710",
+      "source": "6e62d5943531857e",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-button",
@@ -129,16 +129,63 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "7ed2a7b6a36605db",
-      "source": "ab5bbd2537fedd8a",
+      "id": "update-an-input-button",
+      "hash": "3c2abdb2d4a1270e",
+      "source": "3753f8f0c3349053",
       "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Icon": "アイコン",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
         "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "f8611c4b6e38f682",
+      "source": "7b31c1619f19d563",
+      "glossary": {
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
         "script": "スクリプト",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

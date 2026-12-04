@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "531fcd2b1fad0a21",
-      "source": "c202c08d0744b396",
+      "hash": "d5b1fd71f417ecce",
+      "source": "e5a7af38432710c0",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -14,12 +14,12 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "0b69daa7a8dd67ae",
-      "source": "7a369eeaa92297b8",
+      "hash": "5c37e94889be6c85",
+      "source": "662eaf1603f98725",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -30,17 +30,17 @@
         "optional": "可选"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "720c2585802e525e",
-      "source": "d6bef3be40b741b7",
+      "hash": "3d39a24310e41fa4",
+      "source": "bd70bd8cc6a0eb36",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-text",
@@ -136,16 +136,69 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "d3aabfdb56a7cebd",
-      "source": "ee89b4aa3cd550d7",
+      "id": "update-an-input-text",
+      "hash": "12bf668dab570465",
+      "source": "450e96ee92227364",
       "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Initial value": "初始值",
+        "Minimum length": "最小长度",
+        "Maximum length": "最大长度",
+        "Pattern": "正则表达式",
+        "Mode": "模式",
+        "Icon": "图标",
+        "Unit of measurement": "测量单位",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "integer": "整数",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "8728c84b5ab692e0",
+      "source": "600b243679d4f5f5",
+      "glossary": {
+        "automation": "自动化",
         "helper": "辅助元素",
         "script": "脚本",
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }
