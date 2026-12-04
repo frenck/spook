@@ -119,13 +119,14 @@ def _low_or_cannot_say(readings: list[bool | None]) -> bool | None:
 
 
 @callback
-def _async_is_low(
+def async_battery_is_low(
     hass: HomeAssistant, device: BatteryDevice, low_at: int
 ) -> bool | None:
     """Return whether the battery of a device is low, or None if it cannot say.
 
     The device's own word on it decides, when it has one. Otherwise the
-    level does: low at or below `low_at` percent.
+    level does: low at or below `low_at` percent. X-ray asks this too, so a
+    device is low there when it is low here.
     """
     if device.low_sensors:
         low: list[bool | None] = []
@@ -174,7 +175,7 @@ def async_read_batteries(hass: HomeAssistant, lasts: Lasts) -> dict[str, Reading
     healthy = 0
     total = 0
     for device_id, device in devices.items():
-        if (low := _async_is_low(hass, device, low_at)) is None:
+        if (low := async_battery_is_low(hass, device, low_at)) is None:
             continue
 
         total += 1
