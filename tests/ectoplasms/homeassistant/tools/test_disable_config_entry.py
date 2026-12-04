@@ -100,6 +100,38 @@ async def test_what_is_disabled_already_is_left_out(
     assert result.data["entities"] == []
 
 
+async def test_another_integration_on_its_device_is_listed(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
+) -> None:
+    """Test an entity another integration put on its device is listed, and goes off.
+
+    Home Assistant disables the device along with the entry, and a disabled
+    device takes every entity on it along, whichever integration made it.
+    """
+    battery = MockConfigEntry(domain="battery_notes")
+    battery.add_to_hass(hass)
+    sprinkler = dr.async_entries_for_config_entry(dr.async_get(hass), hub.entry_id)[0]
+    note = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "battery_notes",
+        "sprinkler_battery",
+        config_entry=battery,
+        device_id=sprinkler.id,
+    )
+
+    listed = await call(_DISABLE, hass_admin_user, entry_id=hub.entry_id)
+
+    assert listed.data["entities"] == sorted([SPRINKLER, note.entity_id])
+
+    result = await call(_DISABLE, hass_admin_user, entry_id=hub.entry_id, confirm=True)
+    await hass.async_block_till_done()
+
+    assert not result.error, result.data
+    disabled = er.async_get(hass).async_get(note.entity_id)
+    assert disabled is not None
+    assert disabled.disabled_by is er.RegistryEntryDisabler.DEVICE
+
+
 async def test_confirm_disables_it_and_enable_brings_it_back(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
 ) -> None:

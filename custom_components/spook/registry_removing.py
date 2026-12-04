@@ -510,9 +510,12 @@ async def async_entry_removal(hass: HomeAssistant, entry: ConfigEntry) -> Remova
 async def async_entry_disabling(hass: HomeAssistant, entry: ConfigEntry) -> Removal:
     """Return what disabling a config entry switches off.
 
-    Its devices and entities that are enabled now: those Home Assistant
-    disables along with the entry. What was disabled already stays as it
-    is, so it is not in the list.
+    What Home Assistant disables along with the entry, and is enabled now:
+    the devices and child devices of the entry, its entities, and every
+    entity on one of those devices. That last one includes the entities
+    another integration put on the device: a disabled device takes all of
+    its entities along. What was disabled already stays as it is, so it is
+    not in the list.
     """
     device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
@@ -520,18 +523,24 @@ async def async_entry_disabling(hass: HomeAssistant, entry: ConfigEntry) -> Remo
     def _look() -> tuple[list[Any], list[str]]:
         devices = [
             device
-            for device in _with_child_devices(
-                device_registry,
-                dr.async_entries_for_config_entry(device_registry, entry.entry_id),
+            for device in (
+                *dr.async_entries_for_config_entry(device_registry, entry.entry_id),
+                *dr.async_child_entries_for_config_entry(
+                    device_registry, entry.entry_id
+                ),
             )
             if device.disabled_by is None
         ]
+        entities = [
+            *er.async_entries_for_config_entry(entity_registry, entry.entry_id),
+            *(
+                entity
+                for device in devices
+                for entity in er.async_entries_for_device(entity_registry, device.id)
+            ),
+        ]
         entity_ids = sorted(
-            entity.entity_id
-            for entity in er.async_entries_for_config_entry(
-                entity_registry, entry.entry_id
-            )
-            if entity.disabled_by is None
+            {entity.entity_id for entity in entities if entity.disabled_by is None}
         )
         return devices, entity_ids
 
