@@ -1,0 +1,269 @@
+# Hanukkah: blue and white with silver, and the warm gold of candles.
+# Behind the dashboard, a window: a hanukkiah on the sill, eight candles
+# and the shamash raised in the middle, two dreidels and a little gelt,
+# the rooftops across the street. Its colours are its own, not taken from
+# another theme.
+#
+# Blue leads: buttons and links. Candle gold is the second: the accent and
+# the focus ring. The cards glow gold. Errors are red; warnings orange, to
+# stay apart from the gold; success green, and information cyan. Light
+# mode is the day, pale blue and white, the candles waiting; dark mode the
+# night, deep blue, the candles lit in the window.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Hanukkah 👻:
+  # Hanukkah blue, and the steps of the frontend around it. Step 40 is links
+  # and small text in light mode.
+  ha-color-primary-05: "#0a1530"
+  ha-color-primary-10: "#122143"
+  ha-color-primary-20: "#1d3262"
+  ha-color-primary-30: "#2a4684"
+  ha-color-primary-40: "#3b5fad"
+  ha-color-primary-50: "#4872d1"
+  ha-color-primary-60: "#6092ff"
+  ha-color-primary-70: "#89afff"
+  ha-color-primary-80: "#b3ccff"
+  ha-color-primary-90: "#dce8ff"
+  ha-color-primary-95: "#eef4ff"
+
+  # Silver grays, in the blue of the night.
+  ha-color-neutral-05: "#09101b"
+  ha-color-neutral-10: "#111b2a"
+  ha-color-neutral-20: "#1d2838"
+  ha-color-neutral-30: "#263242"
+  ha-color-neutral-40: "#535a65"
+  ha-color-neutral-50: "#69707c"
+  ha-color-neutral-60: "#818a96"
+  ha-color-neutral-70: "#aeb4bb"
+  ha-color-neutral-80: "#ced4db"
+  ha-color-neutral-90: "#ebeef2"
+  ha-color-neutral-95: "#f5f7fc"
+
+  # Red: danger and errors.
+  ha-color-red-05: "#370005"
+  ha-color-red-10: "#4c020b"
+  ha-color-red-20: "#6d0515"
+  ha-color-red-30: "#95011f"
+  ha-color-red-40: "#c30a2d"
+  ha-color-red-50: "#e2283e"
+  ha-color-red-60: "#fd6064"
+  ha-color-red-70: "#fe918e"
+  ha-color-red-80: "#febbb7"
+  ha-color-red-90: "#ffe1df"
+  ha-color-red-95: "#fff1f0"
+
+  # Orange, for warnings: away from the gold of the accent.
+  ha-color-orange-05: "#2a0e00"
+  ha-color-orange-10: "#3d1700"
+  ha-color-orange-20: "#54280b"
+  ha-color-orange-30: "#723913"
+  ha-color-orange-40: "#974e1f"
+  ha-color-orange-50: "#b65f25"
+  ha-color-orange-60: "#e27935"
+  ha-color-orange-70: "#ff9454"
+  ha-color-orange-80: "#ffbe99"
+  ha-color-orange-90: "#ffe2d3"
+  ha-color-orange-95: "#fff2ea"
+
+  # Green, for success.
+  ha-color-green-05: "#001b0a"
+  ha-color-green-10: "#002913"
+  ha-color-green-20: "#003d1f"
+  ha-color-green-30: "#00542d"
+  ha-color-green-40: "#00713e"
+  ha-color-green-50: "#00884c"
+  ha-color-green-60: "#01ac62"
+  ha-color-green-70: "#3bc77b"
+  ha-color-green-80: "#94dbad"
+  ha-color-green-90: "#c8f1d5"
+  ha-color-green-95: "#e3f9ea"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#c30a2d"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#3b5fad"
+      ha-color-on-primary-normal: "#2a4684"
+      ha-color-on-neutral-quiet: "#535a65"
+      ha-color-on-neutral-normal: "#3f4651"
+      ha-color-on-danger-quiet: "#c30a2d"
+      ha-color-on-danger-normal: "#95011f"
+      ha-color-on-warning-quiet: "#974e1f"
+      ha-color-on-warning-normal: "#723913"
+      ha-color-on-success-quiet: "#00713e"
+      ha-color-on-success-normal: "#00542d"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#818a96"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#c30a2d"
+      ha-color-fill-danger-loud-hover: "#95011f"
+      ha-color-fill-danger-loud-active: "#c30a2d"
+      ha-color-fill-warning-loud-resting: "#974e1f"
+      ha-color-fill-warning-loud-hover: "#723913"
+      ha-color-fill-warning-loud-active: "#974e1f"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#00713e"
+      ha-color-fill-success-loud-hover: "#00542d"
+      ha-color-fill-success-loud-active: "#00713e"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Blue for links and buttons, candle gold for the accent and the
+      # focus ring: both darkened for daylight, with white text on them.
+      primary-color: "#3b5fad"
+      accent-color: "#875700"
+      ha-color-focus: "#875700"
+      primary-background-color: "#f5f7fc"
+      secondary-background-color: "#ebeef2"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a pale blue edge, with a candle-gold glow.
+      ha-card-border-color: "#b3ccff"
+      ha-card-box-shadow: "0 0 18px rgba(255, 196, 64, 0.3)"
+
+      # The window by day: the hanukkiah on the sill, its candles not lit
+      # yet, in pale colours, light enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/hanukkah-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #eaf1fc 0%, #f5f8fd 60%, #fbfcff 100%)"
+
+      ha-color-text-primary: "#1d2838"
+      ha-color-text-secondary: "#5b626d"
+      primary-text-color: "#1d2838"
+      secondary-text-color: "#5b626d"
+      disabled-text-color: "#818a96"
+      state-icon-color: "#5b626d"
+
+      error-color: "#c30a2d"
+      warning-color: "#974e1f"
+      success-color: "#00713e"
+      info-color: "#106b7d"
+
+      # YAML and templates in the colours of Hanukkah, darkened to read on
+      # white. All of them: the frontend's own for light mode are not these.
+      codemirror-property: "#875700"
+      codemirror-variable: "#1d2838"
+      codemirror-def: "#875700"
+      codemirror-keyword: "#3b5fad"
+      codemirror-string: "#974e1f"
+      codemirror-string-2: "#974e1f"
+      codemirror-string2: "#974e1f"
+      codemirror-number: "#c30a2d"
+      codemirror-atom: "#106b7d"
+      codemirror-builtin: "#106b7d"
+      codemirror-type: "#00713e"
+      codemirror-qualifier: "#974e1f"
+      codemirror-variable-2: "#106b7d"
+      codemirror-variable-3: "#00713e"
+      codemirror-tag: "#3b5fad"
+      codemirror-meta: "#974e1f"
+      codemirror-attribute: "#875700"
+      codemirror-operator: "#3b5fad"
+      codemirror-comment: "#106b7d"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#737b88"
+
+      # Blue for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#9abcff"
+      ha-color-fill-primary-loud-resting: "#9abcff"
+      ha-color-fill-primary-loud-hover: "#b3ccff"
+      ha-color-fill-primary-loud-active: "#8db3ff"
+      ha-color-on-primary-loud: "#111b2a"
+      ha-color-border-primary-loud: "#9abcff"
+
+      # Candle gold for the focus ring.
+      ha-color-focus: "#bb8500"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#666d79"
+      ha-color-fill-neutral-loud-hover: "#69707c"
+      ha-color-fill-neutral-loud-active: "#666d79"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#7fa9ff"
+      ha-color-on-neutral-normal: "#aeb4bb"
+
+      # Danger, warning and success like the blue: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fd696b"
+      ha-color-fill-danger-loud-hover: "#ff8d8a"
+      ha-color-fill-danger-loud-active: "#fd696b"
+      ha-color-on-danger-loud: "#111b2a"
+      ha-color-on-danger-normal: "#fe8785"
+      ha-color-border-danger-normal: "#fd696b"
+      ha-color-border-danger-loud: "#fd696b"
+      ha-color-fill-warning-loud-resting: "#ff9845"
+      ha-color-fill-warning-loud-hover: "#ffb474"
+      ha-color-fill-warning-loud-active: "#ff9845"
+      ha-color-on-warning-loud: "#111b2a"
+      ha-color-on-warning-normal: "#ff9845"
+      ha-color-border-warning-normal: "#ff9845"
+      ha-color-border-warning-loud: "#ff9845"
+      ha-color-fill-success-loud-resting: "#2dbd72"
+      ha-color-fill-success-loud-hover: "#47d184"
+      ha-color-fill-success-loud-active: "#2dbd72"
+      ha-color-on-success-loud: "#111b2a"
+      ha-color-on-success-normal: "#2dbd72"
+      ha-color-border-success-loud: "#2dbd72"
+
+      primary-color: "#9abcff"
+      # The accent is candle gold, like the count next to Settings.
+      accent-color: "#bb8500"
+      text-accent-color: "#111b2a"
+      text-primary-color: "#111b2a"
+      primary-background-color: "#09101b"
+      secondary-background-color: "#1d2838"
+      card-background-color: "#111b2a"
+      clear-background-color: "#09101b"
+
+      # Cards on a blue edge, with a candle-gold glow.
+      ha-card-border-color: "#3b5fad"
+      ha-card-box-shadow: "0 0 18px rgba(255, 196, 64, 0.22)"
+
+      # The window at night: the candles lit, a few windows lit across the
+      # street, stars over the roofs. Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/hanukkah-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #08112a 0%, #0c1936 55%, #122244 100%)"
+
+      ha-color-text-primary: "#f1f4f8"
+      ha-color-text-secondary: "#bfc4cc"
+      primary-text-color: "#f1f4f8"
+      secondary-text-color: "#bfc4cc"
+      disabled-text-color: "#69707c"
+      state-icon-color: "#aeb4bb"
+
+      error-color: "#fd696b"
+      warning-color: "#ff9845"
+      success-color: "#2dbd72"
+      info-color: "#3cc2de"
+
+      codemirror-property: "#cf9a02"
+      codemirror-variable: "#f1f4f8"
+      codemirror-def: "#cf9a02"
+      codemirror-keyword: "#74a1ff"
+      codemirror-string: "#ff9845"
+      codemirror-string-2: "#ff9845"
+      codemirror-string2: "#ff9845"
+      codemirror-number: "#fd7a79"
+      codemirror-atom: "#3cc2de"
+      codemirror-builtin: "#3cc2de"
+      codemirror-type: "#2dbd72"
+      codemirror-qualifier: "#ff9845"
+      codemirror-variable-2: "#3cc2de"
+      codemirror-variable-3: "#2dbd72"
+      codemirror-tag: "#74a1ff"
+      codemirror-meta: "#ff9845"
+      codemirror-attribute: "#cf9a02"
+      codemirror-operator: "#74a1ff"
+      codemirror-comment: "#3cc2de"
