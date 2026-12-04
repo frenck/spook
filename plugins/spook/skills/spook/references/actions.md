@@ -1340,6 +1340,17 @@ Data:
 
 Documentation: https://spook.boo/misc#set-time-zone
 
+### `homeassistant.set_user_language`: Set a user's language
+
+Sets the language a user sees Home Assistant in, the one they pick on their profile. A dashboard they have open switches right away.
+
+Data:
+
+- `user_id` (required, text, one or a list): The IDs of the users to set the language of. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `language` (required, language): The language to show Home Assistant in. Example: `fr`.
+
+Documentation: https://spook.boo/users#set-a-users-language
+
 ### `homeassistant.sign_out_session`: Sign out a session
 
 Signs out a session, or removes a long-lived access token, by the ID List sessions gives.
@@ -1501,6 +1512,19 @@ Data:
 - `color` (optional, one of `primary`, `accent`, `disabled`, `red`, `pink`, `purple`, `deep-purple`, `indigo`, `blue`, `light-blue`, `cyan`, `teal`, `green`, `light-green`, `lime`, `yellow`, `amber`, `orange`, `deep-orange`, `brown`, `light-grey`, `grey`, `dark-grey`, `blue-grey`, `black`, `white`): Color to use for the label. Can be a color name from the list, or a hex color code (like #FF0000).
 
 Documentation: https://spook.boo/labels#update-a-label
+
+### `homeassistant.update_user`: Update a user
+
+Changes what the users dialog changes: a user's name, whether they are an administrator, and whether they can only sign in from the home network.
+
+Data:
+
+- `user_id` (required, text, one or a list): The IDs of the users to change. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `name` (optional, text): Their new name. Their person keeps its own. Example: `Guest room`.
+- `administrator` (optional, boolean): Whether they are an administrator. The owner always is.
+- `local_only` (optional, boolean): Whether they can only sign in from the home network.
+
+Documentation: https://spook.boo/users#update-a-user
 
 ## http
 

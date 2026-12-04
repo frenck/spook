@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "337ffc9fa0f104b7",
-      "source": "65b260d1ee99c4a7",
+      "hash": "70a27d9a26243e31",
+      "source": "33acdac9dcece282",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "12f7dd6a0ed17dbf",
-      "source": "0945e4e882269007",
+      "hash": "0b4fbf28735b8058",
+      "source": "47ee388f46f2e4af",
       "glossary": {
         "Settings": "Instellingen",
         "People": "Personen",
@@ -31,12 +31,12 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "4b059239c7599dcf",
-      "source": "d61191a752a3feaa",
+      "hash": "5be076ee46da1a68",
+      "source": "afe92753bb250596",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -44,7 +44,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-a-user",
@@ -197,6 +197,63 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "update-a-user",
+      "hash": "2e2ac13f9c3e8a23",
+      "source": "b66b2e5d64c3ff5c",
+      "glossary": {
+        "Settings": "Instellingen",
+        "People": "Personen",
+        "Add action": "Actie toevoegen",
+        "User ID": "Gebruiker-ID",
+        "Name": "Naam",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-a-users-language",
+      "hash": "97931cf5d3a21f2b",
+      "source": "34fa6f879ccb4b06",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "User ID": "Gebruiker-ID",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Settings": "Instellingen",
+        "Automations & scenes": "Automatiseringen en scènes",
+        "Scripts": "Scripts",
+        "System": "Systeem",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "scene": "scène",
+        "script": "script",
+        "state": "status",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "blueprints-tutorials",

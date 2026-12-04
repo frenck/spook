@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "39525ba308651cf9",
-      "source": "65b260d1ee99c4a7",
+      "hash": "184499bfba16dbb3",
+      "source": "33acdac9dcece282",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "73c05e7b1a27b89d",
-      "source": "0945e4e882269007",
+      "hash": "dacd537c8797a0f1",
+      "source": "47ee388f46f2e4af",
       "glossary": {
         "Settings": "Configurações",
         "People": "Pessoas",
@@ -31,12 +31,12 @@
         "user": "usuário"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "9388e46db09b8d57",
-      "source": "d61191a752a3feaa",
+      "hash": "2fee38b6a06b6fc9",
+      "source": "afe92753bb250596",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -45,7 +45,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-a-user",
@@ -217,6 +217,71 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "update-a-user",
+      "hash": "140d9cacd48e1817",
+      "source": "b66b2e5d64c3ff5c",
+      "glossary": {
+        "Settings": "Configurações",
+        "People": "Pessoas",
+        "Add action": "Adicionar ação",
+        "User ID": "ID do usuário",
+        "Name": "Nome",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "by hand": "à mão",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-a-users-language",
+      "hash": "24c3f6a86fe083d2",
+      "source": "34fa6f879ccb4b06",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "User ID": "ID do usuário",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Settings": "Configurações",
+        "Automations & scenes": "Automações e cenas",
+        "Scripts": "Scripts",
+        "System": "Sistema",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "state": "estado",
+        "user": "usuário",
+        "by hand": "à mão",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "blueprints-tutorials",
