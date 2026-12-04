@@ -1140,11 +1140,7 @@ async def _async_named_by_helper(
     if "entity" not in wanted:
         return named
 
-    if entry.domain == _MIN_MAX_HELPER_DOMAIN:
-        sources = min_max_members(entry)
-    elif entry.domain in SOURCE_OPTION_KEYS or entry.domain == "bayesian":
-        sources = async_helper_sources(entry)
-    else:
+    if not (sources := _helper_sources(entry)):
         return named
 
     entity_registry = er.async_get(hass)
@@ -1153,6 +1149,18 @@ async def _async_named_by_helper(
         for source in sources
     }
     return named
+
+
+def _helper_sources(entry: ConfigEntry) -> Iterable[str]:
+    """Return the entities a helper other than a template helper is made from.
+
+    As it keeps them: by entity ID, or by entity registry ID.
+    """
+    if entry.domain == _MIN_MAX_HELPER_DOMAIN:
+        return min_max_members(entry)
+    if entry.domain in SOURCE_OPTION_KEYS or entry.domain == "bayesian":
+        return async_helper_sources(entry)
+    return ()
 
 
 async def _async_read_helpers(
@@ -1801,10 +1809,59 @@ def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:
         views=tuple(views),
         unsure=(
             frozenset({UNSURE_DRAWN_WHEN_OPENED})
-            if isinstance(config.get("strategy"), dict)
+            if _drawn_when_opened(config)
             else frozenset()
         ),
     )
+
+
+def _helper_made_of(hass: HomeAssistant, entry: ConfigEntry) -> tuple[object, ...]:
+    """Return what a helper is read from.
+
+    A changed helper gets new options. A Bayesian helper keeps its
+    observations apart, each with data of its own. And what the registry
+    says: the entity ID of the helper, and of each source a helper keeps by
+    registry ID, which a rename changes without touching the helper.
+    """
+    entity_registry = er.async_get(hass)
+    return (
+        entry,
+        entry.options,
+        tuple(subentry.data for subentry in entry.subentries.values()),
+        (
+            async_name_helper_in_the_registry(hass, entry.entry_id),
+            *sorted(
+                er.async_resolve_entity_id(entity_registry, source) or source
+                for source in _helper_sources(entry)
+            ),
+        ),
+    )
+
+
+def _drawn_when_opened(config: Any) -> bool:
+    """Return whether Home Assistant draws part of a dashboard when it is opened.
+
+    A strategy of the dashboard, of a view or of a section. Never of a
+    card: what a custom card does with a key of that name is its own.
+    """
+    if not isinstance(config, dict):
+        return False
+    if isinstance(config.get("strategy"), dict):
+        return True
+
+    views = config.get("views")
+    for view in views if isinstance(views, list) else ():
+        if not isinstance(view, dict):
+            continue
+        if isinstance(view.get("strategy"), dict):
+            return True
+        sections = view.get("sections")
+        if isinstance(sections, list) and any(
+            isinstance(section, dict) and isinstance(section.get("strategy"), dict)
+            for section in sections
+        ):
+            return True
+    return False
 
 
 def dashboard_edit_url(place: Place, kind: ReferenceType, values: Iterable[str]) -> str:
@@ -1984,8 +2041,7 @@ async def async_sources(
     sources.extend(
         Source(
             ("config_entry", entry.entry_id),
-            # A changed helper gets new options.
-            (entry, entry.options),
+            _helper_made_of(hass, entry),
             partial(shared.async_read_helper, entry),
         )
         for entry in hass.config_entries.async_entries()

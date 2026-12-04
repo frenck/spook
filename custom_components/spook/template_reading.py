@@ -6981,8 +6981,15 @@ UNSURE_GOES_THROUGH_MANY = "goes_through_many"
 
 # The names Home Assistant hands every template of an automation or script
 # itself. What they hold comes from what the configuration names elsewhere,
-# like the entity a trigger names, so they hide nothing.
-_HANDED_BY_HOME_ASSISTANT = frozenset({"trigger", "this", "repeat", "wait"})
+# like the items `repeat` goes through, so they hide nothing. Not so for
+# `trigger`, and `wait.trigger`: see `_TRIGGER_NAMES`.
+_HANDED_BY_HOME_ASSISTANT = frozenset({"this", "repeat", "wait"})
+
+# What of a trigger holds what the trigger names in the configuration: the
+# entity of a state, numeric state, template or zone trigger, its states,
+# the zone. The rest, like the data of an event, the body of a webhook or
+# an MQTT payload, comes from outside and can name any entity.
+_TRIGGER_NAMES = frozenset({"entity_id", "from_state", "to_state", "zone"})
 
 # What a lookup of things can be handed: a template that hands one of these
 # a name it leaves open looks up something only running tells.
@@ -7007,6 +7014,16 @@ _KINDS_OF_THINGS = frozenset(
 _LOOKUPS_OF_MANY = frozenset({"integration_entities"})
 
 
+def _named_by_the_configuration(finding: Finding) -> bool:
+    """Return whether a name Home Assistant hands the template holds what the configuration names."""
+    path = finding.path
+    if finding.value == "wait" and path[:1] == (_Key("trigger"),):
+        path = path[1:]
+    elif finding.value != "trigger":
+        return finding.value in _HANDED_BY_HOME_ASSISTANT
+    return bool(path) and isinstance(path[0], _Key) and path[0].key in _TRIGGER_NAMES
+
+
 def _unsure_in_reading(
     reading: TemplateReading,
     written_is_reference: bool,  # noqa: FBT001 - the shape every view has
@@ -7023,7 +7040,7 @@ def _unsure_in_reading(
     for finding in reading.names:
         if finding.in_raw or finding.value in given:
             continue
-        if finding.value in _HANDED_BY_HOME_ASSISTANT:
+        if _named_by_the_configuration(finding):
             continue
         if finding.how is How.LOOKED_UP and not _KINDS_OF_THINGS.isdisjoint(
             finding.kinds

@@ -35,7 +35,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `things` by the device that stands for each physical thing, the way
         the overview draws twins as one. `areas` by area. Each has `direct`:
-        places that name it, and `through`: places that only reach it
+        places that name it, or for an area something in it (an entity by
+        the room it is in itself), and `through`: places that only reach it
         through an area, floor or label. One that nothing uses is left
         out. `places` is how many places there are in all.
 

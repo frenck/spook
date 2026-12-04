@@ -77,7 +77,7 @@ async def test_impact_of_a_device(
         "spook/lamp.yaml"
     )
     assert "behind" not in result.data
-    assert result.data["not_read"]
+    assert any("Every light" in said for said in result.data["not_read"])
 
 
 async def test_impact_of_an_entity_and_of_a_hub(

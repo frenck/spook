@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components import websocket_api
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.setup import async_setup_component
 from homeassistant.helpers import (
     area_registry as ar,
@@ -289,6 +289,57 @@ async def test_a_changed_place_ticks_once_somebody_asked(
     assert {row["id"] for row in response["result"]["uses"]["template"]} == {
         words.entry_id
     }
+
+
+async def test_what_changes_an_answer_ticks_too(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a tick when only why a place is off changes, or an ask got there first.
+
+    Switching an automation off, or disabling a helper, changes no place,
+    only its `off`. And a change an ask read before the tick is still told:
+    the other subscribers did not ask.
+    """
+    await set_up_spook()
+    _kitchen_id, lamp_id, light = await _lamp_an_automation_names(hass)
+    words = MockConfigEntry(
+        domain="template",
+        title="Lamp in words",
+        options={"template_type": "sensor", "name": "Words", "state": "{{ 1 }}"},
+    )
+    words.add_to_hass(hass)
+    client = await hass_ws_client(hass)
+    msg_id = (await _call(client, type=SUBSCRIBE))["id"]
+    assert (await _call(client, type=IMPACT, device_id=lamp_id))["success"]
+
+    async def tick() -> None:
+        for _ in range(2):
+            freezer.tick(_PAST_TICK)
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+
+    hass.config_entries.async_update_entry(
+        words, options={**words.options, "state": "{{ states('" + light + "') }}"}
+    )
+    assert (await _call(client, type=IMPACT, device_id=lamp_id))["success"]
+    await tick()
+    assert await _next_event(client, msg_id) == {"changed": ["usages"], "areas": []}
+
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "automation.lamp_on"}, blocking=True
+    )
+    await tick()
+    assert await _next_event(client, msg_id) == {"changed": ["usages"], "areas": []}
+
+    await hass.config_entries.async_set_disabled_by(
+        words.entry_id, ConfigEntryDisabler.USER
+    )
+    await tick()
+    assert await _next_event(client, msg_id) == {"changed": ["usages"], "areas": []}
+    assert await _nothing_sent(client)
 
 
 async def test_since_when_a_thing_in_focus_is_not_reachable(  # pylint: disable=too-many-locals

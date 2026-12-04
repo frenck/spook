@@ -35,7 +35,7 @@ from homeassistant.components import automation, script
 from homeassistant.components.automation import EVENT_AUTOMATION_RELOADED
 from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED
 from homeassistant.const import EVENT_LOVELACE_UPDATED, EVENT_STATE_CHANGED, STATE_OFF
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -60,12 +60,14 @@ from .usage_finding import (
     async_sources,
     dashboard_edit_url,
     normalized_names_of,
+    reads_helper,
 )
 from .xray import LINK_THROUGH, Model, async_get_xray, entity_page, way_home
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
 
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE
 
     from .usage_finding import Source
@@ -192,9 +194,13 @@ class XrayUsage:
             immediate=False,
             function=self._async_check,
         )
-        # A registry change does not change the places, only who they
-        # reach. Said in the next tick, once.
-        self._ways_changed = False
+        # Something changed that the subscribers were not told of yet. A
+        # place read again, also when an ask got to it before the tick: the
+        # subscribers that did not ask were not told. Or an answer changed
+        # without a place changing: a registry change changes who a place
+        # reaches, switching an automation off or disabling a helper why it
+        # is off. Said in the next tick, once.
+        self._untold = False
 
     @property
     def built(self) -> bool:
@@ -251,6 +257,7 @@ class XrayUsage:
                 drawn_by_home_assistant=frozenset(drawn),
                 version=0 if usages is None else usages.version + 1,
             )
+            self._untold |= self._usages is not None
 
         self._kept = kept
         self._usages = usages
@@ -269,11 +276,18 @@ class XrayUsage:
                 self._async_heard,
                 event_filter=_place_came_or_went,
             ),
+            bus.async_listen(
+                EVENT_STATE_CHANGED,
+                self._async_answer_changed,
+                event_filter=_switched_on_or_off,
+            ),
             async_dispatcher_connect(
-                self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._async_heard
+                self.hass, SIGNAL_CONFIG_ENTRY_CHANGED, self._async_entry_changed
             ),
             *(
-                bus.async_listen(event, self._async_way_changed, event_filter=filter_)
+                bus.async_listen(
+                    event, self._async_answer_changed, event_filter=filter_
+                )
                 for event, filter_ in (
                     (ar.EVENT_AREA_REGISTRY_UPDATED, None),
                     (fr.EVENT_FLOOR_REGISTRY_UPDATED, None),
@@ -293,6 +307,7 @@ class XrayUsage:
         self._tick.async_shutdown()
         self._kept = {}
         self._usages = None
+        self._untold = False
         if self.hass.data.get(DATA_XRAY_USAGE) is self:
             del self.hass.data[DATA_XRAY_USAGE]
 
@@ -303,20 +318,31 @@ class XrayUsage:
             self._tick.async_schedule_call()
 
     @callback
-    def _async_way_changed(self, _: Event[Any]) -> None:
-        """Tick in a moment: who reaches what through an area may have changed."""
+    def _async_answer_changed(self, *_: Any) -> None:
+        """Tick in a moment: an answer changed, without a place changing.
+
+        Who reaches what through an area, or why a place is off.
+        """
         if self.built:
-            self._ways_changed = True
+            self._untold = True
             self._tick.async_schedule_call()
 
+    @callback
+    def _async_entry_changed(self, _change: Any, entry: ConfigEntry) -> None:
+        """Check in a moment, and tick for a helper: it may be off now."""
+        if reads_helper(entry):
+            self._async_answer_changed()
+        else:
+            self._async_heard()
+
     async def _async_check(self) -> None:
-        """Tick when a place changed since it was last read, or a way in did."""
-        if (before := self._usages) is None:
+        """Tick when a place changed since the last tick, or an answer did."""
+        if self._usages is None:
             return
 
-        now = await self.async_usages()
-        ways_changed, self._ways_changed = self._ways_changed, False
-        if ways_changed or now.version != before.version:
+        await self.async_usages()
+        if self._untold:
+            self._untold = False
             async_get_xray(self.hass).async_note_usages_changed()
 
 
@@ -326,6 +352,18 @@ def _place_came_or_went(event_data: Mapping[str, Any]) -> bool:
     if event_data["old_state"] is not None and event_data["new_state"] is not None:
         return False
     return event_data["entity_id"].partition(".")[0] in _PLACE_DOMAINS
+
+
+@callback
+def _switched_on_or_off(event_data: Mapping[str, Any]) -> bool:
+    """Return whether an automation was switched on or off."""
+    old, new = event_data["old_state"], event_data["new_state"]
+    return (
+        old is not None
+        and new is not None
+        and event_data["entity_id"].startswith(f"{automation.DOMAIN}.")
+        and (old.state == STATE_OFF) != (new.state == STATE_OFF)
+    )
 
 
 @callback
@@ -699,6 +737,10 @@ class NotRead:
     #: The automations and scripts disabled in the entity registry: Home
     #: Assistant does not load them, so there is nothing to read.
     disabled: dict[str, int]
+    #: The places that work out part of what they use only when they run,
+    #: as kind, ID, name and why. Whether they use what was asked about,
+    #: only running tells, so an answer that leaves them out says them here.
+    unsure: tuple[tuple[str, str, str, tuple[str, ...]], ...]
 
     def as_dict(self) -> dict[str, Any]:
         """Return it the way an answer says it."""
@@ -708,6 +750,10 @@ class NotRead:
                 self.dashboards_drawn_by_home_assistant
             ),
             "disabled": self.disabled,
+            "unsure": [
+                {"kind": kind, "id": place_id, "name": name, "unsure": list(why)}
+                for kind, place_id, name, why in self.unsure
+            ],
             # Only automations and scripts are read for a device by its ID,
             # like `spook__find_usages`. Template entities from YAML are
             # read for their areas, floors and labels only.
@@ -729,6 +775,13 @@ def async_not_read(hass: HomeAssistant, usages: Usages) -> NotRead:
             sorted(usages.drawn_by_home_assistant)
         ),
         disabled=disabled,
+        unsure=tuple(
+            sorted(
+                (place.kind, place.id, place.name, tuple(sorted(place.unsure)))
+                for place in usages.places.values()
+                if place.unsure
+            )
+        ),
     )
 
 
@@ -759,26 +812,46 @@ def _async_behind_reached(
 
     The places that also name something behind it are in `named` already:
     those break for certain, and are left out here. For each place, how
-    many of the things it reaches through those are behind the hub, and of
-    how many: one plug of six in the room is not the whole room.
+    many of the things it reaches through all its areas, floors and labels
+    are behind the hub, and of how many: one plug of six in the room is not
+    the whole room.
     """
     gone_things = {leader_of(model, other) for other in gone_too}
     ways = async_ways_in(hass, model, gone_too, entities_of(model, gone_too))
 
     uses: dict[PlaceKey, _Use] = defaultdict(_Use)
-    reaching: dict[PlaceKey, set[str]] = defaultdict(set)
     for kind, way_id in ways.all():
-        devices, _entities = _async_reached_by_way(hass, model, kind, way_id)
         for key in _async_naming_way(hass, usages, kind, way_id):
-            if key in named:
-                continue
-            uses[key].through.append((kind, way_id))
-            reaching[key].update(leader_of(model, device) for device in devices)
+            if key not in named:
+                uses[key].through.append((kind, way_id))
 
-    for key, use in uses.items():
-        use.devices = reaching[key] & gone_things
-        use.share = (len(use.devices), len(reaching[key]))
+    _async_share(hass, model, usages, uses, gone_things)
     return uses
+
+
+@callback
+def _async_share(
+    hass: HomeAssistant,
+    model: Model,
+    usages: Usages,
+    uses: Mapping[PlaceKey, _Use],
+    gone_things: set[str],
+) -> None:
+    """Say for each place how many of the things it reaches go, and of how many.
+
+    Every area, floor and label the place names counts for `of`, also those
+    with nothing behind the hub. Each one resolved once.
+    """
+    things_through: dict[tuple[str, str], set[str]] = {}
+    for key, use in uses.items():
+        reaching: set[str] = set()
+        for way in {*use.through, *_async_resolve_ways(hass, usages.places[key])}:
+            if way not in things_through:
+                devices, _entities = _async_reached_by_way(hass, model, *way)
+                things_through[way] = {leader_of(model, device) for device in devices}
+            reaching |= things_through[way]
+        use.devices = reaching & gone_things
+        use.share = (len(use.devices), len(reaching))
 
 
 @callback
@@ -832,8 +905,8 @@ def async_impact(
     a Wi-Fi client of the access point asked about. Those may find
     another way. `uses` holds the places that name any of them, `reached`
     the places that only reach one through an area, floor or label, with
-    how many of the things it reaches through those are `behind` the hub,
-    `of` how many. Each row says `another_network` when all it touches
+    how many of the things it reaches through all of those it names are
+    `behind` the hub, `of` how many. Each row says `another_network` when all it touches
     behind the hub is in `another_network`.
 
     An entity is that one entity: `uses` holds the places that name it,
@@ -924,26 +997,34 @@ def async_usage_counts(
     overview draws twins as one: `direct` places name it or one of its
     entities, `through` places reach it only through an area, floor or
     label. Per area the same, for what is in it: `direct` places name
-    something in it, `through` places name the area itself, its floor or
-    one of its labels. A thing or area nothing uses is not in it.
+    something in it, an entity by the room it is in itself, `through`
+    places only name the area itself, its floor or one of its labels. A
+    thing or area nothing uses is not in it.
     """
     reached = _Reached(hass, usages)
 
     things: dict[str, dict[str, int]] = {}
-    area_direct: dict[str, set[PlaceKey]] = defaultdict(set)
     for leader, devices in _things(model).items():
         entity_ids = entities_of(model, devices)
         direct = set(_async_direct(usages, devices, entity_ids))
         through = reached.by(async_ways_in(hass, model, devices, entity_ids)) - direct
         if direct or through:
             things[leader] = {"direct": len(direct), "through": len(through)}
-        if (area_id := model.devices[leader].area_id) is not None:
-            area_direct[area_id] |= direct
+
+    # Each entity in its own room, one without a device too, and a device
+    # named by its ID in the device's.
+    area_direct: dict[str, set[PlaceKey]] = defaultdict(set)
+    for entity in model.entities.values():
+        if entity.area_id is not None:
+            area_direct[entity.area_id] |= usages.naming("entity", entity.entity_id)
+    for device in model.devices.values():
+        if device.area_id is not None:
+            area_direct[device.area_id] |= usages.naming("device", device.id)
 
     areas: dict[str, dict[str, int]] = {}
     for area_id in model.areas:
-        through = reached.by(_async_ways_in_area(hass, area_id))
         direct = area_direct.get(area_id, set())
+        through = reached.by(_async_ways_in_area(hass, area_id)) - direct
         if direct or through:
             areas[area_id] = {"direct": len(direct), "through": len(through)}
 

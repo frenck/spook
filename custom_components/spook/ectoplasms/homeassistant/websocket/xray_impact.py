@@ -59,9 +59,15 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         each with the `devices` it names. `reached` holds the places that
         only reach one through an area, floor or label, each with the
         `devices` behind it reached, `behind` how many of the things it
-        reaches that way are behind it, and `of` how many. Every row there
-        has `another_network`: true when all it touches behind it is in
-        `another_network`. `not_read` says what was not read.
+        reaches through all the areas, floors and labels it names are
+        behind it, and `of` how many. Every row there has
+        `another_network`: true when all it touches behind it is in
+        `another_network`.
+
+        `not_read` says what was not read. Its `unsure` lists every place
+        that works out part of what it uses only when it runs, with kind,
+        `id`, `name` and why: one left out of `uses` may use it all the
+        same.
 
         It has no subscription of its own: ask again on a tick of
         `spook/xray/subscribe` that says `usages`, or a change to devices

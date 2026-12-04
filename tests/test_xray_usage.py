@@ -9,6 +9,8 @@ home: the two read with the same readers, and must never disagree.
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+from datetime import timedelta
+from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntryDisabler
@@ -19,10 +21,12 @@ from homeassistant.helpers import (
     floor_registry as fr,
     label_registry as lr,
 )
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.target import (
     TargetSelection,
     async_extract_referenced_entity_ids,
 )
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
 from custom_components.spook.usage_finding import (
@@ -31,12 +35,18 @@ from custom_components.spook.usage_finding import (
     async_find_usages,
     async_names_it_goes_by,
     async_read_every_place,
+    read_dashboard,
 )
 from custom_components.spook.template_reading import (
     UNSURE_GOES_THROUGH_MANY,
     UNSURE_WORKED_OUT,
+    unsure_in_configuration,
 )
-from custom_components.spook.xray import DATA_XRAY, async_get_xray
+from custom_components.spook.xray import (
+    DATA_XRAY,
+    SIGNAL_XRAY_CHANGED,
+    async_get_xray,
+)
 from custom_components.spook.xray_usage import (
     DATA_XRAY_USAGE,
     OFF_DISABLED,
@@ -53,6 +63,8 @@ from tests.xray_usage_home import async_set_up_home
 
 if TYPE_CHECKING:
     from pathlib import Path
+
+    from freezegun.api import FrozenDateTimeFactory
 
     from homeassistant.core import HomeAssistant
 
@@ -218,6 +230,12 @@ async def test_what_it_cannot_read_it_says(
         UNSURE_DRAWN_WHEN_OPENED
     }
     assert not usages.places[("automation", "automation.lamp_on_motion")].unsure
+    # Left out of the answer, so said with what was not read: they may use it.
+    assert {(row["kind"], row["id"]) for row in impact["not_read"]["unsure"]} == {
+        ("automation", "automation.every_light"),
+        ("automation", "automation.some_room"),
+        ("dashboard", "dash-areas"),
+    }
 
 
 async def test_off_says_why(hass: HomeAssistant, home: dict[str, str]) -> None:
@@ -409,6 +427,89 @@ async def test_what_breaks_behind_a_hub(
     assert "dashboard" not in _ids(reached)
 
 
+async def test_of_is_all_a_place_reaches(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a place through two rooms, one behind the hub, counts both rooms.
+
+    The lamp in the kitchen is behind the coordinator, the plug in the shed
+    is not: one of two goes.
+    """
+    both = MockConfigEntry(
+        domain="template",
+        title="Kitchen and shed",
+        options={
+            "template_type": "sensor",
+            "name": "Kitchen and shed",
+            "state": "{{ area_entities('Kitchen') + area_entities('Shed') }}",
+        },
+    )
+    both.add_to_hass(hass)
+
+    impact = await _impact(hass, device_id=home["coordinator"])
+
+    row = _row(impact["behind"]["reached"], "template", both.entry_id)
+    assert row["through"] == [
+        {"kind": "area", "id": home["kitchen"], "name": "Kitchen"}
+    ]
+    assert (row["behind"], row["of"]) == (1, 2)
+
+
+async def test_area_counts_go_by_where_each_entity_is(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test an entity counts in its own room, one without a device too, and once.
+
+    A sensor of the kitchen lamp that sits in the attic counts in the attic.
+    An entity without a device counts in its shed. A place that names the
+    kitchen lamp and the kitchen is direct there, never through as well.
+    """
+    entity_registry = er.async_get(hass)
+    elsewhere = entity_registry.async_get_or_create(
+        "sensor", "zha", "elsewhere", device_id=home["lamp"], original_name="Elsewhere"
+    ).entity_id
+    entity_registry.async_update_entity(elsewhere, area_id=home["attic"])
+    loose = entity_registry.async_get_or_create(
+        "sensor", "spook", "loose", original_name="Loose"
+    ).entity_id
+    entity_registry.async_update_entity(loose, area_id=home["shed"])
+
+    async def counts() -> dict[str, dict[str, int]]:
+        model = await async_get_xray(hass).async_index()
+        usages = await async_get_xray_usage(hass).async_usages()
+        areas = async_usage_counts(hass, model, usages)["areas"]
+        return {
+            area_id: areas.get(area_id, {"direct": 0, "through": 0})
+            for area_id in (home["attic"], home["kitchen"], home["shed"])
+        }
+
+    before = await counts()
+    for title, state in (
+        ("In the attic", "{{ states('" + elsewhere + "') }}"),
+        ("On its own", "{{ states('" + loose + "') }}"),
+        (
+            "Lamp and kitchen",
+            "{{ states('" + home["kitchen_lamp"] + "') }}"
+            "{{ area_entities('Kitchen') }}",
+        ),
+    ):
+        MockConfigEntry(
+            domain="template",
+            title=title,
+            options={"template_type": "sensor", "name": title, "state": state},
+        ).add_to_hass(hass)
+    after = await counts()
+
+    one_more = {"direct": 1, "through": 0}
+    assert {
+        area_id: {
+            way: after[area_id][way] - before[area_id][way]
+            for way in ("direct", "through")
+        }
+        for area_id in after
+    } == {home["attic"]: one_more, home["kitchen"]: one_more, home["shed"]: one_more}
+
+
 async def test_another_network_may_find_another_way(
     hass: HomeAssistant, home: dict[str, str]
 ) -> None:
@@ -533,6 +634,81 @@ async def test_kept_until_a_place_changes(
     )
 
 
+async def test_a_helper_is_read_again_when_what_it_names_changes(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test a helper is read again when its source is renamed, or an observation changes.
+
+    A helper can keep its source by registry ID, and a Bayesian helper
+    keeps its observations apart: neither changes the helper's options.
+    """
+    entity_registry = er.async_get(hass)
+    lamp = entity_registry.async_get(home["kitchen_lamp"])
+    assert lamp is not None
+    trend = MockConfigEntry(domain="trend", options={"entity_id": lamp.id})
+    trend.add_to_hass(hass)
+    bayesian = MockConfigEntry(
+        domain="bayesian",
+        subentries_data=[
+            {
+                "subentry_id": "observation",
+                "subentry_type": "observation",
+                "title": "Motion",
+                "data": {"entity_id": home["motion"]},
+            }
+        ],
+    )
+    bayesian.add_to_hass(hass)
+    usage = async_get_xray_usage(hass)
+    await usage.async_usages()
+
+    entity_registry.async_update_entity(
+        home["kitchen_lamp"], new_entity_id="light.kitchen_ceiling"
+    )
+    hass.config_entries.async_update_subentry(
+        bayesian,
+        bayesian.subentries["observation"],
+        data={"entity_id": home["plug_switch"]},
+    )
+    usages = await usage.async_usages()
+
+    assert ("config_entry", trend.entry_id) in usages.naming(
+        "entity", "light.kitchen_ceiling"
+    )
+    assert ("config_entry", bayesian.entry_id) in usages.naming(
+        "entity", home["plug_switch"]
+    )
+    assert ("config_entry", bayesian.entry_id) not in usages.naming(
+        "entity", home["motion"]
+    )
+
+
+@pytest.mark.usefixtures("home")
+async def test_a_change_an_ask_read_first_still_ticks(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a dashboard saved, and read by an ask before the tick, still ticks.
+
+    Whoever asked has it, the other subscribers do not.
+    """
+    told: list[list[str]] = []
+    async_dispatcher_connect(
+        hass, SIGNAL_XRAY_CHANGED, lambda changed, _areas: told.append(changed)
+    )
+    usage = async_get_xray_usage(hass)
+    first = await usage.async_usages()
+
+    dashboard = hass.data["lovelace"].dashboards["dash-home"]
+    await dashboard.async_save({"views": [{"cards": []}]})
+    assert (await usage.async_usages()).version == first.version + 1
+    for _ in range(2):
+        freezer.tick(timedelta(seconds=2))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    assert told == [["usages"]]
+
+
 @pytest.mark.usefixtures("home")
 async def test_the_one_pass_reads_every_place(hass: HomeAssistant) -> None:
     """Test the pass on its own reads what the kept places hold."""
@@ -544,3 +720,52 @@ async def test_the_one_pass_reads_every_place(hass: HomeAssistant) -> None:
         (place.kind, place.id) for place in usages.places.values()
     }
     assert not unreadable
+
+
+@pytest.mark.parametrize(
+    ("target", "unsure"),
+    [
+        # What a state trigger hands on is an entity the automation names.
+        ("{{ trigger.entity_id }}", set()),
+        ("{{ trigger.to_state.entity_id }}", set()),
+        ("{{ wait.trigger.entity_id }}", set()),
+        # What an event, a webhook or MQTT hands on can be any entity.
+        ("{{ trigger.event.data.entity_id }}", {UNSURE_WORKED_OUT}),
+        ("{{ trigger.json.lamp }}", {UNSURE_WORKED_OUT}),
+        ("{{ trigger.payload }}", {UNSURE_WORKED_OUT}),
+        ("{{ wait.trigger.event.data.entity_id }}", {UNSURE_WORKED_OUT}),
+        ("{{ states(trigger.event.data.entity_id) }}", {UNSURE_WORKED_OUT}),
+    ],
+)
+def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
+    """Test only what the trigger itself names is known, never its payload."""
+    config = {
+        "triggers": [{"trigger": "event", "event_type": "lamp"}],
+        "actions": [{"action": "light.turn_on", "target": {"entity_id": target}}],
+    }
+
+    assert unsure_in_configuration(config) == unsure
+
+
+@pytest.mark.parametrize(
+    ("config", "unsure"),
+    [
+        ({"views": [{"cards": [{"type": "light", "entity": "light.lamp"}]}]}, set()),
+        ({"strategy": {"type": "areas"}}, {UNSURE_DRAWN_WHEN_OPENED}),
+        ({"views": [{"strategy": {"type": "areas"}}]}, {UNSURE_DRAWN_WHEN_OPENED}),
+        (
+            {"views": [{"sections": [{"strategy": {"type": "area"}}]}]},
+            {UNSURE_DRAWN_WHEN_OPENED},
+        ),
+        # A card of its own making is no strategy, whatever it holds.
+        ({"views": [{"cards": [{"type": "custom:x", "strategy": {}}]}]}, set()),
+    ],
+)
+def test_a_strategy_anywhere_is_drawn_when_opened(
+    config: dict[str, Any], unsure: set[str]
+) -> None:
+    """Test a strategy of the dashboard, a view or a section is said, not read."""
+    # A dashboard Home Assistant stores, the part read here.
+    place = read_dashboard(SimpleNamespace(config=config), "dash", config)
+
+    assert place.unsure == unsure

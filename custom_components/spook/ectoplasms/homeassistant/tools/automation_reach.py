@@ -134,6 +134,9 @@ class SpookTool(AbstractSpookTool):
             data["automation"]["blueprint"] = place["blueprint"]
         if place["unsure"]:
             data["unsure"] = unsure_says(place["unsure"])
-        data["not_read"] = not_read_says(async_not_read(hass, usages).as_dict())
+        # What other places leave open is no part of what this one reaches.
+        data["not_read"] = not_read_says(
+            async_not_read(hass, usages).as_dict(), unsure_places=False
+        )
         data["hint"] = _NEXT
         return ToolResult(data=data)

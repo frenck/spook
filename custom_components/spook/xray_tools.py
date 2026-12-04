@@ -170,9 +170,30 @@ _ALWAYS_NOT_READ: Final = (
 )
 
 
-def not_read_says(not_read: Mapping[str, Any]) -> list[str]:
-    """Return what was not read, the way a model reads it, so nothing passes for unused."""
+# How many places that may use more than they name an answer names.
+_UNSURE_PLACES_NAMED: Final = 10
+
+
+def not_read_says(
+    not_read: Mapping[str, Any], *, unsure_places: bool = True
+) -> list[str]:
+    """Return what was not read, the way a model reads it, so nothing passes for unused.
+
+    With `unsure_places`, the places that may use more than they name: an
+    answer about who uses something leaves them out when they do not name it.
+    """
     said = [_ALWAYS_NOT_READ]
+    if unsure_places and (unsure := not_read["unsure"]):
+        named = ", ".join(
+            f"{place['name']} ({place['kind']})"
+            for place in unsure[:_UNSURE_PLACES_NAMED]
+        )
+        more = len(unsure) - _UNSURE_PLACES_NAMED
+        said.append(
+            "Places that work out part of what they use only when they run, "
+            f"so they may use it too: {named}"
+            + (f", and {more} more." if more > 0 else ".")
+        )
     if not_read["dashboards_not_loaded"]:
         said.append(
             "Dashboards that would not load: "
