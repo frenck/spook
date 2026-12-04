@@ -45,8 +45,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "915d6bee089ebb5f",
-      "source": "78d17081e58bb613",
+      "hash": "059faa01c973c99c",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input number: Create an input number 👻": "Nombre: Créer une entrée numérique 👻",
@@ -92,12 +92,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "527deaae849c79ab",
-      "source": "b31132fd5e376e2c",
+      "hash": "b57a5f92d176f62c",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input number: Delete an input number 👻": "Nombre: Supprimer une entrée numérique 👻",
@@ -136,12 +136,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-number",
-      "hash": "5ce90c2f6117b8ba",
-      "source": "728536389a4e1be3",
+      "hash": "0393f24b58fcfb47",
+      "source": "c452ba9d07fdeeec",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -167,7 +167,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",
@@ -334,8 +333,8 @@
     },
     {
       "id": "set-range",
-      "hash": "f0b1051206a375f8",
-      "source": "fee19e84b42417b7",
+      "hash": "e0312ad76913ac7a",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input number: Set range 👻": "Nombre: Définir la plage 👻",
@@ -354,7 +353,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",
@@ -374,7 +372,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",

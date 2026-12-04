@@ -48,8 +48,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "7c3834b268666e42",
-      "source": "a4f1fd02469c1216",
+      "hash": "54b949e114a490cf",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "アクションを追加",
         "Input boolean: Create an input boolean 👻": "真偽値入力(Booleans): 真偽値入力を作成 👻",
@@ -89,12 +89,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "dccbdbba12c3a170",
-      "source": "10f448373f41db35",
+      "hash": "f1cdd80e68e6809e",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "アクションを追加",
         "Input boolean: Delete an input boolean 👻": "真偽値入力(Booleans): 真偽値入力を削除 👻",
@@ -133,12 +133,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "f33aba07a6a592d3",
-      "source": "50fcbca5a879c8de",
+      "hash": "48f5033d766b98e1",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -159,7 +159,6 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
-        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",

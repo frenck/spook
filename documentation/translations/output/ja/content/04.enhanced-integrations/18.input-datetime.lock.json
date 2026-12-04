@@ -34,10 +34,12 @@
     },
     {
       "id": "actions",
-      "hash": "4c5a95d0490359d9",
-      "source": "2992c6060daa8b1f",
+      "hash": "117adf29ef4798be",
+      "source": "6d26092c11789d2d",
       "glossary": {
-        "action": "アクション"
+        "action": "アクション",
+        "automation": "オートメーション",
+        "script": "スクリプト"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -134,8 +136,8 @@
     },
     {
       "id": "update-an-input-datetime",
-      "hash": "b8d4a0e34b31c8af",
-      "source": "f1ac8c356bd4633f",
+      "hash": "27f18c6bc24810d0",
+      "source": "786db0a2752799c5",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -158,7 +160,6 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
-        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",

@@ -34,10 +34,12 @@
     },
     {
       "id": "actions",
-      "hash": "a79dd2409cdcc1ce",
-      "source": "bd70bd8cc6a0eb36",
+      "hash": "b47dad25a940465f",
+      "source": "77a0d747710d537d",
       "glossary": {
-        "action": "azione"
+        "action": "azione",
+        "automation": "automazione",
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"
@@ -139,8 +141,8 @@
     },
     {
       "id": "update-an-input-text",
-      "hash": "dd3fd25693b82b1a",
-      "source": "450e96ee92227364",
+      "hash": "25e898a6dd96d30d",
+      "source": "0071fc2de85e4a96",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -167,7 +169,6 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
-        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",

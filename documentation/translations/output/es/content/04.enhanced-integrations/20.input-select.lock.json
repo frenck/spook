@@ -44,8 +44,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "3fd2542994c32d27",
-      "source": "60ce32d4e1925c8f",
+      "hash": "622ba36548171269",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Añadir acción",
         "Input select: Create an input select 👻": "Entrada de selección: Crear una entrada de selección 👻",
@@ -87,12 +87,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "9a1e4f0a810ac5aa",
-      "source": "7324349b407e1966",
+      "hash": "244712b1a4169d27",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Añadir acción",
         "Input select: Delete an input select 👻": "Entrada de selección: Eliminar una entrada de selección 👻",
@@ -129,12 +129,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "5c3017ee378411ea",
-      "source": "c0f6914ba73c262d",
+      "hash": "f67cad2e685c2b13",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -156,7 +156,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -180,8 +179,8 @@
     },
     {
       "id": "add-options",
-      "hash": "4ea984f3133e637f",
-      "source": "d24695127c174a8c",
+      "hash": "b4e28c382bb3e78a",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -197,7 +196,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -221,8 +219,8 @@
     },
     {
       "id": "remove-options",
-      "hash": "9f9177c81ffcfc04",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "6c35c0095c1299e2",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -238,7 +236,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",

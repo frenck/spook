@@ -45,8 +45,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "8a6760249c8a30a8",
-      "source": "a4f1fd02469c1216",
+      "hash": "8ade6afd9c436de2",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input boolean: Create an input boolean 👻": "Boolean invoer: Een invoerboolean aanmaken 👻",
@@ -69,12 +69,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "8c75fdcfa6c2328a",
-      "source": "10f448373f41db35",
+      "hash": "9761649d548cbcb4",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input boolean: Delete an input boolean 👻": "Boolean invoer: Een invoerboolean verwijderen 👻",
@@ -93,12 +93,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "9777b40b5debef20",
-      "source": "50fcbca5a879c8de",
+      "hash": "8517fcd34a42ed6d",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -118,8 +118,7 @@
         "icon": "icoon",
         "label": "label",
         "restart": "herstarten",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
       "date": "2026-12-04"

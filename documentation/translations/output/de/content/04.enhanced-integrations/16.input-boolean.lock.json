@@ -45,8 +45,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "fb881fbb2ab09aa8",
-      "source": "a4f1fd02469c1216",
+      "hash": "22c71ea1e456acbe",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input boolean: Create an input boolean 👻": "Boolesche Eingabe: Schalter-Helfer anlegen 👻",
@@ -69,12 +69,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "7d25c159b5c8bb89",
-      "source": "10f448373f41db35",
+      "hash": "0075597f714d8573",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input boolean: Delete an input boolean 👻": "Boolesche Eingabe: Schalter-Helfer löschen 👻",
@@ -93,12 +93,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "da119f0e2eaddb8d",
-      "source": "50fcbca5a879c8de",
+      "hash": "64ab055c4b38523b",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -118,8 +118,7 @@
         "icon": "Symbol",
         "label": "Label",
         "restart": "neu starten",
-        "script": "Skript",
-        "user": "Benutzer"
+        "script": "Skript"
       },
       "model": "manual",
       "date": "2026-12-04"

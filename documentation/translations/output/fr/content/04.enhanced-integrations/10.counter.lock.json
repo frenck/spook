@@ -117,8 +117,8 @@
     },
     {
       "id": "create-a-counter",
-      "hash": "a3f9972ea941b2cb",
-      "source": "7e007da3c1ed216e",
+      "hash": "142b5eca46fa0732",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "Ajouter une action",
         "Counter: Create a counter 👻": "Compteur: Créer un compteur 👻",
@@ -163,12 +163,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "80a02cbffeac694e",
-      "source": "acd0552b933fefd1",
+      "hash": "2bbc7f6ce3d4c6ca",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "Ajouter une action",
         "Counter: Delete a counter 👻": "Compteur: Supprimer un compteur 👻",
@@ -206,12 +206,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-a-counter",
-      "hash": "cb30e8159ed114d6",
-      "source": "08b95ad12c2db2d0",
+      "hash": "635ad73ce4611aca",
+      "source": "c4477017efa4508f",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -236,7 +236,6 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
-        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",

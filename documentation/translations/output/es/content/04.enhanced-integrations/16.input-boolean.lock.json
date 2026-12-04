@@ -48,8 +48,8 @@
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "b5a1a6dcbe24c222",
-      "source": "a4f1fd02469c1216",
+      "hash": "6e4100a4c9538fc0",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Añadir acción",
         "Input boolean: Create an input boolean 👻": "Entrada booleana: Crear una entrada booleana 👻",
@@ -89,12 +89,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "892c0e4cadc2fba8",
-      "source": "10f448373f41db35",
+      "hash": "f4768fae84677c12",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Añadir acción",
         "Input boolean: Delete an input boolean 👻": "Entrada booleana: Eliminar una entrada booleana 👻",
@@ -132,12 +132,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-boolean",
-      "hash": "e398cd843cb909a3",
-      "source": "50fcbca5a879c8de",
+      "hash": "2c054cfde04ac584",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -158,7 +158,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",

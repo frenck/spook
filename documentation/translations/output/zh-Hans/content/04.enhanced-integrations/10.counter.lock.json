@@ -115,8 +115,8 @@
     },
     {
       "id": "create-a-counter",
-      "hash": "16083e22db451a66",
-      "source": "7e007da3c1ed216e",
+      "hash": "9baa56efa840d8fa",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "添加动作",
         "Counter: Create a counter 👻": "计数器: 创建计数器 👻",
@@ -161,12 +161,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "38446f31237b6f34",
-      "source": "acd0552b933fefd1",
+      "hash": "f7e8835c51897a31",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "添加动作",
         "Counter: Delete a counter 👻": "计数器: 删除计数器 👻",
@@ -204,12 +204,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-a-counter",
-      "hash": "a63b445583723d5f",
-      "source": "08b95ad12c2db2d0",
+      "hash": "a1d28882745452e5",
+      "source": "c4477017efa4508f",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -234,7 +234,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",

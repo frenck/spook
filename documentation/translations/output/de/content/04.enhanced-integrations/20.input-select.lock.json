@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-select",
-      "hash": "137d5bef887e8b4a",
-      "source": "60ce32d4e1925c8f",
+      "hash": "66d55a3a2e71e1e7",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Create an input select 👻": "Auswahl-Eingabe: Dropdown-Helfer anlegen 👻",
@@ -67,12 +67,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "c776626c13d35632",
-      "source": "7324349b407e1966",
+      "hash": "b393d56e3e4aed3a",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input select: Delete an input select 👻": "Auswahl-Eingabe: Dropdown-Helfer löschen 👻",
@@ -91,12 +91,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-select",
-      "hash": "c3052ae814daa206",
-      "source": "c0f6914ba73c262d",
+      "hash": "3f0618768e9a0ab2",
+      "source": "8f943fa9606c5d08",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -117,16 +117,15 @@
         "icon": "Symbol",
         "label": "Label",
         "restart": "neu starten",
-        "script": "Skript",
-        "user": "Benutzer"
+        "script": "Skript"
       },
       "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "add-options",
-      "hash": "28a998a4c7e7ae90",
-      "source": "d24695127c174a8c",
+      "hash": "942b737d6f9fc138",
+      "source": "3071cdf73fdf3a00",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -141,16 +140,15 @@
         "helper": "Helfer",
         "label": "Label",
         "restart": "neu starten",
-        "script": "Skript",
-        "user": "Benutzer"
+        "script": "Skript"
       },
       "model": "manual",
       "date": "2026-12-04"
     },
     {
       "id": "remove-options",
-      "hash": "ddbdcee2f221e7e3",
-      "source": "e79a5fe59ee0bd7e",
+      "hash": "5e41f950d87dbea1",
+      "source": "edfdee5695c685b9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -165,8 +163,7 @@
         "helper": "Helfer",
         "label": "Label",
         "restart": "neu starten",
-        "script": "Skript",
-        "user": "Benutzer"
+        "script": "Skript"
       },
       "model": "manual",
       "date": "2026-12-04"

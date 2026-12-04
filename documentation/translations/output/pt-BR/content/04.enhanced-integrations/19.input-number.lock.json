@@ -42,8 +42,8 @@
     },
     {
       "id": "create-an-input-number",
-      "hash": "04e7478cbe7bd09f",
-      "source": "78d17081e58bb613",
+      "hash": "6fdd87015fcfb164",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input number: Create an input number 👻": "Entrada numérica: Criar uma entrada numérica 👻",
@@ -75,12 +75,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "521019cc5a428f3e",
-      "source": "b31132fd5e376e2c",
+      "hash": "603d7e789a1ff7cb",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input number: Delete an input number 👻": "Entrada numérica: Excluir uma entrada numérica 👻",
@@ -97,17 +97,18 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "update-an-input-number",
-      "hash": "526a040f89d234ed",
-      "source": "728536389a4e1be3",
+      "hash": "0c720d9c9832d0e7",
+      "source": "c452ba9d07fdeeec",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -133,7 +134,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuário",
+        "by hand": "à mão",
         "search for": "pesquise por",
         "string": "texto"
       },
@@ -228,8 +229,8 @@
     },
     {
       "id": "set-range",
-      "hash": "8f5ffc06e73bb498",
-      "source": "fee19e84b42417b7",
+      "hash": "0811e16558560faa",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input number: Set range 👻": "Entrada numérica: Definir a faixa 👻",
@@ -248,12 +249,11 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuário",
         "by hand": "à mão",
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
