@@ -104,12 +104,14 @@ class SpookTool(AbstractSpookTool):
             if (refusal := entry_refusal(entry)) is not None:
                 return error(refusal)
 
-            described = {
-                "config_entry": entry_row(entry),
-                **entry_notes(hass, entry),
-            }
             removal = await async_entry_removal(hass, entry)
-            token = removal.token("config_entry", entry_id)
+
+            # After the places were found, so they are what holds right now.
+            # Part of the token: whether it is the last entry, and what
+            # needs it, are warnings the person agreed to as well.
+            notes = entry_notes(hass, entry)
+            described = {"config_entry": entry_row(entry), **notes}
+            token = removal.token("config_entry", entry_id, notes)
 
             if confirm is None:
                 return ToolResult(
@@ -139,8 +141,8 @@ class SpookTool(AbstractSpookTool):
             "action": "removed",
             **described,
             **removal.as_dict(limit),
-            "broken_references": removal.places(),
-            "next": after_removal(removal.places()),
+            "broken_references": removal.broken(),
+            "next": after_removal(removal.broken()),
         }
         if result.get("require_restart"):
             data["note"] = (

@@ -294,3 +294,64 @@ async def test_a_dashboard_it_could_not_read_is_named(
 
     assert result.data["not_looked_at"] == ["Dashboards that would not load: broken."]
     assert result.data["confirm"] != whole.data["confirm"]
+
+
+async def test_a_changed_warning_is_refused(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, hub: ConfigEntry
+) -> None:
+    """Test the warnings are part of what the person agreed to.
+
+    With a second entry, this one is not the last. Once that one goes, it
+    is, and the person was never told.
+    """
+    shed = MockConfigEntry(domain=_GARDEN, title="Shed")
+    shed.add_to_hass(hass)
+    listed = await call(_NAME, hass_admin_user, entry_id=hub.entry_id)
+    assert listed.data["last_entry_of_integration"] is False
+    await hass.config_entries.async_remove(shed.entry_id)
+
+    result = await call(
+        _NAME, hass_admin_user, entry_id=hub.entry_id, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert result.data["error"] == NOT_WHAT_WAS_SHOWN
+    assert hass.config_entries.async_get_entry(hub.entry_id) is not None
+
+
+async def test_what_goes_along_is_not_counted_as_broken(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a place removed along with the entry breaks nothing.
+
+    A template helper reading its own sensor uses it, and goes with it.
+    """
+    echo = MockConfigEntry(
+        domain="template",
+        title="Echo",
+        options={
+            "template_type": "sensor",
+            "name": "Echo",
+            "state": "{{ states('sensor.echo') }}",
+        },
+    )
+    echo.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "template",
+        echo.entry_id,
+        suggested_object_id="echo",
+        config_entry=echo,
+    )
+    hass.data["lovelace"] = SimpleNamespace(dashboards={})
+
+    listed = await call(_NAME, hass_admin_user, entry_id=echo.entry_id)
+    assert listed.data["used_by"], listed.data
+    assert listed.data["used_by"][0]["goes_along"] is True
+
+    result = await call(
+        _NAME, hass_admin_user, entry_id=echo.entry_id, confirm=listed.data["confirm"]
+    )
+
+    assert not result.error, result.data
+    assert result.data["broken_references"] == 0

@@ -161,7 +161,7 @@ class SpookTool(AbstractSpookTool):
                 "action": "removed",
                 **described,
                 **removal.as_dict(limit),
-                "broken_references": removal.places(),
-                "next": after_removal(removal.places()),
+                "broken_references": removal.broken(),
+                "next": after_removal(removal.broken()),
             }
         )

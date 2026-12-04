@@ -146,12 +146,34 @@ class Removal:
     used_by: list[dict[str, str]] = field(default_factory=list)
     #: The URL paths of the dashboards that would not load, so were not read.
     unreadable_dashboards: list[str] = field(default_factory=list)
+    #: The IDs of everything that goes: its entities, its devices, and the
+    #: config entry. A place that is one of those goes along with it.
+    going: frozenset[str] = frozenset()
 
     def places(self) -> int:
-        """Return how many places use any of it: what breaks once it is gone."""
+        """Return how many places use any of it."""
         return len({(usage["kind"], usage["id"]) for usage in self.used_by})
 
-    def token(self, *what: str) -> str:
+    def goes_along(self, usage: dict[str, str]) -> bool:
+        """Return whether a place using it is removed along with it.
+
+        Like a template helper of the entry that reads the entry's own
+        sensor. A helper is named by its entity IDs, comma separated, so
+        it goes along when all of them do.
+        """
+        return {part.strip() for part in usage["id"].split(",")} <= self.going
+
+    def broken(self) -> int:
+        """Return how many places stay behind, pointing at what is gone."""
+        return len(
+            {
+                (usage["kind"], usage["id"])
+                for usage in self.used_by
+                if not self.goes_along(usage)
+            }
+        )
+
+    def token(self, *what: Any) -> str:
         """Return the confirm token: everything the list shows, in short.
 
         Not the state of the config entry: one that retries its setup now
@@ -229,7 +251,10 @@ class Removal:
             "entities": list(self.entity_ids[:limit]),
             "used_by_places": self.places(),
             "used_by_total": len(self.used_by),
-            "used_by": list(self.used_by[:limit]),
+            "used_by": [
+                {**usage, "goes_along": True} if self.goes_along(usage) else usage
+                for usage in self.used_by[:limit]
+            ],
         }
 
         if self.unreadable_dashboards:
@@ -255,14 +280,16 @@ def _snapshot(devices: list[Any], entity_ids: list[str]) -> Snapshot:
 
 
 async def _async_removal(
-    hass: HomeAssistant, look: Callable[[], tuple[list[Any], list[str]]]
+    hass: HomeAssistant,
+    look: Callable[[], tuple[list[Any], list[str]]],
+    entry_id: str | None = None,
 ) -> Removal:
     """Return what goes along, with every place that uses it.
 
     Entities are read the way `spook__find_usages` reads them, devices the
     way `spook__describe` does: automations and scripts only. `look` says
     what goes along. It is asked now, and kept for the last look before
-    the removal.
+    the removal. `entry_id` is the config entry that goes, if one does.
     """
     devices, entity_ids = look()
 
@@ -284,6 +311,10 @@ async def _async_removal(
         entity_ids=entity_ids,
         used_by=used_by,
         unreadable_dashboards=sorted(unreadable),
+        going=frozenset(
+            {*entity_ids, *(device.id for device in devices)}
+            | ({entry_id} if entry_id else set())
+        ),
     )
 
 
@@ -406,7 +437,7 @@ async def async_entry_removal(hass: HomeAssistant, entry: ConfigEntry) -> Remova
         )
         return devices, entity_ids
 
-    return await _async_removal(hass, _look)
+    return await _async_removal(hass, _look, entry.entry_id)
 
 
 async def async_remove_entry(hass: HomeAssistant, entry_id: str) -> JsonObjectType:
