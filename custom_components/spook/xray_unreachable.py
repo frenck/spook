@@ -379,6 +379,13 @@ class UnreachableTracker:
             ),
         ]
 
+        # Spook looks from now on: what reports now, it sees reporting. A
+        # reload before settling would otherwise see nothing until then.
+        now = dt_util.utcnow()
+        for device_id in {*self._memory.unreachable, *self._owners.values()}:
+            if _async_reach(self._hass, device_id) is _Reach.REPORTS:
+                self._memory.reporting_since.setdefault(device_id, now)
+
         if self._hass.state is not CoreState.running:
             self._stop_waiting = self._hass.bus.async_listen_once(
                 EVENT_HOMEASSISTANT_STARTED, self._async_started

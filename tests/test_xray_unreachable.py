@@ -736,6 +736,41 @@ async def test_a_reload_of_spook_starts_the_minute_anew(
     stop()
 
 
+async def test_a_reload_of_spook_while_starting_sees_who_reports(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a reload before settling counts reporting from the reload on.
+
+    The lamp, written down, reports again while Home Assistant starts, and
+    Spook reloads. Nothing changes for it after that, yet Spook saw it
+    report all along: at settling it is back, and when it goes, that is
+    exact.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    stored = {"devices": {lamp: {"at": A_MONTH_AGO.isoformat(), "exact": True}}}
+    hass.data[DATA_XRAY_UNREACHABLE_MEMORY] = _Memory(hass, None, stored)
+    hass.set_state(CoreState.starting)
+    stop = await async_setup_xray_unreachable(hass)
+    await _started(hass)
+
+    await _later(hass, freezer, timedelta(minutes=1))
+    _set(hass, light, STATE_ON)
+    await hass.async_block_till_done()
+    await _later(hass, freezer, timedelta(minutes=1))
+    stop()
+    stop = await async_setup_xray_unreachable(hass)
+    assert not hass.data[DATA_XRAY_UNREACHABLE].settled
+
+    await _later(hass, freezer, SETTLE_AFTER_START - timedelta(minutes=2))
+    went = await _later(hass, freezer, timedelta(seconds=30))
+    _set(hass, light, STATE_UNAVAILABLE)
+    await hass.async_block_till_done()
+    assert async_unreachable_since(hass, lamp) == Unreachable(at=went, exact=True)
+    stop()
+
+
 async def test_a_registry_change_while_starting_keeps_the_moment(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
