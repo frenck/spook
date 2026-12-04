@@ -157,8 +157,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "7062cfb866f92c63",
-      "source": "f6e84b548ae4e8a4",
+      "hash": "7a17dad1e0d0fef4",
+      "source": "b2062530e4231eea",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -193,7 +193,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-04"
     }
   ]
 }
