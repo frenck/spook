@@ -174,6 +174,13 @@ NEEDLE_AREA = 0.5
 # share an edge.
 REGROWTH = 0.01
 
+# The far line of the gap lies a hair off the grid. Right on it, it runs
+# through the points and along the edges of curves Material Design Icons
+# draws, and skia-pathops cuts those wrong without a word: the right half of
+# the middle arc of `wifi` gone, or no cut at all for `wifi-refresh`. A hair
+# off it, every drawing in `mdi/` cuts the way it should.
+OFF_GRID = 0.001
+
 # The families, the folders a drawing goes in, in the order the icon browser
 # on the website shows them as its groups. The website has a name for each
 # in `documentation/locales/en.json`, under `icons.groups`.
@@ -1279,7 +1286,7 @@ def cut_off(data: str) -> str:
     parse_path(data, drawing.getPen())
     drawing = pathops.simplify(drawing, fix_winding=True)
 
-    gap = _side(pathops, GAP[0] + OVERLAP, GAP[1])
+    gap = _side(pathops, GAP[0] + OVERLAP, GAP[1] + OFF_GRID)
     cut = pathops.op(drawing, gap, pathops.PathOp.DIFFERENCE)
     cut = _without_needles(pathops, cut)
     off = pathops.op(cut, _polygon(pathops, *SLASH), pathops.PathOp.UNION)

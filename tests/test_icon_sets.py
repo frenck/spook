@@ -298,7 +298,14 @@ def test_the_cut_leaves_no_needle() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["weather-lightning", "weather-snowy", "weather-hail", "car-brake-parking"]
+    "name",
+    [
+        "weather-lightning",
+        "weather-snowy",
+        "weather-hail",
+        "car-brake-parking",
+        "wifi-refresh",
+    ],
 )
 def test_the_cut_takes_curves_and_strokes(name: str) -> None:
     """These made `off` give up: the curves of a cloud, the arcs of a brake."""
@@ -307,6 +314,19 @@ def test_the_cut_takes_curves_and_strokes(name: str) -> None:
     assert drawing is not None
 
     assert generator.cut_off(drawing)
+
+
+def test_the_cut_keeps_what_lies_outside_the_gap() -> None:
+    """The middle arc of `wifi` keeps its right half.
+
+    With the far line of the gap right on the grid, the cut lost it.
+    """
+    generator = _generator()
+    drawing = generator.mdi_path("wifi")
+    assert drawing is not None
+
+    right_half = [(16.6, 11.9), (17.1, 10.6)]
+    assert _filled(generator.cut_off(drawing), *right_half) == [True, True]
 
 
 def test_the_cut_keeps_corners_sharp() -> None:
