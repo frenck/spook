@@ -601,6 +601,46 @@ describe("the list of No room yet", () => {
     expect(done.find("a").attributes("href")).toContain("/xray");
     expect(wrapper.find("[data-no-room-row]").exists()).toBe(false);
   });
+
+  it("hands the focus to the celebration when the last focused row leaves", async () => {
+    const { hass, state, tick } = withNoRoom(twelve());
+    const { wrapper } = await mountPanel(hass, "/xray/no-room");
+
+    (wrapper.find('[data-no-room-row="door"]').element as HTMLElement).focus();
+    state.noRoom.devices = [];
+    tick([null]);
+    await flushPromises();
+
+    // Not lost to the page: on what says the list is done, which a screen
+    // reader reads, with the way back right after it.
+    expect(document.activeElement?.hasAttribute("data-no-room-done")).toBe(
+      true,
+    );
+    expect(document.activeElement?.textContent).toContain(
+      "xray.no_room.done_title",
+    );
+  });
+
+  it("lands on the celebration after giving the last device a room", async () => {
+    const navigate = vi.fn();
+    vi.spyOn(window, "parent", "get").mockReturnValue({
+      customPanel: { navigate },
+    } as unknown as Window);
+    const { hass, state } = withNoRoom(
+      noRoom({ devices: [device("phone", { name: "Old phone" })] }),
+    );
+    const first = await mountPanel(hass, "/xray/no-room");
+    await first.wrapper.find('[data-no-room-row="phone"]').trigger("click");
+    first.wrapper.unmount();
+
+    state.noRoom.devices = [];
+    await mountPanel(hass, "/xray/no-room");
+    await flushPromises();
+
+    expect(document.activeElement?.hasAttribute("data-no-room-done")).toBe(
+      true,
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------

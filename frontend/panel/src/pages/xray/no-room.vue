@@ -126,7 +126,11 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
             mood="celebrating"
             :size="80"
           />
-          <h1 class="font-display text-xl font-bold text-highlighted">
+          <h1
+            class="font-display text-xl font-bold text-highlighted outline-none"
+            tabindex="-1"
+            data-no-room-done
+          >
             {{ t("xray.no_room.done_title") }}
           </h1>
           <p class="text-sm text-muted">{{ t("xray.no_room.done_text") }}</p>

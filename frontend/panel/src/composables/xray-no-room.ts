@@ -62,7 +62,10 @@ const take = (): Place | undefined => {
  *   tab. A row that goes hands the focus to the one after it, and a row
  *   that moved to another group keeps it.
  *
- * Rows carry `data-no-room-row` with their device ID.
+ * Once no row is left, the focus goes to what says the list is done.
+ *
+ * Rows carry `data-no-room-row` with their device ID, and that heading
+ * carries `data-no-room-done`.
  */
 export const useKeptPlace = (
   list: Ref<HTMLElement | null>,
@@ -72,6 +75,12 @@ export const useKeptPlace = (
     list.value?.querySelector<HTMLElement>(
       `[data-no-room-row="${CSS.escape(id)}"]`,
     ) ?? null;
+
+  /** The row to land on, or, with none left, what says the list is done. */
+  const landing = (id: string | undefined): HTMLElement | null =>
+    id === undefined
+      ? (list.value?.querySelector<HTMLElement>("[data-no-room-done]") ?? null)
+      : rowElement(id);
 
   const focusedRow = (): string | undefined =>
     (document.activeElement as HTMLElement | null)?.closest<HTMLElement>(
@@ -99,10 +108,9 @@ export const useKeptPlace = (
     }
     window.scrollTo({ top: place.window });
 
-    const id = standIn(place.rows, now, place.device);
-    if (id !== undefined) {
-      rowElement(id)?.focus({ preventScroll: true });
-    }
+    landing(standIn(place.rows, now, place.device))?.focus({
+      preventScroll: true,
+    });
   };
 
   // What had the focus before the list changed, read before the rows go.
@@ -139,8 +147,7 @@ export const useKeptPlace = (
       // that stays can still get a new element, like when its group shrank
       // to one and it moved into everything else: then it gets the focus
       // back.
-      const id = standIn(was.rows, now, was.id);
-      const element = id === undefined ? null : rowElement(id);
+      const element = landing(standIn(was.rows, now, was.id));
       if (element && element !== document.activeElement) {
         element.focus({ preventScroll: true });
       }
