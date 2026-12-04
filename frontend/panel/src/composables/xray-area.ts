@@ -64,8 +64,13 @@ export const useXrayArea = (areaId: string | null) => {
     return { area, overview };
   };
 
-  const { answer: view, problem } = useXrayFollow(ask, (tick, current) =>
+  const {
+    answer: view,
+    problem,
+    retrying,
+    retry,
+  } = useXrayFollow(ask, (tick, current) =>
     areaTickMatters(areaId, tick, current),
   );
-  return { view, problem };
+  return { view, problem, retrying, retry };
 };

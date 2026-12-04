@@ -17,6 +17,7 @@ import { useXrayArea } from "../../composables/xray-area";
 import { layoutRoom, readRoom, type Door } from "../../xray-area";
 import { doorWords, roomNames } from "../../xray-area-words";
 import SpookGhost from "../SpookGhost.vue";
+import XrayProblem from "./XrayProblem.vue";
 import XrayRoomPicture from "./XrayRoomPicture.vue";
 import XrayRoomSide from "./XrayRoomSide.vue";
 
@@ -25,7 +26,7 @@ const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 const router = useRouter();
-const { view, problem } = useXrayArea(props.areaId);
+const { view, problem, retrying, retry } = useXrayArea(props.areaId);
 const { settings } = useSpookSettings();
 
 // Where a device gets its room, in Home Assistant.
@@ -144,14 +145,12 @@ const openDevices = (event: MouseEvent) => {
 
 <template>
   <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
-    <div
+    <XrayProblem
       v-if="problem"
-      class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
-      data-xray-problem
-    >
-      <SpookGhost :light="!hass.themes.darkMode" mood="ghosted" :size="72" />
-      <p class="text-sm text-muted">{{ t(`xray.problems.${problem}`) }}</p>
-    </div>
+      :problem="problem"
+      :retrying="retrying"
+      @retry="retry"
+    />
 
     <div
       v-else-if="!view"

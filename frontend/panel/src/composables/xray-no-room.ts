@@ -13,11 +13,11 @@ import { useXrayFollow } from "./xray-follow";
  * change to a device. See `changesNoRoom`.
  */
 export const useXrayNoRoom = () => {
-  const { answer, problem } = useXrayFollow(
+  const { answer, problem, retrying, retry } = useXrayFollow(
     (hass) => xrayArea(hass, null),
     changesNoRoom,
   );
-  return { noRoom: answer, problem };
+  return { noRoom: answer, problem, retrying, retry };
 };
 
 /** Where the place is kept while Home Assistant shows a device. */

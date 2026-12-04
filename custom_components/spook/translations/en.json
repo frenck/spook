@@ -7827,8 +7827,9 @@
       "problems": {
         "not_set_up": "Home Assistant is still starting. I draw your home once it runs.",
         "not_loaded": "Spook is not loaded right now. I draw your home again once it is back.",
-        "failed": "I could not ask Home Assistant for your home. Reload this page to try again."
-      }
+        "failed": "I could not ask Home Assistant for your home."
+      },
+      "try_again": "Try again"
     }
   }
 }

@@ -13,6 +13,7 @@ import { computed } from "vue";
 import XrayList from "../../components/xray/XrayList.vue";
 import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
 import XrayPicture from "../../components/xray/XrayPicture.vue";
+import XrayProblem from "../../components/xray/XrayProblem.vue";
 import XraySide from "../../components/xray/XraySide.vue";
 import XrayViews from "../../components/xray/XrayViews.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
@@ -24,7 +25,7 @@ import { layoutHome, readHome, type DrawnArea } from "../../xray";
 
 const t = useStrings();
 const hass = useHass();
-const { overview, problem } = useXrayOverview();
+const { overview, problem, retrying, retry } = useXrayOverview();
 const { view, remember } = useXrayView();
 
 // Where areas are made, in Home Assistant.
@@ -86,14 +87,12 @@ const openAreas = (event: MouseEvent) => {
 
 <template>
   <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
-    <div
+    <XrayProblem
       v-if="problem"
-      class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
-      data-xray-problem
-    >
-      <SpookGhost :light="!hass.themes.darkMode" mood="ghosted" :size="72" />
-      <p class="text-sm text-muted">{{ t(`xray.problems.${problem}`) }}</p>
-    </div>
+      :problem="problem"
+      :retrying="retrying"
+      @retry="retry"
+    />
 
     <div
       v-else-if="!home || !layout"

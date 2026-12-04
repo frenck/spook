@@ -8,6 +8,11 @@ import { fetchXrayOverview } from "@spook/shared/websocket/xray-overview";
 import { useXrayFollow } from "./xray-follow";
 
 export const useXrayOverview = () => {
-  const { answer: overview, problem } = useXrayFollow(fetchXrayOverview);
-  return { overview, problem };
+  const {
+    answer: overview,
+    problem,
+    retrying,
+    retry,
+  } = useXrayFollow(fetchXrayOverview);
+  return { overview, problem, retrying, retry };
 };
