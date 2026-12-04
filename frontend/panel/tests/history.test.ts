@@ -5,7 +5,14 @@ import { createRouter } from "vue-router";
 import { createHomeAssistantHistory, type MainWindow } from "../src/history";
 
 const page = defineComponent({ render: () => null });
-const routes = ["/", "/rules", "/repairs", "/things"].map((path) => ({
+const routes = [
+  "/",
+  "/rules",
+  "/repairs",
+  "/things",
+  "/xray",
+  "/xray/area/:area",
+].map((path) => ({
   path,
   component: page,
 }));
@@ -52,11 +59,12 @@ const homeAssistant = (start: string) => {
   };
 };
 
-const panel = async (start: string) => {
+const panel = async (start: string, prefix = "/spook", inside = "/") => {
   const main = homeAssistant(start);
   const { history, follow } = createHomeAssistantHistory(
     main.mainWindow,
-    "/spook",
+    prefix,
+    inside,
   );
   const router = createRouter({ history, routes });
   const stop = follow(router);
@@ -140,5 +148,48 @@ describe("the panel's address in the main window", () => {
     await flushPromises();
 
     expect(router.currentRoute.value.path).toBe("/rules");
+  });
+});
+
+describe("X-ray's own address, behind its door in the sidebar", () => {
+  const xray = (start: string) => panel(start, "/xray", "/xray");
+
+  it("opens on X-ray at the item itself", async () => {
+    const { router, navigate } = await xray("/xray");
+
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("opens inside a room, like after a reload", async () => {
+    const { router } = await xray("/xray/area/kitchen");
+
+    expect(router.currentRoute.value.path).toBe("/xray/area/kitchen");
+  });
+
+  it("has the same address in the main window as in the panel", async () => {
+    const { router, url } = await xray("/xray");
+
+    await router.push("/xray/area/kitchen");
+    expect(url()).toBe("/xray/area/kitchen");
+
+    await router.push("/xray");
+    expect(url()).toBe("/xray");
+  });
+
+  it("links with X-ray's address, for a new tab", async () => {
+    const { router } = await xray("/xray");
+
+    expect(router.resolve("/xray/area/kitchen").href).toBe(
+      "/xray/area/kitchen",
+    );
+  });
+
+  it("never puts a page of Spook's panel in X-ray's address", async () => {
+    const { router, navigate } = await xray("/xray");
+
+    await router.push("/rules");
+
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

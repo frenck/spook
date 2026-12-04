@@ -7,6 +7,9 @@
 /* Spook's faces, for the ghost in components/SpookGhost.vue. */
 @import "../../../../design/spook/spook.css";
 
+/* X-ray's canvas, house and squares. */
+@import "./xray.css";
+
 /* The fonts of the website, from the package rather than a font service: a
    Home Assistant can be offline. */
 @import "@fontsource-variable/space-grotesk";

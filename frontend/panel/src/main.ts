@@ -34,13 +34,25 @@ export class SpookPanelElement extends HTMLElement {
     return this._hass;
   }
 
+  private _narrow = false;
+
   // Home Assistant sets these too. The panel lays itself out by the width
-  // of the iframe, so it has no use for `narrow` and `panel`. From `route`
-  // it takes where it lives, `/spook`; the page itself it reads from the
-  // main window's URL, as `route` leaves out the query.
-  narrow = false;
+  // of the iframe. `narrow` says the sidebar is folded away, which X-ray's
+  // own door needs to offer a way to open it. From `route` it takes where it
+  // lives, `/spook` or `/xray`; the page itself it reads from the main
+  // window's URL, as `route` leaves out the query. From `panel` it takes
+  // which door it was opened by.
   route?: { prefix?: string };
-  panel?: unknown;
+  panel?: { config?: { page?: string } };
+
+  set narrow(narrow: boolean) {
+    this._narrow = narrow;
+    this._app?.setNarrow(narrow);
+  }
+
+  get narrow(): boolean {
+    return this._narrow;
+  }
 
   connectedCallback(): void {
     this._mount();
@@ -68,7 +80,13 @@ export class SpookPanelElement extends HTMLElement {
       document.head.append(link);
     }
 
-    this._app = createSpookPanel(this, this._hass, this.route?.prefix);
+    this._app = createSpookPanel(
+      this,
+      this._hass,
+      this.route?.prefix,
+      this.panel?.config?.page === "xray" ? "xray" : "spook",
+      this._narrow,
+    );
   }
 }
 

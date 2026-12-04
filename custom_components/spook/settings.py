@@ -159,6 +159,9 @@ DEFAULT_LOW_BATTERY_LEVEL: Final = NUMBER_SETTINGS[LOW_BATTERY_LEVEL].default
 #: receivers, for devices that need an integration Home Assistant does not
 #: have set up.
 DISCOVERY: Final = "discovery"
+#: Whether X-ray has an item of its own in Home Assistant's sidebar, for
+#: every administrator. Without it, X-ray is still a tab of Spook's panel.
+XRAY_IN_SIDEBAR: Final = "xray_in_sidebar"
 
 #: Every setting that is a switch, with where it is until somebody flips
 #: it. Adding one here is all it takes to store it, read it back, change it
@@ -167,6 +170,9 @@ SWITCH_SETTINGS: Final[Mapping[str, bool]] = {
     # On: a device that needs a custom integration is only found by who
     # listens for it. It listens, so somebody can say no.
     DISCOVERY: True,
+    # On: a way in that nobody sees is a feature nobody finds. Each person
+    # can still hide the item with Home Assistant's own sidebar editing.
+    XRAY_IN_SIDEBAR: True,
 }
 
 _ENABLED = "enabled"

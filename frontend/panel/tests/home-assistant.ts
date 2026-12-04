@@ -32,11 +32,12 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { routes } from "vue-router/auto-routes";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import App from "../src/App.vue";
-import { HASS } from "../src/hass";
+import { DOOR, HASS, type Door } from "../src/hass";
 import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
+import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 
 export const issue = (overrides: Partial<RepairsIssue> = {}): RepairsIssue => ({
   domain: "spook",
@@ -264,6 +265,7 @@ export const homeAssistant = (
       failed_integrations_after_minutes: 15,
       backup_late_days: 1,
       discovery: true,
+      xray_in_sidebar: true,
     } as SpookSettings,
     /** Set to make `spook/settings/subscribe` fail with this error. */
     refuseSettings: undefined as { code: string; message: string } | undefined,
@@ -299,6 +301,13 @@ export const homeAssistant = (
     /** Set to make `spook/star_ask/answer` fail with this error. */
     refuseStarAnswer: undefined as
       { code: string; message: string } | undefined,
+    /** What `spook/xray/overview` answers: a home without anything yet. */
+    xray: xrayOverview(),
+    /** Set to make `spook/xray/overview` fail with this error. */
+    refuseXray: undefined as { code: string; message: string } | undefined,
+    /** Set to make `spook/xray/subscribe` fail with this error. */
+    refuseXraySubscribe: undefined as
+      { code: string; message: string } | undefined,
   };
   // Who listens to which event of Home Assistant's bus.
   const listeners = new Map<string, () => void>();
@@ -308,6 +317,8 @@ export const homeAssistant = (
   let holdSettingsUpdate: Promise<void> | undefined;
   // Who follows Spook's settings.
   let onSettings: ((event: unknown) => void) | undefined;
+  // Who follows X-ray.
+  let onXray: ((event: unknown) => void) | undefined;
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
@@ -528,6 +539,11 @@ export const homeAssistant = (
             .map((item) => item.rule_id);
         return { rules: [...asked].sort() };
       }
+      case "spook/xray/overview":
+        if (state.refuseXray) {
+          throw state.refuseXray;
+        }
+        return structuredClone(state.xray);
       default:
         throw new Error(`Not faked: ${String(message.type)}`);
     }
@@ -573,6 +589,17 @@ export const homeAssistant = (
             return async () => {
               if (onSettings === callback) {
                 onSettings = undefined;
+              }
+            };
+          }
+          if (message.type === "spook/xray/subscribe") {
+            if (state.refuseXraySubscribe) {
+              throw state.refuseXraySubscribe;
+            }
+            onXray = callback;
+            return async () => {
+              if (onXray === callback) {
+                onXray = undefined;
               }
             };
           }
@@ -636,6 +663,16 @@ export const homeAssistant = (
       onSettings = undefined;
       callback?.({ not_loaded: true });
     },
+    /** Something in the home changed: X-ray's subscription ticks. */
+    tickXray: () => onXray?.({ changed: true, areas: [] }),
+    /** Spook unloads: the last event of X-ray's subscription. */
+    xrayUnloaded: () => {
+      const callback = onXray;
+      onXray = undefined;
+      callback?.({ not_loaded: true });
+    },
+    /** Whether the panel follows X-ray right now. */
+    followsXray: () => onXray !== undefined,
     /** Whether the panel follows Spook's settings right now. */
     followsSettings: () => onSettings !== undefined,
     /** Whether the panel follows the happiness right now. */
@@ -687,8 +724,36 @@ export const homeAssistant = (
   };
 };
 
-/** The panel, on one of its pages. */
-export const mountPanel = async (hass: HomeAssistant, path = "/") => {
+/** The overview of a home for X-ray, empty unless told otherwise. */
+export const xrayOverview = (
+  overrides: Partial<XrayOverview> = {},
+): XrayOverview => ({
+  floors: [],
+  areas: [],
+  devices: [],
+  no_room: [],
+  services: [],
+  counts: {
+    floors: 0,
+    areas: 0,
+    devices: 0,
+    things: 0,
+    entities: 0,
+    hubs: 0,
+    no_room: 0,
+    services: 0,
+    unavailable: 0,
+    disabled: 0,
+  },
+  ...overrides,
+});
+
+/** The panel, on one of its pages, opened by one of its doors. */
+export const mountPanel = async (
+  hass: HomeAssistant,
+  path = "/",
+  door: Door = "spook",
+) => {
   const router = createRouter({ history: createMemoryHistory(), routes });
   await router.push(path);
 
@@ -699,7 +764,7 @@ export const mountPanel = async (hass: HomeAssistant, path = "/") => {
     attachTo: document.body,
     global: {
       plugins: [router, ui],
-      provide: { [HASS as symbol]: hassRef },
+      provide: { [HASS as symbol]: hassRef, [DOOR as symbol]: door },
     },
   });
   await router.isReady();

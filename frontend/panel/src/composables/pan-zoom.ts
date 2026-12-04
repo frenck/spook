@@ -1,0 +1,308 @@
+/**
+ * Panning and zooming a picture inside a box, the way a map does it.
+ *
+ * The picture fits the box the first time it shows, and again when the box
+ * changes size, until somebody moves it themselves. After that it stays
+ * where they put it: nothing moves without being asked. Fit brings it back.
+ *
+ * - Drag with a mouse, a pen or one finger to pan. Two fingers pinch.
+ * - Scrolling pans. With Ctrl or ⌘ held, or a pinch on a trackpad, it zooms
+ *   around the pointer.
+ * - The keyboard, on the box: + and - zoom, 0 fits, the arrows pan.
+ * - The buttons zoom around the middle, and fit.
+ *
+ * A zoom from a button or a key glides, unless the browser asks for less
+ * motion. A drag never glides: it follows the hand.
+ */
+import {
+  computed,
+  onScopeDispose,
+  ref,
+  watch,
+  type Ref,
+  type ShallowRef,
+} from "vue";
+
+export const MIN_SCALE = 0.2;
+export const MAX_SCALE = 2.5;
+/** What one press of plus or minus does. */
+export const STEP = 1.25;
+/** What one press of an arrow pans, in screen pixels. */
+export const PAN_STEP = 60;
+/** The room kept around the picture when it fits. */
+export const FIT_MARGIN = 24;
+/** A pointer that moved less than this did not drag: it selected. */
+export const DRAG_THRESHOLD = 4;
+
+export interface Size {
+  width: number;
+  height: number;
+}
+
+export interface View {
+  scale: number;
+  x: number;
+  y: number;
+}
+
+const clamp = (value: number, low: number, high: number) =>
+  Math.min(high, Math.max(low, value));
+
+/**
+ * The view that shows the whole picture in the box, in the middle. Never
+ * larger than life: a small home is not blown up.
+ */
+export const fitView = (picture: Size, box: Size): View => {
+  const scale = clamp(
+    Math.min(
+      (box.width - 2 * FIT_MARGIN) / picture.width,
+      (box.height - 2 * FIT_MARGIN) / picture.height,
+      1,
+    ),
+    MIN_SCALE,
+    MAX_SCALE,
+  );
+  return {
+    scale,
+    x: (box.width - picture.width * scale) / 2,
+    y: (box.height - picture.height * scale) / 2,
+  };
+};
+
+/** The view zoomed to this scale, with the point at `at` in the box staying put. */
+export const zoomView = (
+  view: View,
+  scale: number,
+  at: { x: number; y: number },
+): View => {
+  const next = clamp(scale, MIN_SCALE, MAX_SCALE);
+  const ratio = next / view.scale;
+  return {
+    scale: next,
+    x: at.x - (at.x - view.x) * ratio,
+    y: at.y - (at.y - view.y) * ratio,
+  };
+};
+
+const prefersLessMotion = (): boolean =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+export const usePanZoom = (
+  box: Readonly<ShallowRef<HTMLElement | null | undefined>>,
+  picture: Readonly<Ref<Size>>,
+) => {
+  const view = ref<View>({ scale: 1, x: 0, y: 0 });
+  /** True once somebody moved the picture themselves. */
+  const moved = ref(false);
+  /** The next change glides. */
+  const gliding = ref(false);
+  const boxSize = ref<Size>({ width: 0, height: 0 });
+
+  const fit = (glide = false) => {
+    if (boxSize.value.width === 0 || picture.value.width === 0) {
+      return;
+    }
+    gliding.value = glide && !prefersLessMotion();
+    view.value = fitView(picture.value, boxSize.value);
+  };
+
+  /** Fit, from a button or a key: the picture is back where it started. */
+  const fitAgain = () => {
+    moved.value = false;
+    fit(true);
+  };
+
+  const middle = () => ({
+    x: boxSize.value.width / 2,
+    y: boxSize.value.height / 2,
+  });
+
+  const zoomBy = (factor: number, at = middle(), glide = true) => {
+    moved.value = true;
+    gliding.value = glide && !prefersLessMotion();
+    view.value = zoomView(view.value, view.value.scale * factor, at);
+  };
+
+  const panBy = (dx: number, dy: number, glide = false) => {
+    moved.value = true;
+    gliding.value = glide && !prefersLessMotion();
+    view.value = { ...view.value, x: view.value.x + dx, y: view.value.y + dy };
+  };
+
+  // Fits while nobody moved it: the first time, and when the box or the
+  // picture changes size. Once moved, it stays.
+  watch(
+    [boxSize, picture],
+    () => {
+      if (!moved.value) {
+        fit();
+      }
+    },
+    { deep: true },
+  );
+
+  let observer: ResizeObserver | undefined;
+  watch(
+    box,
+    (element) => {
+      observer?.disconnect();
+      observer = undefined;
+      if (!element) {
+        return;
+      }
+      const measure = () => {
+        boxSize.value = {
+          width: element.clientWidth,
+          height: element.clientHeight,
+        };
+      };
+      measure();
+      if (typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(measure);
+        observer.observe(element);
+      }
+    },
+    { immediate: true },
+  );
+  onScopeDispose(() => observer?.disconnect());
+
+  // The pointers on the box right now, for a drag or a pinch.
+  const pointers = new Map<number, { x: number; y: number }>();
+  let travelled = 0;
+  /** Whether the last pointer that let go dragged, rather than selected. */
+  const dragged = ref(false);
+
+  const local = (event: { clientX: number; clientY: number }) => {
+    const rect = box.value?.getBoundingClientRect();
+    return {
+      x: event.clientX - (rect?.left ?? 0),
+      y: event.clientY - (rect?.top ?? 0),
+    };
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+    pointers.set(event.pointerId, local(event));
+    if (pointers.size === 1) {
+      travelled = 0;
+      dragged.value = false;
+    }
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    const before = pointers.get(event.pointerId);
+    if (!before) {
+      return;
+    }
+    const now = local(event);
+
+    if (pointers.size === 1) {
+      const dx = now.x - before.x;
+      const dy = now.y - before.y;
+      travelled += Math.abs(dx) + Math.abs(dy);
+      if (travelled >= DRAG_THRESHOLD) {
+        // Held from here on, so the drag goes on outside the box.
+        if (!dragged.value) {
+          box.value?.setPointerCapture?.(event.pointerId);
+        }
+        dragged.value = true;
+        panBy(dx, dy);
+      }
+      pointers.set(event.pointerId, now);
+      return;
+    }
+
+    // Two fingers: zoom by how far apart they went, around their middle.
+    const [other] = [...pointers.entries()].filter(
+      ([id]) => id !== event.pointerId,
+    );
+    if (!other) {
+      return;
+    }
+    const [, otherAt] = other;
+    const apart = Math.hypot(before.x - otherAt.x, before.y - otherAt.y);
+    const nowApart = Math.hypot(now.x - otherAt.x, now.y - otherAt.y);
+    pointers.set(event.pointerId, now);
+    if (apart > 0) {
+      dragged.value = true;
+      zoomBy(
+        nowApart / apart,
+        { x: (now.x + otherAt.x) / 2, y: (now.y + otherAt.y) / 2 },
+        false,
+      );
+    }
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    pointers.delete(event.pointerId);
+  };
+
+  const onWheel = (event: WheelEvent) => {
+    event.preventDefault();
+    if (event.ctrlKey || event.metaKey) {
+      zoomBy(Math.exp(-event.deltaY / 300), local(event), false);
+      return;
+    }
+    panBy(-event.deltaX, -event.deltaY);
+  };
+
+  /** A select right after a drag was the end of the drag: it goes nowhere. */
+  const onClickCapture = (event: MouseEvent) => {
+    if (dragged.value) {
+      event.preventDefault();
+      event.stopPropagation();
+      dragged.value = false;
+    }
+  };
+
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) {
+      return;
+    }
+    const handled: Record<string, () => void> = {
+      "+": () => zoomBy(STEP),
+      "=": () => zoomBy(STEP),
+      "-": () => zoomBy(1 / STEP),
+      _: () => zoomBy(1 / STEP),
+      "0": fitAgain,
+      ArrowLeft: () => panBy(PAN_STEP, 0, true),
+      ArrowRight: () => panBy(-PAN_STEP, 0, true),
+      ArrowUp: () => panBy(0, PAN_STEP, true),
+      ArrowDown: () => panBy(0, -PAN_STEP, true),
+    };
+    const action = handled[event.key];
+    if (action) {
+      event.preventDefault();
+      action();
+    }
+  };
+
+  const transform = computed(
+    () =>
+      `translate(${view.value.x}px, ${view.value.y}px) scale(${view.value.scale})`,
+  );
+
+  return {
+    view,
+    transform,
+    gliding,
+    zoomIn: () => zoomBy(STEP),
+    zoomOut: () => zoomBy(1 / STEP),
+    fit: fitAgain,
+    canZoomIn: computed(() => view.value.scale < MAX_SCALE),
+    canZoomOut: computed(() => view.value.scale > MIN_SCALE),
+    handlers: {
+      pointerdown: onPointerDown,
+      pointermove: onPointerMove,
+      pointerup: onPointerUp,
+      pointercancel: onPointerUp,
+      wheel: onWheel,
+      keydown: onKeydown,
+    },
+    onClickCapture,
+  };
+};

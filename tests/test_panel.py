@@ -1,4 +1,8 @@
-"""Tests for Spook's panel, there whenever Spook is and a build of it exists."""
+"""Tests for Spook's panel and X-ray's item in the sidebar.
+
+The panel is there whenever Spook is and a build of it exists. X-ray's item
+follows its setting on top of that.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.components import frontend
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.core import CoreState
 from homeassistant.setup import async_setup_component
@@ -15,6 +20,11 @@ from homeassistant.setup import async_setup_component
 from custom_components import spook
 from custom_components.spook import panel, static_files
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.settings import (
+    XRAY_IN_SIDEBAR,
+    async_get_settings,
+    async_setup_settings,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -305,3 +315,172 @@ async def test_a_release_busts_the_cache_by_version(
         _spook_panel(hass).config["_panel_custom"]["module_url"]
         == f"{PANEL_ENTRY}?v=4.0.0"
     )
+
+
+def _xray_item(hass: HomeAssistant) -> Any:
+    """Return X-ray's item in the sidebar, at /xray, or None."""
+    return hass.data.get(DATA_PANELS, {}).get(panel.XRAY_URL_PATH)
+
+
+async def _set_xray_in_sidebar(hass: HomeAssistant, *, shown: bool) -> None:
+    """Flip the setting, the way the websocket command does, and wait."""
+    async_get_settings(hass).async_set_switches({XRAY_IN_SIDEBAR: shown})
+    await hass.async_block_till_done()
+
+
+async def test_xray_is_in_the_sidebar_by_default(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test X-ray gets an item of its own in the sidebar, without a switch flipped.
+
+    The same build as Spook's panel, told to show X-ray alone, for
+    administrators. An item in the sidebar, not a config panel.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    item = _xray_item(hass)
+    assert item is not None
+    assert item.sidebar_title == "X-ray"
+    assert item.sidebar_icon == "spook:xray"
+    assert item.require_admin is True
+    assert item.config_panel_domain is None
+    assert item.config["page"] == "xray"
+
+    config = item.config["_panel_custom"]
+    assert config["name"] == "spook-panel"
+    assert config["embed_iframe"] is True
+    assert (
+        config["module_url"] == _spook_panel(hass).config["_panel_custom"]["module_url"]
+    )
+
+
+async def test_the_setting_takes_xray_out_of_the_sidebar_and_back(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the setting is followed both ways while Home Assistant runs.
+
+    Spook's panel stays all along: X-ray is still a tab in it.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    await _set_xray_in_sidebar(hass, shown=False)
+    assert _xray_item(hass) is None
+    assert _spook_panel(hass) is not None
+
+    await _set_xray_in_sidebar(hass, shown=True)
+    assert _xray_item(hass) is not None
+
+
+async def test_xray_stays_out_of_the_sidebar_when_switched_off_before(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a setting switched off in an earlier run keeps the item away."""
+    _build(static_path)
+    await async_setup_settings(hass)
+    async_get_settings(hass).async_set_switches({XRAY_IN_SIDEBAR: False})
+
+    await _set_up(hass, set_up_spook)
+
+    assert _spook_panel(hass) is not None
+    assert _xray_item(hass) is None
+
+
+async def test_flipping_the_setting_twice_in_a_row_registers_once(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test two changes before either was handled leave one item, no error.
+
+    The premise: Home Assistant refuses a second panel at the same address.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    with pytest.raises(ValueError, match="Overwriting panel"):
+        frontend.async_register_built_in_panel(
+            hass, "custom", frontend_url_path=panel.XRAY_URL_PATH
+        )
+
+    settings = async_get_settings(hass)
+    settings.async_set_switches({XRAY_IN_SIDEBAR: False})
+    settings.async_set_switches({XRAY_IN_SIDEBAR: True})
+    settings.async_set_switches({XRAY_IN_SIDEBAR: False})
+    settings.async_set_switches({XRAY_IN_SIDEBAR: True})
+    await hass.async_block_till_done()
+
+    assert _xray_item(hass) is not None
+
+
+async def test_an_unload_takes_xray_out_of_the_sidebar(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test unloading Spook takes the item away, and a change after it is no door."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    assert _xray_item(hass) is not None
+
+    assert await hass.config_entries.async_unload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+    assert _xray_item(hass) is None
+
+    # The settings outlive the unload. Flipping them now brings nothing back.
+    await _set_xray_in_sidebar(hass, shown=False)
+    await _set_xray_in_sidebar(hass, shown=True)
+    assert _xray_item(hass) is None
+
+
+async def test_a_reload_keeps_one_xray_item(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a reload of Spook puts the item back, without a conflict."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    assert await hass.config_entries.async_reload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
+    assert _xray_item(hass) is not None
+
+
+async def test_no_xray_item_without_a_build(
+    hass: HomeAssistant,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a checkout nobody built has no X-ray in the sidebar either."""
+    await _set_up(hass, set_up_spook)
+
+    assert _xray_item(hass) is None
+
+
+async def test_only_administrators_get_xray_in_the_sidebar(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the frontend hands the item to administrators only, with its title."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id({"type": "get_panels"})
+    panels = (await admin.receive_json())["result"]
+    assert panels[panel.XRAY_URL_PATH]["title"] == "X-ray"
+    assert panels[panel.XRAY_URL_PATH]["icon"] == "spook:xray"
+
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    await user.send_json_auto_id({"type": "get_panels"})
+    assert panel.XRAY_URL_PATH not in (await user.receive_json())["result"]

@@ -155,6 +155,50 @@ describe("the switch of discovery", () => {
   });
 });
 
+describe("X-ray in the sidebar", () => {
+  const xray = (wrapper: VueWrapper) =>
+    wrapper.find('[data-setting="xray_in_sidebar"] [role="switch"]');
+
+  it("is the first card, on unless somebody switched it off", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    expect(
+      wrapper.find("[data-own-settings] section").attributes(),
+    ).toHaveProperty("data-xray");
+    expect(xray(wrapper).attributes("aria-checked")).toBe("true");
+  });
+
+  it("says each person can still hide it, with the name of the button in bold", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    const perPerson = wrapper.find("[data-per-person]");
+    expect(perPerson.find("strong").text()).toBe(
+      "<component.spook.config_panel.settings_page.xray.in_sidebar.edit_sidebar>",
+    );
+    expect(perPerson.text()).toContain(
+      "component.spook.config_panel.settings_page.xray.in_sidebar.per_person",
+    );
+    expect(wrapper.find("[data-xray-preview]").text()).toContain(
+      "<component.spook.config_panel.xray.title>",
+    );
+  });
+
+  it("saves the moment it is flipped", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(hass, "/settings");
+
+    await xray(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(updates(callWS)).toEqual([
+      { type: "spook/settings/update", xray_in_sidebar: false },
+    ]);
+    expect(state.settings.xray_in_sidebar).toBe(false);
+  });
+});
+
 describe("the grace of unused custom integrations", () => {
   const grace = (wrapper: VueWrapper) =>
     wrapper.find<HTMLInputElement>(

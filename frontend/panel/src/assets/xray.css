@@ -1,0 +1,289 @@
+/*
+ * X-ray's look: the canvas, the house, the tiles and the squares.
+ *
+ * Its own colours, from the design system's scales: the canvas is a shade
+ * apart from the page, and the squares need a red and an orange that read
+ * on it, in light and in dark. Everything else on the page is Nuxt UI's.
+ */
+.xray {
+  --xray-canvas: #f1f3f5;
+  --xray-panel: #fff;
+  --xray-panel-2: var(--color-ink-50);
+  --xray-border: var(--color-ink-200);
+  --xray-border-2: var(--color-ink-300);
+  --xray-text: var(--color-ink-800);
+  --xray-highlighted: var(--color-ink-950);
+  --xray-muted: var(--color-ink-600);
+  --xray-dimmed: var(--color-ink-500);
+  --xray-primary: var(--color-spook-800);
+  --xray-warn: #b45309;
+  --xray-bad: var(--color-tongue-700);
+  --xray-on-flag: #fff;
+  --xray-dot: rgb(23 25 27 / 0.07);
+  --xray-glow:
+    0 0 0 1.5px var(--color-spook-600), 0 4px 18px -2px rgb(8 166 184 / 0.45);
+  --xray-shadow:
+    0 12px 20px -6px rgb(23 25 27 / 0.16), 0 4px 8px -4px rgb(23 25 27 / 0.1);
+}
+
+.dark .xray {
+  --xray-canvas: #131517;
+  --xray-panel: var(--color-ink-900);
+  --xray-panel-2: #23272d;
+  --xray-border: var(--color-ink-800);
+  --xray-border-2: var(--color-ink-700);
+  --xray-text: var(--color-ink-100);
+  --xray-highlighted: #fff;
+  --xray-muted: #979fa9;
+  --xray-dimmed: var(--color-ink-500);
+  --xray-primary: var(--color-spook-400);
+  --xray-warn: #fb9a3c;
+  --xray-bad: var(--color-tongue-400);
+  --xray-on-flag: var(--color-ink-950);
+  --xray-dot: rgb(236 238 241 / 0.07);
+  --xray-glow:
+    0 0 0 1px rgb(36 254 253 / 0.55), 0 0 22px -2px rgb(36 254 253 / 0.45);
+  --xray-shadow:
+    0 12px 28px -8px rgb(0 0 0 / 0.55), 0 4px 10px -4px rgb(0 0 0 / 0.4);
+}
+
+/* The canvas: a faint grid of dots, and the ghost's glow from the top. */
+.xray-canvas {
+  background:
+    radial-gradient(
+      60% 55% at 46% 0%,
+      color-mix(in oklab, var(--xray-primary) 9%, transparent) 0%,
+      transparent 70%
+    ),
+    radial-gradient(circle, var(--xray-dot) 1px, transparent 1.3px) 0 0 / 22px
+      22px,
+    var(--xray-canvas);
+  touch-action: none;
+}
+
+.xray-canvas:focus-visible {
+  outline: 2px solid var(--xray-primary);
+  outline-offset: -2px;
+}
+
+.xray-world {
+  transform-origin: 0 0;
+}
+
+.xray-world.gliding {
+  transition: transform 180ms var(--ease-out);
+}
+
+/* What floats on the canvas: where you are, the views, zoom, the legend. */
+.xray-float {
+  background: color-mix(in oklab, var(--xray-panel) 94%, transparent);
+  border: 1px solid var(--xray-border);
+  border-radius: 12px;
+  box-shadow: var(--xray-shadow);
+  backdrop-filter: blur(8px);
+}
+
+/* The lines of the house. */
+.xray-line {
+  fill: none;
+  stroke: var(--xray-border-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.xray-line[data-kind="ground"] {
+  stroke-dasharray: 2 7;
+}
+
+.xray-line[data-kind="storey"] {
+  stroke: var(--xray-border);
+  stroke-width: 1.5;
+}
+
+.xray-line[data-kind="card"] {
+  fill: color-mix(in oklab, var(--xray-panel) 42%, transparent);
+  stroke-width: 1.6;
+}
+
+.xray-line[data-kind="shelf"] {
+  stroke: var(--xray-border);
+  stroke-width: 1.2;
+  stroke-dasharray: 1 5;
+}
+
+/* A floor's name, left of its storey. */
+.xray-rail {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--xray-dimmed);
+  line-height: 1.3;
+}
+
+.xray-rail small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.85;
+}
+
+/* An area. */
+.xray-tile {
+  border-radius: 14px;
+  background: var(--xray-panel);
+  border: 1px solid var(--xray-border);
+  box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.25);
+  color: var(--xray-text);
+  padding: 11px 12px 10px;
+  transition:
+    box-shadow 120ms,
+    border-color 120ms,
+    background-color 120ms;
+}
+
+.xray-tile[data-outside] {
+  background: color-mix(in oklab, var(--xray-panel) 55%, transparent);
+  border-style: dashed;
+  border-color: var(--xray-border-2);
+  box-shadow: none;
+}
+
+.xray-tile:hover,
+.xray-tile:focus-visible {
+  outline: none;
+  border-color: transparent;
+  box-shadow: var(--xray-glow);
+  background: color-mix(in oklab, var(--xray-primary) 6%, var(--xray-panel));
+}
+
+.xray-tile .xray-count {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--xray-text);
+}
+
+.xray-say {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.xray-say[data-tone="bad"] {
+  color: var(--xray-bad);
+}
+
+.xray-say[data-tone="warn"] {
+  color: var(--xray-warn);
+}
+
+/* The counts on the corner of a tile, of what needs a look. */
+.xray-flag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px 1px 6px;
+  border-radius: 99px;
+  color: var(--xray-on-flag);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+.xray-flag[data-tone="bad"] {
+  background: var(--xray-bad);
+  color: #fff;
+}
+
+.xray-flag[data-tone="warn"] {
+  background: var(--xray-warn);
+}
+
+/*
+ * A square per device. Shape and colour say the same thing, so nobody needs
+ * the colour: a stripe for not reachable, half full for a low battery,
+ * hollow for switched off, a ring for a hub.
+ */
+.xray-square {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: none;
+  background: color-mix(in oklab, var(--xray-text) 34%, transparent);
+}
+
+.xray-square[data-mark="hub"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--xray-primary);
+  border-radius: 50%;
+}
+
+.xray-square[data-mark="unreachable"] {
+  background:
+    linear-gradient(
+      45deg,
+      transparent 40%,
+      var(--xray-panel) 40% 60%,
+      transparent 60%
+    ),
+    var(--xray-bad);
+}
+
+.xray-square[data-mark="low"] {
+  background: linear-gradient(to top, var(--xray-warn) 50%, transparent 50%);
+  box-shadow: inset 0 0 0 1.5px var(--xray-warn);
+}
+
+.xray-square[data-mark="off"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px
+    color-mix(in oklab, var(--xray-text) 34%, transparent);
+}
+
+/* No room yet, beside the house. */
+.xray-corner {
+  border-radius: 14px;
+  border: 1.5px dashed var(--xray-border-2);
+  background: color-mix(in oklab, var(--xray-panel) 55%, transparent);
+  padding: 11px 12px 12px;
+  color: var(--xray-text);
+}
+
+.xray-corner:hover,
+.xray-corner:focus-visible {
+  outline: none;
+  border-style: solid;
+  border-color: transparent;
+  box-shadow: var(--xray-glow);
+  background: color-mix(in oklab, var(--xray-primary) 6%, var(--xray-panel));
+}
+
+.xray-head {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--xray-dimmed);
+}
+
+.xray-head small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xray-world.gliding,
+  .xray-tile {
+    transition: none;
+  }
+}

@@ -1,34 +1,42 @@
 /** The Vue app of the panel, mounted by the `<spook-panel>` element. */
 import ui from "@nuxt/ui/vue-plugin";
 import type { HomeAssistant } from "@spook/shared/hass";
-import { createApp, shallowRef } from "vue";
+import { createApp, ref, shallowRef } from "vue";
 import { createRouter, createWebHashHistory } from "vue-router";
 import { routes } from "vue-router/auto-routes";
 import App from "./App.vue";
-import { HASS, PORTAL } from "./hass";
+import { DOOR, HASS, NARROW, PORTAL, type Door } from "./hass";
 import { createHomeAssistantHistory } from "./history";
 import { followTheme } from "./theme";
 
 export interface SpookPanelApp {
   /** Hands the app the newest `hass`, which Home Assistant sends often. */
   setHass(hass: HomeAssistant): void;
+  /** Whether Home Assistant shows the panel narrow, its sidebar folded away. */
+  setNarrow(narrow: boolean): void;
   unmount(): void;
 }
 
 export const createSpookPanel = (
   element: HTMLElement,
   hass: HomeAssistant,
-  /** Where Home Assistant shows the panel, `/spook`. */
+  /** Where Home Assistant shows the panel, `/spook` or `/xray`. */
   prefix?: string,
+  /** Which door it was opened by. */
+  door: Door = "spook",
+  narrow = false,
 ): SpookPanelApp => {
   const current = shallowRef(hass);
+  const isNarrow = ref(narrow);
+  // Behind X-ray's door, the panel's pages are X-ray's, at its address.
+  const inside = door === "xray" ? "/xray" : "/";
 
   // In Home Assistant, the page goes in the main window's URL, which
   // outlives the iframe. On its own, like in `npm run dev`, in the hash.
   const mainWindow = window.parent === window ? undefined : window.parent;
   const followed =
     mainWindow?.customPanel && prefix
-      ? createHomeAssistantHistory(mainWindow, prefix)
+      ? createHomeAssistantHistory(mainWindow, prefix, inside)
       : undefined;
 
   const router = createRouter({
@@ -36,6 +44,15 @@ export const createSpookPanel = (
     routes,
   });
   const stopFollowing = followed?.follow(router);
+  if (door === "xray") {
+    // X-ray alone: the rest of the panel is behind Spook's own door.
+    router.beforeEach((to) =>
+      to.path === "/xray" || to.path.startsWith("/xray/") ? true : "/xray",
+    );
+    if (!followed) {
+      void router.replace("/xray");
+    }
+  }
 
   // What Nuxt UI puts on top of the page, like the toasts, goes in here
   // rather than in `body`. Home Assistant empties `body` when the panel
@@ -50,6 +67,8 @@ export const createSpookPanel = (
     .use(router)
     .use(ui)
     .provide(HASS, current)
+    .provide(DOOR, door)
+    .provide(NARROW, isNarrow)
     .provide(PORTAL, portal);
   const stopTheme = followTheme(current);
   app.mount(root);
@@ -57,6 +76,9 @@ export const createSpookPanel = (
   return {
     setHass(next) {
       current.value = next;
+    },
+    setNarrow(next) {
+      isNarrow.value = next;
     },
     unmount() {
       stopFollowing?.();

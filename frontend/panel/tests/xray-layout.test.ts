@@ -1,0 +1,401 @@
+/**
+ * X-ray's picture: what is drawn, and where. Plain functions, so the same
+ * home must give the same picture, every time.
+ */
+import type {
+  XrayArea,
+  XrayDevice,
+  XrayFloor,
+  XrayOverview,
+} from "@spook/shared/websocket/xray-overview";
+import { describe, expect, it } from "vitest";
+import {
+  COLUMN_WIDTH,
+  HOUSE_WIDTH,
+  HOUSE_X,
+  layoutHome,
+  minWidth,
+  readHome,
+  shapeOf,
+  type Layout,
+  type SayOf,
+} from "../src/xray";
+import { xrayOverview } from "./home-assistant";
+
+const device = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id,
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+const area = (
+  id: string,
+  floor: string | null,
+  devices: string[] = [],
+): XrayArea => ({ id, name: id, floor, icon: null, devices });
+
+const floor = (id: string, areas: string[]): XrayFloor => ({
+  id,
+  name: id,
+  level: null,
+  icon: null,
+  areas,
+});
+
+/**
+ * A home of floors, each with areas of a few devices: `{ top: { attic: 3 } }`.
+ * Floors top down, as Home Assistant hands them.
+ */
+const home = (
+  floors: Record<string, Record<string, number>>,
+  extra: {
+    loose?: Record<string, number>;
+    noRoom?: number;
+    devices?: XrayDevice[];
+  } = {},
+): XrayOverview => {
+  const devices: XrayDevice[] = [...(extra.devices ?? [])];
+  const areas: XrayArea[] = [];
+  const make = (areaId: string, count: number, floorId: string | null) => {
+    const ids = Array.from(
+      { length: count },
+      (_, index) => `${areaId}-${index}`,
+    );
+    devices.push(...ids.map((id) => device(id)));
+    areas.push(area(areaId, floorId, ids));
+  };
+
+  const floorRows = Object.entries(floors).map(([floorId, floorAreas]) => {
+    for (const [areaId, count] of Object.entries(floorAreas)) {
+      make(areaId, count, floorId);
+    }
+    return floor(floorId, Object.keys(floorAreas));
+  });
+  for (const [areaId, count] of Object.entries(extra.loose ?? {})) {
+    make(areaId, count, null);
+  }
+  const noRoom = Array.from({ length: extra.noRoom ?? 0 }, (_, index) => {
+    const row = device(`nowhere-${index}`);
+    devices.push(row);
+    return row.id;
+  });
+
+  return xrayOverview({
+    floors: floorRows,
+    areas,
+    devices,
+    no_room: noRoom,
+    counts: {
+      floors: floorRows.length,
+      areas: areas.length,
+      devices: devices.length,
+      things: devices.length,
+      entities: devices.length * 3,
+      hubs: 0,
+      no_room: noRoom.length,
+      services: 0,
+      unavailable: 0,
+      disabled: 0,
+    },
+  });
+};
+
+const nothingToSay: SayOf = () => undefined;
+const draw = (overview: XrayOverview, sayOf = nothingToSay): Layout =>
+  layoutHome(readHome(overview), sayOf);
+
+const tileOf = (layout: Layout, id: string) => {
+  const tile = layout.tiles.find((placed) => placed.area.id === id);
+  if (!tile) {
+    throw new Error(`No tile for ${id}`);
+  }
+  return tile;
+};
+
+const overlap = (
+  first: { x: number; y: number; width: number; height: number },
+  second: { x: number; y: number; width: number; height: number },
+) =>
+  first.x < second.x + second.width &&
+  second.x < first.x + first.width &&
+  first.y < second.y + second.height &&
+  second.y < first.y + first.height;
+
+describe("reading the home", () => {
+  it("keeps the floors in the order Home Assistant hands them, top down", () => {
+    const read = readHome(
+      home({ attic: { loft: 1 }, first: { bedroom: 2 }, ground: { hall: 1 } }),
+    );
+
+    expect(read.floors.map((item) => item.id)).toEqual([
+      "attic",
+      "first",
+      "ground",
+    ]);
+    expect(read.floors.map((item) => item.devices)).toEqual([1, 2, 1]);
+  });
+
+  it("draws one square per physical thing: the twin follows its leader", () => {
+    const overview = home({}, {});
+    overview.devices = [
+      device("lamp"),
+      device("lamp-matter", { twin_of: "lamp" }),
+      device("weather", { kind: "service" }),
+    ];
+    overview.areas = [
+      area("kitchen", null, ["lamp", "lamp-matter", "weather"]),
+    ];
+    overview.counts = { ...overview.counts, devices: 3, areas: 1 };
+
+    const read = readHome(overview);
+
+    expect(read.loose[0]?.devices.map((item) => item.id)).toEqual(["lamp"]);
+    expect(read.counts.services).toBe(1);
+  });
+
+  it("draws every device that is not a twin of another", () => {
+    const overview = home({}, {});
+    overview.devices = [device("lamp"), device("lamp-matter")];
+    overview.areas = [area("kitchen", null, ["lamp", "lamp-matter"])];
+
+    expect(readHome(overview).loose[0]?.devices).toHaveLength(2);
+  });
+
+  it("counts each physical thing once, and services apart", () => {
+    const overview = home(
+      { ground: { hall: 2 } },
+      {
+        devices: [
+          device("lamp-matter", { twin_of: "hall-0" }),
+          device("weather", { kind: "service" }),
+        ],
+      },
+    );
+    overview.counts = { ...overview.counts, devices: 4, things: 3 };
+
+    const read = readHome(overview);
+
+    // The twin is the lamp it is part of, the weather lives nowhere.
+    expect(read.counts.devices).toBe(2);
+    expect(read.counts.services).toBe(1);
+  });
+
+  it("marks a square by what the device does, never by colour alone", () => {
+    const overview = home({}, {});
+    overview.devices = [
+      device("plain"),
+      device("hub", { kind: "hub" }),
+      device("gone", { state: "unavailable" }),
+      device("off", { state: "disabled" }),
+      device("empty", { battery: 8, battery_low: true }),
+      device("guessed", { battery: 3 }),
+    ];
+    overview.areas = [
+      area(
+        "hall",
+        null,
+        overview.devices.map((item) => item.id),
+      ),
+    ];
+
+    const read = readHome(overview);
+
+    expect(
+      Object.fromEntries(
+        read.loose[0]!.devices.map((item) => [item.id, item.mark]),
+      ),
+    ).toEqual({
+      plain: "device",
+      hub: "hub",
+      gone: "unreachable",
+      off: "off",
+      empty: "low",
+      // Low is the backend's call, by Spook's setting: the page never guesses.
+      guessed: "device",
+    });
+    expect(read.unreachable.map((noted) => noted.device.id)).toEqual(["gone"]);
+    expect(read.low.map((noted) => noted.device.id)).toEqual(["empty"]);
+    expect(read.off).toBe(1);
+  });
+
+  it("lists the low batteries emptiest first", () => {
+    const overview = home({}, {});
+    overview.devices = [
+      device("half", { battery: 15, battery_low: true }),
+      device("empty", { battery: 2, battery_low: true }),
+    ];
+    overview.areas = [area("hall", null, ["half", "empty"])];
+
+    expect(readHome(overview).low.map((noted) => noted.device.id)).toEqual([
+      "empty",
+      "half",
+    ]);
+  });
+});
+
+describe("the shape of the home", () => {
+  it("is a house for two floors or more", () => {
+    expect(shapeOf(readHome(home({ up: { a: 1 }, down: { b: 1 } })))).toBe(
+      "house",
+    );
+  });
+
+  it("is one roof for one floor", () => {
+    expect(shapeOf(readHome(home({ ground: { a: 1 } })))).toBe("roof");
+  });
+
+  it("is one roof without floors, with every area under it", () => {
+    const layout = draw(home({}, { loose: { kitchen: 2, garden: 1 } }));
+
+    expect(layout.shape).toBe("roof");
+    expect(layout.noFloors).toBeDefined();
+    expect(layout.looseHead).toBeUndefined();
+    expect(layout.tiles.every((tile) => !tile.outside)).toBe(true);
+  });
+});
+
+describe("where everything goes", () => {
+  const twoFloors = () =>
+    home(
+      {
+        attic: { loft: 4, laundry: 3 },
+        first: { bedroom: 14, kids: 12, landing: 5, bathroom: 8, office: 19 },
+        ground: { living: 23, kitchen: 17, hallway: 9, toilet: 3, utility: 11 },
+      },
+      { loose: { garden: 12, garage: 8 }, noRoom: 12 },
+    );
+
+  it("draws the same home the same way, every time", () => {
+    expect(draw(twoFloors())).toEqual(draw(twoFloors()));
+  });
+
+  it("puts a small top floor in the gable, above the floors below", () => {
+    const layout = draw(twoFloors());
+
+    const loft = tileOf(layout, "loft");
+    const bedroom = tileOf(layout, "bedroom");
+    const living = tileOf(layout, "living");
+    expect(loft.y + loft.height).toBeLessThan(bedroom.y);
+    expect(bedroom.y + bedroom.height).toBeLessThan(living.y);
+    // In the middle of the house, under the ridge.
+    const middle =
+      loft.x +
+      (tileOf(layout, "laundry").x + tileOf(layout, "laundry").width - loft.x) /
+        2;
+    expect(Math.abs(middle - (HOUSE_X + HOUSE_WIDTH / 2))).toBeLessThan(1);
+  });
+
+  it("lowers the roof when the top floor does not fit in the gable", () => {
+    const layout = draw(
+      home({
+        top: { a: 30, b: 30, c: 30, d: 30 },
+        bottom: { e: 1 },
+      }),
+    );
+
+    expect(layout.ghost.y).toBe(108 - 40);
+    expect(tileOf(layout, "a").x).toBe(HOUSE_X + 16);
+  });
+
+  it("keeps every area of a floor inside the walls, side by side", () => {
+    const layout = draw(twoFloors());
+
+    for (const tile of layout.tiles.filter((placed) => !placed.outside)) {
+      expect(tile.x).toBeGreaterThanOrEqual(HOUSE_X);
+      expect(tile.x + tile.width).toBeLessThanOrEqual(HOUSE_X + HOUSE_WIDTH);
+      expect(tile.width).toBeGreaterThanOrEqual(minWidth(tile.area) - 0.001);
+    }
+    for (const [index, tile] of layout.tiles.entries()) {
+      for (const other of layout.tiles.slice(index + 1)) {
+        expect(overlap(tile, other)).toBe(false);
+      }
+    }
+  });
+
+  it("stands the areas on no floor beside the house, on its ground", () => {
+    const layout = draw(twoFloors());
+
+    const garage = tileOf(layout, "garage");
+    expect(garage.outside).toBe(true);
+    expect(garage.x).toBe(HOUSE_X + HOUSE_WIDTH + 48);
+    expect(garage.width).toBe(COLUMN_WIDTH);
+    expect(layout.looseHead?.beside).toBe(true);
+    // Under No room yet, never on top of it.
+    expect(overlap(garage, layout.corner!)).toBe(false);
+    expect(overlap(tileOf(layout, "garden"), layout.corner!)).toBe(false);
+  });
+
+  it("moves the areas on no floor below the house once they do not fit beside it", () => {
+    const layout = draw(
+      home(
+        { up: { a: 1 }, down: { b: 1 } },
+        { loose: { one: 30, two: 30, three: 30, four: 30 }, noRoom: 40 },
+      ),
+    );
+
+    expect(layout.looseHead?.beside).toBe(false);
+    const ground = Math.max(
+      ...layout.tiles
+        .filter((tile) => !tile.outside)
+        .map((tile) => tile.y + tile.height),
+    );
+    for (const id of ["one", "two", "three", "four"]) {
+      expect(tileOf(layout, id).y).toBeGreaterThan(ground);
+    }
+  });
+
+  it("puts No room yet beside the house only when there are things without one", () => {
+    expect(draw(twoFloors()).corner).toBeDefined();
+    expect(draw(home({ up: { a: 1 }, down: { b: 1 } })).corner).toBeUndefined();
+  });
+
+  it("keeps an empty floor as an empty storey", () => {
+    const layout = draw(home({ up: { a: 1 }, middle: {}, down: { b: 1 } }));
+
+    expect(layout.emptyFloors.map((empty) => empty.floor.id)).toEqual([
+      "middle",
+    ]);
+    expect(layout.rails.map((rail) => rail.floor.id)).toEqual([
+      "up",
+      "middle",
+      "down",
+    ]);
+  });
+
+  it("gives a tile room for what it says", () => {
+    const quiet = tileOf(draw(home({ ground: { hall: 3 } })), "hall");
+    const talking = tileOf(
+      draw(home({ ground: { hall: 3 } }), () => "A lamp is not reachable."),
+      "hall",
+    );
+
+    expect(talking.say).toBe("A lamp is not reachable.");
+    expect(talking.height).toBeGreaterThanOrEqual(quiet.height);
+  });
+
+  it("puts the areas of one roof below it when they are on no floor", () => {
+    const layout = draw(
+      home({ ground: { hall: 3 } }, { loose: { garden: 2 } }),
+    );
+
+    const card = tileOf(layout, "hall");
+    const garden = tileOf(layout, "garden");
+    expect(garden.outside).toBe(true);
+    expect(garden.y).toBeGreaterThan(card.y + card.height);
+  });
+});

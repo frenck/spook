@@ -24,6 +24,8 @@ const props = defineProps<{
   description: string;
   /** Changes settings, and resolves once Home Assistant answered. */
   update: (changes: Partial<SpookSettings>) => Promise<void>;
+  /** An icon in a bubble before the name, for a row that is a card's own. */
+  icon?: string;
 }>();
 
 const t = useStrings();
@@ -75,6 +77,13 @@ onScopeDispose(() => {
     class="flex gap-6 border-b border-muted px-4 py-3.5 last:border-b-0 sm:px-5"
     :data-setting="setting"
   >
+    <span
+      v-if="icon"
+      class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/12 text-primary"
+      aria-hidden="true"
+    >
+      <UIcon :name="icon" class="size-4.5" />
+    </span>
     <div class="min-w-0 flex-1">
       <label
         :for="id"
@@ -85,6 +94,8 @@ onScopeDispose(() => {
       <p :id="`${id}-description`" class="text-[13px]/snug text-muted">
         {{ description }}
       </p>
+      <!-- More about the setting, under its description. -->
+      <slot />
     </div>
 
     <div class="flex shrink-0 items-start gap-2">
