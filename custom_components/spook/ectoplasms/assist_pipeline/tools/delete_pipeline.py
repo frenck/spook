@@ -62,7 +62,11 @@ def _what_goes(hass: HomeAssistant, pipeline: Any) -> tuple[JsonObjectType, str]
     row = pipeline_row(
         hass, pipeline, preferred_pipeline_id(hass), pipeline_devices(hass)
     )
-    return row, fingerprint([pipeline.to_json(), row["devices"]])
+    # Where the devices go is part of what was shown, so part of the token.
+    other = namesake(hass, pipeline)
+    return row, fingerprint(
+        [pipeline.to_json(), row["devices"], None if other is None else other.id]
+    )
 
 
 # A tool does one thing, so it has one method to show.
