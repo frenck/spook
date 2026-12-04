@@ -59,6 +59,23 @@ async def test_lists_every_backup_newest_first(
     assert response["backups"][3]["age_days"] is None
     assert response["locations_not_reached"] == {}
 
+    # Unlike the assistant's list, every field is there, empty or not, so a
+    # template can count on it. A failed location by its ID.
+    assert newest["failed_locations"] == []
+    assert newest["failed_apps"] == []
+    assert newest["failed_folders"] == []
+
+
+async def test_a_failed_location_is_listed_by_its_id(
+    hass: HomeAssistant, manager: BackupManager, hass_admin_user: MockUser
+) -> None:
+    """The failed locations of a backup keep the shape the documentation gives."""
+    list_backups(manager, backup("failed", 1, failed_agent_ids=["cloud.cloud"]))
+
+    response = await async_call(hass, "list", hass_admin_user)
+
+    assert response["backups"][0]["failed_locations"] == ["cloud.cloud"]
+
 
 async def test_tells_a_location_it_could_not_ask(
     hass: HomeAssistant, manager: BackupManager, hass_admin_user: MockUser

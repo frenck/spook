@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "fbe27b2d95611bc9",
-      "source": "97c45411485bef3d",
+      "hash": "18959dbb2aebbc4c",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -170,15 +170,15 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "5944e96f7211033a",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "0faf3c08bf08259f",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "appareil",
         "integration": "intégration",
         "restart": "redémarrer",
         "list": "liste"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

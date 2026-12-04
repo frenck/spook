@@ -47,8 +47,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "babc454926de38df",
-      "source": "97c45411485bef3d",
+      "hash": "7e8e3b71dbf347b6",
+      "source": "0dec23c9ed278d46",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -171,15 +171,15 @@
     },
     {
       "id": "updates-and-backups",
-      "hash": "b637537c053d1091",
-      "source": "ae28dcbfc6fafc83",
+      "hash": "a872ff8190330ab0",
+      "source": "b8503423c9f932d2",
       "glossary": {
         "device": "デバイス",
         "integration": "統合",
         "restart": "再起動",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

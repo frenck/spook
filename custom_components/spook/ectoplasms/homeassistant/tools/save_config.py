@@ -220,6 +220,24 @@ def _lint_note(linted: _Linted | None) -> str:
     return " The linter has advice on how it is written: see lint."
 
 
+def _with_note_hint(answer: dict[str, Any]) -> None:
+    """Add to next: offer to write down why it changed.
+
+    The configuration says what it does, not why, and the next conversation
+    only has the configuration. Offered, never written unasked: a note is
+    for the person to want. Only on one Home Assistant set up: a note goes
+    on its entity.
+    """
+    if (entity_id := answer.get("entity_id")) is None:
+        return
+
+    hint = (
+        "If the person said why they wanted this, offer to write that down "
+        f"on {entity_id} with spook__add_note, so a later conversation knows."
+    )
+    answer["next"] = f"{answer['next']} {hint}" if "next" in answer else hint
+
+
 def _undo(save: _Save) -> dict[str, Any]:
     """Return what was there before, and how a following turn undoes the save."""
     if save.before is None:
@@ -443,5 +461,6 @@ class SpookTool(AbstractSpookTool):
             )
         answer["note"] += _lint_note(linted)
         answer.update(_lint_answer(linted))
+        _with_note_hint(answer)
         answer.update(_undo(save))
         return ToolResult(data=answer)
