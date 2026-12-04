@@ -2,6 +2,7 @@
   "domain": "spook",
   "name": "Spook",
   "after_dependencies": [
+    "alarm_control_panel",
     "assist_pipeline",
     "automation",
     "backup",
@@ -30,6 +31,7 @@
     "input_datetime",
     "input_text",
     "light",
+    "lock",
     "logger",
     "marketplace",
     "media_player",
@@ -58,6 +60,7 @@
     "vacuum",
     "valve",
     "water_heater",
+    "weather",
     "zeroconf",
     "zwave_js"
   ],

@@ -5,22 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "535bae9a53e78fd0",
-      "source": "fb8bf86b5d1fa0bd",
-      "glossary": {
-        "action": "Aktion",
-        "automation": "Automation",
-        "entity": "Entität",
-        "icon": "Symbol",
-        "script": "Skript"
-      },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
-    },
-    {
-      "id": "intro",
-      "hash": "cf01f98635ea5b52",
-      "source": "8b608b6163016624",
+      "hash": "f02bfa482ac78bac",
+      "source": "affa848e905d716d",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -29,12 +15,26 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "214dbc91bd344362",
+      "source": "96436559465b4180",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "entity": "Entität",
+        "icon": "Symbol",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "0c7d31bdd00fcfb9",
-      "source": "01008528297a6c31",
+      "hash": "b6e97856650eaea2",
+      "source": "c9f9c19e147c6cb4",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -42,7 +42,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-an-entity",
@@ -320,6 +320,31 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "set-what-an-entity-is-shown-as",
+      "hash": "38a9f276b03d58ec",
+      "source": "380a2891acae2bd9",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Entity": "Entität",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "add-an-alias-to-an-entity",

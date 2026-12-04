@@ -28,6 +28,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "alarm-control-panel-set-default-code",
+      "hash": "0b883b3dd7c1799c",
+      "source": "2b7b9a7c2f64cde8",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "areas-create-an-area",
       "hash": "4cd2414cf5b42c1e",
       "source": "45363e20afdcda24",
@@ -788,6 +800,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "entity-set-what-it-is-shown-as",
+      "hash": "2bf1bc74d8a37060",
+      "source": "fcf16a2fed896de7",
+      "glossary": {
+        "action": "acción",
+        "cover": "persiana",
+        "entity": "entidad",
+        "integration": "integración",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "entity-add-an-alias",
@@ -2065,6 +2091,18 @@
       "date": "2026-11-29"
     },
     {
+      "id": "lock-set-default-code",
+      "hash": "89627610da539f2a",
+      "source": "812139c6ead4a44e",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "99bf6ae2adec3022",
       "source": "133597b330abff63",
@@ -2299,6 +2337,18 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "number-set-unit-of-measurement",
+      "hash": "bdf958e2e9ead389",
+      "source": "3a6e1e2a83c6c704",
+      "glossary": {
+        "action": "acción",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "persistent-notification-list-notifications",
@@ -2624,6 +2674,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "sensor-set-unit-of-measurement",
+      "hash": "b561c2319166cc2a",
+      "source": "369e89346e93d1cd",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "siren-turn-on-for",
@@ -3098,6 +3159,17 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "weather-set-units",
+      "hash": "8f8a4371299c6d2e",
+      "source": "7d760569d1915d27",
+      "glossary": {
+        "action": "acción",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "zone-create",

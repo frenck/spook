@@ -328,6 +328,49 @@
         "unload_in_progress": "Unloading"
       }
     },
+    "entity_device_class": {
+      "options": {
+        "awning": "Awning",
+        "battery": "Battery",
+        "battery_charging": "Charging",
+        "blind": "Blind",
+        "carbon_monoxide": "Carbon monoxide",
+        "cold": "Cold",
+        "connectivity": "Connectivity",
+        "curtain": "Curtain",
+        "damper": "Damper",
+        "door": "Door",
+        "garage": "Garage door (cover)",
+        "garage_door": "Garage door (binary sensor)",
+        "gas": "Gas",
+        "gate": "Gate",
+        "glass_break": "Glass breakage",
+        "heat": "Heat",
+        "light": "Light",
+        "lock": "Lock",
+        "moisture": "Moisture",
+        "motion": "Motion",
+        "moving": "Moving",
+        "occupancy": "Occupancy",
+        "opening": "Opening",
+        "outlet": "Outlet",
+        "plug": "Plug",
+        "power": "Power",
+        "presence": "Presence",
+        "problem": "Problem",
+        "running": "Running",
+        "safety": "Safety",
+        "shade": "Shade",
+        "shutter": "Shutter",
+        "smoke": "Smoke",
+        "sound": "Sound",
+        "switch": "Switch",
+        "tamper": "Tampering",
+        "update": "Update",
+        "vibration": "Vibration",
+        "window": "Window"
+      }
+    },
     "generic_thermostat_preset": {
       "options": {
         "away": "Away",
@@ -1012,6 +1055,33 @@
     },
     "entity_without_unique_id": {
       "message": "Entity {entity_id} has no unique ID, so Home Assistant cannot keep an icon or aliases for it."
+    },
+    "entity_setting_not_loaded": {
+      "message": "{entity_id} is not loaded right now. Spook checks this setting against the entity itself, and can once it is back."
+    },
+    "unit_not_changeable": {
+      "message": "Home Assistant cannot show {entity_id} in another unit. It only converts an entity with a device class and a unit it knows how to convert, like a temperature in °C or a power in W."
+    },
+    "unit_not_convertible": {
+      "message": "Home Assistant cannot show {entity_id} in {unit}. It can show it in: {units}."
+    },
+    "weather_units_nothing_to_set": {
+      "message": "Give at least one unit to set, or null to go back to the unit Home Assistant picks."
+    },
+    "weather_unit_not_valid": {
+      "message": "Home Assistant cannot show the {option} of {entity_id} in {unit}. It can show it in: {units}."
+    },
+    "default_code_not_taken": {
+      "message": "{entity_id} does not take a code, so a default code would never be used."
+    },
+    "default_code_wrong_format": {
+      "message": "This code does not fit {entity_id}, which takes a code in the format {code_format}."
+    },
+    "device_class_not_for_domain": {
+      "message": "{entity_id} has no Show as setting. Only binary sensors, covers and switches do."
+    },
+    "device_class_not_valid": {
+      "message": "{entity_id} cannot be shown as {device_class}. It can be shown as: {device_classes}."
     },
     "event_cannot_change": {
       "message": "{summary} cannot be changed like that: {error}."
@@ -3188,6 +3258,20 @@
         }
       }
     },
+    "homeassistant_set_entity_device_class": {
+      "name": "Set what an entity is shown as",
+      "description": "Sets what binary sensors, covers or switches are shown as, like Show as in their settings. Set it to null to go back to what the integration says.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "The binary sensors, covers or switches to change."
+        },
+        "device_class": {
+          "name": "Show as",
+          "description": "The device class to show them as, like outlet or garage_door. Null goes back to what the integration says."
+        }
+      }
+    },
     "homeassistant_add_alias_to_entity": {
       "name": "Add an alias to an entity",
       "description": "Adds one or more aliases to an entity (or entities), which voice assistants can call it by.",
@@ -4178,6 +4262,20 @@
       "name": "Set minimum value",
       "description": "Set a number entity to its minimum value."
     },
+    "number_set_unit_of_measurement": {
+      "name": "Set unit of measurement",
+      "description": "Sets the unit one or more numbers are shown in, the way the entity settings do. Set it to null to go back to the unit Home Assistant picks.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "The number entity/entities to change."
+        },
+        "unit_of_measurement": {
+          "name": "Unit of measurement",
+          "description": "The unit to show, like kW or °F. Only a unit Home Assistant converts this number to. Null goes back to the unit Home Assistant picks."
+        }
+      }
+    },
     "input_number_decrement": {
       "name": "Decrease value",
       "description": "Decrease an input number entity value by a certain amount.",
@@ -4967,6 +5065,78 @@
         "display_precision": {
           "name": "Display precision",
           "description": "The number of decimals to show for the sensor."
+        }
+      }
+    },
+    "sensor_set_unit_of_measurement": {
+      "name": "Set unit of measurement",
+      "description": "Sets the unit one or more sensors are shown in, the way the entity settings do. Set it to null to go back to the unit Home Assistant picks.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "The sensor entity/entities to change."
+        },
+        "unit_of_measurement": {
+          "name": "Unit of measurement",
+          "description": "The unit to show, like kW or °F. Only a unit Home Assistant converts this sensor to. Null goes back to the unit Home Assistant picks."
+        }
+      }
+    },
+    "weather_set_units": {
+      "name": "Set units",
+      "description": "Sets the units one or more weather entities are shown in, the way the entity settings do. Leave a unit out to keep it, set it to null to go back to the unit Home Assistant picks.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "The weather entity/entities to change."
+        },
+        "temperature_unit": {
+          "name": "Temperature unit",
+          "description": "The temperature unit to show. Null goes back to the unit Home Assistant picks."
+        },
+        "pressure_unit": {
+          "name": "Pressure unit",
+          "description": "The pressure unit to show. Null goes back to the unit Home Assistant picks."
+        },
+        "wind_speed_unit": {
+          "name": "Wind speed unit",
+          "description": "The wind speed unit to show. Null goes back to the unit Home Assistant picks."
+        },
+        "visibility_unit": {
+          "name": "Visibility unit",
+          "description": "The visibility unit to show. Null goes back to the unit Home Assistant picks."
+        },
+        "precipitation_unit": {
+          "name": "Precipitation unit",
+          "description": "The precipitation unit to show. Null goes back to the unit Home Assistant picks."
+        }
+      }
+    },
+    "lock_set_default_code": {
+      "name": "Set default code",
+      "description": "Sets the code one or more locks use when an action is called without one, like Default code in their settings. Empty or null takes it away.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "The lock entity/entities to change."
+        },
+        "default_code": {
+          "name": "Default code",
+          "description": "The code to use when none is given. Empty or null takes it away."
+        }
+      }
+    },
+    "alarm_control_panel_set_default_code": {
+      "name": "Set default code",
+      "description": "Sets the code one or more alarm control panels use when an action is called without one, like Default code in their settings. Empty or null takes it away.",
+      "fields": {
+        "entity_id": {
+          "name": "Entity",
+          "description": "The alarm control panel entity/entities to change."
+        },
+        "default_code": {
+          "name": "Default code",
+          "description": "The code to use when none is given. Empty or null takes it away."
         }
       }
     },

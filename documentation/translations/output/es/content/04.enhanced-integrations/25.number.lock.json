@@ -5,20 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "7cd797662b52bde5",
-      "source": "f3d9f342008918cc",
+      "hash": "f079e2e5f052af68",
+      "source": "9317c6f520988fcb",
       "glossary": {
         "action": "acción",
         "integration": "integración",
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "5052db16ac2ff73d",
-      "source": "4e5d00da8932cad6",
+      "hash": "d2b160fa7be59318",
+      "source": "6730f3ed32a2d0e5",
       "glossary": {
         "action": "acción",
         "device": "dispositivo",
@@ -27,18 +27,18 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "8e415eac9af1700c",
-      "source": "de42bdab1ff8cf94",
+      "hash": "f005efb1935405c5",
+      "source": "7eac276c57aaba84",
       "glossary": {
         "action": "acción",
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -180,9 +180,50 @@
       "date": "2026-11-25"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "6c40ef21640de678",
+      "source": "c2f7df42b70ea3af",
+      "glossary": {
+        "Unit of measurement": "Unidad de medida",
+        "Add action": "Añadir acción",
+        "Entity": "Entidad",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "label": "etiqueta",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list": "lista",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "83f8e9d1358e5016",
-      "source": "9eff1ba07dadb37e",
+      "hash": "9c7a5843565479b0",
+      "source": "70887d2e83a930d3",
       "glossary": {
         "action": "acción",
         "entity": "entidad",
@@ -192,7 +233,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

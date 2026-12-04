@@ -4,6 +4,19 @@
 
 Call these like any other action, as `domain.action`, with fields under `data:` and the target under `target:`. Many of them live on the domain they act on, not on `spook`.
 
+## alarm_control_panel
+
+### `alarm_control_panel.set_default_code`: Set default code
+
+Sets the code one or more alarm control panels use when an action is called without one, like Default code in their settings. Empty or null takes it away.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The alarm control panel entity/entities to change.
+- `default_code` (required, text): The code to use when none is given. Empty or null takes it away.
+
+Documentation: https://spook.boo/alarm-control-panel#set-default-code
+
 ## automation
 
 ### `automation.get_traces`: Get traces
@@ -1282,6 +1295,17 @@ Data:
 
 Documentation: https://spook.boo/entities#set-aliases-for-an-entity
 
+### `homeassistant.set_entity_device_class`: Set what an entity is shown as
+
+Sets what binary sensors, covers or switches are shown as, like Show as in their settings. Set it to null to go back to what the integration says.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The binary sensors, covers or switches to change.
+- `device_class` (required, one of `awning`, `battery`, `battery_charging`, `blind`, `carbon_monoxide`, `cold`, `connectivity`, `curtain`, `damper`, `door`, `garage`, `garage_door`, `gas`, `gate`, `glass_break`, `heat`, `light`, `lock`, `moisture`, `motion`, `moving`, `occupancy`, `opening`, `outlet`, `plug`, `power`, `presence`, `problem`, `running`, `safety`, `shade`, `shutter`, `smoke`, `sound`, `switch`, `tamper`, `update`, `vibration`, `window`): The device class to show them as, like outlet or garage_door. Null goes back to what the integration says.
+
+Documentation: https://spook.boo/entities#set-what-an-entity-is-shown-as
+
 ### `homeassistant.set_entity_icon`: Set the icon of an entity
 
 Sets the icon of an entity (or entities) on the fly. Set it to null to go back to the icon the integration gives it.
@@ -2163,6 +2187,19 @@ Data:
 
 Documentation: https://spook.boo/light#turn-on-for
 
+## lock
+
+### `lock.set_default_code`: Set default code
+
+Sets the code one or more locks use when an action is called without one, like Default code in their settings. Empty or null takes it away.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The lock entity/entities to change.
+- `default_code` (required, text): The code to use when none is given. Empty or null takes it away.
+
+Documentation: https://spook.boo/lock#set-default-code
+
 ## logger
 
 ### `logger.set_integration_level`: Set integration log level
@@ -2413,6 +2450,17 @@ Set a number entity to its minimum value.
 Target: `number` entities, or the devices, areas, floors and labels holding them.
 
 Documentation: https://spook.boo/number#set-value-to-minimum
+
+### `number.set_unit_of_measurement`: Set unit of measurement
+
+Sets the unit one or more numbers are shown in, the way the entity settings do. Set it to null to go back to the unit Home Assistant picks.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The number entity/entities to change.
+- `unit_of_measurement` (required, text): The unit to show, like kW or °F. Only a unit Home Assistant converts this number to. Null goes back to the unit Home Assistant picks. Example: `kW`.
+
+Documentation: https://spook.boo/number#set-unit-of-measurement
 
 ## persistent_notification
 
@@ -2757,6 +2805,17 @@ Data:
 - `display_precision` (required, number, 0 to 100): The number of decimals to show for the sensor.
 
 Documentation: https://spook.boo/sensor#set-display-precision
+
+### `sensor.set_unit_of_measurement`: Set unit of measurement
+
+Sets the unit one or more sensors are shown in, the way the entity settings do. Set it to null to go back to the unit Home Assistant picks.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The sensor entity/entities to change.
+- `unit_of_measurement` (required, text): The unit to show, like kW or °F. Only a unit Home Assistant converts this sensor to. Null goes back to the unit Home Assistant picks. Example: `kW`.
+
+Documentation: https://spook.boo/sensor#set-unit-of-measurement
 
 ## siren
 
@@ -3212,6 +3271,23 @@ Data:
 - `options` (optional, text, one or a list): Only step through these, in this order, like eco, heat_pump and performance. Leave it out to step through all of the water heater's own. Example: `["eco", "heat_pump", "performance"]`.
 
 Documentation: https://spook.boo/water-heater#next-and-previous-operation-mode
+
+## weather
+
+### `weather.set_units`: Set units
+
+Sets the units one or more weather entities are shown in, the way the entity settings do. Leave a unit out to keep it, set it to null to go back to the unit Home Assistant picks.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The weather entity/entities to change.
+- `temperature_unit` (optional, one of `°C`, `°F`): The temperature unit to show. Null goes back to the unit Home Assistant picks. Example: `°F`.
+- `pressure_unit` (optional, one of `hPa`, `inHg`, `kPa`, `mbar`, `mmHg`): The pressure unit to show. Null goes back to the unit Home Assistant picks. Example: `inHg`.
+- `wind_speed_unit` (optional, one of `Beaufort`, `ft/s`, `km/h`, `kn`, `m/s`, `mph`): The wind speed unit to show. Null goes back to the unit Home Assistant picks. Example: `mph`.
+- `visibility_unit` (optional, one of `km`, `mi`): The visibility unit to show. Null goes back to the unit Home Assistant picks. Example: `mi`.
+- `precipitation_unit` (optional, one of `in`, `mm`): The precipitation unit to show. Null goes back to the unit Home Assistant picks. Example: `in`.
+
+Documentation: https://spook.boo/weather#set-units
 
 ## zone
 

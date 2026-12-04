@@ -1,0 +1,76 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/69.weather.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/69.weather.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ec84636e46847d50",
+      "source": "f84eafb93c3e972e",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "60a75fb62d56add0",
+      "source": "01a3658fcc6d8bf0",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "cef52da7259c907e",
+      "source": "f15fe0f6bbc86df9",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-units",
+      "hash": "eb53ec9dc029c6df",
+      "source": "d74c79a363e59bb0",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "1a693d2433eac8b2",
+      "source": "44b7781a2f5d279f",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}
