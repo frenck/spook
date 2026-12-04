@@ -115,16 +115,6 @@ class _Player:
 DATA_PLAYERS: HassKey[dict[str, _Player]] = HassKey("spook_announcing_players")
 
 
-@callback
-def _what_it_plays(state: State) -> tuple[str, Any]:
-    """Return what a player says it is doing, by what it plays.
-
-    Not by its title: some players fill that in a moment later, or change
-    it while the same thing plays on, like a radio stream does.
-    """
-    return state.state, state.attributes.get(ATTR_MEDIA_CONTENT_ID)
-
-
 # Watched, not called: what it has to say is in `done`.
 # pylint: disable-next=too-few-public-methods
 class _Playback:
@@ -139,7 +129,10 @@ class _Playback:
     Started is the player saying it plays something new after the call:
     playing where it was not, playing something else than before, or
     playing again after it stopped for it. Until then, a player that stops
-    is only putting away what it played before.
+    is only putting away what it played before, and one that buffers what
+    it was playing is not playing anything new yet. Told by what it plays,
+    not by its title: some players fill that in a moment later, or change
+    it while the same thing plays on, like a radio stream does.
 
     A second announcement replacing the first counts the same way: the
     player putting the first away is not the second one done.
@@ -147,8 +140,9 @@ class _Playback:
 
     def __init__(self, hass: HomeAssistant, entity_id: str, before: State) -> None:
         """Start watching, before the announcement is sent."""
-        self._before = _what_it_plays(before)
-        self._stopped = False
+        self._before = before.attributes.get(ATTR_MEDIA_CONTENT_ID)
+        # A player that was not playing anything starts with anything.
+        self._stopped = before.state not in PLAYING
         self._started = False
         # What the announcement is, once the player says so.
         self._announcement: Any = None
@@ -176,7 +170,7 @@ class _Playback:
         content = state.attributes.get(ATTR_MEDIA_CONTENT_ID)
 
         if not self._started:
-            if playing and (self._stopped or _what_it_plays(state) != self._before):
+            if playing and (self._stopped or content != self._before):
                 self._started = True
                 self._announcement = content
             elif not playing:
@@ -303,20 +297,15 @@ class _Announcer:
             volume_set = await self._async_join(player, volume)
             finished = await self._async_play_and_wait(play, deadline)
         except asyncio.CancelledError:
-            # A script that was stopped is not kept waiting on a player that
-            # went out of reach: the volume goes back on the side.
             if self._joined:
-                self._hass.async_create_background_task(
-                    self._async_leave(player, deadline),
-                    f"Spook putting back the volume of {self._entity_id}",
-                )
+                self._async_leave_on_the_side(player, deadline)
             raise
         except BaseException:
             if self._joined:
-                await self._async_leave(player, deadline)
+                await asyncio.shield(self._async_leave_on_the_side(player, deadline))
             raise
 
-        if not await self._async_leave(player, deadline):
+        if not await asyncio.shield(self._async_leave_on_the_side(player, deadline)):
             finished = False
 
         return {
@@ -324,6 +313,20 @@ class _Announcer:
             ANSWER_VOLUME: volume if volume_set else None,
             ANSWER_FINISHED: finished,
         }
+
+    def _async_leave_on_the_side(
+        self, player: _Player, deadline: datetime
+    ) -> asyncio.Task[bool]:
+        """Leave the player in a task of its own, which a stopped script does not stop.
+
+        Putting the volume back can wait for a player out of reach to come
+        back. A script stopped meanwhile stops waiting for the answer, not
+        the putting back.
+        """
+        return self._hass.async_create_background_task(
+            self._async_leave(player, deadline),
+            f"Spook putting back the volume of {self._entity_id}",
+        )
 
     async def _async_join(self, player: _Player, volume: float | None) -> bool:
         """Join the announcements on the player, and set the volume asked.

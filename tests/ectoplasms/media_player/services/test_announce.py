@@ -584,6 +584,60 @@ async def test_waiting_for_a_player_to_come_back_is_part_of_the_timeout(
     assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": False}}
 
 
+async def test_buffering_what_it_played_is_not_the_start(
+    hass: HomeAssistant,
+) -> None:
+    """Test a player buffering its music before the chime is not done at the chime.
+
+    Taken for the start, the chime coming up would be something else, and
+    the volume would go back as the chime begins.
+    """
+    players = await _async_set_up(hass)
+    players.kitchen.show(MediaPlayerState.PLAYING, MUSIC)
+    players.kitchen.says_it_plays = False
+
+    task = _start(hass, KITCHEN, volume=0.6)
+    await _async_settle(hass)
+
+    players.kitchen.show(MediaPlayerState.BUFFERING, MUSIC)
+    players.kitchen.show(MediaPlayerState.PLAYING, CHIME)
+    await _async_settle(hass)
+    assert not task.done(), "the chime was taken for the end"
+    assert _volume(hass, KITCHEN) == pytest.approx(0.6)
+
+    players.kitchen.finish()
+    await _async_finished(hass, task)
+
+    assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
+
+
+async def test_a_stopped_script_still_puts_the_volume_back(
+    hass: HomeAssistant,
+) -> None:
+    """Test stopping the script while it waits for a player to come back.
+
+    The script stops; the volume still goes back once the player is back.
+    """
+    players = await _async_set_up(hass)
+    players.kitchen.says_it_plays = False
+
+    task = _start(hass, KITCHEN, volume=0.6)
+    await _async_settle(hass)
+    players.kitchen.drop_off()
+    await _async_settle(hass)
+    assert not task.done()
+
+    task.cancel()
+    with suppress(asyncio.CancelledError):
+        await task
+    assert task.cancelled()
+
+    players.kitchen.come_back()
+    await _async_settle(hass)
+
+    assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
+
+
 async def test_a_volume_changed_by_hand_stays(hass: HomeAssistant) -> None:
     """Test somebody turning the knob during the announcement keeps their volume."""
     players = await _async_set_up(hass)
