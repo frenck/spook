@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from homeassistant.components.recorder import Recorder
+    from homeassistant.components.recorder.statistics import ValidationIssue
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
@@ -315,14 +316,36 @@ async def async_statistics_problems(
     Raises `RecorderDidNotAnswer` when the recorder did not answer in time.
     """
     validation = await async_ask_in_time(hass, validate_statistics, hass)
+    known = await async_known_to_home_assistant(hass, without_state(validation))
+    return problems_by_kind(validation, known)
 
-    without_state = {
+
+async def async_validate_statistics(
+    hass: HomeAssistant,
+) -> dict[str, list[ValidationIssue]]:
+    """Return what Home Assistant's own check of the statistics finds, raw.
+
+    Raises `RecorderDidNotAnswer` when the recorder did not answer in time.
+    """
+    return await async_ask_in_time(hass, validate_statistics, hass)
+
+
+def without_state(validation: Mapping[str, list[ValidationIssue]]) -> set[str]:
+    """Return the statistics the check finds without a state."""
+    return {
         statistic_id
         for statistic_id, issues in validation.items()
         if any(issue.type == "no_state" for issue in issues)
     }
-    known = await async_known_to_home_assistant(hass, without_state)
 
+
+def problems_by_kind(
+    validation: Mapping[str, list[ValidationIssue]], known: set[str]
+) -> dict[str, list[JsonObjectType]]:
+    """Return what the check found, per kind, in Spook's shape.
+
+    `known` holds the statistics Home Assistant still knows, state or not.
+    """
     problems: dict[str, list[JsonObjectType]] = {}
     for statistic_id in sorted(validation):
         for issue in validation[statistic_id]:

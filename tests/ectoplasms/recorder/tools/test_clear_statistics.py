@@ -3,9 +3,13 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 
 from homeassistant.components.energy.data import async_get_manager
+from homeassistant.components.recorder.statistics import (
+    async_update_statistics_metadata,
+)
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.spook.house_recorder import async_statistics_held
@@ -114,6 +118,35 @@ async def test_a_preview_that_changed_since_clears_nothing(
     assert result.error
     assert result.data["error"] == NOT_WHAT_WAS_SHOWN
     assert gone in await async_statistics_held(hass, [gone])
+
+
+@pytest.mark.usefixtures("settled")
+async def test_a_stored_unit_that_changed_since_clears_nothing(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, gone: str
+) -> None:
+    """Test statistics stored in another unit since the preview are kept.
+
+    The problem stays the same, only the unit shown changed.
+    """
+    preview = await call(_NAME, hass_admin_user, statistic_ids=[gone])
+
+    done = asyncio.Event()
+    async_update_statistics_metadata(
+        hass,
+        gone,
+        new_unit_class=None,
+        new_unit_of_measurement="beans",
+        on_done=lambda: hass.loop.call_soon_threadsafe(done.set),
+    )
+    await done.wait()
+
+    result = await call(
+        _NAME, hass_admin_user, statistic_ids=[gone], confirm=preview.data["confirm"]
+    )
+
+    assert result.error
+    assert result.data["error"] == NOT_WHAT_WAS_SHOWN
+    assert (await async_statistics_held(hass, [gone]))[gone]["unit"] == "beans"
 
 
 async def test_a_statistic_without_a_problem_is_refused(

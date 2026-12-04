@@ -15,7 +15,8 @@ own check reports, and through the recorder's own writers:
   lost its state class, or changed its mean type or its unit. A statistic
   without a state only once the orphaned statistics repair would report
   it: Home Assistant does not know it, and it has looked abandoned for a
-  while. Asked the same way that repair asks, so the two never disagree.
+  while. Judged by the same readers and the same wait as that repair, so
+  the two never disagree.
 - The unit, only when it changed to one the old statistics cannot be
   converted from. The statistics take the unit the entity reports now, and
   their values stay as they are, like the Statistics page does it. Home
@@ -35,14 +36,20 @@ from homeassistant.components.recorder.statistics import (
     async_update_statistics_metadata,
 )
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
 
 from .dashboard_tools import fingerprint
 from .energy_tools import async_preferences, on_dashboard
 from .helper_writing import async_used_by
-from .house_recorder import async_statistics_held, async_statistics_problems
+from .house_recorder import (
+    async_statistics_held,
+    async_validate_statistics,
+    problems_by_kind,
+    without_state,
+)
 from .recorder_questions import RecorderDidNotAnswer, recorder_can_answer
-from .statistics_sources import async_settled_orphaned_statistic_ids
+from .statistics_sources import async_known_to_home_assistant, async_settled_among
 from .usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
@@ -116,9 +123,11 @@ class StatisticsLook:
     def token(self, *what: Any) -> str:
         """Return the confirm token: everything the preview shows, in short.
 
-        Not the rows the database holds: those change every five minutes for
-        a statistic that is still being made, and the nightly purge takes
-        old ones, for a fix that is still the same.
+        The unit each statistic is stored in, and every place using one as
+        it was shown, name and all. Not the rows the database holds, nor the
+        time they span: those change every five minutes for a statistic that
+        is still being made, and the nightly purge takes old ones, for a fix
+        that is still the same.
         """
         return fingerprint(
             [
@@ -128,11 +137,15 @@ class StatisticsLook:
                     statistic_id: self.problems.get(statistic_id, [])
                     for statistic_id in self.statistic_ids
                 },
+                {
+                    statistic_id: [
+                        statistic_id in self.held,
+                        (self.held.get(statistic_id) or {}).get("unit"),
+                    ]
+                    for statistic_id in self.statistic_ids
+                },
                 self.energy,
-                sorted(
-                    [usage["kind"], usage["id"], usage["uses"]]
-                    for usage in self.used_by
-                ),
+                sorted(fingerprint(usage) for usage in self.used_by),
                 self.unreadable_dashboards,
             ]
         )
@@ -165,12 +178,14 @@ class StatisticsLook:
 async def async_look(hass: HomeAssistant, statistic_ids: list[str]) -> StatisticsLook:
     """Return these statistics, their problems, and what uses them.
 
-    Home Assistant's check comes last, so a confirm acts on the answer of
-    the moment right before it, with nothing awaited in between.
+    Home Assistant's check is the last thing awaited. What it found is
+    worked out without awaiting anything after it, so a confirm decides and
+    acts on the answer of that moment, and nothing can change in between.
 
     Raises `RecorderDidNotAnswer` when the recorder did not answer in time.
     """
     look = StatisticsLook(statistic_ids=sorted(set(statistic_ids)))
+    wanted = set(look.statistic_ids)
 
     unreadable: set[str] = set()
     look.used_by = await async_used_by(
@@ -187,8 +202,17 @@ async def async_look(hass: HomeAssistant, statistic_ids: list[str]) -> Statistic
 
     look.held = await async_statistics_held(hass, look.statistic_ids)
 
-    wanted = set(look.statistic_ids)
-    for kind, rows in (await async_statistics_problems(hass)).items():
+    # Asked ahead for all of them, whether they turn out to lack a state or
+    # not: asked after the check, it would await once more.
+    known = await async_known_to_home_assistant(hass, wanted)
+
+    validation = await async_validate_statistics(hass)
+
+    # The registry is read without awaiting, so read again now: an entity
+    # registered while Spook looked is known all the same.
+    known |= wanted & set(er.async_get(hass).entities)
+
+    for kind, rows in problems_by_kind(validation, known).items():
         for row in rows:
             if (statistic_id := row["statistic_id"]) in wanted:
                 look.problems.setdefault(statistic_id, []).append(
@@ -201,9 +225,10 @@ async def async_look(hass: HomeAssistant, statistic_ids: list[str]) -> Statistic
     for problems in look.problems.values():
         problems.sort(key=lambda problem: problem["kind"])
 
-    # Only asked when it matters: it runs Home Assistant's check once more.
-    if any("no_state" in look.kinds(statistic_id) for statistic_id in wanted):
-        look.abandoned = await async_settled_orphaned_statistic_ids(hass) & wanted
+    # The same wait the orphaned statistics repair has, on this same answer.
+    look.abandoned = async_settled_among(
+        hass, (without_state(validation) & wanted) - known, wanted
+    )
     return look
 
 
