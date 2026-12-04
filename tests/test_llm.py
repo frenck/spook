@@ -1028,6 +1028,23 @@ async def test_an_issue_the_dashboard_cannot_ignore_is_refused(
     assert issue is not None
     assert issue.dismissed_version is None
 
+    # Ignored some other way, it can still be taken back, but the answer
+    # does not offer an undo that would only be refused.
+    ir.async_ignore_issue(hass, "homeassistant", "some_issue", ignore=True)
+
+    result = await _call(
+        hass,
+        "spook__unignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="some_issue",
+    )
+
+    assert not result.error
+    assert result.data["changed"] is True
+    assert result.data["undo"].startswith("Not possible")
+    assert expected in result.data["undo"]
+
 
 async def test_unknown_domain_or_issue_of_another_integration(
     hass: HomeAssistant, hass_admin_user: MockUser

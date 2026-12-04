@@ -380,11 +380,8 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
 
         # Spook's own issues could always be ignored here, fix or no fix.
         # That stays: it is what this tool did before it took any integration.
-        if (
-            self.ignore
-            and domain != DOMAIN
-            and (reason := _why_it_cannot_be_ignored(issue)) is not None
-        ):
+        reason = None if domain == DOMAIN else _why_it_cannot_be_ignored(issue)
+        if self.ignore and reason is not None:
             return error(f"Not ignored. {reason}")
 
         changed = (issue.dismissed_version is not None) != self.ignore
@@ -403,6 +400,11 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
                 f"{self.undo_tool} with domain {domain!r} and issue_id {issue_id!r}"
             ),
         }
+
+        # Taking an ignore back is always allowed, ignoring it again is not:
+        # the undo would only be refused, so say why instead.
+        if reason is not None:
+            answer["undo"] = f"Not possible: it cannot be ignored again. {reason}"
         if (title := await _async_issue_title(hass, llm_context, issue)) is not None:
             answer["title"] = title
         return ToolResult(data=answer)
