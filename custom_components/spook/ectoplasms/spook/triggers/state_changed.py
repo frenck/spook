@@ -487,19 +487,24 @@ class _StateWatcher(StateChangeWatcher):
         or area would give, and the entities without a registry entry, which
         only a domain can pick. Those are found when the registry changes,
         not the moment their first state is written.
+
+        Naming a domain asks for every entity of it, like naming entities
+        does. Most update entities are configuration entities, so keeping to
+        primary ones there would leave out nearly every firmware update.
         """
         registry = er.async_get(self._hass)
-        primary = {
+        every_category = bool(self._settings.include.domains)
+        registered = {
             entity_id
             for entity_id, entry in registry.entities.items()
-            if entry.entity_category is None
+            if every_category or entry.entity_category is None
         }
         unregistered = {
             entity_id
             for entity_id in self._hass.states.async_entity_ids()
             if entity_id not in registry.entities
         }
-        return primary | unregistered
+        return registered | unregistered
 
     @callback
     def _handle_entities_update(self, tracked_entities: set[str]) -> None:
