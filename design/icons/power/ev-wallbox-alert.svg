@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ev charger, wallbox, wall charger, home charger, thuislader, wandladestation, fault, error, storing, fehler</keywords>
+    <next-to>ev-station, alert, car-electric</next-to>
+  </metadata>
+  <path d="M3.7 5H8.8C9.74 5 10.5 5.76 10.5 6.7V13.08C10.5 14.01 9.74 14.78 8.8 14.78H7.1V17.33Q7.1 20.3 10.08 20.3Q13.05 20.3 13.05 17.33V13.5L12.12 11.63C11.91 11.48 11.78 11.23 11.78 10.95V8.82C11.78 8.51 11.95 8.24 12.2 8.09V5.85H13.48V7.98H14.33V5.85H15.6V8.09C15.85 8.24 16.02 8.51 16.02 8.82V10.95C16.02 11.23 15.89 11.48 15.68 11.63L14.75 13.5V17.33Q14.75 19.26 13.38 20.63Q12.01 22 10.08 22Q8.14 22 6.77 20.63Q5.4 19.26 5.4 17.33V14.78H3.7C2.76 14.78 2 14.01 2 13.08V6.7C2 5.76 2.76 5 3.7 5ZM20 9H22V17H20ZM5.61 13.08L8.16 9.36H6.89V6.7L4.34 10.68H5.61ZM20 19H22V21H20Z"/>
+</svg>
