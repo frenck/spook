@@ -20,7 +20,11 @@ from homeassistant.loader import IntegrationNotFound, async_get_integration
 
 from custom_components.spook import llm_tools, xray as xray_module
 from custom_components.spook.house_tools import async_low_batteries
-from custom_components.spook.settings import LOW_BATTERY_LEVEL, async_get_settings
+from custom_components.spook.settings import (
+    LOW_BATTERY_LEVEL,
+    XRAY_IN_SIDEBAR,
+    async_get_settings,
+)
 from custom_components.spook.xray import (
     DATA_XRAY,
     KIND_DEVICE,
@@ -1212,3 +1216,98 @@ async def test_an_entity_of_a_twin_ticks_where_the_twin_is_drawn(
     await _pass(hass, freezer)
 
     assert ticks == [(["entities"], {kitchen.id, None})]
+
+
+async def test_a_device_going_unreachable_ticks_where_it_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a device becoming unreachable, and back, ticks its area.
+
+    The model stays as it is: states are read at every ask. A state that
+    leaves it reachable, or an entity of no device, ticks nothing.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    lamp = _device(hass, "hue", "lamp")
+    dr.async_get(hass).async_update_device(lamp.id, area_id=kitchen.id)
+    light = er.async_get(hass).async_get_or_create(
+        "light", "hue", "lamp", device_id=lamp.id
+    )
+    hass.states.async_set(light.entity_id, "on")
+    hass.states.async_set("sensor.outside", "12")
+    xray = async_get_xray(hass)
+    model = await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    hass.states.async_set(light.entity_id, "off")
+    hass.states.async_set("sensor.outside", STATE_UNAVAILABLE)
+    await _pass(hass, freezer)
+    assert ticks == []
+
+    hass.states.async_set(light.entity_id, STATE_UNAVAILABLE)
+    await _pass(hass, freezer)
+    assert ticks == [(["states"], {kitchen.id})]
+
+    hass.states.async_set(light.entity_id, "on")
+    await _pass(hass, freezer)
+    assert ticks[1:] == [(["states"], {kitchen.id})]
+    assert await xray.async_index() is model
+
+
+async def test_a_battery_changing_ticks_where_its_device_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a new battery level ticks, a new attribute on it does not."""
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    sensor = _device(hass, "zha", "sensor")
+    dr.async_get(hass).async_update_device(sensor.id, area_id=kitchen.id)
+    battery = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "zha",
+        "battery",
+        device_id=sensor.id,
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    hass.states.async_set(battery.entity_id, "40")
+    xray = async_get_xray(hass)
+    await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    hass.states.async_set(battery.entity_id, "40", {"voltage": 2.9})
+    await _pass(hass, freezer)
+    assert ticks == []
+
+    hass.states.async_set(battery.entity_id, "15")
+    await _pass(hass, freezer)
+    assert ticks == [(["states"], {kitchen.id})]
+
+
+async def test_a_new_battery_level_ticks_everywhere(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a new level for a low battery ticks every area, other settings not."""
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    lamp = _device(hass, "hue", "lamp")
+    _device(hass, "shelly", "plug")
+    dr.async_get(hass).async_update_device(lamp.id, area_id=kitchen.id)
+    xray = async_get_xray(hass)
+    await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+    settings = async_get_settings(hass)
+
+    settings.async_set_switches({XRAY_IN_SIDEBAR: False})
+    await _pass(hass, freezer)
+    assert ticks == []
+
+    settings.async_set_numbers({LOW_BATTERY_LEVEL: settings.low_battery_level + 5})
+    await _pass(hass, freezer)
+    assert ticks == [(["states"], {kitchen.id, None})]

@@ -6069,6 +6069,7 @@
         "exclusions": "Exclusions",
         "timeline": "Timeline",
         "things": "Things",
+        "xray": "X-ray",
         "sidebar": "Sidebar",
         "sessions": "Signed in",
         "browser": "This browser",
@@ -7309,6 +7310,16 @@
     "settings_page": {
       "intro": "What you can switch about me, in one place.",
       "refused": "I could not confirm that switch. The switches show how things are now.",
+      "xray": {
+        "title": "X-ray",
+        "in_sidebar": {
+          "name": "Show X-ray in the sidebar",
+          "description": "X-ray gets an item of its own in Home Assistant's sidebar, for every administrator. Switch it off, and X-ray is still here, as a tab in my panel.",
+          "per_person": "Each person can also hide the item for themselves, or move it, with {edit_sidebar} in Home Assistant.",
+          "edit_sidebar": "Edit sidebar",
+          "preview": "How it looks in the sidebar"
+        }
+      },
       "batteries": {
         "title": "Batteries",
         "level": {
@@ -7454,6 +7465,92 @@
         "entities": "Entities",
         "integrations": "Integrations",
         "apps": "Apps"
+      }
+    },
+    "xray": {
+      "title": "X-ray",
+      "by_spook": "by Spook",
+      "open_spook": "Open Spook",
+      "open_sidebar": "Open the sidebar",
+      "whole_home": "Whole home",
+      "picture": {
+        "label": "The picture of your home. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
+        "zoom_in": "Zoom in",
+        "zoom_out": "Zoom out",
+        "fit": "Fit your home on the screen"
+      },
+      "legend": {
+        "label": "What the squares mean",
+        "device": "A device",
+        "hub": "A hub",
+        "hub_text": "others connect through it",
+        "unreachable": "Not reachable",
+        "low": "Battery low",
+        "off": "Switched off"
+      },
+      "floor_devices": "Devices: {count}",
+      "empty_floor": "No areas on this floor yet.",
+      "area": {
+        "label": "{area}. Devices: {count}.",
+        "no_devices": "No devices yet",
+        "unreachable_one": "{device} is not reachable.",
+        "unreachable_many": "Not reachable: {count}.",
+        "low_one": "{device} at {level}%.",
+        "low_one_no_level": "{device} has a low battery.",
+        "low_many": "Batteries low: {count}."
+      },
+      "corner": {
+        "title": "No room yet",
+        "give": "Give them a room",
+        "label": "No room yet. Devices: {count}."
+      },
+      "loose": {
+        "title": "Not on a floor",
+        "house": "Areas without a floor sit outside the house. Give them one, and they move in.",
+        "roof": "Areas without a floor sit outside the roof. Give them one, and they move in."
+      },
+      "no_floors": {
+        "title": "No floors yet",
+        "text": "Floors stack your areas. Add them in Home Assistant, under Areas, and the roof gets storeys."
+      },
+      "side": {
+        "greeting": "Boo! This is your home.",
+        "explain": "Every square is a device. Select a room to step inside.",
+        "glance": "At a glance",
+        "floors": "Floors",
+        "areas": "Areas",
+        "devices": "Devices",
+        "entities": "Entities",
+        "hubs": "Hubs",
+        "services": "Services",
+        "worth_a_look": "Worth a look",
+        "unreachable": "Not reachable: {count}",
+        "low": "Batteries low: {count}",
+        "no_room": "No room yet: {count}",
+        "no_room_text": "Give each one a room, and it shows up in the picture.",
+        "off": "Switched off: {count}",
+        "off_text": "Drawn hollow. Nothing to do, unless that was not on purpose.",
+        "in_area": "{device} in {area}",
+        "in_no_room": "{device}, in no room yet",
+        "at_level": "{device} at {level}%",
+        "list": "{list}.",
+        "list_more": "{list}, and {count} more.",
+        "services_text": "Services: {count}. Like the weather forecast, they live nowhere, so I leave them out of the picture."
+      },
+      "placeholder": {
+        "text": "I cannot step inside yet. That part of X-ray is still on my drawing board.",
+        "back": "Back to the whole home"
+      },
+      "loading": "I am looking through your walls.",
+      "empty": {
+        "title": "Your home has no rooms yet",
+        "text": "I draw your home as its floors and rooms, with a square for every device. Make your areas in Home Assistant, and I draw it.",
+        "open_areas": "Open Areas"
+      },
+      "problems": {
+        "not_set_up": "Home Assistant is still starting. I draw your home once it runs.",
+        "not_loaded": "Spook is not loaded right now. I draw your home again once it is back.",
+        "failed": "I could not ask Home Assistant for your home. Reload this page to try again."
       }
     }
   }

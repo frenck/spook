@@ -4,6 +4,7 @@ import vue from "@vitejs/plugin-vue";
 import { defineConfig } from "vite";
 import router from "vue-router/vite";
 import { compress } from "../scripts/compress.ts";
+import { AREA_ICONS } from "./src/area-icons.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
@@ -31,8 +32,15 @@ export default defineConfig({
     vue(),
     ui({
       // The icons the panel uses go into the bundle. A Home Assistant can be
-      // offline, so none of them are fetched from the Iconify API.
-      icon: { clientBundle: { scan: true } },
+      // offline, so none of them are fetched from the Iconify API. The scan
+      // finds the names in the code. The icons of areas X-ray draws come
+      // from the user, so they are listed.
+      icon: {
+        clientBundle: {
+          scan: true,
+          icons: AREA_ICONS.map((name) => `mdi:${name}`),
+        },
+      },
       // Dark or light is Home Assistant's call, not the browser's. The panel
       // follows `hass.themes.darkMode`, see src/theme.ts.
       colorMode: false,

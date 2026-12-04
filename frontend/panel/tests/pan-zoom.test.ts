@@ -1,0 +1,203 @@
+/** Panning and zooming X-ray's picture: it moves when asked, and only then. */
+import { describe, expect, it } from "vitest";
+import { effectScope, nextTick, ref, shallowRef } from "vue";
+import {
+  fitView,
+  MAX_SCALE,
+  MIN_SCALE,
+  PAN_STEP,
+  STEP,
+  usePanZoom,
+  zoomView,
+} from "../src/composables/pan-zoom";
+
+describe("fitting the picture", () => {
+  it("shows all of it, in the middle", () => {
+    const view = fitView(
+      { width: 2000, height: 1000 },
+      { width: 1048, height: 1048 },
+    );
+
+    expect(view.scale).toBe(0.5);
+    expect(view.x).toBe(24);
+    expect(view.y).toBe((1048 - 500) / 2);
+  });
+
+  it("never blows a small home up", () => {
+    expect(
+      fitView({ width: 200, height: 100 }, { width: 1000, height: 1000 }).scale,
+    ).toBe(1);
+  });
+
+  it("never goes below the smallest zoom", () => {
+    expect(
+      fitView({ width: 100_000, height: 100 }, { width: 500, height: 500 })
+        .scale,
+    ).toBe(MIN_SCALE);
+  });
+});
+
+describe("zooming", () => {
+  it("keeps the point it zooms around where it is", () => {
+    const before = { scale: 1, x: 10, y: 20 };
+    const at = { x: 300, y: 200 };
+
+    const after = zoomView(before, 2, at);
+
+    // The picture's point under `at` stays under `at`.
+    const pointBefore = {
+      x: (at.x - before.x) / before.scale,
+      y: (at.y - before.y) / before.scale,
+    };
+    expect(after.x + pointBefore.x * after.scale).toBeCloseTo(at.x);
+    expect(after.y + pointBefore.y * after.scale).toBeCloseTo(at.y);
+  });
+
+  it("stays within its limits", () => {
+    const view = { scale: 1, x: 0, y: 0 };
+
+    expect(zoomView(view, 100, { x: 0, y: 0 }).scale).toBe(MAX_SCALE);
+    expect(zoomView(view, 0.001, { x: 0, y: 0 }).scale).toBe(MIN_SCALE);
+  });
+});
+
+/** The composable on a box of this size, with a picture of that size. */
+const panZoom = async () => {
+  const box = document.createElement("div");
+  Object.defineProperty(box, "clientWidth", { value: 1048 });
+  Object.defineProperty(box, "clientHeight", { value: 548 });
+  const boxRef = shallowRef<HTMLElement>(box);
+  const picture = ref({ width: 2000, height: 1000 });
+
+  const scope = effectScope();
+  const panZoom = scope.run(() => usePanZoom(boxRef, picture))!;
+  await nextTick();
+  return { ...panZoom, picture, stop: () => scope.stop() };
+};
+
+const key = (name: string) => new KeyboardEvent("keydown", { key: name });
+
+describe("the picture in its box", () => {
+  it("fits the first time it shows", async () => {
+    const { view, stop } = await panZoom();
+
+    expect(view.value.scale).toBe(0.5);
+    stop();
+  });
+
+  it("zooms and fits with the keyboard", async () => {
+    const { view, handlers, stop } = await panZoom();
+
+    handlers.keydown(key("+"));
+    expect(view.value.scale).toBeCloseTo(0.5 * STEP);
+
+    handlers.keydown(key("-"));
+    expect(view.value.scale).toBeCloseTo(0.5);
+
+    handlers.keydown(key("ArrowRight"));
+    handlers.keydown(key("0"));
+    expect(view.value).toEqual(
+      fitView({ width: 2000, height: 1000 }, { width: 1048, height: 548 }),
+    );
+    stop();
+  });
+
+  it("pans with the arrows", async () => {
+    const { view, handlers, stop } = await panZoom();
+    const before = { ...view.value };
+
+    handlers.keydown(key("ArrowLeft"));
+    handlers.keydown(key("ArrowUp"));
+
+    expect(view.value.x).toBe(before.x + PAN_STEP);
+    expect(view.value.y).toBe(before.y + PAN_STEP);
+    stop();
+  });
+
+  it("leaves keys with a modifier to the browser", async () => {
+    const { view, handlers, stop } = await panZoom();
+    const before = { ...view.value };
+
+    handlers.keydown(new KeyboardEvent("keydown", { key: "+", ctrlKey: true }));
+
+    expect(view.value).toEqual(before);
+    stop();
+  });
+
+  it("stays where it was put when the home changes", async () => {
+    const { view, handlers, picture, stop } = await panZoom();
+    handlers.keydown(key("+"));
+    const moved = { ...view.value };
+
+    picture.value = { width: 2400, height: 1200 };
+    await nextTick();
+
+    expect(view.value).toEqual(moved);
+    stop();
+  });
+
+  it("fits again when the home changes, while nobody moved it", async () => {
+    const { view, picture, stop } = await panZoom();
+
+    picture.value = { width: 4000, height: 1000 };
+    await nextTick();
+
+    expect(view.value.scale).toBe(0.25);
+    stop();
+  });
+
+  it("keeps the picture under the fingers while pinching", async () => {
+    const { handlers, view, stop } = await panZoom();
+    const finger = (type: string, pointerId: number, x: number) =>
+      new PointerEvent(type, {
+        pointerId,
+        clientX: x,
+        clientY: 100,
+        pointerType: "touch",
+      });
+    const underFinger = (x: number) => ({
+      x: (x - view.value.x) / view.value.scale,
+      y: (100 - view.value.y) / view.value.scale,
+    });
+
+    // One finger stays put, the other moves away from it.
+    handlers.pointerdown(finger("pointerdown", 1, 0));
+    handlers.pointerdown(finger("pointerdown", 2, 100));
+    const held = underFinger(0);
+    const scale = view.value.scale;
+    handlers.pointermove(finger("pointermove", 2, 200));
+
+    expect(view.value.scale).toBeCloseTo(scale * 2);
+    expect(view.value.x + held.x * view.value.scale).toBeCloseTo(0);
+    expect(view.value.y + held.y * view.value.scale).toBeCloseTo(100);
+    stop();
+  });
+
+  it("goes nowhere on the select that ends a drag", async () => {
+    const { handlers, onClickCapture, stop } = await panZoom();
+    const pointer = (type: string, x: number) =>
+      new PointerEvent(type, {
+        pointerId: 1,
+        clientX: x,
+        clientY: 0,
+        button: 0,
+        pointerType: "mouse",
+      });
+
+    handlers.pointerdown(pointer("pointerdown", 0));
+    handlers.pointermove(pointer("pointermove", 40));
+    handlers.pointerup(pointer("pointerup", 40));
+    const click = new MouseEvent("click", { cancelable: true });
+    onClickCapture(click);
+
+    expect(click.defaultPrevented).toBe(true);
+
+    // A select without a drag goes where it goes.
+    handlers.pointerdown(pointer("pointerdown", 0));
+    handlers.pointerup(pointer("pointerup", 0));
+    const select = new MouseEvent("click", { cancelable: true });
+    onClickCapture(select);
+    expect(select.defaultPrevented).toBe(false);
+    stop();
+  });
+});

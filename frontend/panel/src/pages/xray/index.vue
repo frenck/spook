@@ -1,0 +1,120 @@
+<script setup lang="ts">
+/**
+ * X-ray: the whole home in one picture. Its floors and areas, a square for
+ * every physical thing, and beside it, in words, what the picture shows.
+ *
+ * Followed live: every change in the home asks for the whole overview again,
+ * and the picture is drawn from it. The same home draws the same picture.
+ */
+import { computed } from "vue";
+import XrayPicture from "../../components/xray/XrayPicture.vue";
+import XraySide from "../../components/xray/XraySide.vue";
+import SpookGhost from "../../components/SpookGhost.vue";
+import { useStrings } from "../../composables/strings";
+import { useXrayOverview } from "../../composables/xray";
+import { navigateInHomeAssistant, useHass } from "../../hass";
+import { layoutHome, readHome, type DrawnArea } from "../../xray";
+
+const t = useStrings();
+const hass = useHass();
+const { overview, problem } = useXrayOverview();
+
+// Where areas are made, in Home Assistant.
+const AREAS_PATH = "/config/areas/dashboard";
+
+const home = computed(() =>
+  overview.value ? readHome(overview.value) : undefined,
+);
+
+/** What a tile says under its squares: what is not reachable comes first. */
+const sayOf = (area: DrawnArea): string | undefined => {
+  const [unreachable] = area.unreachable;
+  if (unreachable) {
+    return area.unreachable.length === 1
+      ? t("xray.area.unreachable_one", { device: unreachable.name })
+      : t("xray.area.unreachable_many", { count: area.unreachable.length });
+  }
+
+  const [low] = area.low;
+  if (low) {
+    if (area.low.length > 1) {
+      return t("xray.area.low_many", { count: area.low.length });
+    }
+    return low.battery === null
+      ? t("xray.area.low_one_no_level", { device: low.name })
+      : t("xray.area.low_one", { device: low.name, level: low.battery });
+  }
+  return undefined;
+};
+
+const layout = computed(() =>
+  home.value ? layoutHome(home.value, sayOf) : undefined,
+);
+
+// Without a single area, there is no picture to draw yet.
+const empty = computed(() => home.value && home.value.counts.areas === 0);
+
+const openAreas = (event: MouseEvent) => {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
+    return;
+  }
+  if (navigateInHomeAssistant(AREAS_PATH)) {
+    event.preventDefault();
+  }
+};
+</script>
+
+<template>
+  <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
+    <div
+      v-if="problem"
+      class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
+      data-xray-problem
+    >
+      <SpookGhost :light="!hass.themes.darkMode" mood="ghosted" :size="72" />
+      <p class="text-sm text-muted">{{ t(`xray.problems.${problem}`) }}</p>
+    </div>
+
+    <div
+      v-else-if="!home || !layout"
+      class="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
+      role="status"
+      data-xray-loading
+    >
+      <SpookGhost :light="!hass.themes.darkMode" mood="looking" :size="72" />
+      <p class="text-sm text-muted">{{ t("xray.loading") }}</p>
+    </div>
+
+    <div
+      v-else-if="empty"
+      class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center"
+      data-xray-empty
+    >
+      <SpookGhost :light="!hass.themes.darkMode" mood="shrug" :size="72" />
+      <h2 class="font-display text-lg font-bold text-highlighted">
+        {{ t("xray.empty.title") }}
+      </h2>
+      <p class="text-sm text-muted">{{ t("xray.empty.text") }}</p>
+      <UButton
+        :href="AREAS_PATH"
+        external
+        icon="i-mdi-sofa-outline"
+        :label="t('xray.empty.open_areas')"
+        class="mt-2"
+        @click="openAreas"
+      />
+    </div>
+
+    <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <XrayPicture
+        class="h-[70dvh] shrink-0 lg:h-auto lg:flex-1 lg:shrink"
+        :home="home"
+        :layout="layout"
+      />
+      <XraySide
+        class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+        :home="home"
+      />
+    </div>
+  </div>
+</template>

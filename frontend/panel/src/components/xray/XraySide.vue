@@ -1,0 +1,191 @@
+<script setup lang="ts">
+/**
+ * Beside the picture: what it shows, in words. The numbers of the home, and
+ * what is worth a look. Only what the overview says, nothing asked extra.
+ */
+import { computed } from "vue";
+import { useHass } from "../../hass";
+import { useStrings } from "../../composables/strings";
+import type { Home, Noted } from "../../xray";
+import SpookGhost from "../SpookGhost.vue";
+
+const props = defineProps<{ home: Home }>();
+const t = useStrings();
+const hass = useHass();
+
+/** How many things a row names before it counts the rest. */
+const NAMED = 3;
+
+const number = computed(
+  () => new Intl.NumberFormat(hass.value.language || "en"),
+);
+
+const glance = computed(() =>
+  (["floors", "areas", "devices", "entities", "hubs", "services"] as const).map(
+    (key) => ({
+      key,
+      count: number.value.format(props.home.counts[key]),
+      label: t(`xray.side.${key}`),
+    }),
+  ),
+);
+
+/** Names in a row, in the language of the moment: a few, then how many more. */
+const sentence = (names: string[]): string => {
+  const list = new Intl.ListFormat(hass.value.language || "en", {
+    type: "unit",
+  }).format(names.slice(0, NAMED));
+  return names.length > NAMED
+    ? t("xray.side.list_more", { list, count: names.length - NAMED })
+    : t("xray.side.list", { list });
+};
+
+const where = ({ device, area }: Noted): string =>
+  area
+    ? t("xray.side.in_area", { device: device.name, area: area.name })
+    : t("xray.side.in_no_room", { device: device.name });
+
+const level = ({ device }: Noted): string =>
+  device.battery === null
+    ? device.name
+    : t("xray.side.at_level", { device: device.name, level: device.battery });
+
+interface Row {
+  key: string;
+  icon: string;
+  tone: "bad" | "warn" | "neutral";
+  title: string;
+  text: string;
+  to?: string;
+}
+
+const worthALook = computed((): Row[] => {
+  const home = props.home;
+  const rows: Row[] = [];
+  if (home.unreachable.length > 0) {
+    rows.push({
+      key: "unreachable",
+      icon: "i-mdi-lan-disconnect",
+      tone: "bad",
+      title: t("xray.side.unreachable", { count: home.unreachable.length }),
+      text: sentence(home.unreachable.map(where)),
+    });
+  }
+  if (home.low.length > 0) {
+    rows.push({
+      key: "low",
+      icon: "i-mdi-battery-alert-variant-outline",
+      tone: "warn",
+      title: t("xray.side.low", { count: home.low.length }),
+      text: sentence(home.low.map(level)),
+    });
+  }
+  if (home.noRoom.length > 0) {
+    rows.push({
+      key: "no_room",
+      icon: "i-mdi-help-circle-outline",
+      tone: "neutral",
+      title: t("xray.side.no_room", { count: home.noRoom.length }),
+      text: t("xray.side.no_room_text", { count: home.noRoom.length }),
+      to: "/xray/no-room",
+    });
+  }
+  if (home.off > 0) {
+    rows.push({
+      key: "off",
+      icon: "i-mdi-power-plug-off-outline",
+      tone: "neutral",
+      title: t("xray.side.off", { count: home.off }),
+      text: t("xray.side.off_text", { count: home.off }),
+    });
+  }
+  return rows;
+});
+
+const BUBBLES = {
+  bad: "bg-error/12 text-error",
+  warn: "bg-warning/12 text-warning",
+  neutral: "bg-elevated text-muted",
+} as const;
+</script>
+
+<template>
+  <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-side>
+    <div
+      class="flex items-center gap-3.5 rounded-xl border border-default bg-muted p-4"
+    >
+      <SpookGhost :light="!hass.themes.darkMode" mood="waving" :size="58" />
+      <p class="text-[13.5px] leading-snug text-default">
+        <strong class="block font-semibold text-highlighted">
+          {{ t("xray.side.greeting") }}
+        </strong>
+        {{ t("xray.side.explain") }}
+      </p>
+    </div>
+
+    <section>
+      <h3
+        class="mb-2.5 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.side.glance") }}
+      </h3>
+      <dl class="grid grid-cols-3 gap-2">
+        <div
+          v-for="item in glance"
+          :key="item.key"
+          class="flex flex-col-reverse rounded-lg border border-default bg-muted px-3 py-2.5"
+          :data-xray-glance="item.key"
+        >
+          <dt class="text-[11.5px] text-dimmed">{{ item.label }}</dt>
+          <dd class="font-display text-xl font-semibold text-highlighted">
+            {{ item.count }}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section v-if="worthALook.length > 0">
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.side.worth_a_look") }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li v-for="row in worthALook" :key="row.key" :data-xray-look="row.key">
+          <component
+            :is="row.to ? 'RouterLink' : 'div'"
+            :to="row.to"
+            class="flex items-start gap-3 py-3"
+            :class="row.to ? 'group rounded-md hover:bg-elevated/50' : ''"
+          >
+            <span
+              class="grid size-7.5 shrink-0 place-items-center rounded-lg"
+              :class="BUBBLES[row.tone]"
+            >
+              <UIcon :name="row.icon" class="size-4" />
+            </span>
+            <span class="min-w-0 flex-1 text-[13px] leading-snug">
+              <strong class="block font-semibold text-highlighted">
+                {{ row.title }}
+              </strong>
+              <span class="text-muted">{{ row.text }}</span>
+            </span>
+            <UIcon
+              v-if="row.to"
+              name="i-mdi-chevron-right"
+              class="mt-2 size-4 shrink-0 text-dimmed group-hover:text-default"
+            />
+          </component>
+        </li>
+      </ul>
+    </section>
+
+    <p
+      v-if="home.counts.services > 0"
+      class="border-t border-default pt-4 text-[12px] text-dimmed"
+      data-xray-services
+    >
+      {{ t("xray.side.services_text", { count: home.counts.services }) }}
+    </p>
+  </aside>
+</template>

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import string
 from pathlib import Path
 from typing import Any
 
@@ -76,6 +77,45 @@ def _blank_strings(translation: dict[str, Any], path: str = "") -> list[str]:
             blanks.append(key_path)
 
     return blanks
+
+
+def _strings(translation: dict[str, Any], path: str = "") -> list[tuple[str, str]]:
+    """Return every string in the file, with its path."""
+    found: list[tuple[str, str]] = []
+
+    for key, value in translation.items():
+        key_path = f"{path}.{key}" if path else key
+
+        if isinstance(value, dict):
+            found.extend(_strings(value, key_path))
+        elif isinstance(value, str):
+            found.append((key_path, value))
+
+    return found
+
+
+def test_every_string_survives_home_assistant_reading_it() -> None:
+    """Test Home Assistant can read every string, so none is dropped.
+
+    Home Assistant reads each string with Python's `string.Formatter`, and
+    drops one it cannot read, with nothing but an error in its log. Nested
+    braces are what it cannot read, like an ICU plural: `{count, plural,
+    one {# device} other {# devices}}`. The frontend could show that one,
+    but it never gets there. So a count goes after a label, `Devices:
+    {count}`, in every language.
+    """
+    unreadable = []
+
+    for translations_path in _translation_paths():
+        for translation_file in sorted(translations_path.glob("*.json")):
+            translation = json.loads(translation_file.read_text(encoding="utf-8"))
+            for key, value in _strings(translation):
+                try:
+                    list(string.Formatter().parse(value))
+                except ValueError:
+                    unreadable.append(f"{translation_file}: {key}")
+
+    assert not unreadable, "\n".join(unreadable)
 
 
 def test_no_translation_names_a_placeholder_nobody_supplies() -> None:

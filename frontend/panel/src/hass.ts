@@ -1,6 +1,6 @@
 /** What the pages of the panel get from Home Assistant. */
 import type { HomeAssistant } from "@spook/shared/hass";
-import { inject, type InjectionKey, type ShallowRef } from "vue";
+import { inject, type InjectionKey, type Ref, type ShallowRef } from "vue";
 
 declare global {
   interface Window {
@@ -17,6 +17,20 @@ declare global {
 
 /** The newest `hass`, replaced every time Home Assistant sends one. */
 export const HASS: InjectionKey<ShallowRef<HomeAssistant>> = Symbol("hass");
+
+/**
+ * Which door the panel was opened by: Spook's panel, at `/spook`, or
+ * X-ray's own item in the sidebar, at `/xray`, which shows X-ray alone.
+ */
+export type Door = "spook" | "xray";
+
+export const DOOR: InjectionKey<Door> = Symbol("door");
+
+/**
+ * Whether Home Assistant shows the panel narrow, with its sidebar folded
+ * away. A panel in the sidebar then has to offer the way to open it.
+ */
+export const NARROW: InjectionKey<Readonly<Ref<boolean>>> = Symbol("narrow");
 
 /** Where Nuxt UI puts its toasts and overlays: inside `<spook-panel>`. */
 export const PORTAL: InjectionKey<HTMLElement> = Symbol("portal");

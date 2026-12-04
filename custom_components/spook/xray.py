@@ -11,7 +11,9 @@ straight away: nobody may be looking. Changes that leave everything in the
 model alone, like a new firmware version on a device, are not even heard.
 
 Whoever follows the model gets a tick a moment after it changed, saying what
-changed, so a page asks again for what it shows.
+changed, so a page asks again for what it shows. A device becoming reachable
+or not ticks too, and so does a battery changing, or the level Spook calls a
+battery low at: the model stays, what a page shows of it does not.
 
 Devices that are one physical thing are joined here. Since Home Assistant
 2026.8 a device belongs to one integration, so a plug that a router also
@@ -27,8 +29,8 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, override
 
 from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.const import STATE_UNAVAILABLE
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
 from homeassistant.helpers import (
     area_registry as ar,
     device_registry as dr,
@@ -36,7 +38,10 @@ from homeassistant.helpers import (
     floor_registry as fr,
 )
 from homeassistant.helpers.debounce import Debouncer
-from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.dispatcher import (
+    async_dispatcher_connect,
+    async_dispatcher_send,
+)
 from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util.hass_dict import HassKey
 
@@ -44,7 +49,7 @@ from .const import LOGGER
 from .core_compat import async_get_child_devices, async_get_device_entries
 from .happiness.sources.batteries import async_battery_devices, async_battery_is_low
 from .llm_tools import async_on_put_away
-from .settings import async_get_settings
+from .settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from .word_search import KeptIndex
 
 if TYPE_CHECKING:
@@ -130,6 +135,8 @@ CHANGED_FLOORS: Final = "floors"
 CHANGED_AREAS: Final = "areas"
 CHANGED_DEVICES: Final = "devices"
 CHANGED_ENTITIES: Final = "entities"
+# A device became reachable or not, or how its battery is doing changed.
+CHANGED_STATES: Final = "states"
 
 # What a device is, in X-ray.
 KIND_DEVICE: Final = "device"
@@ -226,7 +233,7 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
 
 
 @dataclass(frozen=True, slots=True)
-class Model:
+class Model:  # pylint: disable=too-many-instance-attributes
     """The home, read from the registries at one moment."""
 
     floors: dict[str, ModelFloor]
@@ -240,6 +247,8 @@ class Model:
     #: The battery entities of each device with a battery that does not
     #: charge itself, the way Spook's happiness reads them.
     batteries: dict[str, BatteryDevice] = field(default_factory=dict)
+    #: The entities of all of those, to hear a battery change by.
+    battery_entities: frozenset[str] = frozenset()
 
 
 def _device_name(device: dr.DeviceEntry | dr.ChildDeviceEntry) -> str:
@@ -518,6 +527,7 @@ def async_read_model(  # pylint: disable=too-many-locals
     for device in sorted(devices.values(), key=lambda device: device.name.casefold()):
         in_area[device.area_id].append(device)
 
+    batteries = async_battery_devices(hass)
     return Model(
         floors=floors,
         areas=areas,
@@ -528,7 +538,12 @@ def async_read_model(  # pylint: disable=too-many-locals
             for area_id, found in in_area.items()
         },
         loose_in={area_id: tuple(sorted(ids)) for area_id, ids in loose.items()},
-        batteries=async_battery_devices(hass),
+        batteries=batteries,
+        battery_entities=frozenset(
+            entity_id
+            for battery in batteries.values()
+            for entity_id in (*battery.low_sensors, *battery.level_sensors)
+        ),
     )
 
 
@@ -937,6 +952,8 @@ class Xray(KeptIndex[Model]):
         super().__init__(hass, DATA_XRAY)
         self._changed: set[str] = set()
         self._changed_areas: set[str | None] = set()
+        # The level a battery is low at, to tick only when it changes.
+        self._low_at: int | None = None
         self._tick = Debouncer(
             hass,
             LOGGER,
@@ -948,9 +965,18 @@ class Xray(KeptIndex[Model]):
     @override
     @callback
     def _async_follow(self) -> list[CALLBACK_TYPE]:
-        """Follow the registries, for the changes that matter to the model."""
+        """Follow what matters to the model, and to the states it shows.
+
+        The registries, for the model. The states and Spook's battery level,
+        for a device becoming reachable or not and a battery running low.
+        """
         bus = self.hass.bus
+        self._low_at = async_get_settings(self.hass).low_battery_level
         return [
+            bus.async_listen(EVENT_STATE_CHANGED, self._async_state_changed),
+            async_dispatcher_connect(
+                self.hass, SIGNAL_SETTINGS_CHANGED, self._async_settings_changed
+            ),
             bus.async_listen(
                 fr.EVENT_FLOOR_REGISTRY_UPDATED, self._async_floor_changed
             ),
@@ -994,9 +1020,51 @@ class Xray(KeptIndex[Model]):
     def _async_note(self, what: str, areas: Iterable[str | None] = ()) -> None:
         """Mark the model out of date, and tick about it in a moment."""
         self.async_changed()
+        self._async_tick_about(what, areas)
+
+    @callback
+    def _async_tick_about(self, what: str, areas: Iterable[str | None]) -> None:
+        """Tick about a change in a moment, with the model as it is."""
         self._changed.add(what)
         self._changed_areas.update(areas)
         self._tick.async_schedule_call()
+
+    @callback
+    def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:
+        """Note a device that became reachable or not, or a battery of one.
+
+        The model stays as it is: the states are read at every ask. Only the
+        tick goes, for where the device is drawn.
+        """
+        if (model := self._index) is None:
+            return
+
+        entity_id = event.data["entity_id"]
+        entity = model.entities.get(entity_id)
+        if entity is None or entity.device_id is None:
+            return
+
+        old, new = event.data["old_state"], event.data["new_state"]
+        reachable_before = old is not None and old.state != STATE_UNAVAILABLE
+        reachable_now = new is not None and new.state != STATE_UNAVAILABLE
+        battery_changed = entity_id in model.battery_entities and (
+            old is None or new is None or old.state != new.state
+        )
+        if reachable_before == reachable_now and not battery_changed:
+            return
+
+        self._async_tick_about(CHANGED_STATES, _areas_drawn(model, entity.device_id))
+
+    @callback
+    def _async_settings_changed(self) -> None:
+        """Tick for every area once the level a battery is low at changed."""
+        low_at = async_get_settings(self.hass).low_battery_level
+        if low_at == self._low_at:
+            return
+
+        self._low_at = low_at
+        if (model := self._index) is not None:
+            self._async_tick_about(CHANGED_STATES, model.devices_in)
 
     @callback
     def _async_floor_changed(self, _: Event[Any]) -> None:
