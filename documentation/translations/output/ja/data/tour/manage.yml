@@ -7,10 +7,15 @@ order: 3
 title: SpookがHome Assistantに追加するものすべて
 description: Spookは、すでに使っているHome Assistantの場所にアクション、ヘルパー、センサーを追加します。ゴーストで検索すれば、全部見えます。
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 道具箱
+  description: 👻と入力すると、Spookが追加するものがすべて見えます。
+
 hero:
   headline: 道具箱のその他 🧰
   title: 👻と入力。全部見えます。
-  description: Spookは{actions}個のアクション、6つのヘルパー、そして家の中のあらゆるものを数えるセンサーを追加します。覚えるリストはありません。アクションやヘルパーを追加するときにゴーストで検索すれば、Spookが持ってくるものだけが出てきます。どの言語でも使えます。
+  description: Spookは{actions}個のアクション、7つのヘルパー、そして家の中のあらゆるものを数えるセンサーを追加します。覚えるリストはありません。アクションやヘルパーを追加するときにゴーストで検索すれば、Spookが持ってくるものだけが出てきます。どの言語でも使えます。
   screenshot: actions-ghost-search
   alt: Home Assistantの「アクションを追加」ダイアログ。ゴーストの絵文字で検索し、スヌーズ、温度を上げる、位置を上げるなどのSpookのアクションが一覧になっています。
 

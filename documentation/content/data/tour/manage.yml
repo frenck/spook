@@ -2,6 +2,11 @@ order: 3
 title: Everything Spook adds to your Home Assistant
 description: Spook adds actions, helpers and sensors to the places of Home Assistant you already use. Search for the ghost, and you see all of it.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Toolbox
+  description: Type 👻 and see everything Spook adds.
+
 hero:
   headline: The rest of the toolbox 🧰
   title: Type 👻. See all of it.

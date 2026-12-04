@@ -7,10 +7,15 @@ order: 3
 title: Alles wat Spook aan je Home Assistant toevoegt
 description: Spook voegt acties, helpers en sensoren toe op de plekken van Home Assistant die je al gebruikt. Zoek op het spookje, en je ziet alles.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Gereedschapskist
+  description: Typ 👻 en zie alles wat Spook toevoegt.
+
 hero:
   headline: De rest van de gereedschapskist 🧰
   title: Typ 👻. Zie alles.
-  description: Spook voegt {actions} acties, zes helpers en een sensor voor alles in je huis toe. Geen lijst om uit je hoofd te leren. Zoek op het spookje als je een actie of een helper toevoegt, en je krijgt precies wat Spook meebrengt. Dat werkt ook in elke taal.
+  description: Spook voegt {actions} acties, zeven helpers en een sensor voor alles in je huis toe. Geen lijst om uit je hoofd te leren. Zoek op het spookje als je een actie of een helper toevoegt, en je krijgt precies wat Spook meebrengt. Dat werkt ook in elke taal.
   screenshot: actions-ghost-search
   alt: Het dialoogvenster Actie toevoegen van Home Assistant, gezocht op de spook-emoji, met de acties van Spook zoals Snoozen, Verhoog temperatuur en Verhoog positie.
 

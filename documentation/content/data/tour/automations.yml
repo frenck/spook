@@ -2,6 +2,11 @@ order: 2
 title: Automations without the workarounds
 description: Spook adds triggers, conditions and actions to the automation editor of Home Assistant, for the things you kept building helpers for.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Automations
+  description: Triggers, conditions and actions for the editor.
+
 hero:
   headline: Triggers, conditions and actions 🧰
   title: Automations, without the workarounds.

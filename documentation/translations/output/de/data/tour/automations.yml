@@ -7,6 +7,11 @@ order: 2
 title: Automationen ohne Umwege
 description: Spook fügt dem Automations-Editor von Home Assistant Auslöser, Bedingungen und Aktionen hinzu, für die Dinge, für die du immer wieder Helfer gebaut hast.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Automationen
+  description: Auslöser, Bedingungen und Aktionen für den Automations-Editor.
+
 hero:
   headline: Auslöser, Bedingungen und Aktionen 🧰
   title: Automationen, ohne Umwege.

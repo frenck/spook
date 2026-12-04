@@ -2,8 +2,13 @@
   "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/locales/en.json. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
   "nav": {
     "tour": "导览",
-    "getStarted": "入门",
+    "wholeTour": "完整导览",
+    "straightAnswers": "直白的回答",
+    "whatsNew": "新功能",
     "docs": "文档",
+    "themes": "主题",
+    "icons": "图标",
+    "blog": "博客",
     "about": "关于",
     "overview": "概览",
     "install": "安装",
@@ -82,6 +87,7 @@
       "about": "关于",
       "whatIs": "Spook 是什么？",
       "whatsNew": "新功能",
+      "blog": "Blog",
       "history": "背景与历史",
       "development": "开发",
       "security": "安全",
@@ -173,6 +179,23 @@
     "failed": "这里加载不了发布说明。它们都在 GitHub 上。",
     "all": "所有版本"
   },
+  "blog": {
+    "title": "Blog",
+    "headline": "Blog",
+    "description": "News about Spook, what is new in a release, and the longer stories behind it. Written by Frenck.",
+    "feed": "RSS feed",
+    "updated": "Updated",
+    "kinds": {
+      "release": "Release",
+      "article": "Article",
+      "announcement": "Announcement"
+    },
+    "empty": {
+      "title": "Nothing posted yet",
+      "description": "The first post is still being written. Until then, the news of every release is on What's new.",
+      "whatsNew": "See what's new"
+    }
+  },
   "catalog": {
     "all": "全部",
     "repairs": "修复",
@@ -181,6 +204,51 @@
     "placeholder": "查找集成",
     "logo": "{title}的标志",
     "none": "没有匹配的集成。Spook 可能还没为它做什么。"
+  },
+  "icons": {
+    "label": "Spook's icons",
+    "searchLabel": "Find an icon",
+    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "groupsLabel": "Show a group",
+    "all": "All",
+    "groups": {
+      "lights": "Lights",
+      "switches": "Switches and buttons",
+      "air-and-heat": "Air and heat",
+      "covers": "Shutters, shades and doors",
+      "security": "Locks, cameras and alarms",
+      "rooms": "Rooms",
+      "furniture": "Furniture",
+      "water": "Water",
+      "outdoors": "Garden and pool",
+      "pets": "Pets and animals",
+      "vehicles": "Cars and bikes",
+      "power": "Power",
+      "appliances": "Appliances",
+      "cleaning": "Cleaning and waste",
+      "media": "Media and music",
+      "computing": "Computers and network",
+      "sensors": "Sensors",
+      "measurements": "Measurements",
+      "weather": "Weather and sky",
+      "health": "Health and care",
+      "workshop": "Workshop and hobbies",
+      "scenes": "Scenes and seasons",
+      "home-assistant": "Home Assistant",
+      "protocols": "Protocols and projects"
+    },
+    "count": "{count} icon | {count} icons",
+    "shown": "{shown} of {total} icons",
+    "loading": "Loading the icons",
+    "failed": "The icons did not load. Reload the page to try again.",
+    "none": "No icon matches that. Missing one? Ask for it, the link is below.",
+    "hint": "Select an icon to see it large, with its name to copy.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyName": "Copy {name}",
+    "keywords": "Found by",
+    "nextTo": "In a row with Material Design Icons",
+    "showGroup": "Show them in the browser above"
   },
   "blueprints": {
     "automation": "自动化",

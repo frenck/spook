@@ -1,8 +1,13 @@
 {
   "nav": {
     "tour": "Tour",
-    "getStarted": "Get started",
+    "wholeTour": "The whole tour",
+    "straightAnswers": "Straight answers",
+    "whatsNew": "What's new",
     "docs": "Docs",
+    "themes": "Themes",
+    "icons": "Icons",
+    "blog": "Blog",
     "about": "About",
     "overview": "Overview",
     "install": "Install",

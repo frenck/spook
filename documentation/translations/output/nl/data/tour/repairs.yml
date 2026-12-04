@@ -7,6 +7,11 @@ order: 1
 title: Spook vindt wat stilletjes stukging
 description: Spook controleert je Home Assistant op dingen die niet meer werken zonder het je te vertellen, en meldt ze op je reparatiedashboard. Bij veel zit een oplossing.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Reparaties
+  description: Vindt wat stilletjes kapotging.
+
 hero:
   headline: Vindt de spoken 👻
   title: Hij vindt wat stilletjes stukging.
