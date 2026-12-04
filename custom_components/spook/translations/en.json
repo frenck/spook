@@ -7660,6 +7660,40 @@
         "give": "Give them a room",
         "label": "No room yet. Devices: {count}."
       },
+      "no_room": {
+        "where": "Where you are",
+        "intro": "By integration, so what came in together stays together.",
+        "everything_else": "Everything else",
+        "group_label": "{integration}. Devices: {count}.",
+        "give": "Give it a room",
+        "give_label": "Give {device} a room, on its page in Home Assistant.",
+        "made": "{manufacturer}, {model}.",
+        "made_one": "{made}.",
+        "through": "Connects through {hub}, which is in {area}.",
+        "through_no_room": "Connects through {hub}, which has no room yet either.",
+        "part_of": "Part of {device}, which is in {area}.",
+        "part_of_no_room": "Part of {device}, which has no room yet either.",
+        "off": "Switched off",
+        "off_one": "{device} is switched off. Give it a room, or leave it be.",
+        "off_many": "Switched off: {count}. Give them a room, or leave them be.",
+        "done_title": "Every device has a room.",
+        "done_text": "Nothing left in this corner. I can draw all of it in the house now.",
+        "back": "Back to the whole home",
+        "side_title": "Where do these live?",
+        "side_text": "Give each one a room on its own page in Home Assistant. Come back, and it has moved into the picture by itself.",
+        "good_to_know": "Good to know",
+        "twins_title": "Seen twice, drawn once",
+        "twins_text": "A device that is the same thing as one with a room is already drawn in that room, so it is not on this list. When neither has a room, the thing shows up here once.",
+        "parts_title": "Parts follow the whole",
+        "parts_text": "A part of a device, like one outlet of a power strip, is where the strip is. Unless you give the part a room of its own.",
+        "open_areas": "Areas in Home Assistant"
+      },
+      "hero": {
+        "title": "Most of your home has no room yet.",
+        "text": "Devices without a room: {count} of {total}. I only draw the ones with a room in the house. That is normal for a home that grew fast. A room is also what Assist understands when you say the kitchen lights.",
+        "show": "Show the {count}",
+        "groups_text": "By integration. Devices that came in together often live together."
+      },
       "loose": {
         "title": "Not on a floor",
         "house": "Areas without a floor sit outside the house. Give them one, and they move in.",
@@ -7729,15 +7763,12 @@
           "off": "Off"
         }
       },
-      "placeholder": {
-        "text": "I cannot step inside yet. That part of X-ray is still on my drawing board.",
-        "back": "Back to the whole home"
-      },
       "loading": "I am looking through your walls.",
       "empty": {
         "title": "Your home has no rooms yet",
         "text": "I draw your home as its floors and rooms, with a square for every device. Make your areas in Home Assistant, and I draw it.",
-        "open_areas": "Open Areas"
+        "open_areas": "Open Areas",
+        "no_room": "See what has no room yet"
       },
       "problems": {
         "not_set_up": "Home Assistant is still starting. I draw your home once it runs.",
