@@ -321,6 +321,17 @@ def refusal(
     """
     if (domain, service) == ("fan", "turn_on"):
         return _fan_refusal(data, state)
+    if (domain, service) == ("text", "set_value") and not _text_is_taken(
+        state, data.get("value")
+    ):
+        # A text entity refuses a value too long, too short or off its
+        # pattern, with an error that stops the run. An input_text quietly
+        # leaves it alone.
+        why = (
+            f"{state.entity_id} may refuse this text: it says nothing of what "
+            "it takes, or the text is too long, too short or off its pattern"
+        )
+        raise MayRefuse(why)
     if (
         domain == "input_number"
         and service in ("increment", "decrement")

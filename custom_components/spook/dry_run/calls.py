@@ -79,6 +79,14 @@ _RUNS_SOMETHING_ELSE_ACTIONS: Final = frozenset(
     {("automation", "run"), ("automation", "trigger"), ("scene", "turn_on")}
 )
 
+# Home Assistant's own actions that only act on entities. Its others, and
+# Spook's under the same domain, organise the house: areas, labels, names,
+# what is enabled. Templates, targets and conditions read that organisation,
+# and the walk does not follow it changing.
+_HOMEASSISTANT_ON_ENTITIES: Final = frozenset(
+    {"toggle", "turn_off", "turn_on", "update_entity"}
+)
+
 # Calls that turn an automation off. By default that stops its runs, this
 # one too when it turns itself off: what comes after never runs.
 _TURNS_OFF: Final = frozenset(
@@ -172,15 +180,7 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
         aimed_at = _as_the_schema_splits_it(walk, call, aimed_at)
 
     reached = _entities(walk, call.domain, aimed_at)
-    if _runs_something_else(call, set(reached)):
-        raise Ended(
-            CANNOT_TELL,
-            at=path,
-            why=(
-                f"{call.name} starts another run. Following it is not something "
-                "the dry run does yet."
-            ),
-        )
+    _end_if_not_followed(call, set(reached), path)
 
     # Read before the verdicts taint what this call changes.
     changed_before = walk.taint.read([walk.entity_id]) if walk.entity_id else None
@@ -330,6 +330,31 @@ def _as_the_schema_splits_it(
             why="what it aims at may not be valid, and the rest of its data is not known",
         ) from None
     return {**aimed_at, ATTR_ENTITY_ID: entity_ids}
+
+
+def _end_if_not_followed(call: _Call, entity_ids: set[str], path: str) -> None:
+    """End the walk at a call it does not follow: another run, or the setup."""
+    if _runs_something_else(call, entity_ids):
+        raise Ended(
+            CANNOT_TELL,
+            at=path,
+            why=(
+                f"{call.name} starts another run. Following it is not something "
+                "the dry run does yet."
+            ),
+        )
+
+    if call.domain == "homeassistant" and call.service not in (
+        _HOMEASSISTANT_ON_ENTITIES
+    ):
+        raise Ended(
+            CANNOT_TELL,
+            at=path,
+            why=(
+                f"{call.name} changes how the house is set up, which the dry "
+                "run does not follow"
+            ),
+        )
 
 
 def _end_if_it_stops_itself(

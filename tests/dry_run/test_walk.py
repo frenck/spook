@@ -1143,3 +1143,55 @@ async def test_an_amount_spooks_increment_may_refuse_is_not_predicted(
     assert answer["ends"] == "cannot_tell"
     assert answer["at"] == "action/0"
     assert not any(house.values())
+
+
+async def test_changing_how_the_house_is_set_up_is_not_followed(
+    hass: HomeAssistant, house: Calls
+) -> None:
+    """Test a call that moves an entity out of its area ends the walk.
+
+    A later template on area_id, or a target by area, reads the setup, and
+    the walk does not follow it changing.
+    """
+    async_mock_service(hass, "homeassistant", "remove_entity_from_area")
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "homeassistant.remove_entity_from_area",
+                "data": {"entity_id": "light.hall"},
+            },
+            HALL_ON,
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/0"
+    assert not any(house.values())
+
+
+async def test_a_text_it_may_refuse_is_not_predicted(
+    hass: HomeAssistant, house: Calls
+) -> None:
+    """Test a text longer than a text entity takes ends the walk."""
+    hass.states.async_set(
+        "text.code", "1234", {"min": 0, "max": 4, "pattern": "[0-9]*", "mode": "text"}
+    )
+    async_mock_service(hass, "text", "set_value")
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "text.set_value",
+                "target": {"entity_id": "text.code"},
+                "data": {"value": "12345"},
+            },
+            HALL_ON,
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/0"
+    assert not any(house.values())
