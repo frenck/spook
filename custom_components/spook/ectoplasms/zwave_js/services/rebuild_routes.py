@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 import voluptuous as vol
 
@@ -14,11 +14,20 @@ from homeassistant.helpers import config_validation as cv
 
 from ....const import DOMAIN, LOGGER
 from ....services import AbstractSpookAdminService
-from ..nodes import CONNECTION_DROPPED, ZWAVE_JS_DOMAIN, caller_cancelled
+from ..nodes import (
+    CONNECTION_DROPPED,
+    NOT_CONNECTED_REASONS,
+    ZWAVE_JS_DOMAIN,
+    async_connected_client,
+    async_connection,
+    caller_cancelled,
+)
 
 NOT_LOADED: Final = "The Z-Wave JS network is no longer loaded"
 
 if TYPE_CHECKING:
+    from zwave_js_server.model.driver import Driver
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import ServiceCall
 
@@ -56,10 +65,13 @@ class SpookService(AbstractSpookAdminService):
                 failures.append(f"{entry.title} ({NOT_LOADED})")
                 continue
 
-            driver = entry.runtime_data.client.driver
-            if driver is None:
-                failures.append(f"{entry.title} (The Z-Wave JS driver is not ready)")
+            if (client := async_connected_client(entry)) is None:
+                reason = NOT_CONNECTED_REASONS[async_connection(entry)]
+                failures.append(f"{entry.title} ({reason})")
                 continue
+
+            # Never None: a connected client is one with a driver.
+            driver = cast("Driver", client.driver)
 
             # Already under way is what was asked for. Starting it again
             # would only be refused.

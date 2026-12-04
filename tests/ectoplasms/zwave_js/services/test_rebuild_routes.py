@@ -12,7 +12,8 @@ from zwave_js_server.exceptions import FailedZWaveCommand
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 import pytest
 
-from .conftest import ZWAVE_JS, FakeServer, async_call
+from ..conftest import ZWAVE_JS, FakeServer
+from .conftest import async_call
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
