@@ -1076,6 +1076,20 @@ def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
             {"a": "{{ trigger.payload }}", "b": "{{ a }}"},
             {UNSURE_WORKED_OUT},
         ),
+        # Every entity of an integration, named by a variable or not.
+        (
+            "{{ integration_entities(source) }}",
+            {"source": "hue"},
+            {UNSURE_GOES_THROUGH_MANY},
+        ),
+        # One entity on `states`, written out whole.
+        ("{{ states.light.kitchen.entity_id }}", {}, set()),
+        ("{{ states['light.kitchen'].entity_id }}", {}, set()),
+        (
+            "{{ states.light | map(attribute='entity_id') | list }}",
+            {},
+            {UNSURE_GOES_THROUGH_MANY},
+        ),
         # A list given with a template in it.
         (
             "{{ lamps }}",
@@ -1134,15 +1148,29 @@ async def test_a_rendered_loop_item_keeps_the_literals_next_to_it() -> None:
     assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
 
 
-def test_variables_that_pick_between_each_other_are_each_asked_once() -> None:
+@pytest.mark.parametrize(
+    ("first", "pick", "unsure"),
+    [
+        (
+            "{{ trigger.payload }}",
+            "{} if trigger.id == 'a' else {}",
+            {UNSURE_WORKED_OUT},
+        ),
+        # Nothing unsure anywhere, so every path is gone down to its end.
+        ("light.hall", "{} or {}", set()),
+    ],
+)
+def test_variables_that_pick_between_each_other_are_each_asked_once(
+    first: str, pick: str, unsure: set[str]
+) -> None:
     """Test a long chain of variables, each picking one of the two before it.
 
     Asked again on every path, that is twice the work for every one more.
     """
-    variables = {"pick_0": "{{ trigger.payload }}", "pick_1": "light.kitchen"}
+    variables = {"pick_0": first, "pick_1": "light.kitchen"}
     for number in range(2, 40):
         variables[f"pick_{number}"] = (
-            f"{{{{ pick_{number - 1} if trigger.id == 'a' else pick_{number - 2} }}}}"
+            "{{ " + pick.format(f"pick_{number - 1}", f"pick_{number - 2}") + " }}"
         )
     config = {
         "triggers": [{"trigger": "event", "event_type": "lamp"}],
@@ -1150,7 +1178,7 @@ def test_variables_that_pick_between_each_other_are_each_asked_once() -> None:
         "actions": [_turn_on({"entity_id": "{{ pick_39 }}"})],
     }
 
-    assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
+    assert unsure_in_configuration(config) == unsure
 
 
 def _turn_on(target: dict[str, Any]) -> dict[str, Any]:
@@ -1207,11 +1235,44 @@ def _turn_on(target: dict[str, Any]) -> dict[str, Any]:
             ],
             {UNSURE_WORKED_OUT},
         ),
+        (
+            [
+                {
+                    "repeat": {
+                        "for_each": ["{{ states('input_text.lamp') }}"],
+                        "sequence": [
+                            _turn_on({"entity_id": "{{ repeat['it' ~ 'em'] }}"})
+                        ],
+                    }
+                }
+            ],
+            {UNSURE_WORKED_OUT},
+        ),
         # An area, device, floor or label to act on, written out.
         ([_turn_on({"area_id": "{{ trigger.event.data.area }}"})], {UNSURE_WORKED_OUT}),
         ([_turn_on({"floor_id": "{{ trigger.payload }}"})], {UNSURE_WORKED_OUT}),
         ([_turn_on({"area_id": "{{ area_id('light.kitchen') }}"})], set()),
         ([_turn_on({"label_id": "{{ 'evening' }}"})], set()),
+        (
+            [
+                {
+                    "action": "light.turn_on",
+                    "data": {"area_id": "{{ trigger.event.data.area }}"},
+                }
+            ],
+            {UNSURE_WORKED_OUT},
+        ),
+        # Not a target: the data of an event, and a variable of that name.
+        (
+            [
+                {
+                    "event": "lamp_said",
+                    "event_data": {"area_id": "{{ states('input_text.message') }}"},
+                }
+            ],
+            set(),
+        ),
+        ([{"variables": {"area_id": "{{ trigger.payload }}"}}], set()),
     ],
 )
 def test_what_a_configuration_leaves_to_running(

@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
+    from ....xray import Model
+
 _NEXT = (
     "Use spook__xray_impact for who else uses one of these devices, and "
     "spook__xray_path for how a device reaches its hub."
@@ -37,6 +39,12 @@ def _how(way_in: str) -> str:
         return "names one of its entities"
     kind, _, way_id = way_in.partition(":")
     return f"through {kind} {way_id}"
+
+
+def _entity_row(model: Model, row: dict[str, Any]) -> dict[str, Any]:
+    """Return an entity it touches, with the room it is in by name."""
+    area = model.areas.get(row["area"]) if row["area"] else None
+    return {**row, "area": area.name if area is not None else None}
 
 
 # A tool does one thing, so it has one method to show.
@@ -87,8 +95,10 @@ class SpookTool(AbstractSpookTool):
         """Find the automation or script, and everything it touches."""
         limit: int = args["limit"]
         reference: str = args["automation"]
-        model = await async_get_xray(hass).async_index()
+        # The usages first: the model read after them is the one of now, and
+        # nothing else is awaited before the answer.
         usages = await async_get_xray_usage(hass).async_usages()
+        model = await async_get_xray(hass).async_index()
 
         found = async_find_place(usages, reference)
         if not found:
@@ -119,7 +129,9 @@ class SpookTool(AbstractSpookTool):
             },
             "entities": {
                 "total": len(reach["entities"]),
-                "entities": reach["entities"][:limit],
+                "entities": [
+                    _entity_row(model, row) for row in reach["entities"][:limit]
+                ],
             },
             "devices": {"total": len(devices), "devices": devices[:limit]},
             "ways": reach["ways"],

@@ -308,10 +308,15 @@ async def test_what_changes_an_answer_ticks_too(
 
     Switching an automation off, or disabling a helper, changes no place,
     only its `off`. And a change an ask read before the tick is still told:
-    the other subscribers did not ask.
+    the other subscribers did not ask. A group given other members is such
+    a change that says nothing else.
     """
     await set_up_spook()
     _kitchen_id, lamp_id, light = await _lamp_an_automation_names(hass)
+    assert await async_setup_component(
+        hass, "group", {"group": {"lamps": {"entities": ["light.elsewhere"]}}}
+    )
+    await hass.async_block_till_done()
     words = MockConfigEntry(
         domain="template",
         title="Lamp in words",
@@ -328,10 +333,17 @@ async def test_what_changes_an_answer_ticks_too(
             async_fire_time_changed(hass)
             await hass.async_block_till_done()
 
+    await hass.services.async_call(
+        "group", "set", {"object_id": "lamps", "entities": [light]}, blocking=True
+    )
+    response = await _call(client, type=IMPACT, device_id=lamp_id)
+    assert [row["id"] for row in response["result"]["uses"]["group"]] == ["group.lamps"]
+    await tick()
+    assert await _next_event(client, msg_id) == {"changed": ["usages"], "areas": []}
+
     hass.config_entries.async_update_entry(
         words, options={**words.options, "state": "{{ states('" + light + "') }}"}
     )
-    assert (await _call(client, type=IMPACT, device_id=lamp_id))["success"]
     await tick()
     assert await _next_event(client, msg_id) == {"changed": ["usages"], "areas": []}
 
@@ -372,6 +384,58 @@ async def test_what_changes_an_answer_ticks_too(
         changed.update(message["event"]["changed"])
     assert message["type"] == "pong"
     assert "usages" in changed
+
+
+async def _changed(client: MockHAClientWebSocket) -> set[str]:
+    """Return what the events on their way say changed, up to a ping."""
+    await client.send_json_auto_id({"type": "ping"})
+    changed: set[str] = set()
+    while (message := await client.receive_json())["type"] == "event":
+        changed.update(message["event"]["changed"])
+    assert message["type"] == "pong"
+    return changed
+
+
+async def test_a_hub_or_a_disabled_entity_ticks(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a tick when a device goes behind a hub, or an entity is disabled.
+
+    Behind a hub, the hub's answer has more behind it. A disabled one is no
+    longer read.
+    """
+    await set_up_spook()
+    _kitchen_id, lamp_id, light = await _lamp_an_automation_names(hass)
+    hub = dr.async_get(hass).async_get_or_create(
+        config_entry_id=hass.config_entries.async_entries("hue")[0].entry_id,
+        identifiers={("hue", "bridge")},
+        name="Bridge",
+    )
+    client = await hass_ws_client(hass)
+    await _call(client, type=SUBSCRIBE)
+    assert (await _call(client, type=IMPACT, device_id=lamp_id))["success"]
+
+    async def tick() -> None:
+        for _ in range(2):
+            freezer.tick(_PAST_TICK)
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+
+    await tick()
+    await _changed(client)
+
+    dr.async_get(hass).async_update_device(lamp_id, via_device_id=hub.id)
+    await tick()
+    assert "usages" in await _changed(client)
+
+    er.async_get(hass).async_update_entity(
+        light, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await tick()
+    assert "usages" in await _changed(client)
 
 
 async def test_since_when_a_thing_in_focus_is_not_reachable(  # pylint: disable=too-many-locals

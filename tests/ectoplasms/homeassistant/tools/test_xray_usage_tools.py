@@ -78,7 +78,10 @@ async def test_impact_of_a_device(
         "spook/lamp.yaml"
     )
     assert "behind" not in result.data
-    assert any("Every light" in said for said in result.data["not_read"])
+    assert any(
+        "Every light (automation: goes through many entities at once)" in said
+        for said in result.data["not_read"]
+    )
 
 
 async def test_impact_of_an_entity_and_of_a_hub(
@@ -157,6 +160,18 @@ async def test_reach_of_an_automation(
         home["router"],
     ]
     assert "unsure" not in result.data
+
+    # An entity it names carries its room by name, the way a person reads it.
+    result = await call(REACH, hass_admin_user, automation="Lamp on motion")
+    assert not result.error, result.data
+    assert result.data["entities"]["entities"] == [
+        {
+            "entity_id": home["kitchen_lamp"],
+            "device": home["lamp"],
+            "area": "Kitchen",
+            "known": True,
+        }
+    ]
 
     result = await call(REACH, hass_admin_user, automation="automation.some_room")
     assert not result.error, result.data

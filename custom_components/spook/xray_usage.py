@@ -111,19 +111,25 @@ _PLACE_DOMAINS: Final = frozenset(
     {"automation", "script", "scene", "group", "template"}
 )
 
-# What a change to a registry entry has to touch to change who reaches a
-# device through an area, floor or label, or what they are called. Hidden
-# entities, settings and diagnostics are left out of some of those.
+# What a change to a registry entry has to touch to change an answer: who
+# reaches a device through an area, floor or label, or what they are
+# called (hidden entities, settings and diagnostics are left out of some of
+# those), what is behind a hub and which devices are twins, and how many
+# automations and scripts are disabled, so not read.
 _WAY_FIELDS: Final = frozenset(
     {
         "aliases",
         "area_id",
+        "connections",
         "device_id",
+        "disabled_by",
         "entity_category",
         "floor_id",
         "hidden_by",
+        "identifiers",
         "labels",
         "name",
+        "via_device_id",
     }
 )
 
@@ -1242,7 +1248,8 @@ def _async_entities_named(
     """Return the entities a place names, and note their devices in `how`.
 
     `known` says whether Home Assistant has the entity at all: a place can
-    name one that is gone.
+    name one that is gone. `area` is the room it is in: its own, which can
+    be another than its device's, or else its device's.
     """
     entities: list[dict[str, Any]] = []
     for entity_id in sorted(place.named.get("entity", ())):
@@ -1252,6 +1259,7 @@ def _async_entities_named(
             {
                 "entity_id": entity_id,
                 "device": leader_of(model, device) if device else None,
+                "area": entity.area_id if entity is not None else None,
                 "known": entity is not None or hass.states.get(entity_id) is not None,
             }
         )

@@ -126,8 +126,10 @@ class SpookTool(AbstractSpookTool):
         """Find the device or entity, and who uses it."""
         limit: int = args["limit"]
         reference = args["thing"].strip()
-        model = await async_get_xray(hass).async_index()
+        # The usages first: the model read after them is the one of now, and
+        # nothing else is awaited before the answer.
         usages = await async_get_xray_usage(hass).async_usages()
+        model = await async_get_xray(hass).async_index()
 
         # An entity is asked about as that entity, not as its device, also
         # one without a device, and by its ID in another case.

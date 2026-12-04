@@ -6332,6 +6332,9 @@ _ENTITY_ID_KEY = "entity_id"
 # Where it takes what a template writes out as other things to act on. Not
 # entities for the readers of entity IDs, but a target all the same.
 _THING_ID_KEYS = frozenset({"area_id", "device_id", "floor_id", "label_id"})
+# What holds a target of an action, where those keys are one. Not the data
+# of an event, nor a variable that happens to be called `area_id`.
+_TARGET_HOLDERS = frozenset({"target", "data", "data_template", "service_data"})
 # A repeat, the items it goes over, and the name each item gets: `repeat.item`
 # (`_async_do_step_repeat`, helpers/script.py). Its steps, and its `while` and
 # `until`, are run with the `repeat` of the loop; its `for_each` and `count`
@@ -6434,7 +6437,7 @@ def _collect_responses(node: Any, responses: set[str]) -> None:
 
 
 @dataclass(frozen=True, slots=True)
-class _Collecting:
+class _Collecting:  # pylint: disable=too-many-instance-attributes
     """What the walk over a configuration collects into, and where it is."""
 
     responses: frozenset[str]
@@ -6450,6 +6453,8 @@ class _Collecting:
     in_data: bool = False
     # The repeat whose loop this runs in, as an index into its `loops`.
     loop: int | None = None
+    # Directly in what holds the target of an action (`_TARGET_HOLDERS`).
+    in_target: bool = False
 
 
 def _collect_template(value: str, key: Any, collecting: _Collecting) -> None:
@@ -6459,7 +6464,7 @@ def _collect_template(value: str, key: Any, collecting: _Collecting) -> None:
 
     reference = key == _ENTITY_ID_KEY or collecting.handed_out
     collecting.into.found.append((value, reference, collecting.loop))
-    if key in _THING_ID_KEYS:
+    if key in _THING_ID_KEYS and collecting.in_target:
         collecting.into.targets.add((value, collecting.loop))
 
 
@@ -6494,6 +6499,7 @@ def _collect_templates(node: Any, key: Any, collecting: _Collecting) -> None:
             in_variables=key in _VARIABLE_BLOCKS and not collecting.in_payload,
             in_payload=collecting.in_payload or key in _PAYLOAD_KEYS,
             in_data=in_data,
+            in_target=key in _TARGET_HOLDERS and not collecting.in_data,
         )
         in_loop = _in_loop(node, key, inside)
         _collect_handed_on(node, collecting, inside)
@@ -6569,7 +6575,9 @@ def _rendered_item(finding: Finding, given: Mapping[str, Iterable[Any]]) -> bool
     """
     return (
         finding.value == _REPEAT
-        and finding.path[:1] == (_Key(_ITEM),)
+        # A key nobody can tell from here, like `repeat['it' ~ 'em']`, may
+        # be the item too.
+        and finding.path[:1] in ((_Key(_ITEM),), (_Key(None),))
         and any(
             isinstance(repeat, dict) and _holds_a_template(repeat.get(_ITEM))
             for repeat in given.get(_REPEAT, ())
@@ -7256,8 +7264,10 @@ def _unsure_in_reading(
             unsure.add(why)
 
     # `states.light | ...` and `states | ...` go through the state machine.
+    # Also when what the lookup is handed is a name: `integration_entities(source)`.
     if reading.states_gone_through or any(
-        finding.lookup in _LOOKUPS_OF_MANY for finding in reading.findings
+        finding.lookup in _LOOKUPS_OF_MANY
+        for finding in (*reading.findings, *reading.names)
     ):
         unsure.add(UNSURE_GOES_THROUGH_MANY)
 
@@ -7302,10 +7312,24 @@ def _unsure_of_name(
         return UNSURE_WORKED_OUT if worked_out else None
     if _named_by_the_configuration(finding):
         return None
-    # `states` written out as a target is every entity there is.
-    if written and finding.value == "states":
-        return UNSURE_GOES_THROUGH_MANY
+    # `states` written out as a target is every entity there is, or of a
+    # domain. Not `states.light.kitchen.entity_id`: that is one.
+    if written and finding.value == _STATES:
+        return None if _names_one_on_states(finding.path) else UNSURE_GOES_THROUGH_MANY
     return UNSURE_WORKED_OUT
+
+
+def _names_one_on_states(path: tuple[_Step, ...]) -> bool:
+    """Return whether a path from `states` names one entity, spelled out.
+
+    `states['light.kitchen']`, or `states.light.kitchen`.
+    """
+    keys = [step.key if isinstance(step, _Key) else None for step in path[:2]]
+    if keys and isinstance(keys[0], str) and "." in keys[0]:
+        return True
+
+    # A domain and then an object ID.
+    return len(keys) == 2 and all(isinstance(key, str) for key in keys)  # noqa: PLR2004
 
 
 def _worked_out_variable(

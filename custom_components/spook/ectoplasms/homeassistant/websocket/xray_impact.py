@@ -79,8 +79,10 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             )
             return
 
-        model = await async_get_xray(hass).async_index()
+        # The usages first: the model read after them is the one of now, and
+        # nothing else is awaited before the answer.
         usages = await async_get_xray_usage(hass).async_usages()
+        model = await async_get_xray(hass).async_index()
         impact = async_impact(
             hass,
             model,

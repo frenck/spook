@@ -241,6 +241,15 @@ _ALWAYS_NOT_READ: Final = (
 )
 
 
+# Why a place is unsure, the short way, next to its name.
+_UNSURE_SHORT: Final = {
+    UNSURE_NOT_READ: "a template could not be read",
+    UNSURE_WORKED_OUT: "works out what it uses when it runs",
+    UNSURE_GOES_THROUGH_MANY: "goes through many entities at once",
+    UNSURE_NOT_LOADED: "could not be loaded",
+    UNSURE_DRAWN_WHEN_OPENED: "drawn when opened",
+}
+
 # How many places that may use more than they name an answer names.
 _UNSURE_PLACES_NAMED: Final = 10
 
@@ -255,15 +264,15 @@ def not_read_says(
     """
     said = [_ALWAYS_NOT_READ]
     if unsure_places and (unsure := not_read["unsure"]):
-        named = ", ".join(
-            f"{place['name']} ({place['kind']})"
+        named = "; ".join(
+            f"{place['name']} ({place['kind']}: "
+            f"{', '.join(_UNSURE_SHORT.get(why, why) for why in place['unsure'])})"
             for place in unsure[:_UNSURE_PLACES_NAMED]
         )
         more = len(unsure) - _UNSURE_PLACES_NAMED
         said.append(
-            "Places that work out part of what they use only when they run, "
-            f"so they may use it too: {named}"
-            + (f", and {more} more." if more > 0 else ".")
+            "Places X-ray could not read all of, so they may use it too: "
+            f"{named}" + (f"; and {more} more." if more > 0 else ".")
         )
     if not_read["dashboards_not_loaded"]:
         said.append(
