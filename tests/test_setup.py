@@ -83,6 +83,10 @@ from custom_components.spook.timed_states import (
     DATA_TIMED_STATES,
     STORAGE_KEY as TIMED_STATES_KEY,
 )
+from custom_components.spook.xray_unreachable import (
+    DATA_XRAY_UNREACHABLE,
+    STORAGE_KEY as XRAY_UNREACHABLE_KEY,
+)
 from custom_components.spook.integration_linking import (
     link_sub_integrations,
     unlink_sub_integrations,
@@ -814,6 +818,7 @@ async def test_setup_entry_restarts_for_helpers_left_without_their_link(
         # Set up in a home that runs, it waits for the home to settle. That
         # wait would outlive the test.
         hass.data[DATA_DEVICE_AVAILABILITY].async_stop()
+        hass.data[DATA_XRAY_UNREACHABLE].async_stop()
         await original_async_stop()
         return
 
@@ -873,9 +878,11 @@ async def test_setup_entry_does_not_restart_for_helpers_not_waiting(
     # tests that ran before in the same process. Spook's happiness follows
     # every entry state, and Spook is never unloaded here, so it is stopped
     # first: what the change would schedule would outlive the test. The same
-    # for what follows which devices dropped off.
+    # for what follows which devices dropped off, and since when they are
+    # not reachable.
     hass.data[DATA_HAPPINESS].async_stop()
     hass.data[DATA_DEVICE_AVAILABILITY].async_stop()
+    hass.data[DATA_XRAY_UNREACHABLE].async_stop()
     helper.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
     monkeypatch.setattr(hass, "state", CoreState.running)
@@ -1166,6 +1173,10 @@ async def test_removing_spook_that_never_loaded_removes_what_it_wrote_down(
         ("spook.kept_statistics", {"statistic_ids": ["sensor.ghost"]}),
         (TIMED_STATES_KEY, {"automation.a": {"until": "2026-12-01", "state": "off"}}),
         (LASTS_KEY, {"integration_retrying": {"01J000": "2026-11-29T10:00:00+00:00"}}),
+        (
+            XRAY_UNREACHABLE_KEY,
+            {"devices": {"01J000": {"at": "2026-11-29T10:00:00+00:00", "exact": True}}},
+        ),
     ):
         hass_storage[key] = {"version": 1, "key": key, "data": data}
 
@@ -1184,6 +1195,7 @@ async def test_removing_spook_that_never_loaded_removes_what_it_wrote_down(
     assert DISMISSALS_KEY not in hass_storage
     assert "spook.kept_statistics" not in hass_storage
     assert LASTS_KEY not in hass_storage
+    assert XRAY_UNREACHABLE_KEY not in hass_storage
     assert TIMED_STATES_KEY in hass_storage
 
 
