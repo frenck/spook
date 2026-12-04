@@ -132,14 +132,15 @@
     },
     {
       "id": "dashboards",
-      "hash": "d5076821882b9f78",
-      "source": "12c0cc713d923258",
+      "hash": "5e01f4ef925bfb02",
+      "source": "762c6e53147b9c9d",
       "glossary": {
+        "Settings": "Instellingen",
         "dashboard": "dashboard",
         "icon": "icoon",
         "repair": "reparatie"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

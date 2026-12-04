@@ -141,15 +141,16 @@
     },
     {
       "id": "dashboards",
-      "hash": "b58f2ef76af9949f",
-      "source": "12c0cc713d923258",
+      "hash": "c1d4d8b45de877d9",
+      "source": "762c6e53147b9c9d",
       "glossary": {
+        "Settings": "设置",
         "dashboard": "仪表盘",
         "icon": "图标",
         "repair": "修复",
         "list": "列表"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

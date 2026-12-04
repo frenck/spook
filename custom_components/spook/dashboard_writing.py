@@ -17,6 +17,8 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
+from homeassistant.const import EVENT_LOVELACE_UPDATED
+from homeassistant.core import Event, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.util.hass_dict import HassKey
@@ -25,6 +27,8 @@ from .dashboard_tools import (
     YAML,
     async_load,
     async_load_or_refuse,
+    dashboards,
+    find_view,
     fingerprint,
     lookup,
     mode_of,
@@ -33,10 +37,12 @@ from .dashboard_tools import (
 )
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new, refuse_findings
+from .helper_collections import async_get_storage_collection
 from .llm_tools import error
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.collection import DictStorageCollection
 
     from .ectoplasms.lovelace.dashboards import Dashboard
 
@@ -56,6 +62,21 @@ CHANGED_MEANWHILE: Final = (
 def writing(hass: HomeAssistant) -> asyncio.Lock:
     """Return the lock the dashboard tools hold from reading to saving."""
     return hass.data.setdefault(_WRITING, asyncio.Lock())
+
+
+def dashboards_collection(hass: HomeAssistant) -> DictStorageCollection | ToolResult:
+    """Return the collection Home Assistant keeps the dashboards made in the UI in.
+
+    The one the dashboards page creates and deletes them through, so a
+    dashboard made or deleted here goes exactly the way it goes there.
+    """
+    try:
+        return async_get_storage_collection(hass, "lovelace/dashboards")
+    except HomeAssistantError:
+        return error(
+            "Spook could not reach the dashboards Home Assistant keeps. "
+            "Nothing changed."
+        )
 
 
 async def async_writable(
@@ -92,8 +113,108 @@ async def async_writable(
     return dashboard, config
 
 
+async def async_as_read(
+    hass: HomeAssistant, read: dict[str, tuple[Dashboard, str]]
+) -> bool:
+    """Return whether every dashboard holds what it held when it was read.
+
+    `read` holds each dashboard by its URL path, with a `fingerprint` of
+    its config then. Reading them all hands the event loop a turn per
+    dashboard, and a change in one already read would not be in what the
+    caller found. So each is read again, and then all are compared in one
+    go: the same dashboards, each the same object holding the same. A
+    YAML dashboard is read from its file, and only changes when somebody
+    edits that file by hand: it is not read again.
+
+    Reading one again can take a turn too, like one that would not load
+    the first time. A save in that turn, to one read again before it,
+    would slip by. Home Assistant tells every save the moment it is made,
+    so any save while they are read again makes the answer no.
+
+    Nothing is awaited after the comparison: the caller acts on it before
+    anything else runs.
+    """
+    saved_meanwhile = False
+
+    @callback
+    def _saved(_event: Event) -> None:
+        nonlocal saved_meanwhile
+        saved_meanwhile = True
+
+    held_now: dict[str, str] = {}
+    unsubscribe = hass.bus.async_listen(EVENT_LOVELACE_UPDATED, _saved)
+    try:
+        for url_path, (dashboard, _held) in read.items():
+            if mode_of(dashboard) == YAML:
+                continue
+            # One that will not load is None, like it was when it was read.
+            try:
+                config = await async_load(dashboard)
+            except HomeAssistantError:
+                config = None
+            held_now[url_path] = fingerprint(config)
+    finally:
+        unsubscribe()
+
+    if saved_meanwhile:
+        return False
+
+    current = {
+        url_path_of(dashboard): dashboard
+        for dashboard in (dashboards(hass) or {}).values()
+    }
+    if set(current) != set(read):
+        return False
+
+    return all(
+        current[url_path] is dashboard and held_now.get(url_path, held) == held
+        for url_path, (dashboard, held) in read.items()
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class ViewToChange:
+    """A view of a dashboard Spook may save, as it was read."""
+
+    dashboard: Dashboard
+    #: The whole configuration of the dashboard, as it was read.
+    read: dict[str, Any]
+    url_path: str
+    index: int
+    view: dict[str, Any]
+
+
+async def async_view_to_change(
+    hass: HomeAssistant,
+    wanted_dashboard: str,
+    wanted_view: str | int,
+    expected: str | None = None,
+) -> ViewToChange | ToolResult:
+    """Return a view of a dashboard Spook may save, or why not.
+
+    Given a hash, only the view with that hash. It is of the whole view,
+    cards included: a view that changed in any way since it was read is
+    not the view the caller decided on.
+    """
+    if isinstance(writable := await async_writable(hass, wanted_dashboard), ToolResult):
+        return writable
+    dashboard, read = writable
+
+    url_path = url_path_of(dashboard)
+    if isinstance(found := find_view(read, url_path, wanted_view), ToolResult):
+        return found
+    index, view = found
+
+    if expected is not None and fingerprint(view) != expected:
+        return error(
+            f"The view {wanted_view} is not the view with hash {expected}. "
+            f"{CHANGED_MEANWHILE}"
+        )
+    return ViewToChange(dashboard, read, url_path, index, view)
+
+
 async def async_new_findings(
-    hass: HomeAssistant, before: Any, after: dict[str, Any]
+    hass: HomeAssistant, before: Any, after: dict[str, Any] | None
 ) -> dict[str, list[Any]] | ToolResult:
     """Return what the new card or view names that does not exist.
 
@@ -102,6 +223,10 @@ async def async_new_findings(
     had already is not the caller's doing, and should not stop a change
     that has nothing to do with it.
     """
+    # A card or view taken out names nothing at all.
+    if after is None:
+        return {}
+
     try:
         found = await async_check_draft(hass, "dashboard", after)
         had = await async_check_draft(hass, "dashboard", before) if before else {}
@@ -129,8 +254,8 @@ class Edit:
     config: dict[str, Any]
     #: The card or view as it was, None for a new one.
     before: dict[str, Any] | None
-    #: The card or view as it will be.
-    after: dict[str, Any]
+    #: The card or view as it will be, None for one taken out.
+    after: dict[str, Any] | None
     #: What was read, as it was when the change was worked out. A dashboard
     #: can be changed in place, the very same object then holding something
     #: else, so the object alone does not say nothing changed.
