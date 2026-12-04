@@ -1,0 +1,4 @@
+tool-battery-charging
+air-compressor-off
+dust-extractor-off
+vacuum-filter-alert

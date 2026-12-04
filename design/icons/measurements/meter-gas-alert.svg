@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>gas meter, gas leak, alert, error, gasmeter, warning</keywords>
+    <next-to>meter-gas, meter-gas-outline, meter-electric</next-to>
+  </metadata>
+  <path d="M15 4C17.21 4 19 5.79 19 8V18C19 20.21 17.21 22 15 22H7C4.79 22 3 20.21 3 18V8C3 5.79 4.79 4 7 4H8V2H10V4H12V2H14V4ZM11 18C12.38 18 13.5 16.9 13.5 15.54C13.5 14.45 13.05 14.13 11 11.75C8.93 14.15 8.5 14.45 8.5 15.54C8.5 16.9 9.62 18 11 18ZM15 10V8H7V10ZM21 7H23V13H21ZM21 15H23V17H21Z"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>sofa bed, sleeper sofa, slaapbank, schlafsofa, guest bed, pull out bed, guest room</keywords>
+    <next-to>sofa, bed-empty, bed-double</next-to>
+  </metadata>
+  <path d="M2 14H22C22.55 14 23 14.45 23 15V17C23 17.55 22.55 18 22 18H21V21H19V18H5V21H3V18H2C1.45 18 1 17.55 1 17V15C1 14.45 1.45 14 2 14ZM12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C19.14 9.46 18.46 10.14 18.16 11H12.5ZM5.84 11C5.54 10.14 4.86 9.45 4 9.15V7C4 5.9 4.9 5 6 5H9.5C10.61 5 11.5 5.89 11.5 7V11ZM4.73 11H1.27C1.61 10.4 2.26 10 3 10C3.74 10 4.39 10.4 4.73 11ZM20.66 10.03C21.53 9.88 22.33 10.31 22.73 11H19.3C19.59 10.5 20.07 10.13 20.66 10.03Z"/>
+</svg>

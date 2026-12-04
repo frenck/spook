@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>hydrometer, specific gravity, gravity, tilt, ispindel, plato, brix, saccharometer, densimeter, homebrew</keywords>
+    <next-to>thermometer, test-tube, flask</next-to>
+  </metadata>
+  <path d="M12 2C12.69 2 13.25 2.56 13.25 3.25V10.76C14.57 11.34 15.5 12.79 15.5 14.5C15.5 15.48 15.19 16.38 14.68 17.08L13.25 21C13.25 21.55 12.8 22 12.25 22H11.75C11.2 22 10.75 21.55 10.75 21L9.32 17.08C8.81 16.38 8.5 15.48 8.5 14.5C8.5 12.79 9.43 11.34 10.75 10.76V9.25H12V8.5H10.75V7H12V6.25H10.75V4.75H12V4H10.75V3.25C10.75 2.56 11.31 2 12 2ZM2 12.5H7V14H2ZM17 12.5H22V14H17Z"/>
+</svg>
