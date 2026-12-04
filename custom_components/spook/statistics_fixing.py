@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder.statistics import (
     async_update_statistics_metadata,
 )
@@ -40,7 +41,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
 
 from .dashboard_tools import fingerprint
-from .energy_tools import async_preferences, on_dashboard
+from .energy_tools import on_dashboard
 from .helper_writing import async_used_by
 from .house_recorder import (
     async_statistics_held,
@@ -193,13 +194,7 @@ async def async_look(hass: HomeAssistant, statistic_ids: list[str]) -> Statistic
     )
     look.unreadable_dashboards = sorted(unreadable)
 
-    dashboard = on_dashboard(await async_preferences(hass))
-    look.energy = {
-        statistic_id: sorted(dashboard[statistic_id])
-        for statistic_id in look.statistic_ids
-        if statistic_id in dashboard
-    }
-
+    energy = await async_get_manager(hass)
     look.held = await async_statistics_held(hass, look.statistic_ids)
 
     # Asked ahead for all of them, whether they turn out to lack a state or
@@ -207,6 +202,16 @@ async def async_look(hass: HomeAssistant, statistic_ids: list[str]) -> Statistic
     known = await async_known_to_home_assistant(hass, wanted)
 
     validation = await async_validate_statistics(hass)
+
+    # The energy settings are kept in memory, so read now, right after the
+    # check: a meter put on the energy dashboard while Spook looked is
+    # shown all the same.
+    dashboard = on_dashboard(energy.data or {})
+    look.energy = {
+        statistic_id: sorted(dashboard[statistic_id])
+        for statistic_id in look.statistic_ids
+        if statistic_id in dashboard
+    }
 
     # The registry is read without awaiting, so read again now: an entity
     # registered while Spook looked is known all the same.
