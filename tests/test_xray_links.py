@@ -612,9 +612,7 @@ async def test_follows_the_entry(hass: HomeAssistant, links: XrayLinks) -> None:
 
 
 async def test_ticks_on_a_new_word_not_a_new_number(
-    hass: HomeAssistant,
-    links: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
-    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test a route changing ticks, a number that wobbles does not.
 
@@ -624,6 +622,8 @@ async def test_ticks_on_a_new_word_not_a_new_number(
     async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     zigbee = house.zigbee
+    # Loaded before X-ray started following, like at Home Assistant's start.
+    stop = await async_setup_xray_links(hass)
 
     async def settle() -> None:
         freezer.tick(_PAST_COMPARE)
@@ -648,11 +648,42 @@ async def test_ticks_on_a_new_word_not_a_new_number(
     await settle()
     assert ticks == [{house.sensor, house.hallway}]
 
+    # A link only heard counts too: weak at 60, medium at 150.
+    stranger_row = zigbee.topology.neighbors[zigbee.devices[KITCHEN_PLUG].ieee][-1]
+    stranger_row.lqi = 150
+    zigbee.scanned(KITCHEN_PLUG)
+    await settle()
+    assert ticks[1:] == [{house.kitchen}]
+    stop()
+
+
+async def test_ticks_when_a_network_loads_later(
+    hass: HomeAssistant,
+    links: XrayLinks,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a network that loads after X-ray started ticks its links.
+
+    A page may have drawn it as not loaded by then.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    zigbee = Zigbee(hass, loaded=False)
+    plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    zigbee.hears(COORDINATOR, KITCHEN_PLUG, 230)
+    found = await links.async_read()
+    assert [source.problem for source in found.sources] == [PROBLEM_NOT_LOADED]
+
+    zigbee.entry.mock_state(hass, ConfigEntryState.LOADED)
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert ticks == [{plug, zigbee.coordinator}]
+
 
 async def test_ticks_when_a_network_comes_back(
-    hass: HomeAssistant,
-    links: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
-    freezer: FrozenDateTimeFactory,
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     """Test a network that goes and comes back ticks both times.
 
@@ -663,6 +694,7 @@ async def test_ticks_when_a_network_comes_back(
     async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
     house = House(hass)
     entry = house.zigbee.entry
+    stop = await async_setup_xray_links(hass)
     routed = {house.sensor, house.hallway, house.kitchen, house.coordinator}
 
     async def settle() -> None:
@@ -680,6 +712,7 @@ async def test_ticks_when_a_network_comes_back(
     entry.mock_state(hass, ConfigEntryState.LOADED)
     await settle()
     assert ticks == [routed, routed]
+    stop()
 
 
 async def test_xray_ticks_about_links(hass: HomeAssistant) -> None:

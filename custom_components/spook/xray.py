@@ -140,8 +140,9 @@ CHANGED_DEVICES: Final = "devices"
 CHANGED_ENTITIES: Final = "entities"
 # A device became reachable or not, or how its battery is doing changed.
 CHANGED_STATES: Final = "states"
-# The route a device takes over its network, or how strong it is in words,
-# changed. Not in the model: the networks know, see `xray_links`.
+# A real link of a device, its route or one it only hears, came, went, or
+# got another strength in words. Not in the model: the networks know, see
+# `xray_links`.
 CHANGED_LINKS: Final = "links"
 
 # What a device is, in X-ray.
@@ -1503,7 +1504,7 @@ class Xray(KeptIndex[Model]):
 
     @callback
     def async_links_changed(self, device_ids: Iterable[str]) -> None:
-        """Tick where devices got another route, or one of another strength.
+        """Tick where devices got other links, or ones of another strength.
 
         The model stays: the links are not in it.
         """

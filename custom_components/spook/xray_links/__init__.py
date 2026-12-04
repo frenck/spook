@@ -110,29 +110,31 @@ READERS: Final[dict[str, type[LinkReader]]] = {
 # a second or two each: one scan is one change.
 _CHANGED_COOLDOWN: Final = 30.0
 
-# A route, by its two nodes: how strong it is, in words, and its devices.
-type _Routes = dict[tuple[str, str], tuple[str | None, str | None, str | None]]
+# A link, by its two nodes: whether it is a route, how strong it is, in
+# words, and its devices.
+type _Judged = dict[tuple[str, str], tuple[bool, str | None, str | None, str | None]]
 
 
-def _routes(found: Found) -> _Routes:
-    """Return the routes in what a reader found, the way a change is judged.
+def _judged(found: Found) -> _Judged:
+    """Return the links in what a reader found, the way a change is judged.
 
-    The number is left out on purpose: a signal that wobbles is no change.
-    Its word changing is.
+    Every link, as the answers carry those only heard too. The number is
+    left out on purpose: a signal that wobbles is no change. Its word
+    changing is, and so is a link becoming a route.
     """
     return {
         (link.from_node, link.to_node): (
+            link.uses,
             link.strength,
             link.from_device,
             link.to_device,
         )
         for link in found.links
-        if link.uses
     }
 
 
 class XrayLinks:
-    """Every reader of every loaded network, and a tick when routes change.
+    """Every reader of every loaded network, and a tick when links change.
 
     Started with Spook, so a reader hears the scans its network runs from
     the start: a link measured while nobody looked still has its age.
@@ -144,8 +146,8 @@ class XrayLinks:
         self._readers: dict[str, LinkReader] = {}
         self._failed: set[tuple[str, str]] = set()
         self._stop_following: CALLBACK_TYPE | None = None
-        # The routes of each entry when last compared.
-        self._known: dict[str, _Routes] = {}
+        # The links of each entry when last compared.
+        self._known: dict[str, _Judged] = {}
         self._dirty: set[str] = set()
         self._changed = Debouncer(
             hass,
@@ -188,6 +190,10 @@ class XrayLinks:
             and entry.state is ConfigEntryState.LOADED
         )
         if loaded and entry.entry_id not in self._readers:
+            # Loaded while X-ray follows: from nothing, as a page may have
+            # drawn it not loaded. Only what is loaded at the start is no
+            # change.
+            self._known.setdefault(entry.entry_id, {})
             self._async_start_reader(entry)
         elif not loaded and entry.entry_id in self._readers:
             self._async_stop_reader(entry.entry_id)
@@ -297,28 +303,28 @@ class XrayLinks:
 
     @callback
     def _async_note(self, entry_id: str) -> None:
-        """Compare an entry's routes in a moment, for a tick if they changed."""
+        """Compare an entry's links in a moment, for a tick if they changed."""
         self._dirty.add(entry_id)
         self._changed.async_schedule_call()
 
     async def _async_compare(self) -> None:
-        """Tick for the devices whose route, or its strength in words, changed.
+        """Tick for the devices whose links, or their strength in words, changed.
 
-        The first comparison of an entry only notes what it knows: a network
-        that loads is no change to anything a page drew yet. One that is
-        not loaded for a while keeps an empty baseline, so its routes coming
-        back tick. One that is removed is forgotten.
+        The first comparison of an entry loaded when X-ray started only
+        notes what it knows: no page drew anything yet. One that loads
+        later, or is not loaded for a while, compares with nothing, so its
+        links coming tick. One that is removed is forgotten.
         """
         dirty, self._dirty = self._dirty, set()
         devices: set[str] = set()
         for entry_id in dirty:
             first = entry_id not in self._known
             before = self._known.pop(entry_id, {})
-            now: _Routes = {}
+            now: _Judged = {}
             if (reader := self._readers.get(entry_id)) is not None and not isinstance(
                 found := await self._async_read_one(reader), str
             ):
-                now = _routes(found)
+                now = _judged(found)
             if self.hass.config_entries.async_get_entry(entry_id) is not None:
                 self._known[entry_id] = now
             if first:
@@ -327,9 +333,9 @@ class XrayLinks:
             for key in before.keys() | now.keys():
                 if before.get(key) == now.get(key):
                     continue
-                for route in (before.get(key), now.get(key)):
-                    if route is not None:
-                        devices.update(end for end in route[1:] if end is not None)
+                for link in (before.get(key), now.get(key)):
+                    if link is not None:
+                        devices.update(end for end in link[2:] if end is not None)
 
         if devices:
             async_dispatcher_send(self.hass, SIGNAL_XRAY_LINKS_CHANGED, devices)
