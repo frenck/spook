@@ -1195,3 +1195,39 @@ async def test_a_text_it_may_refuse_is_not_predicted(
     assert answer["ends"] == "cannot_tell"
     assert answer["at"] == "action/0"
     assert not any(house.values())
+
+
+async def test_a_given_trigger_state_keeps_its_moments(hass: HomeAssistant) -> None:
+    """Test last_changed given with a trigger state is the one templates read."""
+    config = automation(
+        {
+            "if": [
+                {
+                    "condition": "template",
+                    "value_template": (
+                        "{{ trigger.from_state.last_changed.year == 2020 }}"
+                    ),
+                }
+            ],
+            "then": [HALL_ON],
+        }
+    )
+    from_state = {"state": "off", "last_changed": "2020-01-01T00:00:00+00:00"}
+
+    answer = await dry_run(
+        hass,
+        config,
+        trigger={"id": "door", "data": {"from_state": from_state, "to_state": "on"}},
+    )
+
+    assert _step(answer, "action/0")["if"] == "then"
+
+    with pytest.raises(DryRunError, match=r"from_state\.last_changed is not a date"):
+        await dry_run(
+            hass,
+            config,
+            trigger={
+                "id": "door",
+                "data": {"from_state": {"state": "off", "last_changed": "soon"}},
+            },
+        )

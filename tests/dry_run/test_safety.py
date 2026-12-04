@@ -98,12 +98,14 @@ _ALLOWED_IMPORTS: Final = {
     "homeassistant.helpers.target",
     "homeassistant.helpers.template",
     "homeassistant.helpers.trace",
+    "homeassistant.util",
     "..template_reading",
     "..trace_errors",
 }
 # From these, only these names: the rest of them acts.
 _ONLY_THESE: Final = {
     "homeassistant.helpers": {"config_validation", "entity_registry"},
+    "homeassistant.util": {"dt"},
     "homeassistant.helpers.service": {"async_prepare_call_from_config"},
 }
 

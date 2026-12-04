@@ -46,6 +46,7 @@ from homeassistant.exceptions import HomeAssistantError, TemplateError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.script_variables import ScriptRunVariables
 from homeassistant.helpers.trace import suppress_template_error_logging
+from homeassistant.util import dt as dt_util
 
 from ..trace_errors import safe_error_message
 from .conditions import async_check_conditions
@@ -57,6 +58,7 @@ from .walk import CANNOT_TELL, CONDITION_FAILED, ERROR, FINISHED, Ended, StepErr
 
 if TYPE_CHECKING:
     from collections.abc import Coroutine
+    from datetime import datetime
 
     from homeassistant.core import HomeAssistant
 
@@ -331,9 +333,24 @@ def _state_from(given: dict[str, Any], key: str, entity_id: Any) -> State | None
     if not isinstance(entity_id, str):
         message = f"Say which entity {key} is of, with entity_id in the trigger data."
         raise DryRunError(message)
-    if isinstance(value, dict):
-        return State(entity_id, str(value.get("state")), value.get("attributes") or {})
-    return State(entity_id, str(value))
+    if not isinstance(value, dict):
+        return State(entity_id, str(value))
+
+    # Without them, the state is as of now: a trigger that just fired.
+    moments: dict[str, datetime] = {}
+    for moment in ("last_changed", "last_updated"):
+        if (given_moment := value.get(moment)) is None:
+            continue
+        if (parsed := dt_util.parse_datetime(str(given_moment))) is None:
+            message = f"{key}.{moment} is not a date and time."
+            raise DryRunError(message)
+        moments[moment] = dt_util.as_utc(parsed)
+    return State(
+        entity_id,
+        str(value.get("state")),
+        value.get("attributes") or {},
+        **moments,
+    )
 
 
 def _could_not_have_fired(
