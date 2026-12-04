@@ -38,7 +38,7 @@ def _next(item: CatalogItem) -> str:
             "Call it with homeassistant__call_action, or write it as a step "
             "of an automation or script."
         )
-    if item.described and item.target:
+    if item.described and item.target is not None:
         return (
             f"Write it as '{item.kind}: {item.id}', its options under "
             "'options:' and what it is about under 'target:'."
