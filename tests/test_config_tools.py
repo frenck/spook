@@ -411,6 +411,43 @@ async def test_what_is_refused_and_no_trigger_at_all_is_still_refused(
     assert _text(hass, "automations.yaml") == before
 
 
+async def test_what_is_refused_stays_refused_when_the_linter_fails(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the refusal comes back without advice when the linter trips.
+
+    The advice is extra. A draft Home Assistant refused can hold anything,
+    and a rule that cannot read it must not turn the refusal into a crash.
+    """
+    before = _text(hass, "automations.yaml")
+
+    def _trips(*_: Any) -> None:
+        message = "A rule that cannot read this"
+        raise TypeError(message)
+
+    monkeypatch.setattr(
+        "custom_components.spook.ectoplasms.homeassistant.tools.save_config.lint",
+        _trips,
+    )
+
+    result = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="automation",
+        config={"alias": "Broken", "triggers": [{"trigger": "nope"}], "actions": []},
+    )
+
+    assert result.error
+    assert "does not take" in result.data["error"]
+    assert result.data["error"].endswith("Nothing was saved.")
+    assert "could not look up advice for the automation" in caplog.text
+    assert _text(hass, "automations.yaml") == before
+
+
 async def test_a_ghost_is_not_saved_unless_asked(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
