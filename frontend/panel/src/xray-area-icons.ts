@@ -2,10 +2,13 @@
  * The icons X-ray draws inside a room: a device by what it is, an entity
  * by its domain, and a group by its name.
  *
- * Named the way Nuxt UI names them. Its scan of the code reads `.vue`
- * files, not this one, so the build lists them (`vite.config.ts`), and
- * fails on a name the set does not have.
+ * Named the way Nuxt UI names them, which the build finds in the code. A
+ * device Spook's own set draws better is one of its icons instead.
  */
+import alarmKeypad from "virtual:spook-icon/alarm-keypad";
+import motorizedValve from "virtual:spook-icon/motorized-valve";
+import radioGateway from "virtual:spook-icon/radio-gateway";
+import { spookIcon, type Icon } from "./spook-icons";
 import type { GroupKey } from "./xray-area";
 
 /** What a device is, by its main domain. */
@@ -35,11 +38,20 @@ const DOMAIN_ICONS: Readonly<Record<string, string>> = {
   water_heater: "i-mdi-water-boiler",
 };
 
+/**
+ * A device, where the icon of its domain pictures the entity, not the thing
+ * on the wall: an alarm panel is a keypad, a valve has a motor on it.
+ */
+const DEVICE_ICONS: Readonly<Record<string, Icon>> = {
+  alarm_control_panel: spookIcon("alarm-keypad", alarmKeypad),
+  valve: spookIcon("motorized-valve", motorizedValve),
+};
+
 /** A device or an entity of a domain without its own icon here. */
 const FALLBACK = "i-mdi-devices";
 
 /** A hub: devices reach Home Assistant through it. */
-const HUB = "i-mdi-access-point";
+const HUB = spookIcon("radio-gateway", radioGateway);
 
 export const GROUP_ICONS: Readonly<Record<GroupKey, string>> = {
   lights: "i-mdi-lightbulb-group-outline",
@@ -57,18 +69,14 @@ export const GROUP_ICONS: Readonly<Record<GroupKey, string>> = {
 export const deviceIcon = (device: {
   kind: string;
   domain: string | null;
-}): string =>
-  device.kind === "hub" ? HUB : (DOMAIN_ICONS[device.domain ?? ""] ?? FALLBACK);
+}): Icon => {
+  if (device.kind === "hub") {
+    return HUB;
+  }
+
+  const domain = device.domain ?? "";
+  return DEVICE_ICONS[domain] ?? DOMAIN_ICONS[domain] ?? FALLBACK;
+};
 
 export const entityIcon = (domain: string): string =>
   DOMAIN_ICONS[domain] ?? FALLBACK;
-
-/** Every icon of this file, for the build to carry along. */
-export const ROOM_ICONS: readonly string[] = [
-  ...new Set([
-    ...Object.values(DOMAIN_ICONS),
-    ...Object.values(GROUP_ICONS),
-    FALLBACK,
-    HUB,
-  ]),
-];

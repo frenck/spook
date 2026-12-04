@@ -172,6 +172,15 @@ the website writes them: `i-mdi-ghost`. The ones the panel uses go into the
 build. Nothing fetches an icon from the internet: a Home Assistant can be
 offline.
 
+- The build finds a name in a page or in a `.ts` file under `src/`. Write it
+  out whole: a name put together while the panel runs, like
+  `` `i-mdi-${name}` ``, is not found. `tests/icons.test.ts` fails on a name
+  in the code that the build does not carry.
+- An icon of Spook's own set is a component: `spookIcon(name, path)` from
+  `src/spook-icons.ts`, with the path from `virtual:spook-icon/<name>`.
+  That brings along only that icon, and a name the set does not have fails
+  the build. Nuxt UI draws a component wherever it takes an icon name.
+
 What a page gets from Home Assistant:
 
 - `useHass()` from `src/hass.ts`: the newest `hass`, a ref that changes

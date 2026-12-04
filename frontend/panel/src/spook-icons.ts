@@ -4,17 +4,20 @@
  * The panel names its icons the way Nuxt UI does, like `i-mdi-ghost`, and
  * carries only Material Design Icons. An icon of Spook's set goes in as a
  * component instead: Nuxt UI draws a component it is handed as an icon.
- * The path comes from the set the dashboard bundle carries, one name at a
- * time, so the panel takes along only what it uses.
+ * The path comes from `virtual:spook-icon/<name>`, one name at a time, so
+ * the panel takes along only what it uses.
  */
-import { xray } from "../../dashboard/src/icons/spook/home-assistant.json";
+import xray from "virtual:spook-icon/xray";
 import { defineComponent, h, markRaw, type Component } from "vue";
+
+/** An icon as Nuxt UI takes it: a name like `i-mdi-ghost`, or a component. */
+export type Icon = string | Component;
 
 /**
  * An icon of the `spook:` set: one path, in the colour of the text. Raw: a
  * component is never made reactive, wherever it is handed around.
  */
-const spookIcon = (name: string, path: string): Component =>
+export const spookIcon = (name: string, path: string): Component =>
   markRaw(
     defineComponent({
       name: `SpookIcon${name}`,
