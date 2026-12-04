@@ -10,7 +10,7 @@ failed.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import dataclasses
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -56,7 +56,7 @@ if TYPE_CHECKING:
 ATTR_TO = "to"
 
 
-@dataclass(frozen=True, slots=True)
+@dataclasses.dataclass(frozen=True, slots=True)
 class _Copy:
     """An item taken from a list, and where it is on the destination."""
 
@@ -173,6 +173,11 @@ class AbstractCopyService(AbstractSpookBatchedEntityComponentService[TodoListEnt
             fresh = current_item(source, item.uid)
             if fresh is None or (statuses and fresh.status not in statuses):
                 continue
+
+            # A copy of it, taken before anything is awaited: an integration
+            # can change its own item in place, and the look before removal
+            # compares against what was copied, not against itself.
+            fresh = dataclasses.replace(fresh)
 
             title = same_title(fresh.summary)
             if present is not None and title in present:

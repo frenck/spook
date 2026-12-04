@@ -201,6 +201,31 @@ async def test_an_item_changed_after_its_copy_stays(hass: HomeAssistant) -> None
     }
 
 
+async def test_an_item_changed_in_place_stays(hass: HomeAssistant) -> None:
+    """Test an item its list changed in place, not replaced, is not removed.
+
+    Compared with the item itself, it would always look unchanged.
+    """
+    today = _today()
+    tomorrow = FakeList("tomorrow")
+    await async_set_up_lists(hass, today, tomorrow)
+
+    def _elsewhere() -> None:
+        today.get("Call the plumber").description = "Ask about the boiler"
+
+    tomorrow.meanwhile = _elsewhere
+
+    response = await async_call(
+        hass, "move_items", "todo.today", to="todo.tomorrow", status="needs_action"
+    )
+
+    assert today.titles == ["Call the plumber", "Groceries"]
+    assert today.calls == [("delete", ["wrap presents"])]
+    assert response == {
+        "todo.today": {"items": [{"uid": "tomorrow-2", "summary": "Wrap presents"}]}
+    }
+
+
 async def test_a_skipped_item_stays_when_the_other_list_lost_it(
     hass: HomeAssistant,
 ) -> None:
