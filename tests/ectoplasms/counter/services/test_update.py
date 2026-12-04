@@ -127,8 +127,10 @@ async def test_refused_while_storing_puts_the_count_back(
         DOMAIN, "set_value", {"entity_id": COUNTER, "value": 25}, blocking=True
     )
     store = collection.async_update_item
+    stores: list[str] = []
 
     async def _refuse_the_saves(item_id: str, updates: dict[str, Any]) -> Any:
+        stores.append(item_id)
         if item_id == "saves":
             raise HomeAssistantError(item_id)
         return await store(item_id, updates)
@@ -151,3 +153,5 @@ async def test_refused_while_storing_puts_the_count_back(
     ] == [("20", 20), ("25", None)]
     stored = (await async_stored(hass, hass_storage, DOMAIN))["goals"]
     assert stored["maximum"] is None
+    # The saves were never stored: nothing to put back there.
+    assert stores == ["goals", "saves", "goals"]

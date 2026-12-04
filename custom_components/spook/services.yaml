@@ -4451,14 +4451,6 @@ input_number_update:
         number:
           mode: box
           step: any
-    initial:
-      name: Initial value
-      description: The value of the input number when Home Assistant starts.
-      required: false
-      selector:
-        number:
-          mode: box
-          step: any
     step:
       name: Step size
       description: The step size of the input number.

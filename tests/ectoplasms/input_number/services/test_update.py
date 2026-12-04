@@ -15,7 +15,11 @@ import voluptuous as vol
 from homeassistant.components.input_number import DOMAIN
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Context
-from homeassistant.exceptions import ServiceValidationError, Unauthorized
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+)
 
 from custom_components.spook.ectoplasms.input_number.services import update
 from custom_components.spook.helper_collections import (
@@ -161,31 +165,13 @@ async def test_asking_for_nothing_is_refused(hass: HomeAssistant) -> None:
         await _update(hass, POOL)
 
 
-@pytest.mark.parametrize(
-    "data",
-    [
-        {"max": "inf"},
-        {"min": "nan"},
-        {"step": "inf"},
-        {"initial": "nan"},
-        {"initial": "inf"},
-    ],
-)
-async def test_a_number_that_is_not_a_number_is_refused(
-    hass: HomeAssistant, hass_storage: dict[str, Any], data: dict[str, Any]
+@pytest.mark.parametrize("data", [{"max": "inf"}, {"min": "nan"}, {"step": "inf"}])
+async def test_a_range_that_is_not_a_number_is_refused(
+    hass: HomeAssistant, data: dict[str, Any]
 ) -> None:
-    """Home Assistant would store these as nothing, and fail to load them.
-
-    An initial value of `nan` even passes Home Assistant's own range check:
-    both its comparisons come out false.
-    """
+    """Home Assistant would store these as nothing, and fail to load them."""
     with pytest.raises(vol.Invalid, match="finite"):
         await _update(hass, POOL, **data)
-
-    assert (
-        "initial"
-        not in (await async_stored(hass, hass_storage, DOMAIN))["pool_temperature"]
-    )
 
 
 async def test_the_same_again_is_not_written(hass: HomeAssistant) -> None:
@@ -240,20 +226,26 @@ async def test_null_takes_a_field_away(
     }
 
 
-async def test_null_on_the_initial_value_lets_the_range_shrink_below_it(
+async def test_an_initial_value_is_not_taken(hass: HomeAssistant) -> None:
+    """Home Assistant drops it from every stored number when it loads them."""
+    with pytest.raises(vol.Invalid, match="initial"):
+        await _update(hass, POOL, initial=20)
+
+
+async def test_a_stored_initial_value_is_left_as_it_is(
     hass: HomeAssistant, hass_storage: dict[str, Any]
 ) -> None:
-    """Starting at 20, a maximum of 15 needs the initial value gone, in one go."""
-    await _update(hass, POOL, initial=20)
+    """Stored by something else, it stays until Home Assistant drops it."""
+    collection = async_get_storage_collection(hass, DOMAIN)
+    await collection.async_update_item(
+        "pool_temperature",
+        with_changes(collection.data["pool_temperature"], {"initial": 20}),
+    )
 
-    with pytest.raises(ServiceValidationError, match=POOL):
-        await _update(hass, POOL, max=15)
-
-    await _update(hass, POOL, max=15, initial=None)
+    await _update(hass, POOL, name="Pond temperature")
 
     stored = (await async_stored(hass, hass_storage, DOMAIN))["pool_temperature"]
-    assert stored["max"] == 15  # noqa: PLR2004
-    assert "initial" not in stored
+    assert (stored["name"], stored["initial"]) == ("Pond temperature", 20)
 
 
 @pytest.mark.parametrize("field", ["name", "min", "max", "step", "mode"])
@@ -330,3 +322,30 @@ async def test_one_changed_in_between_and_refused_puts_the_others_back(
         32,
         40,
     )
+
+
+async def test_a_helper_stored_before_it_fails_is_put_back_too(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """Home Assistant stores the spa, then something listening fails.
+
+    The spa is stored changed by then: it goes back with the pool.
+    """
+    collection = async_get_storage_collection(hass, DOMAIN)
+    failed: list[str] = []
+
+    async def _fail_once_on_the_spa(
+        _change_type: str, item_id: str, _config: dict[str, Any]
+    ) -> None:
+        if item_id == SPA_ID and not failed:
+            failed.append(item_id)
+            raise HomeAssistantError(item_id)
+
+    collection.async_add_listener(_fail_once_on_the_spa)
+
+    with pytest.raises(HomeAssistantError, match=SPA_ID):
+        await _update(hass, [POOL, SPA], step=1)
+
+    stored = await async_stored(hass, hass_storage, DOMAIN)
+    assert stored["pool_temperature"]["step"] == 0.5  # noqa: PLR2004
+    assert stored["spa_temperature"]["step"] == 0.5  # noqa: PLR2004

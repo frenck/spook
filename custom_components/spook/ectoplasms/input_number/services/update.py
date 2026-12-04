@@ -23,18 +23,19 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity import Entity
 
 # Core's fields, with the numbers kept to ones it can store, as with
-# `input_number.set_range`: Core's range check lets an initial value of
-# `nan` through. Core's own markers stay: they tell which fields a number
-# can be without.
+# `input_number.set_range`. Core's own markers stay: they tell which fields
+# a number can be without. Not the initial value: Home Assistant drops it
+# from every stored input number when it loads them, so after a restart it
+# would be gone again.
 _NUMBERS = {
     CONF_MIN: finite,
     CONF_MAX: finite,
-    CONF_INITIAL: finite,
     CONF_STEP: vol.All(finite, vol.Range(min=1e-9)),
 }
 _FIELDS = {
     marker: _NUMBERS.get(str(marker), validator)
     for marker, validator in STORAGE_FIELDS.items()
+    if str(marker) != CONF_INITIAL
 }
 
 

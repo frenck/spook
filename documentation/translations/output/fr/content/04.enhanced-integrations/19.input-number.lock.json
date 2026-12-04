@@ -140,15 +140,14 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "07f8b694d6b8d98d",
-      "source": "99a76ea45e887b6b",
+      "hash": "5ce90c2f6117b8ba",
+      "source": "728536389a4e1be3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
         "Name": "Nom",
         "Minimum": "Minimum",
         "Maximum": "Maximum",
-        "Initial value": "Valeur initiale",
         "Step size": "Taille du pas",
         "Display mode": "Mode d'affichage",
         "Icon": "Icône",

@@ -100,15 +100,14 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "7cdcb4c861ee1c3c",
-      "source": "99a76ea45e887b6b",
+      "hash": "b227c5994c885e42",
+      "source": "728536389a4e1be3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
         "Name": "Naam",
         "Minimum": "Minimum",
         "Maximum": "Maximum",
-        "Initial value": "Beginwaarde",
         "Step size": "Stapgrootte",
         "Display mode": "Weergavemodus",
         "Icon": "Icoon",

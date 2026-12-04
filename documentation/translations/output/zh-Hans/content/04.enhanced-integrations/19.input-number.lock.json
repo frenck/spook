@@ -136,15 +136,14 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "fb002ae38d220397",
-      "source": "99a76ea45e887b6b",
+      "hash": "2f280698c11cc58e",
+      "source": "728536389a4e1be3",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
         "Name": "名称",
         "Minimum": "最小值",
         "Maximum": "最大值",
-        "Initial value": "初始值",
         "Step size": "步进大小",
         "Display mode": "显示模式",
         "Icon": "图标",

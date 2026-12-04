@@ -1824,7 +1824,6 @@ Data:
 - `name` (optional, text): The new name of the input number. The entity ID stays the same.
 - `min` (optional, number): The minimum value of the input number.
 - `max` (optional, number): The maximum value of the input number.
-- `initial` (optional, number): The value of the input number when Home Assistant starts.
 - `step` (optional, number): The step size of the input number.
 - `mode` (optional, one of `slider`, `box`): The display mode of the input number, which can be either a slider or an input box.
 - `icon` (optional, icon): The new icon of the input number.

@@ -136,15 +136,14 @@
     },
     {
       "id": "update-an-input-number",
-      "hash": "af3a2be0c24de228",
-      "source": "99a76ea45e887b6b",
+      "hash": "2d7925070314d624",
+      "source": "728536389a4e1be3",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
         "Name": "名前",
         "Minimum": "最小値",
         "Maximum": "最大値",
-        "Initial value": "初期値",
         "Step size": "ステップの大きさ",
         "Display mode": "表示モード",
         "Icon": "アイコン",

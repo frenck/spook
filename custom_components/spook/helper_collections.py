@@ -320,7 +320,7 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         for entity, item_id in helpers:
             await self._async_planned(collection, entity.entity_id, item_id, call.data)
 
-        # What this call wrote: as it was stored before, and what it held.
+        # What this call writes: as it was stored before, and what it held.
         written: list[tuple[Entity, str, dict[str, Any], Any]] = []
         try:
             for entity, item_id in helpers:
@@ -338,11 +338,15 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
                     stored = collection.data[item_id]
                     # Nothing for most helpers, by default.
                     held = self._held(entity)  # pylint: disable=assignment-from-none
-                    await self._async_store(collection, entity, item_id, planned)
+
+                    # Noted before it is stored: Home Assistant stores it
+                    # first and then tells the rest, which can still fail.
                     written.append((entity, item_id, stored, held))
+                    await self._async_store(collection, entity, item_id, planned)
         except Exception:
             for entity, item_id, stored, held in reversed(written):
-                if item_id in collection.data:
+                # Gone, or never replaced: nothing to put back.
+                if collection.data.get(item_id, stored) is not stored:
                     await self._async_put_back(
                         collection, entity, item_id, stored, held
                     )

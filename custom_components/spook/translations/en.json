@@ -4670,10 +4670,6 @@
           "name": "Maximum",
           "description": "The maximum value of the input number."
         },
-        "initial": {
-          "name": "Initial value",
-          "description": "The value of the input number when Home Assistant starts."
-        },
         "step": {
           "name": "Step size",
           "description": "The step size of the input number."
