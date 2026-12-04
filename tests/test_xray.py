@@ -1067,3 +1067,82 @@ async def test_a_moved_entity_is_heard(hass: HomeAssistant) -> None:
     again = await xray.async_index()
     assert again is not model
     assert phone.id not in again.batteries
+
+
+async def test_a_new_lead_ticks_where_the_other_twin_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a twin that takes the lead ticks for the area of the one that lost it.
+
+    Both are in a room of their own, so the one in the office changes while
+    nothing in the office moved.
+    """
+    areas = ar.async_get(hass)
+    hall = areas.async_create("Hall")
+    office = areas.async_create("Office")
+    registry = dr.async_get(hass)
+    entities = er.async_get(hass)
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", connections=mac)
+    client = _device(hass, "unifi", "client", connections=mac)
+    registry.async_update_device(plug.id, area_id=hall.id)
+    registry.async_update_device(client.id, area_id=office.id)
+    for key in ("one", "two"):
+        entities.async_get_or_create("sensor", "unifi", key, device_id=client.id)
+    xray = async_get_xray(hass)
+    assert (await xray.async_index()).devices[plug.id].twin_of == client.id
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    for key in ("one", "two", "three"):
+        entities.async_get_or_create("switch", "shelly", key, device_id=plug.id)
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {hall.id, office.id})]
+    assert (await xray.async_index()).devices[client.id].twin_of == plug.id
+
+    # And back, when they go: the model knows where they were.
+    ticks.clear()
+    for key in ("one", "two", "three"):
+        entity_id = entities.async_get_entity_id("switch", "shelly", key)
+        assert entity_id is not None
+        entities.async_remove(entity_id)
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {hall.id, office.id})]
+    assert (await xray.async_index()).devices[plug.id].twin_of == client.id
+
+
+async def test_a_device_that_loses_its_room_ticks_where_its_twin_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a device without a room of its own any more lands in its twin's.
+
+    That room gets it, so it ticks too, even though the change only names
+    the room it left.
+    """
+    areas = ar.async_get(hass)
+    hall = areas.async_create("Hall")
+    office = areas.async_create("Office")
+    registry = dr.async_get(hass)
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", connections=mac)
+    client = _device(hass, "unifi", "client", connections=mac)
+    registry.async_update_device(plug.id, area_id=hall.id)
+    registry.async_update_device(client.id, area_id=office.id)
+    xray = async_get_xray(hass)
+    await xray.async_index()
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    registry.async_update_device(plug.id, area_id=None)
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {hall.id, office.id, None})]
+    model = await xray.async_index()
+    assert model.devices[plug.id].area_id == office.id
+    assert model.devices[plug.id].area_inherited
