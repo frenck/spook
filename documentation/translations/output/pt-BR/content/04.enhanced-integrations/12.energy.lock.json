@@ -5,31 +5,113 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4f45751041e3866c",
-      "source": "d780b0fdcb2e6577",
+      "hash": "ff8392a89f72ac2c",
+      "source": "ab68386f22912a5b",
       "glossary": {
+        "action": "ação",
+        "automation": "automação",
         "dashboard": "dashboard",
+        "device": "dispositivo",
         "entity": "entidade",
-        "repair": "reparo"
+        "repair": "reparo",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "6d47d9dfed139d09",
-      "source": "f45b57206d93a1d8",
+      "hash": "249fac83a4b43446",
+      "source": "d582f680fa3b03dd",
       "glossary": {
         "Settings": "Configurações",
         "Dashboards": "Dashboards",
         "Energy": "Energia",
+        "action": "ação",
+        "automation": "automação",
         "dashboard": "dashboard",
+        "device": "dispositivo",
         "entity": "entidade",
         "entity ID": "ID da entidade",
-        "repair": "reparo"
+        "repair": "reparo",
+        "script": "script",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "f6d711acd05327e5",
+      "source": "abf2e748350a10d4",
+      "glossary": {
+        "Settings": "Configurações",
+        "Dashboards": "Dashboards",
+        "Energy": "Energia",
+        "action": "ação",
+        "dashboard": "dashboard",
+        "device": "dispositivo"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-an-individual-device",
+      "hash": "0860d9717889a2ff",
+      "source": "03a53909fb2acd3a",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "by hand": "à mão",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-an-individual-device",
+      "hash": "b103cb1c37fe0491",
+      "source": "099fdff7bfb7fe61",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Settings": "Configurações",
+        "Tools": "Ferramentas",
+        "Statistics": "Estatísticas",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuário",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -87,16 +169,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "b2dcae4c4dac5f1a",
-      "source": "8ab33d31f781bdc7",
+      "hash": "1ae1135231211eb5",
+      "source": "bd39d9aca523ecf2",
       "glossary": {
         "dashboard": "dashboard",
         "entity": "entidade",
         "entity ID": "ID da entidade",
-        "integration": "integração"
+        "integration": "integração",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

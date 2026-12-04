@@ -5,31 +5,105 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "98e5a905d72b2a95",
-      "source": "d780b0fdcb2e6577",
+      "hash": "a6b1eae39b8c7984",
+      "source": "ab68386f22912a5b",
       "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
         "dashboard": "dashboard",
+        "device": "apparaat",
         "entity": "entiteit",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "491c303cf37b3453",
-      "source": "f45b57206d93a1d8",
+      "hash": "1b38cc5ce7b91a1d",
+      "source": "d582f680fa3b03dd",
       "glossary": {
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
+        "action": "actie",
+        "automation": "automatisering",
         "dashboard": "dashboard",
+        "device": "apparaat",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "183bb2086ab08193",
+      "source": "abf2e748350a10d4",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Energy": "Energie",
+        "action": "actie",
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-an-individual-device",
+      "hash": "fdeca210aef9cad8",
+      "source": "03a53909fb2acd3a",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-an-individual-device",
+      "hash": "4f0597cb6819420a",
+      "source": "099fdff7bfb7fe61",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Settings": "Instellingen",
+        "Tools": "Hulpmiddelen",
+        "Statistics": "Statistieken",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -87,16 +161,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "e4e4fa9f0736fbca",
-      "source": "8ab33d31f781bdc7",
+      "hash": "03fb2c65399ee248",
+      "source": "bd39d9aca523ecf2",
       "glossary": {
         "dashboard": "dashboard",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
-        "integration": "integratie"
+        "integration": "integratie",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

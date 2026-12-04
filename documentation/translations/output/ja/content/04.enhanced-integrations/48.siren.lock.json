@@ -79,8 +79,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "ff20e4fc6e8c7829",
-      "source": "46f58934e94e88c5",
+      "hash": "9fb93079e2ea772b",
+      "source": "8602d4853cb11c59",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -116,7 +116,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     }
   ]
 }

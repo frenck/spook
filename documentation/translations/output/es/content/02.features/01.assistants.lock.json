@@ -46,13 +46,16 @@
     },
     {
       "id": "the-tools",
-      "hash": "02c3cbf45e2038e6",
-      "source": "4098d63ce92c4c96",
+      "hash": "dcfc5aa85c65748c",
+      "source": "97c45411485bef3d",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
         "Delete": "Eliminar",
+        "Disable": "Deshabilitar",
+        "Ignore": "Ignorar",
+        "Discovered": "Descubierto",
         "action": "acción",
         "area": "área",
         "automation": "automatización",
@@ -82,7 +85,7 @@
         "number": "número",
         "frontend": "frontend"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -263,12 +266,14 @@
     },
     {
       "id": "radios",
-      "hash": "6a875f7b25bba52e",
-      "source": "ba21e8ec466ec7b7",
+      "hash": "f276f27fa7bfe98c",
+      "source": "26765ec2aba0fb84",
       "glossary": {
         "action": "acción",
         "device": "dispositivo",
-        "state": "estado"
+        "integration": "integración",
+        "state": "estado",
+        "list": "lista"
       },
       "model": "claude-opus-5-5",
       "date": "2026-12-04"

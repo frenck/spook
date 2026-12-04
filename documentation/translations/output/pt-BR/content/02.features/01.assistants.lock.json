@@ -43,13 +43,16 @@
     },
     {
       "id": "the-tools",
-      "hash": "72d950706b45de7d",
-      "source": "4098d63ce92c4c96",
+      "hash": "7fdefde1f83ebd8e",
+      "source": "97c45411485bef3d",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "Delete": "Excluir",
+        "Disable": "Desabilitar",
+        "Ignore": "Ignorar",
+        "Discovered": "Descoberto",
         "action": "ação",
         "area": "área",
         "automation": "automação",
@@ -73,9 +76,10 @@
         "script": "script",
         "sidebar": "barra lateral",
         "template": "template",
-        "trigger": "gatilho"
+        "trigger": "gatilho",
+        "by hand": "à mão"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {
@@ -243,11 +247,12 @@
     },
     {
       "id": "radios",
-      "hash": "53f409e6f03836e6",
-      "source": "ba21e8ec466ec7b7",
+      "hash": "9b35296f9df02412",
+      "source": "26765ec2aba0fb84",
       "glossary": {
         "action": "ação",
         "device": "dispositivo",
+        "integration": "integração",
         "state": "estado"
       },
       "model": "claude-opus-5-5",

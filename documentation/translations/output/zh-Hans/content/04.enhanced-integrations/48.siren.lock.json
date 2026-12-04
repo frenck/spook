@@ -79,8 +79,8 @@
     },
     {
       "id": "turn-off-for",
-      "hash": "be6508160166db3d",
-      "source": "46f58934e94e88c5",
+      "hash": "bbf6d3686f258cff",
+      "source": "8602d4853cb11c59",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -116,7 +116,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-04"
     }
   ]
 }

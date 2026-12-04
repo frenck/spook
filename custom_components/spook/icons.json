@@ -682,6 +682,9 @@
     "mobile_app_ask": {
       "service": "mdi:message-question"
     },
+    "mqtt_clear_retained": {
+      "service": "mdi:broom"
+    },
     "number_decrement": {
       "service": "mdi:minus-box"
     },
@@ -696,6 +699,12 @@
     },
     "number_set_unit_of_measurement": {
       "service": "mdi:ruler"
+    },
+    "energy_add_device": {
+      "service": "mdi:power-plug-outline"
+    },
+    "energy_remove_device": {
+      "service": "mdi:power-plug-off-outline"
     },
     "frontend_update_panel": {
       "service": "mdi:page-layout-sidebar-left"

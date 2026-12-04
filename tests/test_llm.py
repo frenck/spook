@@ -479,7 +479,13 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__replace_reference",
         "spook__remove_reference",
         "spook__remove_config_entry",
+        "spook__remove_config_subentry",
         "spook__remove_device",
+        "spook__disable_config_entry",
+        "spook__enable_config_entry",
+        "spook__update_config_entry",
+        "spook__ignore_discovery",
+        "spook__unignore_discovery",
         "spook__save_config",
         "spook__delete_config",
         "spook__test_condition",
@@ -512,7 +518,13 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__replace_reference",
         "spook__remove_reference",
         "spook__remove_config_entry",
+        "spook__remove_config_subentry",
         "spook__remove_device",
+        "spook__disable_config_entry",
+        "spook__enable_config_entry",
+        "spook__update_config_entry",
+        "spook__ignore_discovery",
+        "spook__unignore_discovery",
         "spook__set_exposure",
         "spook__update_entity_settings",
         "spook__update_sidebar_item",
@@ -541,6 +553,12 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
     # A removed entry or device only comes back by adding it again.
     assert tools["spook__remove_config_entry"].annotations.destructive
     assert tools["spook__remove_device"].annotations.destructive
+    assert tools["spook__remove_config_subentry"].annotations.destructive
+    # Disabling is undone with one call, but everything of the entry stops.
+    assert tools["spook__disable_config_entry"].annotations.destructive
+    assert not tools["spook__enable_config_entry"].annotations.destructive
+    assert not tools["spook__ignore_discovery"].annotations.destructive
+    assert not tools["spook__unignore_discovery"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:

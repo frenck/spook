@@ -205,9 +205,9 @@ PLACES: Final = {
 }
 
 FILLS_IN = (
-    "The energy dashboard fills in over the next hours: Home Assistant makes "
-    "statistics of a sensor every five minutes, and the dashboard draws "
-    "them by the hour. It starts from now, there is no history from before."
+    "The energy dashboard draws it from the statistics Home Assistant makes "
+    "of a sensor every five minutes, by the hour. Statistics kept from before "
+    "show up as well; a sensor without them fills in over the next hours."
 )
 
 
@@ -614,6 +614,15 @@ _REASONS: Final = {
         "dashboard cannot tell when it starts counting again"
     ),
     "entity_not_defined": "it has no state",
+    "statistic_not_found": "Home Assistant has no statistics of that name",
+    "statistic_not_checked": (
+        "the recorder did not answer in time, and its statistics are all there "
+        "is to check of it. Try again in a moment"
+    ),
+    "statistic_without_sum": (
+        "its statistics keep no running total, and the energy dashboard draws "
+        "that total"
+    ),
 }
 
 
@@ -694,6 +703,9 @@ class Checked:
     reasons: list[str]
     #: What the dashboard will say about it for a while, and why.
     warnings: list[str]
+    #: What keeps it off the dashboard, by the type of issue, with what the
+    #: check found. For whoever words the reasons themselves.
+    blocking: dict[str, Any] = dataclasses.field(default_factory=dict)
 
 
 async def async_check(
@@ -707,6 +719,7 @@ async def async_check(
     """
     wanted = set(entity_ids)
     metadata: dict[str, Any] | None = None
+    answered = False
     if not async_migration_in_progress(hass):
         try:
             metadata = await async_ask_in_time(
@@ -714,6 +727,8 @@ async def async_check(
             )
         except RecorderDidNotAnswer:
             metadata = None
+        else:
+            answered = True
 
     # Without an answer, every meter counts as having statistics: not known
     # is no reason to say there are none.
@@ -739,6 +754,10 @@ async def async_check(
         }
         if found.keys() & _NO_VALUE_ISSUES:
             found.update(_unchecked_issues(hass, entity_id, place_spec))
+        if not valid_entity_id(entity_id):
+            found = _statistic_issues(
+                metadata.get(entity_id), place_spec, answered=answered
+            )
         checked[entity_id] = Checked(
             reasons=[
                 _reason(issue_type, detail, place)
@@ -750,9 +769,42 @@ async def async_check(
                 for issue_type, detail in found.items()
                 if issue_type in PASSING_ISSUES
             ],
+            blocking={
+                issue_type: detail
+                for issue_type, detail in found.items()
+                if issue_type not in PASSING_ISSUES
+            },
         )
 
     return checked
+
+
+def _statistic_issues(
+    metadata: tuple[int, Mapping[str, Any]] | None,
+    place_spec: Place,
+    *,
+    answered: bool,
+) -> dict[str, Any]:
+    """Return what keeps a statistic without an entity off the dashboard.
+
+    Statistics an integration hands the recorder directly, like those of an
+    energy supplier. The energy dashboard only checks there are any. Those
+    of a meter it has no entity of never come by themselves later, so none
+    at all keeps it off, and so does a unit it does not take, or no running
+    total: the dashboard draws the sum. The recorder is all there is to ask,
+    so without its answer it stays off too, for now.
+    """
+    if not answered:
+        return {"statistic_not_checked": None}
+    if metadata is None:
+        return {"statistic_not_found": None}
+
+    unit = metadata[1].get("unit_of_measurement")
+    if not any(unit in units for units in place_spec.units.values()):
+        return {place_spec.unit_error: unit}
+    if not metadata[1].get("has_sum"):
+        return {"statistic_without_sum": None}
+    return {}
 
 
 def accepted_state_class(state: State) -> bool:
@@ -791,18 +843,32 @@ def counted_twice(
     Its power sensor may be counted next to another meter, or another
     energy sensor made from the same power sensor may be on it already.
     """
+    if (other := counts_same_energy_as(hass, preferences, entity_id)) is None:
+        return None
+
+    if other == power_sensor_of(hass, entity_id):
+        return power_counted_elsewhere(preferences, other, [entity_id])
+
+    return (
+        f"{other} is on the energy dashboard already, and is made from "
+        "the same power sensor. Both would count the same energy."
+    )
+
+
+def counts_same_energy_as(
+    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str
+) -> str | None:
+    """Return what on the dashboard counts the energy of this sensor already.
+
+    The power sensor it is made from, counted next to another meter, or
+    another energy sensor made from the same power sensor.
+    """
     if (power := power_sensor_of(hass, entity_id)) is not None and (
-        counted := power_counted_elsewhere(preferences, power, [entity_id])
-    ) is not None:
-        return counted
+        power_counted_elsewhere(preferences, power, [entity_id]) is not None
+    ):
+        return power
 
-    if (sibling := sibling_on_dashboard(hass, preferences, entity_id)) is not None:
-        return (
-            f"{sibling} is on the energy dashboard already, and is made from "
-            "the same power sensor. Both would count the same energy."
-        )
-
-    return None
+    return sibling_on_dashboard(hass, preferences, entity_id)
 
 
 def sibling_on_dashboard(
@@ -901,10 +967,7 @@ async def async_add(
             )
 
     try:
-        if key == "energy_sources":
-            checked = ENERGY_SOURCE_SCHEMA([*current, *items])
-        else:
-            checked = probatio.Schema([DEVICE_CONSUMPTION_SCHEMA])([*current, *items])
+        checked = checked_list(key, [*current, *items])
     except probatio.Invalid as err:
         return (
             "Home Assistant did not take the change, and nothing was saved: "
@@ -914,3 +977,15 @@ async def async_add(
 
     await manager.async_update({key: checked})  # type: ignore[misc]
     return None
+
+
+def checked_list(key: str, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return a list of the energy preferences, checked the way its own save does.
+
+    Home Assistant stores whatever its manager is handed. Its websocket
+    command, which the energy settings save through, checks first. Raises
+    `probatio.Invalid` for what that check refuses.
+    """
+    if key == "energy_sources":
+        return ENERGY_SOURCE_SCHEMA(items)
+    return probatio.Schema([DEVICE_CONSUMPTION_SCHEMA])(items)

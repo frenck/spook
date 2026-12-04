@@ -1299,6 +1299,33 @@
     "mobile_app_ask_unknown_device": {
       "message": "Cannot ask {device_id}: there is no such device."
     },
+    "mqtt_clear_retained_all_discovery": {
+      "message": "The topic filter {topic} covers every discovery topic under {prefix}: it would remove every device MQTT discovery added to Home Assistant. Give a filter for what is gone, like {prefix}/+/old_sensor/#."
+    },
+    "mqtt_clear_retained_failed": {
+      "message": "Clearing the retained messages stopped at {topic}, after {cleared} of {total} topics: {error}"
+    },
+    "mqtt_clear_retained_not_checked": {
+      "message": "The clears for {count} topics were sent, but the MQTT broker did not confirm the subscription to {topic} in time afterwards, so whether it dropped them could not be checked."
+    },
+    "mqtt_clear_retained_not_cleared": {
+      "message": "{count} of {total} topics still hold a retained message after clearing, like {topics}. The broker may not let the MQTT user of Home Assistant publish there, or a device published them again."
+    },
+    "mqtt_clear_retained_system_topic": {
+      "message": "The topic filter {topic} is for the broker's own topics, which start with $. A broker does not let anyone clear those."
+    },
+    "mqtt_clear_retained_too_broad": {
+      "message": "The topic filter {topic} is only wildcards: it would clear what every device and program on the MQTT broker retains. Give a filter with a level of its own, like zigbee2mqtt/old_sensor/#."
+    },
+    "mqtt_not_connected": {
+      "message": "Home Assistant is not connected to the MQTT broker right now. Try again once it is."
+    },
+    "mqtt_not_set_up": {
+      "message": "MQTT is not set up, so there is no broker to clear retained messages on."
+    },
+    "mqtt_subscription_not_confirmed": {
+      "message": "The MQTT broker did not confirm the subscription to {topic} in time, so it is not known which retained messages it holds. Nothing was cleared."
+    },
     "no_max_value": {
       "message": "Entity {entity_id} has no max value."
     },
@@ -1511,6 +1538,78 @@
     },
     "filter_lower_bound_above_upper": {
       "message": "{entity_id} would have a lower bound of {lower_bound}, above its upper bound of {upper_bound}. It would only ever give one bound or the other. Keep the lower bound at or below the upper bound."
+    },
+    "energy_device_not_a_sensor": {
+      "message": "{statistic_id} is not a sensor. The energy dashboard counts the energy of sensors, or of statistics."
+    },
+    "energy_device_not_found": {
+      "message": "There is no {statistic_id}: no sensor, and no statistics of that name."
+    },
+    "energy_device_unavailable": {
+      "message": "{statistic_id} is unavailable right now, so what it measures cannot be checked. Try again once its integration has it back."
+    },
+    "energy_device_power_sensor": {
+      "message": "{statistic_id} measures power, and the energy dashboard counts energy. Make an energy sensor from it first, with an Integral helper, and add that one."
+    },
+    "energy_device_not_recorded": {
+      "message": "The recorder leaves {statistic_id} out, and the energy dashboard is drawn from what the recorder keeps. Take it out of the recorder's exclude first."
+    },
+    "energy_device_not_energy": {
+      "message": "{statistic_id} has device class {device_class}, and an individual device on the energy dashboard needs device class energy."
+    },
+    "energy_device_unit": {
+      "message": "{statistic_id} measures in {unit}, which is not a unit of energy the energy dashboard takes."
+    },
+    "energy_device_state_class": {
+      "message": "{statistic_id} has state class {state_class}, and the energy dashboard needs total or total_increasing. The integration of the sensor decides that."
+    },
+    "energy_device_no_last_reset": {
+      "message": "{statistic_id} has state class measurement without a last reset, so the energy dashboard cannot tell when it starts counting again."
+    },
+    "energy_device_not_taken": {
+      "message": "The energy dashboard does not take {statistic_id}: it reports {issue}."
+    },
+    "energy_device_elsewhere": {
+      "message": "{statistic_id} is on the energy dashboard already, but not as an individual device. On it as one too, it would count the same energy twice."
+    },
+    "energy_device_counted_twice": {
+      "message": "{statistic_id} counts the same energy as {other}, which is on the energy dashboard already. On it too, that energy would be counted twice."
+    },
+    "energy_device_one_only": {
+      "message": "A {field} is for one device only. Give one device, or leave {field} out."
+    },
+    "energy_device_power_not_found": {
+      "message": "There is no sensor {stat_rate}."
+    },
+    "energy_device_power_not_power": {
+      "message": "{stat_rate} does not measure power. The power of an individual device comes from a sensor with device class power."
+    },
+    "energy_device_power_unit": {
+      "message": "{stat_rate} measures in {unit}, which is not a unit of power."
+    },
+    "energy_device_recorder_busy": {
+      "message": "{statistic_id} has no sensor, so its statistics are all there is to check, and the recorder did not answer in time. Try again in a moment."
+    },
+    "energy_device_no_sum": {
+      "message": "The statistics of {statistic_id} keep no running total, and the energy dashboard draws that total."
+    },
+    "energy_device_power_taken": {
+      "message": "{stat_rate} is the power sensor of {device} already. The energy settings give each power sensor to one device."
+    },
+    "energy_device_upstream_itself": {
+      "message": "A device cannot be part of itself: {included_in_stat} is one of the devices given."
+    },
+    "energy_device_upstream_not_listed": {
+      "message": "{included_in_stat} is not on the energy dashboard as an individual device. Add it first, then the devices that are part of it."
+    },
+    "energy_device_upstream_inside": {
+      "message": "{included_in_stat} is part of {statistic_id} already, so {statistic_id} cannot be part of it. Each would count the energy of the other."
+    },
+    "energy_devices_changed_meanwhile": {
+      "message": "The energy configuration changed while the devices were checked. Try again."
+    },
+    "energy_devices_not_taken": {
+      "message": "Home Assistant did not take the change: {error}"
     },
     "frontend_update_panel_nothing_to_change": {
       "message": "Nothing to change: give a title, an icon, show in sidebar, or administrators only."
@@ -4170,6 +4269,38 @@
         }
       }
     },
+    "energy_add_device": {
+      "name": "Add an individual device",
+      "description": "Puts devices on the energy dashboard, under Individual electrical devices, the same as adding one in the energy settings. Everything else on it stays as it is. A device on it already stays where it is, and gets what you give for it. Asked again, nothing changes.",
+      "fields": {
+        "stat_consumption": {
+          "name": "Device energy consumption",
+          "description": "The energy sensors of the devices, or the statistic IDs of energy statistics that have no sensor."
+        },
+        "name": {
+          "name": "Display name",
+          "description": "The name the energy dashboard shows, for one device. Empty, or null in YAML, for the name of the sensor."
+        },
+        "stat_rate": {
+          "name": "Device power consumption",
+          "description": "The sensor that measures the power of the device, for one device. Left out when a device is added, an energy sensor made from a power sensor brings that one along. Null in YAML for none."
+        },
+        "included_in_stat": {
+          "name": "Upstream device",
+          "description": "The individual device these are part of, which counts their energy already, like a heat pump's own meter inside the main meter of the house. It has to be on the energy dashboard as an individual device. Null in YAML for none."
+        }
+      }
+    },
+    "energy_remove_device": {
+      "name": "Remove an individual device",
+      "description": "Takes devices off the energy dashboard, from Individual electrical devices, the same as deleting one in the energy settings. Their statistics stay. Devices that were part of one stay on, and stop saying so. A device that is not on it is no change.",
+      "fields": {
+        "stat_consumption": {
+          "name": "Device energy consumption",
+          "description": "The energy sensors of the devices, or the statistic IDs they are on the energy dashboard by."
+        }
+      }
+    },
     "frontend_update_panel": {
       "name": "Update panel",
       "description": "Changes a panel of the sidebar for everybody: its name, its icon, whether it shows in the sidebar, and whether only administrators have it in their sidebar. Give at least one of those, the rest stays as it is. The same as editing it under Settings > Dashboards, from an automation.",
@@ -5831,6 +5962,24 @@
         "data": {
           "name": "Data",
           "description": "Extra notification data for the app, like priority, ttl, channel, image or push. Spook sets actions and tag itself."
+        }
+      }
+    },
+    "mqtt_clear_retained": {
+      "name": "Clear retained messages",
+      "description": "Finds the topics on the MQTT broker that hold a retained message under a topic filter, clears them, and checks they are gone. Retained messages stay behind when a device or integration is removed, and MQTT discovery brings its devices back. Clearing a discovery topic removes what it set up from Home Assistant. Home Assistant's own birth and will topics are never cleared.",
+      "fields": {
+        "topic": {
+          "name": "Topic filter",
+          "description": "The topics to clear, as MQTT topic filters with + and # as wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only wildcards, like #, one that covers all of MQTT discovery, like homeassistant/#, and the broker's own topics, starting with $."
+        },
+        "wait": {
+          "name": "Wait",
+          "description": "How long to listen for retained messages, after the broker confirmed the subscription. The broker sends them all right away, so the default of 2 seconds is plenty, unless it is slow or far away. At most 30 seconds."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Find the retained messages, but clear nothing. The response says which topics would have been cleared."
         }
       }
     },

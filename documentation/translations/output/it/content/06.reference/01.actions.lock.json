@@ -718,6 +718,33 @@
       "date": "2026-11-25"
     },
     {
+      "id": "energy-add-an-individual-device",
+      "hash": "7ea024012a6b8da4",
+      "source": "e5a6e0aa2884374f",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy-remove-an-individual-device",
+      "hash": "f129803fe66153d2",
+      "source": "77ef6a8fad992873",
+      "glossary": {
+        "action": "azione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "delete-all-orphaned-entities",
       "hash": "fb3c77fa6c989544",
       "source": "52b1aa872f0e0c1d",
@@ -2339,6 +2366,19 @@
       },
       "model": "manual",
       "date": "2026-12-02"
+    },
+    {
+      "id": "mqtt-clear-retained-messages",
+      "hash": "e5a74a0bf164cffc",
+      "source": "7bff4cf8a5da58e5",
+      "glossary": {
+        "action": "azione",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "number-decrease-value",

@@ -540,6 +540,31 @@ Data:
 
 Documentation: https://spook.boo/derivative#set-time-window
 
+## energy
+
+### `energy.add_device`: Add an individual device
+
+Puts devices on the energy dashboard, under Individual electrical devices, the same as adding one in the energy settings. Everything else on it stays as it is. A device on it already stays where it is, and gets what you give for it. Asked again, nothing changes.
+
+Data:
+
+- `stat_consumption` (required, entity, one or a list): The energy sensors of the devices, or the statistic IDs of energy statistics that have no sensor. Example: `sensor.washing_machine_energy`.
+- `name` (optional, text): The name the energy dashboard shows, for one device. Empty, or null in YAML, for the name of the sensor. Example: `Washing machine`.
+- `stat_rate` (optional, entity): The sensor that measures the power of the device, for one device. Left out when a device is added, an energy sensor made from a power sensor brings that one along. Null in YAML for none. Example: `sensor.washing_machine_power`.
+- `included_in_stat` (optional, entity): The individual device these are part of, which counts their energy already, like a heat pump's own meter inside the main meter of the house. It has to be on the energy dashboard as an individual device. Null in YAML for none. Example: `sensor.heat_pump_energy`.
+
+Documentation: https://spook.boo/energy#add-an-individual-device
+
+### `energy.remove_device`: Remove an individual device
+
+Takes devices off the energy dashboard, from Individual electrical devices, the same as deleting one in the energy settings. Their statistics stay. Devices that were part of one stay on, and stop saying so. A device that is not on it is no change.
+
+Data:
+
+- `stat_consumption` (required, entity, one or a list): The energy sensors of the devices, or the statistic IDs they are on the energy dashboard by. Example: `sensor.old_fridge_energy`.
+
+Documentation: https://spook.boo/energy#remove-an-individual-device
+
 ## fan
 
 ### `fan.next_preset_mode`: Next preset mode
@@ -2471,6 +2496,22 @@ Data:
 - `data` (optional, object): Extra notification data for the app, like priority, ttl, channel, image or push. Spook sets actions and tag itself. Example: `{"priority": "high", "ttl": 0}`.
 
 Documentation: https://spook.boo/mobile-app#ask
+
+## mqtt
+
+### `mqtt.clear_retained`: Clear retained messages
+
+Finds the topics on the MQTT broker that hold a retained message under a topic filter, clears them, and checks they are gone. Retained messages stay behind when a device or integration is removed, and MQTT discovery brings its devices back. Clearing a discovery topic removes what it set up from Home Assistant. Home Assistant's own birth and will topics are never cleared.
+
+Response: on request.
+
+Data:
+
+- `topic` (required, text, one or a list): The topics to clear, as MQTT topic filters with + and # as wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only wildcards, like #, one that covers all of MQTT discovery, like homeassistant/#, and the broker's own topics, starting with $. Example: `zigbee2mqtt/old_sensor/#`.
+- `wait` (optional, duration): How long to listen for retained messages, after the broker confirmed the subscription. The broker sends them all right away, so the default of 2 seconds is plenty, unless it is slow or far away. At most 30 seconds. Default: `{'hours': 0, 'minutes': 0, 'seconds': 2}`.
+- `dry_run` (optional, boolean): Find the retained messages, but clear nothing. The response says which topics would have been cleared. Default: `false`.
+
+Documentation: https://spook.boo/mqtt#clear-retained-messages
 
 ## number
 
