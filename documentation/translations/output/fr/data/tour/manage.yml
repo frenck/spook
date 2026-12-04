@@ -7,10 +7,15 @@ order: 3
 title: Tout ce que Spook ajoute à votre Home Assistant
 description: Spook ajoute des actions, des entrées et des capteurs aux endroits de Home Assistant que vous utilisez déjà. Cherchez le fantôme, et vous voyez tout.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Boîte à outils
+  description: Tapez 👻 et voyez tout ce que Spook ajoute.
+
 hero:
   headline: Le reste de la boîte à outils 🧰
   title: Tapez 👻. Voyez tout.
-  description: Spook ajoute {actions} actions, six entrées et un capteur pour tout ce qu'il y a chez vous. Pas de liste à retenir. Cherchez le fantôme quand vous ajoutez une action ou une entrée, et vous obtenez exactement ce que Spook apporte. Ça marche aussi dans toutes les langues.
+  description: Spook ajoute {actions} actions, sept entrées et un capteur pour tout ce qu'il y a chez vous. Pas de liste à retenir. Cherchez le fantôme quand vous ajoutez une action ou une entrée, et vous obtenez exactement ce que Spook apporte. Ça marche aussi dans toutes les langues.
   screenshot: actions-ghost-search
   alt: La boîte de dialogue Ajouter une action de Home Assistant, avec une recherche sur l'emoji fantôme, qui liste les actions de Spook comme Mettre en veille, Augmenter la température et Augmenter la position.
 

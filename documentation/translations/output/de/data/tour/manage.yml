@@ -7,10 +7,15 @@ order: 3
 title: Alles, was Spook deinem Home Assistant hinzufügt
 description: Spook fügt Aktionen, Helfer und Sensoren an den Stellen von Home Assistant hinzu, die du schon nutzt. Such nach dem Geist, und du siehst alles.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Werkzeugkasten
+  description: Tippe 👻 und sieh alles, was Spook hinzufügt.
+
 hero:
   headline: Der Rest des Werkzeugkastens 🧰
   title: Tippe 👻. Sieh alles.
-  description: Spook fügt {actions} Aktionen, sechs Helfer und einen Sensor für alles in deinem Zuhause hinzu. Keine Liste zum Auswendiglernen. Such nach dem Geist, wenn du eine Aktion oder einen Helfer hinzufügst, und du bekommst genau das, was Spook mitbringt. Das funktioniert auch in jeder Sprache.
+  description: Spook fügt {actions} Aktionen, sieben Helfer und einen Sensor für alles in deinem Zuhause hinzu. Keine Liste zum Auswendiglernen. Such nach dem Geist, wenn du eine Aktion oder einen Helfer hinzufügst, und du bekommst genau das, was Spook mitbringt. Das funktioniert auch in jeder Sprache.
   screenshot: actions-ghost-search
   alt: Der Dialog Aktion hinzufügen von Home Assistant, gesucht nach dem Geister-Emoji, mit den Aktionen von Spook wie Schlummern, Temperatur erhöhen und Position erhöhen.
 

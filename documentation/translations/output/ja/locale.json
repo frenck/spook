@@ -2,8 +2,13 @@
   "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/locales/en.json. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
   "nav": {
     "tour": "ツアー",
-    "getStarted": "はじめに",
+    "wholeTour": "ツアーをすべて見る",
+    "straightAnswers": "率直な回答",
+    "whatsNew": "新機能",
     "docs": "ドキュメント",
+    "themes": "テーマ",
+    "icons": "アイコン",
+    "blog": "ブログ",
     "about": "概要",
     "overview": "概要",
     "install": "インストール",
@@ -82,6 +87,7 @@
       "about": "概要",
       "whatIs": "Spookとは？",
       "whatsNew": "新機能",
+      "blog": "Blog",
       "history": "背景と歴史",
       "development": "開発",
       "security": "セキュリティ",
@@ -173,6 +179,23 @@
     "failed": "リリースノートをここに読み込めませんでした。すべてGitHubにあります。",
     "all": "すべてのリリース"
   },
+  "blog": {
+    "title": "Blog",
+    "headline": "Blog",
+    "description": "News about Spook, what is new in a release, and the longer stories behind it. Written by Frenck.",
+    "feed": "RSS feed",
+    "updated": "Updated",
+    "kinds": {
+      "release": "Release",
+      "article": "Article",
+      "announcement": "Announcement"
+    },
+    "empty": {
+      "title": "Nothing posted yet",
+      "description": "The first post is still being written. Until then, the news of every release is on What's new.",
+      "whatsNew": "See what's new"
+    }
+  },
   "catalog": {
     "all": "すべて",
     "repairs": "修復",
@@ -181,6 +204,51 @@
     "placeholder": "統合を探す",
     "logo": "{title}のロゴ",
     "none": "一致する統合はありません。Spookはまだそれに何もしていないのかもしれません。"
+  },
+  "icons": {
+    "label": "Spook's icons",
+    "searchLabel": "Find an icon",
+    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "groupsLabel": "Show a group",
+    "all": "All",
+    "groups": {
+      "lights": "Lights",
+      "switches": "Switches and buttons",
+      "air-and-heat": "Air and heat",
+      "covers": "Shutters, shades and doors",
+      "security": "Locks, cameras and alarms",
+      "rooms": "Rooms",
+      "furniture": "Furniture",
+      "water": "Water",
+      "outdoors": "Garden and pool",
+      "pets": "Pets and animals",
+      "vehicles": "Cars and bikes",
+      "power": "Power",
+      "appliances": "Appliances",
+      "cleaning": "Cleaning and waste",
+      "media": "Media and music",
+      "computing": "Computers and network",
+      "sensors": "Sensors",
+      "measurements": "Measurements",
+      "weather": "Weather and sky",
+      "health": "Health and care",
+      "workshop": "Workshop and hobbies",
+      "scenes": "Scenes and seasons",
+      "home-assistant": "Home Assistant",
+      "protocols": "Protocols and projects"
+    },
+    "count": "{count} icon | {count} icons",
+    "shown": "{shown} of {total} icons",
+    "loading": "Loading the icons",
+    "failed": "The icons did not load. Reload the page to try again.",
+    "none": "No icon matches that. Missing one? Ask for it, the link is below.",
+    "hint": "Select an icon to see it large, with its name to copy.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyName": "Copy {name}",
+    "keywords": "Found by",
+    "nextTo": "In a row with Material Design Icons",
+    "showGroup": "Show them in the browser above"
   },
   "blueprints": {
     "automation": "オートメーション",

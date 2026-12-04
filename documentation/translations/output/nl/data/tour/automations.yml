@@ -7,6 +7,11 @@ order: 2
 title: Automatiseringen zonder omwegen
 description: Spook voegt triggers, voorwaarden en acties toe aan de automatiseringseditor van Home Assistant, voor de dingen waar je steeds helpers voor bouwde.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Automatiseringen
+  description: Triggers, voorwaarden en acties voor de automatiseringseditor.
+
 hero:
   headline: Triggers, voorwaarden en acties 🧰
   title: Automatiseringen, zonder omwegen.

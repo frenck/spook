@@ -47,6 +47,12 @@ const tourSchema = z.object({
   order: z.number(),
   title: z.string(),
   description: z.string(),
+  // Its card in the Tour menu of the header. A part of the tour is in that
+  // menu as soon as it is published, so a new one brings its own.
+  menu: z.object({
+    title: z.string(),
+    description: z.string(),
+  }),
   hero: z.object({
     headline: z.string(),
     title: z.string(),

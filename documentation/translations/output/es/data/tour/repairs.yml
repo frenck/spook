@@ -7,6 +7,11 @@ order: 1
 title: Spook encuentra lo que se rompió sin hacer ruido
 description: Spook revisa tu Home Assistant en busca de cosas que dejaron de funcionar sin avisarte, y te las muestra en tu página de reparaciones. Muchas vienen con un arreglo.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Reparaciones
+  description: Encuentra lo que se rompió sin avisar.
+
 hero:
   headline: Encuentra los fantasmas 👻
   title: Encuentra lo que se rompió sin hacer ruido.

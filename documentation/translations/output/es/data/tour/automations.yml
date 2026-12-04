@@ -7,6 +7,11 @@ order: 2
 title: Automatizaciones sin apaños
 description: Spook añade disparadores, condiciones y acciones al editor de automatización de Home Assistant, para todo aquello para lo que no parabas de crear ayudantes.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Automatizaciones
+  description: Disparadores, condiciones y acciones para el editor de automatización.
+
 hero:
   headline: Disparadores, condiciones y acciones 🧰
   title: Automatizaciones, sin apaños.

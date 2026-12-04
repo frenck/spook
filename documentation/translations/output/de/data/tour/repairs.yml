@@ -7,6 +7,11 @@ order: 1
 title: Spook findet, was still und leise kaputtging
 description: Spook prüft dein Home Assistant auf Dinge, die nicht mehr funktionieren, ohne es dir zu sagen, und meldet sie auf deinem Reparaturen-Dashboard. Viele kommen mit einer Lösung.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Reparaturen
+  description: Findet, was still und leise kaputtging.
+
 hero:
   headline: Findet die Geister 👻
   title: Es findet, was still und leise kaputtging.

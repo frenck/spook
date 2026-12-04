@@ -8,15 +8,40 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
-    "nav.getStarted": {
-      "hash": "c6af57f4353a0762",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+    "nav.wholeTour": {
+      "hash": "e7233af1fa43d3ad",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    "nav.straightAnswers": {
+      "hash": "b86260e780769963",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    "nav.whatsNew": {
+      "hash": "5fa9abd7ecea24ee",
+      "model": "manual",
+      "date": "2026-12-04"
     },
     "nav.docs": {
       "hash": "e0612b6f75302c14",
       "model": "manual-pilot",
       "date": "2026-11-25"
+    },
+    "nav.themes": {
+      "hash": "0a0fd6a1f21bf3a8",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    "nav.icons": {
+      "hash": "473414876554a9d3",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    "nav.blog": {
+      "hash": "b2e9883a432d7d15",
+      "model": "manual",
+      "date": "2026-12-04"
     },
     "nav.about": {
       "hash": "5ab49ee407019bef",
