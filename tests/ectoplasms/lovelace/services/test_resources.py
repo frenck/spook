@@ -7,6 +7,7 @@ resources.
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import Context
@@ -135,6 +136,36 @@ async def test_add_leaves_a_repeat_that_was_there_already(
         await _add(hass, url="/local/clock-card.js?v=3")
     assert raised.value.translation_key == "lovelace_resource_listed_twice"
     assert _listed(hass) == before
+
+
+@pytest.mark.usefixtures("house")
+async def test_two_adds_at_once_list_the_file_once(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test two calls at once do not both pass the check, and list one file twice.
+
+    Adding hands the event loop a turn before the resource is stored, the
+    way loading the resources from disk would.
+    """
+    resources = hass.data["lovelace"].resources
+    create = resources.async_create_item
+
+    async def _create_after_a_turn(data: dict[str, Any]) -> dict[str, Any]:
+        await asyncio.sleep(0)
+        return await create(data)
+
+    monkeypatch.setattr(resources, "async_create_item", _create_after_a_turn)
+
+    results = await asyncio.gather(
+        _add(hass, url=f"{_GARDEN}?v=1"),
+        _add(hass, url=f"{_GARDEN}?v=2"),
+        return_exceptions=True,
+    )
+
+    garden = [url for url, _kind in _listed(hass) if url.startswith(_GARDEN)]
+    assert garden == [f"{_GARDEN}?v=1"]
+    assert isinstance(results[1], ServiceValidationError)
+    assert results[1].translation_key == "lovelace_resource_listed_twice"
 
 
 @pytest.mark.usefixtures("house")

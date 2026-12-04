@@ -207,6 +207,15 @@ async def test_create_is_idempotent(hass: HomeAssistant) -> None:
     assert await async_saved(hass) == kitchen()
 
 
+async def test_create_hands_out_a_copy_of_one_there(hass: HomeAssistant) -> None:
+    """Test changing what came back for one there already leaves it alone."""
+    response = await _create(hass, url_path=KITCHEN, title="Kitchen")
+    assert response is not None
+    response["config"]["views"].clear()
+
+    assert await async_saved(hass) == kitchen()
+
+
 async def test_create_refuses_a_dashboard_without_a_panel(hass: HomeAssistant) -> None:
     """Test a URL path a dashboard has is taken, also when it has no panel.
 
@@ -364,6 +373,66 @@ async def test_delete_hands_back_a_save_made_while_another_went(
         kitchen(),
         saved_meanwhile,
     ]
+
+
+async def test_delete_names_one_deleted_meanwhile_as_not_found(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a dashboard the dashboards page deletes during the batch is not found.
+
+    The hallway goes on the dashboards page while the kitchen is being
+    deleted. The batch goes on, and names it.
+    """
+    collection = dashboards_collection(hass)
+    delete = collection.async_delete_item
+
+    async def _delete_and_the_hallway_too(item_id: str) -> None:
+        await delete(item_id)
+        if item_id == "kitchen":
+            await delete("hallway")
+
+    monkeypatch.setattr(collection, "async_delete_item", _delete_and_the_hallway_too)
+
+    response = await _delete(hass, url_path=[KITCHEN, HALLWAY])
+
+    assert [dashboard["url_path"] for dashboard in response["dashboards"]] == [KITCHEN]
+    assert response["not_found"] == [HALLWAY]
+    assert not {KITCHEN, HALLWAY} & _dashboards(hass)
+
+
+async def test_delete_puts_back_what_went_when_a_later_one_fails(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test all of them, or none, also when Home Assistant fails halfway.
+
+    The kitchen goes, the hallway fails to. The kitchen comes back, with its
+    settings and its configuration, and nothing is lost.
+    """
+    collection = dashboards_collection(hass)
+    delete = collection.async_delete_item
+    settings = next(item for item in _stored(hass) if item["url_path"] == KITCHEN)
+
+    async def _fail_the_hallway(item_id: str) -> None:
+        if item_id == "hallway":
+            msg = "disk full"
+            raise HomeAssistantError(msg)
+        await delete(item_id)
+
+    monkeypatch.setattr(collection, "async_delete_item", _fail_the_hallway)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _delete(hass, url_path=[KITCHEN, HALLWAY])
+
+    assert raised.value.translation_key == "lovelace_dashboards_not_deleted"
+    assert {KITCHEN, HALLWAY} <= _dashboards(hass)
+    assert KITCHEN in hass.data[DATA_PANELS]
+    # Home Assistant gives it a new ID of its own to store it under.
+    again = next(item for item in _stored(hass) if item["url_path"] == KITCHEN)
+    assert {key: value for key, value in again.items() if key != "id"} == {
+        key: value for key, value in settings.items() if key != "id"
+    }
+    assert await async_saved(hass) == kitchen()
+    assert await async_saved(hass, HALLWAY) == hallway()
 
 
 async def test_create_takes_back_a_dashboard_whose_config_was_not_saved(

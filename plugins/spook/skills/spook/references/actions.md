@@ -2306,7 +2306,7 @@ Documentation: https://spook.boo/logger#set-integration-log-level
 
 ### `lovelace.add_resource`: Add a resource
 
-Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already is no change, so asked again, nothing changes. Resources set in YAML are refused.
+Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already with the same type is no change; listed with another type, it gets the type given. So asked again, nothing changes. Resources set in YAML are refused.
 
 Data:
 

@@ -72,8 +72,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "1625c3f23cf625dc",
-      "source": "7ece0e4d6e27e29c",
+      "hash": "b73bf626cc1ec5ad",
+      "source": "8df2481ff891519f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Configuration": "Configuratie",
@@ -98,8 +98,8 @@
     },
     {
       "id": "create-a-dashboard",
-      "hash": "168d13ef56d4cb09",
-      "source": "0018ff814ae94c7f",
+      "hash": "710d073c30f79d31",
+      "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Title": "Titel",
@@ -114,10 +114,10 @@
         "automation": "automatisering",
         "dashboard": "dashboard",
         "entity": "entiteit",
+        "helper": "helper",
         "icon": "icoon",
         "label": "label",
         "repair": "reparatie",
-        "restart": "herstarten",
         "script": "script",
         "sidebar": "zijbalk",
         "user": "gebruiker"
@@ -127,8 +127,8 @@
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "3b03a1d05523d397",
-      "source": "4a7d4b5763ecb336",
+      "hash": "10e756a7d7ddd047",
+      "source": "935f17c2de881309",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",

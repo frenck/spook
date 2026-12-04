@@ -89,8 +89,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "f8379db95921d4a8",
-      "source": "7ece0e4d6e27e29c",
+      "hash": "bcb4269916d3b496",
+      "source": "8df2481ff891519f",
       "glossary": {
         "Add action": "添加动作",
         "Configuration": "配置",
@@ -133,8 +133,8 @@
     },
     {
       "id": "create-a-dashboard",
-      "hash": "6b0665d977da83ba",
-      "source": "0018ff814ae94c7f",
+      "hash": "d68626c52bc3ed49",
+      "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "添加动作",
         "Title": "标题",
@@ -149,10 +149,10 @@
         "automation": "自动化",
         "dashboard": "仪表盘",
         "entity": "实体",
+        "helper": "辅助元素",
         "icon": "图标",
         "label": "标签",
         "repair": "修复",
-        "restart": "重启",
         "script": "脚本",
         "sidebar": "侧边栏",
         "user": "用户",
@@ -180,8 +180,8 @@
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "ccc0ae89f7ef847b",
-      "source": "4a7d4b5763ecb336",
+      "hash": "61147326352ed950",
+      "source": "935f17c2de881309",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",

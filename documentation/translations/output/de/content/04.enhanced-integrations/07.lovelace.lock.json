@@ -72,8 +72,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "1845315c260ce2f3",
-      "source": "7ece0e4d6e27e29c",
+      "hash": "69fc7b67e7201240",
+      "source": "8df2481ff891519f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Configuration": "Konfiguration",
@@ -98,8 +98,8 @@
     },
     {
       "id": "create-a-dashboard",
-      "hash": "dddfd85cfbb68e4e",
-      "source": "0018ff814ae94c7f",
+      "hash": "f957b51d5190dca3",
+      "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Title": "Titel",
@@ -114,10 +114,10 @@
         "automation": "Automation",
         "dashboard": "Dashboard",
         "entity": "Entität",
+        "helper": "Helfer",
         "icon": "Symbol",
         "label": "Label",
         "repair": "Reparatur",
-        "restart": "neu starten",
         "script": "Skript",
         "sidebar": "Seitenleiste",
         "user": "Benutzer"
@@ -127,8 +127,8 @@
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "5f8b9daf6239963b",
-      "source": "4a7d4b5763ecb336",
+      "hash": "9a2ead94689622fb",
+      "source": "935f17c2de881309",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",

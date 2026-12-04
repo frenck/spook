@@ -8,11 +8,13 @@ are only changed by the YAML, and Spook leaves that alone.
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any, Final
 from urllib.parse import urlsplit
 
 from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .dashboard_resources import find_duplicates, is_yaml_managed
@@ -29,6 +31,17 @@ if TYPE_CHECKING:
 # an HTML import no browser runs anymore.
 RESOURCE_TYPES: Final = ("module", "js", "css")
 _WEB_SCHEMES: Final = frozenset({"http", "https"})
+
+_CHANGING: HassKey[asyncio.Lock] = HassKey("spook_resources_changing")
+
+
+def _changing(hass: HomeAssistant) -> asyncio.Lock:
+    """Return the lock held from reading the resources to changing them.
+
+    Two calls at once would each check against a list without the other's
+    file, and both add it: the same file, listed twice.
+    """
+    return hass.data.setdefault(_CHANGING, asyncio.Lock())
 
 
 def why_not_a_resource_url(url: str) -> str | None:
@@ -130,19 +143,24 @@ async def async_add_resources(
     So asked again, nothing changes. Every URL is checked before the first
     is added.
     """
-    resources = await async_resources(hass)
-    items = [dict(item) for item in resources.async_items() or []]
-    wanted = {url.strip(): resource_type for url in urls}
-    _check_files(items, wanted)
+    async with _changing(hass):
+        resources = await async_resources(hass)
+        items = [dict(item) for item in resources.async_items() or []]
+        wanted = {url.strip(): resource_type for url in urls}
+        _check_files(items, wanted)
 
-    for item in items:
-        if item.get("url") in wanted and item.get("type") != resource_type:
-            await resources.async_update_item(item["id"], {"res_type": resource_type})
+        for item in items:
+            if item.get("url") in wanted and item.get("type") != resource_type:
+                await resources.async_update_item(
+                    item["id"], {"res_type": resource_type}
+                )
 
-    listed = {item.get("url") for item in items}
-    for url in wanted:
-        if url not in listed:
-            await resources.async_create_item({"res_type": resource_type, "url": url})
+        listed = {item.get("url") for item in items}
+        for url in wanted:
+            if url not in listed:
+                await resources.async_create_item(
+                    {"res_type": resource_type, "url": url}
+                )
 
 
 async def async_remove_resources(hass: HomeAssistant, urls: Iterable[str]) -> None:
@@ -150,9 +168,10 @@ async def async_remove_resources(hass: HomeAssistant, urls: Iterable[str]) -> No
 
     A URL that is not listed is no change, so asked again, nothing changes.
     """
-    resources = await async_resources(hass)
-    wanted = {url.strip() for url in urls}
+    async with _changing(hass):
+        resources = await async_resources(hass)
+        wanted = {url.strip() for url in urls}
 
-    for item in list(resources.async_items() or []):
-        if item.get("url") in wanted:
-            await resources.async_delete_item(item["id"])
+        for item in list(resources.async_items() or []):
+            if item.get("url") in wanted:
+                await resources.async_delete_item(item["id"])

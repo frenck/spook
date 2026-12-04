@@ -1693,6 +1693,9 @@
     "lovelace_dashboard_not_deletable": {
       "message": "The dashboard {url_path} is one Home Assistant set up itself, not one made on the dashboards page, so it has no delete."
     },
+    "lovelace_dashboards_not_deleted": {
+      "message": "Home Assistant did not delete a dashboard: {error}. The ones deleted before it were made again, so none of them is gone."
+    },
     "lovelace_resources_unreachable": {
       "message": "The dashboard resources of Home Assistant are not loaded."
     },
@@ -4516,7 +4519,7 @@
     },
     "lovelace_add_resource": {
       "name": "Add a resource",
-      "description": "Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already is no change, so asked again, nothing changes. Resources set in YAML are refused.",
+      "description": "Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already with the same type is no change; listed with another type, it gets the type given. So asked again, nothing changes. Resources set in YAML are refused.",
       "fields": {
         "url": {
           "name": "URL",

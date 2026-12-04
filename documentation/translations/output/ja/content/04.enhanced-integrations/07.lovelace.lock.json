@@ -89,8 +89,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "2e793aacd7c1732f",
-      "source": "7ece0e4d6e27e29c",
+      "hash": "068c57d7ddc80eff",
+      "source": "8df2481ff891519f",
       "glossary": {
         "Add action": "アクションを追加",
         "Configuration": "設定",
@@ -133,8 +133,8 @@
     },
     {
       "id": "create-a-dashboard",
-      "hash": "7406cdce59c5c7e3",
-      "source": "0018ff814ae94c7f",
+      "hash": "ed8e8acb37e13185",
+      "source": "d6ad5e972e56dfe1",
       "glossary": {
         "Add action": "アクションを追加",
         "Title": "タイトル",
@@ -149,10 +149,10 @@
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "entity": "エンティティ",
+        "helper": "ヘルパー",
         "icon": "アイコン",
         "label": "ラベル",
         "repair": "修復",
-        "restart": "再起動",
         "script": "スクリプト",
         "sidebar": "サイドバー",
         "user": "ユーザー",
@@ -180,8 +180,8 @@
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "4a589a0af2efad2b",
-      "source": "4a7d4b5763ecb336",
+      "hash": "089611e5d2aaa538",
+      "source": "935f17c2de881309",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",

@@ -347,7 +347,8 @@ async def async_create_dashboard(
             return {
                 **_described(
                     stored,
-                    await _async_config_of(find_dashboard(hass, url_path)),
+                    # A copy: Home Assistant keeps handing out this one.
+                    deepcopy(await _async_config_of(find_dashboard(hass, url_path))),
                 ),
                 "created": False,
             }
@@ -416,9 +417,10 @@ async def async_delete_dashboards(
     """Delete dashboards, and return each the way it can be made again.
 
     All of them, or none: every one is checked and read before the first
-    goes. A list half done leaves the sidebar in a state nobody asked for.
-    One that is not there is no change, and is named as not found. So asked
-    again, nothing changes.
+    goes, and when one fails to go, the ones gone already come back. A list
+    half done leaves the sidebar in a state nobody asked for. One that is
+    not there is no change, and is named as not found. So asked again,
+    nothing changes.
     """
     async with writing(hass):
         found: dict[str, tuple[Dashboard, DictStorageCollection, str]] = {}
@@ -435,17 +437,56 @@ async def async_delete_dashboards(
         for dashboard, _collection, _item_id in found.values():
             await _async_config_of(dashboard)
 
-        described = []
-        for dashboard, collection, item_id in found.values():
-            # Read again right before its own delete. Loaded once, reading
-            # takes no turn of the event loop, and the collection takes the
-            # dashboard out before it waits on anything: a save in the
-            # dashboard editor while an earlier one went is in what comes
-            # back, and none can slip in between.
-            config = await _async_config_of(dashboard)
-            described.append(_described(collection.data[item_id], config))
-            # Through the collection, the way the dashboards page deletes:
-            # Home Assistant takes the panel down and removes what it stored.
-            await collection.async_delete_item(item_id)
+        deleted: list[tuple[DictStorageCollection, dict[str, Any], Any]] = []
+        try:
+            for name, (dashboard, collection, item_id) in found.items():
+                # Each delete hands the event loop a turn, and the dashboards
+                # page can delete a later one meanwhile: gone is not found.
+                if item_id not in collection.data:
+                    not_found.append(name)
+                    continue
+                # Read again right before its own delete. Loaded once,
+                # reading takes no turn of the event loop, and the collection
+                # takes the dashboard out before it waits on anything: a save
+                # in the dashboard editor while an earlier one went is in
+                # what comes back, and none can slip in between.
+                config = await _async_config_of(dashboard)
+                stored = dict(collection.data[item_id])
+                # Through the collection, the way the dashboards page
+                # deletes: Home Assistant takes the panel down and removes
+                # what it stored.
+                await collection.async_delete_item(item_id)
+                deleted.append((collection, stored, config))
+        except HomeAssistantError as err:
+            # All of them, or none: the ones gone already come back, with
+            # their settings and what they held.
+            for collection, stored, config in deleted:
+                await _async_put_back(hass, collection, stored, config)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="lovelace_dashboards_not_deleted",
+                translation_placeholders={"error": str(err)},
+            ) from err
 
-    return {"dashboards": described, "not_found": sorted(set(not_found))}
+    return {
+        "dashboards": [
+            _described(stored, config) for _collection, stored, config in deleted
+        ],
+        "not_found": sorted(set(not_found)),
+    }
+
+
+async def _async_put_back(
+    hass: HomeAssistant,
+    collection: DictStorageCollection,
+    stored: dict[str, Any],
+    config: dict[str, Any] | None,
+) -> None:
+    """Make a dashboard that was just deleted again, the way it was.
+
+    Allowed a URL path without a hyphen, like the Map: it had that one.
+    """
+    item = {key: value for key, value in stored.items() if key != "id"}
+    await collection.async_create_item({**item, "allow_single_word": True})
+    if config is not None:
+        await find_dashboard(hass, stored["url_path"]).async_save(config)
