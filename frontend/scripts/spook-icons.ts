@@ -150,3 +150,36 @@ export function spookIcons(): Plugin {
     },
   };
 }
+
+const SINGLE = "virtual:spook-icon/";
+
+/**
+ * One icon of the set, by its name: `virtual:spook-icon/xray` is the path
+ * of `spook:xray`. For the panel, which carries only the icons it names,
+ * where a family's JSON would bring along all of that family: a name with
+ * a hyphen is not an export of a JSON module, so it takes the whole file.
+ * A name the set does not have fails the build.
+ */
+export function spookIcon(): Plugin {
+  return {
+    name: "spook-icon",
+    resolveId(id) {
+      return id.startsWith(SINGLE) ? `\0${id}` : undefined;
+    },
+    load(id) {
+      if (!id.startsWith(`\0${SINGLE}`)) {
+        return undefined;
+      }
+
+      const name = id.slice(SINGLE.length + 1);
+      const watch = (file: string) => this.addWatchFile(file);
+      for (const entries of read(PATHS, watch).values()) {
+        const found = entries.find(([key]) => key === name);
+        if (found) {
+          return `export default ${JSON.stringify(found[1])};`;
+        }
+      }
+      this.error(`spook:${name} is not an icon of the set`);
+    },
+  };
+}
