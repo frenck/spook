@@ -48,9 +48,11 @@ See also: [Changing and removing](guide-changing.md), [Idempotent automations](g
 
   Documentation: https://www.home-assistant.io/docs/automation/testing/
 
-- **Write:** For an idempotent automation, test the healing: run it when everything is already right and see that nothing happens, then set one input wrong and see it put right.
+- **Write:** For an idempotent automation, test the healing: run it when everything is already right and see that nothing happens. Then set the device it controls wrong, leave the inputs as they are, run it again and see the device put right.
 
-  **Why:** Its promise is that running it at any moment is harmless. That is the thing to see once.
+  **Not:** Changing an input for this test. That shows it reacts to a change, which every automation does.
+
+  **Why:** Its promise is that running it at any moment is harmless, and that it ends in the right state from wherever it starts. That is the thing to see once.
 
   Documentation: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#startup-reload-and-restart
 
