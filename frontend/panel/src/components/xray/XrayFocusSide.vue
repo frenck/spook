@@ -5,7 +5,7 @@
  * Home Assistant, one select away. Only what the answer says.
  */
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
-import { computed, useTemplateRef } from "vue";
+import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
@@ -36,12 +36,6 @@ const props = defineProps<{
 const t = useStrings();
 const hass = useHass();
 const route = useRoute();
-const heading = useTemplateRef<HTMLElement>("heading");
-
-defineExpose({
-  /** Puts the keyboard on the name of the thing, on arrival. */
-  focusHeading: () => heading.value?.focus({ preventScroll: true }),
-});
 
 const list = (items: string[]) =>
   new Intl.ListFormat(hass.value.language || "en", {
@@ -265,13 +259,7 @@ const entityPage = computed(() =>
 <template>
   <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-focus-side>
     <header>
-      <h2
-        ref="heading"
-        tabindex="-1"
-        class="font-display text-2xl font-bold break-words text-highlighted outline-none"
-        data-xray-focus-heading
-        data-xray-landing
-      >
+      <h2 class="font-display text-2xl font-bold break-words text-highlighted">
         {{ title }}
       </h2>
       <p class="mt-1 text-sm text-muted">{{ where }}</p>

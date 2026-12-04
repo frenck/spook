@@ -28,7 +28,6 @@ const hass = useHass();
 const route = useRoute();
 const { view, problem, retrying, retry } = useXrayFocus(props.on);
 const { settings } = useSpookSettings();
-const side = useTemplateRef<InstanceType<typeof XrayFocusSide>>("side");
 
 const focus = computed(() => view.value?.focus);
 const read = computed(() =>
@@ -79,15 +78,9 @@ watch(
       if (active && active !== document.body && active.isConnected) {
         return;
       }
-      if (state === "shown") {
-        side.value?.focusHeading();
-      } else {
-        page.value
-          ?.querySelector<HTMLElement>(
-            "[data-xray-missing] [data-xray-landing]",
-          )
-          ?.focus();
-      }
+      page.value
+        ?.querySelector<HTMLElement>("[data-xray-landing]")
+        ?.focus({ preventScroll: true });
     });
   },
   { immediate: true, flush: "post" },
@@ -219,6 +212,18 @@ const behindLabel = (stop: FocusStop) =>
         data-xray-focus-main
       >
         <div class="flex flex-col gap-6 p-4 sm:p-6">
+          <!--
+            Where the keyboard lands: first on the page, so the next Tab
+            goes on to the breadcrumb and the walk, not past them.
+          -->
+          <h2
+            class="sr-only"
+            tabindex="-1"
+            data-xray-focus-heading
+            data-xray-landing
+          >
+            {{ title }}
+          </h2>
           <nav
             class="xray-float flex h-11 max-w-full items-center self-start px-3.5 text-sm"
             :aria-label="t('xray.room.where')"
@@ -530,7 +535,6 @@ const behindLabel = (stop: FocusStop) =>
       </div>
 
       <XrayFocusSide
-        ref="side"
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
         :focus="focus"
         :read="read"

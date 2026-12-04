@@ -906,6 +906,19 @@ describe("the page of a device", () => {
     ).toBeDefined();
   });
 
+  it("lands before the breadcrumb and the walk, so Tab goes on to them", async () => {
+    const { hass } = withFocus(climate);
+    await mountPanel(hass, "/xray/device/climate");
+    await flushPromises();
+
+    const landed = document.activeElement!;
+    const firstLink = document.querySelector("[data-xray-focus-main] a")!;
+    expect(
+      landed.compareDocumentPosition(firstLink) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("keeps Home Assistant one select away", async () => {
     const navigate = vi.fn();
     vi.spyOn(window, "parent", "get").mockReturnValue({
