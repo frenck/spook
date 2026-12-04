@@ -68,6 +68,10 @@ from .statistics_sources import async_setup_abandoned_statistics_watching
 from .themes import async_setup_themes
 from .timed_states import async_setup_timed_states
 from .websocket import async_setup_websocket_commands
+from .xray_unreachable import (
+    async_remove_xray_unreachable,
+    async_setup_xray_unreachable,
+)
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -272,6 +276,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:  #
     # start: a device that goes while nobody looks is still gone.
     entry.async_on_unload(await async_setup_device_availability(hass))
 
+    # Since when a device is not reachable, for X-ray. From the start too:
+    # X-ray reads its model only once somebody looks.
+    entry.async_on_unload(await async_setup_xray_unreachable(hass))
+
     # Starting the repairs takes a moment, and on a normal start that moment
     # comes after this setup is long done. Spook can be disabled or reloaded
     # in it, and the unload that runs then has not been told about repairs
@@ -389,6 +397,7 @@ async def async_remove_entry(hass: HomeAssistant, _: ConfigEntry) -> None:
         async_remove_lasts,
         async_remove_timeline,
         async_remove_device_availability,
+        async_remove_xray_unreachable,
     ):
         try:
             await remove(hass)
