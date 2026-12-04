@@ -68,10 +68,7 @@ class SpookTool(AbstractSpookTool):
         "confirm set to that token. It refuses when anything shown changed "
         "since. The history does not come back."
     )
-    prompt_hint = (
-        "Use spook__clear_statistics and spook__change_statistics_unit to fix "
-        "what spook__statistics_problems finds."
-    )
+    prompt_hint = "Use spook__clear_statistics to delete broken long-term statistics."
     # Cleared history does not come back.
     annotations = ToolAnnotations(
         read_only=False, destructive=True, idempotent=False, open_world=False
