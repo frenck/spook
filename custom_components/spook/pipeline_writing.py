@@ -338,6 +338,12 @@ def _resolve_voice(
         settings["tts_voice"] = voice_ids[0] if voice_ids else None
 
 
+#: Settings that are what somebody asked for, never dropped as unchanged.
+_ASKED_FOR: Final = frozenset(
+    {"conversation_language", "stt_language", "tts_language", "tts_voice"}
+)
+
+
 def _touched(step: _Step, given: dict[str, Any]) -> bool:
     """Return whether a change reaches this step, so it is checked again.
 
@@ -440,9 +446,15 @@ def updated_settings(
     settings = pipeline.to_json()
     settings.pop("id")
 
-    # A value given as it already is changes nothing: counted as a change,
-    # it would pick the language again, and a chosen `nl-BE` would go.
-    given = {key: value for key, value in given.items() if settings.get(key) != value}
+    # An engine or pipeline language given as it already is changes
+    # nothing: counted as a change, it would pick the step's language again,
+    # and a chosen `nl-BE` would go. A step language or voice given is kept,
+    # as it is: asked for, it is checked against the engine it ends up with.
+    given = {
+        key: value
+        for key, value in given.items()
+        if key in _ASKED_FOR or settings.get(key) != value
+    }
     settings.update(given)
     if "name" in given:
         settings["name"] = given["name"].strip()

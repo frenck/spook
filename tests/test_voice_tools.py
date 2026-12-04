@@ -1270,6 +1270,18 @@ async def test_update_pipeline(hass: HomeAssistant, hass_admin_user: MockUser) -
     assert result.data["after"]["text_to_speech"]["language"] == "nl-BE"
     assert result.data["changed"] is False
 
+    # A step language asked for stays asked for, even as it already is.
+    result = await async_call_tool(
+        hass,
+        "spook__update_pipeline",
+        hass_admin_user,
+        pipeline=pipeline_id,
+        tts_language="nl-BE",
+        tts_voice="nl_BE-nathalie",
+    )
+    assert result.data["after"]["text_to_speech"]["language"] == "nl-BE"
+    assert result.data["after"]["text_to_speech"]["voice"] == "nl_BE-nathalie"
+
     # Switched off.
     result = await async_call_tool(
         hass,
