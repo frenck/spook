@@ -427,10 +427,36 @@ class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
                 created=None if issue is None else issue.created.isoformat(),
             )
 
+        if domain == DOMAIN:
+            self._async_hand_over(key, snooze)
+
         self._snoozes[key] = snooze
         self._ignored.add(key)
         self._async_arm(key)
         self._async_schedule_save()
+
+    @callback
+    def _async_hand_over(self, key: _IssueKey, snooze: _Snooze) -> None:
+        """Take the findings of a new snooze out of an older one they overlap.
+
+        Snoozing the issue that took the place of a snoozed one: the new end
+        counts for what the new issue holds. What only the older one held
+        keeps the older end, and an older one left with nothing goes.
+        """
+        for other in self._async_snoozes_of(*key):
+            if other == key:
+                continue
+
+            older = self._snoozes[other]
+            if older.about is None or snooze.about is None:
+                self._async_forget(other)
+                continue
+
+            repair, owner, findings = older.about
+            if rest := findings - snooze.about[2]:
+                self._async_replace(other, replace(older, about=(repair, owner, rest)))
+            else:
+                self._async_forget(other)
 
     @callback
     def async_let_go(self, domain: str, issue_id: str) -> bool:

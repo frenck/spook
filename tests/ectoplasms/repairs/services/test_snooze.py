@@ -445,6 +445,49 @@ async def test_the_issue_in_its_place_taken_back_after_a_restart(
     assert _ignored(hass, DOMAIN, issue_id)
 
 
+@pytest.mark.usefixtures("running")
+@pytest.mark.parametrize("snoozed_with", ["action", "tool"])
+async def test_snoozing_the_issue_in_its_place_takes_over(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_admin_user: MockUser,
+    snoozed_with: str,
+) -> None:
+    """Test a longer snooze of the issue in the old one's place counts.
+
+    The old snooze ending after an hour must not bring back what the new
+    one keeps away for three.
+    """
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost", "light.wraith"})
+    await _snooze(hass, DOMAIN, _spook_issue_id(hass), duration={"hours": 1})
+    await repair.async_look({"light.ghost"})
+    issue_id = _spook_issue_id(hass)
+
+    if snoozed_with == "action":
+        await _snooze(hass, DOMAIN, issue_id, duration={"hours": 3})
+    else:
+        await async_set_up_spook_tools(hass)
+        result = await async_call_tool(
+            hass,
+            "spook__ignore_ghost",
+            hass_admin_user,
+            issue_id=issue_id,
+            until=(dt_util.now() + timedelta(hours=3)).isoformat(),
+        )
+        assert not result.error
+
+    # What only the old one held comes back at the old end.
+    dismissals = async_get_dismissals(hass)
+    await _pass(hass, freezer, timedelta(hours=2))
+    assert _ignored(hass, DOMAIN, issue_id)
+    assert dismissals.async_dismissed("graveyard", "graveyard") == {"light.ghost"}
+
+    await _pass(hass, freezer, timedelta(hours=1, minutes=1))
+    assert not _ignored(hass, DOMAIN, issue_id)
+    assert dismissals.async_dismissed("graveyard", "graveyard") == set()
+
+
 async def test_a_spook_issue_snoozed_before_its_repair_looked(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, running: _Running
 ) -> None:
