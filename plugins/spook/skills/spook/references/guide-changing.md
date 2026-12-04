@@ -14,7 +14,7 @@ See also: [Naming](guide-naming.md), [Testing and traces](guide-testing.md), [Bl
 
   **Not:** "Nothing uses it" because a search came back empty.
 
-  **Why:** Home Assistant does not warn when something in use is deleted. Only a blueprint is held back. And no search proves that something is unused: a template that builds a name, a dashboard kept in YAML and whatever runs outside Home Assistant are out of its sight.
+  **Why:** Home Assistant does not warn when something in use is deleted. Only a blueprint is held back. And no search proves that something is unused: a template that builds a name, a dashboard that would not load and whatever runs outside Home Assistant are out of its sight.
 
   Documentation: https://www.home-assistant.io/docs/automation/yaml/#deleting-automations
 

@@ -12,7 +12,7 @@ See also: [Targets, areas, floors and labels](guide-targets.md), [Waits and dela
 
 - **Write:** Call an action with action:, say what it acts on under target:, and put its settings under data:.
 
-  **Not:** entity_id next to action, or entity_id inside data. Both are still read, and both are the old way.
+  **Not:** entity_id next to action, or entity_id inside data of an action that takes a target. Both are still read, and both are the old way. An action that has entity_id as a field of its own, like homeassistant.update_entity or logbook.log, keeps it under data.
 
   **Why:** target takes entities, devices, areas, floors and labels, and an exclude. It is the one place that says what an action touches.
 
