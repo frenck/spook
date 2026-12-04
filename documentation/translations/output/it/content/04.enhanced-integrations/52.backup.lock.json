@@ -159,8 +159,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "f1558f0313c590b7",
-      "source": "f6e84b548ae4e8a4",
+      "hash": "8e2c1fbce0ccf2f5",
+      "source": "b2062530e4231eea",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
@@ -195,7 +195,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-04"
     }
   ]
 }

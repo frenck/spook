@@ -157,8 +157,8 @@
     },
     {
       "id": "create-manual-backup",
-      "hash": "9e45a82d3d6819d1",
-      "source": "f6e84b548ae4e8a4",
+      "hash": "a06d34b5177fc4d3",
+      "source": "b2062530e4231eea",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -193,7 +193,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-04"
     }
   ]
 }
