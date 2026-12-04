@@ -147,8 +147,9 @@ const rows = computed((): Row[] => {
   const low = device.low;
   if (device.battery !== null || low) {
     const lowAt = props.lowAt;
-    // Whether the level alone makes it low. A device that says low on its
-    // own, or charges itself, like a phone, decides over the level.
+    // Whether the level alone makes it low. The level does not decide for
+    // a device with a low sensor of its own, even one that cannot say right
+    // now, or one that charges itself, like a phone.
     const underLevel =
       device.battery !== null && lowAt !== undefined && device.battery <= lowAt;
     let text: string | undefined;

@@ -378,7 +378,7 @@ describe("inside a room", () => {
     expect(await battery(12, true)).toContain("side.battery_low {");
     // Low while the level is not: the device says so itself.
     expect(await battery(80, true)).toContain("side.battery_low_itself");
-    // Under the level, and not low: it charges itself, or says it is fine.
+    // Under the level, and not low: the level does not decide for it.
     const charging = await battery(5, false);
     expect(charging).toContain("side.battery_not_low");
     expect(charging).not.toContain("side.battery_fine");

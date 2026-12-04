@@ -7619,7 +7619,7 @@
           "battery_low": "That is low: I call a battery low at {low}% or under.",
           "battery_low_itself": "The device says its battery is low.",
           "battery_fine": "Fine for now: I call a battery low at {low}% or under.",
-          "battery_not_low": "I do not call it low: it charges itself, or says its battery is fine.",
+          "battery_not_low": "I do not go by the level for this device, so I do not call it low.",
           "unreachable_title": "Not reachable",
           "unreachable": "Home Assistant cannot reach it right now.",
           "off_title": "Switched off",
