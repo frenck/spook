@@ -89,7 +89,10 @@ const label = computed(() => {
     @click="$emit('select')"
   >
     <span class="xray-node-box" aria-hidden="true">
-      <UIcon :name="deviceIcon(device.device)" class="size-6" />
+      <UIcon
+        :name="deviceIcon({ kind: device.kind, domain: device.device.domain })"
+        class="size-6"
+      />
       <span
         v-if="device.mark === 'unreachable'"
         class="xray-badge"

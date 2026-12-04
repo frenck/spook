@@ -277,6 +277,41 @@ describe("the tiles", () => {
     expect(tv?.twins).toEqual([]);
   });
 
+  it("draws a thing as a hub when one of its twins here is the hub", () => {
+    // The twin that is not the hub stands for the thing.
+    const room = readRoom(
+      areaAnswer({
+        devices: [
+          areaDevice("bridge", {
+            name: "Bridge",
+            domain: "light",
+            same_as: ["bridge-hub"],
+          }),
+          areaDevice("bridge-hub", {
+            name: "Bridge",
+            kind: "hub",
+            same_as: ["bridge"],
+            twin_of: "bridge",
+          }),
+          areaDevice("lamp", {
+            name: "Lamp",
+            domain: "light",
+            hub: "bridge-hub",
+          }),
+        ],
+        links: [through("spot", "bridge-hub", "spot", "kitchen")],
+        others: { spot: { name: "Spot", area: "kitchen" } },
+      }),
+      overview(),
+    );
+    const bridge = room.tileOf.get("bridge");
+    expect(bridge?.kind).toBe("hub");
+    expect(bridge?.group).toBe("hubs");
+    expect(bridge?.mark).toBe("hub");
+    // The lamp here and the spot in the kitchen.
+    expect(bridge?.behind).toBe(2);
+  });
+
   it("leaves services out, and counts them apart", () => {
     const room = readRoom(livingRoom(), overview());
     expect(room.count).toBe(6);

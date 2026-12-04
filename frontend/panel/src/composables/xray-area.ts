@@ -40,7 +40,9 @@ export const areaTickMatters = (
   tick: XrayTick,
   view: XrayAreaView | undefined,
 ): boolean => {
-  if (tick.changed.some((what) => what !== "states")) {
+  // Nothing shown yet: no doors to match, and the answer on its way may be
+  // from before this change.
+  if (view === undefined || tick.changed.some((what) => what !== "states")) {
     return true;
   }
 

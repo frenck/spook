@@ -75,6 +75,8 @@ export const groupOf = (device: Pick<XrayAreaDevice, "kind" | "domain">) =>
 export interface RoomDevice {
   id: string;
   name: string;
+  /** What the thing is: a hub when any of its twins here is one. */
+  kind: string;
   mark: Mark;
   group: GroupKey;
   /** How full its emptiest battery is, of all its twins, when it says. */
@@ -141,7 +143,10 @@ export interface Room {
  * The tile of a device. Switched off and not reachable say what it is doing,
  * which matters more than being a hub, the same as on the whole home.
  */
-const markOf = (device: XrayAreaDevice, batteryLow: boolean): Mark => {
+const markOf = (
+  device: Pick<XrayAreaDevice, "kind" | "state">,
+  batteryLow: boolean,
+): Mark => {
   if (device.state === "disabled") {
     return "off";
   }
@@ -280,15 +285,24 @@ export const readRoom = (answer: XrayArea, overview?: XrayOverview): Room => {
         each.battery === null ? [] : [each.battery],
       );
       const low = batteries.some((each) => each.battery_low);
+      // The twin that stands for the thing need not be the one that is the
+      // hub: the thing is a hub when any of its twins here is.
+      const kind = all.some((each) => each.kind === "hub")
+        ? "hub"
+        : device.kind;
+      const behindAll = new Set(
+        all.flatMap((each) => [...(behind.get(each.id) ?? [])]),
+      );
       return {
         id: device.id,
         name: device.name,
-        mark: markOf(device, low),
-        group: groupOf(device),
+        kind,
+        mark: markOf({ kind, state: device.state }, low),
+        group: groupOf({ kind, domain: device.domain }),
         battery: levels.length > 0 ? Math.min(...levels) : null,
         low,
         integrations: 1 + device.same_as.length,
-        behind: behind.get(device.id)?.size ?? 0,
+        behind: behindAll.size,
         device,
         twins,
         entities: onceEach(all.flatMap((each) => each.entities)),

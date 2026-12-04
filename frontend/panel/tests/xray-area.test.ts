@@ -212,6 +212,18 @@ describe("which ticks ask again", () => {
     ).toBe(true);
   });
 
+  it("asks for any tick before the first answer is there", () => {
+    // Without an answer there are no doors to match yet, and the answer on
+    // its way may be from before the change.
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["states"], areas: ["utility"] },
+        undefined,
+      ),
+    ).toBe(true);
+  });
+
   it("asks for every change to the registries, wherever it is", () => {
     // A light added in the bedroom, behind the bridge here: the tick names
     // the bedroom only, and this room gets a new door.
