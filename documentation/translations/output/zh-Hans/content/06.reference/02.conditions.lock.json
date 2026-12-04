@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "88bbab2ba7a4b2d1",
-      "source": "b332de73b99d2503",
+      "hash": "5b72601b77ca7d6b",
+      "source": "b2d6f5dd7cadd692",
       "glossary": {
         "Add condition": "添加条件",
         "automation": "自动化",
@@ -25,7 +25,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "triggered-by-a-user",

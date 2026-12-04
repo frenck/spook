@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "e3d5de8d601da8bb",
-      "source": "bc779e482b62634b",
+      "hash": "de716126e1af58a3",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "动作",
         "condition": "条件",
@@ -27,7 +27,7 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -338,8 +338,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "c9bf34abdfd0bfbc",
-      "source": "c798b51a6f8bce1a",
+      "hash": "7b61d682edc41847",
+      "source": "6e24e39c8089fca2",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -375,7 +375,7 @@
         "string": "字符串"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
