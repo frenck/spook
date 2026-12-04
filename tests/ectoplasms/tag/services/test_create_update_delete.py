@@ -232,6 +232,33 @@ async def test_the_same_again_is_not_written(hass: HomeAssistant) -> None:
     assert not changes
 
 
+async def test_the_name_it_shows_already_is_not_written(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """A tag nobody named shows its tag ID: that same name changes nothing.
+
+    Another name does, and is the tag's own from then on.
+    """
+    await async_scan_tag(hass, "aa-bb", None)
+    await hass.async_block_till_done()
+    changes: list[str] = []
+
+    async def _told(change_type: str, item_id: str, _: dict[str, Any]) -> None:
+        changes.append(f"{change_type} {item_id}")
+
+    async_get_storage_collection(hass, DOMAIN).async_add_listener(_told)
+
+    await async_change(hass, DOMAIN, "update", "tag.aa_bb", name="Tag aa-bb")
+
+    assert not changes
+    assert _name(entity_registry, "tag.aa_bb") is None
+
+    await async_change(hass, DOMAIN, "update", "tag.aa_bb", name="Mailbox")
+
+    assert changes == ["updated aa-bb"]
+    assert _name(entity_registry, "tag.aa_bb") == "Mailbox"
+
+
 async def test_many_change_together(
     hass: HomeAssistant, entity_registry: er.EntityRegistry
 ) -> None:

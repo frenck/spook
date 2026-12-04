@@ -10,6 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.const import ATTR_ENTITY_ID, CONF_ID, CONF_NAME
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....helper_collections import (
@@ -80,6 +81,14 @@ async def _async_update_with_action(
         return error(
             f"Spook's {domain}.update action is not there: the {domain} "
             "integration is not loaded. Nothing changed."
+        )
+
+    # The action reaches the persons and tags that are running. One that is
+    # disabled, Home Assistant leaves out, and nothing would be written.
+    if hass.data[DATA_INSTANCES][domain].get_entity(helper.entity_id) is None:
+        return error(
+            f"{helper.entity_id} is disabled, or not loaded, so it cannot be "
+            "changed. Enable it first. Nothing changed."
         )
 
     before = _as_set_up(hass, helper, item_id)

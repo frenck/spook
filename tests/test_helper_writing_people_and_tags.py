@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers import entity_registry as er, label_registry as lr
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.person.services import (
@@ -33,7 +33,6 @@ if TYPE_CHECKING:
 
     from homeassistant.auth.models import User
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import entity_registry as er
 
 pytestmark = pytest.mark.usefixtures("spook_translations")
 
@@ -192,6 +191,28 @@ async def test_update_takes_only_the_settings_of_a_person(
     assert f"{target} is not a setting of a person" in result.data["error"]
     persons = async_get_storage_collection(hass, "person").data.values()
     assert all(person["picture"] is None for person in persons)
+
+
+async def test_update_refuses_a_disabled_person(
+    hass: HomeAssistant, hass_admin_user: MockUser, entity_registry: er.EntityRegistry
+) -> None:
+    """Its action leaves out what is not running, so it says so, not "updated"."""
+    entity_registry.async_update_entity(
+        "person.anne", disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await hass.async_block_till_done()
+
+    result = await async_call_tool(
+        hass,
+        _UPDATE,
+        hass_admin_user,
+        entity_id="person.anne",
+        options={"name": "Anne de Vries"},
+    )
+
+    assert result.error
+    assert "person.anne is disabled" in result.data["error"]
+    assert async_get_storage_collection(hass, "person").data["anne"]["name"] == "Anne"
 
 
 async def test_update_a_person_meets_the_same_rules(

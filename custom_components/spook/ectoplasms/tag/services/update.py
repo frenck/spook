@@ -92,11 +92,11 @@ class SpookService(AbstractSpookUpdateHelperService):
         changed = self._changed(entity_id, stored, data)
         checked = collection.UPDATE_SCHEMA(changed)  # type: ignore[attr-defined]
 
-        entry = er.async_get(self.hass).async_get(entity_id)
+        # The name it shows: one nobody gave it is its tag ID, and giving it
+        # that same name changes nothing anybody sees.
+        shown = self._shown_name(entity_id)
         if all(
-            (entry is not None and entry.name == value)
-            if key == CONF_NAME
-            else stored.get(key) == value
+            shown == value if key == CONF_NAME else stored.get(key) == value
             for key, value in checked.items()
         ):
             return None
