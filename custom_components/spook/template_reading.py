@@ -6550,14 +6550,31 @@ def _collect_handed_on(
 def _loop_items(for_each: Any) -> tuple[Any, ...]:
     """Return the items a repeat goes over, as far as the configuration says.
 
-    Only a list written out, without a template in it. A template, or a
-    blueprint input, is whatever it renders to; a repeat that counts or
-    waits has no items at all. Either way the loop still has a `repeat` of
-    its own, with no item anybody can tell.
+    Only a list written out. A template, or a blueprint input, is whatever
+    it renders to; a repeat that counts or waits has no items at all.
+    Either way the loop still has a `repeat` of its own, with no item
+    anybody can tell. A template in the list is kept as it is written: the
+    literals next to it are known all the same (`_rendered_item`).
     """
-    if isinstance(for_each, list) and not _holds_a_template(for_each):
+    if isinstance(for_each, list):
         return tuple(for_each)
     return ()
+
+
+def _rendered_item(finding: Finding, given: Mapping[str, Iterable[Any]]) -> bool:
+    """Return whether `repeat.item` may be an item of the loop rendered before it runs.
+
+    Like `for_each: ["light.kitchen", "{{ states('input_text.lamp') }}"]`:
+    the kitchen is known, the other one only running tells.
+    """
+    return (
+        finding.value == _REPEAT
+        and finding.path[:1] == (_Key(_ITEM),)
+        and any(
+            isinstance(repeat, dict) and _holds_a_template(repeat.get(_ITEM))
+            for repeat in given.get(_REPEAT, ())
+        )
+    )
 
 
 def _holds_a_template(value: Any) -> bool:
@@ -7267,6 +7284,8 @@ def _unsure_of_name(
     if finding.in_raw or not (looked_up or written):
         return None
 
+    if _rendered_item(finding, given):
+        return UNSURE_WORKED_OUT
     if finding.value in given:
         worked_out = _worked_out_variable(finding.value, given, defined, asked)
         return UNSURE_WORKED_OUT if worked_out else None

@@ -46,6 +46,7 @@ from custom_components.spook.usage_finding import (
 from custom_components.spook.template_reading import (
     UNSURE_GOES_THROUGH_MANY,
     UNSURE_WORKED_OUT,
+    async_entity_ids_in_configuration,
     unsure_in_configuration,
 )
 from custom_components.spook.xray import (
@@ -1084,6 +1085,32 @@ def test_what_only_running_tells(
     }
 
     assert unsure_in_configuration(config) == unsure
+
+
+async def test_a_rendered_loop_item_keeps_the_literals_next_to_it() -> None:
+    """Test a template among the items of a repeat leaves the literal ones known.
+
+    The repairs and finding usages read the same items: the kitchen stays
+    named, only running tells the rest.
+    """
+    config = {
+        "actions": [
+            {
+                "repeat": {
+                    "for_each": ["light.kitchen", "{{ states('input_text.lamp') }}"],
+                    "sequence": [
+                        {
+                            "action": "light.turn_on",
+                            "target": {"entity_id": "{{ repeat.item }}"},
+                        }
+                    ],
+                }
+            }
+        ]
+    }
+
+    assert "light.kitchen" in await async_entity_ids_in_configuration(config)
+    assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
 
 
 def _turn_on(target: dict[str, Any]) -> dict[str, Any]:
