@@ -40,7 +40,13 @@ describe("the settings page", () => {
     const { wrapper } = await mountPanel(hass, "/settings");
     // The strings here are their own keys between brackets. Those are not
     // what somebody reads, so they are left out.
-    const text = wrapper.text().replace(/<[^>]*>/g, "");
+    const text = wrapper
+      .text()
+      .split("<")
+      .map((part, index) =>
+        index === 0 ? part : part.slice(part.indexOf(">") + 1),
+      )
+      .join("");
 
     // Every setting has its row, by its name: only its key is not shown.
     expect(wrapper.findAll("[data-setting]")).toHaveLength(
