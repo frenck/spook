@@ -220,7 +220,7 @@ def _deletable(
     What the lovelace.delete_dashboard action deletes. One that is not
     there is named, with where to find the one meant.
     """
-    if isinstance(found := lookup(hass, wanted), ToolResult):
+    if isinstance(found := lookup(hass, wanted, exact=True), ToolResult):
         return found
     try:
         dashboard, collection, item_id = deletable_dashboard(hass, wanted)

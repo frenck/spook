@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 import re
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, NoReturn
 
 import probatio
 import voluptuous as vol
@@ -33,6 +33,7 @@ from .dashboard_tools import (
     dashboards,
     lookup,
     mode_of,
+    near_matches,
     url_path_of,
     yaml_file_of,
 )
@@ -60,28 +61,52 @@ _URL_PATH_CHARACTERS: Final = re.compile(r"^[a-zA-Z0-9_-]+$")
 THE_MAP: Final = "map"
 
 
-def _found(hass: HomeAssistant, url_path: str | None) -> Dashboard | None:
+def _found(
+    hass: HomeAssistant, url_path: str | None, *, exact: bool = False
+) -> Dashboard | None:
     """Return the dashboard by its URL path, None when there is none.
 
     The default without a URL path is the one Home Assistant's own
-    `lovelace/config` hands out then: the Overview.
+    `lovelace/config` hands out then: the Overview. `exact` for a change:
+    see `lookup`.
     """
-    if isinstance(dashboard := lookup(hass, url_path or DEFAULT_URL_PATH), ToolResult):
+    if isinstance(
+        dashboard := lookup(hass, url_path or DEFAULT_URL_PATH, exact=exact),
+        ToolResult,
+    ):
         return None
     return dashboard
 
 
-def find_dashboard(hass: HomeAssistant, url_path: str | None) -> Dashboard:
-    """Return the dashboard by its URL path, the Overview when none is given."""
-    if (dashboard := _found(hass, url_path)) is None:
+def find_dashboard(
+    hass: HomeAssistant, url_path: str | None, *, exact: bool = False
+) -> Dashboard:
+    """Return the dashboard by its URL path, the Overview when none is given.
+
+    One that differs only in capitals is refused by name when it is not
+    clear which is meant, or always for a change: see `lookup`.
+    """
+    if (dashboard := _found(hass, url_path, exact=exact)) is not None:
+        return dashboard
+
+    given = (url_path or "").strip().strip("/")
+    if near := near_matches(hass, given):
         raise ServiceValidationError(
             translation_domain=DOMAIN,
-            translation_key="lovelace_dashboard_not_found",
-            translation_placeholders={
-                "url_path": (url_path or "").strip().strip("/") or DEFAULT_URL_PATH
-            },
+            translation_key=(
+                "lovelace_dashboard_not_exact"
+                if exact
+                else "lovelace_dashboard_ambiguous"
+            ),
+            translation_placeholders={"url_path": given, "near": ", ".join(near)},
         )
-    return dashboard
+    raise ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key="lovelace_dashboard_not_found",
+        translation_placeholders={
+            "url_path": (url_path or "").strip().strip("/") or DEFAULT_URL_PATH
+        },
+    )
 
 
 def check_config(config: Any) -> None:
@@ -183,8 +208,12 @@ async def async_get_config(hass: HomeAssistant, url_path: str | None) -> dict[st
 
 
 def _storage_dashboard(hass: HomeAssistant, url_path: str | None) -> Dashboard:
-    """Return a dashboard Home Assistant stores, or refuse one read from YAML."""
-    dashboard = find_dashboard(hass, url_path)
+    """Return a dashboard Home Assistant stores, or refuse one read from YAML.
+
+    By its URL path exactly as written: a change never lands on another
+    dashboard whose URL path differs only in capitals.
+    """
+    dashboard = find_dashboard(hass, url_path, exact=True)
     if mode_of(dashboard) == YAML:
         raise ServiceValidationError(
             translation_domain=DOMAIN,
@@ -348,7 +377,11 @@ async def async_create_dashboard(
                 **_described(
                     stored,
                     # A copy: Home Assistant keeps handing out this one.
-                    deepcopy(await _async_config_of(find_dashboard(hass, url_path))),
+                    deepcopy(
+                        await _async_config_of(
+                            find_dashboard(hass, url_path, exact=True)
+                        )
+                    ),
                 ),
                 "created": False,
             }
@@ -367,7 +400,7 @@ async def async_create_dashboard(
 
         if config is not None:
             try:
-                await find_dashboard(hass, item["url_path"]).async_save(
+                await find_dashboard(hass, item["url_path"], exact=True).async_save(
                     deepcopy(config)
                 )
             except HomeAssistantError as err:
@@ -426,7 +459,11 @@ async def async_delete_dashboards(
         found: dict[str, tuple[Dashboard, DictStorageCollection, str]] = {}
         not_found: list[str] = []
         for url_path in url_paths:
-            if _found(hass, url_path) is None:
+            # Not there is no change. Written with other capitals than one
+            # that is, deletable_dashboard refuses it, by name.
+            if _found(hass, url_path, exact=True) is None and not near_matches(
+                hass, url_path
+            ):
                 not_found.append(url_path.strip().strip("/"))
                 continue
             dashboard, collection, item_id = deletable_dashboard(hass, url_path)
@@ -451,22 +488,16 @@ async def async_delete_dashboards(
                 # in the dashboard editor while an earlier one went is in
                 # what comes back, and none can slip in between.
                 config = await _async_config_of(dashboard)
-                stored = dict(collection.data[item_id])
+                # Down for putting back before the delete: Home Assistant
+                # takes it out of the collection, the sidebar and its
+                # dashboards before removing its file, and that can fail.
+                deleted.append((collection, dict(collection.data[item_id]), config))
                 # Through the collection, the way the dashboards page
                 # deletes: Home Assistant takes the panel down and removes
                 # what it stored.
                 await collection.async_delete_item(item_id)
-                deleted.append((collection, stored, config))
-        except HomeAssistantError as err:
-            # All of them, or none: the ones gone already come back, with
-            # their settings and what they held.
-            for collection, stored, config in deleted:
-                await _async_put_back(hass, collection, stored, config)
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="lovelace_dashboards_not_deleted",
-                translation_placeholders={"error": str(err)},
-            ) from err
+        except (HomeAssistantError, OSError) as err:
+            await _async_put_back_all(hass, deleted, err)
 
     return {
         "dashboards": [
@@ -474,6 +505,44 @@ async def async_delete_dashboards(
         ],
         "not_found": sorted(set(not_found)),
     }
+
+
+async def _async_put_back_all(
+    hass: HomeAssistant,
+    deleted: list[tuple[DictStorageCollection, dict[str, Any], Any]],
+    err: Exception,
+) -> NoReturn:
+    """Put back what a batch deleted before it failed, then say so.
+
+    All of them, or none. One that is still there, because its delete
+    failed before Home Assistant took it out, needs nothing. One that does
+    not come back stops none of the others, and is named.
+    """
+    not_put_back = []
+    for collection, stored, config in deleted:
+        if any(
+            item["url_path"] == stored["url_path"] for item in collection.async_items()
+        ):
+            continue
+        try:
+            await _async_put_back(hass, collection, stored, config)
+        except HomeAssistantError, OSError, probatio.Invalid:
+            not_put_back.append(stored["url_path"])
+
+    if not_put_back:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="lovelace_dashboards_not_put_back",
+            translation_placeholders={
+                "error": str(err),
+                "url_paths": ", ".join(not_put_back),
+            },
+        ) from err
+    raise HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="lovelace_dashboards_not_deleted",
+        translation_placeholders={"error": str(err)},
+    ) from err
 
 
 async def _async_put_back(
@@ -489,4 +558,4 @@ async def _async_put_back(
     item = {key: value for key, value in stored.items() if key != "id"}
     await collection.async_create_item({**item, "allow_single_word": True})
     if config is not None:
-        await find_dashboard(hass, stored["url_path"]).async_save(config)
+        await find_dashboard(hass, stored["url_path"], exact=True).async_save(config)

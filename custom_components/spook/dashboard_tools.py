@@ -117,27 +117,72 @@ def yaml_file_of(hass: HomeAssistant, dashboard: Dashboard) -> str:
         return str(path)
 
 
-def lookup(hass: HomeAssistant, url_path: str) -> Dashboard | ToolResult:
-    """Return the dashboard by its URL path, or why there is none to use."""
+def near_matches(hass: HomeAssistant, url_path: str) -> list[str]:
+    """Return the URL paths that differ from this one only in capitals.
+
+    The dashboards page takes capitals, like `Kitchen-Tablet`, so there can
+    be a `kitchen-tablet` next to it, and both are dashboards of their own.
+    """
+    given = url_path.strip().strip("/")
+    return sorted(
+        key
+        for key in dashboards(hass) or {}
+        if key is not None and key != given and key.lower() == given.lower()
+    )
+
+
+def lookup(
+    hass: HomeAssistant, url_path: str, *, exact: bool = False
+) -> Dashboard | ToolResult:
+    """Return the dashboard by its URL path, or why there is none to use.
+
+    As written first. Only to read one, and only when there is no doubt
+    which: one dashboard whose URL path differs only in capitals. A change
+    goes by the URL path exactly as written, `exact`, so it never lands on
+    another dashboard than the one meant.
+    """
     if (found := dashboards(hass)) is None:
         return error("The dashboards of Home Assistant are not loaded.")
 
-    # As written first: the dashboards page takes capitals, like
-    # `Kitchen-Tablet`. Then in lowercase, the way most are written.
     given = url_path.strip().strip("/")
+    if (dashboard := _as_written(found, given, exact=exact)) is not None:
+        return dashboard
+
+    near = near_matches(hass, given)
+    if len(near) == 1 and not exact:
+        return found[near[0]]
+    if near and exact:
+        return error(
+            f"There is no dashboard {given!r}, only {', '.join(map(repr, near))}, "
+            "written with other capitals. A change goes by the URL path exactly "
+            "as written."
+        )
+    if near:
+        return error(
+            f"{given!r} could be {' or '.join(map(repr, near))}: they differ "
+            "only in capitals. Give the URL path exactly as written."
+        )
+    return error(
+        f"There is no dashboard {given or DEFAULT_URL_PATH!r}. Use "
+        "spook__list_dashboards to find the one meant."
+    )
+
+
+def _as_written(
+    found: dict[str | None, Dashboard], given: str, *, exact: bool
+) -> Dashboard | None:
+    """Return the dashboard by its URL path as written, None when there is none.
+
+    The Overview also by no URL path at all, and under the name it had
+    before it was a dashboard of its own.
+    """
     if given and (dashboard := found.get(given)) is not None:
         return dashboard
-
-    wanted = given.lower() or DEFAULT_URL_PATH
-    if (dashboard := found.get(wanted)) is not None:
-        return dashboard
-    if wanted == DEFAULT_URL_PATH and (dashboard := found.get(None)) is not None:
-        return dashboard
-
-    return error(
-        f"There is no dashboard {wanted!r}. Use spook__list_dashboards to "
-        "find the one meant."
-    )
+    if given in ("", DEFAULT_URL_PATH) or (
+        not exact and given.lower() == DEFAULT_URL_PATH
+    ):
+        return found.get(DEFAULT_URL_PATH) or found.get(None)
+    return None
 
 
 async def async_load(dashboard: Dashboard) -> dict[str, Any] | None:

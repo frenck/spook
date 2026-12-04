@@ -16,6 +16,8 @@ import pytest
 
 from tests.ectoplasms.lovelace.tools.house import async_set_up_house
 
+from tests.tool_helpers import async_call_tool
+
 from .conftest import register_actions
 
 if TYPE_CHECKING:
@@ -166,6 +168,34 @@ async def test_two_adds_at_once_list_the_file_once(
     assert garden == [f"{_GARDEN}?v=1"]
     assert isinstance(results[1], ServiceValidationError)
     assert results[1].translation_key == "lovelace_resource_listed_twice"
+
+
+@pytest.mark.usefixtures("house")
+async def test_the_tool_and_the_action_at_once_list_the_file_once(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch, hass_admin_user: MockUser
+) -> None:
+    """Test the assistant tool holds the same lock as the action."""
+    resources = hass.data["lovelace"].resources
+    create = resources.async_create_item
+
+    async def _create_after_a_turn(data: dict[str, Any]) -> dict[str, Any]:
+        await asyncio.sleep(0)
+        return await create(data)
+
+    monkeypatch.setattr(resources, "async_create_item", _create_after_a_turn)
+
+    tool, action = await asyncio.gather(
+        async_call_tool(
+            hass, "spook__add_resource", hass_admin_user, url=f"{_GARDEN}?v=1"
+        ),
+        _add(hass, url=f"{_GARDEN}?v=2"),
+        return_exceptions=True,
+    )
+
+    garden = [url for url, _kind in _listed(hass) if url.startswith(_GARDEN)]
+    assert garden == [f"{_GARDEN}?v=1"]
+    assert not tool.error
+    assert isinstance(action, ServiceValidationError)
 
 
 @pytest.mark.usefixtures("house")

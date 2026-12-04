@@ -12,6 +12,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboard_writing import async_as_read
 from ....llm_tools import AbstractSpookTool, error
+from ....resource_changes import changing_resources
 from ....resource_usage import (
     CUSTOM_PREFIX,
     async_custom_types_in_use,
@@ -145,63 +146,66 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Delete the resource, unless a dashboard looks to be using it."""
         url: str = args["url"].strip()
-        if isinstance(resources := await async_stored_resources(hass), ToolResult):
-            return resources
+        # The lock the lovelace actions hold too, from the list to the
+        # delete.
+        async with changing_resources(hass):
+            if isinstance(resources := await async_stored_resources(hass), ToolResult):
+                return resources
 
-        # Copies, to tell later whether the stored one is still this one.
-        listed = [
-            dict(item)
-            for item in resources.async_items() or []
-            if item.get("url") == url
-        ]
-        if not listed:
-            return error(
-                f"No resource has the URL {url!r}. spook__list_resources lists "
-                "them. Nothing was deleted."
-            )
+            # Copies, to tell later whether the stored one is still this one.
+            listed = [
+                dict(item)
+                for item in resources.async_items() or []
+                if item.get("url") == url
+            ]
+            if not listed:
+                return error(
+                    f"No resource has the URL {url!r}. spook__list_resources lists "
+                    "them. Nothing was deleted."
+                )
 
-        unreadable: set[str] = set()
-        read: dict[str, tuple[Dashboard, str]] = {}
-        named_like = await _async_named_like(hass, url, unreadable, read)
-        # A dashboard that would not load could be the one using it: not
-        # knowing is no reason to go ahead.
-        not_read = list(dashboards_not_read(unreadable))
-        if (named_like or not_read) and not args["delete_anyway"]:
-            refusal: dict[str, Any] = {
-                "error": (
-                    "Dashboards use custom cards named like this file, and "
-                    "those stop showing without it, or Spook could not read "
-                    "every dashboard to tell. Show the person. Only when "
-                    "they say so, call again with delete_anyway. Nothing "
-                    "was deleted."
+            unreadable: set[str] = set()
+            read: dict[str, tuple[Dashboard, str]] = {}
+            named_like = await _async_named_like(hass, url, unreadable, read)
+            # A dashboard that would not load could be the one using it: not
+            # knowing is no reason to go ahead.
+            not_read = list(dashboards_not_read(unreadable))
+            if (named_like or not_read) and not args["delete_anyway"]:
+                refusal: dict[str, Any] = {
+                    "error": (
+                        "Dashboards use custom cards named like this file, and "
+                        "those stop showing without it, or Spook could not read "
+                        "every dashboard to tell. Show the person. Only when "
+                        "they say so, call again with delete_anyway. Nothing "
+                        "was deleted."
+                    ),
+                }
+                if named_like:
+                    refusal["cards_named_like_it"] = named_like
+                if not_read:
+                    refusal["not_looked_at"] = not_read
+                return ToolResult(data=refusal, error=True)
+
+            if isinstance(
+                deleted := await _async_delete(hass, resources, url, (listed, read)),
+                ToolResult,
+            ):
+                return deleted
+
+            data: dict[str, Any] = {
+                "action": "deleted",
+                "url": url,
+                "deleted": deleted,
+                "note": (
+                    "Deleted. A dashboard stops loading it the next time it is "
+                    "opened or reloaded in the browser."
                 ),
             }
-            if named_like:
-                refusal["cards_named_like_it"] = named_like
             if not_read:
-                refusal["not_looked_at"] = not_read
-            return ToolResult(data=refusal, error=True)
-
-        if isinstance(
-            deleted := await _async_delete(hass, resources, url, (listed, read)),
-            ToolResult,
-        ):
-            return deleted
-
-        data: dict[str, Any] = {
-            "action": "deleted",
-            "url": url,
-            "deleted": deleted,
-            "note": (
-                "Deleted. A dashboard stops loading it the next time it is "
-                "opened or reloaded in the browser."
-            ),
-        }
-        if not_read:
-            data["not_looked_at"] = not_read
-        if named_like:
-            data["cards_named_like_it"] = named_like
-            data["note"] += (
-                " The cards named like it stop showing, unless another file holds them."
-            )
-        return ToolResult(data=data)
+                data["not_looked_at"] = not_read
+            if named_like:
+                data["cards_named_like_it"] = named_like
+                data["note"] += (
+                    " The cards named like it stop showing, unless another file holds them."
+                )
+            return ToolResult(data=data)

@@ -72,8 +72,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "b73bf626cc1ec5ad",
-      "source": "8df2481ff891519f",
+      "hash": "804a8527b2b8c99a",
+      "source": "f0cdac1120c40490",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Configuration": "Configuratie",
@@ -127,8 +127,8 @@
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "10e756a7d7ddd047",
-      "source": "935f17c2de881309",
+      "hash": "b0ad4df5d108d102",
+      "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",

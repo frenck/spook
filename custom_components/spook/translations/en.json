@@ -1639,6 +1639,12 @@
     "lovelace_dashboard_not_found": {
       "message": "There is no dashboard {url_path}. A dashboard is named by its URL path: what follows the address of Home Assistant when it is open, like dashboard-kitchen."
     },
+    "lovelace_dashboard_not_exact": {
+      "message": "There is no dashboard {url_path}, only {near}, written with other capitals. A change goes by the URL path exactly as written."
+    },
+    "lovelace_dashboard_ambiguous": {
+      "message": "{url_path} could be any of {near}: they differ only in capitals. Give the URL path exactly as written."
+    },
     "lovelace_dashboard_not_saved": {
       "message": "The dashboard {url_path} has no configuration of its own: Home Assistant makes it up each time it opens. It gets one once somebody takes control of it in its edit menu, or lovelace.save_config saves one."
     },
@@ -1695,6 +1701,9 @@
     },
     "lovelace_dashboards_not_deleted": {
       "message": "Home Assistant did not delete a dashboard: {error}. The ones deleted before it were made again, so none of them is gone."
+    },
+    "lovelace_dashboards_not_put_back": {
+      "message": "Home Assistant did not delete a dashboard: {error}. The ones deleted before it were made again, except {url_paths}: those could not be put back."
     },
     "lovelace_resources_unreachable": {
       "message": "The dashboard resources of Home Assistant are not loaded."

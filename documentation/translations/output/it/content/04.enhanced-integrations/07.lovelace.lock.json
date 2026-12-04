@@ -89,8 +89,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "867f97fcac967155",
-      "source": "8df2481ff891519f",
+      "hash": "b65ec9d8b0aff718",
+      "source": "f0cdac1120c40490",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Configuration": "Configurazione",
@@ -180,8 +180,8 @@
     },
     {
       "id": "delete-a-dashboard",
-      "hash": "b137f4ca4f53bfc9",
-      "source": "935f17c2de881309",
+      "hash": "1e148e6460b369eb",
+      "source": "28baa4d86cb4442e",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",

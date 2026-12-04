@@ -25,6 +25,7 @@ from custom_components.spook.dashboard_writing import dashboards_collection
 from tests.ectoplasms.lovelace.tools.house import (
     HALLWAY,
     KITCHEN,
+    MAP,
     async_saved,
     hallway,
     kitchen,
@@ -185,6 +186,82 @@ async def test_create_takes_what_the_dashboards_page_takes(
     response = await _delete(hass, url_path=url_path)
     assert response["dashboards"][0]["url_path"] == url_path
     assert url_path not in _dashboards(hass)
+
+
+async def test_two_dashboards_that_differ_only_in_capitals(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test each is used by its URL path exactly as written, never the other.
+
+    A read in other capitals is refused when it could be either. A change
+    is refused in other capitals, naming the one that is there.
+    """
+    await _create(hass, url_path="Kitchen-Tablet", title="Big", config=WELCOME)
+    await _create(hass, url_path="kitchen-tablet", title="Small")
+
+    read = await hass.services.async_call(
+        "lovelace",
+        "get_config",
+        {"url_path": "Kitchen-Tablet"},
+        blocking=True,
+        return_response=True,
+    )
+    assert read["config"] == WELCOME
+
+    for service, data, key in (
+        ("get_config", {"url_path": "KITCHEN-TABLET"}, "lovelace_dashboard_ambiguous"),
+        (
+            "save_config",
+            {"url_path": "KITCHEN-TABLET", "config": WELCOME},
+            "lovelace_dashboard_not_exact",
+        ),
+        (
+            "delete_dashboard",
+            {"url_path": "KITCHEN-TABLET"},
+            "lovelace_dashboard_not_exact",
+        ),
+    ):
+        with pytest.raises(ServiceValidationError) as raised:
+            await hass.services.async_call(
+                "lovelace", service, data, blocking=True, return_response=True
+            )
+        assert raised.value.translation_key == key
+        assert "Kitchen-Tablet, kitchen-tablet" in str(raised.value)
+
+    tool = await async_call_tool(
+        hass, "spook__delete_dashboard", hass_admin_user, dashboard="KITCHEN-TABLET"
+    )
+    assert tool.error
+    assert "other capitals" in tool.data["error"]
+
+    response = await _delete(hass, url_path="kitchen-tablet")
+    assert [dashboard["title"] for dashboard in response["dashboards"]] == ["Small"]
+    assert "Kitchen-Tablet" in _dashboards(hass)
+    assert await async_saved(hass, "Kitchen-Tablet") == WELCOME
+
+
+async def test_one_dashboard_in_other_capitals(hass: HomeAssistant) -> None:
+    """Test a read finds the one there is; a change wants it exactly as written."""
+    await _create(hass, url_path="Kitchen-Tablet", title="Big", config=WELCOME)
+
+    read = await hass.services.async_call(
+        "lovelace",
+        "get_config",
+        {"url_path": "kitchen-tablet"},
+        blocking=True,
+        return_response=True,
+    )
+    assert read["url_path"] == "Kitchen-Tablet"
+
+    with pytest.raises(ServiceValidationError) as raised:
+        await hass.services.async_call(
+            "lovelace",
+            "save_config",
+            {"url_path": "kitchen-tablet", "config": {"views": []}},
+            blocking=True,
+        )
+    assert raised.value.translation_key == "lovelace_dashboard_not_exact"
+    assert await async_saved(hass, "Kitchen-Tablet") == WELCOME
 
 
 async def test_create_is_idempotent(hass: HomeAssistant) -> None:
@@ -432,6 +509,68 @@ async def test_delete_puts_back_what_went_when_a_later_one_fails(
         key: value for key, value in settings.items() if key != "id"
     }
     assert await async_saved(hass) == kitchen()
+    assert await async_saved(hass, HALLWAY) == hallway()
+
+
+async def test_delete_puts_back_one_gone_before_its_delete_failed(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a delete that fails after Home Assistant took it out is put back too.
+
+    Home Assistant takes the hallway out of the collection, the sidebar
+    and its dashboards, and then fails to remove its file.
+    """
+    collection = dashboards_collection(hass)
+    delete = collection.async_delete_item
+
+    async def _gone_then_fail(item_id: str) -> None:
+        await delete(item_id)
+        if item_id == "hallway":
+            msg = "read-only file system"
+            raise PermissionError(msg)
+
+    monkeypatch.setattr(collection, "async_delete_item", _gone_then_fail)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _delete(hass, url_path=[KITCHEN, HALLWAY])
+
+    assert raised.value.translation_key == "lovelace_dashboards_not_deleted"
+    assert {KITCHEN, HALLWAY} <= _dashboards(hass)
+    assert {KITCHEN, HALLWAY} <= set(hass.data[DATA_PANELS])
+    assert await async_saved(hass) == kitchen()
+    assert await async_saved(hass, HALLWAY) == hallway()
+
+
+async def test_delete_names_one_it_could_not_put_back(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a put back that fails stops none of the others, and is named."""
+    collection = dashboards_collection(hass)
+    delete = collection.async_delete_item
+    create = collection.async_create_item
+
+    async def _fail_the_map(item_id: str) -> None:
+        if item_id == "map":
+            msg = "disk full"
+            raise HomeAssistantError(msg)
+        await delete(item_id)
+
+    async def _not_the_kitchen(data: dict[str, Any]) -> dict[str, Any]:
+        if data["url_path"] == KITCHEN:
+            msg = "disk full"
+            raise HomeAssistantError(msg)
+        return await create(data)
+
+    monkeypatch.setattr(collection, "async_delete_item", _fail_the_map)
+    monkeypatch.setattr(collection, "async_create_item", _not_the_kitchen)
+
+    with pytest.raises(HomeAssistantError) as raised:
+        await _delete(hass, url_path=[KITCHEN, HALLWAY, MAP])
+
+    assert raised.value.translation_key == "lovelace_dashboards_not_put_back"
+    assert KITCHEN in str(raised.value)
+    assert HALLWAY not in str(raised.value)
+    assert {HALLWAY, MAP} <= _dashboards(hass)
     assert await async_saved(hass, HALLWAY) == hallway()
 
 

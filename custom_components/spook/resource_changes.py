@@ -35,11 +35,12 @@ _WEB_SCHEMES: Final = frozenset({"http", "https"})
 _CHANGING: HassKey[asyncio.Lock] = HassKey("spook_resources_changing")
 
 
-def _changing(hass: HomeAssistant) -> asyncio.Lock:
+def changing_resources(hass: HomeAssistant) -> asyncio.Lock:
     """Return the lock held from reading the resources to changing them.
 
     Two calls at once would each check against a list without the other's
-    file, and both add it: the same file, listed twice.
+    file, and both add it: the same file, listed twice. The actions and the
+    assistant tools hold the same one.
     """
     return hass.data.setdefault(_CHANGING, asyncio.Lock())
 
@@ -143,7 +144,7 @@ async def async_add_resources(
     So asked again, nothing changes. Every URL is checked before the first
     is added.
     """
-    async with _changing(hass):
+    async with changing_resources(hass):
         resources = await async_resources(hass)
         items = [dict(item) for item in resources.async_items() or []]
         wanted = {url.strip(): resource_type for url in urls}
@@ -168,7 +169,7 @@ async def async_remove_resources(hass: HomeAssistant, urls: Iterable[str]) -> No
 
     A URL that is not listed is no change, so asked again, nothing changes.
     """
-    async with _changing(hass):
+    async with changing_resources(hass):
         resources = await async_resources(hass)
         wanted = {url.strip() for url in urls}
 
