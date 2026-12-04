@@ -95,7 +95,7 @@ function fillSeed(language: string, options: { asIds: boolean }): void {
 
   for (const file of readdirSync(FILLED_SEED, { recursive: true })) {
     const path = join(FILLED_SEED, String(file));
-    // Images stay as they are: read as text, they come out broken.
+    // The PNG icons stay as they are: read as text, they come out broken.
     if (statSync(path).isFile() && !path.endsWith(".png")) {
       writeFileSync(path, fill(readFileSync(path, "utf-8"), options));
     }
