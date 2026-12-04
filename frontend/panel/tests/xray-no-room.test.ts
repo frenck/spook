@@ -412,13 +412,20 @@ describe("standing in for a row that went", () => {
 /** Home Assistant, with an answer to `spook/xray/area` for no room. */
 const withNoRoom = (answer: XrayArea) => {
   const assistant = homeAssistant();
-  const state = { noRoom: answer };
+  const state = {
+    noRoom: answer,
+    /** Set to make `spook/xray/area` fail with this error. */
+    refuse: undefined as { code: string; message: string } | undefined,
+  };
   const faked = assistant.callWS.getMockImplementation()!;
   assistant.callWS.mockImplementation((async (
     message: Record<string, unknown>,
   ) => {
     if (message.type === "spook/xray/area") {
       expect(message.area_id).toBeNull();
+      if (state.refuse) {
+        throw state.refuse;
+      }
       return structuredClone(state.noRoom);
     }
     return faked(message);
@@ -475,6 +482,23 @@ const rowIds = (wrapper: Awaited<ReturnType<typeof mountPanel>>["wrapper"]) =>
     .map((each) => each.attributes("data-no-room-row"));
 
 describe("the list of No room yet", () => {
+  it("tries again on request after a read that failed", async () => {
+    const { hass, state, asks } = withNoRoom(twelve());
+    state.refuse = { code: "unknown_error", message: "No" };
+    const { wrapper } = await mountPanel(hass, "/xray/no-room");
+
+    expect(wrapper.find("[data-xray-problem]").text()).toContain(
+      "xray.problems.failed",
+    );
+
+    state.refuse = undefined;
+    await wrapper.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(asks()).toBe(2);
+    expect(rowIds(wrapper)).toEqual(["door", "motion", "lamp", "phone"]);
+  });
+
   it("lists every device by integration, each a door into Home Assistant", async () => {
     const { hass } = withNoRoom(twelve());
     hass.areas = { utility: { area_id: "utility", name: "Utility room" } };

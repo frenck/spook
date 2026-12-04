@@ -328,6 +328,91 @@ describe("when there is nothing to draw", () => {
   });
 });
 
+describe("trying again after a read that failed", () => {
+  it("offers no button while Spook is on its way back by itself", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseXraySubscribe = { code: "not_loaded", message: "Not now" };
+    const { wrapper } = await mountPanel(hass, "/xray");
+
+    expect(wrapper.find("[data-xray-problem]").text()).toContain(
+      "xray.problems.not_loaded",
+    );
+    expect(wrapper.find("[data-xray-retry]").exists()).toBe(false);
+  });
+
+  it("draws the home once trying again works", async () => {
+    const { hass, state, callWS, followsXray } = homeAssistant();
+    state.xray = twoFloors();
+    state.refuseXray = { code: "unknown_error", message: "No" };
+    const { wrapper } = await mountPanel(hass, "/xray");
+
+    // Nothing follows the home after this: a tick cannot try again.
+    expect(followsXray()).toBe(false);
+
+    // The answer waits until let through, to see the button while busy.
+    let answer = () => {};
+    const waiting = new Promise<void>((resolve) => (answer = resolve));
+    const faked = callWS.getMockImplementation()!;
+    callWS.mockImplementation((async (message: Record<string, unknown>) => {
+      if (message.type === "spook/xray/overview") {
+        await waiting;
+      }
+      return faked(message);
+    }) as typeof faked);
+
+    state.refuseXray = undefined;
+    const button = wrapper.find("[data-xray-retry]");
+    expect(button.text()).toContain("xray.try_again");
+    (button.element as HTMLElement).focus();
+    await button.trigger("click");
+    await flushPromises();
+
+    // Busy until it answers, and a second press asks nothing more. It stays
+    // focusable: a disabled button would drop the focus.
+    expect(button.attributes("aria-disabled")).toBe("true");
+    expect(button.attributes("disabled")).toBeUndefined();
+    expect(document.activeElement).toBe(button.element);
+    await button.trigger("click");
+    await flushPromises();
+    expect(overviewAsks(callWS)).toBe(2);
+
+    answer();
+    await flushPromises();
+
+    expect(overviewAsks(callWS)).toBe(2);
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+    expect(wrapper.findAll("[data-xray-area]")).toHaveLength(2);
+    expect(followsXray()).toBe(true);
+
+    // The focus goes to the picture, not to nothing.
+    expect(document.activeElement?.getAttribute("aria-label")).toContain(
+      "xray.picture.label",
+    );
+  });
+
+  it("keeps saying so when trying again fails too, ready for another try", async () => {
+    const { hass, state, callWS } = homeAssistant();
+    state.refuseXray = { code: "unknown_error", message: "No" };
+    const { wrapper } = await mountPanel(hass, "/xray");
+    const said = wrapper.find("[data-xray-problem] [role=status] p").element;
+
+    await wrapper.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(overviewAsks(callWS)).toBe(2);
+    // The same words, drawn anew in the live region: heard again.
+    const saidAgain = wrapper.find("[data-xray-problem] [role=status] p");
+    expect(saidAgain.text()).toContain("xray.problems.failed");
+    expect(saidAgain.element).not.toBe(said);
+    const button = wrapper.find("[data-xray-retry]");
+    expect(button.attributes("aria-disabled")).toBe("false");
+
+    await button.trigger("click");
+    await flushPromises();
+    expect(overviewAsks(callWS)).toBe(3);
+  });
+});
+
 describe("X-ray's own door in the sidebar", () => {
   it("shows X-ray alone, with a bar of its own and the way to Spook", async () => {
     const { hass, state } = homeAssistant();

@@ -10,6 +10,7 @@
 import { computed, useTemplateRef } from "vue";
 import SpookGhost from "../../components/SpookGhost.vue";
 import XrayNoRoomSide from "../../components/xray/XrayNoRoomSide.vue";
+import XrayProblem from "../../components/xray/XrayProblem.vue";
 import { useStrings } from "../../composables/strings";
 import { useKeptPlace, useXrayNoRoom } from "../../composables/xray-no-room";
 import { navigateInHomeAssistant, useHass } from "../../hass";
@@ -24,7 +25,7 @@ import {
 
 const t = useStrings();
 const hass = useHass();
-const { noRoom, problem } = useXrayNoRoom();
+const { noRoom, problem, retrying, retry } = useXrayNoRoom();
 
 /** How many integrations get a group of their own, before the rest. */
 const NAMED_GROUPS = 8;
@@ -68,14 +69,12 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
 
 <template>
   <div class="xray flex min-h-0 flex-1 flex-col" data-xray-page>
-    <div
+    <XrayProblem
       v-if="problem"
-      class="mx-auto flex max-w-110 flex-1 flex-col items-center justify-center gap-4 px-6 py-16 text-center"
-      data-xray-problem
-    >
-      <SpookGhost :light="!hass.themes.darkMode" mood="ghosted" :size="72" />
-      <p class="text-sm text-muted">{{ t(`xray.problems.${problem}`) }}</p>
-    </div>
+      :problem="problem"
+      :retrying="retrying"
+      @retry="retry"
+    />
 
     <div
       v-else-if="!rows"

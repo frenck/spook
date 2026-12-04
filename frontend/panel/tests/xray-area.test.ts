@@ -497,4 +497,22 @@ describe("when there is nothing to show", () => {
       "xray.problems.not_loaded",
     );
   });
+
+  it("tries again on request after a read that failed", async () => {
+    const { hass, state, asks } = withArea(livingRoom);
+    state.refuseXray = { code: "unknown_error", message: "No" };
+    const { wrapper } = await mountPanel(hass, "/xray/area/living");
+
+    expect(wrapper.find("[data-xray-problem]").text()).toContain(
+      "xray.problems.failed",
+    );
+
+    state.refuseXray = undefined;
+    await wrapper.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(asks()).toHaveLength(2);
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-room]").exists()).toBe(true);
+  });
 });

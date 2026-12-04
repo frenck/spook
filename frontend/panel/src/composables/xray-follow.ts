@@ -6,6 +6,10 @@
  * Asking again is cheap, and the newest answer is all there is to keep. The
  * first ask goes once the subscription is there, so no change falls between
  * the two.
+ *
+ * A read that failed for good lets the subscription go: no tick asks again
+ * after it, only a reconnect does. `retry` starts over on request, for the
+ * home that is quiet.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import {
@@ -31,6 +35,8 @@ export const useXrayFollow = <Answer>(
   /** The newest answer, undefined until the first one came. */
   const answer = shallowRef<Answer>();
   const problem = ref<RulesProblem>();
+  /** A retry is under way, until it answers or fails again. */
+  const retrying = ref(false);
 
   let stopped = false;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -74,6 +80,7 @@ export const useXrayFollow = <Answer>(
     // What it showed is no longer followed, so it is not shown as if it were.
     answer.value = undefined;
     problem.value = why;
+    retrying.value = false;
     if (why !== "failed") {
       retryLater();
     }
@@ -95,6 +102,7 @@ export const useXrayFollow = <Answer>(
         }
         answer.value = answered;
         problem.value = undefined;
+        retrying.value = false;
       } while (askAgain);
     } catch (error) {
       if (current === generation) {
@@ -153,6 +161,17 @@ export const useXrayFollow = <Answer>(
     subscribe();
   };
 
+  /** Starts over after a read that failed, once at a time. */
+  const retry = () => {
+    if (retrying.value || problem.value !== "failed") {
+      return;
+    }
+
+    retrying.value = true;
+    drop();
+    subscribe();
+  };
+
   const connection = hass.value.connection;
   connection.addEventListener("ready", reconnected);
 
@@ -165,5 +184,5 @@ export const useXrayFollow = <Answer>(
 
   subscribe();
 
-  return { answer, problem };
+  return { answer, problem, retrying, retry };
 };
