@@ -186,14 +186,19 @@ def render_variables(
     for key, value in variables.items():
         if skip_given and key in scope:
             continue
-        if uses_random(value):
-            walk.unsure.append(f"variable {key} draws something at random")
         try:
             rendered = render(walk.taint, value, scope)
         except NotKnown as err:
             rendered = Unknown(key, err.why)
         except TemplateError as err:
             raise StepError(safe_error_message(str(err)), stops_always=True) from None
+
+        # One draw is no prediction of the next: what reads it cannot be
+        # told, like a branch on a coin flip.
+        if uses_random(value) and not isinstance(rendered, Unknown):
+            walk.unsure.append(f"variable {key} draws something at random")
+            rendered = Unknown(key, "it is drawn at random")
+
         scope[key] = rendered
         assigned[key] = rendered
     return assigned

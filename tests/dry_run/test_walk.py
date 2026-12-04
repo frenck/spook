@@ -108,10 +108,21 @@ async def test_a_change_reaches_the_device_and_its_groups(hass: HomeAssistant) -
         hass, automation(desk_on, _is("light.downstairs", "on"))
     )
     reads_sibling = await dry_run(hass, automation(desk_on, _is("light.lounge", "on")))
+    # The group's members change with it, and so do their devices.
+    group_reads_power = await dry_run(
+        hass,
+        automation(
+            {"action": "light.turn_off", "target": {"entity_id": "light.downstairs"}},
+            _is("sensor.desk_power", "0"),
+        ),
+    )
 
     assert reads_power["why"] == "it reads sensor.desk_power, which action/0 changes"
     assert reads_group["why"] == "it reads light.downstairs, which action/0 changes"
     assert reads_sibling["ends"] == "finished"
+    assert (
+        group_reads_power["why"] == "it reads sensor.desk_power, which action/0 changes"
+    )
 
 
 async def test_a_call_spook_cannot_bound_makes_every_read_unknown(
@@ -536,6 +547,116 @@ async def test_an_entity_handed_in_the_data_is_tainted(hass: HomeAssistant) -> N
     assert answer["why"] == "it reads media_player.kitchen, which action/0 may change"
 
 
+async def test_a_tts_engine_changes_when_it_speaks(hass: HomeAssistant) -> None:
+    """Test the state of a tts engine, when it last spoke, is not known after."""
+    hass.states.async_set("tts.cloud", "2026-12-04T10:00:00+00:00")
+    hass.services.async_register("tts", "speak", lambda _call: None)
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "tts.speak",
+                "target": {"entity_id": "tts.cloud"},
+                "data": {"message": "Boo"},
+            },
+            _is("tts.cloud", "2026-12-04T10:00:00+00:00"),
+        ),
+    )
+
+    assert _step(answer, "action/0")["entities"] == {"tts.cloud": "every_run"}
+    assert answer["why"] == "it reads tts.cloud, which action/0 changes"
+
+
+async def test_an_entity_handed_next_to_unknown_data_is_tainted(
+    hass: HomeAssistant,
+) -> None:
+    """Test a message nobody knows leaves the media player tts.speak plays on."""
+    hass.states.async_set("tts.cloud", "unknown")
+    hass.states.async_set("media_player.kitchen", "idle")
+    hass.services.async_register("tts", "speak", lambda _call: None)
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "tts.speak",
+                "target": {"entity_id": "tts.cloud"},
+                "data": {
+                    "media_player_entity_id": "media_player.kitchen",
+                    "message": "{{ trigger.to_state.name }} opened",
+                },
+            },
+            _is("media_player.kitchen", "idle"),
+        ),
+    )
+
+    assert _step(answer, "action/0")["data"].startswith("unknown: ")
+    assert answer["why"] == "it reads media_player.kitchen, which action/0 may change"
+
+
+async def test_an_unknown_entity_handed_over_taints_the_house(
+    hass: HomeAssistant,
+) -> None:
+    """Test a media player nobody knows can be any player, so none is known."""
+    hass.states.async_set("tts.cloud", "unknown")
+    hass.states.async_set("media_player.kitchen", "idle")
+    hass.services.async_register("tts", "speak", lambda _call: None)
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "tts.speak",
+                "target": {"entity_id": "tts.cloud"},
+                "data": {
+                    "media_player_entity_id": "{{ trigger.entity_id }}",
+                    "message": "Boo",
+                },
+            },
+            _is("media_player.kitchen", "idle"),
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["why"] == (
+        "it reads the house, after action/0 hands over media_player_entity_id"
+    )
+
+
+async def test_a_preset_mode_a_fan_does_not_have_stops_the_run(
+    hass: HomeAssistant,
+) -> None:
+    """Test a fan refuses a preset mode it does not list, before it turns on."""
+    hass.states.async_set("fan.attic", "off", {"preset_modes": ["eco"]})
+    hass.states.async_set("fan.loft", "off")
+    async_mock_service(
+        hass,
+        "fan",
+        "turn_on",
+        schema=cv.make_entity_service_schema({probatio.Optional("preset_mode"): str}),
+    )
+
+    def _turbo(entity_id: str) -> dict[str, Any]:
+        return {
+            "action": "fan.turn_on",
+            "target": {"entity_id": entity_id},
+            "data": {"preset_mode": "turbo"},
+        }
+
+    refused = await dry_run(hass, automation(_turbo("fan.attic"), HALL_ON))
+    not_said = await dry_run(hass, automation(_turbo("fan.loft"), HALL_ON))
+
+    assert refused["ends"] == "error"
+    assert refused["at"] == "action/0"
+    assert _step(refused, "action/0")["entities"] == {"fan.attic": "refuses"}
+    assert not_said["ends"] == "cannot_tell"
+    assert not_said["why"] == (
+        "fan.loft does not report its preset modes, so whether it takes turbo "
+        "is not known"
+    )
+
+
 async def test_a_trigger_named_by_its_registry_id(hass: HomeAssistant) -> None:
     """Test a trigger naming its entity by registry ID hands on the entity ID."""
     entry = er.async_get(hass).async_get_or_create(
@@ -801,6 +922,26 @@ async def test_trigger_variables_see_the_ones_before_them(hass: HomeAssistant) -
 
     assert answer["ends"] == "finished"
     assert _step(answer, "action/0")["variables"] == {"level": 6}
+
+
+async def test_a_variable_drawn_at_random_decides_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """Test a branch on a coin flip kept in a variable is not predicted."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {"variables": {"coin": "{{ [true, false] | random }}"}},
+            {
+                "if": [{"condition": "template", "value_template": "{{ coin }}"}],
+                "then": [HALL_ON],
+            },
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"].startswith("action/1")
+    assert answer["changes_nothing"] is None
 
 
 @pytest.mark.parametrize(

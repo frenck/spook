@@ -46,7 +46,9 @@ from .unknown import Unknown, noticing_unknown_reads
 from .verdicts import (
     ALREADY,
     EVERY_RUN,
+    MayRefuse,
     can_refuse,
+    changes_no_state,
     every_run,
     judge,
     refusal,
@@ -228,11 +230,13 @@ def _part(config: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
 def _only_what_data_aims_at(
     walk: Walk, config: dict[str, Any], path: str, why: str
 ) -> dict[str, Any]:
-    """Return the step with only what its data aims at, from data not all known.
+    """Return the step with only what of its data is known, from data not all known.
 
     Data can aim too, like `data: {entity_id: light.hall}`, and that has to
     be known like a target: the brightness next to it not being known leaves
-    a call to the hall light all the same.
+    a call to the hall light all the same. The rest that is known stays for
+    the entities it hands the action, like the media player of tts.speak:
+    those change all the same. Nothing judges it, the data is not known.
     """
     kept = {key: value for key, value in config.items() if key not in _DATA_KEYS}
     for key in _DATA_KEYS:
@@ -256,8 +260,24 @@ def _only_what_data_aims_at(
             raise Ended(
                 CANNOT_TELL, at=path, why=f"what it aims at is not known: {err.why}"
             ) from None
-        if aims:
-            kept[key] = aims
+
+        known = dict(aims)
+        for inner, value in data.items():
+            if inner in _AIM_KEYS:
+                continue
+            try:
+                check_reads(walk.taint, value, walk.variables)
+            except NotKnown:
+                # An entity handed over that is not known can be any entity
+                # the action changes. Spook goes by the name of the field,
+                # like media_player_entity_id: a field named otherwise that
+                # holds entities is missed.
+                if "entity" in inner:
+                    walk.taint.add_everything(f"{path} hands over {inner}")
+                continue
+            known[inner] = value
+        if known:
+            kept[key] = known
     return kept
 
 
@@ -434,7 +454,7 @@ def _judge_entities(
 
     _taint_handed_entities(walk, call, set(reached))
 
-    if not says_something(call.domain, call.service):
+    if not changes_no_state(call.domain, call.service):
         walk.taint.add(
             hass,
             (
@@ -479,7 +499,8 @@ def _verdict(
     # stop the run there, neither is the rest of the run.
     why = _not_known_why(walk.taint, call, entity_id)
     if why is not None:
-        if can_refuse(call.domain, call.service):
+        data = None if call.data_unknown is not None else call.data
+        if can_refuse(call.domain, call.service, data):
             raise Ended(
                 CANNOT_TELL,
                 at=call.path,
@@ -488,7 +509,11 @@ def _verdict(
         return unknown(why)
 
     data = call.judged if call.judged is not None else call.data
-    if (refused := refusal(call.domain, call.service, data, state)) is not None:
+    try:
+        refused = refusal(call.domain, call.service, data, state)
+    except MayRefuse as err:
+        raise Ended(CANNOT_TELL, at=call.path, why=err.why) from None
+    if refused is not None:
         message, stops_always = refused
         row.setdefault("refused_by", entity_id)
         raise StepError(message, stops_always=stops_always)

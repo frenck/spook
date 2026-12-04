@@ -108,6 +108,19 @@ def _members(hass: HomeAssistant, entity_id: str) -> list[str]:
     return []
 
 
+def _device_siblings(entity_registry: er.EntityRegistry, entity_id: str) -> list[str]:
+    """Return the entities of the device this entity is on, itself included."""
+    entry = entity_registry.async_get(entity_id)
+    if entry is None or entry.device_id is None:
+        return []
+    return [
+        device_entry.entity_id
+        for device_entry in er.async_entries_for_device(
+            entity_registry, entry.device_id, include_disabled_entities=True
+        )
+    ]
+
+
 def reach(hass: HomeAssistant, entity_ids: set[str]) -> set[str]:
     """Return what a change of these entities reaches, by the rule above.
 
@@ -118,20 +131,16 @@ def reach(hass: HomeAssistant, entity_ids: set[str]) -> set[str]:
     entity_registry = er.async_get(hass)
     reached = set(entity_ids)
 
-    # Their devices' other entities.
-    for entity_id in entity_ids:
-        entry = entity_registry.async_get(entity_id)
-        if entry is None or entry.device_id is None:
-            continue
-        reached.update(
-            device_entry.entity_id
-            for device_entry in er.async_entries_for_device(
-                entity_registry, entry.device_id, include_disabled_entities=True
-            )
-        )
-
-    # What the groups among them hold changes with them, all the way down.
-    _close(reached, lambda entity_id: _members(hass, entity_id))
+    # Their devices' other entities, and what the groups among them hold,
+    # all the way down. Together: a lamp in a light group changes with the
+    # group, and so does the power sensor on that lamp's device.
+    _close(
+        reached,
+        lambda entity_id: [
+            *_members(hass, entity_id),
+            *_device_siblings(entity_registry, entity_id),
+        ],
+    )
 
     # And the groups they are in change along, all the way up. Not the other
     # members of those groups: they stay as they are.

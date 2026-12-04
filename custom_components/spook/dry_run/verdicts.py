@@ -30,6 +30,7 @@ from homeassistant.components.light import (
     ATTR_BRIGHTNESS_PCT,
     ATTR_COLOR_TEMP_KELVIN,
     ATTR_EFFECT,
+    ATTR_FLASH,
     ATTR_MAX_COLOR_TEMP_KELVIN,
     ATTR_MIN_COLOR_TEMP_KELVIN,
     ATTR_SUPPORTED_COLOR_MODES,
@@ -81,9 +82,11 @@ _STEPS: Final = frozenset(
 )
 _STEP_PREFIXES: Final = ("decrease_", "increase_", "next_", "previous_")
 
-# What only says something: running it twice says it twice. It changes no
-# state, so it taints nothing either.
+# What only says something: running it twice says it twice. A notify or
+# tts entity it reaches does change: its state is when it last spoke. And so
+# does the media player tts.speak plays on.
 _SAYS_SOMETHING_DOMAINS: Final = frozenset({"notify", "tts"})
+# What says something and changes no state at all, so it taints nothing.
 _SAYS_SOMETHING_ACTIONS: Final = frozenset(
     {
         ("logbook", "log"),
@@ -106,6 +109,10 @@ _ON_OFF_DOMAINS: Final = frozenset(
     }
 )
 
+# What a fan is asked for as its preset mode, and the ones it lists.
+_PRESET_MODE: Final = "preset_mode"
+_PRESET_MODES: Final = "preset_modes"
+
 # What a turn_on or turn_off can ask for besides on or off, judged by the
 # attribute that reports it, per domain. Anything else asked for is not
 # judged, and the verdict is unknown.
@@ -123,7 +130,6 @@ _NOT_ABOUT_THE_END_STATE: Final = {
 _LIGHT_ATTRIBUTES: Final = frozenset(
     {ATTR_BRIGHTNESS, ATTR_BRIGHTNESS_PCT, ATTR_COLOR_TEMP_KELVIN, ATTR_EFFECT}
 )
-_LIGHT_EVERY_RUN: Final = frozenset({"flash"})
 # A brightness step stops at full, and at off.
 _LIGHT_STEPS: Final = frozenset({"brightness_step", "brightness_step_pct"})
 
@@ -157,14 +163,27 @@ def says_something(domain: str, service: str) -> bool:
     )
 
 
+def changes_no_state(domain: str, service: str) -> bool:
+    """Return whether this action changes no state, not even of what it reaches."""
+    return (domain, service) in _SAYS_SOMETHING_ACTIONS
+
+
 def every_run(domain: str, service: str) -> bool:
     """Return whether this action changes something every time it runs."""
     return service in _EVERY_RUN_ACTIONS or says_something(domain, service)
 
 
-def can_refuse(domain: str, service: str) -> bool:
-    """Return whether this action can refuse an entity, by what the entity takes."""
-    return (domain, service) in _SETTERS
+def can_refuse(domain: str, service: str, data: dict[str, Any] | None) -> bool:
+    """Return whether this action can refuse an entity, by what the entity takes.
+
+    `data` is None when it is not known: a fan can then be asked for a
+    preset mode it does not have.
+    """
+    if (domain, service) in _SETTERS:
+        return True
+    return (domain, service) == ("fan", "turn_on") and (
+        data is None or _PRESET_MODE in data
+    )
 
 
 def _steps(service: str) -> bool:
@@ -275,6 +294,15 @@ def _acting_domain(
     return domain
 
 
+class MayRefuse(Exception):  # noqa: N818 - it says what happened
+    """Whether the action refuses the entity is not known."""
+
+    def __init__(self, why: str) -> None:
+        """Keep why, in words."""
+        super().__init__(why)
+        self.why = why
+
+
 def refusal(
     domain: str, service: str, data: dict[str, Any], state: State
 ) -> tuple[str, bool] | None:
@@ -284,7 +312,10 @@ def refusal(
     stops a run also with continue_on_error. Outside the range of a number,
     or an option that is not one, is an error continue_on_error passes over.
     None when it does not refuse, or the entity does not say enough.
+    Raises `MayRefuse` where not saying enough leaves it open.
     """
+    if (domain, service) == ("fan", "turn_on"):
+        return _fan_refusal(data, state)
     if (domain, service) not in _SETTERS:
         return None
 
@@ -310,6 +341,29 @@ def refusal(
             message = f"{data.get('option')} is not an option of {state.entity_id}."
             return message, False
     return None
+
+
+def _fan_refusal(data: dict[str, Any], state: State) -> tuple[str, bool] | None:
+    """Return why a fan refuses to turn on with this preset mode, if it does.
+
+    The fan checks the preset mode before it turns on, and raises an error
+    continue_on_error passes over. It holds it to its preset modes, which
+    it only reports when it supports speeds or preset modes.
+    """
+    if (preset_mode := data.get(_PRESET_MODE)) is None:
+        return None
+    if _PRESET_MODES not in state.attributes:
+        why = (
+            f"{state.entity_id} does not report its preset modes, so whether "
+            f"it takes {preset_mode} is not known"
+        )
+        raise MayRefuse(why)
+
+    preset_modes = state.attributes[_PRESET_MODES]
+    if isinstance(preset_modes, list) and preset_mode in preset_modes:
+        return None
+    message = f"{preset_mode} is not a preset mode of {state.entity_id}."
+    return message, False
 
 
 def _judge_setter(state: State, domain: str, data: dict[str, Any], field: str) -> Any:
@@ -427,7 +481,11 @@ def _judge_light(  # noqa: PLR0911
     light supports counts: Home Assistant leaves out the rest before the
     light gets the call.
     """
-    if _LIGHT_EVERY_RUN.intersection(data):
+    # Home Assistant leaves out a flash for a light that cannot flash.
+    features = int(state.attributes.get(ATTR_SUPPORTED_FEATURES) or 0)
+    if not features & LightEntityFeature.FLASH:
+        data = {key: value for key, value in data.items() if key != ATTR_FLASH}
+    elif ATTR_FLASH in data:
         return EVERY_RUN
     if _LIGHT_STEPS.intersection(data):
         return unknown(

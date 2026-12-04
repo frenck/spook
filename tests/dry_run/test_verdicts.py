@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.light.const import DATA_PROFILES
 from homeassistant.core import State
 
-from custom_components.spook.dry_run.verdicts import judge, refusal
+from custom_components.spook.dry_run.verdicts import MayRefuse, judge, refusal
 import pytest
 
 if TYPE_CHECKING:
@@ -131,7 +131,16 @@ _ON_OFF_LIGHT = State("light.porch", "off", {"supported_color_modes": ["onoff"]}
                 )
             },
         ),
-        ("light.turn_on", {"flash": "short"}, _ON_LIGHT, "every_run"),
+        # Home Assistant leaves out a flash for a light that cannot flash.
+        ("light.turn_on", {"flash": "short"}, _ON_LIGHT, "already"),
+        (
+            "light.turn_on",
+            {"flash": "short"},
+            State(
+                "light.lounge", "on", {**_ON_LIGHT.attributes, "supported_features": 12}
+            ),
+            "every_run",
+        ),
         # Every run.
         ("light.toggle", {}, _ON_LIGHT, "every_run"),
         ("tts.speak", {"message": "Boo"}, State("tts.cloud", "unknown"), "every_run"),
@@ -448,6 +457,25 @@ async def test_a_default_light_profile_leaves_a_light_that_is_on(
         ),
         # Not saying its range is no refusal: the verdict is unknown instead.
         ("number.set_value", {"value": 400}, State("number.level", "40"), None),
+        (
+            "fan.turn_on",
+            {"preset_mode": "turbo"},
+            State("fan.attic", "off", {"preset_modes": ["eco"]}),
+            ("turbo is not a preset mode of fan.attic.", False),
+        ),
+        (
+            "fan.turn_on",
+            {"preset_mode": "eco"},
+            State("fan.attic", "off", {"preset_modes": ["eco"]}),
+            None,
+        ),
+        (
+            "fan.turn_on",
+            {"preset_mode": "eco"},
+            State("fan.attic", "off", {"preset_modes": None}),
+            ("eco is not a preset mode of fan.attic.", False),
+        ),
+        ("fan.turn_on", {}, State("fan.attic", "off"), None),
     ],
 )
 def test_refusal(
@@ -459,3 +487,9 @@ def test_refusal(
     """Test what an action refuses, and whether continue_on_error lets it pass."""
     domain, service = action.split(".")
     assert refusal(domain, service, data, state) == refused
+
+
+def test_a_fan_that_does_not_list_its_preset_modes_may_refuse() -> None:
+    """Test a preset mode for a fan that lists none is no verdict either way."""
+    with pytest.raises(MayRefuse):
+        refusal("fan", "turn_on", {"preset_mode": "eco"}, State("fan.attic", "off"))
