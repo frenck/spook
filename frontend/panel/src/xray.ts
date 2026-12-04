@@ -533,6 +533,8 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
     // As high up as the roof is wide enough for the row, never above the
     // ghost. A tall row pushes the eaves down, which makes the roof
     // steeper and narrower at the row's top: the row moves down with it.
+    // The gable only takes a row up to half the house wide, so the roof
+    // always reaches well past it, and the row stays near the top.
     const halfRoof = width / 2 + 26;
     const halfRow = gableWidth / 2 + 16;
     const rowHeight = storey([], gable.areas, 0, 0, gableWidth, {

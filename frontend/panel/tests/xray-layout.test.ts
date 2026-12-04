@@ -368,6 +368,47 @@ describe("where everything goes", () => {
     expect(attic.width / 2).toBeLessThanOrEqual(reach);
   });
 
+  it("keeps the roof in proportion for the widest row the gable takes", () => {
+    // A row takes the gable up to half the house wide, so the roof always
+    // reaches past it with room to spare, however full or long-named the
+    // rooms are, and whatever they say.
+    const sayOf: SayOf = () => "Something needs a look here, ".repeat(4);
+    const names = ["a", "living room", "a room with a rather long name"];
+    for (const name of names) {
+      for (const count of [1, 20, 40, 60, 75, 77, 78, 120]) {
+        for (const rooms of [1, 2, 3]) {
+          const top = Object.fromEntries(
+            Array.from({ length: rooms }, (_, index) => [
+              `${name} ${index}`,
+              count,
+            ]),
+          );
+          const layout = draw(home({ top, bottom: { e: 1 } }), sayOf);
+
+          const roof = layout.lines.find((line) => line.kind === "roof")!;
+          const [left, apex] = [
+            ...roof.d.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g),
+          ].map(([, x, y]) => ({ x: Number(x), y: Number(y) }));
+          const gable = layout.tiles.filter((tile) => tile.y < left!.y);
+          if (gable.length === 0) {
+            continue;
+          }
+
+          const rowTop = Math.min(...gable.map((tile) => tile.y));
+          const rowBottom = Math.max(
+            ...gable.map((tile) => tile.y + tile.height),
+          );
+          const rowLeft = Math.min(...gable.map((tile) => tile.x));
+          const reach =
+            ((apex!.x - left!.x) * (rowTop - apex!.y)) / (left!.y - apex!.y);
+          expect(apex!.x - rowLeft).toBeLessThanOrEqual(reach);
+          // The row sits just under the ghost, not far below it.
+          expect(rowTop - apex!.y).toBeLessThanOrEqual(rowBottom - rowTop + 40);
+        }
+      }
+    }
+  });
+
   it("lowers the roof when the top floor does not fit in the gable", () => {
     const layout = draw(
       home({
