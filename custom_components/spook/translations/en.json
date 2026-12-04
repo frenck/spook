@@ -1005,6 +1005,24 @@
     "cannot_sign_out_system_user": {
       "message": "Cannot sign out a system-generated user: {user_id}."
     },
+    "cannot_change_system_user": {
+      "message": "Cannot change a system-generated user: {user_id}."
+    },
+    "cannot_demote_owner": {
+      "message": "Cannot take the administrator flag away from the owner: {user_id}. The owner is always an administrator."
+    },
+    "would_leave_no_administrator": {
+      "message": "That would leave Home Assistant without an active administrator."
+    },
+    "user_name_empty": {
+      "message": "A user's name cannot be empty."
+    },
+    "user_nothing_to_update": {
+      "message": "Nothing to change: give at least one of name, administrator and local_only."
+    },
+    "unknown_language": {
+      "message": "Home Assistant has no language {language}. Use a language code like fr, de or en-GB."
+    },
     "cannot_sign_out_system_token": {
       "message": "Cannot sign out {session_id}: Home Assistant uses that token itself, for the Supervisor or an integration."
     },
@@ -3901,6 +3919,42 @@
         "include_long_lived_tokens": {
           "name": "Include long-lived access tokens",
           "description": "Also remove their long-lived access tokens. Whatever uses one stops working, and the token does not come back."
+        }
+      }
+    },
+    "homeassistant_update_user": {
+      "name": "Update a user",
+      "description": "Changes what the users dialog changes: a user's name, whether they are an administrator, and whether they can only sign in from the home network.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "The IDs of the users to change."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Their new name. Their person keeps its own."
+        },
+        "administrator": {
+          "name": "Administrator",
+          "description": "Whether they are an administrator. The owner always is."
+        },
+        "local_only": {
+          "name": "Local access only",
+          "description": "Whether they can only sign in from the home network."
+        }
+      }
+    },
+    "homeassistant_set_user_language": {
+      "name": "Set a user's language",
+      "description": "Sets the language a user sees Home Assistant in, the one they pick on their profile. A dashboard they have open switches right away.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "The IDs of the users to set the language of."
+        },
+        "language": {
+          "name": "Language",
+          "description": "The language to show Home Assistant in."
         }
       }
     },

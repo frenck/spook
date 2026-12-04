@@ -3082,6 +3082,32 @@
       "date": "2026-12-03"
     },
     {
+      "id": "user-update",
+      "hash": "990228c18ee5d7ea",
+      "source": "d2cbb2c23c5a7907",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "user-set-language",
+      "hash": "e1f8f7ff694cb8ca",
+      "source": "c0f6a10a93d85172",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "user": "用户",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "vacuum-next-fan-speed",
       "hash": "2dff096630d473c6",
       "source": "e773f12ee7ebd1d4",

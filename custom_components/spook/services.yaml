@@ -2778,6 +2778,66 @@ homeassistant_sign_out_user:
       selector:
         boolean:
 
+homeassistant_update_user:
+  name: Update a user 👻
+  description: >-
+    Changes what the users dialog changes: a user's name, whether they are
+    an administrator, and whether they can only sign in from the home
+    network.
+  fields:
+    user_id:
+      name: User ID
+      description: The IDs of the users to change.
+      required: true
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+    name:
+      name: Name
+      description: Their new name. Their person keeps its own.
+      required: false
+      example: Guest room
+      selector:
+        text:
+    administrator:
+      name: Administrator
+      description: >-
+        Whether they are an administrator. The owner always is.
+      required: false
+      selector:
+        boolean:
+    local_only:
+      name: Local access only
+      description: >-
+        Whether they can only sign in from the home network.
+      required: false
+      selector:
+        boolean:
+
+homeassistant_set_user_language:
+  name: Set a user's language 👻
+  description: >-
+    Sets the language a user sees Home Assistant in, the one they pick on
+    their profile. A dashboard they have open switches right away.
+  fields:
+    user_id:
+      name: User ID
+      description: The IDs of the users to set the language of.
+      required: true
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+    language:
+      name: Language
+      description: The language to show Home Assistant in.
+      required: true
+      example: fr
+      selector:
+        language:
+          native_name: true
+
 http_list_bans:
   name: List IP bans 👻
   description: >-

@@ -3082,6 +3082,32 @@
       "date": "2026-12-03"
     },
     {
+      "id": "user-update",
+      "hash": "2f37e0243e9f0752",
+      "source": "d2cbb2c23c5a7907",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "user": "ユーザー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "user-set-language",
+      "hash": "6de9d5d107b2902d",
+      "source": "c0f6a10a93d85172",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "user": "ユーザー",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "vacuum-next-fan-speed",
       "hash": "7765e5584426ad19",
       "source": "e773f12ee7ebd1d4",

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a8c28f1256928616",
-      "source": "65b260d1ee99c4a7",
+      "hash": "b670ce4e3bc4cd23",
+      "source": "33acdac9dcece282",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -15,12 +15,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "8d8df8067b0cb653",
-      "source": "0945e4e882269007",
+      "hash": "8d485e57d38267ea",
+      "source": "47ee388f46f2e4af",
       "glossary": {
         "Settings": "Impostazioni",
         "People": "Persone",
@@ -33,12 +33,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "fd56e90c6d30d6e1",
-      "source": "d61191a752a3feaa",
+      "hash": "97da590720b52ab4",
+      "source": "afe92753bb250596",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -46,7 +46,7 @@
         "user": "utente"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-a-user",
@@ -306,6 +306,101 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "update-a-user",
+      "hash": "b0a11f50885ffc01",
+      "source": "a7d571f5b7684f33",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "People": "Persone",
+        "Add action": "Aggiungi azione",
+        "User ID": "ID utente",
+        "Name": "Nome",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "script": "script",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "boolean": "booleano",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-a-users-language",
+      "hash": "72cc8579eea64e6a",
+      "source": "34fa6f879ccb4b06",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "User ID": "ID utente",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "Settings": "Impostazioni",
+        "Automations & scenes": "Automazioni e scenari",
+        "Scripts": "Script",
+        "System": "Sistema",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "scene": "scena",
+        "script": "script",
+        "state": "stato",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "blueprints-tutorials",

@@ -2797,6 +2797,30 @@
       "date": "2026-12-03"
     },
     {
+      "id": "user-update",
+      "hash": "4ac905010032d5ad",
+      "source": "d2cbb2c23c5a7907",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "user-set-language",
+      "hash": "88a0d5bc22a57de3",
+      "source": "c0f6a10a93d85172",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "vacuum-next-fan-speed",
       "hash": "d1783ea4876b3e44",
       "source": "e773f12ee7ebd1d4",
