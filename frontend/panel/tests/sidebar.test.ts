@@ -258,6 +258,41 @@ describe("the sidebar page", () => {
     );
   });
 
+  it("names the item each edit button is for, for a screen reader", async () => {
+    const { hass, state } = homeAssistant();
+    state.shortcuts = [
+      {
+        shortcut_id: "one",
+        title: "Logs",
+        icon: "mdi:math-log",
+        path: "config/logs",
+        require_admin: false,
+        registered: true,
+      },
+      {
+        shortcut_id: "two",
+        title: "Tools",
+        icon: "mdi:hammer",
+        path: "config/tools",
+        require_admin: false,
+        registered: true,
+      },
+    ];
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    const label = (selector: string) =>
+      wrapper.find(`${selector} [data-edit]`).attributes("aria-label");
+    expect(label('[data-shortcut="one"]')).toBe(
+      '<component.spook.config_panel.sidebar_page.shortcuts.edit_label {"name":"Logs"}>',
+    );
+    expect(label('[data-shortcut="two"]')).toBe(
+      '<component.spook.config_panel.sidebar_page.shortcuts.edit_label {"name":"Tools"}>',
+    );
+    expect(label('[data-item="history"]')).toBe(
+      '<component.spook.config_panel.sidebar_page.items.edit_title {"name":"History"}>',
+    );
+  });
+
   it("takes nothing in while a save is on its way", async () => {
     const { hass, callWS } = homeAssistant();
     const answer = callWS.getMockImplementation()!;
