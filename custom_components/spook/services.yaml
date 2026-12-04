@@ -3136,8 +3136,9 @@ frontend_update_panel:
   name: Update panel 👻
   description: >-
     Changes a panel of the sidebar for everybody: its name, its icon, whether
-    it shows in the sidebar, and whether it is for administrators only. The
-    same as editing it under Settings > Dashboards, from an automation.
+    it shows in the sidebar, and whether only administrators have it in their
+    sidebar. Give at least one of those, the rest stays as it is. The same as
+    editing it under Settings > Dashboards, from an automation.
   fields:
     url_path:
       name: Panel
@@ -3178,7 +3179,9 @@ frontend_update_panel:
     require_admin:
       name: Administrators only
       description: >-
-        Whether only administrators see and open it. Null in YAML for what it
+        Whether only administrators have it in their sidebar. It protects
+        nothing: for everybody else Home Assistant only leaves it out of the
+        sidebar, and what is on it can still be read. Null in YAML for what it
         comes with.
       required: false
       selector:
@@ -5007,9 +5010,9 @@ repairs_remove:
 repairs_snooze:
   name: Snooze issue 👻
   description: >-
-    Ignores an issue for a while, and brings it back when the time is up. It
-    survives a restart of Home Assistant, so a snooze does not quietly become
-    an ignore for good.
+    Ignores an issue for a while, and brings it back when the time is up. Give
+    how long, or until when, one of them. It survives a restart of Home
+    Assistant, so a snooze does not quietly become an ignore for good.
   fields:
     domain:
       name: Domain

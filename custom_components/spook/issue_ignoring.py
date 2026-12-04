@@ -9,7 +9,7 @@ reasons.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from homeassistant.core import callback
@@ -29,6 +29,8 @@ if TYPE_CHECKING:
     from datetime import datetime, timedelta
 
     from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant
+
+    from .dismissals import Dismissals
 
 STORAGE_KEY = f"{DOMAIN}.repair_snoozes"
 STORAGE_VERSION = 1
@@ -280,7 +282,7 @@ def _write_snooze(snooze: _Snooze) -> dict[str, Any]:
     return record
 
 
-class RepairSnoozes:
+class RepairSnoozes:  # pylint: disable=too-many-instance-attributes
     """Repair issues ignored until a time, and brought back then.
 
     Home Assistant keeps an ignore on the issue, until somebody takes it
@@ -302,6 +304,7 @@ class RepairSnoozes:
         self._snoozes: dict[_IssueKey, _Snooze] = {}
         self._timers: dict[_IssueKey, CALLBACK_TYPE] = {}
         self._unsub_registry: CALLBACK_TYPE | None = None
+        self._unsub_dismissals: CALLBACK_TYPE | None = None
         self._stopped = False
 
         # The snoozed issues that were ignored the last time Spook looked.
@@ -331,6 +334,10 @@ class RepairSnoozes:
         if self._stopped:
             return
 
+        # Only now: before this, the dismissals Spook keeps can still be
+        # swapped for the ones read back from disk.
+        self._unsub_dismissals = async_get_dismissals(self._hass).async_follow(self)
+
         issue_registry = ir.async_get(self._hass)
         now = dt_util.utcnow()
         for key, snooze in list(self._snoozes.items()):
@@ -353,6 +360,16 @@ class RepairSnoozes:
                     self._ignored.add(key)
                 self._async_arm(key)
 
+        # An issue that took the place of a snoozed one of Spook's, ignored
+        # by that snooze: taken back later, that is somebody deciding too.
+        for (domain, issue_id), issue in issue_registry.issues.items():
+            if (
+                domain == DOMAIN
+                and issue.dismissed_version is not None
+                and self._async_snoozes_of(domain, issue_id)
+            ):
+                self._ignored.add((domain, issue_id))
+
         self._async_schedule_save()
 
     @callback
@@ -366,6 +383,10 @@ class RepairSnoozes:
 
         for key in list(self._timers):
             self._async_cancel_timer(key)
+
+        if self._unsub_dismissals is not None:
+            self._unsub_dismissals()
+            self._unsub_dismissals = None
 
         if self._unsub_registry is not None:
             self._unsub_registry()
@@ -413,17 +434,82 @@ class RepairSnoozes:
 
     @callback
     def async_let_go(self, domain: str, issue_id: str) -> bool:
-        """Stop a snooze and leave the issue ignored, for an ignore for good.
+        """Stop the snoozes of an issue and leave it ignored, for good.
 
         Returns whether there was a snooze to stop.
         """
-        key = (domain, issue_id)
-        if key not in self._snoozes:
+        if not (keys := self._async_snoozes_of(domain, issue_id)):
             return False
 
-        self._async_forget(key)
+        for key in keys:
+            self._async_forget(key)
         self._async_schedule_save()
         return True
+
+    @callback
+    def async_offered(
+        self, issue_id: str, repair: str, owner: str, references: frozenset[str]
+    ) -> None:
+        """Keep what a snoozed Spook issue is about, once Spook says so.
+
+        A Spook issue snoozed before its repair looked this run, like in the
+        minutes after a start, is snoozed without its findings. The repair
+        writes them down as ignored when it looks, and the snooze has to know
+        them to take that back when it ends.
+        """
+        key = (DOMAIN, issue_id)
+        if (snooze := self._snoozes.get(key)) is None or snooze.about is not None:
+            return
+
+        self._async_replace(key, replace(snooze, about=(repair, owner, references)))
+
+    @callback
+    def async_owner_moved(
+        self, repairs: frozenset[str], old_owner: str, new_owner: str
+    ) -> None:
+        """Move the snoozes along with what was ignored, for a renamed entity.
+
+        Spook moves what was ignored in an entity to its new entity ID. A
+        snooze left on the old one would take back nothing when it ends, and
+        end as an ignore for good.
+        """
+        for key, snooze in list(self._snoozes.items()):
+            if snooze.about is None:
+                continue
+
+            repair, owner, findings = snooze.about
+            if repair in repairs and owner == old_owner:
+                self._async_replace(
+                    key, replace(snooze, about=(repair, new_owner, findings))
+                )
+
+    @callback
+    def _async_replace(self, key: _IssueKey, snooze: _Snooze) -> None:
+        """Keep a snooze changed, its end the same."""
+        self._snoozes[key] = snooze
+        self._async_arm(key)
+        self._async_schedule_save()
+
+    @callback
+    def _async_snoozes_of(self, domain: str, issue_id: str) -> list[_IssueKey]:
+        """Return the snoozes an issue falls under.
+
+        Its own, and for one of Spook's issues, the snooze of the issue it
+        took the place of: one finding fewer is a new issue, which ends up
+        ignored by that snooze, and taken back when it ends. Somebody
+        deciding about the new one decides about that snooze as well.
+        """
+        dismissals = async_get_dismissals(self._hass)
+        return [
+            key
+            for key, snooze in self._snoozes.items()
+            if key == (domain, issue_id)
+            or (
+                domain == DOMAIN
+                and snooze.about is not None
+                and _covers(snooze.about, issue_id, dismissals)
+            )
+        ]
 
     @callback
     def _async_registry_updated(
@@ -431,8 +517,6 @@ class RepairSnoozes:
     ) -> None:
         """Let go of a snooze somebody overruled, or whose issue went."""
         key = (event.data["domain"], event.data["issue_id"])
-        if key not in self._snoozes:
-            return
 
         if event.data["action"] == "remove":
             self._ignored.discard(key)
@@ -442,9 +526,12 @@ class RepairSnoozes:
             # ignored in its own, and ignores it again when it is back, as
             # happens on every reload of an automation. That ignore is still
             # the snooze's, and still to be taken back.
-            if key[0] != DOMAIN:
+            if key in self._snoozes and key[0] != DOMAIN:
                 self._async_forget(key)
                 self._async_schedule_save()
+            return
+
+        if not (snoozed := self._async_snoozes_of(*key)):
             return
 
         issue = ir.async_get(self._hass).async_get_issue(*key)
@@ -459,7 +546,9 @@ class RepairSnoozes:
         # Repairs dashboard or otherwise. Their call, the snooze lets go.
         # Ignored again for good after this, it stays that way.
         if key in self._ignored:
-            self._async_forget(key)
+            self._ignored.discard(key)
+            for snoozed_key in snoozed:
+                self._async_forget(snoozed_key)
             self._async_schedule_save()
 
     @callback
@@ -526,13 +615,7 @@ class RepairSnoozes:
             if domain != DOMAIN or issue.dismissed_version is None:
                 continue
 
-            if other_id != issue_id and not is_issue_about(other_id, repair, owner):
-                continue
-
-            # Not said yet what it is about, as in the minutes after a start:
-            # Spook takes back its note of it once it does.
-            offered = dismissals.async_offered(other_id)
-            if offered is not None and not offered[2] <= findings:
+            if other_id != issue_id and not _covers(about, other_id, dismissals):
                 continue
 
             ir.async_ignore_issue(self._hass, DOMAIN, other_id, ignore=False)
@@ -562,6 +645,22 @@ class RepairSnoozes:
         for (domain, issue_id), snooze in self._snoozes.items():
             data.setdefault(domain, {})[issue_id] = _write_snooze(snooze)
         return data
+
+
+def _covers(about: _About, issue_id: str, dismissals: Dismissals) -> bool:
+    """Return whether one of Spook's issues is within what a snooze was about.
+
+    Filed by the same repair about the same thing, and with nothing in it
+    the snooze did not have. One Spook has not said yet what it is about,
+    as in the minutes after a start, counts: Spook takes back its note of
+    it once it does.
+    """
+    repair, owner, findings = about
+    if not is_issue_about(issue_id, repair, owner):
+        return False
+
+    offered = dismissals.async_offered(issue_id)
+    return offered is None or offered[2] <= findings
 
 
 def _overruled(snooze: _Snooze, issue: ir.IssueEntry) -> bool:

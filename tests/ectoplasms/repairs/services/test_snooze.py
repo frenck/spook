@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
 from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import async_fire_time_changed
@@ -56,15 +56,16 @@ class GraveyardRepair(AbstractSpookRepair):
     repair = "graveyard"
     automatically_clean_up_issues = True
 
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Start with an empty graveyard."""
+    def __init__(self, hass: HomeAssistant, graveyard: str = "graveyard") -> None:
+        """Start with an empty graveyard, under this name or entity ID."""
         super().__init__(hass)
+        self.graveyard = graveyard
         self.graves: set[str] = set()
 
     async def async_inspect(self) -> None:
         """File what is in the graveyard, if anything is."""
         if self.graves:
-            self.async_create_issue(issue_id="graveyard", references=self.graves)
+            self.async_create_issue(issue_id=self.graveyard, references=self.graves)
 
     async def async_look(self, graves: set[str]) -> None:
         """Look, finding these, and take down what is no longer found."""
@@ -382,6 +383,121 @@ async def test_a_spook_issue_with_fewer_findings_comes_back(
 
     assert not _ignored(hass, DOMAIN, _spook_issue_id(hass))
     assert async_get_dismissals(hass).async_dismissed("graveyard", "graveyard") == set()
+
+
+@pytest.mark.usefixtures("running")
+@pytest.mark.parametrize("for_good", ["ignore_all", "by_hand", "tool"])
+async def test_the_issue_in_its_place_ignored_for_good_stays(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    hass_admin_user: MockUser,
+    for_good: str,
+) -> None:
+    """Test ignoring the issue that took the snoozed one's place ends the snooze.
+
+    With Ignore all, or taken back and ignored again in the dashboard: a
+    decision about the issue now up, which the old snooze ending must not
+    take back.
+    """
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost", "light.wraith"})
+    await _snooze(hass, DOMAIN, _spook_issue_id(hass), duration={"hours": 1})
+    await repair.async_look({"light.ghost"})
+    issue_id = _spook_issue_id(hass)
+
+    if for_good == "ignore_all":
+        await hass.services.async_call("repairs", "ignore_all", {}, blocking=True)
+    elif for_good == "tool":
+        await async_set_up_spook_tools(hass)
+        result = await async_call_tool(
+            hass, "spook__ignore_ghost", hass_admin_user, issue_id=issue_id
+        )
+        assert not result.error
+    else:
+        ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=False)
+        ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=True)
+
+    await _pass(hass, freezer, timedelta(hours=2))
+
+    assert _ignored(hass, DOMAIN, issue_id)
+
+
+async def test_the_issue_in_its_place_taken_back_after_a_restart(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, running: _Running
+) -> None:
+    """Test the issue that took the snoozed one's place is followed after a start.
+
+    Taken back and ignored again by hand, it is ignored for good, also when
+    it was ignored before Spook started following.
+    """
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost", "light.wraith"})
+    await _snooze(hass, DOMAIN, _spook_issue_id(hass), duration={"hours": 1})
+    await repair.async_look({"light.ghost"})
+    issue_id = _spook_issue_id(hass)
+    await running.async_restart()
+    async_catch_up_repair_snoozes(hass)
+
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=False)
+    ir.async_ignore_issue(hass, DOMAIN, issue_id, ignore=True)
+    await _pass(hass, freezer, timedelta(hours=2))
+
+    assert _ignored(hass, DOMAIN, issue_id)
+
+
+async def test_a_spook_issue_snoozed_before_its_repair_looked(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, running: _Running
+) -> None:
+    """Test a snooze learns the findings once the repair says what they are.
+
+    Snoozed in the minutes after a start, before the repair looked: when
+    it looks, it writes the findings down as ignored. Gone by the end, they
+    have to be taken back all the same, or the issue is back ignored.
+    """
+    repair = GraveyardRepair(hass)
+    await repair.async_look({"light.ghost"})
+    issue_id = _spook_issue_id(hass)
+    await running.async_restart()
+    async_catch_up_repair_snoozes(hass)
+
+    await _snooze(hass, DOMAIN, issue_id, duration={"hours": 1})
+    await repair.async_look({"light.ghost"})
+    await repair.async_look(set())
+    await _pass(hass, freezer, timedelta(hours=2))
+    await repair.async_look({"light.ghost"})
+
+    assert not _ignored(hass, DOMAIN, _spook_issue_id(hass))
+    assert async_get_dismissals(hass).async_dismissed("graveyard", "graveyard") == set()
+
+
+@pytest.mark.usefixtures("running")
+async def test_a_spook_issue_follows_a_rename(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a snooze moves along with what was ignored, to the new entity ID."""
+    dismissals = async_get_dismissals(hass)
+    dismissals.async_owned_by_entities(["graveyard"])
+    await GraveyardRepair(hass, "script.graveyard").async_look({"light.ghost"})
+    await _snooze(hass, DOMAIN, _spook_issue_id(hass), duration={"hours": 1})
+
+    hass.bus.async_fire(
+        er.EVENT_ENTITY_REGISTRY_UPDATED,
+        {
+            "action": "update",
+            "entity_id": "script.crypt",
+            "old_entity_id": "script.graveyard",
+            "changes": {"entity_id": "script.graveyard"},
+        },
+    )
+    await hass.async_block_till_done()
+    repair = GraveyardRepair(hass, "script.crypt")
+    await repair.async_look({"light.ghost"})
+    assert _ignored(hass, DOMAIN, _spook_issue_id(hass))
+
+    await _pass(hass, freezer, timedelta(hours=2))
+
+    assert not _ignored(hass, DOMAIN, _spook_issue_id(hass))
+    assert dismissals.async_dismissed("graveyard", "script.crypt") == set()
 
 
 @pytest.mark.usefixtures("running")

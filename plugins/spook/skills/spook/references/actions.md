@@ -643,7 +643,7 @@ Documentation: https://spook.boo/filter#set-options
 
 ### `frontend.update_panel`: Update panel
 
-Changes a panel of the sidebar for everybody: its name, its icon, whether it shows in the sidebar, and whether it is for administrators only. The same as editing it under Settings > Dashboards, from an automation.
+Changes a panel of the sidebar for everybody: its name, its icon, whether it shows in the sidebar, and whether only administrators have it in their sidebar. Give at least one of those, the rest stays as it is. The same as editing it under Settings > Dashboards, from an automation.
 
 Data:
 
@@ -651,7 +651,7 @@ Data:
 - `title` (optional, text): The name it shows in the sidebar. Empty, or null in YAML, for the name it comes with. Example: `Halloween`.
 - `icon` (optional, icon): The icon it shows in the sidebar. Empty, or null in YAML, for the icon it comes with. Example: `mdi:halloween`.
 - `show_in_sidebar` (optional, boolean): Whether it shows in the sidebar. Hidden, its page still opens by its address. Null in YAML for what it comes with.
-- `require_admin` (optional, boolean): Whether only administrators see and open it. Null in YAML for what it comes with.
+- `require_admin` (optional, boolean): Whether only administrators have it in their sidebar. It protects nothing: for everybody else Home Assistant only leaves it out of the sidebar, and what is on it can still be read. Null in YAML for what it comes with.
 
 Documentation: https://spook.boo/frontend#update-panel
 
@@ -2682,7 +2682,7 @@ Documentation: https://spook.boo/repairs#remove-issue
 
 ### `repairs.snooze`: Snooze issue
 
-Ignores an issue for a while, and brings it back when the time is up. It survives a restart of Home Assistant, so a snooze does not quietly become an ignore for good.
+Ignores an issue for a while, and brings it back when the time is up. Give how long, or until when, one of them. It survives a restart of Home Assistant, so a snooze does not quietly become an ignore for good.
 
 Data:
 

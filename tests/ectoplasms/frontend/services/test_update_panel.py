@@ -158,6 +158,36 @@ async def test_a_dashboard_set_back_to_its_own_keeps_no_change(
     assert (await _panels(hass_ws_client, hass))[HALLOWEEN]["show_in_sidebar"] is False
 
 
+async def test_a_dashboards_own_name_follows_a_rename(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator
+) -> None:
+    """Test the dashboard's own name and icon sent keep no change of them.
+
+    Kept, they would hide the dashboard's own from then on: renamed, the
+    sidebar would still show the old name.
+    """
+    told = async_capture_events(hass, EVENT_PANELS_UPDATED)
+
+    await _update(hass, url_path=HALLOWEEN, title="Halloween", icon="mdi:pumpkin")
+
+    assert hass.data[frontend.DATA_PANELS_CONFIG] == {}
+    assert not told
+
+    frontend.async_register_built_in_panel(
+        hass,
+        "lovelace",
+        "Spooky season",
+        "mdi:ghost",
+        frontend_url_path=HALLOWEEN,
+        show_in_sidebar=False,
+        update=True,
+    )
+
+    panel = (await _panels(hass_ws_client, hass))[HALLOWEEN]
+    assert panel["title"] == "Spooky season"
+    assert panel["icon"] == "mdi:ghost"
+
+
 async def test_a_sidebar_shortcut_is_refused(hass: HomeAssistant) -> None:
     """Test one of Spook's own shortcuts is changed in Spook's panel only."""
     frontend.async_register_built_in_panel(

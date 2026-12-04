@@ -161,7 +161,7 @@ def async_check_sidebar_item_changes(
 ) -> dict[str, Any]:
     """Return the changes to a sidebar item the way they are kept.
 
-    A part that is None, an empty name or icon, or a switch set to what the
+    A part that is None, an empty name or icon, or anything set to what the
     item came with goes back to what it came with. That leaves nothing
     behind for a later Home Assistant to keep, should it change what the
     item comes with. A part left out stays as it is.
@@ -184,7 +184,9 @@ def async_check_sidebar_item_changes(
         value = changes[field]
         if isinstance(value, str):
             value = value.strip() or None
-        if isinstance(value, bool) and value == own[field]:
+        # The panel's own name or icon as well: kept as a change, it would
+        # hide the panel's own once that changes, like a dashboard renamed.
+        if value == own[field]:
             value = None
         tidied[field] = value
 
