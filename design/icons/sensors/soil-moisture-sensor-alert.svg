@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>soil moisture sensor, soil sensor, too dry, dry soil, drought, droog, trocken, alert</keywords>
+    <next-to>water-percent, water-alert, sprout</next-to>
+  </metadata>
+  <path d="M7 2H13C14.1 2 15 2.9 15 4V9C15 10.1 14.1 11 13 11H13.5V14.5H18V16H13.5V20.5L12.5 22L11.5 20.5V16H8.5V20.5L7.5 22L6.5 20.5V16H2V14.5H6.5V11H7C5.9 11 5 10.1 5 9V4C5 2.9 5.9 2 7 2ZM10 3.5L8.2 5.9C7.5 6.83 7.63 8.13 8.49 8.91C9.34 9.7 10.66 9.7 11.51 8.91C12.37 8.13 12.5 6.83 11.8 5.9ZM20 7H22V13H20ZM11.5 14.5V11H8.5V14.5ZM20 15H22V17H20Z"/>
+</svg>

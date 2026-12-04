@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ev charger, charging pole, charging post, laadzuil, ladesäule, laadpaal, driveway charger, public charger, ladestation</keywords>
+    <next-to>ev-station, ev-plug-type2, car-electric</next-to>
+  </metadata>
+  <path d="M6.5 2H10.5C11.33 2 12 2.67 12 3.5V14Q12 16.75 14.75 16.75Q17.5 16.75 17.5 14V12L16.4 9.8C16.16 9.62 16 9.33 16 9V6.5C16 6.13 16.2 5.81 16.5 5.63V3H18V5.5H19V3H20.5V5.63C20.8 5.81 21 6.13 21 6.5V9C21 9.33 20.84 9.62 20.6 9.8L19.5 12V14Q19.5 15.97 18.11 17.36Q16.72 18.75 14.75 18.75Q13.2 18.75 12 17.88V19.5C12 19.68 11.97 19.84 11.91 20H13.5C13.78 20 14 20.22 14 20.5V21.5C14 21.78 13.78 22 13.5 22H3.5C3.22 22 3 21.78 3 21.5V20.5C3 20.22 3.22 20 3.5 20H5.09C5.03 19.84 5 19.68 5 19.5V3.5C5 2.67 5.67 2 6.5 2ZM7.83 13L10.5 8.33H9.17V5L6.5 10H7.83Z"/>
+</svg>

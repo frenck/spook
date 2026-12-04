@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>roof, damage, storm damage, dakschade, dachschaden, alert</keywords>
+    <next-to>home-roof, home-alert, water-alert</next-to>
+  </metadata>
+  <path d="M4 13.5H16V21H4ZM2 12.5L10 4.9L18 12.5ZM6 15.5V19H14V15.5ZM20 10H22V15H20ZM20 17H22V19H20Z"/>
+</svg>

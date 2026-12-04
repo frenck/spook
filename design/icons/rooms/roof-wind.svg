@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>roof, storm, wind, storm warning, stormschade, dak, sturm, dach, windwarnung, wind alarm</keywords>
+    <next-to>home-roof, weather-windy, home-alert</next-to>
+  </metadata>
+  <path d="M1.5 12.5L11 3.5L17.39 9.55H13Q11 9.55 11 11.55V12.5ZM3.5 13.5H11V21H3.5ZM13 17.75H20Q22.75 17.75 22.75 20.3Q22.75 22.75 20.2 22.75Q18.64 22.75 17.93 21.34L19.27 20.66Q19.56 21.25 20.2 21.25Q21.25 21.25 21.25 20.3Q21.25 19.25 20 19.25H13ZM13 14.75H19.5Q20.55 14.75 20.55 13.9Q20.55 13.05 19.7 13.05Q19.11 13.05 18.91 13.64L17.49 13.16Q18.03 11.55 19.7 11.55Q22.05 11.55 22.05 13.9Q22.05 16.25 19.5 16.25H13ZM5.5 15.5V19H9V15.5Z"/>
+</svg>

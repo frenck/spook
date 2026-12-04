@@ -24,6 +24,7 @@
   "chore-chart": ["chore chart", "klusjes", "chores", "stars", "rewards", "kids", "klusjesbord", "taken"],
   "chore-chart-check": ["chores done", "reward", "star", "chore chart", "klusjes", "completed"],
   "cold-plunge": ["cold plunge", "ice bath", "ijsbad", "eisbad", "cold water", "bath", "snowflake"],
+  "cold-plunge-thermometer": ["cold plunge", "ice bath", "ijsbad", "eisbad", "water temperature", "watertemperatuur", "wassertemperatur", "thermometer"],
   "cpap": ["cpap", "sleep apnea", "apneu", "schlafapnoe", "respirator", "breathing machine", "sleep"],
   "cpap-mask": ["cpap mask", "sleep apnea", "apneu", "schlafapnoe", "full face mask", "sleep", "breathing"],
   "crib-camera": ["crib camera", "baby camera", "nursery camera", "cot", "ledikant", "wieg"],
