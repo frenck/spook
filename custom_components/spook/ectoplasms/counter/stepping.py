@@ -24,8 +24,8 @@ def _whole_amount(value: Any) -> int:
     """Validate an amount that is a whole number, at least one.
 
     A counter counts in whole numbers, so 2.5 is refused rather than quietly
-    taken as 2. From the text, like the whole percentages of the steppers, so
-    `True` is not an amount of one either.
+    taken as 2. The value is read through its text, the same as a whole
+    percentage in `setpoints`: `int(True)` is 1, but "True" is no number.
     """
     try:
         amount = Decimal(str(value))
