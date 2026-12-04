@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
@@ -10,21 +9,10 @@ import probatio
 from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....house_ideas import (
-    async_energy_names,
-    async_ideas,
-    match_idea,
-    notify_fallback,
-)
+from ....house_ideas import notify_fallback
 from ....house_matching import describe
-from ....idea_catalogue import (
-    CATEGORIES,
-    CREDIT,
-    FITS,
-    HouseLook,
-    async_catalogue,
-    ranked,
-)
+from ....idea_catalogue import CATEGORIES, CREDIT, FITS, async_catalogue
+from ....idea_tools import IdeaCandidate, async_idea_candidates
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....word_matching import words
 
@@ -33,7 +21,7 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
 
     from ....house_ideas import Match
-    from ....idea_catalogue import CatalogueIdea, CatalogueMatch, Fit
+    from ....idea_catalogue import CatalogueMatch
 
 _DEFAULT_LIMIT = 10
 _MAX_LIMIT = 50
@@ -146,19 +134,8 @@ def _counted(found: dict[str, list[State]]) -> dict[str, Any]:
     }
 
 
-@dataclass(slots=True)
-class _Candidate:
-    """An idea, how well it fits this house, and how well it was found."""
-
-    idea: CatalogueIdea
-    fit: Fit
-    drafted: Match | None = None
-    catalogue: CatalogueMatch | None = None
-    score: float = 0.0
-
-
 def _row(
-    hass: HomeAssistant, candidate: _Candidate, fallback: dict[str, str] | None
+    hass: HomeAssistant, candidate: IdeaCandidate, fallback: dict[str, str] | None
 ) -> dict[str, Any]:
     """Return one idea, with its category and how often it was seen."""
     idea = candidate.idea
@@ -180,7 +157,7 @@ def _row(
     return row
 
 
-def _partial_note(fit: str | None, candidates: list[_Candidate]) -> str:
+def _partial_note(fit: str | None, candidates: list[IdeaCandidate]) -> str:
     """Return how many ideas fit in part or need a check, when left out.
 
     Those are only listed on request, so they are counted instead: a model
@@ -202,7 +179,9 @@ def _partial_note(fit: str | None, candidates: list[_Candidate]) -> str:
     return note
 
 
-def _nothing_found(queries: list[str], candidates: list[_Candidate], also: str) -> str:
+def _nothing_found(
+    queries: list[str], candidates: list[IdeaCandidate], also: str
+) -> str:
     """Return why an answer holds no ideas, and what to ask instead."""
     if queries:
         return "No idea matches that. Ask again with other words, or fewer."
@@ -325,58 +304,6 @@ class SpookTool(AbstractSpookTool):
         }
     )
 
-    async def _async_candidates(
-        self, hass: HomeAssistant, queries: list[str], args: dict[str, Any]
-    ) -> list[_Candidate]:
-        """Return the ideas asked for, each with how well it fits this house."""
-        catalogue = await async_catalogue(hass)
-        drafted = {idea.id: idea for idea in await async_ideas(hass)}
-
-        category = args.get("category")
-        if queries:
-            found = await hass.async_add_executor_job(
-                catalogue.search, queries, category
-            )
-        else:
-            found = [
-                (idea, 0.0)
-                for idea in catalogue.ideas.values()
-                if category is None or idea.category == category
-            ]
-        if args["draft"]:
-            found = [(idea, score) for idea, score in found if idea.drafted]
-
-        also_called = await async_energy_names(hass)
-        look = HouseLook(hass)
-        candidates = []
-        for idea, score in found:
-            if idea.drafted:
-                match = match_idea(hass, drafted[idea.id], also_called)
-                candidates.append(
-                    _Candidate(idea, match.fit if match else "none", drafted=match)
-                )
-            else:
-                house = look.match(idea)
-                candidates.append(_Candidate(idea, house.fit, catalogue=house))
-            candidates[-1].score = ranked(score, candidates[-1].fit, idea)
-
-        if queries:
-            return sorted(
-                candidates,
-                key=lambda candidate: (-candidate.score, candidate.idea.title),
-            )
-        # What Spook drafts for this house before what it can only inspire,
-        # among the ideas that fit as well.
-        return sorted(
-            candidates,
-            key=lambda candidate: (
-                FITS.index(candidate.fit),
-                not candidate.idea.drafted,
-                -candidate.idea.popularity,
-                candidate.idea.title,
-            ),
-        )
-
     @override
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
@@ -390,7 +317,9 @@ class SpookTool(AbstractSpookTool):
             )
 
         fit = args.get("fit") or ("any" if queries else "full")
-        candidates = await self._async_candidates(hass, queries, args)
+        candidates = await async_idea_candidates(
+            hass, queries, args.get("category"), drafted_only=args["draft"]
+        )
         matches = [
             candidate for candidate in candidates if candidate.fit in _SHOWN[fit]
         ]

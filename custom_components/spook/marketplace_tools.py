@@ -28,6 +28,7 @@ from homeassistant.components.marketplace.exceptions import (
 from homeassistant.components.marketplace.utils.regex import (
     extract_repository_from_url,
 )
+from homeassistant.components.marketplace.utils.storage import async_load_from_storage
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -115,6 +116,104 @@ def resolve(marketplace: MarketplaceManager, reference: str) -> Repository | Non
             renamed.get(full_name) or renamed.get(reference)
         )
     return repository
+
+
+def _installed(marketplace: MarketplaceManager, full_name: str) -> Repository | None:
+    """Return the repository of that name when it is installed here.
+
+    Also when it was renamed on GitHub since: a warning keeps the name it
+    was given under, and what is installed goes by the new one.
+    """
+    repository = resolve(marketplace, full_name)
+    if repository is None or not repository.data.installed:
+        return None
+    return repository
+
+
+async def async_critical_warnings(
+    hass: HomeAssistant, marketplace: MarketplaceManager
+) -> list[JsonObjectType]:
+    """Return the critical repositories that concern this house.
+
+    The Marketplace stores the repositories its catalog marks critical,
+    and reads them back for the `marketplace/critical/list` command. One
+    that was installed here is removed by the Marketplace and stays
+    unacknowledged until someone confirms its repair. One it could not
+    remove is not stored at all, so it is tried again: that one is only
+    in the critical list it last fetched, and still installed.
+
+    The Marketplace looks a critical repository up by the name in the
+    list. One renamed since is installed under its new name, so it is
+    neither removed nor stored. Here it is found, and told with the
+    name it goes by now.
+    """
+    records = {
+        record["repository"]: record
+        for record in await async_load_from_storage(hass, "critical") or []
+    }
+    for fetched in marketplace.critical_repositories:
+        if fetched["repository"] not in records and _installed(
+            marketplace, fetched["repository"]
+        ):
+            records[fetched["repository"]] = {**fetched, "acknowledged": False}
+
+    flagged: list[JsonObjectType] = []
+    for full_name, record in records.items():
+        repository = _installed(marketplace, full_name)
+        acknowledged = record.get("acknowledged", True)
+        if acknowledged and repository is None:
+            continue
+
+        warning: JsonObjectType = {
+            "repository": full_name,
+            "reason": record.get("reason"),
+            "link": record.get("link"),
+            "installed": repository is not None,
+            "acknowledged": acknowledged,
+        }
+        if repository is not None and repository.data.full_name != full_name:
+            warning["installed_as"] = repository.data.full_name
+        flagged.append(warning)
+    return flagged
+
+
+def removed_warnings(marketplace: MarketplaceManager) -> list[JsonObjectType]:
+    """Return the installed repositories the catalog removed.
+
+    As the `marketplace/repositories/removed` command lists them: not
+    the ones the user chose to ignore. Only the installed ones, as the
+    Marketplace forgets the others, and not the critical ones, which are
+    listed apart.
+
+    Ignoring one stores the name the repository goes by then. So one
+    renamed since it was removed is ignored under its new name, and
+    both are looked at.
+    """
+    ignored = marketplace.common.ignored_repositories
+    flagged: list[JsonObjectType] = []
+    for removed in marketplace.repositories.list_removed:
+        if (
+            removed.repository is None
+            or removed.repository in ignored
+            or removed.removal_type == "critical"
+        ):
+            continue
+
+        repository = _installed(marketplace, removed.repository)
+        if repository is None or repository.data.full_name in ignored:
+            continue
+
+        flagged.append(
+            {
+                "repository": repository.data.full_name,
+                "name": repository.display_name,
+                "category": str(repository.data.category),
+                "reason": removed.reason,
+                "link": removed.link,
+                "removal_type": removed.removal_type,
+            }
+        )
+    return sorted(flagged, key=lambda entry: str(entry["repository"]).casefold())
 
 
 def unknown_repository(reference: str) -> ToolResult:

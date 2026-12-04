@@ -47,8 +47,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "cfcbf62e4e3eb481",
-      "source": "ee4df0edc759c550",
+      "hash": "6993633e8395a32d",
+      "source": "ddede9a5924522b5",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -76,8 +76,8 @@
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "an-agent-skill-too",

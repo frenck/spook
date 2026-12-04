@@ -812,6 +812,44 @@ async def test_an_api_that_is_gone_or_on_its_way(
 
 
 @pytest.mark.usefixtures("assist")
+async def test_an_api_whose_entry_gave_up_is_missing(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an MCP client that failed for good makes its API missing, not waiting.
+
+    Home Assistant does not try a setup error again by itself, so the
+    assistant fails every request until somebody fixes that entry. Which
+    entry, and why, is said.
+    """
+    entry = _ai_integration(hass, ("Kitchen", ["mcp-notes"]))
+    notes = MockConfigEntry(
+        domain="mcp", data={"slug": "notes"}, state=ConfigEntryState.SETUP_ERROR
+    )
+    notes.add_to_hass(hass)
+    notes.mock_state(hass, ConfigEntryState.SETUP_ERROR, reason="Server refused")
+
+    result = await async_call_tool(
+        hass, "spook__assistant_setup_check", hass_admin_user
+    )
+
+    assert result.data["waiting"] == []
+    assert result.data["missing_apis"] == [
+        {
+            "assistant": "Kitchen",
+            "integration": "OpenAI",
+            "entry_id": entry.entry_id,
+            "subentry_id": "agent0",
+            "edit": "/config/integrations/integration/openai_conversation",
+            "api": "mcp-notes",
+            "from_entry": notes.entry_id,
+            "from_integration": "mcp",
+            "state": "setup_error",
+            "reason": "Server refused",
+        }
+    ]
+
+
+@pytest.mark.usefixtures("assist")
 async def test_a_voice_pipeline_on_the_administrator_api(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

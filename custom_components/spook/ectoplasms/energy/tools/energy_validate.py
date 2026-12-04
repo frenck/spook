@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import asyncio
-from functools import partial
 from typing import TYPE_CHECKING, Any, override
 
 import probatio
 
-from homeassistant.components.energy.data import async_get_manager
-from homeassistant.components.energy.validate import async_validate
 from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.helpers.translation import async_get_translations
-from homeassistant.util.hass_dict import HassKey
 
+from ....energy_findings import PARTS, async_validate_in_time, with_issues
 from ....energy_tools import ENERGY_DOMAIN, PASSING_ISSUES
 from ....llm_tools import (
     DEFAULT_LIMIT,
@@ -25,27 +21,14 @@ from ....llm_tools import (
     error,
     render,
 )
-from ....recorder_questions import RECORDER_ANSWERS_WITHIN
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.components.energy.validate import (
-        EnergyPreferencesValidation,
-        ValidationIssues,
-    )
+    from homeassistant.components.energy.validate import ValidationIssues
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
-
-# The lists of the preferences the energy dashboard checks, and what each
-# holds. Gas devices only from Home Assistant 2026.12.
-_PARTS = {
-    "energy_sources": "source",
-    "device_consumption": "device",
-    "device_consumption_water": "water device",
-    "device_consumption_gas": "gas device",
-}
 
 
 def _issue(strings: Mapping[str, str], issue_type: str, issue: Any) -> JsonObjectType:
@@ -75,7 +58,7 @@ def _item(
     """Return one source or device of the energy dashboard, with its issues."""
     return {
         "part": part,
-        "kind": item.get("type", _PARTS[part]),
+        "kind": item.get("type", PARTS[part]),
         "name": item.get("name"),
         "statistics": sorted(
             value
@@ -87,75 +70,6 @@ def _item(
             for issue_type, issue in sorted(issues.issues.items())
         ],
     }
-
-
-# How often the check is run again when the settings changed while it ran.
-_CHECK_TRIES = 3
-
-# The check running now, shared by every call. One that was given up on
-# keeps the recorder busy until it is done. A next call waits for that one
-# rather than asking again, so calls against a slow recorder do not pile up.
-_CHECKING: HassKey[
-    asyncio.Task[tuple[Mapping[str, Any], EnergyPreferencesValidation]]
-] = HassKey("spook_energy_validate_running")
-
-
-async def _async_check(
-    hass: HomeAssistant,
-) -> tuple[Mapping[str, Any], EnergyPreferencesValidation]:
-    """Return the settings, and the energy dashboard's check of them.
-
-    So a call that waits for a check started earlier gets the settings that
-    check is about, also when they changed since. The check reads them
-    itself, a moment later. Saving the settings puts new ones in place, so
-    whether they are the same is certain, and checked again when they are
-    not.
-    """
-    manager = await async_get_manager(hass)
-    for _ in range(_CHECK_TRIES):
-        preferences = manager.data
-        validation = await async_validate(hass)
-        if manager.data is preferences:
-            return preferences or {}, validation
-
-    raise _SettingsKeptChanging
-
-
-class _SettingsKeptChanging(Exception):  # noqa: N818
-    """Raised when the settings changed during every check of them."""
-
-
-def _done(hass: HomeAssistant, checking: asyncio.Task[Any]) -> None:
-    """Forget the check once it is done, and take its outcome so none is lost."""
-    if hass.data.get(_CHECKING) is checking:
-        del hass.data[_CHECKING]
-    if not checking.cancelled():
-        checking.exception()
-
-
-async def _async_validate_in_time(
-    hass: HomeAssistant,
-) -> tuple[Mapping[str, Any], EnergyPreferencesValidation] | None:
-    """Return the energy dashboard's check, None when the recorder is too slow.
-
-    The check asks the recorder, which can be slow to answer. It is waited
-    for a limited time, and left to finish on its own after that. Until it
-    has, a next call waits for the same one.
-    """
-    if (checking := hass.data.get(_CHECKING)) is None:
-        checking = hass.async_create_task(
-            _async_check(hass), name="spook_energy_validate"
-        )
-        hass.data[_CHECKING] = checking
-        checking.add_done_callback(partial(_done, hass))
-
-    done, _ = await asyncio.wait({checking}, timeout=RECORDER_ANSWERS_WITHIN)
-    if not done:
-        return None
-    try:
-        return checking.result()
-    except _SettingsKeptChanging:
-        return None
 
 
 # A tool does one thing, so it has one method to show.
@@ -208,7 +122,7 @@ class SpookTool(AbstractSpookTool):
                 "dashboard cannot be checked until it is done. Try again later."
             )
 
-        if (answer := await _async_validate_in_time(hass)) is None:
+        if (answer := await async_validate_in_time(hass)) is None:
             return error(
                 "The energy dashboard could not be checked now: the recorder "
                 "did not answer in time, or its settings kept changing while "
@@ -219,19 +133,13 @@ class SpookTool(AbstractSpookTool):
             hass, conversation_language(hass, llm_context), "issues", {ENERGY_DOMAIN}
         )
 
-        checked = 0
-        with_issues: list[JsonObjectType] = []
-        for part in _PARTS:
-            items = preferences.get(part) or []
-            checked += len(items)
-            for item, issues in zip(items, getattr(validation, part, []), strict=False):
-                if issues.issues:
-                    with_issues.append(_item(strings, part, item, issues))
+        checked, found = with_issues(preferences, validation)
+        rows = [_item(strings, part, item, issues) for part, item, issues in found]
 
         data: dict[str, Any] = {
             "checked": checked,
-            "total": len(with_issues),
-            "with_issues": with_issues[: args["limit"]],
+            "total": len(rows),
+            "with_issues": rows[: args["limit"]],
         }
         if not checked:
             data["note"] = (

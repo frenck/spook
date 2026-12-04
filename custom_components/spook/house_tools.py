@@ -281,6 +281,28 @@ def async_oldest_state(hass: HomeAssistant) -> datetime | None:
     return min((state.last_changed for state in hass.states.async_all()), default=None)
 
 
+@callback
+def async_unavailable_note(hass: HomeAssistant, longer_than: timedelta) -> str | None:
+    """Return why a list of unavailable entities can be short, None if it cannot.
+
+    A state that changed within the window says nothing about how long it
+    was unavailable before. When every state did, which a restart causes but
+    so does a busy house, nothing older can be told. Said as that, not as a
+    restart: Home Assistant keeps no start time to check it against.
+    """
+    oldest = async_oldest_state(hass)
+    if oldest is None or dt_util.utcnow() - oldest >= longer_than:
+        return None
+
+    return (
+        "Every state in this house changed within that window, the oldest at "
+        f"{oldest.isoformat()}. A restart does that, as every state starts "
+        "over then. How long an entity was unavailable before its last "
+        "change cannot be told, so this list can be short or empty for that "
+        "reason alone. Ask with fewer hours."
+    )
+
+
 def _level(hass: HomeAssistant, entity_id: str) -> float | None:
     """Return the battery level an entity reports, or None if it says none."""
     if (state := hass.states.get(entity_id)) is None:
