@@ -13,6 +13,7 @@ from homeassistant.const import CONF_ENTITY_ID, CONF_ID
 from homeassistant.core import SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers.collection import CollectionEntity
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from .const import DOMAIN
@@ -319,7 +320,7 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         for entity, item_id in helpers:
             await self._async_planned(collection, entity.entity_id, item_id, call.data)
 
-        # What this call wrote, and what it was before, to put back.
+        # What this call wrote: as it was stored before, and what it held.
         written: list[tuple[Entity, str, dict[str, Any], Any]] = []
         try:
             for entity, item_id in helpers:
@@ -334,16 +335,16 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
                     collection, entity.entity_id, item_id, call.data
                 )
                 if planned is not None:
-                    before = with_changes(collection.data[item_id], {})
+                    stored = collection.data[item_id]
                     # Nothing for most helpers, by default.
                     held = self._held(entity)  # pylint: disable=assignment-from-none
                     await self._async_store(collection, entity, item_id, planned)
-                    written.append((entity, item_id, before, held))
+                    written.append((entity, item_id, stored, held))
         except Exception:
-            for entity, item_id, before, held in reversed(written):
+            for entity, item_id, stored, held in reversed(written):
                 if item_id in collection.data:
-                    await self._async_store(
-                        collection, entity, item_id, before, held=held
+                    await self._async_put_back(
+                        collection, entity, item_id, stored, held
                     )
             raise
 
@@ -351,11 +352,19 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         self,
         entity: Entity,  # noqa: ARG002  # pylint: disable=unused-argument
     ) -> Any:
-        """Return what a helper holds beyond its settings, to put back with them.
+        """Return what a helper holds that new settings can change, or None.
 
-        Nothing by default: the entity follows its settings by itself.
+        Like a value Home Assistant moves inside a new range. Nothing by
+        default: most helpers hold nothing their settings change.
         """
         return None
+
+    def _hold(
+        self,
+        entity: Entity,  # pylint: disable=unused-argument
+        held: Any,  # pylint: disable=unused-argument
+    ) -> None:
+        """Give a helper back what it held, before its settings come back."""
 
     async def _async_store(
         self,
@@ -363,14 +372,32 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         entity: Entity,  # noqa: ARG002  # pylint: disable=unused-argument
         item_id: str,
         helper: dict[str, Any],
-        *,
-        held: Any = None,  # noqa: ARG002  # pylint: disable=unused-argument
     ) -> None:
-        """Store a helper as planned, or put it back with what it held.
+        """Store a helper as planned.
 
         The entity follows its new settings by itself, in one state change.
         """
         await collection.async_update_item(item_id, helper)
+
+    async def _async_put_back(
+        self,
+        collection: DictStorageCollection,
+        entity: Entity,
+        item_id: str,
+        stored: dict[str, Any],
+        held: Any,
+    ) -> None:
+        """Store a helper again as it was before this call, with what it held.
+
+        What it held goes back first, then its old settings are handed to
+        it the way Home Assistant does: the one state change that brings is
+        the state from before. Storing them after that changes nothing more.
+        """
+        if held is not None and isinstance(entity, CollectionEntity):
+            self._hold(entity, held)
+            await entity.async_update_config(stored)
+
+        await collection.async_update_item(item_id, with_changes(stored, {}))
 
     def _item_id(self, entity: Entity, collection: DictStorageCollection) -> str:
         """Return the ID a helper is stored by, or raise for one from YAML.

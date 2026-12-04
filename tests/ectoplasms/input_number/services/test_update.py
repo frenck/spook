@@ -8,10 +8,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import async_capture_events
 import pytest
 import voluptuous as vol
 
 from homeassistant.components.input_number import DOMAIN
+from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import Context
 from homeassistant.exceptions import ServiceValidationError, Unauthorized
 
@@ -293,9 +295,15 @@ async def test_one_changed_in_between_and_refused_puts_the_others_back(
 
     While the pool is written, something else gives the spa a minimum of 32,
     above the maximum of 30 the call asks for. What the other change did
-    stays: it is not this call's to undo.
+    stays: it is not this call's to undo. The pool, at 34, was moved down to
+    30 by the new maximum: it goes back to 34 with its range, in one state
+    change.
     """
+    await hass.services.async_call(
+        DOMAIN, "set_value", {"entity_id": POOL, "value": 34}, blocking=True
+    )
     collection = async_get_storage_collection(hass, DOMAIN)
+    changes = async_capture_events(hass, EVENT_STATE_CHANGED)
 
     async def _raise_the_spa(
         _change_type: str, item_id: str, _config: dict[str, Any]
@@ -311,7 +319,11 @@ async def test_one_changed_in_between_and_refused_puts_the_others_back(
     with pytest.raises(ServiceValidationError, match=SPA):
         await _update(hass, [POOL, SPA], max=30)
 
-    assert hass.states.get(POOL).attributes["max"] == 35  # noqa: PLR2004
+    assert [
+        (change.data["new_state"].state, change.data["new_state"].attributes["max"])
+        for change in changes
+        if change.data["entity_id"] == POOL
+    ] == [("30.0", 30), ("34.0", 35)]
     stored = await async_stored(hass, hass_storage, DOMAIN)
     assert stored["pool_temperature"]["max"] == 35  # noqa: PLR2004
     assert (stored["spa_temperature"]["min"], stored["spa_temperature"]["max"]) == (

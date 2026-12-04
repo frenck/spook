@@ -8,12 +8,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from pytest_homeassistant.common import async_capture_events
 import pytest
 
 from homeassistant.components.counter import DOMAIN
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.spook.ectoplasms.counter.services import update
+from custom_components.spook.helper_collections import async_get_storage_collection
 from tests.stored_helper_helpers import async_change, async_set_up, async_stored
 
 if TYPE_CHECKING:
@@ -107,3 +110,44 @@ async def test_null_takes_the_icon_away(
 
     assert "icon" not in hass.states.get(COUNTER).attributes
     assert "icon" not in (await async_stored(hass, hass_storage, DOMAIN))["goals"]
+
+
+async def test_refused_while_storing_puts_the_count_back(
+    hass: HomeAssistant, hass_storage: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The goals, at 25, moved down to a maximum of 20: put back to 25.
+
+    Home Assistant refuses the saves while storing them, after the goals
+    were written. The goals go back to their limits and their count, in
+    one state change.
+    """
+    collection = async_get_storage_collection(hass, DOMAIN)
+    await collection.async_create_item({"name": "Saves"})
+    await hass.services.async_call(
+        DOMAIN, "set_value", {"entity_id": COUNTER, "value": 25}, blocking=True
+    )
+    store = collection.async_update_item
+
+    async def _refuse_the_saves(item_id: str, updates: dict[str, Any]) -> Any:
+        if item_id == "saves":
+            raise HomeAssistantError(item_id)
+        return await store(item_id, updates)
+
+    monkeypatch.setattr(collection, "async_update_item", _refuse_the_saves)
+    changes = async_capture_events(hass, EVENT_STATE_CHANGED)
+
+    with pytest.raises(HomeAssistantError, match="saves"):
+        await async_change(
+            hass, DOMAIN, "update", [COUNTER, "counter.saves"], maximum=20
+        )
+
+    assert [
+        (
+            change.data["new_state"].state,
+            change.data["new_state"].attributes.get("maximum"),
+        )
+        for change in changes
+        if change.data["entity_id"] == COUNTER
+    ] == [("20", 20), ("25", None)]
+    stored = (await async_stored(hass, hass_storage, DOMAIN))["goals"]
+    assert stored["maximum"] is None
