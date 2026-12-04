@@ -1630,6 +1630,75 @@ homeassistant_set_entity_icon:
       selector:
         icon:
 
+homeassistant_set_entity_device_class:
+  name: Set what an entity is shown as 👻
+  description: >-
+    Sets what binary sensors, covers or switches are shown as, like Show as
+    in their settings. Set it to null to go back to what the integration
+    says.
+  fields:
+    entity_id:
+      name: Entity
+      description: The binary sensors, covers or switches to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain:
+            - binary_sensor
+            - cover
+            - switch
+    device_class:
+      name: Show as
+      description: >-
+        The device class to show them as, like outlet or garage_door. Null goes
+        back to what the integration says.
+      required: true
+      selector:
+        select:
+          translation_key: entity_device_class
+          mode: dropdown
+          options:
+            - awning
+            - battery
+            - battery_charging
+            - blind
+            - carbon_monoxide
+            - cold
+            - connectivity
+            - curtain
+            - damper
+            - door
+            - garage
+            - garage_door
+            - gas
+            - gate
+            - glass_break
+            - heat
+            - light
+            - lock
+            - moisture
+            - motion
+            - moving
+            - occupancy
+            - opening
+            - outlet
+            - plug
+            - power
+            - presence
+            - problem
+            - running
+            - safety
+            - shade
+            - shutter
+            - smoke
+            - sound
+            - switch
+            - tamper
+            - update
+            - vibration
+            - window
+
 homeassistant_add_alias_to_entity:
   name: Add an alias to an entity 👻
   description: >-
@@ -3563,6 +3632,30 @@ number_min:
     entity:
       domain: number
 
+number_set_unit_of_measurement:
+  name: Set unit of measurement 👻
+  description: >-
+    Sets the unit one or more numbers are shown in, the way the entity
+    settings do. Set it to null to go back to the unit Home Assistant picks.
+  fields:
+    entity_id:
+      name: Entity
+      description: The number entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: number
+    unit_of_measurement:
+      name: Unit of measurement
+      description: >-
+        The unit to show, like kW or °F. Only a unit Home Assistant converts
+        this number to. Null goes back to the unit Home Assistant picks.
+      required: true
+      example: kW
+      selector:
+        text:
+
 input_number_decrement:
   name: Decrease value 👻
   description: >-
@@ -4836,6 +4929,149 @@ sensor_set_display_precision:
           min: 0
           max: 100
           mode: box
+
+sensor_set_unit_of_measurement:
+  name: Set unit of measurement 👻
+  description: >-
+    Sets the unit one or more sensors are shown in, the way the entity
+    settings do. Set it to null to go back to the unit Home Assistant picks.
+  fields:
+    entity_id:
+      name: Entity
+      description: The sensor entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: sensor
+    unit_of_measurement:
+      name: Unit of measurement
+      description: >-
+        The unit to show, like kW or °F. Only a unit Home Assistant converts
+        this sensor to. Null goes back to the unit Home Assistant picks.
+      required: true
+      example: kW
+      selector:
+        text:
+
+weather_set_units:
+  name: Set units 👻
+  description: >-
+    Sets the units one or more weather entities are shown in, the way the
+    entity settings do. Leave a unit out to keep it, set it to null to go back
+    to the unit Home Assistant picks.
+  fields:
+    entity_id:
+      name: Entity
+      description: The weather entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: weather
+    temperature_unit:
+      name: Temperature unit
+      description: The temperature unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "°F"
+      selector:
+        select:
+          options:
+            - "°C"
+            - "°F"
+    pressure_unit:
+      name: Pressure unit
+      description: The pressure unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "inHg"
+      selector:
+        select:
+          options:
+            - "hPa"
+            - "inHg"
+            - "kPa"
+            - "mbar"
+            - "mmHg"
+    wind_speed_unit:
+      name: Wind speed unit
+      description: The wind speed unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "mph"
+      selector:
+        select:
+          options:
+            - "Beaufort"
+            - "ft/s"
+            - "km/h"
+            - "kn"
+            - "m/s"
+            - "mph"
+    visibility_unit:
+      name: Visibility unit
+      description: The visibility unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "mi"
+      selector:
+        select:
+          options:
+            - "km"
+            - "mi"
+    precipitation_unit:
+      name: Precipitation unit
+      description: The precipitation unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "in"
+      selector:
+        select:
+          options:
+            - "in"
+            - "mm"
+
+lock_set_default_code:
+  name: Set default code 👻
+  description: >-
+    Sets the code one or more locks use when an action is called without
+    one, like Default code in their settings. Empty or null takes it away.
+  fields:
+    entity_id:
+      name: Entity
+      description: The lock entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: lock
+    default_code:
+      name: Default code
+      description: >-
+        The code to use when none is given. Empty or null takes it away.
+      required: true
+      selector:
+        text:
+          type: password
+
+alarm_control_panel_set_default_code:
+  name: Set default code 👻
+  description: >-
+    Sets the code one or more alarm control panels use when an action is called without
+    one, like Default code in their settings. Empty or null takes it away.
+  fields:
+    entity_id:
+      name: Entity
+      description: The alarm control panel entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: alarm_control_panel
+    default_code:
+      name: Default code
+      description: >-
+        The code to use when none is given. Empty or null takes it away.
+      required: true
+      selector:
+        text:
+          type: password
 
 timer_create:
   name: Create a timer 👻

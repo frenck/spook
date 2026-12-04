@@ -5,22 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "12b28a8b246cb523",
-      "source": "fb8bf86b5d1fa0bd",
-      "glossary": {
-        "action": "azione",
-        "automation": "automazione",
-        "entity": "entità",
-        "icon": "icona",
-        "script": "script"
-      },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
-    },
-    {
-      "id": "intro",
-      "hash": "a0af0b9f4f544676",
-      "source": "8b608b6163016624",
+      "hash": "28161b2283dea32a",
+      "source": "affa848e905d716d",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -29,12 +15,26 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "50b9736304f1cfa5",
+      "source": "96436559465b4180",
+      "glossary": {
+        "action": "azione",
+        "automation": "automazione",
+        "entity": "entità",
+        "icon": "icona",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b8d72058aae1571c",
-      "source": "01008528297a6c31",
+      "hash": "c6dc1a07557abfdf",
+      "source": "c9f9c19e147c6cb4",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -42,7 +42,7 @@
         "user": "utente"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-an-entity",
@@ -501,6 +501,51 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "set-what-an-entity-is-shown-as",
+      "hash": "fbf67441349e5d83",
+      "source": "380a2891acae2bd9",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Entity": "Entità",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "cover": "copertura",
+        "device": "dispositivo",
+        "entity": "entità",
+        "icon": "icona",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "script": "script",
+        "template": "modello",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "made in the UI": "creato nell'interfaccia",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "add-an-alias-to-an-entity",

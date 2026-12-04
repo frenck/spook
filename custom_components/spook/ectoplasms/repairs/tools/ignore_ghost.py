@@ -10,14 +10,17 @@ from ....issue_tools import AbstractSpookIgnoreTool
 # What it does lives in the base it shares with the other ignore tool.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookIgnoreTool):
-    """Ignore one of Spook's issues."""
+    """Ignore a repair issue, Spook's own or another integration's."""
 
     domain = DOMAIN
     name = "spook__ignore_ghost"
-    title = "Ignore a Spook ghost"
+    title = "Ignore a repair issue"
     description = (
-        "Ignore one Spook repair issue, the same as selecting ignore in the "
-        "Repairs dashboard. Spook keeps quiet about it until it finds "
-        "something new."
+        "Ignore one repair issue, the same as selecting ignore in the Repairs "
+        "dashboard. Spook's own ghosts by default, or any integration's issue "
+        "from repairs__get_issues when its domain is given. Refuses an issue "
+        "of another integration that the dashboard has no ignore for, like "
+        "one that comes with a fix."
     )
     ignore = True
+    undo_tool = "spook__unignore_ghost"

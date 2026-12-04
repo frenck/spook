@@ -47,8 +47,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "1dd828dc74d57102",
-      "source": "1fd5f328a408ac34",
+      "hash": "7c620fbaaddfb307",
+      "source": "c137bab2cb705141",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -57,6 +57,7 @@
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
+        "blueprint": "ブループリント",
         "condition": "条件",
         "dashboard": "ダッシュボード",
         "device": "デバイス",

@@ -297,6 +297,18 @@ def test_the_cut_leaves_no_needle() -> None:
     assert _filled(off, *needle, *wide_end) == [False, False, True]
 
 
+@pytest.mark.parametrize(
+    "name", ["weather-lightning", "weather-snowy", "weather-hail", "car-brake-parking"]
+)
+def test_the_cut_takes_curves_and_strokes(name: str) -> None:
+    """These made `off` give up: the curves of a cloud, the arcs of a brake."""
+    generator = _generator()
+    drawing = generator.mdi_path(name)
+    assert drawing is not None
+
+    assert generator.cut_off(drawing)
+
+
 def test_the_cut_keeps_corners_sharp() -> None:
     """A square is cut the way Material Design Icons cuts it, corners and all."""
     generator = _generator()

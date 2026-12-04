@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "8f07468c62fbbecc",
-      "source": "1fd5f328a408ac34",
+      "hash": "81b7f334e2788eef",
+      "source": "c137bab2cb705141",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -56,6 +56,7 @@
         "action": "acción",
         "area": "área",
         "automation": "automatización",
+        "blueprint": "plano",
         "condition": "condición",
         "dashboard": "panel de control",
         "device": "dispositivo",

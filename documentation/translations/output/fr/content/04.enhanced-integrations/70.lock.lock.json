@@ -1,0 +1,98 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/70.lock.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/70.lock.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "2bc0a8ef1ce3f710",
+      "source": "d05f0f4f2769c3ed",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "42a1db46b6a14477",
+      "source": "1e1ec8ae518ede8e",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "integration": "intégration",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "a63c14f021a90136",
+      "source": "54141adb2f50e5f0",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-default-code",
+      "hash": "2cc51b54fa088cb0",
+      "source": "d9f624fb1a6a6700",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Entity": "Entité",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "label": "étiquette",
+        "logs": "journaux",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "list": "liste",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "27ecd73bd238ba42",
+      "source": "1a246d00b8faa142",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "use cases": "cas d'usage"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

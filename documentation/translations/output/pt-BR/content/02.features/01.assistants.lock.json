@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "32eeb5a6a7fa86bd",
-      "source": "1fd5f328a408ac34",
+      "hash": "0a81200c34bea356",
+      "source": "c137bab2cb705141",
       "glossary": {
         "Tools": "Ferramentas",
         "Settings": "Configurações",
@@ -53,6 +53,7 @@
         "action": "ação",
         "area": "área",
         "automation": "automação",
+        "blueprint": "blueprint",
         "condition": "condição",
         "dashboard": "dashboard",
         "device": "dispositivo",

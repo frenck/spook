@@ -170,6 +170,10 @@ OVERLAP = 0.05
 NEEDLE = 1.0
 NEEDLE_AREA = 0.5
 
+# How much further an opening grows back than it shrank, so the two never
+# share an edge.
+REGROWTH = 0.01
+
 # The families, the folders a drawing goes in, in the order the icon browser
 # on the website shows them as its groups. The website has a name for each
 # in `documentation/locales/en.json`, under `icons.groups`.
@@ -1228,21 +1232,25 @@ def _without_needles(pathops: ModuleType, cut: Any) -> Any:
     op = pathops.PathOp
     radius = NEEDLE / 2
 
-    def rim(shape: Any) -> Any:
-        # A band as wide as a needle along every edge. Stroking works in place.
+    def rim(shape: Any, width: float) -> Any:
+        # A band along every edge. Stroking works in place.
         band = pathops.Path(shape)
-        band.stroke(
-            2 * radius, pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4
-        )
+        band.stroke(width, pathops.LineCap.BUTT_CAP, pathops.LineJoin.ROUND_JOIN, 4)
         # Round joins come out as conics, which the boolean operations
         # do not take.
         band.convertConicsToQuads()
-        return band
+        # A stroke overlaps itself at every join, and the boolean operations
+        # give up on some of those: `weather-lightning`, `car-brake-parking`.
+        # Its outline, without the overlaps, they take.
+        return pathops.simplify(band, fix_winding=True)
 
     # An opening: shrink by the radius and grow back. What is thinner than
     # NEEDLE does not come back.
-    shrunk = pathops.op(cut, rim(cut), op.DIFFERENCE)
-    grown = pathops.op(shrunk, rim(shrunk), op.UNION)
+    # It grows back a hair further than it shrank: grown back exactly, its
+    # edges lie on those of the cut, and taking one from the other fails on
+    # the curves of a cloud, like `weather-snowy`.
+    shrunk = pathops.op(cut, rim(cut, 2 * radius), op.DIFFERENCE)
+    grown = pathops.op(shrunk, rim(shrunk, 2 * (radius + REGROWTH)), op.UNION)
     lost = pathops.op(cut, grown, op.DIFFERENCE)
 
     # Only what the gap made: a needle on the top right side of the gap,

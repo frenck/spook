@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "51b2095add507b46",
-      "source": "f3d9f342008918cc",
+      "hash": "fbfdba52d014bc0e",
+      "source": "9317c6f520988fcb",
       "glossary": {
         "action": "actie",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "5ce0484cfd6e30af",
-      "source": "4e5d00da8932cad6",
+      "hash": "e1e1c56ead343100",
+      "source": "6730f3ed32a2d0e5",
       "glossary": {
         "action": "actie",
         "device": "apparaat",
@@ -25,17 +25,17 @@
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b4a4649c69f5cdc6",
-      "source": "de42bdab1ff8cf94",
+      "hash": "22fa5b0b691f9dcd",
+      "source": "7eac276c57aaba84",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -121,9 +121,33 @@
       "date": "2026-11-25"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "c3da0f667391549a",
+      "source": "c2f7df42b70ea3af",
+      "glossary": {
+        "Unit of measurement": "Meeteenheid",
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "521ae262632d5e3d",
-      "source": "9eff1ba07dadb37e",
+      "hash": "748b2e7e6d8158d0",
+      "source": "70887d2e83a930d3",
       "glossary": {
         "action": "actie",
         "entity": "entiteit",
@@ -131,7 +155,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

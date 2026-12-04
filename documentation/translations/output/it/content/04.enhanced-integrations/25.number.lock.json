@@ -5,20 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "97fca1b7e2732123",
-      "source": "f3d9f342008918cc",
+      "hash": "759b1badff2a48d2",
+      "source": "9317c6f520988fcb",
       "glossary": {
         "action": "azione",
         "integration": "integrazione",
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f48542f89b393da8",
-      "source": "4e5d00da8932cad6",
+      "hash": "dd84539a8413b05d",
+      "source": "6730f3ed32a2d0e5",
       "glossary": {
         "action": "azione",
         "device": "dispositivo",
@@ -27,18 +27,18 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "2498c42e31e88101",
-      "source": "de42bdab1ff8cf94",
+      "hash": "d91426db9dc4a67a",
+      "source": "7eac276c57aaba84",
       "glossary": {
         "action": "azione",
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -186,9 +186,51 @@
       "date": "2026-11-25"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "7d697bfde3bbe0a8",
+      "source": "c2f7df42b70ea3af",
+      "glossary": {
+        "Unit of measurement": "Unità di misura",
+        "Add action": "Aggiungi azione",
+        "Entity": "Entità",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "label": "etichetta",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "number": "numero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "2a921ab8214537c6",
-      "source": "9eff1ba07dadb37e",
+      "hash": "5cc254690e746350",
+      "source": "70887d2e83a930d3",
       "glossary": {
         "action": "azione",
         "entity": "entità",
@@ -198,7 +240,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

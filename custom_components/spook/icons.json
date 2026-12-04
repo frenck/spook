@@ -430,6 +430,9 @@
     "homeassistant_set_entity_icon": {
       "service": "mdi:emoticon-outline"
     },
+    "homeassistant_set_entity_device_class": {
+      "service": "mdi:shape-outline"
+    },
     "homeassistant_set_floor_aliases": {
       "service": "mdi:text-box-edit"
     },
@@ -685,6 +688,9 @@
     "number_min": {
       "service": "mdi:arrow-collapse-down"
     },
+    "number_set_unit_of_measurement": {
+      "service": "mdi:ruler"
+    },
     "persistent_notification_list": {
       "service": "mdi:bell-badge"
     },
@@ -771,6 +777,18 @@
     },
     "sensor_set_display_precision": {
       "service": "mdi:decimal"
+    },
+    "sensor_set_unit_of_measurement": {
+      "service": "mdi:ruler"
+    },
+    "weather_set_units": {
+      "service": "mdi:weather-partly-cloudy"
+    },
+    "lock_set_default_code": {
+      "service": "mdi:lock-smart"
+    },
+    "alarm_control_panel_set_default_code": {
+      "service": "mdi:shield-key"
     },
     "siren_turn_off_for": {
       "service": "mdi:timer-off-outline"

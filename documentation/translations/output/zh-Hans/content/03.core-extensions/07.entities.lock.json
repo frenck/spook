@@ -5,22 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e1b14d5bd91aa298",
-      "source": "fb8bf86b5d1fa0bd",
-      "glossary": {
-        "action": "动作",
-        "automation": "自动化",
-        "entity": "实体",
-        "icon": "图标",
-        "script": "脚本"
-      },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
-    },
-    {
-      "id": "intro",
-      "hash": "4d5d7036efc5cc39",
-      "source": "8b608b6163016624",
+      "hash": "fb2b720f96e5b31c",
+      "source": "affa848e905d716d",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -29,12 +15,26 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "081a932795577ad2",
+      "source": "96436559465b4180",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "entity": "实体",
+        "icon": "图标",
+        "script": "脚本"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "7e069d3da98c144c",
-      "source": "01008528297a6c31",
+      "hash": "0b86c3a17884fee6",
+      "source": "c9f9c19e147c6cb4",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -42,7 +42,7 @@
         "user": "用户"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-an-entity",
@@ -501,6 +501,50 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "set-what-an-entity-is-shown-as",
+      "hash": "265fc52a84da3a5e",
+      "source": "380a2891acae2bd9",
+      "glossary": {
+        "Add action": "添加动作",
+        "Entity": "实体",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "cover": "卷帘",
+        "device": "设备",
+        "entity": "实体",
+        "icon": "图标",
+        "integration": "集成",
+        "label": "标签",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "list of strings": "字符串列表",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "add-an-alias-to-an-entity",

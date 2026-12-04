@@ -29,6 +29,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "alarm-control-panel-set-default-code",
+      "hash": "d6e41866365ef34a",
+      "source": "2b7b9a7c2f64cde8",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "areas-create-an-area",
       "hash": "e4607f9e3fb2055f",
       "source": "45363e20afdcda24",
@@ -789,6 +801,20 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "entity-set-what-it-is-shown-as",
+      "hash": "430aed2dabfcce1a",
+      "source": "fcf16a2fed896de7",
+      "glossary": {
+        "action": "动作",
+        "cover": "卷帘",
+        "entity": "实体",
+        "integration": "集成",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "entity-add-an-alias",
@@ -2058,6 +2084,18 @@
       "date": "2026-11-29"
     },
     {
+      "id": "lock-set-default-code",
+      "hash": "929bc43925cb27ff",
+      "source": "812139c6ead4a44e",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "93fb4781ff10f735",
       "source": "133597b330abff63",
@@ -2286,6 +2324,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "number-set-unit-of-measurement",
+      "hash": "9ef4fe32ec277dd0",
+      "source": "3a6e1e2a83c6c704",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "persistent-notification-list-notifications",
@@ -2610,6 +2659,17 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "sensor-set-unit-of-measurement",
+      "hash": "4f67bacb76744eb5",
+      "source": "369e89346e93d1cd",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "siren-turn-on-for",
@@ -3085,6 +3145,17 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "weather-set-units",
+      "hash": "d8ac7e6291240a7e",
+      "source": "7d760569d1915d27",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "zone-create",

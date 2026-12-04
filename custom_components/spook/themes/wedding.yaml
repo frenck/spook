@@ -1,0 +1,272 @@
+# Wedding: ivory, champagne, blush and sage, with a touch of gold, and
+# behind the dashboard, the day itself: string lights across the sky, a
+# floral arch on the lawn, a tiered cake on a table, two rings, and a few
+# petals in the grass. For an anniversary just as well. Its colours are its
+# own, not taken from another theme.
+#
+# Sage leads: buttons and links. Blush rose is the second: the accent and
+# the focus ring. The cards sit on a champagne edge, with a golden glow.
+# Errors are red, pulled toward coral to stay apart from the rose;
+# warnings amber, success teal, to stay apart from the sage, and
+# information a dusty blue. Light mode is the day, on ivory paper; dark
+# mode the party after, under the string lights.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Wedding 👻:
+  # Sage, and the steps of the frontend around it. Step 40 is links and
+  # small text in light mode.
+  ha-color-primary-05: "#001c07"
+  ha-color-primary-10: "#0a2813"
+  ha-color-primary-20: "#1c3b23"
+  ha-color-primary-30: "#314f37"
+  ha-color-primary-40: "#49694f"
+  ha-color-primary-50: "#5d7e63"
+  ha-color-primary-60: "#7c9e82"
+  ha-color-primary-70: "#96b99c"
+  ha-color-primary-80: "#b1d5b7"
+  ha-color-primary-90: "#cdf1d3"
+  ha-color-primary-95: "#d8fdde"
+
+  # Grays from the navy of the night to ivory paper.
+  ha-color-neutral-05: "#0a0f1f"
+  ha-color-neutral-10: "#141b2c"
+  ha-color-neutral-20: "#212739"
+  ha-color-neutral-30: "#2a3143"
+  ha-color-neutral-40: "#555a63"
+  ha-color-neutral-50: "#6b7079"
+  ha-color-neutral-60: "#848a93"
+  ha-color-neutral-70: "#aeb4be"
+  ha-color-neutral-80: "#d6d3ca"
+  ha-color-neutral-90: "#f1eee5"
+  ha-color-neutral-95: "#fbf7ee"
+
+  # Red: danger and errors.
+  ha-color-red-05: "#370102"
+  ha-color-red-10: "#4e0003"
+  ha-color-red-20: "#6f0107"
+  ha-color-red-30: "#95050f"
+  ha-color-red-40: "#b5302c"
+  ha-color-red-50: "#ce4841"
+  ha-color-red-60: "#f36a5f"
+  ha-color-red-70: "#ff9186"
+  ha-color-red-80: "#ffbbb3"
+  ha-color-red-90: "#fee2de"
+  ha-color-red-95: "#fef2f0"
+
+  # Amber, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#241300"
+  ha-color-orange-10: "#341d01"
+  ha-color-orange-20: "#4c2d02"
+  ha-color-orange-30: "#683f03"
+  ha-color-orange-40: "#8b5605"
+  ha-color-orange-50: "#a86807"
+  ha-color-orange-60: "#cc872f"
+  ha-color-orange-70: "#e8a14d"
+  ha-color-orange-80: "#ffc07b"
+  ha-color-orange-90: "#ffe4c7"
+  ha-color-orange-95: "#fef3e7"
+
+  # Teal, for success: apart from the sage that leads.
+  ha-color-green-05: "#011a1a"
+  ha-color-green-10: "#012828"
+  ha-color-green-20: "#003b3b"
+  ha-color-green-30: "#045151"
+  ha-color-green-40: "#046d6e"
+  ha-color-green-50: "#178384"
+  ha-color-green-60: "#42a4a3"
+  ha-color-green-70: "#5fbfbe"
+  ha-color-green-80: "#7ddcdb"
+  ha-color-green-90: "#99f8f7"
+  ha-color-green-95: "#c3fffe"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#b5302c"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#49694f"
+      ha-color-on-primary-normal: "#314f37"
+      ha-color-on-neutral-quiet: "#555a63"
+      ha-color-on-neutral-normal: "#3e4659"
+      ha-color-on-danger-quiet: "#b5302c"
+      ha-color-on-danger-normal: "#95050f"
+      ha-color-on-warning-quiet: "#8b5605"
+      ha-color-on-warning-normal: "#683f03"
+      ha-color-on-success-quiet: "#046d6e"
+      ha-color-on-success-normal: "#045151"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#80868f"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#b5302c"
+      ha-color-fill-danger-loud-hover: "#95050f"
+      ha-color-fill-danger-loud-active: "#b5302c"
+      ha-color-fill-warning-loud-resting: "#8b5605"
+      ha-color-fill-warning-loud-hover: "#683f03"
+      ha-color-fill-warning-loud-active: "#8b5605"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#046d6e"
+      ha-color-fill-success-loud-hover: "#045151"
+      ha-color-fill-success-loud-active: "#046d6e"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Sage for links and buttons, rose for the accent and the focus ring:
+      # both deepened for daylight, with white text on them.
+      primary-color: "#49694f"
+      accent-color: "#8b4f67"
+      ha-color-focus: "#8b4f67"
+      primary-background-color: "#fbf7ee"
+      secondary-background-color: "#f1eee5"
+      card-background-color: "#fffefc"
+      clear-background-color: "#fffefc"
+
+      # Cards on a champagne edge, with a golden glow.
+      ha-card-border-color: "#f1ce8e"
+      ha-card-box-shadow: "0 0 18px rgba(214, 170, 92, 0.3)"
+
+      # The day: string lights across the sky, a floral arch on the lawn,
+      # the cake on its table, two rings and a few petals, in pale colours,
+      # light enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/wedding-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #fefbf2 0%, #fffdfa 60%, #fefcfc 100%)"
+
+      ha-color-text-primary: "#212739"
+      ha-color-text-secondary: "#5d626b"
+      primary-text-color: "#212739"
+      secondary-text-color: "#5d626b"
+      disabled-text-color: "#848a93"
+      state-icon-color: "#5d626b"
+
+      error-color: "#b5302c"
+      warning-color: "#8b5605"
+      success-color: "#046d6e"
+      info-color: "#306691"
+
+      # YAML and templates in the colours of the day, deepened to read on
+      # the card. All of them: the frontend's own for light mode are not
+      # these.
+      codemirror-property: "#8b4f67"
+      codemirror-variable: "#212739"
+      codemirror-def: "#8b4f67"
+      codemirror-keyword: "#49694f"
+      codemirror-string: "#8b5605"
+      codemirror-string-2: "#8b5605"
+      codemirror-string2: "#8b5605"
+      codemirror-number: "#b5302c"
+      codemirror-atom: "#306691"
+      codemirror-builtin: "#306691"
+      codemirror-type: "#046d6e"
+      codemirror-qualifier: "#8b5605"
+      codemirror-variable-2: "#306691"
+      codemirror-variable-3: "#046d6e"
+      codemirror-tag: "#49694f"
+      codemirror-meta: "#8b5605"
+      codemirror-attribute: "#8b4f67"
+      codemirror-operator: "#49694f"
+      codemirror-comment: "#306691"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#767b85"
+
+      # Sage for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#8caf92"
+      ha-color-fill-primary-loud-resting: "#8caf92"
+      ha-color-fill-primary-loud-hover: "#9fc2a5"
+      ha-color-fill-primary-loud-active: "#89ac8f"
+      ha-color-on-primary-loud: "#141b2c"
+      ha-color-border-primary-loud: "#8caf92"
+
+      # Blush rose for the focus ring.
+      ha-color-focus: "#bc7d95"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#686d76"
+      ha-color-fill-neutral-loud-hover: "#6b7079"
+      ha-color-fill-neutral-loud-active: "#686d76"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#90b396"
+      ha-color-on-neutral-normal: "#aeb4be"
+
+      # Danger, warning and success like the sage: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#f76f63"
+      ha-color-fill-danger-loud-hover: "#ff8e82"
+      ha-color-fill-danger-loud-active: "#f76f63"
+      ha-color-on-danger-loud: "#141b2c"
+      ha-color-on-danger-normal: "#ff877b"
+      ha-color-border-danger-normal: "#f76f63"
+      ha-color-border-danger-loud: "#f76f63"
+      ha-color-fill-warning-loud-resting: "#febb6e"
+      ha-color-fill-warning-loud-hover: "#ffce9b"
+      ha-color-fill-warning-loud-active: "#febb6e"
+      ha-color-on-warning-loud: "#141b2c"
+      ha-color-on-warning-normal: "#febb6e"
+      ha-color-border-warning-normal: "#febb6e"
+      ha-color-border-warning-loud: "#febb6e"
+      ha-color-fill-success-loud-resting: "#55b5b4"
+      ha-color-fill-success-loud-hover: "#69c8c8"
+      ha-color-fill-success-loud-active: "#55b5b4"
+      ha-color-on-success-loud: "#141b2c"
+      ha-color-on-success-normal: "#55b5b4"
+      ha-color-border-success-loud: "#55b5b4"
+
+      primary-color: "#8caf92"
+      # The accent is blush rose, like the count next to Settings.
+      accent-color: "#bc7d95"
+      text-accent-color: "#141b2c"
+      text-primary-color: "#141b2c"
+      primary-background-color: "#0a0f1f"
+      secondary-background-color: "#212739"
+      card-background-color: "#141b2c"
+      clear-background-color: "#0a0f1f"
+
+      # Cards on a gold edge, with a candlelight glow.
+      ha-card-border-color: "#855823"
+      ha-card-box-shadow: "0 0 18px rgba(238, 186, 98, 0.22)"
+
+      # The party after: the same lawn in the dark, the string lights lit,
+      # candles on the cake table. Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/wedding-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0a0f1f 0%, #141b2c 55%, #1f2637 100%)"
+
+      ha-color-text-primary: "#f7f4eb"
+      ha-color-text-secondary: "#aeb4be"
+      primary-text-color: "#f7f4eb"
+      secondary-text-color: "#aeb4be"
+      disabled-text-color: "#6b7079"
+      state-icon-color: "#aeb4be"
+
+      error-color: "#f76f63"
+      warning-color: "#febb6e"
+      success-color: "#55b5b4"
+      info-color: "#81b9e8"
+
+      codemirror-property: "#d190a8"
+      codemirror-variable: "#f7f4eb"
+      codemirror-def: "#d190a8"
+      codemirror-keyword: "#89ac8f"
+      codemirror-string: "#febb6e"
+      codemirror-string-2: "#febb6e"
+      codemirror-string2: "#febb6e"
+      codemirror-number: "#ff7a6e"
+      codemirror-atom: "#81b9e8"
+      codemirror-builtin: "#81b9e8"
+      codemirror-type: "#55b5b4"
+      codemirror-qualifier: "#febb6e"
+      codemirror-variable-2: "#81b9e8"
+      codemirror-variable-3: "#55b5b4"
+      codemirror-tag: "#89ac8f"
+      codemirror-meta: "#febb6e"
+      codemirror-attribute: "#d190a8"
+      codemirror-operator: "#89ac8f"
+      codemirror-comment: "#81b9e8"

@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "6537f7ba33501416",
-      "source": "1fd5f328a408ac34",
+      "hash": "92fc4a44da491559",
+      "source": "c137bab2cb705141",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -56,6 +56,7 @@
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
+        "blueprint": "蓝图",
         "condition": "条件",
         "dashboard": "仪表盘",
         "device": "设备",

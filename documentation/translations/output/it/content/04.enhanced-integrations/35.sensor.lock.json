@@ -5,35 +5,35 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "80c9a25204ad25b6",
-      "source": "b013f22654b09f85",
+      "hash": "9a920de7a0648bc3",
+      "source": "84154e451f1eaede",
       "glossary": {
         "action": "azione",
         "integration": "integrazione",
         "number": "numero"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "ec43f97813ee2cf8",
-      "source": "2caca31298711372",
+      "hash": "c486aea7b2fbd9ae",
+      "source": "6d3ce5ef68e3db2b",
       "glossary": {
         "integration": "integrazione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "531e3c3d014aad8a",
-      "source": "450e1189f2e415a3",
+      "hash": "e3947deb78b62c73",
+      "source": "41486ad5c3ee04a5",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "set-display-precision",
@@ -80,9 +80,50 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "6c50264710ef320b",
+      "source": "a366be8776186b97",
+      "glossary": {
+        "Unit of measurement": "Unità di misura",
+        "Add action": "Aggiungi azione",
+        "Entity": "Entità",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "device": "dispositivo",
+        "entity": "entità",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "string": "stringa",
+        "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "a3b44d3e09c8eb48",
-      "source": "0cc6015adf766043",
+      "hash": "285c467c75243b91",
+      "source": "067ce8465874ea07",
       "glossary": {
         "action": "azione",
         "integration": "integrazione",
@@ -90,7 +131,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

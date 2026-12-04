@@ -1,0 +1,76 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/69.weather.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/69.weather.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "30a6216c52c88646",
+      "source": "f84eafb93c3e972e",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "0af916caba275833",
+      "source": "01a3658fcc6d8bf0",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "entity": "Entität",
+        "integration": "Integration",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "d52c1bfeded57f29",
+      "source": "f15fe0f6bbc86df9",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-units",
+      "hash": "70956ef9308acb46",
+      "source": "d74c79a363e59bb0",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Entity": "Entität",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "322a0141a70c2c84",
+      "source": "44b7781a2f5d279f",
+      "glossary": {
+        "action": "Aktion",
+        "entity": "Entität"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

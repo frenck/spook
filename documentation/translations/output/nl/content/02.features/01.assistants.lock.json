@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "bfd56a965dfb9edd",
-      "source": "1fd5f328a408ac34",
+      "hash": "b93e9821a111cbda",
+      "source": "c137bab2cb705141",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -53,6 +53,7 @@
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
+        "blueprint": "blueprint",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
         "device": "apparaat",

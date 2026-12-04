@@ -5,22 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b628449d3249a889",
-      "source": "fb8bf86b5d1fa0bd",
-      "glossary": {
-        "action": "actie",
-        "automation": "automatisering",
-        "entity": "entiteit",
-        "icon": "icoon",
-        "script": "script"
-      },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
-    },
-    {
-      "id": "intro",
-      "hash": "f94726bbc5129078",
-      "source": "8b608b6163016624",
+      "hash": "c227804e12cf5800",
+      "source": "affa848e905d716d",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -29,12 +15,26 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "97c3a0ebe09554af",
+      "source": "96436559465b4180",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "2b046b6f6a2e57d3",
-      "source": "01008528297a6c31",
+      "hash": "95ab679a702ccc31",
+      "source": "c9f9c19e147c6cb4",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -42,7 +42,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-an-entity",
@@ -320,6 +320,32 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "set-what-an-entity-is-shown-as",
+      "hash": "091baccb1584ceff",
+      "source": "380a2891acae2bd9",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "cover": "bedekking",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "add-an-alias-to-an-entity",
