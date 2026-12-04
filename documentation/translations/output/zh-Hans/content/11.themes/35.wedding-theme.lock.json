@@ -1,0 +1,31 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/35.wedding-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/35.wedding-theme.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "703772d247f8113a",
+      "source": "63daaf102b08405e",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "string": "字符串"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "ba3a3c939f8c047f",
+      "source": "767b3a32ca6e9d4d",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "scene": "场景",
+        "template": "模板",
+        "string": "字符串"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
