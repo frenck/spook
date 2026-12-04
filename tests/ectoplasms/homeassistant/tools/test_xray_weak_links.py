@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers import device_registry as dr
 import pytest
 
 from custom_components.spook.xray import DATA_XRAY
@@ -160,6 +161,32 @@ async def test_the_path_has_the_real_route(
     ]
     assert result.data["route_known"] is True
     assert [hop["heard_by"] for hop in result.data["route"]] == ["to", "to", "to"]
+
+
+async def test_a_part_takes_the_route_of_its_device(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test one socket of a plug has the plug's route: it shares its radio."""
+    house = House(hass)
+    socket = (
+        dr.async_get(hass)
+        .async_get_or_create_child(
+            config_entry_id=house.zigbee.entry.entry_id,
+            identifiers={("zha", "hallway-socket-1")},
+            name="Hallway socket",
+            parent_device_id=house.hallway or "",
+        )
+        .id
+    )
+
+    result = await call(PATH, hass_admin_user, thing=socket)
+
+    assert not result.error, result.data
+    assert [hop["from"]["name"] for hop in result.data["route"]] == [
+        "Hallway plug",
+        "Kitchen plug",
+    ]
+    assert result.data["route_known"] is True
 
 
 async def test_a_node_without_a_device_is_named_by_its_address(

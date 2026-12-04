@@ -50,6 +50,21 @@ class ZhaDevice:  # pylint: disable=too-many-instance-attributes
     last_seen: float | None = None
 
 
+@dataclass
+class GreenPowerDevice:
+    """What X-ray reads of a ZHA Green Power device: no `is_router` at all.
+
+    ZHA's `GreenPowerDevice` is a `BaseDevice`, not a `ZigbeeDevice`.
+    """
+
+    ieee: t.EUI64
+    nwk: t.NWK
+    is_active_coordinator: bool = False
+    lqi: int | None = None
+    rssi: int | None = None
+    last_seen: float | None = None
+
+
 class Zigbee:  # pylint: disable=too-many-instance-attributes
     """A ZHA network: its entry, its gateway proxy, and zigpy's topology."""
 
@@ -109,6 +124,21 @@ class Zigbee:  # pylint: disable=too-many-instance-attributes
                 config_entry_id=self.entry.entry_id,
                 identifiers={("zha", ieee)},
                 connections={(dr.CONNECTION_ZIGBEE, ieee)},
+                name=name,
+            )
+            .id
+        )
+
+    def add_green_power(self, ieee: str, nwk: int, name: str, lqi: int) -> str:
+        """Add a Green Power switch, the way ZHA keeps one. Return the device ID."""
+        self.nwk[ieee] = nwk
+        device = GreenPowerDevice(ieee=t.EUI64.convert(ieee), nwk=t.NWK(nwk), lqi=lqi)
+        self.proxies[device.ieee] = SimpleNamespace(device=device)
+        return (
+            dr.async_get(self.hass)
+            .async_get_or_create(
+                config_entry_id=self.entry.entry_id,
+                identifiers={("zha", ieee)},
                 name=name,
             )
             .id

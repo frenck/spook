@@ -110,9 +110,11 @@ READERS: Final[dict[str, type[LinkReader]]] = {
 # a second or two each: one scan is one change.
 _CHANGED_COOLDOWN: Final = 30.0
 
-# A link, by its two nodes: whether it is a route, how strong it is, in
-# words, and its devices.
-type _Judged = dict[tuple[str, str], tuple[bool, str | None, str | None, str | None]]
+# A link, by its two nodes: whether it is a route, how it is known, how
+# strong it is, in words, and its devices.
+type _Judged = dict[
+    tuple[str, str], tuple[bool, str, str | None, str | None, str | None]
+]
 
 
 def _judged(found: Found) -> _Judged:
@@ -120,11 +122,13 @@ def _judged(found: Found) -> _Judged:
 
     Every link, as the answers carry those only heard too. The number is
     left out on purpose: a signal that wobbles is no change. Its word
-    changing is, and so is a link becoming a route.
+    changing is, and so is a link becoming a route, or a route worked out
+    from hearing turning up in a table: a page says "probably" for one.
     """
     return {
         (link.from_node, link.to_node): (
             link.uses,
+            link.known_from,
             link.strength,
             link.from_device,
             link.to_device,
@@ -307,6 +311,15 @@ class XrayLinks:
         self._dirty.add(entry_id)
         self._changed.async_schedule_call()
 
+    async def async_note_start(self) -> None:
+        """Note what every loaded network knows right now: no change.
+
+        Right away, not a while later: it is what a page reads right after
+        the start, so a change right after it is a change too.
+        """
+        self._changed.async_cancel()
+        await self._async_compare()
+
     async def _async_compare(self) -> None:
         """Tick for the devices whose links, or their strength in words, changed.
 
@@ -335,7 +348,7 @@ class XrayLinks:
                     continue
                 for link in (before.get(key), now.get(key)):
                     if link is not None:
-                        devices.update(end for end in link[2:] if end is not None)
+                        devices.update(end for end in link[3:] if end is not None)
 
         if devices:
             async_dispatcher_send(self.hass, SIGNAL_XRAY_LINKS_CHANGED, devices)
@@ -351,6 +364,7 @@ async def async_setup_xray_links(hass: HomeAssistant) -> CALLBACK_TYPE:
     """Start following every network's links, and return how to stop."""
     links = hass.data[DATA_XRAY_LINKS] = XrayLinks(hass)
     links.async_start()
+    await links.async_note_start()
 
     @callback
     def _async_stop() -> None:

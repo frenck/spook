@@ -333,13 +333,17 @@ class ZhaLinks(LinkReader):
 
         # A router by what ZHA knows of it, or by a table of its own. Not one
         # ZHA knows is no router: ZHA's own lookups leave empty tables behind
-        # for end devices too.
-        routers = {str(device.ieee) for device in devices if device.is_router}
+        # for end devices too. A Green Power device has no `is_router` at
+        # all, and routes nothing.
+        is_router = {
+            str(device.ieee): getattr(device, "is_router", False) for device in devices
+        }
+        routers = {node for node, router in is_router.items() if router}
         routers.update(tables.heard, tables.routes)
         routers.difference_update(
             parents,
             {coordinator},
-            (str(device.ieee) for device in devices if device.is_router is False),
+            (node for node, router in is_router.items() if router is False),
         )
         for router in routers:
             if (route := self._route_home(tables, router)) is not None:

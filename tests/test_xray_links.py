@@ -340,6 +340,27 @@ async def test_an_end_device_is_never_a_router(hass: HomeAssistant) -> None:
     assert found.links == ()
 
 
+async def test_a_green_power_switch_among_them(hass: HomeAssistant) -> None:
+    """Test a Green Power switch leaves the rest of the network readable.
+
+    ZHA knows nothing of it being a router or not: it has no such thing.
+    """
+    house = House(hass)
+    switch = house.zigbee.add_green_power(
+        "00:12:4b:00:00:00:00:99", 0x9999, "Green switch", lqi=210
+    )
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert [source.problem for source in found.sources] == [None]
+    assert route_known(route_of(found.links, [house.sensor or ""]))
+    assert {signal.device: signal.strength for signal in found.signals}[
+        switch
+    ] == STRONG
+
+
 async def test_a_router_that_left_the_coordinator(hass: HomeAssistant) -> None:
     """Test a router the coordinator lists as a former child is no neighbour.
 
@@ -655,6 +676,56 @@ async def test_ticks_on_a_new_word_not_a_new_number(
     await settle()
     assert ticks[1:] == [{house.kitchen}]
     stop()
+
+
+async def test_ticks_when_a_route_turns_out_sure(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a route worked out from hearing that a table then confirms ticks.
+
+    Same ends, same strength: only how it is known changed, and a page
+    says "probably" for the one and not the other.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    zigbee = Zigbee(hass)
+    plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    zigbee.hears(COORDINATOR, KITCHEN_PLUG, 230)
+    stop = await async_setup_xray_links(hass)
+
+    zigbee.routes_home(KITCHEN_PLUG, 0x0000)
+    zigbee.scanned(KITCHEN_PLUG)
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stop()
+
+    assert ticks == [{plug, zigbee.coordinator}]
+
+
+async def test_a_change_right_after_the_start_ticks(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test what changes before the first comparison is a change too.
+
+    What is loaded at the start is what a page reads right away: that is
+    the baseline, not what is there a while later.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    house = House(hass)
+    zigbee = house.zigbee
+    stop = await async_setup_xray_links(hass)
+
+    sensor_row = zigbee.topology.neighbors[zigbee.devices[HALLWAY_PLUG].ieee][-1]
+    sensor_row.lqi = 140
+    zigbee.scanned(HALLWAY_PLUG)
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stop()
+
+    assert ticks == [{house.sensor, house.hallway}]
 
 
 async def test_ticks_when_a_network_loads_later(

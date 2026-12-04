@@ -61,7 +61,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         takes, each a link the way `spook/xray/links` gives one, and
         `route_known`, whether that route reaches Home Assistant. And
         `links`: every real link of the device, the route and what it only
-        hears. Of the device, or of a twin. Empty, and `route_known` false,
+        hears. Of the device, a twin, or the device it is part of, whose
+        radio it shares. Empty, and `route_known` false,
         when no network X-ray reads knows of it.
 
         It has no subscription of its own: ask again on a tick of
@@ -93,7 +94,7 @@ async def _async_with_links(
 ) -> dict[str, Any]:
     """Add the real links of the device in focus, next to its way home.
 
-    Its own, or a twin's: they are one physical thing. Every device at the
+    Its own, a twin's, or those of the device it is part of: one radio. Every device at the
     other end of one is named in `others` too.
     """
     route: list[Link] = []

@@ -899,11 +899,22 @@ def one_thing(model: Model, device_id: str) -> list[str]:
     """Return a device and its twins: the one physical thing, in a fixed order.
 
     The device itself first, then the twin that stands for the thing, then
-    the others by ID.
+    the others by ID. A part, like one socket of a power strip, shares the
+    radio of the device it is part of: that device and its twins follow.
     """
-    device = model.devices[device_id]
-    leader = device.twin_of or device.id
-    return [device.id, *sorted(device.same_as, key=lambda twin: (twin != leader, twin))]
+    thing: list[str] = []
+    device: ModelDevice | None = model.devices[device_id]
+    while device is not None and device.id not in thing:
+        leader = device.twin_of or device.id
+        thing.append(device.id)
+        thing.extend(
+            twin
+            for twin in sorted(device.same_as, key=lambda twin: (twin != leader, twin))
+            if twin not in thing
+        )
+        device = model.devices.get(device.part_of) if device.part_of else None
+
+    return thing
 
 
 def way_home(model: Model, device_id: str) -> list[dict[str, str]]:
