@@ -152,6 +152,18 @@
       "date": "2026-11-25"
     },
     {
+      "id": "assist-pipeline-set-preferred-pipeline",
+      "hash": "6b2dd47a960f2fb0",
+      "source": "8db68a70aa138520",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "device": "Gerät"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "automation-get-traces",
       "hash": "f00dea99771b6cd0",
       "source": "62aaadf2b65ac807",

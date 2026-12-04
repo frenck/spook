@@ -13,7 +13,10 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.homeassistant.const import DATA_EXPOSED_ENTITIES
 from homeassistant.const import Platform
 from homeassistant.core import valid_entity_id
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+from .const import DOMAIN
 
 if TYPE_CHECKING:
     from homeassistant.components.homeassistant.exposed_entities import (
@@ -149,17 +152,60 @@ def preferred_pipeline_id(hass: HomeAssistant) -> str:
 def find_pipeline(hass: HomeAssistant, wanted: str) -> Any | None:
     """Return the pipeline with this ID, or else with this name, None if none.
 
-    A model gets both from spook__list_pipelines and hands back either.
+    A model gets both from spook__list_pipelines and hands back either, and
+    a person types the name the voice assistants page shows. Names do not
+    have to be unique: the exact name first, then in any capitals, and a
+    name that still fits more than one pipeline is refused, with their IDs.
     """
     found = pipelines(hass)
     by_id = next((pipeline for pipeline in found if pipeline.id == wanted), None)
     if by_id is not None:
         return by_id
 
-    wanted = wanted.casefold()
-    return next(
-        (pipeline for pipeline in found if pipeline.name.casefold() == wanted), None
-    )
+    folded = wanted.casefold()
+    for matches in (
+        [pipeline for pipeline in found if pipeline.name == wanted],
+        [pipeline for pipeline in found if pipeline.name.casefold() == folded],
+    ):
+        if len(matches) == 1:
+            return matches[0]
+        if matches:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="assist_pipeline_name_ambiguous",
+                translation_placeholders={
+                    "pipeline": wanted,
+                    "pipeline_ids": ", ".join(pipeline.id for pipeline in matches),
+                },
+            )
+
+    return None
+
+
+def set_preferred_pipeline(hass: HomeAssistant, pipeline: Any) -> JsonObjectType:
+    """Make a pipeline the preferred one, as the voice assistants page does.
+
+    What the `assist_pipeline/pipeline/set_preferred` command of that page
+    does, minus the write when it is the preferred one already: Assist would
+    store the same thing again. Return the pipeline, the one preferred
+    before, and whether anything changed, so the caller can switch back.
+    """
+    store = pipeline_data(hass).pipeline_store
+    previous_id = preferred_pipeline_id(hass)
+    previous = store.data.get(previous_id)
+    changed = previous_id != pipeline.id
+
+    if changed:
+        store.async_set_preferred_item(pipeline.id)
+
+    return {
+        "pipeline": {"pipeline_id": pipeline.id, "name": pipeline.name},
+        "previous": {
+            "pipeline_id": previous_id,
+            "name": None if previous is None else previous.name,
+        },
+        "changed": changed,
+    }
 
 
 def _chosen_pipeline_ids(

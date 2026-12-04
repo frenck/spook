@@ -17,6 +17,20 @@ Data:
 
 Documentation: https://spook.boo/alarm-control-panel#set-default-code
 
+## assist_pipeline
+
+### `assist_pipeline.set_preferred`: Set preferred pipeline
+
+Makes an Assist pipeline the preferred one, like on the voice assistants page. Voice devices left on preferred follow it. One that is preferred already is left alone. The response holds the pipeline that was preferred before, to switch back to.
+
+Response: on request.
+
+Data:
+
+- `pipeline` (required, assist_pipeline): The pipeline to make preferred: pick it, or give its name as the voice assistants page shows it. Example: `Local voice`.
+
+Documentation: https://spook.boo/assist-pipeline#set-preferred-pipeline
+
 ## automation
 
 ### `automation.get_traces`: Get traces

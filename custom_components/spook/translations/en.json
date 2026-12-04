@@ -888,6 +888,15 @@
     "area_nothing_to_update": {
       "message": "Nothing to update on area {area_id}: give at least one of {fields}."
     },
+    "assist_pipeline_name_ambiguous": {
+      "message": "More than one Assist pipeline is called {pipeline}. Use the ID of the one you mean: {pipeline_ids}."
+    },
+    "assist_pipeline_not_found": {
+      "message": "There is no Assist pipeline with the ID or name {pipeline}. Settings > Voice assistants lists the pipelines there are."
+    },
+    "assist_pipeline_preferred_not_picked": {
+      "message": "No pipeline was picked. Preferred pipeline is the one there is now, not one to pick here: pick the pipeline to make preferred."
+    },
     "automation_run_no_triggers": {
       "message": "{entity_id} has no enabled trigger to run it by. To run its actions without one, use automation.trigger."
     },
@@ -5565,6 +5574,16 @@
         "preview_feature": {
           "name": "Preview feature",
           "description": "The full name of the preview feature: its integration, a dot, and the feature."
+        }
+      }
+    },
+    "assist_pipeline_set_preferred": {
+      "name": "Set preferred pipeline",
+      "description": "Makes an Assist pipeline the preferred one, like on the voice assistants page. Voice devices left on preferred follow it. One that is preferred already is left alone. The response holds the pipeline that was preferred before, to switch back to.",
+      "fields": {
+        "pipeline": {
+          "name": "Pipeline",
+          "description": "The pipeline to make preferred: pick it, or give its name as the voice assistants page shows it."
         }
       }
     },
