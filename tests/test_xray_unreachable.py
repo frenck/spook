@@ -797,6 +797,39 @@ async def test_a_registry_change_while_starting_keeps_the_moment(
     assert memory.unreachable == {lamp: Unreachable(at=A_MONTH_AGO, exact=True)}
 
 
+async def test_a_device_enabled_again_while_starting_reports_anew(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device disabled and enabled while starting starts its minute over.
+
+    It was not reachable for X-ray while disabled. Reporting before that
+    does not make it back at settling. Home Assistant disables and enables
+    its entities along with it, and those changes start the minute over.
+    """
+    home = _Home(hass)
+    lamp = home.device("lamp")
+    light = home.entity(lamp, "light", STATE_UNAVAILABLE)
+    memory = _Memory(
+        hass, None, {"devices": {lamp: {"at": A_MONTH_AGO.isoformat(), "exact": True}}}
+    )
+    _starting(hass, memory)
+    await _started(hass)
+    _set(hass, light, STATE_ON)
+    await hass.async_block_till_done()
+
+    await _later(hass, freezer, SETTLE_AFTER_START - timedelta(seconds=30))
+    devices = dr.async_get(hass)
+    devices.async_update_device(lamp, disabled_by=dr.DeviceEntryDisabler.USER)
+    await hass.async_block_till_done()
+    devices.async_update_device(lamp, disabled_by=None)
+    await hass.async_block_till_done()
+
+    await _later(hass, freezer, timedelta(seconds=30))
+    assert memory.unreachable == {lamp: Unreachable(at=A_MONTH_AGO, exact=True)}
+    await _later(hass, freezer, BACK_AFTER)
+    assert not memory.unreachable
+
+
 async def test_spook_added_to_a_home_that_runs_waits(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
