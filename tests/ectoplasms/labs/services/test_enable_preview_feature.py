@@ -9,7 +9,13 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.components import labs as labs_component
-from homeassistant.components.backup.models import BackupManagerError
+from homeassistant.components.backup import async_get_manager
+from homeassistant.components.backup.agent import BackupAgentUnreachableError
+from homeassistant.components.backup.models import (
+    AgentBackup,
+    BackupManagerError,
+    Folder,
+)
 from homeassistant.components.labs import (
     async_is_preview_feature_enabled,
     async_update_preview_feature,
@@ -31,6 +37,8 @@ from tests.ectoplasms.labs.conftest import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Awaitable, Callable
+
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import Event, HomeAssistant
@@ -177,6 +185,107 @@ async def test_failing_backup_leaves_it_off(
     assert not _winter_mode(hass)
     assert "core.labs" not in hass_storage
     assert not labs_updated
+
+
+def _lands(
+    hass: HomeAssistant,
+    *,
+    agent_errors: dict[str, Exception] | None = None,
+    failed_folders: dict[Folder, list[tuple[str, str]]] | None = None,
+) -> Callable[[], Awaitable[None]]:
+    """Return a backup that the manager keeps track of, as it lands.
+
+    Home Assistant does not raise for a backup that could not be stored in
+    a location, or left a folder out. It only notes it with the backup.
+    """
+
+    async def _make() -> None:
+        """Make the backup, and note what did not land."""
+        async_get_manager(hass).known_backups.add(
+            AgentBackup(
+                addons=[],
+                backup_id="c0ffee42",
+                database_included=True,
+                date="2026-12-04T10:00:00+00:00",
+                extra_metadata={},
+                folders=[],
+                homeassistant_included=True,
+                homeassistant_version="2026.12.0",
+                name="Automatic backup",
+                protected=True,
+                size=1024,
+            ),
+            agent_errors or {},
+            {},
+            failed_folders or {},
+            [],
+        )
+
+    return _make
+
+
+@pytest.mark.parametrize(
+    "landing",
+    [
+        (
+            {"agent_errors": {"cloud.cloud": BackupAgentUnreachableError()}},
+            "backup_not_stored",
+        ),
+        (
+            {"failed_folders": {Folder.SHARE: [("backup_failed", "No space")]}},
+            "backup_incomplete",
+        ),
+    ],
+    ids=["not stored everywhere", "without a folder"],
+)
+async def test_backup_not_landed_whole_leaves_it_off(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    backup: AsyncMock,
+    labs_updated: list[Event],
+    landing: tuple[dict[str, Any], str],
+) -> None:
+    """Test a backup Home Assistant made only in part is refused, it stays off."""
+    failures, translation_key = landing
+    backup.side_effect = _lands(hass, **failures)
+
+    with pytest.raises(
+        HomeAssistantError,
+        match=(
+            r"The backup before switching on frontend\.winter_mode failed: "
+            r"The backup c0ffee42 .* The preview feature stays off"
+        ),
+    ) as raised:
+        await async_call(
+            hass,
+            _ACTION,
+            hass_admin_user,
+            preview_feature=WINTER_MODE,
+            create_backup=True,
+        )
+
+    # The same check, and the same words, as backup.create_manual.
+    assert isinstance(raised.value.__cause__, HomeAssistantError)
+    assert raised.value.__cause__.translation_key == translation_key
+    assert not _winter_mode(hass)
+    assert not labs_updated
+
+
+async def test_backup_landed_whole(
+    hass: HomeAssistant, hass_admin_user: MockUser, backup: AsyncMock
+) -> None:
+    """Test a backup the manager notes nothing wrong with lets it switch on."""
+    backup.side_effect = _lands(hass)
+
+    await async_call(
+        hass,
+        _ACTION,
+        hass_admin_user,
+        preview_feature=WINTER_MODE,
+        create_backup=True,
+    )
+
+    assert _winter_mode(hass)
 
 
 async def test_unexpected_backup_error_leaves_it_off(

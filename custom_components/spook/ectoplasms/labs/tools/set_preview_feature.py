@@ -74,14 +74,14 @@ class SpookTool(AbstractSpookTool):
         enabled = args["enabled"]
 
         try:
-            changed = await async_set_preview_feature(
+            switched = await async_set_preview_feature(
                 hass, key, enabled=enabled, create_backup=args["create_backup"]
             )
         except HomeAssistantError as err:
             return error(str(err))
 
         action = "enabled" if enabled else "disabled"
-        if not changed:
+        if not switched.changed:
             action = "unchanged"
 
         return ToolResult(
@@ -89,6 +89,6 @@ class SpookTool(AbstractSpookTool):
                 "action": action,
                 "preview_feature": key,
                 "enabled": enabled,
-                "backup_made": changed and enabled and args["create_backup"],
+                "backup_made": switched.backup_made,
             }
         )

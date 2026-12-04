@@ -7,6 +7,7 @@ The actions and the tools switch them with the same checks, from here.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from homeassistant.components.labs import (
@@ -18,12 +19,24 @@ from homeassistant.exceptions import HomeAssistantError
 
 from ...backups import async_get_backup_manager
 from ...const import DOMAIN, LOGGER
+from ..backup.managing import known_backup_ids, new_backup_id
 
 if TYPE_CHECKING:
     from homeassistant.components.labs.models import LabPreviewFeature
     from homeassistant.core import HomeAssistant
 
 LABS_DOMAIN: Final = "labs"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Switched:
+    """What switching a preview feature did."""
+
+    #: Whether the preview feature is now as asked, and was not before.
+    changed: bool
+    #: Whether a backup was made first. One can be made without a change:
+    #: when somebody switched it on the Labs page during the backup.
+    backup_made: bool = False
 
 
 def preview_features(hass: HomeAssistant) -> dict[str, LabPreviewFeature]:
@@ -79,7 +92,9 @@ async def _async_back_up_first(hass: HomeAssistant, feature: LabPreviewFeature) 
     """Make an automatic backup, as the Labs page does when asked to.
 
     With the automatic backup settings, and waiting for it to be done. One
-    that fails leaves the preview feature off.
+    that fails leaves the preview feature off, and so does one that did not
+    land whole: not stored in every location, or without an app or folder.
+    Home Assistant does not raise for those.
     """
     if (manager := async_get_backup_manager(hass)) is None:
         raise HomeAssistantError(
@@ -88,8 +103,10 @@ async def _async_back_up_first(hass: HomeAssistant, feature: LabPreviewFeature) 
             translation_placeholders={"preview_feature": feature.full_key},
         )
 
+    known_before = known_backup_ids(manager)
     try:
         await manager.async_create_automatic_backup()
+        new_backup_id(manager, known_before)
     except HomeAssistantError as err:
         raise _backup_failed(feature, err) from err
     # Labs' own page catches whatever the backup raises, and so does this:
@@ -106,8 +123,8 @@ async def _async_back_up_first(hass: HomeAssistant, feature: LabPreviewFeature) 
 
 async def async_set_preview_feature(
     hass: HomeAssistant, key: str, *, enabled: bool, create_backup: bool = False
-) -> bool:
-    """Switch a preview feature on or off. Return whether it changed.
+) -> Switched:
+    """Switch a preview feature on or off, and say what that did.
 
     One that already is as asked is left alone: Labs would store it again
     and tell every integration it changed, and some reload on that. No
@@ -120,7 +137,7 @@ async def async_set_preview_feature(
     feature = _find(hass, key)
 
     if is_enabled(hass, feature) == enabled:
-        return False
+        return Switched(changed=False)
 
     if enabled and not is_shown(hass, feature):
         raise HomeAssistantError(
@@ -133,15 +150,17 @@ async def async_set_preview_feature(
         )
 
     # Only before switching one on, as Labs itself does.
+    backup_made = False
     if enabled and create_backup:
         await _async_back_up_first(hass, feature)
+        backup_made = True
 
         # A backup takes minutes. Somebody may have switched it on the Labs
         # page meanwhile, and then there is nothing left to switch.
         if is_enabled(hass, feature):
-            return False
+            return Switched(changed=False, backup_made=True)
 
     await async_update_preview_feature(
         hass, feature.domain, feature.preview_feature, enabled
     )
-    return True
+    return Switched(changed=True, backup_made=backup_made)

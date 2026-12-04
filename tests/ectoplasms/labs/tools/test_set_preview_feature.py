@@ -10,7 +10,10 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components.backup.models import BackupManagerError
-from homeassistant.components.labs import async_is_preview_feature_enabled
+from homeassistant.components.labs import (
+    async_is_preview_feature_enabled,
+    async_update_preview_feature,
+)
 
 from custom_components.spook import llm_tools
 
@@ -78,6 +81,37 @@ async def test_backup_first(
 
     assert result.data["backup_made"] is True
     backup.assert_awaited_once_with()
+    assert _winter_mode(hass)
+
+
+async def test_switched_on_during_the_backup(
+    hass: HomeAssistant, hass_admin_user: MockUser, backup: AsyncMock
+) -> None:
+    """Test it says a backup was made, though there was nothing left to switch.
+
+    Somebody switched it on the Labs page meanwhile. The backup is there all
+    the same, and may have taken old ones along.
+    """
+
+    async def _switched_on_meanwhile() -> None:
+        """Make the backup, while somebody switches winter mode on."""
+        await async_update_preview_feature(
+            hass, "frontend", "winter_mode", enabled=True
+        )
+
+    backup.side_effect = _switched_on_meanwhile
+
+    result = await async_call_tool(
+        hass,
+        _NAME,
+        hass_admin_user,
+        preview_feature=WINTER_MODE,
+        enabled=True,
+        create_backup=True,
+    )
+
+    assert result.data["action"] == "unchanged"
+    assert result.data["backup_made"] is True
     assert _winter_mode(hass)
 
 
