@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>home, unknown, question, presence unknown, house, question mark</keywords>
+    <next-to>home-alert, home-search, help</next-to>
+  </metadata>
+  <path d="M2 12L12 3L22 12H19V20H5V12ZM12.01 9C10.52 9 9.31 10.21 9.31 11.7H10.66C10.66 10.95 11.27 10.35 12.01 10.35C13.51 10.47 13.78 11.89 12.69 12.9C12.31 13.2 11.71 13.46 11.41 13.91C11.11 14.36 11.11 15 11.11 15.75H12.46C12.46 15.3 12.46 14.85 12.76 14.48C13.06 14.1 13.66 13.8 14.04 13.35C15.47 11.53 14.42 9.1 12.01 9ZM11.11 16.65V18H12.46V16.65Z"/>
+</svg>

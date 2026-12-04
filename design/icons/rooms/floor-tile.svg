@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>tile floor, tiles, tegelvloer, fliesen</keywords>
+    <next-to>texture-box, grid, floor-plan</next-to>
+  </metadata>
+  <path d="M6 3H18V10H16.5V4.5H7.5V10H6ZM17.34 21L16.88 18.25H20.9L22 21ZM7.12 18.25L6.66 21H2L3.1 18.25ZM12.5 21V18.25H15.87L16.33 21ZM7.67 21L8.13 18.25H11.5V21ZM6 11H8.33L7.83 14H4.8ZM19.2 14H16.17L15.67 11H18ZM20.5 17.25H16.72L16.34 15H19.6ZM7.66 15L7.28 17.25H3.5L4.4 15ZM11.5 14H8.84L9.34 11H11.5ZM15.16 14H12.5V11H14.66ZM11.5 17.25H8.3L8.67 15H11.5ZM15.7 17.25H12.5V15H15.33Z"/>
+</svg>
