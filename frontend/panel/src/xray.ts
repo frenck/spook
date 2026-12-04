@@ -115,6 +115,29 @@ const drawDevice = (device: XrayDevice): DrawnDevice => ({
   battery: device.battery,
 });
 
+/**
+ * A twin's battery is the physical thing's battery, whichever integration
+ * reports it. The leader's square shows the emptiest of them, and is low
+ * when any of them is.
+ */
+const withTwins = (
+  device: XrayDevice,
+  twins: readonly XrayDevice[],
+): XrayDevice => {
+  if (twins.length === 0) {
+    return device;
+  }
+
+  const levels = [device, ...twins].flatMap((each) =>
+    each.battery === null ? [] : [each.battery],
+  );
+  return {
+    ...device,
+    battery: levels.length > 0 ? Math.min(...levels) : null,
+    battery_low: device.battery_low || twins.some((twin) => twin.battery_low),
+  };
+};
+
 const byBattery = (first: DrawnDevice, second: DrawnDevice) =>
   (first.battery ?? 100) - (second.battery ?? 100);
 
@@ -123,10 +146,22 @@ export const readHome = (overview: XrayOverview): Home => {
   const devices = new Map(
     overview.devices.map((device) => [device.id, device]),
   );
+  const twinsOf = new Map<string, XrayDevice[]>();
+  for (const device of overview.devices) {
+    if (device.twin_of !== null) {
+      twinsOf.set(device.twin_of, [
+        ...(twinsOf.get(device.twin_of) ?? []),
+        device,
+      ]);
+    }
+  }
+
   const drawnOf = (ids: readonly string[]): DrawnDevice[] =>
     ids.flatMap((id) => {
       const device = devices.get(id);
-      return device && isDrawn(device) ? [drawDevice(device)] : [];
+      return device && isDrawn(device)
+        ? [drawDevice(withTwins(device, twinsOf.get(id) ?? []))]
+        : [];
     });
 
   const drawArea = (area: XrayArea): DrawnArea => {
@@ -581,7 +616,8 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
   return {
     shape: "house",
     width: right,
-    height: bottom + 40,
+    // The corner hangs beside the house, and can reach below its ground.
+    height: Math.max(bottom, corner ? corner.y + corner.height : 0) + 40,
     tiles,
     rails,
     lines,

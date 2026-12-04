@@ -233,6 +233,22 @@ describe("reading the home", () => {
     expect(read.off).toBe(1);
   });
 
+  it("shows the battery of a twin on its leader's square", () => {
+    const overview = home({}, {});
+    overview.devices = [
+      device("lamp", { battery: null }),
+      device("lamp-matter", { twin_of: "lamp", battery: 4, battery_low: true }),
+    ];
+    overview.areas = [area("hall", null, ["lamp", "lamp-matter"])];
+
+    const read = readHome(overview);
+
+    expect(read.loose[0]?.devices).toEqual([
+      expect.objectContaining({ id: "lamp", mark: "low", battery: 4 }),
+    ]);
+    expect(read.low.map((noted) => noted.device.id)).toEqual(["lamp"]);
+  });
+
   it("lists the low batteries emptiest first", () => {
     const overview = home({}, {});
     overview.devices = [
@@ -362,6 +378,17 @@ describe("where everything goes", () => {
   it("puts No room yet beside the house only when there are things without one", () => {
     expect(draw(twoFloors()).corner).toBeDefined();
     expect(draw(home({ up: { a: 1 }, down: { b: 1 } })).corner).toBeUndefined();
+  });
+
+  it("makes room for a No room yet corner taller than the house", () => {
+    const layout = draw(
+      home({ up: { a: 1 }, down: { b: 1 } }, { noRoom: 400 }),
+    );
+
+    expect(layout.corner).toBeDefined();
+    expect(layout.height).toBeGreaterThan(
+      layout.corner!.y + layout.corner!.height,
+    );
   });
 
   it("keeps an empty floor as an empty storey", () => {

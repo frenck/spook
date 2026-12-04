@@ -216,24 +216,32 @@ export const usePanZoom = (
       return;
     }
 
-    // Two fingers: zoom by how far apart they went, around their middle.
+    // Two fingers: zoom by how far apart they went, around where their
+    // middle was, then follow the middle where it went. That keeps the
+    // picture under the fingers, also when only one of them moves.
     const [other] = [...pointers.entries()].filter(
       ([id]) => id !== event.pointerId,
     );
     if (!other) {
       return;
     }
+
     const [, otherAt] = other;
     const apart = Math.hypot(before.x - otherAt.x, before.y - otherAt.y);
     const nowApart = Math.hypot(now.x - otherAt.x, now.y - otherAt.y);
     pointers.set(event.pointerId, now);
     if (apart > 0) {
       dragged.value = true;
-      zoomBy(
-        nowApart / apart,
-        { x: (now.x + otherAt.x) / 2, y: (now.y + otherAt.y) / 2 },
-        false,
-      );
+      const middleBefore = {
+        x: (before.x + otherAt.x) / 2,
+        y: (before.y + otherAt.y) / 2,
+      };
+      const middleNow = {
+        x: (now.x + otherAt.x) / 2,
+        y: (now.y + otherAt.y) / 2,
+      };
+      zoomBy(nowApart / apart, middleBefore, false);
+      panBy(middleNow.x - middleBefore.x, middleNow.y - middleBefore.y);
     }
   };
 

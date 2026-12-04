@@ -146,6 +146,33 @@ describe("the picture in its box", () => {
     stop();
   });
 
+  it("keeps the picture under the fingers while pinching", async () => {
+    const { handlers, view, stop } = await panZoom();
+    const finger = (type: string, pointerId: number, x: number) =>
+      new PointerEvent(type, {
+        pointerId,
+        clientX: x,
+        clientY: 100,
+        pointerType: "touch",
+      });
+    const underFinger = (x: number) => ({
+      x: (x - view.value.x) / view.value.scale,
+      y: (100 - view.value.y) / view.value.scale,
+    });
+
+    // One finger stays put, the other moves away from it.
+    handlers.pointerdown(finger("pointerdown", 1, 0));
+    handlers.pointerdown(finger("pointerdown", 2, 100));
+    const held = underFinger(0);
+    const scale = view.value.scale;
+    handlers.pointermove(finger("pointermove", 2, 200));
+
+    expect(view.value.scale).toBeCloseTo(scale * 2);
+    expect(view.value.x + held.x * view.value.scale).toBeCloseTo(0);
+    expect(view.value.y + held.y * view.value.scale).toBeCloseTo(100);
+    stop();
+  });
+
   it("goes nowhere on the select that ends a drag", async () => {
     const { handlers, onClickCapture, stop } = await panZoom();
     const pointer = (type: string, x: number) =>
