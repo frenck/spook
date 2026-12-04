@@ -47,7 +47,9 @@ def _collect_custom_types(node: Any, found: set[str]) -> None:
 
 def file_name_of(url: str) -> str:
     """Return the name of the file a resource loads, without its ending."""
-    name = url.partition("?")[0].rstrip("/").rpartition("/")[2].lower()
+    # The query string and the fragment are not part of the file's name.
+    path = url.partition("#")[0].partition("?")[0]
+    name = path.rstrip("/").rpartition("/")[2].lower()
     for ending in _FILE_ENDINGS:
         name = name.removesuffix(ending)
     return name

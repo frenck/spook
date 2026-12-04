@@ -13,9 +13,8 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....dashboard_extraction import (
     extract_navigation_paths_from_dashboard_node,
-    views_and_strategy,
 )
-from ....dashboard_layout import card_count
+from ....dashboard_layout import card_count, cards_in
 from ....dashboard_tools import (
     DASHBOARD_DESCRIPTION,
     DEFAULT_URL_PATH,
@@ -64,6 +63,51 @@ def _links_to(path: str, url_path: str) -> bool:
     return first == url_path
 
 
+def _navigation(node: Any) -> set[str]:
+    """Return the paths a part of a dashboard navigates to."""
+    return set(extract_navigation_paths_from_dashboard_node(node))
+
+
+def _links_in(config: Any) -> list[dict[str, Any]]:
+    """Return every place in a dashboard that navigates, and to where.
+
+    One per card, by its view and position, so two buttons to the same
+    place are two links. A path a card holds itself, not one of the cards
+    in it, is that card's. What navigates outside any card, like a badge or
+    a strategy, is named by its view, or by none.
+    """
+    links: list[dict[str, Any]] = []
+    for index, view in enumerate(views_of(config or {})):
+        if not isinstance(view, dict):
+            continue
+        cards = dict(cards_in(view))
+        by_card = {position: _navigation(card) for position, card in cards.items()}
+        for position, paths in by_card.items():
+            inside = set().union(
+                *(
+                    other
+                    for other_position, other in by_card.items()
+                    if other_position.startswith(f"{position}.")
+                )
+            )
+            links.extend(
+                {"view": index, "card": position, "path": path}
+                for path in sorted(paths - inside)
+            )
+        in_cards = set().union(*by_card.values())
+        links.extend(
+            {"view": index, "card": None, "path": path}
+            for path in sorted(_navigation(view) - in_cards)
+        )
+
+    if isinstance(config, dict) and isinstance(config.get("strategy"), dict):
+        links.extend(
+            {"view": None, "card": None, "path": path}
+            for path in sorted(_navigation(config["strategy"]))
+        )
+    return links
+
+
 @dataclass(slots=True)
 class _Deletion:
     """What deleting a dashboard takes along, and what is left pointing at it."""
@@ -77,6 +121,8 @@ class _Deletion:
     linked_from: list[JsonObjectType] = field(default_factory=list)
     #: The URL paths of the dashboards that would not load, so were not read.
     unreadable: list[str] = field(default_factory=list)
+    #: Every dashboard read for links, and a hash of what it held then.
+    scanned: dict[str, tuple[Dashboard, str]] = field(default_factory=dict)
 
     def token(self) -> str:
         """Return the confirm token: everything the list shows, in short."""
@@ -167,20 +213,17 @@ async def _async_deletion(
 
     deletion = _Deletion(url_path=url_path, item=dict(item), config=config)
     unreadable: set[str] = set()
-    async for _other, other_url_path, other_config in async_dashboard_configs(
+    async for other, other_url_path, other_config in async_dashboard_configs(
         dashboards(hass) or {}, unreadable=unreadable
     ):
+        deletion.scanned[other_url_path] = (other, fingerprint(other_config))
         # Its own links go along with it.
         if other_url_path == url_path:
             continue
         deletion.linked_from.extend(
-            {"dashboard": other_url_path, "path": path}
-            for path in sorted(
-                extract_navigation_paths_from_dashboard_node(
-                    views_and_strategy(other_config)
-                )
-            )
-            if _links_to(path, url_path)
+            {"dashboard": other_url_path, **link}
+            for link in _links_in(other_config)
+            if _links_to(link["path"], url_path)
         )
     deletion.unreadable = sorted(unreadable - {url_path})
     return deletion
@@ -212,6 +255,38 @@ async def _async_look(
     return dashboard, collection, item_id, deletion
 
 
+async def _async_as_scanned(hass: HomeAssistant, deletion: _Deletion) -> bool:
+    """Return whether every dashboard holds what it held when it was read.
+
+    Reading them all hands the event loop a turn per dashboard, and a link
+    added in one already read would not be in the list. So each is looked
+    at again: the same dashboards, each the same object holding the same.
+    A stored dashboard Home Assistant read before hands back what it holds
+    without waiting on anything, so nothing can change in between. A YAML
+    dashboard is read from its file, which takes a turn, and only changes
+    when somebody edits that file by hand: it is not read again.
+    """
+    current = {
+        url_path_of(dashboard): dashboard
+        for dashboard in (dashboards(hass) or {}).values()
+    }
+    if set(current) != set(deletion.scanned):
+        return False
+
+    for url_path, (dashboard, held) in deletion.scanned.items():
+        if current[url_path] is not dashboard:
+            return False
+        if mode_of(dashboard) == YAML:
+            continue
+        try:
+            config = await async_load(dashboard)
+        except HomeAssistantError:
+            config = None
+        if fingerprint(config) != held:
+            return False
+    return True
+
+
 async def _async_delete(
     hass: HomeAssistant,
     dashboard: Dashboard,
@@ -226,12 +301,8 @@ async def _async_delete(
     hands back what it holds, without waiting on anything.
     """
     collection, item_id = stored
-    try:
-        current = await async_load(dashboard)
-    except HomeAssistantError:
-        return error(_NOT_WHAT_WAS_SHOWN)
     if (
-        fingerprint(current) != fingerprint(deletion.config)
+        not await _async_as_scanned(hass, deletion)
         or lookup(hass, deletion.url_path) is not dashboard
         or collection.data.get(item_id) != deletion.item
     ):

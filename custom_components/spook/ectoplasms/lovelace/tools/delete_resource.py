@@ -85,8 +85,11 @@ class SpookTool(AbstractSpookTool):
         if isinstance(resources := await async_stored_resources(hass), ToolResult):
             return resources
 
+        # Copies, to tell later whether the stored one is still this one.
         listed = [
-            item for item in resources.async_items() or [] if item.get("url") == url
+            dict(item)
+            for item in resources.async_items() or []
+            if item.get("url") == url
         ]
         if not listed:
             return error(
@@ -112,6 +115,16 @@ class SpookTool(AbstractSpookTool):
         # Through the collection, the way the Resources page deletes one.
         deleted = 0
         for item in listed:
+            # Looking for the cards took turns of the event loop, and so does
+            # each delete: the Resources page can have given this ID another
+            # URL or type meanwhile. Asked right before, with nothing awaited
+            # in between.
+            if resources.data.get(item["id"]) != item:
+                return error(
+                    f"The resource {url} changed while Spook looked at what "
+                    f"uses it. {deleted} of the {len(listed)} listings of it "
+                    "were deleted. Look at it again with spook__list_resources."
+                )
             try:
                 await resources.async_delete_item(item["id"])
             except HomeAssistantError as err:

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.frontend import DATA_PANELS
 
 from custom_components.spook.dashboard_tools import fingerprint
+from custom_components.spook.ectoplasms.lovelace.tools import delete_dashboard
 import pytest
 
 from tests.tool_helpers import async_call_tool
@@ -137,7 +138,12 @@ async def test_delete_a_dashboard_in_two_steps(
     assert listed.data["cards"] == len(HOME["cards"]) + len(SECTION["cards"])
     # The link to `dashboard-kitchen-not` is another dashboard.
     assert listed.data["linked_from"] == [
-        {"dashboard": HALLWAY, "path": f"/{KITCHEN}/cooking"}
+        {
+            "dashboard": HALLWAY,
+            "view": 0,
+            "card": "cards.0",
+            "path": f"/{KITCHEN}/cooking",
+        }
     ]
     assert KITCHEN in hass.data["lovelace"].dashboards
 
@@ -163,7 +169,9 @@ async def test_delete_a_dashboard_a_strategy_draws(
     listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
 
     assert listed.data["drawn_by_strategy"]
-    assert listed.data["linked_from"] == [{"dashboard": HALLWAY, "path": f"/{MAP}"}]
+    assert listed.data["linked_from"] == [
+        {"dashboard": HALLWAY, "view": 0, "card": "cards.1", "path": f"/{MAP}"}
+    ]
 
     deleted = await async_call_tool(
         hass, _DELETE, hass_admin_user, dashboard=MAP, confirm=listed.data["confirm"]
@@ -282,3 +290,75 @@ async def test_delete_a_dashboard_nothing_links_to(
     )
     assert not deleted.error, deleted.data
     assert "No other dashboard linked to it" in deleted.data["note"]
+
+
+def _with_another_button_to_the_map(hallway: dict[str, Any]) -> dict[str, Any]:
+    """Return the hallway with one more button to the map, in a stack."""
+    button = {
+        "type": "button",
+        "tap_action": {"action": "navigate", "navigation_path": f"/{MAP}"},
+    }
+    view = hallway["views"][0]
+    stack = {"type": "vertical-stack", "cards": [button]}
+    return {"views": [{**view, "cards": [*view["cards"], stack]}]}
+
+
+async def test_delete_dashboard_lists_every_link(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test two links to the same place are two, and a second changes the token."""
+    one = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+    await (
+        hass.data["lovelace"]
+        .dashboards[HALLWAY]
+        .async_save(_with_another_button_to_the_map(await async_saved(hass, HALLWAY)))
+    )
+
+    two = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+
+    assert two.data["linked_from"] == [
+        {"dashboard": HALLWAY, "view": 0, "card": "cards.1", "path": f"/{MAP}"},
+        {
+            "dashboard": HALLWAY,
+            "view": 0,
+            "card": "cards.3.cards.0",
+            "path": f"/{MAP}",
+        },
+    ]
+    assert two.data["confirm"] != one.data["confirm"]
+
+
+async def test_delete_dashboard_refused_when_a_dashboard_read_changed(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a link added to a dashboard already read, while reading the rest, stops it.
+
+    The token matches: the confirming call read the same links. The link
+    lands after the hallway was read, before the delete.
+    """
+    listed = await async_call_tool(hass, _DELETE, hass_admin_user, dashboard=MAP)
+    reading = delete_dashboard.async_dashboard_configs
+
+    async def _reading_while_a_link_is_added(*args: Any, **kwargs: Any) -> Any:
+        """Read every dashboard, and add a link to the hallway once all are read."""
+        async for read in reading(*args, **kwargs):
+            yield read
+        await (
+            hass.data["lovelace"]
+            .dashboards[HALLWAY]
+            .async_save(
+                _with_another_button_to_the_map(await async_saved(hass, HALLWAY))
+            )
+        )
+
+    monkeypatch.setattr(
+        delete_dashboard, "async_dashboard_configs", _reading_while_a_link_is_added
+    )
+
+    result = await async_call_tool(
+        hass, _DELETE, hass_admin_user, dashboard=MAP, confirm=listed.data["confirm"]
+    )
+
+    assert result.error
+    assert "not what the list" in result.data["error"]
+    assert MAP in hass.data["lovelace"].dashboards

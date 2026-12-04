@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from custom_components.spook.ectoplasms.lovelace.tools import delete_resource
+from custom_components.spook.resource_usage import file_name_of, named_alike
 import pytest
 
 from tests.tool_helpers import async_call_tool
@@ -70,6 +72,7 @@ async def test_add_a_resource(
         ("", "needs a URL"),
         (_CLOCK, "is a resource already"),
         ("/local/clock-card.js?v=2", "load it twice"),
+        ("/local/clock-card.js#v2", "load it twice"),
         ("/local/community/button-card/button-card.js", "load it twice"),
     ],
 )
@@ -119,6 +122,40 @@ async def test_delete_a_resource_in_use(
     assert deleted.data["cards_named_like_it"] == {"custom:clock-card": [KITCHEN]}
     assert "stop showing" in deleted.data["note"]
     assert _urls(hass) == [(_BUTTON, "module")]
+
+
+@pytest.mark.usefixtures("house")
+async def test_delete_resource_refused_when_it_changed_meanwhile(
+    hass: HomeAssistant, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test an ID given another URL while Spook looked for cards is not deleted."""
+    resources = hass.data["lovelace"].resources
+    looking = delete_resource.async_custom_types_in_use
+
+    async def _looking_while_it_changes(*args: Any) -> dict[str, set[str]]:
+        """Look for the cards, while the Resources page changes the URL."""
+        await resources.async_update_item("button", {"url": "/local/other.js"})
+        return await looking(*args)
+
+    monkeypatch.setattr(
+        delete_resource, "async_custom_types_in_use", _looking_while_it_changes
+    )
+
+    result = await async_call_tool(hass, _DELETE, hass_admin_user, url=_BUTTON)
+
+    assert result.error
+    assert "changed while Spook looked" in result.data["error"]
+    assert ("/local/other.js", "module") in _urls(hass)
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["/local/clock-card.js", "/local/clock-card.js?v=2", "/local/clock-card.js#v2"],
+)
+def test_a_card_is_named_like_its_file(url: str) -> None:
+    """Test the query string and the fragment are no part of the file's name."""
+    assert file_name_of(url) == "clock-card"
+    assert named_alike(file_name_of(url), "clock-card")
 
 
 @pytest.mark.usefixtures("house")
