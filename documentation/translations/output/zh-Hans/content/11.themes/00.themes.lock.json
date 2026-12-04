@@ -98,13 +98,13 @@
     },
     {
       "id": "seasons",
-      "hash": "860e84d92b5f70ba",
-      "source": "9f3d607679525ae5",
+      "hash": "1d65b9cf6bd2fa68",
+      "source": "8bf3468022729fb3",
       "glossary": {
         "automation": "自动化"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     }
   ]
 }
