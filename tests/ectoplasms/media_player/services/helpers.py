@@ -23,6 +23,7 @@ from pytest_homeassistant.common import (
 )
 
 if TYPE_CHECKING:
+    import asyncio
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import (
         AddConfigEntryEntitiesCallback,
@@ -112,9 +113,14 @@ class Speaker(MediaPlayerEntity):  # pylint: disable=too-many-instance-attribute
         self.refuses: Exception | None = None
         # What it was handed besides, like an announcement volume of its own.
         self.extra: dict[str, Any] | None = None
+        # Held up on setting a volume, until the test sets it.
+        self.gate: asyncio.Event | None = None
 
     async def async_set_volume_level(self, volume: float) -> None:
-        """Take the volume."""
+        """Take the volume, once the test lets it, when it holds it up."""
+        if (gate := self.gate) is not None:
+            await gate.wait()
+
         self.told.append(("volume", volume))
         self._attr_volume_level = volume
         self.async_write_ha_state()
@@ -135,6 +141,9 @@ class Speaker(MediaPlayerEntity):  # pylint: disable=too-many-instance-attribute
             raise self.refuses
 
         if self.says_it_plays:
+            # What it was playing is put away first, the way most players do.
+            if self.state == MediaPlayerState.PLAYING:
+                self.show(MediaPlayerState.IDLE, None)
             self.show(MediaPlayerState.PLAYING, media_id)
 
     def show(

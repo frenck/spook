@@ -122,6 +122,16 @@ async def _async_settle(hass: HomeAssistant) -> None:
         await hass.async_block_till_done()
 
 
+async def _async_spin() -> None:
+    """Let what runs on the side get on, without waiting for a speaker held up.
+
+    Waiting for Home Assistant to be done would wait for the held up
+    speaker, for good.
+    """
+    for _ in range(50):
+        await asyncio.sleep(0)
+
+
 async def _async_pass(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, seconds: int
 ) -> None:
@@ -393,13 +403,20 @@ async def test_the_volume_is_put_back_when_the_run_is_stopped(
 async def test_a_second_announcement_plays_right_away(
     hass: HomeAssistant,
 ) -> None:
-    """Test two on one player: both play at once, the volume from before both goes back."""
+    """Test two on one player: both play at once, the volume from before both goes back.
+
+    The player puts the first chime away before it plays the second: that
+    is the first one cut short, not the second one done.
+    """
     players = await _async_set_up(hass)
 
     first = _start(hass, KITCHEN, volume=0.6)
     await _async_settle(hass)
     second = _start(hass, KITCHEN, volume=0.4)
     await _async_settle(hass)
+
+    assert first.done(), "the first one was not cut short"
+    assert not second.done(), "putting the first one away ended the second"
 
     assert players.kitchen.told == [
         ("volume", 0.6),
@@ -462,6 +479,109 @@ async def test_only_the_last_one_waits_for_a_player_to_come_back(
     await _async_finished(hass, second)
 
     assert players.kitchen.told[4:] == [("volume", KITCHEN_VOLUME)]
+
+
+async def test_two_on_a_muted_player_unmute_it_once(hass: HomeAssistant) -> None:
+    """Test a second one, in while the first still sets the volume, is not silent.
+
+    Whether to unmute is what the player was before the first one, not what
+    it says while the first is still on its way to unmute it.
+    """
+    players = await _async_set_up(hass)
+    await players.kitchen.async_mute_volume(mute=True)
+    players.kitchen.told.clear()
+    players.kitchen.gate = gate = asyncio.Event()
+
+    first = _start(hass, KITCHEN, volume=0.6)
+    second = _start(hass, KITCHEN, volume=0.4)
+    await _async_spin()
+    players.kitchen.gate = None
+    gate.set()
+    await _async_settle(hass)
+
+    assert players.kitchen.told.count(("mute", False)) == 1
+    state = hass.states.get(KITCHEN)
+    assert state is not None
+    assert state.attributes["is_volume_muted"] is False
+
+    players.kitchen.finish()
+    await _async_finished(hass, first)
+    await _async_finished(hass, second)
+
+    state = hass.states.get(KITCHEN)
+    assert state is not None
+    assert state.attributes["is_volume_muted"] is True
+    assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
+
+
+async def test_one_coming_in_while_the_volume_goes_back_waits_for_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test a new one during the putting back remembers the volume put back."""
+    players = await _async_set_up(hass)
+
+    first = _start(hass, KITCHEN, volume=0.6)
+    await _async_settle(hass)
+
+    players.kitchen.gate = gate = asyncio.Event()
+    players.kitchen.finish()
+    await _async_spin()
+    second = _start(hass, KITCHEN, volume=0.4)
+    await _async_spin()
+
+    players.kitchen.gate = None
+    gate.set()
+    await _async_finished(hass, first)
+    await _async_settle(hass)
+    assert _volume(hass, KITCHEN) == pytest.approx(0.4)
+
+    players.kitchen.finish()
+    await _async_finished(hass, second)
+
+    assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
+
+
+async def test_one_without_a_volume_still_counts(hass: HomeAssistant) -> None:
+    """Test one without a volume, still playing, keeps the other from putting it back."""
+    players = await _async_set_up(hass)
+
+    first = _start(hass, KITCHEN, volume=0.6)
+    await _async_settle(hass)
+    second = _start(
+        hass,
+        KITCHEN,
+        media={"media_content_id": DINNER, "media_content_type": CHIME_TYPE},
+    )
+    await _async_settle(hass)
+
+    await _async_finished(hass, first)
+    assert _volume(hass, KITCHEN) == pytest.approx(0.6), "put back while one plays"
+
+    players.kitchen.finish()
+    await _async_finished(hass, second)
+
+    assert _volume(hass, KITCHEN) == pytest.approx(KITCHEN_VOLUME)
+
+
+async def test_waiting_for_a_player_to_come_back_is_part_of_the_timeout(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test the wait for a player out of reach gets only what is left of the timeout."""
+    players = await _async_set_up(hass)
+    players.kitchen.says_it_plays = False
+
+    task = _start(hass, KITCHEN, volume=0.6, timeout=10)
+    await _async_settle(hass)
+    await _async_pass(hass, freezer, 6)
+
+    players.kitchen.drop_off()
+    await _async_settle(hass)
+    assert not task.done()
+
+    await _async_pass(hass, freezer, 5)
+    response = await _async_finished(hass, task)
+
+    assert response == {KITCHEN: {"announce": False, "volume": 0.6, "finished": False}}
 
 
 async def test_a_volume_changed_by_hand_stays(hass: HomeAssistant) -> None:
