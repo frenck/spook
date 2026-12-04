@@ -45,6 +45,7 @@ from custom_components.spook.xray_usage import (
 )
 from custom_components.spook.xray_links import XrayLinks
 from custom_components.spook.xray_links.link import route_of
+from tests.xray_matter import Matter
 from tests.xray_zigbee import COORDINATOR, Zigbee
 from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
 
@@ -573,3 +574,77 @@ async def test_a_large_zigbee2mqtt_network(
     assert len(found.signals) == 60  # noqa: PLR2004
     assert best < _LINKS_SECONDS, report
     assert links_bytes < _LINKS_BYTES, report
+
+
+def thread_network(hass: HomeAssistant) -> tuple[Matter, list[str | None]]:
+    """Build a Thread network of 60 Matter devices: 15 routers, 45 that sleep.
+
+    Two border routers. The first four routers hear one of them, every
+    other hears a few routers before it. Each sleeping device has one
+    parent. Returns the network and the devices that sleep.
+    """
+    random_ = random.Random(2026)  # noqa: S311
+    matter = Matter(hass)
+    border_routers = [
+        matter.add_border_router(f"00000000000000B{number}", f"hub-{number}")
+        for number in range(2)
+    ]
+    routers = [str(number) for number in range(1, 16)]
+    for router in routers:
+        matter.add(int(router), "router", f"Router {router}")
+    sleepers = [
+        matter.add(number, "sleepy_end_device", f"Sensor {number}")
+        for number in range(100, 145)
+    ]
+
+    for number, router in enumerate(routers):
+        if number < 4:  # noqa: PLR2004
+            matter.hears(router, border_routers[number % 2], random_.randint(2, 3))
+            continue
+        for other in random_.sample(routers[:number], min(3, number)):
+            matter.hears(router, other, random_.randint(1, 3))
+            matter.hears(other, router, random_.randint(1, 3))
+
+    for number in range(100, 145):
+        parent = random_.choice(routers)
+        matter.hears(str(number), parent, random_.randint(1, 3))
+        matter.hears(parent, str(number), random_.randint(1, 3))
+
+    return matter, sleepers
+
+
+async def test_a_large_thread_network(hass: HomeAssistant) -> None:
+    """Test the links of a large Thread network are read and sized well.
+
+    Asked of the server once, then answered from what it sent.
+    """
+    matter, sleepers = thread_network(hass)
+    readers = XrayLinks(hass)
+    readers.async_start()
+    await matter.async_load()
+
+    started = time.perf_counter()
+    found = await readers.async_read()
+    cold = time.perf_counter() - started
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    route = _time(lambda: route_of(found.links, [sleepers[0] or ""]), 5)
+    readers.async_stop()
+    matter.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    report = (
+        f"{len(found.links)} links: read {cold * 1000:.1f} ms cold, "
+        f"{best * 1000:.1f} ms again, {links_bytes:,} bytes, route of a sensor "
+        f"{route * 1000:.2f} ms"
+    )
+    print(report)  # noqa: T201
+
+    assert sum(link.uses for link in found.links) == 4 + 45
+    assert matter.commands() == [("get_network_topology", {"refresh": False})]
+    assert best < _LINKS_SECONDS, report
+    assert links_bytes < _LINKS_BYTES, report
+    assert route < _ROUTE_SECONDS, report

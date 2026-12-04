@@ -48,10 +48,14 @@ PROBLEM_COULD_NOT_READ: Final = "could_not_read"
 # It has Zigbee2MQTT devices, but none has its link quality entity turned
 # on: Home Assistant does not know how any of their messages arrived.
 PROBLEM_LINK_QUALITY_OFF: Final = "link_quality_off"
+# The server it reads from is too old to tell, like a Matter server before
+# it had the network topology.
+PROBLEM_SERVER_TOO_OLD: Final = "server_too_old"
 PROBLEMS: Final = (
     PROBLEM_NOT_LOADED,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_LINK_QUALITY_OFF,
+    PROBLEM_SERVER_TOO_OLD,
 )
 
 # How a network knows a link. From its own routing table: the route `from`
@@ -181,6 +185,11 @@ class Link:  # pylint: disable=too-many-instance-attributes
     #: `from` is a device that sleeps: what is known of it is as old as its
     #: last word, however recent the reading.
     sleeps: bool = False
+    #: The name the network gives a node Home Assistant has no device for,
+    #: like a Thread border router's. None with a device: the registry
+    #: names those.
+    from_name: str | None = None
+    to_name: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return it the way an answer of X-ray carries it."""
@@ -201,6 +210,8 @@ class Link:  # pylint: disable=too-many-instance-attributes
             "measured": self.measured.as_dict(),
             "to_home": self.to_home,
             "sleeps": self.sleeps,
+            "from_name": self.from_name,
+            "to_name": self.to_name,
         }
 
 
@@ -299,6 +310,9 @@ class LinkReader:
     #: What a person calls the network, when the entry's title says
     #: something else: a broker's entry is no Zigbee network.
     title: ClassVar[str | None] = None
+    #: The networks its links and signals can be of, when more than its
+    #: own: Matter reads Thread links and Wi-Fi signals. Empty: its own.
+    gives: ClassVar[tuple[str, ...]] = ()
 
     def __init__(
         self, hass: HomeAssistant, entry: ConfigEntry, changed: Callable[[], None]

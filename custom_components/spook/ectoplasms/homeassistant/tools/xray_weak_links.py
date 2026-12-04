@@ -18,6 +18,7 @@ from ....xray_links.link import (
     PROBLEM_COULD_NOT_READ,
     PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_NOT_LOADED,
+    PROBLEM_SERVER_TOO_OLD,
     PROTOCOLS,
     WEAK,
     next_node_of,
@@ -63,6 +64,10 @@ _PROBLEMS: Final = {
         "device's entity settings. For when, turn on last seen in "
         "Zigbee2MQTT (advanced.last_seen), then the device's Last seen "
         "entity: it is off by default too."
+    ),
+    PROBLEM_SERVER_TOO_OLD: (
+        "Its integration is loaded, but its server is too old to know its "
+        "links. Updating the server will help."
     ),
 }
 

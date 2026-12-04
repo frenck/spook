@@ -8637,7 +8637,8 @@
         "problems": {
           "not_loaded": "{integration} is set up, but not loaded right now. I show its links once it is.",
           "could_not_read": "{integration} is loaded, but I could not read its links. An update of Home Assistant may have moved them. Updating Spook may help.",
-          "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, turn on last seen in Zigbee2MQTT (advanced.last_seen), then the device's Last seen entity."
+          "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, turn on last seen in Zigbee2MQTT (advanced.last_seen), then the device's Last seen entity.",
+          "server_too_old": "{integration} is loaded, but its server is too old to know its links. Updating the server will help."
         }
       },
       "search": {
