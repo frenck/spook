@@ -8,16 +8,13 @@ from homeassistant.components.input_select import DOMAIN
 from homeassistant.const import CONF_OPTIONS
 
 from ....helper_collections import AbstractSpookChangeHelperService, with_changes
-from . import OPTIONS_SCHEMA, async_store_onto_an_option
+from . import OPTIONS_SCHEMA, OntoAnOption
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.helpers.collection import DictStorageCollection
-    from homeassistant.helpers.entity import Entity
 
-
-class SpookService(AbstractSpookChangeHelperService):
+class SpookService(OntoAnOption, AbstractSpookChangeHelperService):
     """Input select service to add options to a dropdown made in the UI.
 
     `input_select.set_options` changes the options until the next restart.
@@ -43,13 +40,3 @@ class SpookService(AbstractSpookChangeHelperService):
             if option not in options
         ]
         return with_changes(stored, {CONF_OPTIONS: [*options, *added]})
-
-    async def _async_store(
-        self,
-        collection: DictStorageCollection,
-        entity: Entity,
-        item_id: str,
-        helper: dict[str, Any],
-    ) -> None:
-        """Store it, at its first option when the one it is at goes."""
-        await async_store_onto_an_option(collection, entity, item_id, helper)

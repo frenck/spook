@@ -11,16 +11,13 @@ from homeassistant.exceptions import ServiceValidationError
 
 from ....const import DOMAIN as SPOOK_DOMAIN
 from ....helper_collections import AbstractSpookChangeHelperService, with_changes
-from . import OPTIONS_SCHEMA, async_store_onto_an_option
+from . import OPTIONS_SCHEMA, OntoAnOption
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.helpers.collection import DictStorageCollection
-    from homeassistant.helpers.entity import Entity
 
-
-class SpookService(AbstractSpookChangeHelperService):
+class SpookService(OntoAnOption, AbstractSpookChangeHelperService):
     """Input select service to remove options from a dropdown made in the UI.
 
     An option the dropdown does not have is nothing to remove, so the same
@@ -56,13 +53,3 @@ class SpookService(AbstractSpookChangeHelperService):
             del changed[CONF_INITIAL]
 
         return changed
-
-    async def _async_store(
-        self,
-        collection: DictStorageCollection,
-        entity: Entity,
-        item_id: str,
-        helper: dict[str, Any],
-    ) -> None:
-        """Store it, at its first option when the one it is at goes."""
-        await async_store_onto_an_option(collection, entity, item_id, helper)

@@ -319,8 +319,8 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         for entity, item_id in helpers:
             await self._async_planned(collection, entity.entity_id, item_id, call.data)
 
-        # What this call wrote, and what was stored before it, to put back.
-        written: list[tuple[Entity, str, dict[str, Any]]] = []
+        # What this call wrote, and what it was before, to put back.
+        written: list[tuple[Entity, str, dict[str, Any], Any]] = []
         try:
             for entity, item_id in helpers:
                 # Deleted while the one before was written. Gone is gone:
@@ -335,13 +335,27 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
                 )
                 if planned is not None:
                     before = with_changes(collection.data[item_id], {})
+                    # Nothing for most helpers, by default.
+                    held = self._held(entity)  # pylint: disable=assignment-from-none
                     await self._async_store(collection, entity, item_id, planned)
-                    written.append((entity, item_id, before))
+                    written.append((entity, item_id, before, held))
         except Exception:
-            for entity, item_id, before in reversed(written):
+            for entity, item_id, before, held in reversed(written):
                 if item_id in collection.data:
-                    await self._async_store(collection, entity, item_id, before)
+                    await self._async_store(
+                        collection, entity, item_id, before, held=held
+                    )
             raise
+
+    def _held(
+        self,
+        entity: Entity,  # noqa: ARG002  # pylint: disable=unused-argument
+    ) -> Any:
+        """Return what a helper holds beyond its settings, to put back with them.
+
+        Nothing by default: the entity follows its settings by itself.
+        """
+        return None
 
     async def _async_store(
         self,
@@ -349,8 +363,10 @@ class AbstractSpookChangeHelperService(AbstractSpookBatchedEntityComponentServic
         entity: Entity,  # noqa: ARG002  # pylint: disable=unused-argument
         item_id: str,
         helper: dict[str, Any],
+        *,
+        held: Any = None,  # noqa: ARG002  # pylint: disable=unused-argument
     ) -> None:
-        """Store a helper as planned.
+        """Store a helper as planned, or put it back with what it held.
 
         The entity follows its new settings by itself, in one state change.
         """

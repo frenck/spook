@@ -15,7 +15,7 @@ import pytest
 
 from homeassistant.components.input_select import DOMAIN
 from homeassistant.const import EVENT_STATE_CHANGED
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from custom_components.spook.ectoplasms.input_select.services import (
@@ -23,8 +23,11 @@ from custom_components.spook.ectoplasms.input_select.services import (
     remove_options,
     update,
 )
-from custom_components.spook.helper_collections import async_get_storage_collection
-from tests.stored_helper_helpers import async_change, async_set_up
+from custom_components.spook.helper_collections import (
+    async_get_storage_collection,
+    with_changes,
+)
+from tests.stored_helper_helpers import async_change, async_set_up, async_stored
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -119,3 +122,53 @@ async def test_the_option_it_is_at_still_there_stays(
     await async_change(hass, DOMAIN, service, ROOM, **data)
 
     assert hass.states.get(ROOM).state == "Guest room"
+
+
+async def test_put_back_goes_back_to_the_option_it_was_at(
+    hass: HomeAssistant, hass_storage: dict[str, Any]
+) -> None:
+    """The room moved off the guest room; refused later, it is back on it.
+
+    While the room is written, something else leaves the visitors select
+    with the guest room only: removing it is refused, and the room is put
+    back, options and the option it was at, each as one state change.
+    """
+    collection = async_get_storage_collection(hass, DOMAIN)
+    await collection.async_create_item(
+        {"name": "Visitors", "options": ["Guest room", "Attic"]}
+    )
+    await hass.async_block_till_done()
+
+    async def _leave_the_guest_room_only(
+        _change_type: str, item_id: str, _config: dict[str, Any]
+    ) -> None:
+        if item_id == "room" and collection.data["visitors"]["options"] != [
+            "Guest room"
+        ]:
+            await collection.async_update_item(
+                "visitors",
+                with_changes(collection.data["visitors"], {"options": ["Guest room"]}),
+            )
+
+    collection.async_add_listener(_leave_the_guest_room_only)
+    changes = async_capture_events(hass, EVENT_STATE_CHANGED)
+
+    with pytest.raises(ServiceValidationError, match="without options"):
+        await async_change(
+            hass,
+            DOMAIN,
+            "remove_options",
+            [ROOM, "input_select.visitors"],
+            options="Guest room",
+        )
+
+    assert [
+        (change.data["new_state"].state, change.data["new_state"].attributes["options"])
+        for change in changes
+        if change.data["entity_id"] == ROOM
+    ] == [
+        ("Living room", ["Living room", "Kitchen"]),
+        ("Guest room", ["Guest room", "Living room", "Kitchen"]),
+    ]
+    stored = await async_stored(hass, hass_storage, DOMAIN)
+    assert stored["room"]["options"] == ["Guest room", "Living room", "Kitchen"]

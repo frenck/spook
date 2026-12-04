@@ -9,16 +9,13 @@ from homeassistant.components.input_select.const import CONF_INITIAL
 from homeassistant.const import CONF_OPTIONS
 
 from ....helper_collections import AbstractSpookUpdateHelperService
-from . import async_store_onto_an_option
+from . import OntoAnOption
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.helpers.collection import DictStorageCollection
-    from homeassistant.helpers.entity import Entity
 
-
-class SpookService(AbstractSpookUpdateHelperService):
+class SpookService(OntoAnOption, AbstractSpookUpdateHelperService):
     """Input select service to change a dropdown made in the UI, and keep the change."""
 
     domain = DOMAIN
@@ -43,13 +40,3 @@ class SpookService(AbstractSpookUpdateHelperService):
             del changed[CONF_INITIAL]
 
         return changed
-
-    async def _async_store(
-        self,
-        collection: DictStorageCollection,
-        entity: Entity,
-        item_id: str,
-        helper: dict[str, Any],
-    ) -> None:
-        """Store it, at its first option when the one it is at goes."""
-        await async_store_onto_an_option(collection, entity, item_id, helper)
