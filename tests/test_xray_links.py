@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, override
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+import zigpy.types as t
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
@@ -52,6 +53,7 @@ from custom_components.spook.xray_links.link import (
     route_of,
 )
 from custom_components.spook.xray_links.zha import ZIGBEE_LQI
+
 from tests.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
@@ -822,6 +824,70 @@ async def test_ticks_when_a_network_without_links_loads(
     zigbee = Zigbee(hass, loaded=False)
 
     zigbee.entry.mock_state(hass, ConfigEntryState.LOADED)
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert ticks == [set()]
+
+
+async def test_ticks_on_what_else_an_answer_says(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test every word an answer carries ticks when it changes, not only routes.
+
+    Which end measured a route, how well a device's last message arrived,
+    and a link between two nodes Home Assistant has no device for.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    zigbee = Zigbee(hass)
+    plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug", lqi=150)
+    zigbee.add(STRANGER, 0xEEEE, "router", None)
+    zigbee.add("00:12:4b:00:00:00:00:ef", 0xEFEF, "router", None)
+    zigbee.hears(KITCHEN_PLUG, COORDINATOR, 150, kind="coordinator")
+    zigbee.hears(STRANGER, "00:12:4b:00:00:00:00:ef", 60)
+    stop = await async_setup_xray_links(hass)
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    # Now the coordinator hears the plug too, as well: the same word.
+    zigbee.hears(COORDINATOR, KITCHEN_PLUG, 160)
+    zigbee.scanned(COORDINATOR)
+    await settle()
+    assert ticks == [{plug, zigbee.coordinator}]
+
+    # Its last message arrived weakly.
+    zigbee.devices[KITCHEN_PLUG].lqi = 40
+    zigbee.scanned(KITCHEN_PLUG)
+    await settle()
+    assert ticks[1:] == [{plug}]
+
+    # Two nodes without a device hear each other better.
+    zigbee.topology.neighbors[t.EUI64.convert(STRANGER)][-1].lqi = 150
+    zigbee.scanned(STRANGER)
+    await settle()
+    assert ticks[2:] == [set()]
+    stop()
+
+
+async def test_ticks_when_a_network_not_loaded_is_removed(
+    hass: HomeAssistant,
+    links: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a network that goes away for good ticks, also when not loaded.
+
+    A page may show it as not loaded: it is not there at all any more.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    zigbee = Zigbee(hass, loaded=False)
+
+    await hass.config_entries.async_remove(zigbee.entry.entry_id)
     freezer.tick(_PAST_COMPARE)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()

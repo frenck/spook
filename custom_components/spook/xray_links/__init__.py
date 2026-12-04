@@ -110,31 +110,33 @@ READERS: Final[dict[str, type[LinkReader]]] = {
 # a second or two each: one scan is one change.
 _CHANGED_COOLDOWN: Final = 30.0
 
-# A link, by its two nodes: whether it is a route, how it is known, how
-# strong it is, in words, and its devices.
+# What an answer says of a link or a signal, in words, by what it is
+# about, with the devices it is about.
 type _Judged = dict[
-    tuple[str, str], tuple[bool, str, str | None, str | None, str | None]
+    tuple[str, ...], tuple[tuple[str | bool | None, ...], tuple[str | None, ...]]
 ]
 
 
 def _judged(found: Found) -> _Judged:
-    """Return the links in what a reader found, the way a change is judged.
+    """Return what a reader found, the way a change is judged.
 
-    Every link, as the answers carry those only heard too. The number is
-    left out on purpose: a signal that wobbles is no change. Its word
-    changing is, and so is a link becoming a route, or a route worked out
-    from hearing turning up in a table: a page says "probably" for one.
+    Every word an answer carries: of every link, those only heard too,
+    whether it is a route, how it is known, which end measured it and how
+    strong it is; of every signal, how strong. The numbers are left out on
+    purpose: a signal that wobbles is no change. Its word changing is.
     """
-    return {
-        (link.from_node, link.to_node): (
-            link.uses,
-            link.known_from,
-            link.strength,
-            link.from_device,
-            link.to_device,
+    judged: _Judged = {
+        ("link", link.from_node, link.to_node): (
+            (link.uses, link.known_from, link.heard_by, link.strength),
+            (link.from_device, link.to_device),
         )
         for link in found.links
     }
+    judged.update(
+        (("signal", signal.node), ((signal.strength,), (signal.device,)))
+        for signal in found.signals
+    )
+    return judged
 
 
 class XrayLinks:  # pylint: disable=too-many-instance-attributes
@@ -205,6 +207,10 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             self._async_start_reader(entry)
         elif not loaded and entry.entry_id in self._readers:
             self._async_stop_reader(entry.entry_id)
+            self._loaded_or_went.add(entry.entry_id)
+            self._async_note(entry.entry_id)
+        elif change is ConfigEntryChange.REMOVED:
+            # Gone for good while not loaded: no longer "not loaded" either.
             self._loaded_or_went.add(entry.entry_id)
             self._async_note(entry.entry_id)
 
@@ -337,8 +343,9 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
         dirty, self._dirty = self._dirty, set()
         loaded_or_went, self._loaded_or_went = self._loaded_or_went, set()
         devices: set[str] = set()
+        changed = False
         for entry_id in dirty:
-            first = entry_id not in self._known
+            first = entry_id not in self._known and entry_id not in loaded_or_went
             before = self._known.pop(entry_id, {})
             now: _Judged = {}
             if (reader := self._readers.get(entry_id)) is not None and not isinstance(
@@ -355,12 +362,14 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             for key in before.keys() | now.keys():
                 if before.get(key) == now.get(key) and not changed_anyway:
                     continue
-                for link in (before.get(key), now.get(key)):
-                    if link is not None:
-                        devices.update(end for end in link[3:] if end is not None)
+                changed = True
+                for judged in (before.get(key), now.get(key)):
+                    if judged is not None:
+                        devices.update(end for end in judged[1] if end is not None)
 
-        # A network that loaded or went ticks, links or not: a page says so.
-        if devices or loaded_or_went:
+        # Ticks for any change, also one between nodes without a device, and
+        # for a network that loaded or went, links or not: a page says so.
+        if changed or loaded_or_went:
             async_dispatcher_send(self.hass, SIGNAL_XRAY_LINKS_CHANGED, devices)
 
 
