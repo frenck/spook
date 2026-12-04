@@ -810,17 +810,19 @@ def async_area(
     }
 
 
-def _twin_areas(model: Model | None, device_id: str | None) -> set[str | None]:
-    """Return the areas the twins of a device were in, by the model.
+def _areas_drawn(model: Model | None, device_id: str | None) -> set[str | None]:
+    """Return the areas a device and its twins were drawn in, by the model.
 
     A change to one twin can move another: one without a room of its own is
-    in the room of its twins, and another twin may take the lead.
+    in the room of its twins, and another twin may take the lead. And a
+    change to an entity changes the row of its device, wherever the entity
+    itself is.
     """
     if model is None or device_id is None:
         return set()
     if (device := model.devices.get(device_id)) is None:
         return set()
-    return {
+    return {device.area_id} | {
         model.devices[twin].area_id for twin in device.same_as if twin in model.devices
     }
 
@@ -849,7 +851,7 @@ def _async_device_areas(
     if (now := registry.async_get(device_id)) is not None:
         areas.add(dr.async_get_effective_area_id(hass, now))
 
-    areas.update(_twin_areas(model, device_id))
+    areas.update(_areas_drawn(model, device_id))
 
     # A device that came, went, or got another connection may have joined
     # a twin it was not one with yet.
@@ -883,21 +885,22 @@ def _async_entity_areas(
 ) -> set[str | None]:
     """Return the areas a change to an entity touched: where it was, and is.
 
-    The areas of the twins of its device too: an entity more or less can
-    give the lead to another twin.
+    Where its device and the twins of it are drawn too: the row of the
+    device says what it is and how its battery is doing, and an entity more
+    or less can give the lead to another twin.
     """
     areas: set[str | None] = set()
     if model is not None:
         for entity_id in (data.get("old_entity_id"), data["entity_id"]):
             if (before := model.entities.get(entity_id or "")) is not None:
                 areas.add(before.area_id)
-                areas.update(_twin_areas(model, before.device_id))
+                areas.update(_areas_drawn(model, before.device_id))
 
     if (now := er.async_get(hass).async_get(data["entity_id"])) is None:
         return areas
 
     areas.add(_async_area_of_entity(hass, now.area_id, now.device_id))
-    areas.update(_twin_areas(model, now.device_id))
+    areas.update(_areas_drawn(model, now.device_id))
     if data["action"] == "update":
         changes = data["changes"]
         areas.add(

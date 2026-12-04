@@ -1146,3 +1146,69 @@ async def test_a_device_that_loses_its_room_ticks_where_its_twin_is(
     model = await xray.async_index()
     assert model.devices[plug.id].area_id == office.id
     assert model.devices[plug.id].area_inherited
+
+
+async def test_an_entity_elsewhere_ticks_where_its_device_is(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a battery placed in the hall ticks for its device in the kitchen too.
+
+    What the device is and how its battery is doing are on its row in the
+    kitchen, whatever room the entity itself is in.
+    """
+    areas = ar.async_get(hass)
+    kitchen = areas.async_create("Kitchen")
+    hall = areas.async_create("Hall")
+    entities = er.async_get(hass)
+    sensor = _device(hass, "zha", "sensor")
+    dr.async_get(hass).async_update_device(sensor.id, area_id=kitchen.id)
+    # Only an entity with a name of its own can have an area of its own.
+    battery = entities.async_get_or_create(
+        "sensor",
+        "zha",
+        "battery",
+        device_id=sensor.id,
+        original_name="Battery",
+        original_device_class="battery",
+        unit_of_measurement=PERCENTAGE,
+    )
+    entities.async_update_entity(battery.entity_id, area_id=hall.id)
+    xray = async_get_xray(hass)
+    assert sensor.id in (await xray.async_index()).batteries
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    entities.async_update_entity(battery.entity_id, unit_of_measurement="mV")
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {kitchen.id, hall.id})]
+    assert sensor.id not in (await xray.async_index()).batteries
+
+
+async def test_an_entity_of_a_twin_ticks_where_the_twin_is_drawn(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test an entity of the router's view of the kitchen plug ticks the kitchen.
+
+    Home Assistant has that device in no area, X-ray draws it in the kitchen.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    mac = {(dr.CONNECTION_NETWORK_MAC, _MAC)}
+    plug = _device(hass, "shelly", "plug", connections=mac)
+    client = _device(hass, "unifi", "client", connections=mac)
+    dr.async_get(hass).async_update_device(plug.id, area_id=kitchen.id)
+    xray = async_get_xray(hass)
+    assert (await xray.async_index()).devices[client.id].area_id == kitchen.id
+    await _pass(hass, freezer)
+    ticks.clear()
+
+    er.async_get(hass).async_get_or_create(
+        "device_tracker", "unifi", "client", device_id=client.id
+    )
+    await _pass(hass, freezer)
+
+    assert ticks == [(["entities"], {kitchen.id, None})]
