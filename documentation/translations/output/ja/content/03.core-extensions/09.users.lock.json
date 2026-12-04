@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "264d8e072e486ac9",
-      "source": "65b260d1ee99c4a7",
+      "hash": "1c679c93e50f8d6c",
+      "source": "33acdac9dcece282",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -15,12 +15,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "9d6148636366c4cf",
-      "source": "0945e4e882269007",
+      "hash": "cbfe8164ac5772ad",
+      "source": "47ee388f46f2e4af",
       "glossary": {
         "Settings": "設定",
         "People": "人",
@@ -33,12 +33,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "ad7d9f9840015eb3",
-      "source": "d61191a752a3feaa",
+      "hash": "1aff7ea9fdb9c0ff",
+      "source": "afe92753bb250596",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -46,7 +46,7 @@
         "user": "ユーザー"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-a-user",
@@ -307,6 +307,101 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "update-a-user",
+      "hash": "198f2edad3276d98",
+      "source": "b66b2e5d64c3ff5c",
+      "glossary": {
+        "Settings": "設定",
+        "People": "人",
+        "Add action": "アクションを追加",
+        "User ID": "ユーザー ID",
+        "Name": "名前",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "integration": "統合",
+        "label": "ラベル",
+        "person": "人",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-a-users-language",
+      "hash": "c44e7514abf3ce9c",
+      "source": "34fa6f879ccb4b06",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "User ID": "ユーザー ID",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "Settings": "設定",
+        "Automations & scenes": "オートメーションとシーン",
+        "Scripts": "スクリプト",
+        "System": "システム",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "state": "状態",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "blueprints-tutorials",

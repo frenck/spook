@@ -7,6 +7,11 @@ order: 1
 title: Spookは静かに壊れたものを見つけます
 description: SpookはHome Assistantを調べ、何も言わずに動かなくなったものを修復ページに報告します。多くには修正方法が付いています。
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 修復
+  description: 静かに壊れたものを見つけます。
+
 hero:
   headline: ゴーストを見つける 👻
   title: 静かに壊れたものを見つけます。

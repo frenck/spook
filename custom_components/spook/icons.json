@@ -382,6 +382,12 @@
     "homeassistant_sign_out_user": {
       "service": "mdi:account-cancel"
     },
+    "homeassistant_update_user": {
+      "service": "mdi:account-edit"
+    },
+    "homeassistant_set_user_language": {
+      "service": "mdi:translate"
+    },
     "homeassistant_remove_alias_from_area": {
       "service": "mdi:text-box-minus"
     },

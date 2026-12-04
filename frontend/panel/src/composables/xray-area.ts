@@ -5,10 +5,11 @@
  * the names of the floors and the other areas: the area's own answer has
  * their IDs only. Both cheap, see `xray-follow.ts`.
  *
- * Not every tick asks again: only one that names this area, an area a door
- * leads to (what a door says names the devices there), or a change to the
- * floors or areas themselves, for their names. A change elsewhere in the
- * home leaves this room as it was.
+ * Every change to the registries asks again, wherever it is: a light added
+ * in another room, behind the bridge here, ticks for that room only, and
+ * gives this one a new door. Those are rare. A state ticks often, so only
+ * one that names this area, or an area a door leads to (what a door says
+ * names the devices there), asks again.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { xrayArea, type XrayArea } from "@spook/shared/websocket/xray-area";
@@ -39,7 +40,9 @@ export const areaTickMatters = (
   tick: XrayTick,
   view: XrayAreaView | undefined,
 ): boolean => {
-  if (tick.changed.includes("floors") || tick.changed.includes("areas")) {
+  // Nothing shown yet: no doors to match, and the answer on its way may be
+  // from before this change.
+  if (view === undefined || tick.changed.some((what) => what !== "states")) {
     return true;
   }
 

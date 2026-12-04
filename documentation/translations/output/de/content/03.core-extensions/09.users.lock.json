@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "94805f7b1cd13eea",
-      "source": "65b260d1ee99c4a7",
+      "hash": "2184354abf5f5e4b",
+      "source": "33acdac9dcece282",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,12 +14,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "55f7e6840a357dbf",
-      "source": "0945e4e882269007",
+      "hash": "e5b6e370d2a2da33",
+      "source": "47ee388f46f2e4af",
       "glossary": {
         "Settings": "Einstellungen",
         "People": "Personen",
@@ -31,12 +31,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "557a104f942433a0",
-      "source": "d61191a752a3feaa",
+      "hash": "7d3ae53e2c1542ee",
+      "source": "afe92753bb250596",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -44,7 +44,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-a-user",
@@ -197,6 +197,63 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "update-a-user",
+      "hash": "8344371012b63872",
+      "source": "b66b2e5d64c3ff5c",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "People": "Personen",
+        "Add action": "Aktion hinzufügen",
+        "User ID": "Benutzer-ID",
+        "Name": "Name",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-a-users-language",
+      "hash": "d69645bd2af01d71",
+      "source": "34fa6f879ccb4b06",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "User ID": "Benutzer-ID",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Settings": "Einstellungen",
+        "Automations & scenes": "Automationen & Szenen",
+        "Scripts": "Skripte",
+        "System": "System",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "scene": "Szene",
+        "script": "Skript",
+        "state": "Zustand",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "blueprints-tutorials",

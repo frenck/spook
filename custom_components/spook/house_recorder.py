@@ -1,9 +1,10 @@
 """Spook - Your homie. What the recorder knows about its own database.
 
-Two questions: what fills the database, and which long-term statistics are
-broken. Both asked of the recorder in its own threads, through
-`recorder_questions`, so a big database never holds up the event loop, and
-a slow one is given up on rather than waited for forever.
+Three questions: what fills the database, which long-term statistics are
+broken, and how much it holds of a few of them. All asked of the recorder
+in its own threads, through `recorder_questions`, so a big database never
+holds up the event loop, and a slow one is given up on rather than waited
+for forever.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from homeassistant.components.recorder.db_schema import (
 from homeassistant.components.recorder.statistics import validate_statistics
 from homeassistant.core import split_entity_id
 from homeassistant.helpers.recorder import get_instance, session_scope
+from homeassistant.util import dt as dt_util
 
 from .recorder_questions import (
     RECORDER_ANSWERS_WITHIN,
@@ -50,6 +52,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from homeassistant.components.recorder import Recorder
+    from homeassistant.components.recorder.statistics import ValidationIssue
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
@@ -313,14 +316,36 @@ async def async_statistics_problems(
     Raises `RecorderDidNotAnswer` when the recorder did not answer in time.
     """
     validation = await async_ask_in_time(hass, validate_statistics, hass)
+    known = await async_known_to_home_assistant(hass, without_state(validation))
+    return problems_by_kind(validation, known)
 
-    without_state = {
+
+async def async_validate_statistics(
+    hass: HomeAssistant,
+) -> dict[str, list[ValidationIssue]]:
+    """Return what Home Assistant's own check of the statistics finds, raw.
+
+    Raises `RecorderDidNotAnswer` when the recorder did not answer in time.
+    """
+    return await async_ask_in_time(hass, validate_statistics, hass)
+
+
+def without_state(validation: Mapping[str, list[ValidationIssue]]) -> set[str]:
+    """Return the statistics the check finds without a state."""
+    return {
         statistic_id
         for statistic_id, issues in validation.items()
         if any(issue.type == "no_state" for issue in issues)
     }
-    known = await async_known_to_home_assistant(hass, without_state)
 
+
+def problems_by_kind(
+    validation: Mapping[str, list[ValidationIssue]], known: set[str]
+) -> dict[str, list[JsonObjectType]]:
+    """Return what the check found, per kind, in Spook's shape.
+
+    `known` holds the statistics Home Assistant still knows, state or not.
+    """
     problems: dict[str, list[JsonObjectType]] = {}
     for statistic_id in sorted(validation):
         for issue in validation[statistic_id]:
@@ -338,6 +363,64 @@ async def async_statistics_problems(
             problems.setdefault(issue.type, []).append(row)
 
     return problems
+
+
+def _moment(timestamp: float | None) -> str | None:
+    """Return a moment the database keeps as a timestamp, readable."""
+    if timestamp is None:
+        return None
+    return dt_util.utc_from_timestamp(timestamp).isoformat()
+
+
+def _held(instance: Recorder, statistic_ids: list[str]) -> dict[str, JsonObjectType]:
+    """Return what the database holds of each statistic. In the recorder.
+
+    Counted per statistic, which the index on its rows makes quick. A
+    statistic the database does not hold is left out.
+    """
+    held: dict[str, JsonObjectType] = {}
+    with session_scope(session=instance.get_session(), read_only=True) as session:
+        metadata = session.execute(
+            select(
+                StatisticsMeta.statistic_id,
+                StatisticsMeta.id,
+                StatisticsMeta.unit_of_measurement,
+            ).where(StatisticsMeta.statistic_id.in_(statistic_ids))
+        ).all()
+
+        for statistic_id, metadata_id, unit in metadata:
+            rows, first, last = session.execute(
+                select(
+                    func.count(),
+                    func.min(Statistics.start_ts),
+                    func.max(Statistics.start_ts),
+                ).where(Statistics.metadata_id == metadata_id)
+            ).one()
+            short_term = session.execute(
+                select(func.count()).where(
+                    StatisticsShortTerm.metadata_id == metadata_id
+                )
+            ).scalar_one()
+
+            held[statistic_id] = {
+                "unit": unit,
+                "hours": rows,
+                "five_minutes": short_term,
+                "from": _moment(first),
+                "to": _moment(last),
+            }
+    return held
+
+
+async def async_statistics_held(
+    hass: HomeAssistant, statistic_ids: list[str]
+) -> dict[str, JsonObjectType]:
+    """Return what the database holds of each statistic: unit, rows and span.
+
+    Hourly rows and five-minute rows apart, as the recorder keeps them.
+    Raises `RecorderDidNotAnswer` when the recorder did not answer in time.
+    """
+    return await async_ask_in_time(hass, _held, get_instance(hass), statistic_ids)
 
 
 def problem_words(kind: str) -> dict[str, Any]:

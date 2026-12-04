@@ -2,83 +2,27 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Final, override
+from typing import TYPE_CHECKING, Any, override
 
 import probatio
 
 from homeassistant.components.lovelace import DOMAIN
 from homeassistant.helpers.llm import ToolResult
 
-from ....dashboard_extraction import views_and_strategy
 from ....dashboard_resources import find_duplicates, is_yaml_managed
-from ....dashboard_tools import dashboards
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool, error
-from ..dashboards import async_dashboard_configs
+from ....resource_usage import (
+    CUSTOM_PREFIX,
+    async_custom_types_in_use,
+    file_name_of,
+    named_alike,
+)
+from ....usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
-
-_CUSTOM_PREFIX: Final = "custom:"
-
-# What a file of a custom card ends in, besides its name.
-_FILE_ENDINGS: Final = (".js", ".mjs", ".css")
-
-
-def _collect_custom_types(node: Any, found: set[str]) -> None:
-    """Collect the custom cards, rows, badges and strategies a node uses."""
-    if isinstance(node, list):
-        for item in node:
-            _collect_custom_types(item, found)
-        return
-    if not isinstance(node, dict):
-        return
-
-    if isinstance(kind := node.get("type"), str) and kind.startswith(_CUSTOM_PREFIX):
-        found.add(kind.removeprefix(_CUSTOM_PREFIX))
-    for value in node.values():
-        _collect_custom_types(value, found)
-
-
-def _file_name(url: str) -> str:
-    """Return the name of the file a resource loads, without its ending."""
-    name = url.partition("?")[0].rstrip("/").rpartition("/")[2].lower()
-    for ending in _FILE_ENDINGS:
-        name = name.removesuffix(ending)
-    return name
-
-
-def _named_alike(file_name: str, custom_type: str) -> bool:
-    """Return whether a file and a custom type carry the same name.
-
-    Like `button-card.js` for `custom:button-card`, `mushroom.js` for
-    `custom:mushroom-light-card`, or `mini-graph-card-bundle.js` for
-    `custom:mini-graph-card`.
-    """
-    return (
-        file_name == custom_type
-        or custom_type.startswith(f"{file_name}-")
-        or file_name.startswith(f"{custom_type}-")
-    )
-
-
-async def _async_custom_types_in_use(hass: HomeAssistant) -> dict[str, set[str]]:
-    """Return every custom type the dashboards use, and the dashboards using it.
-
-    Read from what the dashboards show, like the repairs read them: the
-    views and the strategy, not the templates kept at the root for a card
-    to fill in.
-    """
-    in_use: dict[str, set[str]] = {}
-    async for _dashboard, url_path, config in async_dashboard_configs(
-        dashboards(hass) or {}
-    ):
-        found: set[str] = set()
-        _collect_custom_types(views_and_strategy(config), found)
-        for custom_type in found:
-            in_use.setdefault(custom_type, set()).add(url_path)
-    return in_use
 
 
 def _rows(
@@ -90,11 +34,9 @@ def _rows(
     rows: list[JsonObjectType] = []
 
     for item in items:
-        file_name = _file_name(item["url"])
+        file_name = file_name_of(item["url"])
         cards = sorted(
-            custom_type
-            for custom_type in in_use
-            if _named_alike(file_name, custom_type)
+            custom_type for custom_type in in_use if named_alike(file_name, custom_type)
         )
         matched.update(cards)
 
@@ -159,7 +101,8 @@ class SpookTool(AbstractSpookTool):
         # normally the dashboard. Read straight, they could be none yet.
         await resources.async_get_info()
         items = [item for item in resources.async_items() or [] if item.get("url")]
-        in_use = await _async_custom_types_in_use(hass)
+        unreadable: set[str] = set()
+        in_use = await async_custom_types_in_use(hass, unreadable=unreadable)
 
         rows, unmatched = _rows(items, in_use)
 
@@ -168,9 +111,13 @@ class SpookTool(AbstractSpookTool):
             "total": len(rows),
             "resources": rows[: args["limit"]],
         }
+        # A dashboard that would not load uses cards nobody knows of: said,
+        # so the person does not take the list for all of it.
+        if not_read := dashboards_not_read(unreadable):
+            data["not_looked_at"] = list(not_read)
         if unmatched:
             data["custom_types_without_a_file_named_like_them"] = [
-                {"type": f"{_CUSTOM_PREFIX}{name}", "used_by": sorted(in_use[name])}
+                {"type": f"{CUSTOM_PREFIX}{name}", "used_by": sorted(in_use[name])}
                 for name in unmatched
             ]
 

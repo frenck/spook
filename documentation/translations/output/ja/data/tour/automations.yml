@@ -7,6 +7,11 @@ order: 2
 title: 回り道のいらないオートメーション
 description: SpookはHome Assistantのオートメーションエディタに、トリガー、条件、アクションを追加します。これまでヘルパーを作ってしのいできたことのために。
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: オートメーション
+  description: オートメーションエディタのためのトリガー、条件、アクション。
+
 hero:
   headline: トリガー、条件、アクション 🧰
   title: 回り道のいらないオートメーション。

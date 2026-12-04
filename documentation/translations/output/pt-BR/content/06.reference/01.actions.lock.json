@@ -659,16 +659,15 @@
     },
     {
       "id": "delete-all-orphaned-entities",
-      "hash": "5394302eed982552",
-      "source": "96a90ba8b0440c68",
+      "hash": "428f6516ca2a3ca2",
+      "source": "52b1aa872f0e0c1d",
       "glossary": {
         "action": "ação",
         "entity": "entidade",
-        "integration": "integração",
-        "restart": "reiniciar"
+        "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-disable",
@@ -818,14 +817,15 @@
     },
     {
       "id": "list-all-orphaned-database-entities",
-      "hash": "ccbfd16e66c7c7fb",
-      "source": "e8071212452fedd4",
+      "hash": "cfc5ab49d85ec328",
+      "source": "f25f9690ebea16f2",
       "glossary": {
         "action": "ação",
-        "entity": "entidade"
+        "entity": "entidade",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-search",
@@ -2795,6 +2795,30 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "user-update",
+      "hash": "4ac905010032d5ad",
+      "source": "d2cbb2c23c5a7907",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "user-set-language",
+      "hash": "88a0d5bc22a57de3",
+      "source": "c0f6a10a93d85172",
+      "glossary": {
+        "action": "ação",
+        "dashboard": "dashboard",
+        "user": "usuário"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "vacuum-next-fan-speed",

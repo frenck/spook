@@ -932,6 +932,18 @@ def _decluttering_cards_drawn(
     return drawn
 
 
+def decluttering_cards_drawn_in(node: Any, config: Any) -> list[Any]:
+    """Return what the decluttering cards in a node draw, filled in.
+
+    From the templates the dashboard config keeps at its root. A template
+    no card uses draws nothing. What comes back is put together for this
+    one reading: a reader that remembers reads it inside `read_once`.
+    """
+    if not isinstance(config, dict):
+        return []
+    return _decluttering_cards_drawn(node, config.get(_DECLUTTERING_TEMPLATES))
+
+
 def _named_by_view_with_what_it_draws(
     view: Any, templates: Any, wanted: tuple[ReferenceType, ...]
 ) -> dict[ReferenceType, set[str]]:

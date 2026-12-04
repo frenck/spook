@@ -7,10 +7,15 @@ order: 3
 title: Tudo o que o Spook adiciona ao seu Home Assistant
 description: O Spook adiciona ações, helpers e sensores aos lugares do Home Assistant que você já usa. Pesquise pelo fantasma e você vê tudo.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Caixa de ferramentas
+  description: Digite 👻 e veja tudo o que o Spook adiciona.
+
 hero:
   headline: O resto da caixa de ferramentas 🧰
   title: Digite 👻. Veja tudo.
-  description: O Spook adiciona {actions} ações, seis helpers e um sensor para tudo na sua casa. Nenhuma lista para decorar. Pesquise pelo fantasma quando adicionar uma ação ou um helper, e você recebe exatamente o que o Spook traz. Funciona em qualquer idioma, também.
+  description: O Spook adiciona {actions} ações, sete helpers e um sensor para tudo na sua casa. Nenhuma lista para decorar. Pesquise pelo fantasma quando adicionar uma ação ou um helper, e você recebe exatamente o que o Spook traz. Funciona em qualquer idioma, também.
   screenshot: actions-ghost-search
   alt: A caixa de diálogo Adicionar ação do Home Assistant, com a pesquisa pelo emoji de fantasma, listando ações do Spook como Adiar, Aumentar a temperatura e Aumentar a posição.
 

@@ -3,21 +3,29 @@
  * X-ray: the whole home in one picture. Its floors and areas, a square for
  * every physical thing, and beside it, in words, what the picture shows.
  *
+ * Or the same home as a list, in words: floors, areas, devices. Which one
+ * is in the address, so a link opens the view it was made in.
+ *
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
 import { computed } from "vue";
+import XrayList from "../../components/xray/XrayList.vue";
+import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
 import XrayPicture from "../../components/xray/XrayPicture.vue";
 import XraySide from "../../components/xray/XraySide.vue";
+import XrayViews from "../../components/xray/XrayViews.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
+import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { layoutHome, readHome, type DrawnArea } from "../../xray";
 
 const t = useStrings();
 const hass = useHass();
 const { overview, problem } = useXrayOverview();
+const { view, remember } = useXrayView();
 
 // Where areas are made, in Home Assistant.
 const AREAS_PATH = "/config/areas/dashboard";
@@ -107,23 +115,67 @@ const openAreas = (event: MouseEvent) => {
         {{ t("xray.empty.title") }}
       </h2>
       <p class="text-sm text-muted">{{ t("xray.empty.text") }}</p>
-      <UButton
-        :href="AREAS_PATH"
-        external
-        icon="i-mdi-sofa-outline"
-        :label="t('xray.empty.open_areas')"
-        class="mt-2"
-        @click="openAreas"
-      />
+      <div class="mt-2 flex flex-wrap justify-center gap-2">
+        <UButton
+          :href="AREAS_PATH"
+          external
+          icon="i-mdi-sofa-outline"
+          :label="t('xray.empty.open_areas')"
+          @click="openAreas"
+        />
+        <!-- Without areas, nothing has a room: the list is still the way out. -->
+        <UButton
+          v-if="home.noRoom.length > 0"
+          to="/xray/no-room"
+          color="neutral"
+          variant="outline"
+          icon="i-mdi-arrow-right"
+          :label="t('xray.empty.no_room')"
+          data-xray-empty-no-room
+        />
+      </div>
+    </div>
+
+    <div
+      v-else-if="view === 'list' && overview"
+      class="min-h-0 flex-1 overflow-y-auto"
+    >
+      <XrayNoRoomHero view="list" :home="home" :overview="overview">
+        <XrayList :home="home" :overview="overview">
+          <template #views>
+            <XrayViews
+              :view="view"
+              class="sm:ms-auto sm:shrink-0"
+              @choose="remember"
+            />
+          </template>
+        </XrayList>
+      </XrayNoRoomHero>
     </div>
 
     <div v-else class="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <XrayPicture
-        class="h-[70dvh] shrink-0 lg:h-auto lg:flex-1 lg:shrink"
+      <XrayNoRoomHero
+        class="lg:min-h-0 lg:min-w-0 lg:flex-1"
+        view="picture"
         :home="home"
-        :layout="layout"
-        :heard-of="heardOf"
-      />
+        :overview="overview"
+      >
+        <div
+          class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+        >
+          <XrayPicture
+            class="min-w-0 flex-1"
+            :home="home"
+            :layout="layout"
+            :heard-of="heardOf"
+          />
+          <XrayViews
+            :view="view"
+            class="xray-float absolute top-4 right-4"
+            @choose="remember"
+          />
+        </div>
+      </XrayNoRoomHero>
       <XraySide
         class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
         :home="home"

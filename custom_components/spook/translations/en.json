@@ -1005,6 +1005,24 @@
     "cannot_sign_out_system_user": {
       "message": "Cannot sign out a system-generated user: {user_id}."
     },
+    "cannot_change_system_user": {
+      "message": "Cannot change a system-generated user: {user_id}."
+    },
+    "cannot_demote_owner": {
+      "message": "Cannot take the administrator flag away from the owner: {user_id}. The owner is always an administrator."
+    },
+    "would_leave_no_administrator": {
+      "message": "That would leave Home Assistant without an active administrator."
+    },
+    "user_name_empty": {
+      "message": "A user's name cannot be empty."
+    },
+    "user_nothing_to_update": {
+      "message": "Nothing to change: give at least one of name, administrator and local_only."
+    },
+    "unknown_language": {
+      "message": "Home Assistant has no language {language}. Use a language code like fr, de or en-GB."
+    },
     "cannot_sign_out_system_token": {
       "message": "Cannot sign out {session_id}: Home Assistant uses that token itself, for the Supervisor or an integration."
     },
@@ -3901,6 +3919,42 @@
         "include_long_lived_tokens": {
           "name": "Include long-lived access tokens",
           "description": "Also remove their long-lived access tokens. Whatever uses one stops working, and the token does not come back."
+        }
+      }
+    },
+    "homeassistant_update_user": {
+      "name": "Update a user",
+      "description": "Changes what the users dialog changes: a user's name, whether they are an administrator, and whether they can only sign in from the home network.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "The IDs of the users to change."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Their new name. Their person keeps its own."
+        },
+        "administrator": {
+          "name": "Administrator",
+          "description": "Whether they are an administrator. The owner always is."
+        },
+        "local_only": {
+          "name": "Local access only",
+          "description": "Whether they can only sign in from the home network."
+        }
+      }
+    },
+    "homeassistant_set_user_language": {
+      "name": "Set a user's language",
+      "description": "Sets the language a user sees Home Assistant in, the one they pick on their profile. A dashboard they have open switches right away.",
+      "fields": {
+        "user_id": {
+          "name": "User ID",
+          "description": "The IDs of the users to set the language of."
+        },
+        "language": {
+          "name": "Language",
+          "description": "The language to show Home Assistant in."
         }
       }
     },
@@ -7475,6 +7529,7 @@
         "add": "Add shortcut",
         "add_title": "Add a shortcut",
         "edit_title": "Edit shortcut",
+        "edit_label": "Edit shortcut {name}",
         "dialog_description": "Pick a page, or write the path of any page inside Home Assistant.",
         "ready_made": "Ready-made",
         "path_help": "The path, the way the address bar shows it. Open the page and copy everything after the address of your Home Assistant.",
@@ -7509,6 +7564,11 @@
       "open_spook": "Open Spook",
       "open_sidebar": "Open the sidebar",
       "whole_home": "Whole home",
+      "views": {
+        "label": "How X-ray shows your home",
+        "picture": "Picture",
+        "list": "List"
+      },
       "picture": {
         "label": "The picture of your home. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
         "zoom_in": "Zoom in",
@@ -7617,8 +7677,9 @@
           "battery": "Battery at {level}%",
           "battery_low_title": "Battery low",
           "battery_low": "That is low: I call a battery low at {low}% or under.",
-          "battery_low_itself": "It says so itself.",
+          "battery_low_itself": "The device says its battery is low.",
           "battery_fine": "Fine for now: I call a battery low at {low}% or under.",
+          "battery_not_low": "I do not go by the level for this device, so I do not call it low.",
           "unreachable_title": "Not reachable",
           "unreachable": "Home Assistant cannot reach it right now.",
           "off_title": "Switched off",
@@ -7653,6 +7714,40 @@
         "give": "Give them a room",
         "label": "No room yet. Devices: {count}."
       },
+      "no_room": {
+        "where": "Where you are",
+        "intro": "By integration, so what came in together stays together.",
+        "everything_else": "Everything else",
+        "group_label": "{integration}. Devices: {count}.",
+        "give": "Give it a room",
+        "give_label": "Give {device} a room, on its page in Home Assistant.",
+        "made": "{manufacturer}, {model}.",
+        "made_one": "{made}.",
+        "through": "Connects through {hub}, which is in {area}.",
+        "through_no_room": "Connects through {hub}, which has no room yet either.",
+        "part_of": "Part of {device}, which is in {area}.",
+        "part_of_no_room": "Part of {device}, which has no room yet either.",
+        "off": "Switched off",
+        "off_one": "{device} is switched off. Give it a room, or leave it be.",
+        "off_many": "Switched off: {count}. Give them a room, or leave them be.",
+        "done_title": "Every device has a room.",
+        "done_text": "Nothing left in this corner. I can draw all of it in the house now.",
+        "back": "Back to the whole home",
+        "side_title": "Where do these live?",
+        "side_text": "Give each one a room on its own page in Home Assistant. Come back, and it has moved into the picture by itself.",
+        "good_to_know": "Good to know",
+        "twins_title": "Seen twice, drawn once",
+        "twins_text": "A device that is the same thing as one with a room is already drawn in that room, so it is not on this list. When neither has a room, the thing shows up here once.",
+        "parts_title": "Parts follow the whole",
+        "parts_text": "A part of a device, like one outlet of a power strip, is where the strip is. Unless you give the part a room of its own.",
+        "open_areas": "Areas in Home Assistant"
+      },
+      "hero": {
+        "title": "Most of your home has no room yet.",
+        "text": "Devices without a room: {count} of {total}. I only draw the ones with a room in the house. That is normal for a home that grew fast. A room is also what Assist understands when you say the kitchen lights.",
+        "show": "Show the {count}",
+        "groups_text": "By integration. Devices that came in together often live together."
+      },
       "loose": {
         "title": "Not on a floor",
         "house": "Areas without a floor sit outside the house. Give them one, and they move in.",
@@ -7686,15 +7781,48 @@
         "list_more": "{list}, and {count} more.",
         "services_text": "Services: {count}. Like the weather forecast, they live nowhere, so I leave them out of the picture."
       },
-      "placeholder": {
-        "text": "I cannot step inside yet. That part of X-ray is still on my drawing board.",
-        "back": "Back to the whole home"
+      "list": {
+        "title": "Your home as a list.",
+        "intro": "Floors, then areas, then devices. The same as the picture, in words, for a screen reader or a small screen.",
+        "label": "Your home: floors, areas and devices",
+        "summary": "Devices: {devices}. Areas: {areas}.",
+        "more": "and {count} more",
+        "branch": {
+          "floor": "Areas: {areas}. Devices: {devices}.",
+          "empty": "No devices yet.",
+          "unreachable_one": "One device is not reachable.",
+          "unreachable_many": "Not reachable: {count}.",
+          "low_one": "One battery is low.",
+          "low_many": "Batteries low: {count}.",
+          "off_one": "One device is switched off.",
+          "off_many": "Switched off: {count}."
+        },
+        "device": {
+          "unreachable": "Not reachable right now.",
+          "low": "Battery at {level}%, that is low.",
+          "low_no_level": "The battery is low.",
+          "off": "Switched off.",
+          "hub": "A hub. Devices that connect through it: {count}.",
+          "hub_elsewhere": "A hub. Devices that connect through it: {count}. In other rooms: {elsewhere}.",
+          "via": "Connects through {hub}.",
+          "via_elsewhere": "Connects through {hub}, in {area}.",
+          "twin": "One thing, seen by {integrations}.",
+          "room_from_twin": "Home Assistant has it in no room. I put it here, where its twin is.",
+          "twin_without_room": "In Home Assistant, its {integration} side has no room. I go by this one."
+        },
+        "badge": {
+          "unreachable": "Not reachable",
+          "low": "Low",
+          "level": "{level}%",
+          "off": "Off"
+        }
       },
       "loading": "I am looking through your walls.",
       "empty": {
         "title": "Your home has no rooms yet",
         "text": "I draw your home as its floors and rooms, with a square for every device. Make your areas in Home Assistant, and I draw it.",
-        "open_areas": "Open Areas"
+        "open_areas": "Open Areas",
+        "no_room": "See what has no room yet"
       },
       "problems": {
         "not_set_up": "Home Assistant is still starting. I draw your home once it runs.",

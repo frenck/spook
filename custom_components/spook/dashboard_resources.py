@@ -46,8 +46,9 @@ def _target(url: str) -> str:
 
     For a local file the query string is cache busting, so `card.js?v=1` and
     `card.js?v=2` are one file, and the browser loading both is what breaks
-    the card. For anything else the query can be the difference between two
-    real files, so only an exact repeat counts.
+    the card. So is a fragment, like `card.js#v2`: the server never sees
+    it. For anything else the query can be the difference between two real
+    files, so only an exact repeat counts.
 
     A card installed by HACS can be reached two ways, so `/local/community/`
     is spelled as `/hacsfiles/` here to make both land on one key.
@@ -55,7 +56,7 @@ def _target(url: str) -> str:
     if not is_local(url):
         return url
 
-    path = url.split("?", 1)[0]
+    path = url.split("#", 1)[0].split("?", 1)[0]
     if path.startswith(_HACS_THROUGH_LOCAL_PREFIX):
         return _HACS_PREFIX + path.removeprefix(_HACS_THROUGH_LOCAL_PREFIX)
     return path

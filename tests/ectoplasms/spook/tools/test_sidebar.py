@@ -267,6 +267,43 @@ async def test_the_marketplace_takes_another_icon(
 
 
 @pytest.mark.usefixtures("set_up_spook")
+async def test_renaming_an_item_with_an_icon_home_assistant_would_refuse(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a rename goes through, with the icon the item has sent back as is.
+
+    An integration can register a panel with an icon a new one would not
+    pass, like `legacy-bell`. An assistant that sends the whole item back
+    with only a new name changes no icon, so nothing is held against it.
+    """
+    frontend.async_register_built_in_panel(hass, "bell", "Bell", "legacy-bell")
+
+    result = await async_call_tool(
+        hass,
+        "spook__update_sidebar_item",
+        hass_admin_user,
+        url_path="bell",
+        title="Doorbell",
+        icon="legacy-bell",
+    )
+
+    assert not result.error
+    assert result.data["item"]["title"] == "Doorbell"
+    assert result.data["item"]["icon"] == "legacy-bell"
+
+    result = await async_call_tool(
+        hass,
+        "spook__update_sidebar_item",
+        hass_admin_user,
+        url_path="bell",
+        icon="other-bell",
+    )
+
+    assert result.error
+    assert "not an icon" in result.data["error"]
+
+
+@pytest.mark.usefixtures("set_up_spook")
 async def test_a_shortcut_is_no_item_to_change(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:

@@ -7,6 +7,11 @@ order: 1
 title: Spook trova quello che si è rotto in silenzio
 description: Spook controlla il tuo Home Assistant in cerca di cose che hanno smesso di funzionare senza dirtelo, e le segnala nella tua pagina delle riparazioni. Molte arrivano con una soluzione.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Riparazioni
+  description: Trova ciò che si è rotto in silenzio.
+
 hero:
   headline: Trova i fantasmi 👻
   title: Trova quello che si è rotto in silenzio.

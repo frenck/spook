@@ -17,6 +17,7 @@ import {
 } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { areaIds, entityIds, names } from "./names";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -713,6 +714,49 @@ async function addSpook(accessToken: string): Promise<void> {
 }
 
 /**
+ * Give the home a browser tab title and icon, the way Spook's panel does:
+ * the icon through Spook's upload, then both in Spook's settings. Here, once,
+ * because a second upload deletes the first icon, also from a shot taking
+ * its picture at that moment.
+ */
+async function setBrowserTab(
+  connection: Awaited<ReturnType<typeof connect>>,
+  accessToken: string,
+  language: string,
+): Promise<void> {
+  // A house on Home Assistant's blue, drawn here rather than kept as a file.
+  const icon = await sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24">
+        <rect width="24" height="24" rx="4" fill="#18bcf2"/>
+        <path transform="translate(3.6 3.6) scale(0.7)" fill="#fff" d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/>
+      </svg>`,
+    ),
+  )
+    .png()
+    .toBuffer();
+
+  const form = new FormData();
+  form.append("file", new Blob([icon], { type: "image/png" }), "icon.png");
+  const response = await fetch(`${BASE_URL}/api/spook/browser_tab/icon`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Browser tab icon: ${response.status} ${await response.text()}`,
+    );
+  }
+  const image = await response.json();
+
+  await connection.call("spook/settings/update", {
+    browser_tab_title: names(language).name("examples.browser_tab"),
+    browser_tab_icon: image.id,
+  });
+}
+
+/**
  * Wait until Spook raised the repairs the seed config is built to cause,
  * so no screenshot is taken of a repairs dashboard that is still filling up.
  */
@@ -786,6 +830,7 @@ export async function setUp(language: string): Promise<void> {
 
   // Last, so Spook finds the home with its names in the language already.
   await addSpook(tokens.access_token);
+  await setBrowserTab(connection, tokens.access_token, language);
   await addTimeInState(connection, tokens.access_token, language);
 
   // One of each ghost hidden in the seed config.

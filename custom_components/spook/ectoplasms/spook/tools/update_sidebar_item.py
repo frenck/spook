@@ -11,7 +11,6 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 from ....const import DOMAIN
 from ....llm_tools import AbstractSpookTool, error
 from ....sidebar_items import FIELDS, SidebarItemError, async_update_sidebar_item
-from ....sidebar_tools import check_icon
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -23,6 +22,7 @@ _HINTS = {
     "fixed": "Only the items spook__list_sidebar lists can be changed.",
     "shortcut": "Change it with spook__update_sidebar_shortcut instead.",
     "fixed_name": "Its icon, and the rest, can still change.",
+    "invalid_icon": "Leave the icon out to keep the one it has.",
 }
 
 
@@ -112,12 +112,6 @@ class SpookTool(AbstractSpookTool):
                 f"Nothing to change: give at least one of {', '.join(FIELDS)}, "
                 "or reset."
             )
-
-        if icon := (changes.get("icon") or "").strip():
-            try:
-                changes["icon"] = check_icon(icon)
-            except ValueError as err:
-                return error(f"{err}. Nothing changed.")
 
         try:
             item = async_update_sidebar_item(hass, args["url_path"], changes)

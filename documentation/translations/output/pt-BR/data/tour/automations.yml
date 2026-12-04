@@ -7,6 +7,11 @@ order: 2
 title: Automações sem gambiarras
 description: O Spook adiciona gatilhos, condições e ações ao editor de automação do Home Assistant, para as coisas para as quais você vivia criando helpers.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Automações
+  description: Gatilhos, condições e ações para o editor de automação.
+
 hero:
   headline: Gatilhos, condições e ações 🧰
   title: Automações, sem gambiarras.

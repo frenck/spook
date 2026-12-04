@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "2bdec8cd2e18882b",
-      "source": "c137bab2cb705141",
+      "hash": "275f0b00b65563ae",
+      "source": "4098d63ce92c4c96",
       "glossary": {
         "Tools": "Outils",
         "Settings": "Paramètres",
@@ -58,6 +58,7 @@
         "automation": "automatisation",
         "blueprint": "blueprint",
         "condition": "condition",
+        "cover": "ouverture",
         "dashboard": "tableau de bord",
         "device": "appareil",
         "entity": "entité",
@@ -77,9 +78,178 @@
         "template": "modèle",
         "trigger": "déclencheur",
         "tools": "outils",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "2e50f65da0741679",
+      "source": "9de6facf7dbfde60",
+      "glossary": {
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "floor": "étage",
+        "integration": "intégration",
+        "issue": "problème",
+        "label": "étiquette",
+        "script": "script",
+        "trigger": "déclencheur",
         "list": "liste"
       },
-      "model": "claude-fable-5-2 (manual)",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "22d1a4af17470067",
+      "source": "8cf2e137b6656d85",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "scene": "scène",
+        "script": "script",
+        "trigger": "déclencheur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "96e743b942822a83",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "helper": "entrée",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "cc73ba3f83a63d79",
+      "source": "762c6e53147b9c9d",
+      "glossary": {
+        "Settings": "Paramètres",
+        "dashboard": "tableau de bord",
+        "icon": "icône",
+        "repair": "correction",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "99ab60f1bba157aa",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "5944e96f7211033a",
+      "source": "ae28dcbfc6fafc83",
+      "glossary": {
+        "device": "appareil",
+        "integration": "intégration",
+        "restart": "redémarrer",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "0d8b5a3a46a21306",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "intégration personnalisée",
+        "integration": "intégration",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "8c49b3c54a4443c7",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "appareil",
+        "user": "utilisateur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "f9e0cc6fcfc1ada4",
+      "source": "e40d583e03cc5805",
+      "glossary": {
+        "cover": "ouverture"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "6ce003167c4c12c4",
+      "source": "4f76ad79f0985cce",
+      "glossary": {
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "bce2d0e1582a0337",
+      "source": "c5c9a41fbef33461",
+      "glossary": {
+        "Statistics": "Statistiques",
+        "Settings": "Paramètres",
+        "dashboard": "tableau de bord",
+        "diagnostics": "diagnostics",
+        "entity": "entité",
+        "integration": "intégration",
+        "state": "état",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "dcd90f83cf6629f9",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "Paramètres",
+        "System": "Système",
+        "list": "liste"
+      },
+      "model": "manual",
       "date": "2026-12-04"
     },
     {

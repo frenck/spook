@@ -144,15 +144,21 @@ const rows = computed((): Row[] => {
     });
   }
 
-  const low = [row, ...device.twins].some((each) => each.battery_low);
+  const low = device.low;
   if (device.battery !== null || low) {
     const lowAt = props.lowAt;
+    // Whether the level alone makes it low. The level does not decide for
+    // a device with a low sensor of its own, even one that cannot say right
+    // now, or one that charges itself, like a phone.
+    const underLevel =
+      device.battery !== null && lowAt !== undefined && device.battery <= lowAt;
     let text: string | undefined;
     if (low) {
-      text =
-        device.battery === null || lowAt === undefined
-          ? t("xray.room.side.battery_low_itself")
-          : t("xray.room.side.battery_low", { low: lowAt });
+      text = underLevel
+        ? t("xray.room.side.battery_low", { low: lowAt })
+        : t("xray.room.side.battery_low_itself");
+    } else if (underLevel) {
+      text = t("xray.room.side.battery_not_low");
     } else if (lowAt !== undefined) {
       text = t("xray.room.side.battery_fine", { low: lowAt });
     }

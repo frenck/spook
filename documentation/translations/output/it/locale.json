@@ -2,8 +2,13 @@
   "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/locales/en.json. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
   "nav": {
     "tour": "Tour",
-    "getStarted": "Per iniziare",
+    "wholeTour": "Tutto il tour",
+    "straightAnswers": "Risposte dirette",
+    "whatsNew": "Novità",
     "docs": "Documentazione",
+    "themes": "Temi",
+    "icons": "Icone",
+    "blog": "Blog",
     "about": "Informazioni",
     "overview": "Panoramica",
     "install": "Installa",
@@ -82,6 +87,7 @@
       "about": "Informazioni",
       "whatIs": "Che cos'è Spook?",
       "whatsNew": "Novità",
+      "blog": "Blog",
       "history": "Contesto e storia",
       "development": "Sviluppo",
       "security": "Sicurezza",
@@ -173,6 +179,23 @@
     "failed": "Le note di rilascio non si sono potute caricare qui. Sono tutte su GitHub.",
     "all": "Tutte le versioni"
   },
+  "blog": {
+    "title": "Blog",
+    "headline": "Blog",
+    "description": "News about Spook, what is new in a release, and the longer stories behind it. Written by Frenck.",
+    "feed": "RSS feed",
+    "updated": "Updated",
+    "kinds": {
+      "release": "Release",
+      "article": "Article",
+      "announcement": "Announcement"
+    },
+    "empty": {
+      "title": "Nothing posted yet",
+      "description": "The first post is still being written. Until then, the news of every release is on What's new.",
+      "whatsNew": "See what's new"
+    }
+  },
   "catalog": {
     "all": "Tutto",
     "repairs": "Riparazioni",
@@ -181,6 +204,51 @@
     "placeholder": "Trova un'integrazione",
     "logo": "Logo di {title}",
     "none": "Nessuna integrazione corrisponde. Forse Spook non ci fa ancora niente."
+  },
+  "icons": {
+    "label": "Spook's icons",
+    "searchLabel": "Find an icon",
+    "placeholder": "Find an icon, like heat pump, shutter or lamp",
+    "groupsLabel": "Show a group",
+    "all": "All",
+    "groups": {
+      "lights": "Lights",
+      "switches": "Switches and buttons",
+      "air-and-heat": "Air and heat",
+      "covers": "Shutters, shades and doors",
+      "security": "Locks, cameras and alarms",
+      "rooms": "Rooms",
+      "furniture": "Furniture",
+      "water": "Water",
+      "outdoors": "Garden and pool",
+      "pets": "Pets and animals",
+      "vehicles": "Cars and bikes",
+      "power": "Power",
+      "appliances": "Appliances",
+      "cleaning": "Cleaning and waste",
+      "media": "Media and music",
+      "computing": "Computers and network",
+      "sensors": "Sensors",
+      "measurements": "Measurements",
+      "weather": "Weather and sky",
+      "health": "Health and care",
+      "workshop": "Workshop and hobbies",
+      "scenes": "Scenes and seasons",
+      "home-assistant": "Home Assistant",
+      "protocols": "Protocols and projects"
+    },
+    "count": "{count} icon | {count} icons",
+    "shown": "{shown} of {total} icons",
+    "loading": "Loading the icons",
+    "failed": "The icons did not load. Reload the page to try again.",
+    "none": "No icon matches that. Missing one? Ask for it, the link is below.",
+    "hint": "Select an icon to see it large, with its name to copy.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyName": "Copy {name}",
+    "keywords": "Found by",
+    "nextTo": "In a row with Material Design Icons",
+    "showGroup": "Show them in the browser above"
   },
   "blueprints": {
     "automation": "Automazione",
