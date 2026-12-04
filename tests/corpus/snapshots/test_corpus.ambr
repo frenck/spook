@@ -9751,6 +9751,37 @@
     ]),
   })
 # ---
+# name: test_dashboard_case[air-quality-card-own-entity-keys]
+  dict({
+    'areas': list([
+    ]),
+    'attributes': list([
+    ]),
+    'devices': list([
+    ]),
+    'entities': list([
+      'sensor.bedroom_aqi',
+      'sensor.bedroom_co2',
+      'sensor.bedroom_pm25',
+      'sensor.bedroom_temperature',
+      'sensor.outdoor_pm25',
+    ]),
+    'floors': list([
+    ]),
+    'labels': list([
+    ]),
+    'not_entity_ids': list([
+    ]),
+    'services': list([
+    ]),
+    'states': list([
+    ]),
+    'themes': list([
+    ]),
+    'users': list([
+    ]),
+  })
+# ---
 # name: test_dashboard_case[alarm-panel-and-media-control]
   dict({
     'areas': list([
@@ -10518,6 +10549,7 @@
     'devices': list([
     ]),
     'entities': list([
+      'sun.sun',
       'weather.home',
     ]),
     'floors': list([
