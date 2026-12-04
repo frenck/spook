@@ -47,13 +47,16 @@
     },
     {
       "id": "the-tools",
-      "hash": "25f1993c0883feaa",
-      "source": "4098d63ce92c4c96",
+      "hash": "babc454926de38df",
+      "source": "97c45411485bef3d",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
         "Delete": "削除",
+        "Disable": "無効",
+        "Ignore": "無視",
+        "Discovered": "発見",
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
@@ -82,7 +85,7 @@
         "optional": "任意",
         "list": "リスト"
       },
-      "model": "manual",
+      "model": "claude-opus-5-5",
       "date": "2026-12-04"
     },
     {

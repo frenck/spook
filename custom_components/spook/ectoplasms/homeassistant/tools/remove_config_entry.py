@@ -11,6 +11,7 @@ from homeassistant.config_entries import UnknownEntry
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....config_entry_tools import ENTRY_ID_FIELD, find_entry, unknown_entry
 from ....helper_writing import writing
 from ....llm_tools import AbstractSpookTool, error
 from ....registry_removing import (
@@ -75,9 +76,7 @@ class SpookTool(AbstractSpookTool):
     )
     parameters = probatio.Schema(
         {
-            probatio.Required(
-                "entry_id", description="The entry_id of the config entry."
-            ): probatio.All(str, probatio.Length(min=1)),
+            **ENTRY_ID_FIELD,
             **CONFIRM_FIELDS,
         }
     )
@@ -96,11 +95,8 @@ class SpookTool(AbstractSpookTool):
         async with writing(hass):
             # Looked up and worked out again on the confirming call: what
             # the person agreed to may have changed in between.
-            if (entry := hass.config_entries.async_get_entry(entry_id)) is None:
-                return error(
-                    f"There is no config entry {entry_id}. "
-                    "config__get_config_entries lists them. Nothing was removed."
-                )
+            if (entry := find_entry(hass, entry_id)) is None:
+                return error(unknown_entry(entry_id, "Nothing was removed."))
             if (refusal := entry_refusal(entry)) is not None:
                 return error(refusal)
 
@@ -111,7 +107,7 @@ class SpookTool(AbstractSpookTool):
             # needs it, are warnings the person agreed to as well.
             notes = entry_notes(hass, entry)
             described = {"config_entry": entry_row(entry), **notes}
-            token = removal.token("config_entry", entry_id, notes)
+            token = removal.token("config_entry", entry.entry_id, notes)
 
             if confirm is None:
                 return ToolResult(
