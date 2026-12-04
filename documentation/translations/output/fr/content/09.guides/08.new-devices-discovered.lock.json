@@ -1,0 +1,126 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/08.new-devices-discovered.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/08.new-devices-discovered.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a2a5243bad910eaf",
+      "source": "f5c4a5e35daa29df",
+      "glossary": {
+        "device": "appareil",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "fbd87f5caa3d94da",
+      "source": "e2c309516e7f17db",
+      "glossary": {
+        "automation": "automatisation",
+        "device": "appareil"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "where-they-show-up",
+      "hash": "f0c978589f9eec13",
+      "source": "e1ff2515ba72ded7",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "Discovered": "Découvertes",
+        "dashboard": "tableau de bord",
+        "device": "appareil"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "ignore-one",
+      "hash": "e6d73b0731937e39",
+      "source": "c4d1cc5fb40ff6cb",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "Discovered": "Découvertes",
+        "Ignore": "Ignorer",
+        "device": "appareil",
+        "integration": "intégration",
+        "restart": "redémarrer"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "ignore-them-all-at-once",
+      "hash": "f323cc010b6861e3",
+      "source": "0d4725fe30899b72",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "device": "appareil",
+        "integration": "intégration",
+        "script": "script",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "ignore-them-as-soon-as-they-turn-up",
+      "hash": "f3e82b435fb7ee3f",
+      "source": "92364e01a41bc9c0",
+      "glossary": {
+        "device": "appareil",
+        "trigger": "déclencheur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "or-get-told-instead",
+      "hash": "ff67bc5d12863a32",
+      "source": "33bec2310f50847b",
+      "glossary": {
+        "trigger": "déclencheur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-an-ignored-one-back",
+      "hash": "11fdc0f8f65c314f",
+      "source": "896e2827f044ffdf",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Devices & services": "Appareils et services",
+        "automation": "automatisation",
+        "device": "appareil",
+        "integration": "intégration",
+        "restart": "redémarrer",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "what-to-keep-in-mind",
+      "hash": "e7fdf04753430358",
+      "source": "b650fbe48de16421",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "device": "appareil",
+        "integration": "intégration",
+        "script": "script",
+        "user": "utilisateur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    }
+  ]
+}

@@ -118,7 +118,9 @@ comes from a small integration of our own in `seed/custom_components/`: no
 valve in Home Assistant has a position in YAML.
 Three entities of a garage sensor integration that was removed long ago come
 from another one: it writes them into the entity registry, and nothing
-provides them, so Home Assistant shows them as not provided.
+provides them, so Home Assistant shows them as not provided. The living room
+TV under Discovered comes from a third: a real discovery, found when Home
+Assistant starts and never set up, with an icon from its `brand/` folder.
 
 The blueprint `seed/blueprints/automation/spook/door_light.yaml` was
 "imported" from `seed/www/.blueprints/door_light.yaml`, which Home Assistant

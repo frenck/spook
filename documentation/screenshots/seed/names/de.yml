@@ -257,6 +257,9 @@ calendar:
 todo:
   shopping_list: Einkaufsliste
 
+discovered:
+  living_room_tv: Wohnzimmer-TV
+
 blueprints:
   door_light:
     name: Licht an, wenn eine Tür aufgeht
