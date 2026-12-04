@@ -103,8 +103,14 @@ class SpookService(AbstractSpookUpdateHelperService):
         return changed, {**stored, **checked}
 
     def _held(self, entity: Entity) -> Any:
-        """Return the name the entity of the tag shows, which a change moves."""
-        return self._shown_name(entity.entity_id)
+        """Return the name the entity of the tag has, which a change moves.
+
+        In a tuple, as it is in the entity registry: `None` there is a name
+        too, the one of a tag nobody named, which shows its tag ID.
+        """
+        if (entry := er.async_get(self.hass).async_get(entity.entity_id)) is None:
+            return None
+        return (entry.name,)
 
     async def _async_put_back(
         self,
@@ -118,10 +124,18 @@ class SpookService(AbstractSpookUpdateHelperService):
 
         Home Assistant only puts a change on top of a stored tag, so a
         description the tag did not have cannot be taken away that way. The
-        tag as it was goes in place first, and storing the name on top of it
-        has Home Assistant save it and tell the rest. The name only when
-        nothing renamed the tag since: `held` is None then.
+        tag as it was goes in place first, and storing nothing on top of it
+        has Home Assistant save it and tell the rest. That also hands the
+        entity any name stored with the tag, so the name the entity had goes
+        back after. Renamed by something else since, `held` is None: then
+        it keeps the name it has now.
         """
-        name = held if held is not None else self._shown_name(entity.entity_id)
+        entity_registry = er.async_get(self.hass)
+        if held is None:
+            held = self._held(entity)
+
         collection.data[item_id] = dict(stored)
-        await collection.async_update_item(item_id, {CONF_NAME: name} if name else {})
+        await collection.async_update_item(item_id, {})
+
+        if held is not None and entity_registry.async_get(entity.entity_id):
+            entity_registry.async_update_entity(entity.entity_id, name=held[0])

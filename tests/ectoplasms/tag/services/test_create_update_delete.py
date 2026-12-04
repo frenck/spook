@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import voluptuous as vol
 
-from homeassistant.components.tag import DOMAIN
+from homeassistant.components.tag import DOMAIN, async_scan_tag
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.exceptions import (
     HomeAssistantError,
@@ -256,6 +256,7 @@ async def test_one_that_fails_puts_the_others_back(
     where it is stored: all of them change, or none.
     """
     shed_id = (await _create(hass, name="Shed"))["tag_id"]
+    before = dict(_tags(hass)[GARAGE_ID])
     failed: list[str] = []
 
     async def _fail_once_on_the_shed(
@@ -280,7 +281,7 @@ async def test_one_that_fails_puts_the_others_back(
         )
 
     assert _name(entity_registry, GARAGE) == "Garage door"
-    assert _tags(hass)[GARAGE_ID]["description"] == "On the inside of the garage door"
+    assert _tags(hass)[GARAGE_ID] == before
 
 
 async def test_a_tag_put_back_gets_no_description_it_did_not_have(
@@ -313,6 +314,39 @@ async def test_a_tag_put_back_gets_no_description_it_did_not_have(
     assert _tags(hass)[attic_id] == before
     assert "description" not in _tags(hass)[attic_id]
     assert _name(entity_registry, "tag.attic") == "Attic"
+
+
+async def test_a_tag_nobody_named_is_put_back_without_a_name(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """A tag added by scanning it has no name, and gets none from a put back.
+
+    Its entity shows the tag ID instead. Given that as a name of its own, or
+    stored with the tag, Home Assistant would put it back on the entity with
+    every scan, over a name somebody gave it since.
+    """
+    await async_scan_tag(hass, "aa-bb", None)
+    await hass.async_block_till_done()
+    before = dict(_tags(hass)["aa-bb"])
+    failed: list[str] = []
+
+    async def _fail_once_on_the_garage(
+        _change_type: str, item_id: str, _config: dict[str, Any]
+    ) -> None:
+        if item_id == GARAGE_ID and not failed:
+            failed.append(item_id)
+            raise HomeAssistantError(item_id)
+
+    async_get_storage_collection(hass, DOMAIN).async_add_listener(
+        _fail_once_on_the_garage
+    )
+
+    with pytest.raises(HomeAssistantError, match=GARAGE_ID):
+        await async_change(hass, DOMAIN, "update", ["tag.aa_bb", GARAGE], name="Door")
+
+    assert _tags(hass)["aa-bb"] == before
+    assert _name(entity_registry, "tag.aa_bb") is None
+    assert _name(entity_registry, GARAGE) == "Garage door"
 
 
 async def test_asking_for_nothing_is_refused(hass: HomeAssistant) -> None:

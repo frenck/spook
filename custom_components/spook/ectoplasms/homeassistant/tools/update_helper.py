@@ -25,15 +25,22 @@ from ....helper_writing import (
     writing,
 )
 from ....llm_tools import AbstractSpookTool, error
+from ...person.fields import PERSON_FIELDS
+from ...tag.fields import TAG_FIELDS
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
+    from homeassistant.helpers.typing import VolDictType
 
 # Kept like a UI helper, with rules of their own on top of their fields:
 # a user linked to one person only, the name of a tag kept on its entity.
-# Their update action knows those, so that is what changes them.
-CHANGED_BY_THEIR_ACTION = ("person", "tag")
+# Their update action knows those, so that is what changes them, with only
+# these fields of theirs.
+CHANGED_BY_THEIR_ACTION: dict[str, VolDictType] = {
+    "person": PERSON_FIELDS,
+    "tag": TAG_FIELDS,
+}
 
 
 def _as_set_up(hass: HomeAssistant, helper: Helper, item_id: str) -> dict[str, Any]:
@@ -58,6 +65,17 @@ async def _async_update_with_action(
     person who asked.
     """
     domain = helper.integration
+
+    # The action is an entity action: an area, a device or a label in its
+    # data reaches every person or tag in it, on top of the one asked for.
+    fields = sorted(str(marker) for marker in CHANGED_BY_THEIR_ACTION[domain])
+    if not_a_field := sorted(set(options) - set(fields)):
+        return error(
+            "Home Assistant did not take the change: "
+            f"{', '.join(not_a_field)} is not a setting of a {domain}, which "
+            f"has {', '.join(fields)}. Nothing changed."
+        )
+
     if not hass.services.has_service(domain, "update"):
         return error(
             f"Spook's {domain}.update action is not there: the {domain} "

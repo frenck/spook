@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+from homeassistant.helpers import label_registry as lr
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.ectoplasms.person.services import (
@@ -153,6 +154,44 @@ async def test_update_a_person_keeps_the_rest(
     stored = async_get_storage_collection(hass, "person").data["anne"]
     assert stored["user_id"] == anne.id
     assert stored["device_trackers"] == [PHONE, WATCH]
+
+
+@pytest.mark.parametrize("target", ["label_id", "entity_id", "area_id"])
+async def test_update_takes_only_the_settings_of_a_person(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    entity_registry: er.EntityRegistry,
+    target: str,
+) -> None:
+    """A label in options would reach every person with it, so it is refused.
+
+    The update action is an entity action: Home Assistant adds whatever a
+    label, area or entity ID in its data reaches to the one asked for.
+    """
+    await async_call_tool(
+        hass, _CREATE, hass_admin_user, helper="person", options={"name": "Sam"}
+    )
+    family = lr.async_get(hass).async_create("Family")
+    for person in ("person.anne", "person.sam"):
+        entity_registry.async_update_entity(person, labels={family.label_id})
+    reaches = {
+        "label_id": family.label_id,
+        "entity_id": "person.sam",
+        "area_id": "living_room",
+    }
+
+    result = await async_call_tool(
+        hass,
+        _UPDATE,
+        hass_admin_user,
+        entity_id="person.anne",
+        options={"picture": "/local/family.jpg", target: reaches[target]},
+    )
+
+    assert result.error
+    assert f"{target} is not a setting of a person" in result.data["error"]
+    persons = async_get_storage_collection(hass, "person").data.values()
+    assert all(person["picture"] is None for person in persons)
 
 
 async def test_update_a_person_meets_the_same_rules(

@@ -340,6 +340,28 @@ async def test_update_ui_helper_refuses_its_id(
     assert "away" in async_get_storage_collection(hass, "input_boolean").data
 
 
+async def test_update_ui_helper_refuses_a_label(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """A label is no setting of a helper, so it reaches no other helper either.
+
+    A UI helper is changed where it is stored, not with an entity action a
+    label would widen to every helper that has it.
+    """
+    result = await _call(
+        hass,
+        _UPDATE,
+        hass_admin_user,
+        entity_id="input_boolean.away",
+        options={"name": "Gone", "label_id": "family"},
+    )
+
+    assert result.error
+    assert "Nothing changed" in result.data["error"]
+    stored = async_get_storage_collection(hass, "input_boolean").data["away"]
+    assert stored["name"] == "Away"
+
+
 async def test_update_ui_helper_refused(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
