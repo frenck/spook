@@ -64,6 +64,9 @@ KNOWN_DESCRIPTION = (
 
 #: What a model needs to know about how old a link is.
 MEASURED_DESCRIPTION = (
+    "`heard_by` says which end measured the strength: `to` heard `from`, "
+    "the way a message goes. `from` means only the other way round was "
+    "measured: a hint for this way, not a measurement of it. "
     "`measured` says when: `at`, and whether that is `exact`. When not "
     "exact, it was measured at that moment or before: say 'at least' that "
     "old. `at` null means nobody knows when. Always tell the age with the "
@@ -89,6 +92,7 @@ def link_row(model: Model, link: Link) -> JsonObjectType:
         "protocol": link.protocol,
         "uses": link.uses,
         "known_from": link.known_from,
+        "heard_by": link.heard_by,
         "strength": link.strength,
         "value": link.value,
         "unit": link.unit,

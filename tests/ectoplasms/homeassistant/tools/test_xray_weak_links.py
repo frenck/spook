@@ -59,6 +59,8 @@ async def test_the_weakest_link_and_what_hangs_behind(
     assert link["to"]["name"] == "Hallway plug"
     assert (link["strength"], link["value"], link["unit"]) == ("weak", 40, "lqi")
     assert link["sleeps"] is True
+    # Measured by the hallway plug, hearing the sensor: the way it sends.
+    assert link["heard_by"] == "to"
     assert link["measured"]["exact"] is False
     assert [row["id"] for row in link["behind"]] == [house.sensor]
     assert link["behind_total"] == 1
@@ -157,6 +159,7 @@ async def test_the_path_has_the_real_route(
         ("Kitchen plug", "Coordinator", "strong"),
     ]
     assert result.data["route_known"] is True
+    assert [hop["heard_by"] for hop in result.data["route"]] == ["to", "to", "to"]
 
 
 async def test_a_node_without_a_device_is_named_by_its_address(

@@ -311,6 +311,52 @@ async def test_a_route_over_a_node_nobody_knows(hass: HomeAssistant) -> None:
     assert not route_known(route)
 
 
+async def test_an_end_device_is_never_a_router(hass: HomeAssistant) -> None:
+    """Test an end device without a parent gets no route made up for it.
+
+    ZHA looks up every device in zigpy's tables, which leaves an empty one
+    behind for an end device too. The coordinator still lists the sensor as
+    a child it had. That is no route straight home.
+    """
+    zigbee = Zigbee(hass)
+    sensor = zigbee.add(BEDROOM_SENSOR, 0x5555, "end_device", "Bedroom sensor")
+    zigbee.hears(
+        COORDINATOR,
+        BEDROOM_SENSOR,
+        200,
+        kind="end_device",
+        relationship="PreviousChild",
+        sleeps=True,
+    )
+    zigbee.topology.neighbors[zigbee.devices[BEDROOM_SENSOR].ieee] = []
+    zigbee.topology.routes[zigbee.devices[BEDROOM_SENSOR].ieee] = []
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert route_of(found.links, [sensor or ""]) == []
+    assert found.links == ()
+
+
+async def test_a_router_that_left_the_coordinator(hass: HomeAssistant) -> None:
+    """Test a router the coordinator lists as a former child is no neighbour.
+
+    It left. Without a route of its own, nobody knows its way home.
+    """
+    zigbee = Zigbee(hass)
+    plug = zigbee.add(KITCHEN_PLUG, 0x1A1A, "router", "Kitchen plug")
+    zigbee.hears(COORDINATOR, KITCHEN_PLUG, 200, relationship="PreviousChild")
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert route_of(found.links, [plug or ""]) == []
+
+
 async def test_a_loop_in_the_routes_ends(hass: HomeAssistant) -> None:
     """Test two routers that each say the other is their way home.
 
@@ -601,6 +647,39 @@ async def test_ticks_on_a_new_word_not_a_new_number(
     zigbee.scanned(KITCHEN_PLUG)
     await settle()
     assert ticks == [{house.sensor, house.hallway}]
+
+
+async def test_ticks_when_a_network_comes_back(
+    hass: HomeAssistant,
+    links: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a network that goes and comes back ticks both times.
+
+    Going takes its routes off the page. Coming back puts them on again,
+    which is a change to what the page drew by then.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    house = House(hass)
+    entry = house.zigbee.entry
+    routed = {house.sensor, house.hallway, house.kitchen, house.coordinator}
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await settle()
+    assert not ticks
+
+    entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    await settle()
+    assert ticks == [routed]
+
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    await settle()
+    assert ticks == [routed, routed]
 
 
 async def test_xray_ticks_about_links(hass: HomeAssistant) -> None:

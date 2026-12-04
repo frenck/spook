@@ -211,7 +211,8 @@ class _Tables:
 
         By its route to the coordinator. Without one, the coordinator itself
         when the two hear each other: a router sends to a neighbour directly.
-        None when nobody can tell.
+        Not when the coordinator only remembers it as a child it had: that
+        one left. None when nobody can tell.
         """
         for row in self.routes.get(router, ()):
             if int(row.DstNWK) == _COORDINATOR_NWK and row.RouteStatus.name == _ACTIVE:
@@ -219,11 +220,9 @@ class _Tables:
                 return self._ieee_of.get(nwk, _node(nwk)), True
 
         coordinator = self.coordinator
-        if (
-            self.row(router, coordinator) is not None
-            or self.row(coordinator, router) is not None
-        ):
-            return coordinator, False
+        for row in (self.row(router, coordinator), self.row(coordinator, router)):
+            if row is not None and row.relationship.name != _PREVIOUS_CHILD:
+                return coordinator, False
         return None, False
 
     def hearing(self, taken: Iterable[tuple[str, str]]) -> Iterable[tuple[str, str]]:
@@ -332,9 +331,16 @@ class ZhaLinks(LinkReader):
                 sleeps=row.rx_on_when_idle.name == _ASLEEP_WHEN_IDLE,
             )
 
+        # A router by what ZHA knows of it, or by a table of its own. Not one
+        # ZHA knows is no router: ZHA's own lookups leave empty tables behind
+        # for end devices too.
         routers = {str(device.ieee) for device in devices if device.is_router}
         routers.update(tables.heard, tables.routes)
-        routers.difference_update(parents, {coordinator})
+        routers.difference_update(
+            parents,
+            {coordinator},
+            (str(device.ieee) for device in devices if device.is_router is False),
+        )
         for router in routers:
             if (route := self._route_home(tables, router)) is not None:
                 links[route.from_node, route.to_node] = route

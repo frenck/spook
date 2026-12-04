@@ -305,7 +305,9 @@ class XrayLinks:
         """Tick for the devices whose route, or its strength in words, changed.
 
         The first comparison of an entry only notes what it knows: a network
-        that loads is no change to anything a page drew yet.
+        that loads is no change to anything a page drew yet. One that is
+        not loaded for a while keeps an empty baseline, so its routes coming
+        back tick. One that is removed is forgotten.
         """
         dirty, self._dirty = self._dirty, set()
         devices: set[str] = set()
@@ -313,9 +315,11 @@ class XrayLinks:
             first = entry_id not in self._known
             before = self._known.pop(entry_id, {})
             now: _Routes = {}
-            if (reader := self._readers.get(entry_id)) is not None:
-                if not isinstance(found := await self._async_read_one(reader), str):
-                    now = _routes(found)
+            if (reader := self._readers.get(entry_id)) is not None and not isinstance(
+                found := await self._async_read_one(reader), str
+            ):
+                now = _routes(found)
+            if self.hass.config_entries.async_get_entry(entry_id) is not None:
                 self._known[entry_id] = now
             if first:
                 continue
