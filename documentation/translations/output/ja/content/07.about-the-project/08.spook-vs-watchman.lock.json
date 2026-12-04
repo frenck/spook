@@ -1,0 +1,169 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/07.about-the-project/08.spook-vs-watchman.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/07.about-the-project/08.spook-vs-watchman.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e0d2cfbc8593f1ff",
+      "source": "23ca46e1bb4d1a52",
+      "glossary": {
+        "action": "アクション"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "3d3a083f321525be",
+      "source": "e1d35f61a0e6a0c0",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "repair": "修復",
+        "repairs dashboard": "修復ページ"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-watchman-does",
+      "hash": "a8bbccd77c98979b",
+      "source": "68b09892441f38db",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "custom integration": "カスタム統合",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "template": "テンプレート",
+        "action name": "アクション名",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "14c5749dcc6ecc7c",
+      "source": "432d0fc9bb21cfd8",
+      "glossary": {
+        "action": "アクション",
+        "alert": "アラート",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "custom integration": "カスタム統合",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "scene": "シーン",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "user": "ユーザー",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-watchman-compared",
+      "hash": "925f3ba731e1e249",
+      "source": "5623eb7711051ca5",
+      "glossary": {
+        "Ignore": "無視",
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "repair": "修復",
+        "repairs dashboard": "修復ページ",
+        "state": "状態",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "user": "ユーザー",
+        "action response": "アクションのレスポンス",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-watchman-is-the-better-pick",
+      "hash": "73ed36ebd4b849c2",
+      "source": "63cbc478a64ff75e",
+      "glossary": {
+        "action": "アクション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "repair": "修復",
+        "restart": "再起動",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "eea2cf2f6e8812f2",
+      "source": "a7a48ca7762ae9f2",
+      "glossary": {
+        "area": "エリア",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "repair": "修復",
+        "repairs dashboard": "修復ページ",
+        "template": "テンプレート",
+        "trigger": "トリガー",
+        "how to fix it": "直し方"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "a91085dfb101e595",
+      "source": "069bd34256ad8ed2",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "9424ddf768133435",
+      "source": "b7351f1db6ed6613",
+      "glossary": {
+        "action": "アクション",
+        "repair": "修復"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

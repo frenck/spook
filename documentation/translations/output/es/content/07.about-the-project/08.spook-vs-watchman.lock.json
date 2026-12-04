@@ -1,0 +1,172 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/07.about-the-project/08.spook-vs-watchman.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/07.about-the-project/08.spook-vs-watchman.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c8c6c493a99cc123",
+      "source": "23ca46e1bb4d1a52",
+      "glossary": {
+        "action": "acción"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "092f275955f4d1fe",
+      "source": "e1d35f61a0e6a0c0",
+      "glossary": {
+        "action": "acción",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "repair": "reparación",
+        "repairs dashboard": "página de reparaciones",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-watchman-does",
+      "hash": "b773904cc79e374e",
+      "source": "68b09892441f38db",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "custom integration": "integración personalizada",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "integration": "integración",
+        "label": "etiqueta",
+        "template": "plantilla",
+        "action name": "nombre de la acción",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "8f23dabbaded869d",
+      "source": "432d0fc9bb21cfd8",
+      "glossary": {
+        "action": "acción",
+        "alert": "alerta",
+        "area": "área",
+        "automation": "automatización",
+        "condition": "condición",
+        "custom integration": "integración personalizada",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "floor": "planta",
+        "helper": "ayudante",
+        "icon": "icono",
+        "integration": "integración",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "scene": "escena",
+        "script": "script",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "user": "usuario",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-watchman-compared",
+      "hash": "c3bdb55f96fb52cb",
+      "source": "5623eb7711051ca5",
+      "glossary": {
+        "Ignore": "Ignorar",
+        "action": "acción",
+        "area": "área",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "floor": "planta",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "repairs dashboard": "página de reparaciones",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "user": "usuario",
+        "action response": "respuesta de la acción",
+        "list": "lista",
+        "number": "número"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-watchman-is-the-better-pick",
+      "hash": "4be342ba7f6a59f2",
+      "source": "63cbc478a64ff75e",
+      "glossary": {
+        "action": "acción",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "integration": "integración",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "68b3e15a9a9a0cee",
+      "source": "a7a48ca7762ae9f2",
+      "glossary": {
+        "area": "área",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "floor": "planta",
+        "label": "etiqueta",
+        "repair": "reparación",
+        "repairs dashboard": "página de reparaciones",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "how to fix it": "cómo arreglarlo"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "1a5c64babd04ac6c",
+      "source": "069bd34256ad8ed2",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "entity": "entidad",
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "f013f5c7c941a0f1",
+      "source": "b7351f1db6ed6613",
+      "glossary": {
+        "action": "acción",
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}
