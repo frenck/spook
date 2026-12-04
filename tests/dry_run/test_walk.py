@@ -996,3 +996,43 @@ async def test_a_random_decision_is_not_predicted(
     assert answer["changes_nothing"] is None
     assert answer["ends"] == "cannot_tell"
     assert answer["at"].startswith(at)
+
+
+@pytest.mark.parametrize(
+    ("data", "ends"),
+    [({}, "stopped"), ({"stop_actions": False}, "finished")],
+)
+async def test_an_automation_turning_itself_off_stops_its_run(
+    hass: HomeAssistant, house: Calls, data: dict[str, Any], ends: str
+) -> None:
+    """Test turning itself off ends the run, unless told not to stop it."""
+    hass.states.async_set("automation.evening", "on")
+    async_mock_service(hass, "automation", "turn_off")
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "automation.turn_off",
+                "target": {"entity_id": "automation.evening"},
+                "data": data,
+            },
+            HALL_ON,
+        ),
+        entity_id="automation.evening",
+        trigger={"index": 0},
+    )
+
+    assert answer["ends"] == ends
+    walked = [step["path"] for step in answer["steps"]]
+    assert ("action/1" in walked) is (ends == "finished")
+    assert not any(house.values())
+
+
+async def test_clearing_the_tts_cache_is_not_speaking(hass: HomeAssistant) -> None:
+    """Test tts.clear_cache does not count as saying something every run."""
+    hass.services.async_register("tts", "clear_cache", lambda _call: None)
+
+    answer = await dry_run(hass, automation({"action": "tts.clear_cache"}))
+
+    assert answer["changes_nothing"] is None

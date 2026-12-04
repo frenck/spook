@@ -98,7 +98,7 @@ async def async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     answer: dict[str, Any] = {"ran_as": entity_id or f"{kind} draft"}
 
     validated = await _async_validated(hass, kind, entity_id, config)
-    walk = Walk(hass, ScriptRunVariables.create_top_level(), limit)
+    walk = Walk(hass, ScriptRunVariables.create_top_level(), limit, entity_id=entity_id)
     if state is not None:
         walk.notes.extend(_notes_about_now(state, kind))
 

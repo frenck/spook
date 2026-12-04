@@ -55,7 +55,7 @@ from .verdicts import (
     says_something,
     unknown,
 )
-from .walk import CANNOT_TELL, Ended, StepError
+from .walk import CANNOT_TELL, STOPPED, Ended, StepError
 
 if TYPE_CHECKING:
     from .taint import Taint
@@ -78,6 +78,18 @@ _RUNS_SOMETHING_ELSE: Final = frozenset({"python_script", "script"})
 _RUNS_SOMETHING_ELSE_ACTIONS: Final = frozenset(
     {("automation", "trigger"), ("scene", "turn_on")}
 )
+
+# Calls that turn an automation off. By default that stops its runs, this
+# one too when it turns itself off: what comes after never runs.
+_TURNS_OFF: Final = frozenset(
+    {
+        ("automation", "toggle"),
+        ("automation", "turn_off"),
+        ("homeassistant", "toggle"),
+        ("homeassistant", "turn_off"),
+    }
+)
+_STOP_ACTIONS: Final = "stop_actions"
 
 # Why a call passes an entity by, set before any verdict.
 _MISSING: Final = "missing"
@@ -174,6 +186,8 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
         _judge_entities(walk, row, call, reached)
     else:
         _judge_without_entities(walk, row, call)
+
+    _end_if_it_stops_itself(walk, call, set(reached), path)
 
     if response_variable := config.get(CONF_RESPONSE_VARIABLE):
         walk.variables[response_variable] = Unknown(
@@ -314,6 +328,42 @@ def _as_the_schema_splits_it(
             why="what it aims at may not be valid, and the rest of its data is not known",
         ) from None
     return {**aimed_at, ATTR_ENTITY_ID: entity_ids}
+
+
+def _end_if_it_stops_itself(
+    walk: Walk, call: _Call, entity_ids: set[str], path: str
+) -> None:
+    """End the walk when this call turns off the automation that runs it.
+
+    Home Assistant stops the automation's runs on turn_off, unless it is
+    told not to with stop_actions. A toggle only turns it off when it is on.
+    """
+    if walk.entity_id not in entity_ids or (call.domain, call.service) not in (
+        _TURNS_OFF
+    ):
+        return
+
+    if call.service == "toggle":
+        state = walk.hass.states.get(walk.entity_id)
+        if state is None or state.state != "on":
+            return
+    elif call.domain == "automation":
+        if call.data_unknown is not None:
+            raise Ended(
+                CANNOT_TELL,
+                at=path,
+                why=(
+                    "it turns this automation off, and whether that stops "
+                    f"this run is not known: {call.data_unknown}"
+                ),
+            )
+        data = call.judged if call.judged is not None else call.data
+        if data.get(_STOP_ACTIONS, True) is False:
+            return
+
+    raise Ended(
+        STOPPED, at=path, stop="It turns this automation off, which stops this run."
+    )
 
 
 def _runs_something_else(call: _Call, entity_ids: set[str]) -> bool:

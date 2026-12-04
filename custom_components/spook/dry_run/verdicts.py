@@ -86,6 +86,9 @@ _STEP_PREFIXES: Final = ("decrease_", "increase_", "next_", "previous_")
 # tts entity it reaches does change: its state is when it last spoke. And so
 # does the media player tts.speak plays on.
 _SAYS_SOMETHING_DOMAINS: Final = frozenset({"notify", "tts"})
+# What a domain that says things also has, that says nothing: clearing the
+# cache of spoken audio. What that changes is not known to Spook.
+_SAYS_NOTHING_ACTIONS: Final = frozenset({("tts", "clear_cache")})
 # What says something and changes no state at all, so it taints nothing.
 _SAYS_SOMETHING_ACTIONS: Final = frozenset(
     {
@@ -158,6 +161,8 @@ _NUMERIC_ATTRIBUTES: Final = frozenset(
 
 def says_something(domain: str, service: str) -> bool:
     """Return whether this action only says something, and changes no state."""
+    if (domain, service) in _SAYS_NOTHING_ACTIONS:
+        return False
     return domain in _SAYS_SOMETHING_DOMAINS or (domain, service) in (
         _SAYS_SOMETHING_ACTIONS
     )

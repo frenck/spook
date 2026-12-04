@@ -75,6 +75,8 @@ class Walk:  # pylint: disable=too-many-instance-attributes
     notes: list[str] = field(default_factory=list)
     #: The trigger of the run, when one was asked for.
     trigger: TriggerData | None = None
+    #: The saved automation or script walked; None for a draft.
+    entity_id: str | None = None
 
     def enter_scope(self) -> None:
         """Start a nested sequence, with variables of its own, as a run does."""
