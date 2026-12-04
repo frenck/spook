@@ -3132,6 +3132,86 @@ file_delete:
         text:
           multiple: true
 
+energy_add_device:
+  name: Add an individual device 👻
+  description: >-
+    Puts devices on the energy dashboard, under Individual electrical devices,
+    the same as adding one in the energy settings. Everything else on it stays
+    as it is. A device on it already stays where it is, and gets what you give
+    for it. Asked again, nothing changes.
+  fields:
+    stat_consumption:
+      name: Device energy consumption
+      description: >-
+        The energy sensors of the devices, or the statistic IDs of energy
+        statistics that have no sensor.
+      required: true
+      example: sensor.washing_machine_energy
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: sensor
+              device_class: energy
+    name:
+      name: Display name
+      description: >-
+        The name the energy dashboard shows, for one device. Empty, or null in
+        YAML, for the name of the sensor.
+      required: false
+      example: Washing machine
+      selector:
+        text:
+    stat_rate:
+      name: Device power consumption
+      description: >-
+        The sensor that measures the power of the device, for one device. Left
+        out, an energy sensor made from a power sensor brings that one along.
+        Null in YAML for none.
+      required: false
+      example: sensor.washing_machine_power
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: power
+    included_in_stat:
+      name: Upstream device
+      description: >-
+        The individual device these are part of, which counts their energy
+        already, like a heat pump's own meter inside the main meter of the
+        house. It has to be on the energy dashboard as an individual device.
+        Null in YAML for none.
+      required: false
+      example: sensor.heat_pump_energy
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: energy
+
+energy_remove_device:
+  name: Remove an individual device 👻
+  description: >-
+    Takes devices off the energy dashboard, from Individual electrical
+    devices, the same as deleting one in the energy settings. Their statistics
+    stay. Devices that were part of one stay on, and stop saying so. A device
+    that is not on it is no change.
+  fields:
+    stat_consumption:
+      name: Device energy consumption
+      description: >-
+        The energy sensors of the devices, or the statistic IDs they are on the
+        energy dashboard by.
+      required: true
+      example: sensor.old_fridge_energy
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: sensor
+              device_class: energy
+
 frontend_update_panel:
   name: Update panel 👻
   description: >-

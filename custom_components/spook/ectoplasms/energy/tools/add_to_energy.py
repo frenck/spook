@@ -6,13 +6,16 @@ from typing import TYPE_CHECKING, Any, override
 
 import probatio
 
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....energy_devices import DEVICES, async_add_devices
 from ....energy_tools import (
     ENERGY_DOMAIN,
     ENERGY_ENTITY_ID_DESCRIPTION,
     FILLS_IN,
     PLACES,
+    Checked,
     async_add,
     async_check,
     async_preferences,
@@ -22,7 +25,6 @@ from ....energy_tools import (
     new_item,
     on_dashboard,
     place_words,
-    power_sensor_of,
     sensor_refusal,
 )
 from ....llm_tools import AbstractSpookTool, error
@@ -68,6 +70,29 @@ def _already(
     return None
 
 
+def _refusal(state: State, place: str, args: Mapping[str, Any]) -> str | None:
+    """Return why the sensor cannot go in this place, as asked, or None."""
+    if args.get("included_in") and place != "device":
+        return (
+            "Only an individual device can be part of another one. Leave "
+            "'included_in' out for a source."
+        )
+    return sensor_refusal(state, place)
+
+
+def _device_fields(args: Mapping[str, Any], place: str) -> dict[str, str | None]:
+    """Return what is asked for an individual device, besides its energy."""
+    if place != "device":
+        return {}
+
+    fields: dict[str, str | None] = {}
+    if name := (args.get("name") or "").strip():
+        fields["name"] = name
+    if upstream := (args.get("included_in") or "").strip().lower():
+        fields["included_in_stat"] = upstream
+    return fields
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -86,7 +111,12 @@ class SpookTool(AbstractSpookTool):
         "those pair meters and carry prices, and are set up by the user "
         "under Settings > Dashboards > Energy. Everything on the dashboard "
         "stays as it is. A sensor that is on it already is told, and not "
-        "added twice. A power sensor needs an energy sensor first: "
+        "added twice; as an individual device, it gets the name and the "
+        "device it is part of when those are given. A device that is part of "
+        "another one, like a heat pump with its own meter inside the house's "
+        "main meter, says so with 'included_in'. Taking an individual device "
+        "off again: spook__remove_energy_device. A power sensor needs an "
+        "energy sensor first: "
         "spook__create_energy_sensor, or spook__energy_setup for both. Find "
         "candidates with spook__energy_gaps, and check the result with "
         "spook__energy_validate."
@@ -117,6 +147,16 @@ class SpookTool(AbstractSpookTool):
                     "the name of the sensor."
                 ),
             ): probatio.All(str, probatio.Length(min=1)),
+            probatio.Optional(
+                "included_in",
+                description=(
+                    "Only for an individual device: the energy sensor of the "
+                    "individual device it is part of, which measures its "
+                    "energy too, like 'sensor.heat_pump_energy' for its "
+                    "compressor. That one has to be on the dashboard as an "
+                    "individual device already."
+                ),
+            ): probatio.All(str, probatio.Length(min=1)),
         }
     )
 
@@ -129,12 +169,17 @@ class SpookTool(AbstractSpookTool):
             return state
 
         place: str = args["as"]
-        if (refusal := sensor_refusal(state, place)) is not None:
+        if (refusal := _refusal(state, place, args)) is not None:
             return error(refusal)
 
         preferences = await async_preferences(hass)
         if (answer := _already(preferences, state.entity_id, place)) is not None:
-            return answer
+            # On it as an individual device, it gets what is given for it.
+            return (
+                answer
+                if answer.error or not _device_fields(args, place)
+                else await self._async_add_device(hass, state, args, None)
+            )
 
         if (twice := counted_twice(hass, preferences, state.entity_id)) is not None:
             return error(f"{state.entity_id} is not added. {twice}")
@@ -146,23 +191,101 @@ class SpookTool(AbstractSpookTool):
                 f"{'; and '.join(checked.reasons)}."
             )
 
-        return await self._async_add(hass, state, place, args, checked.warnings)
+        if place == "device":
+            add = self._async_add_device(hass, state, args, checked)
+        else:
+            add = self._async_add_source(hass, state, place, args, checked.warnings)
+        return await add
 
     @staticmethod
-    async def _async_add(
+    async def _async_add_device(
+        hass: HomeAssistant, state: State, args: dict[str, Any], checked: Checked | None
+    ) -> ToolResult:
+        """Put an individual device on, the way the energy.add_device action does.
+
+        Or give the one that is on already what is asked for it. With what the
+        energy dashboard's own check said of it, so the recorder is asked once.
+        """
+        try:
+            done = await async_add_devices(
+                hass,
+                [state.entity_id],
+                _device_fields(args, "device"),
+                checked=None if checked is None else {state.entity_id: checked},
+            )
+        except ServiceValidationError as err:
+            # Home Assistant leaves the full stop off a translated message.
+            return error(
+                f"{str(err).rstrip('.')}. Nothing changed on the energy dashboard."
+            )
+        warnings = [] if checked is None else checked.warnings
+
+        device = next(
+            (
+                item
+                for item in (await async_preferences(hass)).get(DEVICES) or []
+                if item["stat_consumption"] == state.entity_id
+            ),
+            {},
+        )
+        data: dict[str, Any] = {
+            "entity_id": state.entity_id,
+            "as": "device",
+            "name": device.get("name") or state.name,
+            "power_entity_id": device.get("stat_rate"),
+            "included_in": device.get("included_in_stat"),
+        }
+
+        if done.added:
+            note = (
+                f"{state.entity_id} is on the energy dashboard now, as "
+                f"{place_words('device')}. {FILLS_IN}"
+            )
+            return ToolResult(
+                data={
+                    "action": "added",
+                    "changed": True,
+                    **data,
+                    "warnings": warnings,
+                    "note": note,
+                }
+            )
+
+        if done.changed:
+            note = (
+                f"{state.entity_id} was on the energy dashboard as "
+                f"{place_words('device')} already, and has what was asked now."
+            )
+            return ToolResult(
+                data={"action": "updated", "changed": True, **data, "note": note}
+            )
+
+        note = (
+            f"{state.entity_id} is on the energy dashboard as "
+            f"{place_words('device')} already, with what was asked. Nothing "
+            "changed."
+        )
+        return ToolResult(
+            data={
+                "action": "already_on_dashboard",
+                "changed": False,
+                **data,
+                "note": note,
+            }
+        )
+
+    @staticmethod
+    async def _async_add_source(
         hass: HomeAssistant,
         state: State,
         place: str,
         args: dict[str, Any],
         warnings: list[str],
     ) -> ToolResult:
-        """Add the sensor, and say what the user will see, and when."""
+        """Add a source, and say what the user will see, and when."""
         name = (args.get("name") or "").strip() or None
-        power_entity_id = (
-            power_sensor_of(hass, state.entity_id) if place == "device" else None
-        )
 
-        item = new_item(state.entity_id, place, name, power_entity_id)
+        item = new_item(state.entity_id, place, name)
         if (refusal := await async_add(hass, place, [item])) is not None:
             return error(refusal)
 
@@ -173,7 +296,7 @@ class SpookTool(AbstractSpookTool):
                 "entity_id": state.entity_id,
                 "as": place,
                 "name": name or state.name,
-                "power_entity_id": power_entity_id,
+                "power_entity_id": None,
                 "warnings": warnings,
                 "note": (
                     f"{state.entity_id} is on the energy dashboard now, as "

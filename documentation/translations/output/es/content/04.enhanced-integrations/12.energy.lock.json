@@ -5,33 +5,145 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4ac3bfc8a487b967",
-      "source": "d780b0fdcb2e6577",
+      "hash": "00298ca4c038435c",
+      "source": "ab68386f22912a5b",
       "glossary": {
+        "action": "acción",
+        "automation": "automatización",
         "dashboard": "panel de control",
+        "device": "dispositivo",
         "entity": "entidad",
-        "repair": "reparación"
+        "repair": "reparación",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "1dcce736a153919a",
-      "source": "f45b57206d93a1d8",
+      "hash": "ca9d259e73ae4b23",
+      "source": "d582f680fa3b03dd",
       "glossary": {
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
         "Energy": "Energía",
+        "action": "acción",
+        "automation": "automatización",
         "dashboard": "panel de control",
+        "device": "dispositivo",
         "entity": "entidad",
         "entity ID": "ID de entidad",
         "repair": "reparación",
+        "script": "script",
+        "tools": "herramientas",
         "list": "lista",
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "00b7507d553a1902",
+      "source": "abf2e748350a10d4",
+      "glossary": {
+        "Settings": "Configuración",
+        "Dashboards": "Paneles de control",
+        "Energy": "Energía",
+        "action": "acción",
+        "dashboard": "panel de control",
+        "device": "dispositivo"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-an-individual-device",
+      "hash": "e1263052a6138f2c",
+      "source": "0a14cc53a2fb89e0",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "integration": "integración",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción",
+        "recorder": "registrador"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-an-individual-device",
+      "hash": "d2352d0f52d9f3be",
+      "source": "099fdff7bfb7fe61",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Settings": "Configuración",
+        "Tools": "Herramientas",
+        "Statistics": "Estadísticas",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "script": "script",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -95,17 +207,18 @@
     },
     {
       "id": "use-cases",
-      "hash": "ef13de5268ebe9d2",
-      "source": "8ab33d31f781bdc7",
+      "hash": "b798eafe545ab60e",
+      "source": "bd39d9aca523ecf2",
       "glossary": {
         "dashboard": "panel de control",
         "entity": "entidad",
         "entity ID": "ID de entidad",
         "integration": "integración",
+        "script": "script",
         "use cases": "casos de uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

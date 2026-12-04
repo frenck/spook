@@ -716,6 +716,33 @@
       "date": "2026-11-25"
     },
     {
+      "id": "energy-add-an-individual-device",
+      "hash": "c9fa2eb1d4315529",
+      "source": "e5a6e0aa2884374f",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy-remove-an-individual-device",
+      "hash": "8743404d8d093986",
+      "source": "77ef6a8fad992873",
+      "glossary": {
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "delete-all-orphaned-entities",
       "hash": "e8cc61d7410d2964",
       "source": "52b1aa872f0e0c1d",

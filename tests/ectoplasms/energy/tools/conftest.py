@@ -50,6 +50,7 @@ ENERGY_TOOLS = {
     "spook__energy_gaps",
     "spook__energy_setup",
     "spook__energy_validate",
+    "spook__remove_energy_device",
 }
 
 POWER = {"device_class": "power", "state_class": "measurement"}
