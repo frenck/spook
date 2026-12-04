@@ -178,11 +178,11 @@ describe("which ticks ask again", () => {
     ).toBe(true);
   });
 
-  it("leaves a tick about a room it has no door to", () => {
+  it("leaves a state tick about a room it has no door to", () => {
     expect(
       areaTickMatters(
         "living",
-        { changed: ["devices"], areas: ["bedroom"] },
+        { changed: ["states"], areas: ["bedroom"] },
         view,
       ),
     ).toBe(false);
@@ -212,6 +212,25 @@ describe("which ticks ask again", () => {
     ).toBe(true);
   });
 
+  it("asks for every change to the registries, wherever it is", () => {
+    // A light added in the bedroom, behind the bridge here: the tick names
+    // the bedroom only, and this room gets a new door.
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["devices"], areas: ["bedroom"] },
+        view,
+      ),
+    ).toBe(true);
+    expect(
+      areaTickMatters(
+        "living",
+        { changed: ["entities"], areas: ["bedroom"] },
+        view,
+      ),
+    ).toBe(true);
+  });
+
   it("asks when floors or areas change, for their names", () => {
     expect(
       areaTickMatters("living", { changed: ["floors"], areas: [] }, view),
@@ -237,7 +256,7 @@ describe("inside a room", () => {
       area_id: "living",
     });
 
-    tick({ changed: ["devices"], areas: ["bedroom"] });
+    tick({ changed: ["states"], areas: ["bedroom"] });
     await flushPromises();
     expect(asks()).toHaveLength(1);
 
@@ -321,6 +340,38 @@ describe("inside a room", () => {
     await flushPromises();
     expect(router.currentRoute.value.query.device).toBeUndefined();
     expect(wrapper.find("[data-xray-entity]").exists()).toBe(false);
+  });
+
+  it("tells the battery the way it is low, not by the level alone", async () => {
+    const battery = async (level: number, low: boolean) => {
+      const { hass } = withArea(() => {
+        const answer = livingRoom();
+        answer.devices[1] = {
+          ...answer.devices[1]!,
+          battery: level,
+          battery_low: low,
+        };
+        return answer;
+      });
+      const { wrapper } = await mountPanel(
+        hass,
+        "/xray/area/living?device=climate",
+      );
+      const text = wrapper.find('[data-xray-know="battery"]').text();
+      wrapper.unmount();
+      return text;
+    };
+
+    // Low by Spook's level.
+    expect(await battery(12, true)).toContain("side.battery_low {");
+    // Low while the level is not: the device says so itself.
+    expect(await battery(80, true)).toContain("side.battery_low_itself");
+    // Under the level, and not low: it charges itself, or says it is fine.
+    const charging = await battery(5, false);
+    expect(charging).toContain("side.battery_not_low");
+    expect(charging).not.toContain("side.battery_fine");
+    // Above the level, and not low.
+    expect(await battery(80, false)).toContain("side.battery_fine");
   });
 
   it("opens the device the address names, and closes it with Escape", async () => {

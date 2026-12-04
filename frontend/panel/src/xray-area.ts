@@ -19,7 +19,10 @@ import type {
   XrayAreaEntity,
   XrayLink,
 } from "@spook/shared/websocket/xray-area";
-import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import type {
+  XrayDevice,
+  XrayOverview,
+} from "@spook/shared/websocket/xray-overview";
 import type { Mark } from "./xray";
 
 /**
@@ -76,6 +79,8 @@ export interface RoomDevice {
   group: GroupKey;
   /** How full its emptiest battery is, of all its twins, when it says. */
   battery: number | null;
+  /** Whether a battery of it is low, of any of its twins. */
+  low: boolean;
   /** How many integrations see this thing: one, unless it has twins. */
   integrations: number;
   /** For a hub: how many devices connect through it, here and elsewhere. */
@@ -249,23 +254,39 @@ export const readRoom = (answer: XrayArea, overview?: XrayOverview): Room => {
     }
   }
 
+  // A twin in a room of its own elsewhere is not in the answer, but its
+  // battery is the thing's battery. The overview has every device.
+  const twinsElsewhere = new Map<string, XrayDevice[]>();
+  for (const device of overview?.devices ?? []) {
+    if (
+      device.twin_of !== null &&
+      devices.has(device.twin_of) &&
+      !devices.has(device.id)
+    ) {
+      twinsElsewhere.set(device.twin_of, [
+        ...(twinsElsewhere.get(device.twin_of) ?? []),
+        device,
+      ]);
+    }
+  }
+
   const drawn = answer.devices
     .filter((device) => device.kind !== "service" && device.twin_of === null)
     .map((device): RoomDevice => {
       const twins = twinsOf.get(device.id) ?? [];
       const all = [device, ...twins];
-      const levels = all.flatMap((each) =>
+      const batteries = [...all, ...(twinsElsewhere.get(device.id) ?? [])];
+      const levels = batteries.flatMap((each) =>
         each.battery === null ? [] : [each.battery],
       );
+      const low = batteries.some((each) => each.battery_low);
       return {
         id: device.id,
         name: device.name,
-        mark: markOf(
-          device,
-          all.some((each) => each.battery_low),
-        ),
+        mark: markOf(device, low),
         group: groupOf(device),
         battery: levels.length > 0 ? Math.min(...levels) : null,
+        low,
         integrations: 1 + device.same_as.length,
         behind: behind.get(device.id)?.size ?? 0,
         device,
@@ -513,12 +534,22 @@ export const layoutRoom = (
     y += height + GAP;
   }
 
+  // The picture keeps the room for the tallest open device, open or not.
+  // A picture that grows makes the view fit it again, and every tile would
+  // jump on a select.
+  const openHeight = (tile: PlacedTile) =>
+    tile.device.entities.length > 0
+      ? chipsHeight(tile.device.entities, inner - 2 * GROUP_PADDING) + GAP
+      : 0;
+  const reserved = Math.max(0, ...[...tiles.values()].map(openHeight));
+  const bottomOpen = y + reserved - GAP + ROOM_PADDING;
+
   const lines: RoomLayout["lines"] = [];
   const openTile = openId === undefined ? undefined : tiles.get(openId);
   let open: PlacedChips | undefined;
   if (openTile && openTile.device.entities.length > 0) {
     const entities = openTile.device.entities;
-    const height = chipsHeight(entities, inner - 2 * GROUP_PADDING);
+    const height = openHeight(openTile) - GAP;
     open = { entities, x: left, y, width: inner, height };
     y += height + GAP;
   }
@@ -556,16 +587,33 @@ export const layoutRoom = (
     const down = lastRow && !firstRow;
     // Clear of the names of the groups, which sit on their top border.
     const gapY = down ? group.y + group.height + 7 : group.y - 15;
-    const fromY = down ? openTile.y + 26 : openTile.y - 26;
     const turn = down ? 10 : -10;
+    let start: string;
+    if (firstRow || lastRow) {
+      // Nothing above the first row, nothing below the last: straight out.
+      const fromY = down ? openTile.y + 26 : openTile.y - 26;
+      start =
+        `M${openTile.x} ${fromY}V${gapY - turn}` +
+        `Q${openTile.x} ${gapY} ${openTile.x + 10} ${gapY}`;
+    } else {
+      // Tiles above and below: aside first, to the narrow way between this
+      // column and the next, and up that.
+      const columns = columnsOf(group.group);
+      const step = (group.width - 2 * GROUP_PADDING) / columns;
+      const aside = openTile.x + step / 2;
+      start =
+        `M${openTile.x + 26} ${openTile.y}H${aside - 10}` +
+        `Q${aside} ${openTile.y} ${aside} ${openTile.y - 10}` +
+        `V${gapY + 10}` +
+        `Q${aside} ${gapY} ${aside + 10} ${gapY}`;
+    }
     const roomRight = roomBox.x + roomBox.width;
     for (const placed of doors) {
       if (placed.door.inside.some((id) => ids.has(id))) {
         const toY = placed.y + placed.height / 2;
         lines.push({
           d:
-            `M${openTile.x} ${fromY}V${gapY - turn}` +
-            `Q${openTile.x} ${gapY} ${openTile.x + 10} ${gapY}` +
+            start +
             `H${roomRight}` +
             `C${roomRight + 24} ${gapY} ${doorX - 24} ${toY} ${doorX - 4} ${toY}`,
           kind: "door",
@@ -579,7 +627,7 @@ export const layoutRoom = (
       doors.length > 0
         ? doorX + DOOR_WIDTH + 24
         : roomBox.x + roomBox.width + 24,
-    height: Math.max(bottom, doorY - DOOR_GAP) + 24,
+    height: Math.max(bottom, bottomOpen, doorY - DOOR_GAP) + 24,
     room: roomBox,
     groups,
     loose,

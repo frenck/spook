@@ -3,9 +3,9 @@
  * X-ray inside one room: its devices in groups, the doors to other rooms
  * where a link leaves it, and beside it, in words, what I know.
  *
- * Followed live: a change to this room, or to a room behind one of its
- * doors, asks for it again. The open device is in the address, so a
- * reload or a shared link opens the same one.
+ * Followed live, see `useXrayArea` for what asks for it again. The open
+ * device is in the address, so a reload or a shared link opens the same
+ * one.
  */
 import { computed, onBeforeUnmount, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
