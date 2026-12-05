@@ -239,7 +239,8 @@ const startText = (bar: HourBar) =>
 
 const bars = computed(() => {
   const known = hours.value;
-  if (!known) {
+  // A highest without one average: no bars to draw, and none drawn empty.
+  if (!known || known.busiest === null) {
     return undefined;
   }
   const top = Math.max(1, ...known.bars.map((bar) => bar.mean ?? 0));

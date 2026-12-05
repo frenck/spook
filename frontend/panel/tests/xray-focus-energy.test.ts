@@ -9,6 +9,7 @@ import type {
   XrayEnergySensor,
 } from "@spook/shared/websocket/xray-energy";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
+import type { PowerHour } from "@spook/shared/websocket/recorder-statistics";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import {
@@ -437,6 +438,21 @@ describe("its hours of today", () => {
       mean: 75,
       start: Date.parse("2026-12-04T19:00:00Z"),
     });
+  });
+
+  it("takes a missing type for no number, never for one", () => {
+    const hours = readHours(
+      [
+        { start: Date.parse("2026-12-05T09:00:00Z"), max: 300 },
+        { start: Date.parse("2026-12-05T10:00:00Z"), mean: 120 },
+      ] as unknown as PowerHour[],
+      new Date("2026-12-05T12:20:00Z"),
+      "UTC",
+    )!;
+
+    expect(hours.bars[9]!.mean).toBeNull();
+    expect(hours.bars[10]!.mean).toBe(120);
+    expect(hours.highest).toBe(300);
   });
 
   it("has nothing without a number", () => {

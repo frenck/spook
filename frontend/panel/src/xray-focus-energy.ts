@@ -280,7 +280,8 @@ export const readHours = (
       continue;
     }
     const hour = Number(hourOf.format(start)) % 24;
-    if (row.mean !== null) {
+    // A type the recorder has no number of can be missing, not only null.
+    if (typeof row.mean === "number") {
       bars[hour]!.start ??= row.start;
       means.set(hour, [...(means.get(hour) ?? []), row.mean]);
       bars[hour]!.mean =
@@ -288,7 +289,7 @@ export const readHours = (
         means.get(hour)!.length;
       found = true;
     }
-    if (row.max !== null) {
+    if (typeof row.max === "number") {
       highest = Math.max(highest ?? row.max, row.max);
       found = true;
     }

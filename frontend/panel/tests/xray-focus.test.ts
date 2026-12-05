@@ -1938,6 +1938,23 @@ describe("its power on the page", () => {
     expect(todays(source.callWS)).toHaveLength(0);
   });
 
+  it("draws no chart for a highest without one average", async () => {
+    const { hass, state, page } = withPower();
+    state.powerHours = {
+      "sensor.climate_power": [
+        { start: Date.parse("2026-12-05T11:00:00Z"), mean: null, max: 2140 },
+      ],
+    };
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    const block = wrapper.find("[data-xray-focus-power]");
+    expect(block.find('[data-xray-power-tile="highest"]').text()).toContain(
+      "2.14",
+    );
+    expect(block.find("[data-xray-power-bars]").exists()).toBe(false);
+  });
+
   it("has no block, and asks no hours, without energy settings", async () => {
     const { hass, state, statistics, page } = withPower();
     state.xrayEnergy = { ...state.xrayEnergy, set_up: false };
