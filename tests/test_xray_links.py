@@ -7,6 +7,7 @@ The network is zigpy's own topology, filled the way a scan fills it. See
 # pylint: disable=redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from importlib.metadata import version
 import json
@@ -129,7 +130,7 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """
     yield
     for entry in hass.config_entries.async_entries():
-        if entry.domain in ("zha", "broken"):
+        if entry.domain in ("zha", "broken", "slow"):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -893,6 +894,136 @@ async def test_ticks_when_a_network_not_loaded_is_removed(
     await hass.async_block_till_done()
 
     assert ticks == [set()]
+
+
+async def test_a_change_while_a_read_waits_is_not_lost(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a change heard while a comparison waits on a slow read still ticks.
+
+    The debouncer drops a call that comes due while one runs. A network
+    whose read takes longer than the wait must not swallow the next change.
+    """
+    held = asyncio.Event()
+    readers: list[LinkReader] = []
+
+    class Slow(LinkReader):
+        """A network that takes its time to answer."""
+
+        domain = "slow"
+        protocol = "thread"
+
+        @override
+        def async_start(self) -> None:
+            """Be there to be told about a change."""
+            readers.append(self)
+
+        @override
+        async def async_read(self) -> Found:
+            """Answer, once let go."""
+            await held.wait()
+            return Found()
+
+    monkeypatch.setitem(xray_links.READERS, "slow", Slow)
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    house = House(hass)
+    zigbee = house.zigbee
+    slow = MockConfigEntry(domain="slow", title="Slow")
+    slow.add_to_hass(hass)
+    slow.mock_state(hass, ConfigEntryState.LOADED)
+    held.set()
+    stop = await async_setup_xray_links(hass)
+
+    async def wait() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        for _ in range(5):
+            await asyncio.sleep(0)
+
+    # The slow network changes, and its comparison waits on the read.
+    held.clear()
+    readers[-1].changed()
+    await wait()
+
+    # Meanwhile, the sensor is heard better, and that comes due too.
+    sensor_row = zigbee.topology.neighbors[zigbee.devices[HALLWAY_PLUG].ieee][-1]
+    sensor_row.lqi = 140
+    zigbee.scanned(HALLWAY_PLUG)
+    await wait()
+    await wait()
+    assert not ticks
+
+    # The read answers; the sensor's change gets its comparison after all.
+    held.set()
+    await hass.async_block_till_done()
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    stop()
+
+    assert ticks == [{house.sensor, house.hallway}]
+
+
+async def test_the_first_check_runs_alone(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a check that comes due while the first one waits runs after it.
+
+    The first check at the start runs outside the debouncer's own timer. A
+    change heard while it waits must not start a second one next to it.
+    """
+    held = asyncio.Event()
+    readers: list[LinkReader] = []
+    reading = 0
+    most = 0
+
+    class Slow(LinkReader):
+        """A network that takes its time to answer."""
+
+        domain = "slow"
+        protocol = "thread"
+
+        @override
+        def async_start(self) -> None:
+            """Be there to be told about a change."""
+            readers.append(self)
+
+        @override
+        async def async_read(self) -> Found:
+            """Answer, once let go, counting who reads at once."""
+            nonlocal reading, most
+            reading += 1
+            most = max(most, reading)
+            await held.wait()
+            reading -= 1
+            return Found()
+
+    monkeypatch.setitem(xray_links.READERS, "slow", Slow)
+    slow = MockConfigEntry(domain="slow", title="Slow")
+    slow.add_to_hass(hass)
+    slow.mock_state(hass, ConfigEntryState.LOADED)
+    setup = hass.async_create_task(async_setup_xray_links(hass))
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+    # The first check waits on the read. A change comes due meanwhile.
+    readers[-1].changed()
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    for _ in range(5):
+        await asyncio.sleep(0)
+
+    held.set()
+    stop = await setup
+    await hass.async_block_till_done()
+    stop()
+
+    assert most == 1
 
 
 async def test_ticks_when_a_network_loads_later(

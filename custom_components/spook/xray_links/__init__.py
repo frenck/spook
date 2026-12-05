@@ -163,7 +163,7 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
             LOGGER,
             cooldown=_CHANGED_COOLDOWN,
             immediate=False,
-            function=self._async_compare,
+            function=self._async_check,
         )
 
     @callback
@@ -329,7 +329,20 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
         the start, so a change right after it is a change too.
         """
         self._changed.async_cancel()
+        # Under the debouncer's lock, so a comparison it starts meanwhile
+        # waits for this one instead of running next to it.
+        async with self._changed.async_lock():
+            await self._async_check()
+
+    async def _async_check(self) -> None:
+        """Compare what changed, and ask again for what changed meanwhile.
+
+        A read may wait. The debouncer drops a call that comes due while
+        one runs, so a change heard in the meantime asks for one more.
+        """
         await self._async_compare()
+        if self._dirty:
+            self._changed.async_schedule_call()
 
     async def _async_compare(self) -> None:
         """Tick for the devices whose links, or their strength in words, changed.
