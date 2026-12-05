@@ -342,6 +342,7 @@ async def test_the_setting_takes_the_panel_out_of_the_sidebar_and_back(
     assert registered is not None
     assert registered.sidebar_title is None
     assert registered.sidebar_icon is None
+    assert registered.show_in_sidebar is False
     assert registered.config_panel_domain == DOMAIN
     assert registered.require_admin is True
     assert registered.config["_panel_custom"]["module_url"] == module_url
@@ -350,6 +351,44 @@ async def test_the_setting_takes_the_panel_out_of_the_sidebar_and_back(
     registered = _spook_panel(hass)
     assert registered.sidebar_title == "Spook"
     assert registered.config_panel_domain == DOMAIN
+
+
+async def test_a_name_given_in_the_sidebar_does_not_bring_the_item_back(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a renamed item goes when switched off, and keeps its name for after.
+
+    Home Assistant lays a name given with its sidebar editing over what the
+    panel was registered with, so a panel without a title gets one back.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": "frontend/update_panel",
+            "url_path": panel.PANEL_URL_PATH,
+            "title": "Boo",
+        }
+    )
+    assert (await client.receive_json())["success"]
+
+    async def _get_spook() -> dict[str, Any]:
+        await client.send_json_auto_id({"type": "get_panels"})
+        return (await client.receive_json())["result"][panel.PANEL_URL_PATH]
+
+    await _set_panel_in_sidebar(hass, shown=False)
+    hidden = await _get_spook()
+    assert hidden["show_in_sidebar"] is False
+    assert hidden["config_panel_domain"] == DOMAIN
+
+    await _set_panel_in_sidebar(hass, shown=True)
+    shown = await _get_spook()
+    assert shown["show_in_sidebar"] is True
+    assert shown["title"] == "Boo"
 
 
 async def test_the_panel_stays_out_of_the_sidebar_when_switched_off_before(

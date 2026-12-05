@@ -138,7 +138,7 @@ async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
             "sidebar_icon": PANEL_ICON,
         },
         # Out of the sidebar, still behind the gear on Spook's card.
-        when_off={**shared, "config_panel_domain": DOMAIN},
+        when_off={**shared, "config_panel_domain": DOMAIN, "show_in_sidebar": False},
     )
     xray_item = _PanelFollowingSetting(
         hass,
@@ -180,6 +180,39 @@ async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
             follower.async_stop()
 
     return _async_remove
+
+
+async def _async_register_panel(
+    hass: HomeAssistant,
+    url_path: str,
+    *,
+    show_in_sidebar: bool = True,
+    **options: Any,
+) -> None:
+    """Register a panel of Spook's build, in the sidebar or kept out of it.
+
+    Without a title a panel has no item, but a name somebody gave it with
+    Home Assistant's own sidebar editing comes back over the registration,
+    and with it the item. Saying it is not shown is what that keeps out,
+    while the name stays for when it is shown again. `panel_custom` cannot
+    say that, so the panel it registered is registered once more, the same
+    but for that.
+    """
+    await panel_custom.async_register_panel(hass, frontend_url_path=url_path, **options)
+    if show_in_sidebar:
+        return
+
+    registered = hass.data[frontend.DATA_PANELS][url_path]
+    frontend.async_register_built_in_panel(
+        hass,
+        registered.component_name,
+        frontend_url_path=url_path,
+        config=registered.config,
+        require_admin=registered.require_admin,
+        config_panel_domain=registered.config_panel_domain,
+        show_in_sidebar=False,
+        update=True,
+    )
 
 
 class _PanelFollowingSetting:
@@ -233,9 +266,7 @@ class _PanelFollowingSetting:
 
         # Marked before the wait, so a second task never registers it twice.
         self._registered = wanted
-        await panel_custom.async_register_panel(
-            self._hass, frontend_url_path=self._url_path, **wanted
-        )
+        await _async_register_panel(self._hass, self._url_path, **wanted)
 
     @callback
     def _async_remove(self) -> None:
