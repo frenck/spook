@@ -14,6 +14,8 @@ from homeassistant.const import MATCH_ALL
 from homeassistant.core import Event, callback
 from pytest_homeassistant.common import async_mock_service
 
+from custom_components.spook.dry_run import waits
+
 import pytest
 
 from .conftest import automation, dry_run
@@ -738,6 +740,16 @@ async def test_a_trigger_that_fires_sets_its_variables(hass: HomeAssistant) -> N
     assert seen["is_there"] is True
     assert seen["who_there"].startswith("unknown: it reads who_there: it reads who")
     assert seen["never_there"] is False
+
+
+def test_the_trigger_of_a_wait_is_not_handed_on() -> None:
+    """Test a wait trigger's own trigger variable stays out of the run.
+
+    Home Assistant puts it in wait.trigger, and hands on only the others.
+    """
+    assert waits.set_by_triggers(
+        [{"trigger": "event", "variables": {"trigger": 1, "level": 60}}]
+    ) == ["level"]
 
 
 async def test_a_trigger_with_a_timeout_of_nothing_sets_nothing(

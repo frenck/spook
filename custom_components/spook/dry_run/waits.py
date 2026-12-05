@@ -302,7 +302,7 @@ async def async_step_wait_for_trigger(
     # A trigger that fires hands its own variables on to the run. Whether
     # one fired, and which, only the wait tells: a variable that was not
     # there for sure before may still not be.
-    for name in _set_by_triggers(step[CONF_WAIT_FOR_TRIGGER]):
+    for name in set_by_triggers(step[CONF_WAIT_FOR_TRIGGER]):
         walk.variables[name] = Unknown(
             name,
             f"a trigger of {path} sets it, if one fires",
@@ -310,10 +310,11 @@ async def async_step_wait_for_trigger(
         )
 
 
-def _set_by_triggers(triggers: list[dict[str, Any]]) -> list[str]:
+def set_by_triggers(triggers: list[dict[str, Any]]) -> list[str]:
     """Return the names of the variables the triggers of a wait set, if they fire.
 
-    A trigger with a templated `enabled` may be set up, so it counts.
+    A trigger with a templated `enabled` may be set up, so it counts. Its
+    own `trigger` is not handed on: Home Assistant puts that in `wait`.
     """
     names: list[str] = []
     for trigger in triggers:
@@ -323,5 +324,7 @@ def _set_by_triggers(triggers: list[dict[str, Any]]) -> list[str]:
         if variables is None:
             continue
         declared = variables.as_dict() if hasattr(variables, "as_dict") else variables
-        names.extend(name for name in declared if name not in names)
+        names.extend(
+            name for name in declared if name != "trigger" and name not in names
+        )
     return names
