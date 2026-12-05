@@ -218,8 +218,8 @@
     },
     {
       "id": "the-system",
-      "hash": "3a4319c26428e5d4",
-      "source": "e263f5ff777dec89",
+      "hash": "bce6a07435351087",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "riavviare",
         "list": "lista"
@@ -287,18 +287,20 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "b296327965a3c955",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "cd73d4e495d06ef6",
+      "source": "9f9b125d875494c7",
       "glossary": {
         "Statistics": "Statistiche",
         "Settings": "Impostazioni",
         "dashboard": "plancia",
         "debug logging": "registrazione di debug",
+        "device": "dispositivo",
         "diagnostics": "diagnostica",
         "entity": "entità",
         "integration": "integrazione",
         "logs": "registri",
         "state": "stato",
+        "tools": "strumenti",
         "list": "lista"
       },
       "model": "manual",

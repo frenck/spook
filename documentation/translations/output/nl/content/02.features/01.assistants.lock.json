@@ -199,8 +199,8 @@
     },
     {
       "id": "the-system",
-      "hash": "c23440f12a23351e",
-      "source": "e263f5ff777dec89",
+      "hash": "2eb43ba4ab495e5f",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "herstarten"
       },
@@ -261,13 +261,14 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "a36ce6c7baa8f0c4",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "0cea66e1249172ca",
+      "source": "9f9b125d875494c7",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",
         "dashboard": "dashboard",
         "debug logging": "debug-logging",
+        "device": "apparaat",
         "diagnostics": "diagnostische gegevens",
         "entity": "entiteit",
         "integration": "integratie",

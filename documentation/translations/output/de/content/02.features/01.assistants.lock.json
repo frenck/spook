@@ -198,8 +198,8 @@
     },
     {
       "id": "the-system",
-      "hash": "5e80d6c2b35573a8",
-      "source": "e263f5ff777dec89",
+      "hash": "9c24e4f1472ee65f",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "neu starten"
       },
@@ -259,13 +259,14 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "e01223a451ffbabb",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "7e25496f9144e483",
+      "source": "9f9b125d875494c7",
       "glossary": {
         "Statistics": "Statistik",
         "Settings": "Einstellungen",
         "dashboard": "Dashboard",
         "debug logging": "Debug-Protokoll",
+        "device": "Gerät",
         "diagnostics": "Diagnosedaten",
         "entity": "Entität",
         "integration": "Integration",

@@ -214,8 +214,8 @@
     },
     {
       "id": "the-system",
-      "hash": "0bd499bc58a49146",
-      "source": "e263f5ff777dec89",
+      "hash": "ff0b26c9fe8bf7cd",
+      "source": "3a0bb1f787f653cf",
       "glossary": {
         "restart": "再起動",
         "list": "リスト"
@@ -284,18 +284,20 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "b51a9d996df8c990",
-      "source": "bb5c5fd11c9ae190",
+      "hash": "b53eca4926eea150",
+      "source": "9f9b125d875494c7",
       "glossary": {
         "Statistics": "統計",
         "Settings": "設定",
         "dashboard": "ダッシュボード",
         "debug logging": "デバッグログ",
+        "device": "デバイス",
         "diagnostics": "診断",
         "entity": "エンティティ",
         "integration": "統合",
         "logs": "ログ",
         "state": "状態",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
