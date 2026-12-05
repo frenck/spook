@@ -301,3 +301,220 @@
   border-style: dashed;
   background: color-mix(in oklab, var(--xray-panel) 60%, transparent);
 }
+
+/*
+ * The way home, as measured. The same row as the walk: on a phone a stack,
+ * the picked thing on top, wider a row with it on the right.
+ */
+.xray-route {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.xray-route-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  /* A long route on a narrow screen scrolls sideways, never squeezes. */
+  .xray-route {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: flex-start;
+    overflow-x: auto;
+    padding: 6px;
+    margin: -6px;
+  }
+
+  .xray-route-step {
+    flex-direction: row-reverse;
+    align-items: flex-start;
+  }
+}
+
+/*
+ * A hop: the line toward home, and the pill with its word on it. The line
+ * says it too, without colour: solid for strong and okay, dotted for weak
+ * and for what did not get there, dashed for what I worked out.
+ */
+.xray-route-link {
+  --xray-route-line: var(--xray-primary);
+  --xray-route-style: solid;
+  --xray-route-width: 3px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-height: 60px;
+  padding: 8px 0;
+}
+
+.xray-route-link::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: var(--xray-route-width) var(--xray-route-style)
+    var(--xray-route-line);
+  transform: translateX(-50%);
+}
+
+@media (min-width: 768px) {
+  .xray-route-link {
+    min-height: 0;
+    min-width: 112px;
+    height: 64px;
+    padding: 0 10px;
+  }
+
+  .xray-route-link::before {
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    right: 0;
+    border-left: 0;
+    border-top: var(--xray-route-width) var(--xray-route-style)
+      var(--xray-route-line);
+    transform: translateY(-50%);
+  }
+}
+
+.xray-route-link[data-strength="medium"] {
+  --xray-route-line: color-mix(in oklab, var(--xray-primary) 65%, transparent);
+  --xray-route-width: 2px;
+}
+
+.xray-route-link[data-strength="weak"] {
+  --xray-route-line: var(--xray-warn);
+  --xray-route-style: dotted;
+}
+
+.xray-route-link[data-strength="none"] {
+  --xray-route-line: var(--xray-bad);
+  --xray-route-style: dotted;
+}
+
+.xray-route-link[data-strength="unknown"],
+.xray-route-link[data-strength="home"] {
+  --xray-route-line: var(--xray-border-2);
+  --xray-route-width: 2px;
+}
+
+.xray-route-link[data-strength="gap"] {
+  --xray-route-line: var(--xray-border-2);
+  --xray-route-style: dotted;
+  --xray-route-width: 2px;
+}
+
+.xray-route-link[data-strength="home"],
+.xray-route-link[data-strength="gap"] {
+  min-height: 32px;
+}
+
+@media (min-width: 768px) {
+  .xray-route-link[data-strength="home"],
+  .xray-route-link[data-strength="gap"] {
+    min-width: 40px;
+  }
+}
+
+/* Worked out from who hears whom: dashed, whatever its strength. */
+.xray-route-link[data-probably] {
+  --xray-route-style: dashed;
+}
+
+.xray-route-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 99px;
+  border: 1.5px var(--xray-route-style) var(--xray-route-line);
+  background: var(--xray-panel);
+  color: var(--xray-text);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.xray-route-link[data-strength="weak"] .xray-route-pill {
+  color: var(--xray-warn);
+}
+
+.xray-route-link[data-strength="none"] .xray-route-pill {
+  color: var(--xray-bad);
+}
+
+.xray-route-link[data-strength="unknown"] .xray-route-pill {
+  color: var(--xray-muted);
+}
+
+/* A node Home Assistant has no device for: drawn by its address. */
+.xray-focus-node[data-no-device] .xray-node-box {
+  border-style: dashed;
+  color: var(--xray-dimmed);
+}
+
+.xray-focus-node[data-no-device] .xray-node-name {
+  font-family: ui-monospace, monospace;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+/* A sentence in place of a route: none known, or a network not read. */
+.xray-route-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--xray-border-2);
+  background: color-mix(in oklab, var(--xray-panel) 70%, transparent);
+  color: var(--xray-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.xray-route-note[data-tone="bad"] {
+  border-color: color-mix(in oklab, var(--xray-bad) 50%, transparent);
+  color: var(--xray-text);
+}
+
+.xray-route-note[data-tone="bad"] > :first-child {
+  color: var(--xray-bad);
+}
+
+/*
+ * The way home in the side panel: a line from each device down to the next,
+ * in the style of its hop, with its word beside it.
+ */
+.xray-side-hop-word {
+  position: relative;
+}
+
+.xray-side-hop-word::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  border-left: 2px solid currentcolor;
+}
+
+.xray-side-hop[data-strength="weak"] .xray-side-hop-word::before,
+.xray-side-hop[data-strength="none"] .xray-side-hop-word::before {
+  border-left-style: dotted;
+}
+
+.xray-side-hop[data-probably] .xray-side-hop-word::before {
+  border-left-style: dashed;
+}

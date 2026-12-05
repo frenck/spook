@@ -8543,6 +8543,48 @@
           "device_title": "There is no such device",
           "entity_title": "There is no such entity",
           "text": "I looked through every wall, and it is not there. It may have been removed."
+        },
+        "route": {
+          "title": "The way home, as measured",
+          "intro": "{device} talks to {next}, and so on, up to Home Assistant.",
+          "intro_one": "{device} talks to {next}, Home Assistant's own radio.",
+          "label": "The way home of {device}, as measured",
+          "hop": "{from} talks to {to}. {strength}",
+          "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
+          "home": "{device} is Home Assistant's own radio.",
+          "not_home": "From {device} on, I do not know the way.",
+          "unknown": "{integration} has not told me the way of {device}. What Home Assistant says is below.",
+          "unknown_no_name": "Its network has not told me the way of {device}. What Home Assistant says is below.",
+          "probably": "probably",
+          "no_device": "Home Assistant has no device for this one. Its address: {address}.",
+          "strength": {
+            "strong": "Strong",
+            "medium": "Okay",
+            "weak": "Weak",
+            "none": "Did not get there",
+            "unknown": "No reading"
+          },
+          "said": {
+            "strong": "The link is strong.",
+            "medium": "The link is okay.",
+            "weak": "The link is weak. Messages may drop out.",
+            "none": "The last message did not get there.",
+            "unknown": "There is no reading of how strong the link is."
+          },
+          "age": {
+            "exact": "Measured {when}.",
+            "at_least": "Measured at least {when}.",
+            "unknown": "I do not know when this was measured."
+          },
+          "say": {
+            "steps": "Steps home, as measured: {count}.",
+            "weak": "Weak: {count}.",
+            "none": "Did not get there: {count}."
+          },
+          "registry": {
+            "title": "What Home Assistant says",
+            "both": "Both are true. Home Assistant records which hub a device belongs to. {integration} knows the way its messages take to get there. I show both, and say how old the way is."
+          }
         }
       },
       "hero": {

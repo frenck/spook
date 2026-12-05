@@ -12,14 +12,17 @@ import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { openEntitySettingsInHomeAssistant, useHass } from "../../hass";
 import { useSpookSettings } from "../../composables/settings";
+import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { useXrayFocus } from "../../composables/xray-focus";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
 import { focusNames, momentWords } from "../../xray-focus-words";
+import { readRoute } from "../../xray-route";
 import SpookGhost from "../SpookGhost.vue";
 import XrayFocusSide from "./XrayFocusSide.vue";
 import XrayProblem from "./XrayProblem.vue";
+import XrayRoute from "./XrayRoute.vue";
 import XrayWalk from "./XrayWalk.vue";
 
 const props = defineProps<{ on: XrayFocusOn }>();
@@ -33,6 +36,12 @@ const focus = computed(() => view.value?.focus);
 const read = computed(() =>
   focus.value ? readFocus(focus.value, view.value?.overview) : undefined,
 );
+/** The way home as measured, next to the walk of the registry. */
+const measured = computed(() =>
+  focus.value ? readRoute(focus.value, read.value?.picked) : undefined,
+);
+const now = useNow();
+const language = computed(() => hass.value.language || "en");
 const names = computed(() =>
   view.value ? focusNames(view.value.overview, t) : undefined,
 );
@@ -282,6 +291,37 @@ const behindLabel = (stop: FocusStop) =>
           </nav>
 
           <template v-if="read.picked">
+            <XrayRoute
+              v-if="measured && measured.state !== 'not_read'"
+              :route="measured"
+              :device="read.picked.name"
+              :names="names"
+              :language="language"
+              :now="now"
+            />
+
+            <header
+              v-if="measured && measured.state !== 'not_read'"
+              class="mt-2 flex flex-col gap-1"
+              data-xray-registry
+            >
+              <h3
+                class="font-display text-lg font-bold text-(--xray-highlighted)"
+              >
+                {{ t("xray.focus.route.registry.title") }}
+              </h3>
+              <p
+                v-if="measured.hops.length > 0"
+                class="max-w-180 text-[13px] text-(--xray-muted)"
+              >
+                {{
+                  t("xray.focus.route.registry.both", {
+                    integration: measured.integration ?? "",
+                  })
+                }}
+              </p>
+            </header>
+
             <div
               class="flex items-center justify-between text-[10.5px] font-bold tracking-[0.09em] text-(--xray-dimmed) uppercase max-md:hidden"
               aria-hidden="true"
@@ -541,6 +581,9 @@ const behindLabel = (stop: FocusStop) =>
         :names="names"
         :when="when"
         :low-at="settings?.low_battery_level"
+        :measured="measured"
+        :language="language"
+        :now="now"
       />
     </div>
   </div>

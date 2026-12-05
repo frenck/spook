@@ -1,0 +1,222 @@
+<script setup lang="ts">
+/**
+ * The way home, as measured: the route the device's network says it takes,
+ * hop by hop, Home Assistant on the left and the picked thing on the right,
+ * like the walk. On a phone a stack, the picked thing on top.
+ *
+ * Every hop has its word on a pill and its own line: solid for strong and
+ * okay, dotted for weak and for a message that did not get there, dashed
+ * for a way worked out from who hears whom. Never a colour alone. An ordered
+ * list in the order a screen reader hears it, a sentence per hop.
+ */
+import { computed } from "vue";
+import { useRoute } from "vue-router";
+import { useStrings } from "../../composables/strings";
+import { focusPath } from "../../xray-focus";
+import type { FocusNames } from "../../xray-focus-words";
+import type { RouteNode, RouteRead } from "../../xray-route";
+import {
+  hopSentence,
+  measuredWords,
+  problemSentence,
+  strengthWord,
+} from "../../xray-route-words";
+import XrayFocusTile from "./XrayFocusTile.vue";
+
+const props = defineProps<{
+  route: RouteRead;
+  /** The name of the picked thing. */
+  device: string;
+  names: FocusNames;
+  /** The language to say how long ago in. */
+  language: string;
+  now: Date;
+}>();
+const t = useStrings();
+const location = useRoute();
+
+const toFocus = (id: string) => ({
+  path: focusPath(id),
+  query: location.query.view ? { view: location.query.view } : {},
+});
+
+const hops = computed(() => props.route.hops);
+
+/** Every node, from the device toward Home Assistant. */
+const nodes = computed((): RouteNode[] => {
+  const [first] = hops.value;
+  return first ? [first.from, ...hops.value.map((hop) => hop.to)] : [];
+});
+
+const last = computed(() => nodes.value[nodes.value.length - 1]);
+
+/** How to read it, for a route that reaches home: one that stops short says so at its end. */
+const intro = computed(() => {
+  const [first, second] = hops.value;
+  if (!first || props.route.state !== "home") {
+    return undefined;
+  }
+  const values = { device: first.from.name, next: first.to.name };
+  return second
+    ? t("xray.focus.route.intro", values)
+    : t("xray.focus.route.intro_one", values);
+});
+
+const age = computed(() =>
+  measuredWords(props.route, props.language, props.now, t),
+);
+
+const unknownSentence = computed(() =>
+  props.route.integration
+    ? t("xray.focus.route.unknown", {
+        integration: props.route.integration,
+        device: props.device,
+      })
+    : t("xray.focus.route.unknown_no_name", { device: props.device }),
+);
+
+/** What the line under a node says: where it is. */
+const sub = (node: RouteNode) =>
+  node.stop ? props.names.area(node.stop.area) : undefined;
+</script>
+
+<template>
+  <section
+    class="flex flex-col gap-3"
+    :aria-label="t('xray.focus.route.label', { device })"
+    data-xray-route
+    :data-state="route.state"
+  >
+    <header class="flex flex-col gap-1">
+      <h3 class="font-display text-lg font-bold text-(--xray-highlighted)">
+        {{ t("xray.focus.route.title") }}
+      </h3>
+      <p
+        v-if="intro"
+        class="text-[13px] text-(--xray-muted)"
+        data-xray-route-intro
+      >
+        {{ intro }}
+      </p>
+      <p
+        v-if="hops.length > 0"
+        class="text-[12px] text-(--xray-dimmed)"
+        data-xray-route-age
+      >
+        {{ age }}
+      </p>
+    </header>
+
+    <p
+      v-for="source in route.problems"
+      :key="source.entry_id"
+      class="xray-route-note"
+      data-tone="bad"
+      data-xray-route-problem
+    >
+      <UIcon name="i-mdi-alert-circle-outline" class="size-4 shrink-0" />
+      <span>{{ problemSentence(source, t) }}</span>
+    </p>
+
+    <p
+      v-if="route.state === 'unknown' && route.problems.length === 0"
+      class="xray-route-note"
+      data-xray-route-unknown
+    >
+      <UIcon name="i-mdi-help-circle-outline" class="size-4 shrink-0" />
+      <span>{{ unknownSentence }}</span>
+    </p>
+
+    <ol v-if="hops.length > 0" class="xray-route" data-xray-route-hops>
+      <li
+        v-for="(node, index) in nodes"
+        :key="`${index}-${node.address}`"
+        class="xray-route-step"
+        data-xray-route-step
+      >
+        <p class="sr-only">
+          {{
+            index < hops.length
+              ? hopSentence(hops[index]!, t)
+              : route.state === "home"
+                ? t("xray.focus.route.home", { device: node.name })
+                : t("xray.focus.route.not_home", { device: node.name })
+          }}
+        </p>
+
+        <XrayFocusTile
+          v-if="node.stop"
+          :stop="node.stop"
+          :sub="sub(node)"
+          :label="node.name"
+          :to="index === 0 ? undefined : toFocus(node.stop.id)"
+          :picked="index === 0"
+        />
+        <div
+          v-else
+          class="xray-node xray-focus-node"
+          data-no-device
+          :data-xray-route-address="node.address"
+        >
+          <span class="xray-node-box" aria-hidden="true">
+            <UIcon name="i-mdi-help" class="size-6" />
+          </span>
+          <span class="xray-node-name" aria-hidden="true">{{ node.name }}</span>
+          <span class="sr-only">
+            {{ t("xray.focus.route.no_device", { address: node.address }) }}
+          </span>
+        </div>
+
+        <span
+          v-if="index < hops.length"
+          class="xray-route-link"
+          :data-strength="hops[index]!.strength ?? 'unknown'"
+          :data-probably="hops[index]!.probably || undefined"
+          aria-hidden="true"
+        >
+          <span class="xray-route-pill">
+            <UIcon
+              v-if="hops[index]!.strength === 'none'"
+              name="i-mdi-close"
+              class="size-3.5"
+            />
+            <UIcon
+              v-else-if="hops[index]!.strength === null"
+              name="i-mdi-help"
+              class="size-3.5"
+            />
+            <span>
+              <template v-if="hops[index]!.probably">
+                {{ t("xray.focus.route.probably") }} ·
+              </template>
+              {{ strengthWord(hops[index]!.strength, t) }}
+            </span>
+          </span>
+        </span>
+      </li>
+
+      <li
+        v-if="route.state === 'home'"
+        class="xray-route-step"
+        data-xray-route-home
+      >
+        <span class="xray-route-link" data-strength="home" aria-hidden="true" />
+        <div class="xray-walk-home" aria-hidden="true">
+          <span class="xray-walk-home-mark">
+            <UIcon name="i-mdi-home-assistant" class="size-5" />
+          </span>
+          <span>{{ t("xray.focus.walk.home_short") }}</span>
+        </div>
+      </li>
+      <li v-else class="xray-route-step" data-xray-route-short>
+        <span class="xray-route-link" data-strength="gap" aria-hidden="true" />
+        <p class="xray-route-note max-w-60" aria-hidden="true">
+          <UIcon name="i-mdi-help-circle-outline" class="size-4 shrink-0" />
+          <span>
+            {{ t("xray.focus.route.not_home", { device: last?.name ?? "" }) }}
+          </span>
+        </p>
+      </li>
+    </ol>
+  </section>
+</template>

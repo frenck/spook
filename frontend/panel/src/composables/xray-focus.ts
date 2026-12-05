@@ -6,8 +6,8 @@
  * where a device connecting through it is. Both cheap, see `xray-follow.ts`.
  *
  * Every change to the registries asks again: a device moved anywhere can
- * change the way home. A state ticks often, so only one that names an area
- * something on this page is in asks again.
+ * change the way home. A state or a real link ticks often, so only one that
+ * names an area something on this page is in asks again.
  */
 import type { HomeAssistant } from "@spook/shared/hass";
 import { isNotFound } from "@spook/shared/websocket/command";
@@ -67,6 +67,9 @@ export const areasShown = (
   return areas;
 };
 
+/** What a tick says changed only where it names the areas of. */
+const LOCAL_CHANGES = new Set(["states", "links"]);
+
 /** Whether a tick changes what the page of a focus shows. */
 export const focusTickMatters = (
   tick: XrayTick,
@@ -77,7 +80,22 @@ export const focusTickMatters = (
   if (view?.focus === undefined) {
     return true;
   }
-  if (tick.changed.some((what) => what !== "states")) {
+  // States tick often, links after every scan of a network: only one about
+  // an area something on this page is in asks again. The devices on the
+  // measured route are among the others, so a hop of it is too.
+  if (tick.changed.some((what) => !LOCAL_CHANGES.has(what))) {
+    return true;
+  }
+
+  // A network that loaded or went without links, or a hop between nodes
+  // without a device, ticks about links without a room. A page that reads
+  // a network of its device asks again: it may say that network is not
+  // loaded, or draw that hop.
+  if (
+    tick.changed.includes("links") &&
+    tick.areas.length === 0 &&
+    view.focus.route_sources.length > 0
+  ) {
     return true;
   }
 

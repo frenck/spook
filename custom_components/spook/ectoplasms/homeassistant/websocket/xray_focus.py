@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from homeassistant.components.websocket_api import ERR_INVALID_FORMAT, ERR_NOT_FOUND
+from homeassistant.helpers import device_registry as dr
 
 from ....websocket import AbstractSpookWebSocketCommand
 from ....xray import async_focus, async_focus_rows, async_get_xray, one_thing
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from ....xray import Model
-    from ....xray_links.link import Link
+    from ....xray_links.link import Link, Source
 
 
 # A command does one thing, so it has one method to show.
@@ -99,12 +100,25 @@ async def _async_with_links(
     """
     route: list[Link] = []
     links: list[Link] = []
+    sources: list[Source] = []
     device = model.devices.get(focus["device"]["id"]) if focus["device"] else None
     if device is not None and (readers := async_get_links(hass)) is not None:
         found = await readers.async_read()
         thing = one_thing(model, device.id)
         route = route_of(found.links, thing)
         links = links_of(found.links, thing)
+        # The networks of the same devices the route is looked for in, from
+        # the same read: the route and its sources never disagree. In the
+        # order of the thing, each device's entries sorted.
+        registry = dr.async_get(hass)
+        by_entry = {source.entry_id: source for source in found.sources}
+        entry_ids = dict.fromkeys(
+            entry_id
+            for device_id in thing
+            if (registered := registry.async_get(device_id)) is not None
+            for entry_id in sorted(registered.config_entries)
+        )
+        sources = [by_entry[entry_id] for entry_id in entry_ids if entry_id in by_entry]
 
     ends = {
         end
@@ -118,5 +132,6 @@ async def _async_with_links(
         "route": [link.as_dict() for link in route],
         "route_known": route_known(route),
         "links": [link.as_dict() for link in links],
+        "route_sources": [source.as_dict() for source in sources],
         "others": {**focus["others"], **async_focus_rows(hass, model, ends)},
     }

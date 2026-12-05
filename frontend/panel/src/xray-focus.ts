@@ -164,7 +164,7 @@ const lastGone = (
   return last;
 };
 
-const stopOf = (
+export const stopOf = (
   row: XrayFocusOther | XrayFocusDevice,
   twins: readonly XrayFocusOther[],
   link?: { via: FocusStop["via"]; over: string | null },
