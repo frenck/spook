@@ -1147,3 +1147,22 @@ async def test_a_script_started_by_home_assistant_turn_on(
 
     [row] = result.data["automations"]
     assert row["acts_through"] == "script.porch_on"
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_many_changes_are_counted(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the last changes are listed, and the count says there were more."""
+    await async_automations(hass, _porch_automation())
+    states = ["on", "off"] * 4
+    for state in states:
+        hass.states.async_set(_PORCH, state, {"friendly_name": "Porch"})
+        await hass.async_block_till_done()
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    listed = [change["to"] for change in result.data["entity_changes"]]
+    assert listed == states[-5:]
+    assert result.data["entity_changes_count"] == len(states)

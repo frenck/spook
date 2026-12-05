@@ -3062,9 +3062,13 @@ def _entity_changed(why_not: _WhyNot, name: str) -> tuple[JsonObjectType, str]:
     changed, changes, complete = why_not.target_changes()
     fields: JsonObjectType = {"entity_changed": changed}
     if changes:
+        last_changes = changes[-5:]
         fields["entity_changes"] = [
-            {"when": as_time(when), "to": state} for when, state in changes[-5:]
+            {"when": as_time(when), "to": state} for when, state in last_changes
         ]
+        # Only the last ones are listed: say how many there were in all.
+        if len(changes) > len(last_changes):
+            fields["entity_changes_count"] = len(changes)
         if not complete:
             fields["entity_changes_incomplete"] = True
     return fields, _changed_summary(name, changes, changed=changed, complete=complete)
