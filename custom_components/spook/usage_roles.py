@@ -37,6 +37,7 @@ _PLAIN_STEPS: Final = frozenset(
     {
         "action",
         "service",
+        "service_template",
         "delay",
         "device_id",
         "event",
@@ -87,6 +88,12 @@ def automation_parts(raw_config: Any) -> Parts:
     triggers = {"triggers": _first(raw_config, "triggers", "trigger")}
     conditions = _first(raw_config, "conditions", "condition")
     kept = _kept(raw_config)
+    # What a trigger sets in its own variables, the conditions and actions
+    # see, so they bind there too.
+    given = _given_by_triggers(triggers["triggers"])
+    split.bindings[:0] = given
+    split.doing[:0] = given
+    split.looking[:0] = given
     return Parts(
         parts={
             "starts": {**kept, **triggers},
@@ -232,6 +239,9 @@ def _split_repeat(split: _Split, step: dict[str, Any]) -> None:
     ]
     inner = split.inner(repeat.get("sequence"))
     loop = _without(repeat, "while", "until", "sequence")
+    # What it counts or goes through binds `repeat` for what is in it: a
+    # template there names what it names wherever the loop is kept.
+    split.bindings.append({"repeat": {**loop, "sequence": []}})
     split.doing.append({**step, "repeat": {**loop, "sequence": inner.doing}})
     if looking := [*tests, *inner.looking]:
         split.looking.append(
@@ -296,6 +306,15 @@ def _as_condition(step: dict[str, Any], conditions: Any) -> dict[str, Any]:
     if "enabled" in step:
         condition["enabled"] = step["enabled"]
     return condition
+
+
+def _given_by_triggers(triggers: Any) -> list[dict[str, Any]]:
+    """Return what the triggers set in their own variables, as variables steps."""
+    return [
+        {"variables": trigger["variables"]}
+        for trigger in (triggers if isinstance(triggers, list) else [triggers])
+        if isinstance(trigger, dict) and isinstance(trigger.get("variables"), dict)
+    ]
 
 
 def _kept(raw_config: dict[str, Any]) -> dict[str, Any]:

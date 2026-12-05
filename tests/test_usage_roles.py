@@ -333,6 +333,63 @@ async def test_an_event_trigger_on_a_device_starts(hass: HomeAssistant) -> None:
     }
 
 
+async def test_a_service_template_step_does(hass: HomeAssistant) -> None:
+    """Test a step written with `service_template` does, like one with `action`."""
+    place = await _automation(
+        hass,
+        actions=[
+            {
+                "service_template": "light.turn_on",
+                "target": {"entity_id": "light.old_style"},
+            }
+        ],
+    )
+
+    assert _roles(place) == {"light.old_style": {"does"}}
+
+
+async def test_what_a_trigger_sets_binds_for_the_rest(hass: HomeAssistant) -> None:
+    """Test a variable a trigger sets binds for the conditions and actions."""
+    place = await _automation(
+        hass,
+        triggers=[
+            {
+                "trigger": "homeassistant",
+                "event": "start",
+                "variables": {"lamp": "light.from_the_trigger"},
+            }
+        ],
+        conditions=["{{ is_state(lamp, 'off') }}"],
+        actions=[{"action": "light.turn_on", "target": {"entity_id": "{{ lamp }}"}}],
+    )
+
+    assert _roles(place) == {"light.from_the_trigger": {"checks", "does"}}
+
+
+async def test_what_a_repeat_counts_with_does(hass: HomeAssistant) -> None:
+    """Test a template in `count` does, not checks: it only sets how often."""
+    place = await _automation(
+        hass,
+        actions=[
+            {
+                "repeat": {
+                    "count": "{{ states('sensor.count') | int }}",
+                    "sequence": [
+                        _state("binary_sensor.inside"),
+                        _turn_on("light.repeated"),
+                    ],
+                }
+            }
+        ],
+    )
+
+    assert _roles(place) == {
+        "sensor.count": {"does"},
+        "binary_sensor.inside": {"checks"},
+        "light.repeated": {"does"},
+    }
+
+
 async def test_an_area_and_a_device_have_roles_too(hass: HomeAssistant) -> None:
     """Test an area in a condition checks, and a device in an action does."""
     kitchen = ar.async_get(hass).async_create("Kitchen")

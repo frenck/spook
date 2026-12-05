@@ -1757,7 +1757,7 @@ async def async_read_automation_or_script(
             else {}
         )
         role_touches = (
-            _touches_by_role(raw_config, domain, step_touches, touches)
+            _touches_by_role(raw_config, domain, step_touches, roles)
             if raw_config
             else {}
         )
@@ -1873,16 +1873,22 @@ def _touches_by_role(
     raw_config: dict[str, Any],
     domain: str,
     step_touches: StepTouches,
-    touches: Mapping[tuple[str, str], Touches],
+    roles: Mapping[tuple[str, str], frozenset[Role]],
 ) -> dict[tuple[str, str], dict[Role, Touches | None]]:
     """Return what each role can touch through the areas, floors and labels it names.
 
-    Only for those the whole only names for steps that hold to a filter: a
-    moisture trigger on the kitchen starts on its moisture sensors, and an
-    action switching off the kitchen does that to its lamps. None for a
-    role that reaches everything in there.
+    A moisture trigger on the kitchen starts on its moisture sensors, and an
+    action switching off the kitchen does that to its lamps, also when
+    another step of it reaches everything in there. None for a role that
+    reaches everything in there itself. Only for those with more than one
+    role: with one, the place's own reach already says it.
     """
-    if not touches:
+    ways = [
+        way
+        for way, way_roles in roles.items()
+        if way[0] in _TEMPLATE_LOOKUPS and len(way_roles) > 1
+    ]
+    if not ways:
         return {}
 
     parts = (
@@ -1891,7 +1897,7 @@ def _touches_by_role(
         else script_parts(raw_config)
     )
     by_role: dict[tuple[str, str], dict[Role, Touches | None]] = {
-        way: {} for way in touches
+        way: {} for way in ways
     }
     for role, part in parts.parts.items():
         in_part = _touched_by_steps(part, step_touches)

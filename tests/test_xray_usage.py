@@ -1590,6 +1590,41 @@ async def test_a_role_through_an_area_is_of_the_steps_that_touch_it(
     ]
 
 
+async def test_a_role_through_an_area_is_its_own_when_another_takes_everything(
+    hass: HomeAssistant,
+) -> None:
+    """Test a moisture trigger on the kitchen does not start on its lamp.
+
+    Also when the action takes everything in the kitchen, like
+    `homeassistant.turn_off`: the place reaches the lamp, the trigger not.
+    """
+    for domain in ("light", "moisture"):
+        assert await async_setup_component(hass, domain, {})
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entity_registry = er.async_get(hass)
+    lamp = entity_registry.async_get_or_create("light", "hue", "lamp").entity_id
+    entity_registry.async_update_entity(lamp, area_id=kitchen.id)
+    hass.states.async_set(lamp, "off")
+
+    area = {"area_id": kitchen.id}
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "leak_all_off",
+                "alias": "Leak all off",
+                "triggers": [{"trigger": "moisture.detected", "target": area}],
+                "actions": [{"action": "homeassistant.turn_off", "target": area}],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    uses = (await _impact(hass, entity_id=lamp))["uses"]
+    assert _row(uses, "automation", "automation.leak_all_off")["roles"] == ["does"]
+
+
 def test_an_area_also_named_for_anything_reaches_everything() -> None:
     """Test an area one step holds to a filter and another does not, is not held to one."""
     step_touches = StepTouches(
