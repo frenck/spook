@@ -359,6 +359,9 @@ export const readConnections = (
   const ownWays = new Map<string, XrayRealLink[]>();
   const tries = new Map<string, XrayRealLink[]>();
   const mentioned = new Map<string, Set<Protocol>>();
+  // Who sleeps, whatever the link says it with: a Thread child whose
+  // parent has no device only has a link that hears it.
+  const sleepers = new Set<string>();
   const mention = (id: string | undefined, protocol: string) => {
     if (id === undefined || !isProtocol(protocol)) {
       return;
@@ -382,6 +385,9 @@ export const readConnections = (
     }
     // A hop of another node's own route says nothing of this one's way in.
     const own = link.route_for == null || link.route_for === link.from_node;
+    if (link.sleeps && own) {
+      sleepers.add(from);
+    }
     if (link.uses && own) {
       add(ownWays, from, link);
     } else if (link.known_from === "tried" && own) {
@@ -478,7 +484,7 @@ export const readConnections = (
       strength,
       measured,
       tried: ways.length === 0 && tried.length > 0,
-      sleeps: [...ways, ...tried].some((link) => link.sleeps),
+      sleeps: sleepers.has(device.id),
     });
   }
 
@@ -606,17 +612,22 @@ const weakWays = (
     ways.push(way);
     rankOf.set(way, rank);
   };
-  const seen = new Set<string>();
 
   // The devices whose last message did not get there, and where it broke
   // when a hop says so.
   // Not of a device whose message got through on a later try: Z-Wave
   // keeps the try that broke next to the route that arrived.
+  const deviceOfNode = deviceOfNodes(links);
   const ownerOf = (link: XrayRealLink) =>
-    drawnOf(link.route_for == null ? link.from : ownerDevice(links, link));
+    drawnOf(
+      link.route_for == null
+        ? link.from
+        : (deviceOfNode.get(nodeKey(link.entry_id, link.route_for)) ?? null),
+    );
   const arrived = new Set(
     links.filter((link) => link.uses).map((link) => ownerOf(link)),
   );
+  const triedOf = new Map<string, XrayRealLink[]>();
   const brokeAt = new Map<string, string | undefined>();
   for (const link of links) {
     if (link.known_from !== "tried") {
@@ -626,6 +637,7 @@ const weakWays = (
     if (owner === undefined || arrived.has(owner)) {
       continue;
     }
+    triedOf.set(owner, [...(triedOf.get(owner) ?? []), link]);
     const at =
       link.strength === "none"
         ? (toName(link, drawnOf, nameOf) ?? link.to_node)
@@ -639,7 +651,6 @@ const weakWays = (
       continue;
     }
     const key = pairOf(link);
-    seen.add(from);
     push(
       {
         key,
@@ -657,9 +668,7 @@ const weakWays = (
   }
 
   for (const [device, at] of brokeAt) {
-    const tried = links.filter(
-      (link) => link.known_from === "tried" && ownerOf(link) === device,
-    );
+    const tried = triedOf.get(device)!;
     const measured = oldestOf(tried) ?? UNKNOWN_WHEN;
     push(
       {
@@ -675,7 +684,6 @@ const weakWays = (
       },
       -1,
     );
-    seen.add(device);
   }
 
   // Weakest first, by the number too, as the tool for AI agents does.
@@ -689,7 +697,8 @@ const weakWays = (
         one.node.localeCompare(other.node),
     );
   // A signal of a node with a route says no more than the route: the same
-  // rule as the strength of a device.
+  // rule as the strength of a device. A twin's other half is a way in of
+  // its own, also when the device already has a row.
   const routed = new Set(
     links
       .filter((link) => link.uses)
@@ -699,7 +708,6 @@ const weakWays = (
     const device = drawnOf(signal.device);
     if (
       device === undefined ||
-      seen.has(device) ||
       routed.has(`${signal.protocol}:${signal.node}`)
     ) {
       continue;
@@ -724,15 +732,20 @@ const weakWays = (
   return ways.sort((one, other) => rankOf.get(one)! - rankOf.get(other)!);
 };
 
+const nodeKey = (entry: string, node: string) => JSON.stringify([entry, node]);
+
 /**
- * The device a hop of a route by source belongs to: of the first hop of
- * that node's route, the device it starts at.
+ * The device each node starts its hops at, per network: the device a hop
+ * of a route by source belongs to. Once, not per hop: a big Z-Wave network
+ * with many tries would ask it for every one of them.
  */
-const ownerDevice = (
-  links: XrayRealLink[],
-  link: XrayRealLink,
-): string | null =>
-  links.find(
-    (each) =>
-      each.entry_id === link.entry_id && each.from_node === link.route_for,
-  )?.from ?? null;
+const deviceOfNodes = (links: XrayRealLink[]): Map<string, string | null> => {
+  const devices = new Map<string, string | null>();
+  for (const link of links) {
+    const key = nodeKey(link.entry_id, link.from_node);
+    if (!devices.has(key)) {
+      devices.set(key, link.from);
+    }
+  }
+  return devices;
+};

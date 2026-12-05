@@ -326,6 +326,32 @@ describe("the Connections lens on the whole home", () => {
     expect(unseen.text()).toContain("xray.links.problems.not_loaded");
   });
 
+  it("never says a network gives only signals when it gave nothing", async () => {
+    const fake = kitchen();
+    fake.state.xray.areas[0]!.devices.push("lock");
+    fake.state.xray.devices.push(
+      device("lock", { name: "Back door", integration: "zwave_js" }),
+    );
+    fake.state.xrayLinks.sources.push({
+      protocol: "zwave",
+      integration: "zwave_js",
+      entry_id: "zwave-entry",
+      title: "Z-Wave JS",
+      problem: "not_loaded",
+    });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(
+      wrapper.find("[data-xray-unseen='problem:zwave-entry']").exists(),
+    ).toBe(true);
+    expect(wrapper.find("[data-xray-unseen='no_routes:zwave']").exists()).toBe(
+      false,
+    );
+  });
+
   it("says so when nothing talks over a network it reads", async () => {
     const fake = kitchen();
     fake.state.xrayLinks = { links: [], signals: [], sources: [] };

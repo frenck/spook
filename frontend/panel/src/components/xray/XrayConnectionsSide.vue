@@ -74,7 +74,13 @@ const unseen = computed((): Unseen[] => {
     });
   }
   for (const summary of props.connections.protocols) {
-    if (summary.devices === 0 || summary.routes) {
+    // Only a network that gave readings gives them without routes: one
+    // that could not be read gave nothing, and says so above.
+    if (
+      summary.devices === 0 ||
+      summary.routes ||
+      summary.measured === undefined
+    ) {
       continue;
     }
     const network = protocolName(summary.protocol, t);

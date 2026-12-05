@@ -330,6 +330,49 @@ describe("reading the whole home", () => {
     expect(connections.devices.get("plug")?.strength).toBe("weak");
   });
 
+  it("fades a device that sleeps, also when only its parent hears it", () => {
+    // A Thread child whose parent has no device: a link that only hears.
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("sensor", null, {
+            protocol: "thread",
+            known_from: "hearing",
+            uses: false,
+            sleeps: true,
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.devices.get("sensor")?.sleeps).toBe(true);
+  });
+
+  it("lists the weak signal of a twin whose other half has a weak row", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plug", "coordinator", { to_home: true, strength: "weak" }),
+        ],
+        signals: [
+          signal("plug", {
+            protocol: "bluetooth",
+            node: "aa:bb",
+            strength: "none",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.weak.map((way) => way.kind)).toEqual(["signal", "link"]);
+  });
+
   it("says a network that only has hops straight home tells routes", () => {
     const { overview, home: drawn } = home();
     const connections = readConnections(
