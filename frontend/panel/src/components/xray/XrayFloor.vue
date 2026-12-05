@@ -631,7 +631,7 @@ const place = (placed: {
                   aria-hidden="true"
                 />
                 <span
-                  class="text-(--xray-text)"
+                  class="break-words text-(--xray-text)"
                   :style="{ width: `${stripText - STRIP_ICON}px` }"
                 >
                   <strong class="font-semibold text-(--xray-highlighted)">
@@ -810,7 +810,7 @@ const place = (placed: {
                     />
                     {{ t("xray.connections.floor.not_on_floor") }}
                   </strong>
-                  <span class="block ps-6 text-(--xray-muted)">
+                  <span class="block ps-6 break-words text-(--xray-muted)">
                     {{ looseNames }}. {{ crossingWords(floor.loose) }}
                   </span>
                 </div>
