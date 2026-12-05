@@ -21,8 +21,8 @@
         },
         "step": {
             "user": {
-                "description": "Spook lebdi oko vašeg Home Assistant-a tražeći duhove: reference na stvari koje više ne postoje i ostatke koje niko nije očistio. Šta god da pronađe, to prijavljuje pod Popravke.\n\nTakođe proširuje ono što vaše automatizacije i skripte mogu da urade, sa dodatnim akcijama, pokretačima, uslovima i pomoćnicima, za još moćnije automatizacije.\n\nFer upozorenje: Spook nije deo Home Assistant-a. To je prilagođena integracija koja zalazi na mesta na koja nikada nije bila pozvana. Ako se desi nešto čudno, prvo posumnjajte na Spook-a i [javite nam]({issue_tracker_url}).\n\nSpremni da se uplašite?",
-                "title": "Bu! Upoznajte Spook, vašeg pomoćnika 👻"
+                "description": "Pregledam vaš Home Assistant tražeći duhove: stvari koje vaše automatizacije, skripte i kontrolne table i dalje koriste, a kojih više nema. Kao i ostatke koje niko nije počistio. Ono što pronađem, naći ćete pod Popravke.\n\nTakođe donosim dodatne akcije, okidače, uslove i pomoćnike za vaše automatizacije.\n\nJedna iskrena stvar: ja nisam deo samog Home Assistanta. Ako se nešto ponaša čudno nakon što me pustite unutra, [javite mi]({issue_tracker_url}).\n\nDa uletim?",
+                "title": "Bu! Ja sam Spook, vaš pomoćnik 👻"
             },
             "already_configured": {
                 "description": "Spook je već podešen, ali ga je neko isključio. Želite li da ga probudite?",
@@ -66,7 +66,7 @@
             "start": "Pokretanje podešavanja za {name}."
         },
         "create_entry": {
-            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći nekoliko stvari. Već su bile tamo. Ništa se nije pokvarilo danas. Pronaći ćete ih pod [Popravke](/config/repairs).\n\nŽelite da vidite kako vaš dom napreduje, u brojkama? Moj panel je pod **Podešavanja** > **Uređaji i usluge** > **Spook**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage) će vam pokazati put."
+            "welcome": "Tu sam 👻\n\nDajte mi nekoliko minuta da razgledam unaokolo. Verovatno ću pronaći nekoliko stvari. Već su bile tamo. Ništa se nije pokvarilo danas. Pronaći ćete ih pod [Popravke](/config/repairs).\n\nŽelite da vidite kako vaš dom napreduje, u brojkama? [Otvori moj panel](/spook). Kasnije ćete ga pronaći pod **Podešavanja** > **Uređaji i servisi** > **Spook**: izaberite **Podešavanja Spook-a**.\n\nNovi ste ovde? [Vaših prvih deset minuta]({documentation_url}/usage) će vam pokazati put."
         }
     },
     "entity": {
@@ -174,7 +174,7 @@
                 "name": "Numerički unosi"
             },
             "homeassistant_input_select": {
-                "name": "Padajući meniji za unos"
+                "name": "Padajuće liste"
             },
             "homeassistant_input_text": {
                 "name": "Tekstualna polja za unos"
@@ -1797,7 +1797,8 @@
                     "ignored_entry": "{integration} i dalje ima ignorisanu stavku na stranici Integracije, a Marketplace zadržava integraciju koja ima stavku bilo koje vrste. Prvo obrišite tu ignorisanu stavku, pa pokušajte ponovo.",
                     "marketplace": "Spook nije uspeo da pokrene deinstalaciju integracije {integration} preko Marketplace-a. Marketplace nije učitan, zauzet je ili je nije deinstalirao. Umesto toga je deinstalirajte sa njene stranice u Marketplace-u.",
                     "issue_ignored": "Spook od sada neće prijavljivati {integration}.",
-                    "gone": "Fascikla integracije {integration} već ne postoji, pa nema šta da se ukloni. Spook sam ponovo proverava i uklanja ovu popravku."
+                    "gone": "Fascikla integracije {integration} već ne postoji, pa nema šta da se ukloni. Spook sam ponovo proverava i uklanja ovu popravku.",
+                    "manage": "Integraciju {integration} možete deinstalirati sami [na stranici u Marketplace-u](/marketplace/repository/{repository_id})."
                 },
                 "step": {
                     "init": {
@@ -1824,7 +1825,8 @@
                     "failed": "Spook nije mogao da ukloni fasciklu {folder}. Zapisnik navodi razlog. Uklonite je sami i ponovo pokrenite Home Assistant.",
                     "not_removable": "Spook ne uklanja {folder}: to nije fascikla direktno u custom_components vaše konfiguracije ili pripada Spook-u. Uklonite je sami ako mora da se obriše.",
                     "issue_ignored": "Spook od sada neće prijavljivati {integration}.",
-                    "gone": "Fascikla integracije {integration} već ne postoji, pa nema šta da se ukloni. Spook sam ponovo proverava i uklanja ovu popravku."
+                    "gone": "Fascikla integracije {integration} već ne postoji, pa nema šta da se ukloni. Spook sam ponovo proverava i uklanja ovu popravku.",
+                    "manage": "Fasciklu {folder} vaše konfiguracije možete ukloniti sami. Nakon toga ponovo pokrenite Home Assistant."
                 },
                 "step": {
                     "init": {
@@ -3260,8 +3262,8 @@
                     "description": "Naziv novog brojača."
                 },
                 "restore": {
-                    "name": "Obnovi",
-                    "description": "Obnovi vrednost brojača kada se Home Assistant pokrene, umesto da ponovo krene od početne vrednosti."
+                    "name": "Vrati",
+                    "description": "Vrati vrednost brojača kada se Home Assistant pokrene, umesto da ponovo krene od početne vrednosti."
                 }
             },
             "name": "Kreiraj brojač",
@@ -3309,7 +3311,7 @@
         },
         "input_button_create": {
             "name": "Kreiraj dugme za unos",
-            "description": "Kreira novo pomoćno dugme za unos u hodu. Vraća ID entiteta novog dugmeta za unos.",
+            "description": "Kreira novo dugme za unos u hodu. Vraća ID entiteta novog dugmeta za unos.",
             "fields": {
                 "icon": {
                     "name": "Ikona",
@@ -3357,7 +3359,7 @@
         },
         "input_select_create": {
             "name": "Kreiraj izbor unosa",
-            "description": "Kreira novi pomoćni izbor unosa (padajući meni) u hodu. Vraća ID entiteta novog izbora unosa.",
+            "description": "Kreira novog pomoćnika za padajuću listu u hodu. Vraća ID entiteta nove padajuće liste.",
             "fields": {
                 "icon": {
                     "name": "Ikona",
@@ -3398,8 +3400,8 @@
                     "description": "Naziv novog tajmera."
                 },
                 "restore": {
-                    "name": "Obnovi",
-                    "description": "Obnovi stanje tajmera kada se Home Assistant pokrene, tako da tajmer koji radi nastavi da teče i nakon ponovnog pokretanja."
+                    "name": "Vrati",
+                    "description": "Vrati stanje tajmera kada se Home Assistant pokrene, tako da tajmer koji radi nastavi da teče i nakon ponovnog pokretanja."
                 },
                 "timer_id": {
                     "description": "ID entiteta za novi tajmer. Prefiks timer. se dodaje automatski. Ako se ne navede, ID entiteta će biti generisan na osnovu naziva.",
@@ -3429,7 +3431,7 @@
         },
         "input_button_delete": {
             "name": "Obriši dugme za unos",
-            "description": "Briše pomoćnu dugmad za unos kreiranu u korisničkom interfejsu ili pomoću akcije kreiranja dugmeta za unos. Spook ne može obrisati dugmad za unos podešenu u YAML-u.",
+            "description": "Briše dugmad za unos kreiranu u korisničkom interfejsu ili pomoću akcije kreiranja dugmeta za unos. Spook ne može obrisati dugmad za unos podešenu u YAML-u.",
             "fields": {
                 "entity_id": {
                     "name": "ID entiteta",
@@ -4098,7 +4100,7 @@
             }
         },
         "scene_restore": {
-            "name": "Obnovi",
+            "name": "Vrati",
             "description": "Vraća svaki entitet koji je snimak stanja zabeležio u njegovo prethodno stanje. Snimak stanja ostaje sačuvan za ponovno vraćanje.",
             "fields": {
                 "snapshot_id": {
@@ -5400,10 +5402,12 @@
         "homeassistant_update_user": {
             "fields": {
                 "administrator": {
-                    "name": "Administrator"
+                    "name": "Administrator",
+                    "description": "Da li je korisnik administrator. Vlasnik je uvek administrator."
                 },
                 "local_only": {
-                    "name": "Samo lokalni pristup"
+                    "name": "Samo lokalni pristup",
+                    "description": "Da li korisnik može da se prijavi samo sa kućne mreže."
                 },
                 "name": {
                     "name": "Naziv",
@@ -5420,7 +5424,8 @@
         "frontend_update_panel": {
             "fields": {
                 "require_admin": {
-                    "name": "Samo za administratore"
+                    "name": "Samo za administratore",
+                    "description": "Da li ga samo administratori imaju u svojoj bočnoj traci. Ovo ne štiti ništa: za sve ostale Home Assistant ga samo izostavlja iz bočne trake, a ono što je na njemu i dalje može da se pročita. Null u YAML-u vraća podrazumevano ponašanje."
                 },
                 "icon": {
                     "name": "Ikona",
@@ -5586,7 +5591,7 @@
                     "description": "Novi naziv brojača. ID entiteta ostaje isti."
                 },
                 "restore": {
-                    "name": "Obnovi",
+                    "name": "Vrati",
                     "description": "Vraća vrednost brojača kada se Home Assistant pokrene, umesto da kreće ispočetka od početne vrednosti."
                 }
             },
@@ -5611,18 +5616,18 @@
             "name": "Ažuriraj logički prekidač"
         },
         "input_button_update": {
-            "description": "Menja podešavanja tastera napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
+            "description": "Menja podešavanja dugmadi za unos kreiranih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
             "fields": {
                 "icon": {
                     "name": "Ikona",
-                    "description": "Nova ikona tastera."
+                    "description": "Nova ikona dugmeta za unos."
                 },
                 "name": {
                     "name": "Naziv",
-                    "description": "Novi naziv tastera. ID entiteta ostaje isti."
+                    "description": "Novi naziv dugmeta za unos. ID entiteta ostaje isti."
                 }
             },
-            "name": "Ažuriraj taster"
+            "name": "Ažuriraj dugme za unos"
         },
         "input_datetime_update": {
             "description": "Menja podešavanja datuma i vremena napravljenih u korisničkom interfejsu, isto kao njihovo uređivanje, i promena ostaje sačuvana. Ono što izostavite zadržava postojeću vrednost. ID entiteta ostaje isti.",
@@ -5700,7 +5705,7 @@
                     "description": "Novi naziv tajmera. ID entiteta ostaje isti."
                 },
                 "restore": {
-                    "name": "Obnovi",
+                    "name": "Vrati",
                     "description": "Vraća stanje tajmera kada se Home Assistant pokrene, tako da tajmer koji je radio nastavlja da radi i nakon ponovnog pokretanja."
                 }
             },
@@ -6005,7 +6010,8 @@
                     "name": "Jedinica za vidljivost"
                 },
                 "wind_speed_unit": {
-                    "description": "Jedinica za brzinu vetra koja se prikazuje. Null vraća na jedinicu koju bira Home Assistant."
+                    "description": "Jedinica za brzinu vetra koja se prikazuje. Null vraća na jedinicu koju bira Home Assistant.",
+                    "name": "Jedinica za brzinu vetra"
                 }
             },
             "description": "Postavlja jedinice u kojima se prikazuje jedan ili više entiteta vremenske prognoze, na isti način kao u podešavanjima entiteta. Izostavite jedinicu da je zadržite, ili je postavite na null da biste se vratili na jedinicu koju bira Home Assistant.",
@@ -6109,7 +6115,7 @@
                 }
             },
             "name": "Ukloni opcije",
-            "description": "Uklanja opcije iz padajućih lista (input selects) kreiranih u korisničkom interfejsu, i one ostaju uklonjene. Opcija koja nije tamo se preskače. Padajuća lista zadržava bar jednu opciju."
+            "description": "Uklanja opcije iz padajućih lista kreiranih u korisničkom interfejsu, i one ostaju uklonjene. Opcija koja nije tamo se preskače. Padajuća lista zadržava bar jednu opciju."
         },
         "lovelace_add_resource": {
             "name": "Dodaj resurs",
@@ -6825,7 +6831,8 @@
                 "switch": "Prekidač",
                 "tamper": "Neovlašćeno otvaranje",
                 "update": "Ažuriranje",
-                "vibration": "Vibracija"
+                "vibration": "Vibracija",
+                "window": "Prozor"
             }
         },
         "todo_item_status": {
@@ -6865,7 +6872,8 @@
                 "things": "Stvari",
                 "sidebar": "Bočna traka",
                 "sessions": "Prijavljen",
-                "browser": "Ovaj pregledač"
+                "browser": "Ovaj pregledač",
+                "xray": "X-ray"
             }
         },
         "severity": {
@@ -7750,7 +7758,7 @@
                     "spooked": "Malo sam se uplašio. Kartice ispod pokazuju šta me proganja i odakle da počnem."
                 },
                 "capped": "Sve ukupno iznosi {total}. Zadržavam na {number} dok ova provera ne prođe: {check}.",
-                "looking": "Daću vam broj čim svaka provera obavi svoj prvi pregled i dom se ustali nakon pokretanja.",
+                "looking": "Dajte mi nekoliko minuta nakon pokretanja. Najviše petnaest. Tada ćete dobiti broj.",
                 "no_score": {
                     "title": "Još uvek nemam šta da ocenim",
                     "text": "Nijedna od mojih provera se trenutno ne računa u vašem domu. Kartice ispod objašnjavaju zašto."
@@ -8086,7 +8094,8 @@
                 "tab_title": {
                     "description": "Prikazuje se posle naziva stranice, umesto „Home Assistant“. Ako ostane prazno, zadržava se podrazumevani naziv Home Assistanta.",
                     "name": "Naslov"
-                }
+                },
+                "intro": "Vaš sopstveni naziv i ikona za ovaj Home Assistant, umesto podrazumevanih. Korisno kada ih imate nekoliko u više kartica ili na tabletu na zidu. Otvorene kartice ih odmah prikazuju; Home Assistant instaliran kao aplikacija preuzima ih sledeći put kada proveri."
             },
             "discovery": {
                 "title": "Otkrivanje",
@@ -8100,8 +8109,10 @@
                     "per_person": "Svaka osoba takođe može da sakrije stavku za sebe ili da je premesti pomoću opcije {edit_sidebar} u Home Assistantu.",
                     "edit_sidebar": "Uredi bočnu traku",
                     "preview": "Kako izgleda u bočnoj traci",
-                    "name": "Prikaži X-ray u bočnoj traci"
-                }
+                    "name": "Prikaži X-ray u bočnoj traci",
+                    "description": "X-ray dobija sopstvenu stavku u bočnoj traci Home Assistanta, za svakog administratora. Isključite ovo i X-ray će i dalje biti ovde, kao kartica u mom panelu."
+                },
+                "title": "X-ray"
             }
         },
         "time_set_feature": {
@@ -8403,7 +8414,8 @@
                     "say": {
                         "none": "Nije stigao dotle: {count}.",
                         "steps": "Koraka do doma, prema merenju: {count}.",
-                        "weak": "Slaba veza: {count}."
+                        "weak": "Slaba veza: {count}.",
+                        "tried": "Poslednja poruka nije stigla dotle."
                     },
                     "not_home": "Od uređaja {device} nadalje ne znam putanju.",
                     "hop_probably": "{from} verovatno komunicira sa {to}: to sam zaključio na osnovu toga ko koga čuje. {strength}",
@@ -8425,7 +8437,13 @@
                         "unknown": "Nema očitavanja jačine veze."
                     },
                     "title": "Put do doma, prema merenju",
-                    "label": "Put do doma uređaja {device}, prema merenju"
+                    "label": "Put do doma uređaja {device}, prema merenju",
+                    "tile": "{device}, u prostoriji {area}.",
+                    "tried_short": "Poslednja poruka nije stigla dotle. Nije poznata nijedna putanja koja radi.",
+                    "tried": "Poslednja poruka do uređaja {device} nije stigla dotle. Ovo je putanja kojom je {integration} poslednji put pokušao, a ne putanja koja radi. Ispod je ono što Home Assistant kaže.",
+                    "tried_no_name": "Poslednja poruka do uređaja {device} nije stigla dotle. Ovo je putanja kojom je njegova mreža poslednji put pokušala, a ne putanja koja radi. Ispod je ono što Home Assistant kaže.",
+                    "hop_tried": "Poslednja poruka je pokušana od {from} do {to}. {strength}",
+                    "tried_pill": "pokušano · {strength}"
                 },
                 "picked": "Šta ste izabrali"
             },
@@ -8574,7 +8592,9 @@
                     "low": "Slaba",
                     "unreachable": "Nije dostupan",
                     "off": "Isključen"
-                }
+                },
+                "title": "Vaš dom kao lista.",
+                "label": "Vaš dom: spratovi, prostorije i uređaji"
             },
             "area": {
                 "label": "{area}. Uređaji: {count}.",
@@ -8607,7 +8627,8 @@
                 "unreachable": "Nisu dostupni: {count}",
                 "services": "Servisi",
                 "services_text": "Servisi: {count}. Poput vremenske prognoze, oni ne žive nigde, pa ih izostavljam sa slike.",
-                "off": "Isključeno: {count}"
+                "off": "Isključeno: {count}",
+                "worth_a_look": "Vredi pogledati"
             },
             "loose": {
                 "house": "Prostorije bez sprata nalaze se izvan kuće. Dodelite im sprat i useliće se.",
@@ -8624,7 +8645,9 @@
             "floor_devices": "Uređaji: {count}",
             "picture": {
                 "fit": "Prilagodi dom ekranu",
-                "label": "Slika vašeg doma. Prevucite je ili koristite tastere sa strelicama za pomeranje, plus i minus za zumiranje i nulu da je ponovo prilagodite ekranu."
+                "label": "Slika vašeg doma. Prevucite je ili koristite tastere sa strelicama za pomeranje, plus i minus za zumiranje i nulu da je ponovo prilagodite ekranu.",
+                "zoom_in": "Uvećaj",
+                "zoom_out": "Umanji"
             },
             "empty_floor_named": "{floor}, za sada nema prostorija na ovom spratu.",
             "no_floors": {
@@ -8650,7 +8673,8 @@
             "empty": {
                 "text": "Crtam vaš dom kao njegove spratove i prostorije, sa kvadratom za svaki uređaj. Napravite prostorije u Home Assistantu i ja ću ga nacrtati.",
                 "open_areas": "Otvori Prostorije",
-                "no_room": "Pogledaj šta još uvek nema prostoriju"
+                "no_room": "Pogledaj šta još uvek nema prostoriju",
+                "title": "Vaš dom još uvek nema prostorija"
             },
             "links": {
                 "problems": {
@@ -8680,7 +8704,9 @@
                 "label": "Pretraži svoj dom",
                 "more": "Prvih {shown} od ukupno {total}. Kucajte još da suzite pretragu."
             },
-            "try_again": "Pokušaj ponovo"
+            "try_again": "Pokušaj ponovo",
+            "whole_home": "Ceo dom",
+            "title": "X-ray"
         }
     }
 }
