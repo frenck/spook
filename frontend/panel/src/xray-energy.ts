@@ -1,0 +1,522 @@
+/**
+ * What the home uses right now, added up in the browser from the states.
+ *
+ * Never through X-ray's tick: power changes every second, and a tick asks
+ * the whole answer again. `spook/xray/energy` says which sensors count and
+ * where; the states say how much. The same sums as the backend's, ported
+ * from `custom_components/spook/xray_energy.py` (`power_in_watts`,
+ * `place`, `home_flows`, `home_use`). Both read their cases from one table,
+ * `tests/xray_energy_cases.json`, so the two cannot drift apart.
+ *
+ * So the page says what the energy dashboard says: each meter once, a home
+ * meter as the answer, a source without a number as 0. Only where nothing
+ * has a number, X-ray says it does not know, where the dashboard says 0.
+ */
+import type { HassEntity } from "@spook/shared/hass";
+import type {
+  XrayEnergy,
+  XrayEnergyMeter,
+  XrayEnergySource,
+} from "@spook/shared/websocket/xray-energy";
+
+/** In W, by the units Home Assistant's power converter knows. */
+const IN_WATTS: Readonly<Record<string, number>> = {
+  W: 1,
+  mW: 0.001,
+  kW: 1_000,
+  MW: 1_000_000,
+  GW: 1_000_000_000,
+  TW: 1_000_000_000_000,
+  "BTU/h": 0.29307107,
+};
+
+// What Python's `float` reads, and nothing more: JavaScript's `Number` also
+// takes "" as 0 and "0x10" as 16, which a sensor never means.
+const A_NUMBER = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*$/;
+
+/**
+ * The power a sensor measures now in W, null when it says none.
+ *
+ * Unavailable, unknown or not a number is no power at all, not 0 W, and so
+ * is nan or inf. A unit that is not one of power is none either.
+ */
+export const wattsOf = (state: HassEntity | undefined): number | null => {
+  if (!state || !A_NUMBER.test(state.state)) {
+    return null;
+  }
+
+  const factor = IN_WATTS[String(state.attributes.unit_of_measurement)];
+  if (factor === undefined) {
+    return null;
+  }
+
+  const watts = Number(state.state) * factor;
+  return Number.isFinite(watts) ? watts : null;
+};
+
+/** A sum of meters, and whether one of them had nothing to give. */
+export interface Added {
+  value: number;
+  /** One of them had no number: the value is a lower bound. */
+  atLeast: boolean;
+  /** The parts of a meter in it measured more than the meter did. */
+  partsOver: boolean;
+  /** One of them gave a number. */
+  known: boolean;
+}
+
+const nothingAdded = (): Added => ({
+  value: 0,
+  atLeast: false,
+  partsOver: false,
+  known: false,
+});
+
+const add = (added: Added, value: number | null) => {
+  if (value === null) {
+    added.atLeast = true;
+  } else {
+    added.value += value;
+    added.known = true;
+  }
+};
+
+/** A sum for the page: null when not one meter gave a number, never 0. */
+export const valueOf = (added: Added): number | null =>
+  !added.known && added.atLeast ? null : added.value;
+
+/** A meter, as far as placing it goes. */
+export interface Placeable {
+  energy: string;
+  area: string | null;
+}
+
+export interface Placed {
+  /** The rest of each meter: what it measured minus its parts. */
+  rests: Map<string, number | null>;
+  /** By area, null for the meters in no room. */
+  rooms: Map<string | null, Added>;
+  /** What the meters at the top add up to: what the energy dashboard counts. */
+  total: Added;
+  /** The meters whose parts measured more than they did. */
+  partsOver: Set<string>;
+}
+
+/**
+ * Place what each meter measured in its room, each part once.
+ *
+ * `values` holds what each meter that takes part measured, null for one
+ * that had nothing to give. `partOf` holds the meter each counts inside. A
+ * room gets the rest of each of its meters, so a part counts in its own
+ * room and only the rest at its parent. A rest below zero is zero, and the
+ * meter and its room say `partsOver`.
+ */
+export const place = (
+  meters: readonly Placeable[],
+  values: ReadonlyMap<string, number | null>,
+  partOf: ReadonlyMap<string, string | null>,
+): Placed => {
+  const takingPart = meters.filter((meter) => values.has(meter.energy));
+  const inside = new Map<string, Added>();
+  const insideOf = (energy: string) => {
+    let added = inside.get(energy);
+    if (!added) {
+      added = nothingAdded();
+      inside.set(energy, added);
+    }
+    return added;
+  };
+
+  const total = nothingAdded();
+  for (const meter of takingPart) {
+    const value = values.get(meter.energy) ?? null;
+    const parent = partOf.get(meter.energy) ?? null;
+    if (parent === null) {
+      add(total, value);
+      continue;
+    }
+
+    add(insideOf(parent), value);
+    if (value !== null) {
+      alsoOffAbove(insideOf, values, partOf, parent, value);
+    }
+  }
+
+  const rests = new Map<string, number | null>();
+  const rooms = new Map<string | null, Added>();
+  const partsOver = new Set<string>();
+  for (const meter of takingPart) {
+    const value = values.get(meter.energy) ?? null;
+    const parts = inside.get(meter.energy)?.value ?? 0;
+    const rest = value === null ? null : Math.max(value - parts, 0);
+    rests.set(meter.energy, rest);
+
+    let room = rooms.get(meter.area);
+    if (!room) {
+      room = nothingAdded();
+      rooms.set(meter.area, room);
+    }
+    add(room, rest);
+
+    if (value !== null && parts > value) {
+      partsOver.add(meter.energy);
+      room.partsOver = true;
+    }
+  }
+
+  return { rests, rooms, total, partsOver };
+};
+
+/**
+ * Take a part off the meters above a parent that has no number.
+ *
+ * What the part measured is in its parent, and so in the parent's parent:
+ * with the parent's number missing, it comes off the nearest one above that
+ * has one. Else the part counts twice.
+ */
+const alsoOffAbove = (
+  insideOf: (energy: string) => Added,
+  values: ReadonlyMap<string, number | null>,
+  partOf: ReadonlyMap<string, string | null>,
+  parent: string,
+  value: number,
+) => {
+  const seen = new Set([parent]);
+  let up: string | null = parent;
+  // A meter not taking part has a number as far as this goes: the walk ends.
+  while (up !== null && values.has(up) && values.get(up) === null) {
+    up = partOf.get(up) ?? null;
+    if (up === null || seen.has(up)) {
+      return;
+    }
+    seen.add(up);
+    insideOf(up).value += value;
+  }
+};
+
+/** The flows of the home, in one unit. Null is a meter the settings lack. */
+interface Flows {
+  fromGrid: number | null;
+  toGrid: number | null;
+  solar: number | null;
+  fromBattery: number;
+  toBattery: number;
+  measured: Map<string, number> | null;
+  home: number | null;
+}
+
+/** The battery flows measured per direction, by the energy dashboard's name. */
+const BATTERY_FLOWS = [
+  "grid_to_battery",
+  "solar_to_battery",
+  "battery_to_home",
+  "battery_to_grid",
+];
+
+/** Enough to tell what the home uses by, once one of them has a number. */
+const TELLING = new Set(["home", "from_grid", "to_grid", "solar"]);
+
+type Part = readonly [part: string, value: number | null];
+
+/** What the home used: the frontend's `computeConsumptionSingle`, never below zero. */
+const homeUse = (flows: Flows): number => {
+  if (flows.home !== null) {
+    return Math.max(flows.home, 0);
+  }
+
+  const fromGrid = Math.max(flows.fromGrid ?? 0, 0);
+  const toGrid = Math.max(flows.toGrid ?? 0, 0);
+  const solar = Math.max(flows.solar ?? 0, 0);
+  let fromBattery = Math.max(flows.fromBattery, 0);
+  let toBattery = Math.max(flows.toBattery, 0);
+
+  if (flows.measured) {
+    const flow = (name: string) => Math.max(flows.measured?.get(name) ?? 0, 0);
+    // A battery flow over a meter the settings do not have stays out.
+    toBattery +=
+      (flows.fromGrid !== null ? flow("grid_to_battery") : 0) +
+      (flows.solar !== null ? flow("solar_to_battery") : 0);
+    fromBattery +=
+      flow("battery_to_home") +
+      (flows.toGrid !== null ? flow("battery_to_grid") : 0);
+  }
+
+  return Math.max(fromGrid + solar + fromBattery - toGrid - toBattery, 0);
+};
+
+const flowsOf = (parts: readonly Part[]): Flows => {
+  const totals = new Map<string, number>();
+  for (const [part, value] of parts) {
+    totals.set(part, (totals.get(part) ?? 0) + (value ?? 0));
+  }
+
+  const net = totals.get("battery_net") ?? 0;
+  const measured = new Map(
+    BATTERY_FLOWS.filter((flow) => totals.has(flow)).map(
+      (flow) => [flow, totals.get(flow)!] as const,
+    ),
+  );
+  return {
+    fromGrid: totals.get("from_grid") ?? null,
+    toGrid: totals.get("to_grid") ?? null,
+    solar: totals.get("solar") ?? null,
+    fromBattery: (totals.get("from_battery") ?? 0) + Math.max(net, 0),
+    toBattery: (totals.get("to_battery") ?? 0) + Math.max(-net, 0),
+    measured: measured.size > 0 ? measured : null,
+    home: totals.get("home") ?? null,
+  };
+};
+
+/** The parts one power number of a source plays, by its sign. */
+const signedParts = (type: string, value: number | null): Part[] => {
+  if (value === null) {
+    return signedParts(type, 0).map(([part]) => [part, null] as const);
+  }
+  switch (type) {
+    case "grid":
+      return [
+        ["from_grid", Math.max(value, 0)],
+        ["to_grid", Math.max(-value, 0)],
+      ];
+    case "solar":
+      return [["solar", Math.max(value, 0)]];
+    case "battery":
+      return [["battery_net", value]];
+    default:
+      return [["home", value]];
+  }
+};
+
+/**
+ * The parts a source plays in the home's power now, the way the energy
+ * dashboard's power view reads them. A power sensor without a number goes
+ * into `missing`, and counts as 0; a home meter without one is left out.
+ */
+const powerParts = (
+  source: Pick<XrayEnergySource, "type" | "power" | "power_flows">,
+  watts: ReadonlyMap<string, number | null>,
+  missing: string[],
+): Part[] => {
+  const read = (entityId: string) => {
+    const value = watts.get(entityId) ?? null;
+    if (value === null) {
+      missing.push(entityId);
+    }
+    return value;
+  };
+
+  const flows = Object.entries(source.power_flows);
+  if (source.type === "battery" && flows.length > 0) {
+    return flows.map(
+      ([flow, entityId]) => [flow, Math.max(read(entityId) ?? 0, 0)] as const,
+    );
+  }
+  if (!source.power) {
+    return [];
+  }
+
+  const value = read(source.power);
+  if (value === null && source.type === "home") {
+    return [];
+  }
+  return signedParts(source.type, value);
+};
+
+/**
+ * What the home uses now, the energy dashboard's way, and the power sensors
+ * of the sources that had no number. Null when not one grid, sun or home
+ * meter has a number: a home whose meters say nothing does not use nothing.
+ */
+export const homePower = (
+  sources: readonly Pick<XrayEnergySource, "type" | "power" | "power_flows">[],
+  watts: ReadonlyMap<string, number | null>,
+): { home: number | null; missing: string[] } => {
+  const missing: string[] = [];
+  const parts = sources.flatMap((source) => powerParts(source, watts, missing));
+  const told = parts.some(
+    ([part, value]) => TELLING.has(part) && value !== null,
+  );
+  return { home: told ? homeUse(flowsOf(parts)) : null, missing };
+};
+
+/** What the home and each room use right now. */
+export interface PowerNow {
+  /** Null when no power tells it, or the energy settings are not set up. */
+  home: number | null;
+  /** The power sensors of the sources without a number, counted as 0. */
+  homeMissing: string[];
+  placed: Placed;
+  /** What the meters place in all, null when not one has a number. */
+  placedValue: number | null;
+  /** What the home uses that no meter places, never below zero. */
+  notPlaced: number | null;
+  /** The meters place more than the home uses. */
+  over: boolean;
+  /** The power of every power sensor in the answer, in W. */
+  watts: Map<string, number | null>;
+}
+
+/**
+ * The meter each meter with power counts in right now: the one whose
+ * `minus_now` names its power sensor. The backend says it that way, as the
+ * parts to take off a meter.
+ */
+const partOfNow = (energy: XrayEnergy): Map<string, string | null> => {
+  const byPower = new Map<string, string>();
+  for (const meter of energy.meters) {
+    for (const power of meter.minus_now) {
+      byPower.set(power, meter.energy);
+    }
+  }
+  return new Map(
+    energy.meters.map((meter) => [
+      meter.energy,
+      meter.power ? (byPower.get(meter.power) ?? null) : null,
+    ]),
+  );
+};
+
+/** What the home and each room use right now, from the states. */
+export const powerNow = (
+  energy: XrayEnergy,
+  states: Readonly<Record<string, HassEntity>>,
+): PowerNow => {
+  const watts = new Map<string, number | null>();
+  const read = (entityId: string) => {
+    if (!watts.has(entityId)) {
+      watts.set(entityId, wattsOf(states[entityId]));
+    }
+    return watts.get(entityId) ?? null;
+  };
+  for (const sensor of energy.sensors) {
+    if (sensor.kind === "power") {
+      read(sensor.entity_id);
+    }
+  }
+
+  const values = new Map(
+    energy.meters
+      .filter((meter) => meter.power)
+      .map((meter) => [meter.energy, read(meter.power!)] as const),
+  );
+  const placed = place(energy.meters, values, partOfNow(energy));
+
+  const sourceWatts = new Map<string, number | null>();
+  for (const source of energy.sources) {
+    for (const entityId of [
+      source.power,
+      ...Object.values(source.power_flows),
+    ]) {
+      if (entityId) {
+        sourceWatts.set(entityId, read(entityId));
+      }
+    }
+  }
+  const { home, missing } = energy.set_up
+    ? homePower(energy.sources, sourceWatts)
+    : { home: null, missing: [] };
+
+  const placedValue = energy.set_up ? valueOf(placed.total) : null;
+  return {
+    home,
+    homeMissing: missing,
+    placed,
+    placedValue,
+    notPlaced:
+      home === null || placedValue === null
+        ? null
+        : Math.max(home - placed.total.value, 0),
+    over: home !== null && placedValue !== null && placed.total.value > home,
+    watts,
+  };
+};
+
+/** What a device uses right now. */
+export interface DeviceNow {
+  value: number;
+  /** One of its sensors has no number: the value is a lower bound. */
+  atLeast: boolean;
+}
+
+/**
+ * Whether a meter above it, on the same device, has a number right now:
+ * like a power strip measuring in all and per outlet. What the device uses
+ * is the strip's, not the strip's and its outlets'. A port of
+ * `covered_on_its_device` in `xray_energy.py`.
+ */
+const coveredNow = (
+  meter: XrayEnergyMeter,
+  meters: ReadonlyMap<string, XrayEnergyMeter>,
+  partOf: ReadonlyMap<string, string | null>,
+  watts: ReadonlyMap<string, number | null>,
+  deviceOf: (entityId: string | null) => string | null,
+): boolean => {
+  const seen = new Set([meter.energy]);
+  let parent = partOf.get(meter.energy) ?? null;
+  while (parent !== null && !seen.has(parent)) {
+    seen.add(parent);
+    const up = meters.get(parent);
+    if (up === undefined) {
+      return false;
+    }
+    if (
+      deviceOf(up.power) === deviceOf(meter.power) &&
+      up.power !== null &&
+      (watts.get(up.power) ?? null) !== null
+    ) {
+      return true;
+    }
+    parent = partOf.get(up.energy) ?? null;
+  }
+  return false;
+};
+
+/**
+ * What each device uses right now, by device ID, for "using the most". The
+ * meters on the grid and the inverter measure where power comes from, so
+ * they use nothing here, and a meter a meter above on its device covers
+ * counts once. Without energy settings nothing is added up: a device shows
+ * the biggest of its power sensors.
+ */
+export const devicesNow = (
+  energy: XrayEnergy,
+  watts: ReadonlyMap<string, number | null>,
+): Map<string, DeviceNow> => {
+  const sensorOf = new Map(
+    energy.sensors.map((sensor) => [sensor.entity_id, sensor]),
+  );
+  const deviceOf = (entityId: string | null) =>
+    entityId === null ? null : (sensorOf.get(entityId)?.device ?? null);
+  const meters = new Map(energy.meters.map((meter) => [meter.energy, meter]));
+  const meterOf = new Map(
+    energy.meters
+      .filter((meter) => meter.power !== null)
+      .map((meter) => [meter.power!, meter]),
+  );
+  const partOf = partOfNow(energy);
+
+  const used = new Map<string, DeviceNow>();
+  for (const [device, its] of Object.entries(energy.devices)) {
+    const values = its.its_power
+      .filter((entityId) => !sensorOf.get(entityId)?.source)
+      .filter((entityId) => {
+        const meter = meterOf.get(entityId);
+        return (
+          meter === undefined ||
+          !coveredNow(meter, meters, partOf, watts, deviceOf)
+        );
+      })
+      .map((entityId) => watts.get(entityId) ?? null);
+    const known = values.filter((value) => value !== null);
+    if (known.length === 0) {
+      continue;
+    }
+    used.set(device, {
+      value: energy.set_up
+        ? known.reduce((sum, value) => sum + value, 0)
+        : Math.max(...known),
+      atLeast: known.length < values.length,
+    });
+  }
+  return used;
+};

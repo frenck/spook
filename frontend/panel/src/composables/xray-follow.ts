@@ -172,6 +172,17 @@ export const useXrayFollow = <Answer>(
     subscribe();
   };
 
+  /**
+   * Asks again now, for what changes without a tick, like statistics that
+   * compile every five minutes. Not while Spook is away or a read failed:
+   * then it waits, or a retry starts over.
+   */
+  const refresh = () => {
+    if (!stopped && unsubscribe !== undefined && problem.value === undefined) {
+      void askNow(generation);
+    }
+  };
+
   const connection = hass.value.connection;
   connection.addEventListener("ready", reconnected);
 
@@ -184,5 +195,5 @@ export const useXrayFollow = <Answer>(
 
   subscribe();
 
-  return { answer, problem, retrying, retry };
+  return { answer, problem, retrying, retry, refresh };
 };

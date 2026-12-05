@@ -1,0 +1,123 @@
+/**
+ * How tall a tile of the Energy lens has to be, so nothing on it gets cut:
+ * not the name of a room, not a sentence. The name is the tile, so when
+ * its number does not fit beside it, the number moves to a line of its
+ * own; a sentence that does not fit on one line wraps to two.
+ *
+ * A name longer than its tile wraps as well. The layout places the tiles
+ * before they are drawn, so this guesses the
+ * width of a text from its length, on the wide side: a tile with a line to
+ * spare beats a name with an ellipsis.
+ */
+import type { Translate } from "./composables/strings";
+import { columnsIn, PITCH, type DrawnArea } from "./xray";
+import type { EnergyRoom, EnergyWhen } from "./xray-energy-home";
+import {
+  amountOf,
+  footSentence,
+  sensorsSentence,
+  shareSentence,
+} from "./xray-energy-words";
+
+// The padding of a tile on both sides, and its border.
+const INSET = 12 + 12 + 2;
+// One line of the head, and one of a sentence.
+const HEAD_LINE = 20;
+const SENTENCE_LINE = 15;
+
+/** About how wide a text is, in pixels, at this size. */
+const widthOf = (text: string, size: number, bold = false): number =>
+  text.length * size * (bold ? 0.62 : 0.58);
+
+/** How many lines a text takes in this width. */
+const linesOf = (text: string, size: number, width: number): number =>
+  Math.max(1, Math.ceil(widthOf(text, size) / width));
+
+/** What a tile says, as the tile draws it. */
+const textsOf = (
+  room: EnergyRoom,
+  when: EnergyWhen,
+  setUp: boolean,
+  language: string,
+  t: Translate,
+) => {
+  const amount =
+    room.counted && room.value !== null
+      ? amountOf(room.value, when, language)
+      : undefined;
+
+  return {
+    amount,
+    share: room.counted ? shareSentence(room, when, t) : undefined,
+    sensors: sensorsSentence(room, when, t),
+    foot: footSentence(room, when, setUp, t).text,
+  };
+};
+
+/** The height of the tile of this area, at this width. */
+export const energyTileHeight = (
+  area: DrawnArea,
+  width: number,
+  room: EnergyRoom,
+  options: {
+    when: EnergyWhen;
+    setUp: boolean;
+    language: string;
+    t: Translate;
+  },
+): number => {
+  const inner = width - INSET;
+  const texts = textsOf(
+    room,
+    options.when,
+    options.setUp,
+    options.language,
+    options.t,
+  );
+
+  // The head: the icon, the name, and its number or its device count.
+  const name = 18 + 7 + widthOf(area.name, 13.5, true);
+  // The number by a wide one of its kind, not the one of this moment: a
+  // tile that grows and shrinks every few seconds moves the whole house.
+  const wide = amountOf(
+    options.when === "now" ? 9990 : 99.9,
+    options.when,
+    options.language,
+  );
+  const right = texts.amount
+    ? widthOf(wide.number, 15, true) +
+      2 +
+      widthOf(wide.unit, 11) +
+      (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 11) + 4 : 0)
+    : widthOf(String(room.devices), 12);
+  // A name too long for its tile wraps too, beside its icon.
+  const nameLines = Math.max(1, Math.ceil(name / inner));
+  const head =
+    nameLines === 1 && name + 4 + right <= inner
+      ? HEAD_LINE
+      : (nameLines + 1) * HEAD_LINE;
+
+  // The sentences: each wraps as far as it has to.
+  const extra = (text: string | undefined, size: number) =>
+    text === undefined ? 0 : (linesOf(text, size, inner) - 1) * SENTENCE_LINE;
+
+  const rows =
+    area.devices.length === 0
+      ? 0
+      : Math.ceil(area.devices.length / columnsIn(width));
+
+  // Padding, the head, the bar and its line, the squares, the foot,
+  // padding and the border.
+  return (
+    11 +
+    head +
+    36 +
+    extra(texts.share ?? texts.sensors, 11.5) +
+    8 +
+    rows * PITCH +
+    21 +
+    extra(texts.foot, 11) +
+    10 +
+    2
+  );
+};

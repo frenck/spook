@@ -8,6 +8,8 @@ recorder, and is tested in `test_xray_energy_today`.
 from __future__ import annotations
 
 from datetime import timedelta
+import json
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
@@ -17,20 +19,23 @@ from homeassistant.helpers import (
     device_registry as dr,
     entity_registry as er,
 )
+from homeassistant.core import State
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
 from custom_components.spook.xray import DATA_XRAY, SIGNAL_XRAY_CHANGED, async_get_xray
 from custom_components.spook.xray_energy import (
     DATA_XRAY_ENERGY,
-    HomeFlows,
+    Added,
+    EnergySource,
     Meter,
+    _async_home_power,
     async_get_xray_energy,
     async_power_now,
     energy_answer,
-    home_use,
     place,
     power_answer,
+    power_in_watts,
 )
 from tests.xray_energy_home import (
     HOME_WATTS,
@@ -82,15 +87,15 @@ async def energy_home(hass: HomeAssistant, home: dict[str, str]) -> dict[str, st
     return home
 
 
-def _meter(energy: str, area: str | None, included_in: str | None = None) -> Meter:
-    """Return a meter for the sums, with its parent as its part of both ways."""
+def _meter(energy: str, area: str | None) -> Meter:
+    """Return a meter for the sums: where it counts in is given to `place`."""
     return Meter(
         energy=energy,
         power=None,
         name=None,
-        included_in=included_in,
-        part_of_now=included_in,
-        part_of_today=included_in,
+        included_in=None,
+        part_of_now=None,
+        part_of_today=None,
         device_id=None,
         area_id=area,
     )
@@ -101,189 +106,100 @@ def _rooms_total(placed: Any) -> float:
     return sum(added.value for added in placed.rooms.values())
 
 
-# The sums.
+# The sums. The panel adds up what the home uses right now in the browser,
+# from the states, with a port of these sums: both read their cases from
+# one table, so the two cannot drift apart. A case is named after the test
+# it was here, and `why` says what it pins.
+CASES: dict[str, list[dict[str, Any]]] = json.loads(
+    (Path(__file__).parent / "xray_energy_cases.json").read_text(encoding="utf-8")
+)
 
 
-def test_place_a_chain_of_three_over_three_rooms() -> None:
-    """Test a meter, its part and the part of that, each in its own room.
-
-    The rooms add up to what the top meter measured: what the energy
-    dashboard counts, once.
-    """
-    meters = [
-        _meter("sensor.house", "cupboard"),
-        _meter("sensor.ground_floor", "hallway", "sensor.house"),
-        _meter("sensor.oven", "kitchen", "sensor.ground_floor"),
-    ]
-    values = {"sensor.house": 10.0, "sensor.ground_floor": 6.0, "sensor.oven": 2.5}
-
-    placed = place(
-        meters, values, {meter.energy: meter.included_in for meter in meters}
+def _by_name(kind: str) -> Any:
+    """Return the cases of one kind, each named in the test's ID."""
+    return pytest.mark.parametrize(
+        "case", CASES[kind], ids=[case["name"] for case in CASES[kind]]
     )
 
-    assert placed.rests == {
-        "sensor.house": 4.0,
-        "sensor.ground_floor": 3.5,
-        "sensor.oven": 2.5,
-    }
-    assert placed.total.value == values["sensor.house"]
-    assert _rooms_total(placed) == placed.total.value
+
+def _value_of(added: Added) -> float | None:
+    """Return a sum the way the answers say it: not known is None, never 0."""
+    return None if not added.known and added.at_least else added.value
 
 
-def test_place_a_part_of_a_meter_not_in_the_settings() -> None:
-    """Test a meter that names a parent the settings do not have.
+@_by_name("watts")
+def test_power_in_watts(case: dict[str, Any]) -> None:
+    """Test what a power sensor says, in W, case by case."""
+    attributes = {} if case["unit"] is None else {"unit_of_measurement": case["unit"]}
 
-    The part of nothing counts on its own, at the top, like the energy
-    dashboard counts it.
-    """
-    meters = [
-        _meter("sensor.dryer", "laundry"),
-        _meter("sensor.lamp", "hallway", "sensor.not_in_the_settings"),
+    watts = power_in_watts(State("sensor.power", case["state"], attributes))
+
+    assert watts == (None if case["watts"] is None else pytest.approx(case["watts"]))
+
+
+@_by_name("place")
+def test_place(case: dict[str, Any]) -> None:
+    """Test where the meters place what they measured, case by case."""
+    meters = [_meter(meter["energy"], meter["area"]) for meter in case["meters"]]
+    part_of = {meter["energy"]: meter["part_of"] for meter in case["meters"]}
+
+    placed = place(meters, case["values"], part_of)
+
+    assert placed.rests == pytest.approx(case["rests"])
+    assert placed.total.value == pytest.approx(case["total"]["value"])
+    assert placed.total.at_least == case["total"]["at_least"]
+    assert [
+        {
+            "area": area_id,
+            "value": _value_of(added),
+            "at_least": added.at_least,
+            "parts_over": added.parts_over,
+        }
+        for area_id, added in sorted(
+            placed.rooms.items(), key=lambda item: (item[0] is not None, item[0])
+        )
+    ] == [
+        room
+        | {"value": None if room["value"] is None else pytest.approx(room["value"])}
+        for room in case["rooms"]
     ]
-    values = {"sensor.dryer": 3.0, "sensor.lamp": 0.5}
-
-    placed = place(meters, values, {"sensor.dryer": None, "sensor.lamp": None})
-
-    assert placed.total.value == sum(values.values())
-    assert _rooms_total(placed) == placed.total.value
+    assert placed.parts_over == set(case["parts_over"])
 
 
-def test_place_a_meter_with_no_value() -> None:
-    """Test a meter with nothing to give: its room and the total say at least."""
-    meters = [_meter("sensor.dryer", "laundry"), _meter("sensor.lamp", "hallway")]
+@_by_name("home")
+async def test_home_use_like_the_energy_dashboard(
+    hass: HomeAssistant, case: dict[str, Any]
+) -> None:
+    """Test what the home uses now, case by case, against the frontend's sum.
 
-    dryer = 3.0
-    placed = place(
-        meters, {"sensor.dryer": dryer, "sensor.lamp": None}, {"sensor.dryer": None}
-    )
-
-    assert placed.total.value == dryer
-    assert placed.total.at_least
-    assert placed.rooms["hallway"].at_least
-    assert not placed.rooms["laundry"].at_least
-
-
-def test_place_parts_above_their_parent() -> None:
-    """Test parts measured a moment apart from their parent: the rest is zero.
-
-    Then the rooms add up to more than the meters at the top, and the
-    parent says so.
+    From the power of its sources, the way the energy dashboard's power view
+    reads them: a source without a number counts as 0 and is named, and not
+    one grid, sun or home meter with a number is not known.
     """
-    meters = [
-        _meter("sensor.group", "cupboard"),
-        _meter("sensor.part", "kitchen", "sensor.group"),
+    for entity_id, watts in case["watts"].items():
+        hass.states.async_set(
+            entity_id,
+            "unavailable" if watts is None else str(watts),
+            {"unit_of_measurement": "W"},
+        )
+    sources = [
+        EnergySource(
+            type=source["type"],
+            name=None,
+            power=source["power"],
+            power_flows=source["power_flows"],
+            power_from=(),
+            energy={},
+            device_id=None,
+            area_id=None,
+        )
+        for source in case["sources"]
     ]
 
-    placed = place(
-        meters,
-        {"sensor.group": 1.0, "sensor.part": 1.2},
-        {meter.energy: meter.included_in for meter in meters},
-    )
+    home, missing = _async_home_power(hass, sources)
 
-    assert placed.rests["sensor.group"] == 0.0
-    assert placed.parts_over == {"sensor.group"}
-    assert placed.rooms["cupboard"].parts_over
-    assert not placed.rooms["kitchen"].parts_over
-
-
-def test_place_parts_of_a_meter_with_no_value() -> None:
-    """Test a meter without a number between its parent and its own part.
-
-    What its part measured is in it, so it comes off the parent too: else
-    the part counts twice, in its own room and in the parent's rest.
-    """
-    meters = [
-        _meter("sensor.house", "cupboard"),
-        _meter("sensor.ground_floor", "hallway", "sensor.house"),
-        _meter("sensor.oven", "kitchen", "sensor.ground_floor"),
-    ]
-    house, oven = 100.0, 30.0
-
-    placed = place(
-        meters,
-        {"sensor.house": house, "sensor.ground_floor": None, "sensor.oven": oven},
-        {meter.energy: meter.included_in for meter in meters},
-    )
-
-    assert placed.rests == {
-        "sensor.house": house - oven,
-        "sensor.ground_floor": None,
-        "sensor.oven": oven,
-    }
-    assert placed.total.value == house
-    assert _rooms_total(placed) == placed.total.value
-    assert placed.rooms["hallway"].at_least
-
-
-# Each row: the flows, what the home used, and where the frontend says so.
-# Frontend d5c9dc89df: `src/data/energy.ts`, `computeConsumptionSingle` at
-# line 2323 and `inferConsumption` at line 2227 for the sum; the power view
-# reads its flows in `hui-power-sankey-card.ts`, `_computePowerData` at line
-# 720. Core 2026.12.0: the source types in `energy/data.py` lines 124 to 209.
-#
-# A source without a number is not a row here: it never reaches the sum.
-# The power view counts its state as 0 (`hui-power-sankey-card.ts:831`), and
-# the energy view a statistic without a row in the period as 0
-# (`energy.ts:2168` to `:2172`). A home meter without one is left out, and
-# the sources are added up instead (`hui-power-sankey-card.ts:788` to `:792`,
-# `energy.ts:2155` and `:2186`). X-ray does the same, and names the source in
-# `home_missing`: see `test_power_now_with_the_inverter_asleep` and
-# `test_energy_today_with_the_sun_not_up_yet`. Except when not one grid, sun
-# or home meter has a number: the dashboard says 0, X-ray says it does not
-# know (`test_power_now_with_no_source_measuring`).
-HOME_USE_CASES = [
-    # A home meter is the answer, whatever else is measured:
-    # `energy.ts:2186` (energy) and `hui-power-sankey-card.ts:788` (power).
-    (HomeFlows(from_grid=500.0, solar=900.0, home=1234.0), 1234.0),
-    # The grid only: what came in minus what went out, `energy.ts:2237`.
-    (HomeFlows(from_grid=700.0, to_grid=0.0), 700.0),
-    # The grid and the sun, `energy.ts:2237`.
-    (HomeFlows(from_grid=800.0, to_grid=0.0, solar=1000.0), 1800.0),
-    # The sun sending some to the grid, `energy.ts:2237`.
-    (HomeFlows(from_grid=0.0, to_grid=300.0, solar=1000.0), 700.0),
-    # A battery measured in total, discharging and charging:
-    # `energy.ts:2237`, net per `hui-power-sankey-card.ts:779`.
-    (HomeFlows(from_grid=100.0, to_grid=0.0, solar=0.0, from_battery=400.0), 500.0),
-    (HomeFlows(from_grid=100.0, to_grid=0.0, solar=1000.0, to_battery=600.0), 500.0),
-    # A battery measured per direction, `energy.ts:2336` to `:2348`.
-    (
-        HomeFlows(
-            from_grid=200.0,
-            to_grid=50.0,
-            solar=1000.0,
-            measured={
-                "grid_to_battery": 100.0,
-                "solar_to_battery": 300.0,
-                "battery_to_home": 250.0,
-                "battery_to_grid": 50.0,
-            },
-        ),
-        200.0 + 1000.0 + 250.0 + 50.0 - 50.0 - 100.0 - 300.0,
-    ),
-    # A battery flow over a meter the settings do not have stays out,
-    # `energy.ts:2340` (`metered`): no grid meter, so grid to battery and
-    # battery to grid are not counted.
-    (
-        HomeFlows(
-            solar=1000.0,
-            measured={
-                "grid_to_battery": 100.0,
-                "solar_to_battery": 300.0,
-                "battery_to_home": 250.0,
-                "battery_to_grid": 50.0,
-            },
-        ),
-        1000.0 + 250.0 - 300.0,
-    ),
-    # Never below zero, `hui-power-sankey-card.ts:823`.
-    (HomeFlows(from_grid=0.0, to_grid=500.0, solar=100.0), 0.0),
-]
-
-
-@pytest.mark.parametrize(("flows", "used"), HOME_USE_CASES)
-def test_home_use_like_the_energy_dashboard(flows: HomeFlows, used: float) -> None:
-    """Test what the home used, case by case, against the frontend's sum."""
-    assert home_use(flows) == pytest.approx(used)
+    assert home == (None if case["home"] is None else pytest.approx(case["home"]))
+    assert sorted(missing) == case["home_missing"]
 
 
 # What measures, and how it counts.

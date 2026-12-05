@@ -13,6 +13,7 @@ import { computed, type ComputedRef } from "vue";
 import { useRoute, type LocationQuery } from "vue-router";
 import {
   DEVICES_ALERT_ICON,
+  ENERGY_MONITOR_ICON,
   MESH_NETWORK_ICON,
   type Icon,
 } from "../spook-icons";
@@ -34,7 +35,7 @@ export const LENSES: readonly XrayLensItem[] = [
   { lens: "who_uses", icon: "i-mdi-robot-outline", live: false },
   { lens: "problems", icon: DEVICES_ALERT_ICON, live: false },
   { lens: "connections", icon: MESH_NETWORK_ICON, live: true },
-  { lens: "energy", icon: "i-mdi-lightning-bolt-outline", live: false },
+  { lens: "energy", icon: ENERGY_MONITOR_ICON, live: true },
 ];
 
 /** The lens without one in the address. */
@@ -54,11 +55,12 @@ export const useXrayLens = (): ComputedRef<XrayLens> => {
 
 /**
  * What a link inside X-ray carries along: the view and the lens it was
- * made in. So the way back, by a link or a breadcrumb, opens the same.
+ * made in, and what the Energy lens looks at. So the way back, by a link
+ * or a breadcrumb, opens the same.
  */
 export const keptQuery = (query: LocationQuery): LocationQuery =>
   Object.fromEntries(
-    (["view", "lens"] as const)
+    (["view", "lens", "energy"] as const)
       .filter((key) => query[key])
       .map((key) => [key, query[key]!]),
   );
