@@ -82,9 +82,11 @@ _SECRET_IN_TEXT: Final = re.compile(
 # A user and password in a URL, `http://admin:hunter2@192.168.1.2`. Up to
 # the last `@` before the path: a password can hold an `@`, `?` or `#` of its
 # own. An `@` in a query cuts away more than a login, which is the safe side.
-# The scheme is optional: `//admin:hunter2@hub` is a URL too.
+# The scheme is optional: `//admin:hunter2@hub` is a URL too. A scheme only
+# starts where a word does: tried at every letter of a long word, the match
+# would take quadratic time.
 _URL_LOGIN: Final = re.compile(
-    r"(?P<scheme>(?:[a-z][a-z0-9+.-]*:)?//)[^/\s]*@", re.IGNORECASE
+    r"(?P<scheme>(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:)?//)[^/\s]*@", re.IGNORECASE
 )
 
 # A query value of a URL, `?access_token=abc`, or one in its fragment,
@@ -105,7 +107,7 @@ _HEADER_LINE: Final = re.compile(
 # `{'X-Api-Key': 'x'}`, up to where its value starts. Whether the key is a
 # secret is up to the same check as a key.
 _MAPPING_KEY: Final = re.compile(
-    r"""(?P<quote>["'])(?P<name>[^"'\s]+)(?P=quote)\s*[:=]\s*"""
+    r"""(?P<quote>["'])(?P<name>[^"'\r\n]+)(?P=quote)\s*[:=]\s*"""
 )
 
 # A key of a key=value pair in a log line, `password=hunter2 user=admin`,
@@ -220,7 +222,16 @@ def _container_end(text: str, start: int) -> int:
             if depth == 0:
                 return position
         elif character == "\\":
-            position += 1
+            escaped = text[position : position + 1]
+            if escaped not in ('"', "'"):
+                position += 1
+                continue
+
+            # A string in JSON that was encoded twice: a bracket in it does
+            # not count either.
+            position, closed = _escaped_quoted_end(text, position + 1, escaped)
+            if not closed:
+                return len(text)
         else:
             position, closed = _quoted_end(text, found.start())
             if not closed:

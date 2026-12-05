@@ -847,6 +847,9 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "inside_quotes": 'message="login password=hunter2 user=bob"',
             "embedded": """login {'payload': '{"password": "hunter2"}'}""",
             "tuple": "login {'tokens': ('first-secret', 'second-secret')}",
+            "spaced_names": "login {\"API Key\": \"k-1\", 'Access Token': 't-1'}",
+            "encoded_container": "login "
+            + json.dumps({"payload": json.dumps({"credentials": {"pw": "a}b c"}})}),
             "quote_in_encoded": "login "
             + json.dumps({"payload": json.dumps({"password": 'open "sesame"'})}),
             "escaped_spaces": r'login {"payload": "{\"password\": \"open sesame\"}"}',
@@ -894,6 +897,11 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "inside_quotes": f'message="login password={REDACTED} user=bob"',
         "embedded": f"""login {{'payload': '{{"password": "{REDACTED}"}}'}}""",
         "tuple": f"login {{'tokens': {REDACTED}}}",
+        "spaced_names": f"login {{\"API Key\": \"{REDACTED}\", 'Access Token': '{REDACTED}'}}",
+        "encoded_container": "login "
+        + json.dumps({"payload": json.dumps({"credentials": "@"})}).replace(
+            '\\"@\\"', REDACTED
+        ),
         "quote_in_encoded": "login "
         + json.dumps({"payload": json.dumps({"password": REDACTED})}),
         "escaped_spaces": rf'login {{"payload": "{{\"password\": \"{REDACTED}\"}}"}}',
