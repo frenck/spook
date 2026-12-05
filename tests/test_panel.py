@@ -15,6 +15,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.components import frontend
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.core import CoreState
+from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
@@ -196,22 +197,13 @@ async def test_an_unload_removes_the_panel(
 
 async def test_taking_the_panel_away_twice_is_fine(
     hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
     static_path: Path,
     set_up_spook: MockConfigEntry,
 ) -> None:
     """Test what takes the panel away can be called again without a complaint."""
     _ = set_up_spook
 
-    # Set up on its own, to hold what takes it away: Spook is not loaded, so
-    # the version comes from here.
-    # pylint: disable-next=too-few-public-methods
-    class _Released:
-        version = "4.0.0"
-
-    monkeypatch.setattr(
-        panel, "async_get_loaded_integration", lambda _hass, _domain: _Released
-    )
+    # Set up on its own, to hold what takes it away.
     _build(static_path)
     remove = await panel.async_setup_panel(hass)
     assert _spook_panel(hass) is not None
@@ -270,17 +262,22 @@ async def test_only_administrators_get_the_panel(
     assert panel.PANEL_URL_PATH not in (await user.receive_json())["result"]
 
 
-async def test_a_checkout_busts_the_cache_by_content(
+async def test_a_new_build_busts_the_cache(
     hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
     static_path: Path,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test a checkout, version 0.0.0, puts a hash of the build in the URL.
+    """Test a new build makes a new URL, whatever the version says.
 
-    The files are cached for a month, and a checkout's version never
-    changes. So a new build has to make a new URL, or the browser keeps the
-    old one.
+    The files are cached for a month. A checkout is always 0.0.0, and a copy
+    of main stamped with a version keeps that one through every build. So
+    the URL carries a hash of the build, or the browser keeps the old one.
     """
+    integration = await async_get_integration(hass, DOMAIN)
+    monkeypatch.setattr(
+        integration, "manifest", {**integration.manifest, "version": "4.0.0"}
+    )
     _build(static_path, "// Boo!\n")
     await _set_up(hass, set_up_spook)
     first = _spook_panel(hass).config["_panel_custom"]["module_url"]
@@ -291,31 +288,7 @@ async def test_a_checkout_busts_the_cache_by_content(
     second = _spook_panel(hass).config["_panel_custom"]["module_url"]
 
     assert first != second
-    assert "0.0.0" not in first
-
-
-async def test_a_release_busts_the_cache_by_version(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-    static_path: Path,
-    set_up_spook: MockConfigEntry,
-) -> None:
-    """Test a release puts its version in the URL, which a release changes."""
-
-    # pylint: disable-next=too-few-public-methods
-    class _Released:
-        version = "4.0.0"
-
-    monkeypatch.setattr(
-        panel, "async_get_loaded_integration", lambda _hass, _domain: _Released
-    )
-    _build(static_path)
-    await _set_up(hass, set_up_spook)
-
-    assert (
-        _spook_panel(hass).config["_panel_custom"]["module_url"]
-        == f"{PANEL_ENTRY}?v=4.0.0"
-    )
+    assert "4.0.0" not in first
 
 
 async def _set_panel_in_sidebar(hass: HomeAssistant, *, shown: bool) -> None:

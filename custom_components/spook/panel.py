@@ -25,7 +25,6 @@ from typing import TYPE_CHECKING, Any, Final
 from homeassistant.components import frontend, panel_custom
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
-from homeassistant.loader import async_get_loaded_integration
 
 from . import static_files
 from .const import DOMAIN, LOGGER
@@ -65,9 +64,6 @@ PANEL_ELEMENT: Final = "spook-panel"
 PANEL_DIRECTORY: Final = "panel"
 PANEL_FILES: Final = ("spook-panel.js", "spook-panel.css")
 
-# The version a checkout carries. It says nothing about what was built.
-UNRELEASED_VERSION: Final = "0.0.0"
-
 
 def _content_hash() -> str | None:
     """Return a short hash of the built entry and stylesheet.
@@ -90,18 +86,11 @@ async def _async_cache_key(hass: HomeAssistant) -> str | None:
     """Return what goes in the query string of the panel's entry.
 
     The files are served with a month of cache headers, so the URL has to
-    change whenever what is behind it does. A release does that with its
-    version. A checkout is always `0.0.0`, so it uses a hash of what was
-    built instead. None when nothing was built.
+    change whenever what is behind it does: a hash of what was built. Not
+    the version, which a checkout and a copy of main stamped with one keep
+    through every build. None when nothing was built.
     """
-    content_hash = await hass.async_add_executor_job(_content_hash)
-    if content_hash is None:
-        return None
-
-    version = str(async_get_loaded_integration(hass, DOMAIN).version)
-    if version == UNRELEASED_VERSION:
-        return content_hash
-    return version
+    return await hass.async_add_executor_job(_content_hash)
 
 
 async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
