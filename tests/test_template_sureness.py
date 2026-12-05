@@ -268,6 +268,7 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% macro m(a=[1] | map('int') | list) %}ok{% endmacro %}{{ m() }}",
         "{% macro m(e) %}ok{% endmacro %}{{ m('light.a') }}",
         "{% set unused | lower %}x{% endset %}",
+        "{{ ['A', 'B'][0].lower() }}",
         "{{ ['light.a'] | map('states') | list }}",
         "{% set x = states('sensor.a') %}{{ x.lower() }}",
         "{% set s = trigger.to_state %}{{ s.entity_id.startswith('light.') }}",
@@ -394,6 +395,14 @@ def test_an_operator_that_makes_text_is_no_number(
             "{% macro m(returns) %}{{ returns('light.' ~ room) }}{% endmacro %}"
             "{{ m(has_value) }}"
         ),
+        # A member of an item of a list the template writes.
+        "{{ [{'lower': is_state}][0].lower(trigger.payload, 'on') }}",
+        # A namespace attribute set through a name given after the macro.
+        (
+            "{% set ns = namespace(e='light.a') %}"
+            "{% macro m() %}{{ states(ns.e) }}{% endmacro %}"
+            "{% set alias = ns %}{% set alias.e = trigger.payload %}{{ m() }}"
+        ),
         # A namespace attribute set through another name for it.
         (
             "{% set ns = namespace(e='light.a') %}{% set reader = ns %}"
@@ -439,6 +448,21 @@ def test_a_macro_named_like_a_lookup_is_the_templates_own() -> None:
             "entity_id": (
                 "{% macro area_entities() %}light.{{ trigger.payload }}{% endmacro %}"
                 "{{ area_entities() }}"
+            )
+        },
+    }
+
+    assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
+
+
+def test_a_call_block_written_as_a_target_is_a_doubt() -> None:
+    """Test what a call block writes out is a doubt where the output is a target."""
+    config = {
+        "action": "light.turn_on",
+        "target": {
+            "entity_id": (
+                "{% macro m() %}{{ caller() }}{% endmacro %}"
+                "{% call m() %}light.{{ trigger.payload }}{% endcall %}"
             )
         },
     }

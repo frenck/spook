@@ -2641,6 +2641,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         can tell.
         """
         self._expression(node.call, env)
+        # What it writes is what the macro writes, the body among it: not
+        # followed, like `{{ m() }}`.
+        if self._writing:
+            self._doubt(_WRITTEN, f"call block {_construct_of(node.call)}")
         inner = env
         for parameter in node.args:
             inner = _Env(parameter.name, (), inner, unknown=_CALL_BLOCK_ARGUMENT)
@@ -3122,12 +3126,25 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     (held, where)
                     for held in self._held_under(value.node, value.attr, where)
                 )
+            elif isinstance(value, nodes.Getitem) and id(value) not in seen:
+                # `f['inner']` the same, and `items[0]` any item.
+                seen.add(id(value))
+                key = value.arg.value if isinstance(value.arg, nodes.Const) else None
+                waiting.extend(
+                    (held, where)
+                    for held in self._held_under(
+                        value.node, key if isinstance(key, str) else None, where
+                    )
+                )
         return found
 
     def _held_under(
-        self, node: nodes.Node, key: str, env: _Env | None
+        self, node: nodes.Node, key: str | None, env: _Env | None
     ) -> list[nodes.Node]:
-        """Return what a mapping or namespace the template writes holds under a key."""
+        """Return what a container the template writes holds under a key.
+
+        Under no key the reader can tell, like `[0]`, anything it holds.
+        """
         held: list[nodes.Node] = []
         seen: set[int] = set()
         waiting = [(node, env)]
@@ -3137,12 +3154,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 held.extend(
                     pair.value
                     for pair in value.items
-                    if isinstance(pair.key, nodes.Const) and pair.key.value == key
+                    if key is None
+                    or (isinstance(pair.key, nodes.Const) and pair.key.value == key)
                 )
+            elif isinstance(value, (nodes.List, nodes.Tuple)) and key is None:
+                held.extend(value.items)
             elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
                 if value.node.name in _CONTAINER_FUNCTIONS:
                     held.extend(
-                        keyword.value for keyword in value.kwargs if keyword.key == key
+                        keyword.value
+                        for keyword in value.kwargs
+                        if key is None or keyword.key == key
                     )
             elif isinstance(value, nodes.Name) and id(value) not in seen:
                 seen.add(id(value))
