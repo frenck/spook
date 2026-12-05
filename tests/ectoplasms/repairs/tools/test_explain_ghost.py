@@ -196,36 +196,40 @@ async def test_a_template_says_which_only_a_disabled_step_uses(
     assert finding["status"] == "unknown"
 
 
-async def test_a_ui_template_helper_is_not_told_it_meant_itself(
-    hass: HomeAssistant, hass_admin_user: MockUser
+@pytest.mark.parametrize(
+    ("domain", "repair"),
+    [
+        ("template", "template_unknown_entity_references"),
+        ("min_max", "min_max_unknown_sources"),
+    ],
+)
+async def test_a_ui_helper_is_not_told_it_meant_itself(
+    hass: HomeAssistant, hass_admin_user: MockUser, domain: str, repair: str
 ) -> None:
-    """Test the entities of a template helper's entry are never a candidate.
+    """Test the entities of a helper's entry are never a candidate.
 
     A helper made in the UI is filed under its config entry, not its entity,
     and `sensor.daily_power_peak` looks a lot like the helper itself. #1967.
     """
-    entry = MockConfigEntry(domain="template", title="Daily power")
+    entry = MockConfigEntry(domain=domain, title="Daily power")
     entry.add_to_hass(hass)
     er.async_get(hass).async_get_or_create(
         "sensor",
-        "template",
+        domain,
         "daily_power",
         config_entry=entry,
         suggested_object_id="daily_power",
     )
     hass.states.async_set("sensor.daily_power", "3")
+    issue_id = f"{repair}_{entry.entry_id}"
     _file(
         hass,
-        f"template_unknown_entity_references_{entry.entry_id}_abc",
+        issue_id,
         _owner("config_entry", entry.entry_id, "sensor.daily_power_peak"),
-        "template_unknown_entity_references",
+        repair,
     )
 
-    (finding,) = await _explain(
-        hass,
-        hass_admin_user,
-        f"template_unknown_entity_references_{entry.entry_id}_abc",
-    )
+    (finding,) = await _explain(hass, hass_admin_user, issue_id)
 
     assert finding["reference"] == "sensor.daily_power_peak"
     assert finding["candidates"] == []

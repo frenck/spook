@@ -3,6 +3,8 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import difflib
+
 from typing import TYPE_CHECKING
 
 from homeassistant.const import EVENT_COMPONENT_LOADED
@@ -477,3 +479,16 @@ async def test_a_forgotten_deleted_entity_gets_its_suggestion_ahead_of_time(
     assert entity_filtering.async_get_rename_suggestion_cache(hass) == {
         "sensor.temperatur": "sensor.temperature"
     }
+
+
+def test_similarity_is_the_score_the_suggestion_is_picked_by() -> None:
+    """Test the reported similarity is the one the pick used, in its order.
+
+    SequenceMatcher is not symmetric: the other way round, these two score
+    0.7, and the suggestion was picked at 0.8.
+    """
+    picked_at = difflib.SequenceMatcher(None, "water_diet", "water_time").ratio()
+
+    reported = entity_suggestions.similarity("sensor.water_time", "sensor.water_diet")
+
+    assert reported == round(picked_at, 2)

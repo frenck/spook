@@ -299,10 +299,12 @@ def similarity(entity_id: str, suggestion: str) -> float:
     """Return how alike two entity IDs of a domain are, from 0 to 1.
 
     The same measure the suggestion is picked by, rounded for a reader.
+    SequenceMatcher is not symmetric: `get_close_matches` compares each
+    candidate against the missing one, so this does too.
     """
     return round(
         difflib.SequenceMatcher(
-            None, entity_id.partition(".")[2], suggestion.partition(".")[2]
+            None, suggestion.partition(".")[2], entity_id.partition(".")[2]
         ).ratio(),
         2,
     )

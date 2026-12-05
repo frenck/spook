@@ -94,19 +94,17 @@ def _decode(repair: str, finding: str) -> tuple[str, JsonObjectType]:
 
 
 @callback
-def _async_referenced_by(
-    hass: HomeAssistant, repair: str, owner: IssueOwner
-) -> set[str]:
+def _async_referenced_by(hass: HomeAssistant, owner: IssueOwner) -> set[str]:
     """Return the entities that reference the findings, never a suggestion.
 
-    A template sensor told it meant itself is no help. #1967. A template
-    helper made in the UI is filed under its config entry, so its entities
-    are the ones of that entry, the way the repair itself looks them up.
+    A template sensor told it meant itself is no help. #1967. A helper made
+    in the UI, like a template or min/max helper, is filed under its config
+    entry, so its entities are the ones of that entry.
     """
     if owner.kind == "entity":
         return {owner.thing_id}
 
-    if repair == "template_unknown_entity_references" and owner.kind == "config_entry":
+    if owner.kind == "config_entry":
         return {
             entity.entity_id
             for entity in er.async_entries_for_config_entry(
@@ -150,7 +148,7 @@ async def _async_findings(
 
     decoded = [_decode(repair, finding) for finding in findings]
     await async_warm_rename_suggestions(hass, [entity_id for entity_id, _ in decoded])
-    referenced_by = _async_referenced_by(hass, repair, owner)
+    referenced_by = _async_referenced_by(hass, owner)
     found["findings"] = [
         {
             **async_explain_warmed_unknown_entity(
