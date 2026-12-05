@@ -35,7 +35,7 @@ _SHAPE_CHANGED: Final = (
 )
 
 # What stands in for a value that is not known, while the keys are checked.
-_PLACEHOLDER: Final = object()
+PLACEHOLDER: Final = object()
 
 
 def required_features(action: Service) -> tuple[int, ...] | None:
@@ -84,34 +84,78 @@ class PartlyKnown(Exception):  # noqa: N818 - it says what happened
 
 def check_partly_known(
     schema: Callable[[Any], Any],
-    known: dict[str, Any],
+    probe: dict[str, Any] | None,
     not_known: Collection[str],
 ) -> None:
     """Hold data not all known to the action's schema, as far as that tells.
 
+    `probe` is the data as it renders, each value not known replaced by
+    `PLACEHOLDER` where it sits, inside the mappings and lists around it.
     Its keys are known, even where their values are not: a key the action
-    does not take is refused, whatever its value. The values not known get
-    a placeholder, and only what the schema says of the rest counts: a
-    placeholder it refuses says nothing of the value a run would have.
+    does not take is refused, whatever its value. Only what the schema says
+    of the rest counts: a placeholder it refuses says nothing of the value
+    a run would have.
+
     Raises `StepError` for what is refused regardless of those values, and
-    `PartlyKnown` for what the placeholders may have caused.
+    `PartlyKnown` for what may come of a placeholder: a key the schema made
+    itself, like the media fields media_player.play_media lifts out of
+    `media`, or something about the data as a whole.
     """
+    if probe is None:
+        raise PartlyKnown
+
+    errors = _errors(schema, probe)
+    if not errors:
+        return
+
+    depends = False
+    for error in errors:
+        key = error.path[0] if error.path else None
+        if key in not_known:
+            # A key the schema would take with another kind of value, like
+            # a mapping a preprocessor lifts the fields out of, is no error.
+            if isinstance(error, probatio.ExtraKeysInvalid) and _extra_whatever(
+                schema, probe, key
+            ):
+                raise StepError(safe_error_message(str(error)), stops_always=True)
+            continue
+        if key is not None and key in probe:
+            raise StepError(safe_error_message(str(error)), stops_always=True)
+        depends = True
+    if depends:
+        raise PartlyKnown
+
+
+def _errors(
+    schema: Callable[[Any], Any], probe: dict[str, Any]
+) -> list[probatio.Invalid]:
+    """Return what the schema refuses of the probe, nothing when it takes it."""
     try:
-        schema({**known, **dict.fromkeys(not_known, _PLACEHOLDER)})
+        schema(dict(probe))
     except probatio.Invalid as err:
-        errors = err.errors if isinstance(err, probatio.MultipleInvalid) else [err]
+        return list(err.errors) if isinstance(err, probatio.MultipleInvalid) else [err]
     # A placeholder can trip a validator that expects a real value in any
     # way it likes.
     except Exception:  # noqa: BLE001 # pylint: disable=broad-exception-caught
         raise PartlyKnown from None
-    else:
-        return
+    return []
 
-    for error in errors:
-        if isinstance(error, probatio.ExtraKeysInvalid) or (
-            error.path and error.path[0] not in not_known
+
+def _extra_whatever(
+    schema: Callable[[Any], Any], probe: dict[str, Any], key: str
+) -> bool:
+    """Return whether the schema refuses this key as extra, whatever kind its value.
+
+    A template renders a text, a number, a list or a mapping.
+    """
+    for shape in (PLACEHOLDER, [], {}):
+        try:
+            errors = _errors(schema, {**probe, key: shape})
+        except PartlyKnown:
+            return False
+        if not any(
+            isinstance(error, probatio.ExtraKeysInvalid) and error.path == [key]
+            for error in errors
         ):
-            raise StepError(safe_error_message(str(error)), stops_always=True)
-    if any(not error.path for error in errors):
-        # About the data as a whole, which the placeholders are part of.
-        raise PartlyKnown
+            return False
+    return True

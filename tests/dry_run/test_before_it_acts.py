@@ -108,6 +108,7 @@ async def fans(hass: HomeAssistant) -> None:
             _Player("kitchen"),
             _Player("bedroom"),
             _Player("garage", MediaPlayerEntityFeature(0)),
+            _Player("lounge", MediaPlayerEntityFeature.PLAY_MEDIA),
         ],
     )
     assert await async_setup_component(hass, "homeassistant", {})
@@ -438,3 +439,53 @@ async def test_data_template_wins_over_data(hass: HomeAssistant) -> None:
     # The 150 is replaced by what nobody knows.
     assert unknown_last["ends"] == "finished"
     assert unknown_last["steps"][0]["data"].startswith("unknown: ")
+
+
+async def test_the_feature_of_a_changed_entity_cannot_be_told(
+    hass: HomeAssistant,
+) -> None:
+    """Test a changed entity named outright cannot be held to its features now.
+
+    Features can come and go with the state, like a media player that can
+    pause only while it plays. So even a fan that can turn off now, after a
+    step turned it on, is not known to: cannot_tell is the honest answer,
+    also where a cover opens and then is set to a position.
+    """
+    answer = await dry_run(
+        hass,
+        automation(
+            {"action": "fan.turn_on", "target": {"entity_id": "fan.loft"}},
+            _off(entity_id="fan.loft"),
+        ),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/1"
+    assert answer["why"].startswith("whether fan.loft supports fan.turn_off")
+
+
+async def test_unknown_media_keeps_its_mapping(hass: HomeAssistant) -> None:
+    """Test media nobody fully knows is still a mapping for play_media.
+
+    Home Assistant lifts the fields out of `media` only when it is a
+    mapping: a placeholder for all of it would leave `media` as a key the
+    action does not take.
+    """
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "media_player.play_media",
+                "target": {"entity_id": "media_player.lounge"},
+                "data": {
+                    "media": {
+                        "media_content_type": "music",
+                        "media_content_id": "{{ trigger.to_state.state }}",
+                    }
+                },
+            }
+        ),
+    )
+
+    assert answer["ends"] == "finished"
+    assert answer["steps"][0]["data"].startswith("unknown: ")
