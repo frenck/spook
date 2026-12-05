@@ -125,6 +125,17 @@ async def test_a_number_and_its_text_are_the_same_notification(
     }
 
 
+async def test_a_number_as_message_is_the_text_shown(hass: HomeAssistant) -> None:
+    """Test a message given as a number is the same as that number shown as text."""
+    persistent_notification.async_create(hass, "42", notification_id="count")
+    step = {
+        "action": "persistent_notification.create",
+        "data": {"message": 42, "notification_id": "count"},
+    }
+
+    assert (await _verdict(hass, step))["row"]["verdict"] == "already"
+
+
 async def test_dismissing_leaves_the_house_known(hass: HomeAssistant) -> None:
     """Test a dismiss changes no state, so what comes after is still known."""
     answer = await dry_run(

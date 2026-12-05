@@ -62,6 +62,7 @@ from .verdicts import (
     every_run,
     judge,
     judge_notification,
+    notification_text,
     refusal,
     says_something,
     unknown,
@@ -878,11 +879,11 @@ def _remember_notification(walk: Walk, call: _Call, data: dict[str, Any]) -> Non
         return
 
     if call.service == "dismiss":
-        walk.notifications[str(notification_id)] = None
+        walk.notifications[notification_text(notification_id)] = None
         return
-    walk.notifications[str(notification_id)] = {
-        "message": data.get("message"),
-        "title": data.get("title"),
+    walk.notifications[notification_text(notification_id)] = {
+        "message": notification_text(data.get("message")),
+        "title": notification_text(data.get("title")),
     }
 
 

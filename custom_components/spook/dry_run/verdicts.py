@@ -298,6 +298,11 @@ def alerts_again(domain: str, service: str, data: dict[str, Any] | None) -> str 
     )
 
 
+def notification_text(value: Any) -> str | None:
+    """Return a notification field the way Home Assistant stores it: as text."""
+    return None if value is None else str(value)
+
+
 def _judge_persistent_notification(
     hass: HomeAssistant,
     service: str,
@@ -305,10 +310,11 @@ def _judge_persistent_notification(
     earlier: Mapping[str, dict[str, Any] | None],
 ) -> str | dict[str, Any]:
     """Return what creating or dismissing a persistent notification by its ID does."""
-    # Home Assistant takes the ID as text, so 1 and "1" are the same one.
-    notification_id = data.get(_NOTIFICATION_ID)
-    if notification_id is not None:
-        notification_id = str(notification_id)
+    # Home Assistant takes the ID, message and title as text, so 1 and "1"
+    # are the same one.
+    notification_id = notification_text(data.get(_NOTIFICATION_ID))
+    message = notification_text(data.get("message"))
+    title = notification_text(data.get("title"))
     if notification_id in earlier:
         shown = earlier[notification_id]
     else:
@@ -320,11 +326,11 @@ def _judge_persistent_notification(
         return {"changes": {"notification": [before, None]}}
 
     if shown is not None and (shown.get("message"), shown.get("title")) == (
-        data.get("message"),
-        data.get("title"),
+        message,
+        title,
     ):
         return ALREADY
-    return {"changes": {"notification": [before, data.get("message")]}}
+    return {"changes": {"notification": [before, message]}}
 
 
 def judge_notification(
