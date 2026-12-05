@@ -242,6 +242,97 @@ async def test_a_variable_has_the_role_of_where_it_is_used(
     assert _roles(place)["light.lamp"] == {"does"}
 
 
+async def test_a_variables_step_binds_for_the_check_after_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test a room a variables step names checks when a condition after it uses it."""
+    place = await _automation(
+        hass,
+        actions=[
+            {"variables": {"room": "kitchen"}},
+            {"condition": "template", "value_template": "{{ area_entities(room) }}"},
+        ],
+    )
+
+    assert _roles(place, "area") == {"kitchen": {"checks"}}
+
+
+async def test_a_check_in_a_repeat_knows_the_item(hass: HomeAssistant) -> None:
+    """Test a test of `repeat.item` checks what the repeat goes through."""
+    place = await _automation(
+        hass,
+        actions=[
+            {
+                "repeat": {
+                    "for_each": ["light.item"],
+                    "sequence": [
+                        {
+                            "if": "{{ is_state(repeat.item, 'on') }}",
+                            "then": [_turn_on("light.then")],
+                        }
+                    ],
+                }
+            }
+        ],
+    )
+
+    assert _roles(place) == {"light.item": {"checks"}, "light.then": {"does"}}
+
+
+async def test_what_only_a_variable_template_names_has_no_role(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template in the variables names its entity, with no role told.
+
+    What uses the variable cannot be told, so it is not said to start, check
+    and do all at once. Named outright too, it has the role of where.
+    """
+    place = await _automation(
+        hass,
+        variables={"mode": "{{ states('sensor.mode') }}"},
+        conditions=[_state("sensor.mode")],
+        actions=[
+            {"variables": {"level": "{{ states('sensor.level') }}"}},
+            {
+                "action": "notify.notify",
+                "data": {"message": "{{ mode }} {{ level }}"},
+            },
+        ],
+    )
+
+    assert _roles(place) == {"sensor.mode": {"checks"}, "sensor.level": set()}
+
+
+async def test_an_event_trigger_on_a_device_starts(hass: HomeAssistant) -> None:
+    """Test a device an event trigger filters on starts, and one a wait waits for checks."""
+    place = await _automation(
+        hass,
+        triggers=[
+            {
+                "trigger": "event",
+                "event_type": "zha_event",
+                "event_data": {"device_id": "0123456789abcdef0123456789abcdef"},
+            }
+        ],
+        actions=[
+            {
+                "wait_for_trigger": [
+                    {
+                        "trigger": "event",
+                        "event_type": "zha_event",
+                        "event_data": {"device_id": "fedcba9876543210fedcba9876543210"},
+                    }
+                ]
+            }
+        ],
+    )
+
+    assert _roles(place, "device") == {
+        "0123456789abcdef0123456789abcdef": {"starts"},
+        "fedcba9876543210fedcba9876543210": {"checks"},
+    }
+
+
 async def test_an_area_and_a_device_have_roles_too(hass: HomeAssistant) -> None:
     """Test an area in a condition checks, and a device in an action does."""
     kitchen = ar.async_get(hass).async_create("Kitchen")

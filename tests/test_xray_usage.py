@@ -1526,6 +1526,70 @@ async def test_an_area_reaches_only_what_its_steps_touch(  # pylint: disable=too
     assert hubs[0]["places_reached"] == 1
 
 
+async def test_a_role_through_an_area_is_of_the_steps_that_touch_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test one automation that starts on the kitchen's leak and switches off its lamps.
+
+    The lamp is what it does something with, and the leak sensor what
+    starts it and what it checks: never the other way around. Behind the
+    bridge, the same.
+    """
+    for domain in ("light", "moisture"):
+        assert await async_setup_component(hass, domain, {})
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    def device(key: str, **kwargs: Any) -> str:
+        device_id = device_registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("hue", key)}, name=key
+        ).id
+        device_registry.async_update_device(device_id, area_id=kitchen.id, **kwargs)
+        return device_id
+
+    bridge = device("bridge")
+    lamp = device("lamp", via_device_id=bridge)
+    lamp_light = entity_registry.async_get_or_create(
+        "light", "hue", "lamp", config_entry=entry, device_id=lamp
+    ).entity_id
+    hass.states.async_set(lamp_light, "off")
+    leak = device("leak")
+    leak_sensor = entity_registry.async_get_or_create(
+        "binary_sensor", "hue", "leak", config_entry=entry, device_id=leak
+    ).entity_id
+    hass.states.async_set(leak_sensor, "off", {"device_class": "moisture"})
+
+    area = {"area_id": kitchen.id}
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "leak_lights_off",
+                "alias": "Leak lights off",
+                "triggers": [{"trigger": "moisture.detected", "target": area}],
+                "conditions": [{"condition": "moisture.is_detected", "target": area}],
+                "actions": [{"action": "light.turn_off", "target": area}],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    def roles(impact: dict[str, Any], section: str = "uses") -> list[str]:
+        return _row(impact[section], "automation", "automation.leak_lights_off")[
+            "roles"
+        ]
+
+    assert roles(await _impact(hass, entity_id=lamp_light)) == ["does"]
+    assert roles(await _impact(hass, entity_id=leak_sensor)) == ["starts", "checks"]
+    assert roles((await _impact(hass, device_id=bridge))["behind"], "reached") == [
+        "does"
+    ]
+
+
 def test_an_area_also_named_for_anything_reaches_everything() -> None:
     """Test an area one step holds to a filter and another does not, is not held to one."""
     step_touches = StepTouches(

@@ -52,6 +52,7 @@ from .dashboard_extraction import (
 from .device_references import (
     device_ids_in_raw_config,
     device_ids_named_in,
+    event_trigger_device_ids,
 )
 from .ectoplasms.automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
@@ -1677,6 +1678,12 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: The role of everything it names, for a place that has only one: a
     #: scene does, a dashboard shows.
     role_of_all: Role | None = None
+    #: What each role can touch through an area, floor or label it only
+    #: names for steps that hold to a filter, see `_touches_by_role`. None
+    #: for a role that reaches everything in there.
+    role_touches: Mapping[tuple[str, str], Mapping[Role, Touches | None]] = field(
+        default_factory=dict
+    )
 
     def names(
         self, kind: str, reference: str, also_called: frozenset[str] = frozenset()
@@ -1749,6 +1756,11 @@ async def async_read_automation_or_script(
             if raw_config
             else {}
         )
+        role_touches = (
+            _touches_by_role(raw_config, domain, step_touches, touches)
+            if raw_config
+            else {}
+        )
 
     return Place(
         kind=domain,
@@ -1764,6 +1776,7 @@ async def async_read_automation_or_script(
         blueprint=getattr(entity, "referenced_blueprint", None),
         touches=touches,
         roles=roles,
+        role_touches=role_touches,
     )
 
 
@@ -1786,12 +1799,41 @@ async def _async_roles(
         if domain == automation.DOMAIN
         else script_parts(raw_config)
     )
+
+    async def read(part: dict[str, Any]) -> dict[str, set[str]]:
+        return await _async_named_in_part(hass, domain, part, shadowed, known_services)
+
+    bound = await read(parts.bindings) if parts.bindings is not None else {}
+    found = {role: await read(part) for role, part in parts.parts.items()}
+    bare = (
+        {role: await read(part) for role, part in parts.bare.items()}
+        if any(bound.values())
+        else {}
+    )
+    return _roles_of_parts(found, bare, bound, named)
+
+
+def _roles_of_parts(
+    found: Mapping[Role, Mapping[str, set[str]]],
+    bare: Mapping[Role, Mapping[str, set[str]]],
+    bound: Mapping[str, set[str]],
+    named: Mapping[str, frozenset[str]],
+) -> dict[tuple[str, str], frozenset[Role]]:
+    """Return the roles of what a place names, from what each part of it names.
+
+    A value a template in a binding names, like `{{ states('sensor.mode') }}`
+    in its variables, turns up in every part that keeps the binding. It
+    only takes the role of a part that names it without: what uses the
+    variable cannot be told, so neither can its role.
+    """
     roles: dict[tuple[str, str], set[Role]] = {}
-    for role, part in parts.items():
-        for kind, found in (
-            await _async_named_in_part(hass, domain, part, shadowed, known_services)
-        ).items():
-            for value in found & named.get(kind, frozenset()):
+    for role, by_kind in found.items():
+        for kind, values in by_kind.items():
+            for value in values & named.get(kind, frozenset()):
+                if value in bound.get(kind, ()) and value not in bare.get(role, {}).get(
+                    kind, ()
+                ):
+                    continue
                 roles.setdefault((kind, value), set()).add(role)
     return {way: frozenset(found) for way, found in roles.items()}
 
@@ -1803,7 +1845,11 @@ async def _async_named_in_part(
     shadowed: frozenset[str],
     known_services: set[str],
 ) -> dict[str, set[str]]:
-    """Return what one part of an automation or script names, see `_async_roles`."""
+    """Return what one part of an automation or script names, see `_async_roles`.
+
+    The devices an event trigger filters on too, like Home Assistant counts
+    them for the whole: those start it, or a wait waits for them.
+    """
     if domain == automation.DOMAIN:
         entities = await extract_entities_from_automation_config(
             hass, part, known_services, shadowed
@@ -1817,9 +1863,41 @@ async def _async_named_in_part(
     )
     return {
         "entity": entities,
-        "device": device_ids_in_raw_config(part, shadowed),
+        "device": device_ids_in_raw_config(part, shadowed)
+        | event_trigger_device_ids(part),
         **registry_names_in_configuration(part, _REGISTRY_REFERENCE_TYPES, shadowed),
     }
+
+
+def _touches_by_role(
+    raw_config: dict[str, Any],
+    domain: str,
+    step_touches: StepTouches,
+    touches: Mapping[tuple[str, str], Touches],
+) -> dict[tuple[str, str], dict[Role, Touches | None]]:
+    """Return what each role can touch through the areas, floors and labels it names.
+
+    Only for those the whole only names for steps that hold to a filter: a
+    moisture trigger on the kitchen starts on its moisture sensors, and an
+    action switching off the kitchen does that to its lamps. None for a
+    role that reaches everything in there.
+    """
+    if not touches:
+        return {}
+
+    parts = (
+        automation_parts(raw_config)
+        if domain == automation.DOMAIN
+        else script_parts(raw_config)
+    )
+    by_role: dict[tuple[str, str], dict[Role, Touches | None]] = {
+        way: {} for way in touches
+    }
+    for role, part in parts.parts.items():
+        in_part = _touched_by_steps(part, step_touches)
+        for way, role_touches in by_role.items():
+            role_touches[role] = in_part.get(way)
+    return by_role
 
 
 def _touched_by_steps(
@@ -1941,15 +2019,21 @@ def _yaml_template_entity_roles(
         return {}
 
     shadowed = names_given_to_templates(config)
-    roles: dict[tuple[str, str], set[Role]] = {}
-    for role, part in automation_parts(config).items():
-        found = registry_names_in_configuration(
-            part, _REGISTRY_REFERENCE_TYPES, shadowed
+    parts = automation_parts(config)
+
+    def read(part: dict[str, Any]) -> dict[str, set[str]]:
+        return dict(
+            registry_names_in_configuration(part, _REGISTRY_REFERENCE_TYPES, shadowed)
         )
-        for kind, values in found.items():
-            for value in values & named.get(kind, frozenset()):
-                roles.setdefault((kind, value), set()).add(role)
-    return {way: frozenset(found) for way, found in roles.items()}
+
+    bound = read(parts.bindings) if parts.bindings is not None else {}
+    found = {role: read(part) for role, part in parts.parts.items()}
+    bare = (
+        {role: read(part) for role, part in parts.bare.items()}
+        if any(bound.values())
+        else {}
+    )
+    return _roles_of_parts(found, bare, bound, named)
 
 
 # What the template entities from YAML are not read for, like

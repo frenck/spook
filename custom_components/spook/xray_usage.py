@@ -72,7 +72,7 @@ from .usage_roles import ROLES
 from .xray import LINK_THROUGH, Model, async_get_xray, entity_page, way_home
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, State
@@ -649,7 +649,13 @@ def _async_through(
                 continue
             uses[key].through.append((kind, way_id))
             uses[key].roles |= _async_way_roles(
-                reached.hass, usages.places[key], kind, way_id
+                reached.hass,
+                usages.places[key],
+                kind,
+                way_id,
+                lambda touches, kind=kind, way_id=way_id: (
+                    not reached.entities(kind, way_id, touches).isdisjoint(asked)
+                ),
             )
 
 
@@ -665,12 +671,34 @@ def _async_naming_way(
 
 @callback
 def _async_way_roles(
-    hass: HomeAssistant, place: Place, kind: str, way_id: str
+    hass: HomeAssistant,
+    place: Place,
+    kind: str,
+    way_id: str,
+    reaches: Callable[[Touches], bool],
 ) -> frozenset[Role]:
-    """Return the roles of an area, floor or label in a place, by its ID, name or alias."""
+    """Return the roles of an area, floor or label in a place, by its ID, name or alias.
+
+    Only those whose steps can touch what is asked about in there, see
+    `usage_finding._touches_by_role`: a moisture trigger on the kitchen
+    does not start on its lamps, when an action switches them off.
+    """
+    if place.role_of_all is not None:
+        return frozenset({place.role_of_all})
+
     entry = _async_way_entry(hass, kind, way_id)
     also_called = normalized_names_of(entry) if entry is not None else frozenset()
-    return place.roles_of(kind, way_id, also_called)
+    found: set[Role] = set()
+    for value in place.named.get(kind, ()):
+        if value != way_id and normalize_name(value) not in also_called:
+            continue
+        by_role = place.role_touches.get((kind, value), {})
+        found.update(
+            role
+            for role in place.roles.get((kind, value), ())
+            if (touches := by_role.get(role)) is None or reaches(touches)
+        )
+    return frozenset(found)
 
 
 @callback
@@ -991,7 +1019,14 @@ def _async_behind_reached(
             if key not in named:
                 uses[key].through.append((kind, way_id))
                 uses[key].roles |= _async_way_roles(
-                    hass, usages.places[key], kind, way_id
+                    hass,
+                    usages.places[key],
+                    kind,
+                    way_id,
+                    lambda touches, kind=kind, way_id=way_id: bool(
+                        _async_reached_by_way(hass, model, kind, way_id, touches)[0]
+                        & gone_too
+                    ),
                 )
 
     _async_share(hass, model, usages, uses, gone_things)

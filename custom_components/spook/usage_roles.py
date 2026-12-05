@@ -13,6 +13,7 @@ the same as unused.
 
 from __future__ import annotations
 
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 from .configuration_cache import per_configuration
@@ -42,52 +43,90 @@ _PLAIN_STEPS: Final = frozenset(
         "scene",
         "set_conversation_response",
         "stop",
-        "variables",
     }
 )
 # Steps that only look: they wait for something or test it, and do nothing.
 _LOOKING_STEPS: Final = frozenset({"condition", "wait_template", "wait_for_trigger"})
 
 
+@dataclass(frozen=True, slots=True)
+class Parts:
+    """A configuration by role, see `automation_parts`.
+
+    `bare` is each part without what binds names for its templates: the
+    variables and the variables steps. `bindings` is only those, None when
+    it has none. A template in a binding names what it names in every part
+    that keeps it, so a value only a binding names takes the role of no
+    part: see `usage_finding._roles_of_parts`.
+    """
+
+    parts: dict[Role, dict[str, Any]]
+    bare: dict[Role, dict[str, Any]]
+    bindings: dict[str, Any] | None
+
+
 @per_configuration
-def automation_parts(raw_config: Any) -> dict[Role, dict[str, Any]]:
+def automation_parts(raw_config: Any) -> Parts:
     """Return an automation by role: what starts it, what it checks, what it does.
 
     The checks are its conditions and what its actions only look at: the
     condition steps, the tests of an if, a choose or a repeat, and what a
-    wait waits for. The rest of the actions is what it does.
+    wait waits for. They keep what binds the names they use: the variables
+    steps before them, and the repeat they are in. The rest of the actions
+    is what it does.
 
     The same parts for the same configuration, so what the readers remember
     of a part is there the next time it is read, like that of the whole.
     """
     if not isinstance(raw_config, dict):
-        return {}
+        return Parts({}, {}, None)
 
+    actions = _first(raw_config, "actions", "action")
+    split = _Split.of(actions, with_bindings=True)
+    bare = _Split.of(actions, with_bindings=False)
+    triggers = {"triggers": _first(raw_config, "triggers", "trigger")}
+    conditions = _first(raw_config, "conditions", "condition")
     kept = _kept(raw_config)
-    doing, looking = split_steps(_first(raw_config, "actions", "action"))
-    return {
-        "starts": {**kept, "triggers": _first(raw_config, "triggers", "trigger")},
-        "checks": {
-            **kept,
-            "conditions": _first(raw_config, "conditions", "condition"),
-            "actions": looking,
+    return Parts(
+        parts={
+            "starts": {**kept, **triggers},
+            "checks": {**kept, "conditions": conditions, "actions": split.looking},
+            "does": {**kept, "actions": split.doing},
         },
-        "does": {**kept, "actions": doing},
-    }
+        bare={
+            "starts": triggers,
+            "checks": {"conditions": conditions, "actions": bare.looking},
+            "does": {"actions": bare.doing},
+        },
+        bindings=(
+            {**kept, "actions": split.bindings} if kept or split.bindings else None
+        ),
+    )
 
 
 @per_configuration
-def script_parts(raw_config: Any) -> dict[Role, dict[str, Any]]:
+def script_parts(raw_config: Any) -> Parts:
     """Return a script by role: what it checks and what it does, see `automation_parts`."""
     if not isinstance(raw_config, dict):
-        return {}
+        return Parts({}, {}, None)
 
+    sequence = raw_config.get("sequence")
+    split = _Split.of(sequence, with_bindings=True)
+    bare = _Split.of(sequence, with_bindings=False)
     kept = _kept(raw_config)
-    doing, looking = split_steps(raw_config.get("sequence"))
-    return {
-        "checks": {**kept, "sequence": looking},
-        "does": {**kept, "sequence": doing},
-    }
+    return Parts(
+        parts={
+            "checks": {**kept, "sequence": split.looking},
+            "does": {**kept, "sequence": split.doing},
+        },
+        bare={
+            "checks": {"sequence": bare.looking},
+            "does": {"sequence": bare.doing},
+        },
+        bindings=(
+            {**kept, "sequence": split.bindings} if kept or split.bindings else None
+        ),
+    )
 
 
 def split_steps(steps: Any) -> tuple[list[Any], list[Any]]:
@@ -97,38 +136,73 @@ def split_steps(steps: Any) -> tuple[list[Any], list[Any]]:
     that is not a step of its own, like the `if` of an if, becomes a
     condition step.
     """
-    doing: list[Any] = []
-    looking: list[Any] = []
-    for step in steps if isinstance(steps, list) else [steps]:
-        if isinstance(step, dict):
-            _split_step(step, doing, looking)
-    return doing, looking
+    split = _Split.of(steps, with_bindings=True)
+    return split.doing, split.looking
 
 
-def _split_step(step: dict[str, Any], doing: list[Any], looking: list[Any]) -> None:
-    """Split one step, see `split_steps`."""
-    if not _LOOKING_STEPS.isdisjoint(step):
-        looking.append(step)
-        return
+@dataclass(slots=True)
+class _Split:
+    """Steps split into what they do and what they only look at.
 
-    for key, split in _SPLITS.items():
-        if key in step:
-            split(step, doing, looking)
+    With bindings, what looks keeps the variables steps and the repeats
+    around it, so a template there knows what `room` or `repeat.item`
+    stands for. Those bind only: a plain value in them counts where a
+    template uses it, never by itself. Without, they are left out.
+    """
+
+    with_bindings: bool
+    doing: list[Any] = field(default_factory=list)
+    looking: list[Any] = field(default_factory=list)
+    bindings: list[Any] = field(default_factory=list)
+
+    @classmethod
+    def of(cls, steps: Any, *, with_bindings: bool) -> _Split:
+        """Return the steps split."""
+        split = cls(with_bindings)
+        split.add(steps)
+        return split
+
+    def inner(self, steps: Any) -> _Split:
+        """Return steps held by a step split the same way, kept apart."""
+        split = _Split.of(steps, with_bindings=self.with_bindings)
+        self.bindings.extend(split.bindings)
+        return split
+
+    def add(self, steps: Any) -> None:
+        """Split steps, a sequence or a single one."""
+        for step in steps if isinstance(steps, list) else [steps]:
+            if isinstance(step, dict):
+                self._add_step(step)
+
+    def _add_step(self, step: dict[str, Any]) -> None:
+        """Split one step."""
+        if not _LOOKING_STEPS.isdisjoint(step):
+            self.looking.append(step)
             return
 
-    if not _PLAIN_STEPS.isdisjoint(step):
-        doing.append(step)
+        for key, split in _SPLITS.items():
+            if key in step:
+                split(self, step)
+                return
+
+        if "variables" in step:
+            self.bindings.append(step)
+            if self.with_bindings:
+                self.doing.append(step)
+                self.looking.append(step)
+            return
+
+        if not _PLAIN_STEPS.isdisjoint(step):
+            self.doing.append(step)
 
 
-def _split_if(step: dict[str, Any], doing: list[Any], looking: list[Any]) -> None:
+def _split_if(split: _Split, step: dict[str, Any]) -> None:
     """Split an if: its test looks, its branches are split."""
-    looking.append(_as_condition(step, step["if"]))
-    _split_into(
-        step, [step.get("then"), step.get("else")], doing, looking, "if", "then", "else"
-    )
+    split.looking.append(_as_condition(step, step["if"]))
+    _split_into(split, step, [step.get("then"), step.get("else")], "if", "then", "else")
 
 
-def _split_choose(step: dict[str, Any], doing: list[Any], looking: list[Any]) -> None:
+def _split_choose(split: _Split, step: dict[str, Any]) -> None:
     """Split a choose: the tests of its options look, their sequences are split."""
     sequences: list[Any] = []
     options = step["choose"]
@@ -136,48 +210,52 @@ def _split_choose(step: dict[str, Any], doing: list[Any], looking: list[Any]) ->
         if not isinstance(option, dict):
             continue
         if "conditions" in option:
-            looking.append(_as_condition(step, option["conditions"]))
+            split.looking.append(_as_condition(step, option["conditions"]))
         sequences.append(option.get("sequence"))
     sequences.append(step.get("default"))
-    _split_into(step, sequences, doing, looking, "choose", "default")
+    _split_into(split, step, sequences, "choose", "default")
 
 
-def _split_repeat(step: dict[str, Any], doing: list[Any], looking: list[Any]) -> None:
-    """Split a repeat: its while and until look, what it counts or goes through does."""
+def _split_repeat(split: _Split, step: dict[str, Any]) -> None:
+    """Split a repeat: its while and until look, what it counts or goes through does.
+
+    What looks stays in a repeat of its own, going through the same, so a
+    test of `repeat.item` knows what that is.
+    """
     if not isinstance(repeat := step["repeat"], dict):
         return
 
-    looking.extend(
+    tests = [
         _as_condition(step, repeat[test])
         for test in ("while", "until")
         if test in repeat
-    )
-    inner, inner_looking = split_steps(repeat.get("sequence"))
-    looking.extend(inner_looking)
-    doing.append(
-        {**step, "repeat": {**_without(repeat, "while", "until"), "sequence": inner}}
-    )
+    ]
+    inner = split.inner(repeat.get("sequence"))
+    loop = _without(repeat, "while", "until", "sequence")
+    split.doing.append({**step, "repeat": {**loop, "sequence": inner.doing}})
+    if looking := [*tests, *inner.looking]:
+        split.looking.append(
+            {**step, "repeat": {**loop, "sequence": looking}}
+            if split.with_bindings
+            else {"sequence": looking}
+        )
 
 
-def _split_parallel(step: dict[str, Any], doing: list[Any], looking: list[Any]) -> None:
+def _split_parallel(split: _Split, step: dict[str, Any]) -> None:
     """Split a parallel, each branch on its own."""
     branches = step["parallel"]
     _split_into(
-        step,
-        branches if isinstance(branches, list) else [branches],
-        doing,
-        looking,
-        "parallel",
+        split, step, branches if isinstance(branches, list) else [branches], "parallel"
     )
 
 
-def _split_sequence(step: dict[str, Any], doing: list[Any], looking: list[Any]) -> None:
+def _split_sequence(split: _Split, step: dict[str, Any]) -> None:
     """Split a sequence step."""
-    _split_into(step, [step["sequence"]], doing, looking, "sequence")
+    _split_into(split, step, [step["sequence"]], "sequence")
 
 
 # The steps that hold other steps, by the key that tells them apart.
-_SPLITS: Final[dict[str, Callable[[dict[str, Any], list[Any], list[Any]], None]]] = {
+_SPLITS: Final[dict[str, Callable[[_Split, dict[str, Any]], None]]] = {
     "if": _split_if,
     "choose": _split_choose,
     "repeat": _split_repeat,
@@ -187,25 +265,26 @@ _SPLITS: Final[dict[str, Callable[[dict[str, Any], list[Any], list[Any]], None]]
 
 
 def _split_into(
-    step: dict[str, Any],
-    sequences: list[Any],
-    doing: list[Any],
-    looking: list[Any],
-    *replaced: str,
+    split: _Split, step: dict[str, Any], sequences: list[Any], *replaced: str
 ) -> None:
-    """Split the sequences a step holds into one sequence step, see `split_steps`.
+    """Split the sequences a step holds into one sequence step of each.
 
     A branch of a parallel can be a sequence step of its own, so each one is
     split as a step. What the step says about itself, like `enabled`, stays.
     """
-    inner: list[Any] = []
+    doing: list[Any] = []
+    looking: list[Any] = []
     for sequence in sequences:
-        if isinstance(sequence, dict) and "sequence" in sequence:
-            sequence = [sequence]  # noqa: PLW2901
-        sequence_doing, sequence_looking = split_steps(sequence)
-        inner.extend(sequence_doing)
-        looking.extend(sequence_looking)
-    doing.append({**_without(step, *replaced), "sequence": inner})
+        inner = split.inner(
+            [sequence]
+            if isinstance(sequence, dict) and "sequence" in sequence
+            else sequence
+        )
+        doing.extend(inner.doing)
+        looking.extend(inner.looking)
+    split.doing.append({**_without(step, *replaced), "sequence": doing})
+    if looking:
+        split.looking.append({"sequence": looking})
 
 
 def _as_condition(step: dict[str, Any], conditions: Any) -> dict[str, Any]:
