@@ -1590,6 +1590,80 @@ async def test_a_role_through_an_area_is_of_the_steps_that_touch_it(
     ]
 
 
+async def test_a_place_named_behind_a_hub_keeps_what_it_does_through_a_room(
+    hass: HomeAssistant,
+) -> None:
+    """Test a place that checks a sensor behind a hub and switches lamps behind it by room.
+
+    Named behind the bridge, it is in `uses`, not `reached`: what it does
+    through the kitchen counts there too. One that only checks the sensor,
+    and switches a room with nothing behind the bridge, only checks.
+    """
+    assert await async_setup_component(hass, "light", {})
+    area_registry = ar.async_get(hass)
+    kitchen = area_registry.async_create("Kitchen")
+    hall = area_registry.async_create("Hall")
+    entry = MockConfigEntry(domain="hue")
+    entry.add_to_hass(hass)
+    device_registry = dr.async_get(hass)
+    entity_registry = er.async_get(hass)
+
+    def device(key: str, **kwargs: Any) -> str:
+        device_id = device_registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("hue", key)}, name=key
+        ).id
+        device_registry.async_update_device(device_id, area_id=kitchen.id, **kwargs)
+        return device_id
+
+    bridge = device("bridge")
+    lamp = device("lamp", via_device_id=bridge)
+    lamp_light = entity_registry.async_get_or_create(
+        "light", "hue", "lamp", config_entry=entry, device_id=lamp
+    ).entity_id
+    hass.states.async_set(lamp_light, "off")
+    leak = device("leak", via_device_id=bridge)
+    leak_sensor = entity_registry.async_get_or_create(
+        "binary_sensor", "hue", "leak", config_entry=entry, device_id=leak
+    ).entity_id
+    hass.states.async_set(leak_sensor, "off")
+
+    def automation(automation_id: str, area_id: str) -> dict[str, Any]:
+        return {
+            "id": automation_id,
+            "alias": automation_id,
+            "triggers": [{"trigger": "homeassistant", "event": "start"}],
+            "conditions": [
+                {"condition": "state", "entity_id": leak_sensor, "state": "off"}
+            ],
+            "actions": [{"action": "light.turn_off", "target": {"area_id": area_id}}],
+        }
+
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                automation("kitchen_off", kitchen.id),
+                automation("hall_off", hall.id),
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    behind = (await _impact(hass, device_id=bridge))["behind"]
+    assert _row(behind["uses"], "automation", "automation.kitchen_off")["roles"] == [
+        "checks",
+        "does",
+    ]
+    assert _row(behind["uses"], "automation", "automation.hall_off")["roles"] == [
+        "checks"
+    ]
+    assert not any(
+        row["id"] == "automation.kitchen_off"
+        for row in behind["reached"].get("automation", [])
+    )
+
+
 async def test_a_role_through_an_area_is_its_own_when_another_takes_everything(
     hass: HomeAssistant,
 ) -> None:

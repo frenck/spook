@@ -1005,29 +1005,39 @@ def _async_behind_reached(
     """Return the places that reach something behind a hub through an area, floor or label.
 
     The places that also name something behind it are in `named` already:
-    those break for certain, and are left out here. For each place, how
-    many of the things it reaches through all its areas, floors and labels
-    are behind the hub, and of how many: one plug of six in the room is not
-    the whole room.
+    those break for certain, and are left out here. What their steps do
+    through an area, floor or label is added to their roles there.
+
+    For each place, how many of the things it reaches through all its
+    areas, floors and labels are behind the hub, and of how many: one plug
+    of six in the room is not the whole room.
     """
     gone_things = {leader_of(model, other) for other in gone_too}
     ways = async_ways_in(hass, model, gone_too, entities_of(model, gone_too))
 
     uses: dict[PlaceKey, _Use] = defaultdict(_Use)
     for kind, way_id in ways.all():
+
+        def reaches(
+            touches: Touches | None, kind: str = kind, way_id: str = way_id
+        ) -> bool:
+            """Return whether steps touching this reach something behind the hub."""
+            return bool(
+                _async_reached_by_way(hass, model, kind, way_id, touches)[0] & gone_too
+            )
+
         for key in _async_naming_way(hass, usages, kind, way_id):
+            place = usages.places[key]
             if key not in named:
                 uses[key].through.append((kind, way_id))
-                uses[key].roles |= _async_way_roles(
-                    hass,
-                    usages.places[key],
-                    kind,
-                    way_id,
-                    lambda touches, kind=kind, way_id=way_id: bool(
-                        _async_reached_by_way(hass, model, kind, way_id, touches)[0]
-                        & gone_too
-                    ),
-                )
+                uses[key].roles |= _async_way_roles(hass, place, kind, way_id, reaches)
+                continue
+
+            # A place that names something behind the hub and reaches more
+            # of it through a room: what it does there counts too, when its
+            # steps touch what is behind the hub there.
+            if reaches(_async_place_touches(hass, place, kind, way_id)):
+                named[key].roles |= _async_way_roles(hass, place, kind, way_id, reaches)
 
     _async_share(hass, model, usages, uses, gone_things)
     # A place whose steps touch nothing behind the hub there, like a
