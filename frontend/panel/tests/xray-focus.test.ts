@@ -969,6 +969,39 @@ describe("the way home, as measured", () => {
     );
   });
 
+  it("says a server too old to know its links in its own sentence", () => {
+    const source = {
+      ...zigbee,
+      protocol: "thread",
+      integration: "matter",
+      title: "Matter",
+      problem: "server_too_old",
+    };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.server_too_old {"integration":"Matter"}',
+    );
+  });
+
+  it("names a border router without a device by its host name", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", null, {
+        protocol: "thread",
+        to_node: "4a:2f:00:00:00:00:00:01",
+        to_name: "otbr-living-room",
+        to_home: true,
+      }),
+    ];
+    const route = readRoute(focus, picked(focus));
+
+    expect(route.hops[0]!.to).toEqual({
+      address: "4a:2f:00:00:00:00:00:01",
+      stop: undefined,
+      name: "otbr-living-room",
+    });
+  });
+
   it("says a problem it has no sentence for as could not read", () => {
     const source = { ...zigbee, problem: "something_new" };
 

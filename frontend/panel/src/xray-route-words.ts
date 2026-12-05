@@ -61,7 +61,12 @@ export const measuredWords = (
  * The problems I have a sentence for: the `PROBLEMS` of
  * `xray_links/link.py`. A newer one reads as could not read.
  */
-const PROBLEMS = ["not_loaded", "could_not_read", "link_quality_off"];
+const PROBLEMS = [
+  "not_loaded",
+  "could_not_read",
+  "link_quality_off",
+  "server_too_old",
+];
 
 /** A network that could not be read, in its own sentence. */
 export const problemSentence = (
