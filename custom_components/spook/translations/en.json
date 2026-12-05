@@ -8638,6 +8638,22 @@
           "not_loaded": "{integration} is set up, but not loaded right now. I show its links once it is.",
           "could_not_read": "{integration} is loaded, but I could not read its links. An update of Home Assistant may have moved them. Updating Spook may help."
         }
+      },
+      "search": {
+        "label": "Search your home",
+        "placeholder": "Find a device or room",
+        "rooms": "Rooms",
+        "devices": "Devices",
+        "no_room": "No room yet",
+        "found": "Rooms: {areas}. Devices: {devices}.",
+        "more": "The first {shown} of {total}. Type more to narrow it down.",
+        "none_title": "Nothing here by that name.",
+        "none_text": "Not even a ghost of one. I look at the names of your devices and rooms, and the floors they are on.",
+        "keys": {
+          "move": "move",
+          "open": "open",
+          "close": "close"
+        }
       }
     }
   }

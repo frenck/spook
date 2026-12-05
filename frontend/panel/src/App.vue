@@ -4,13 +4,14 @@
  *
  * X-ray is wider than a page: under the tabs, it gets all the room there
  * is. Behind its own door in the sidebar, it gets a bar of its own, and no
- * tabs: X-ray alone.
+ * tabs: X-ray alone. Either way, X-ray's search comes along, in its bar.
  */
 import { useRoute, useRouter } from "vue-router";
 import { useStrings, useTranslationsLoaded } from "./composables/strings";
 import { computed, inject, nextTick, ref, useTemplateRef } from "vue";
 import { DOOR, NARROW, navigateInHomeAssistant, PORTAL, useHass } from "./hass";
 import SpookGhost from "./components/SpookGhost.vue";
+import XraySearch from "./components/xray/XraySearch.vue";
 import { XRAY_ICON } from "./spook-icons";
 
 const t = useStrings();
@@ -171,18 +172,21 @@ const openSidebar = (event: MouseEvent) => {
           >
             {{ t("xray.title") }}
           </span>
-          <span class="text-[13px] text-dimmed max-sm:hidden">
+          <span class="text-[13px] text-dimmed max-lg:hidden">
             {{ t("xray.by_spook") }}
           </span>
+          <XraySearch class="ms-1 w-full max-w-md flex-1 sm:ms-4" />
         </template>
+        <!-- Narrow, the ghost alone says where it goes: the search needs the room. -->
         <UButton
           v-if="loaded"
           href="/spook"
           external
           color="neutral"
           variant="outline"
-          class="ms-auto"
+          class="ms-auto shrink-0"
           :label="t('xray.open_spook')"
+          :ui="{ label: 'max-sm:sr-only' }"
           @click="openSpook"
         >
           <template #leading>
@@ -213,6 +217,11 @@ const openSidebar = (event: MouseEvent) => {
         >
           Spook
         </span>
+        <XraySearch
+          v-if="loaded && isXray"
+          align="end"
+          class="ms-auto w-full max-w-sm"
+        />
       </header>
 
       <template v-if="loaded">
