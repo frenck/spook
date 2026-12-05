@@ -71,9 +71,9 @@ KNOWN_DESCRIPTION = (
     "message was tried over and did not arrive by, never the way in use. A "
     "route worked "
     "out from hearing is the likely one: say 'probably', like 'probably "
-    "straight to the coordinator'. Bluetooth has no route: a device is "
+    "straight to the coordinator'. Bluetooth has no mesh: a device is "
     "heard by every scanner in range, and `uses` is the one Home Assistant "
-    "picks. `strength` is in words: `none` when nothing gets over it, like "
+    "picks, its route one hop straight to that scanner. `strength` is in words: `none` when nothing gets over it, like "
     "where a message did not get there. Null when nobody measured it: no "
     "reading, never weak."
 )
