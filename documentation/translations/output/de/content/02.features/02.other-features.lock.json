@@ -192,8 +192,8 @@
     },
     {
       "id": "entity-came-back",
-      "hash": "a649d0c444bae506",
-      "source": "17071d04e133565e",
+      "hash": "a60c3615437b883e",
+      "source": "e09278bc6c9b4a28",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -218,7 +218,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "device-added",
@@ -294,8 +294,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "c5925fd9904bc1fa",
-      "source": "5de7a67d8ea1e2d2",
+      "hash": "8a79c978a0dd5386",
+      "source": "ccbb82b045005f71",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -317,7 +317,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "position-reached",
@@ -401,8 +401,8 @@
     },
     {
       "id": "target-temperature-reached",
-      "hash": "b1aa9f96f86d69cd",
-      "source": "01ea680097faed16",
+      "hash": "33e8d49faefa3aa0",
+      "source": "189fbe28465c31a9",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -424,7 +424,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "update-installed",
@@ -539,8 +539,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "8cd1b9e05a8cf59e",
-      "source": "d654229687fc88f9",
+      "hash": "05d14961e0ed67a9",
+      "source": "719b49a586c858a2",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -558,7 +558,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "all-of-these-happened",

@@ -194,8 +194,8 @@
     },
     {
       "id": "entity-came-back",
-      "hash": "b3b41db1521bc97b",
-      "source": "17071d04e133565e",
+      "hash": "340e5c3a629ae97c",
+      "source": "e09278bc6c9b4a28",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -221,7 +221,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "device-added",
@@ -298,8 +298,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "289df48e3bf72715",
-      "source": "5de7a67d8ea1e2d2",
+      "hash": "e29203a1f7ad0ab9",
+      "source": "ccbb82b045005f71",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -321,7 +321,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "position-reached",
@@ -406,8 +406,8 @@
     },
     {
       "id": "target-temperature-reached",
-      "hash": "478542423ce94440",
-      "source": "01ea680097faed16",
+      "hash": "69ee1b3c4012a2bc",
+      "source": "189fbe28465c31a9",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -429,7 +429,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "update-installed",
@@ -546,8 +546,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "ad9740075a562b5e",
-      "source": "d654229687fc88f9",
+      "hash": "131d63632058c9b4",
+      "source": "719b49a586c858a2",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -565,7 +565,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "all-of-these-happened",

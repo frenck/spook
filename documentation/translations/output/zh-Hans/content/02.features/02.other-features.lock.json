@@ -266,8 +266,8 @@
     },
     {
       "id": "entity-came-back",
-      "hash": "99cd10ba0cb0e2d2",
-      "source": "17071d04e133565e",
+      "hash": "ee42603e6ee398b6",
+      "source": "e09278bc6c9b4a28",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -304,7 +304,7 @@
         "string": "字符串"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "device-added",
@@ -409,8 +409,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "c78dc02a9bcb8581",
-      "source": "5de7a67d8ea1e2d2",
+      "hash": "81718821ec38d260",
+      "source": "ccbb82b045005f71",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -446,7 +446,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "position-reached",
@@ -569,8 +569,8 @@
     },
     {
       "id": "target-temperature-reached",
-      "hash": "a06c43bd76825873",
-      "source": "01ea680097faed16",
+      "hash": "8d3862c5dac68c26",
+      "source": "189fbe28465c31a9",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -604,7 +604,7 @@
         "float": "浮点数"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "update-installed",
@@ -761,8 +761,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "ef7417e237070c69",
-      "source": "d654229687fc88f9",
+      "hash": "dc13fd5ea529d72b",
+      "source": "719b49a586c858a2",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -794,7 +794,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "all-of-these-happened",
