@@ -15,6 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
 from ....config_writing import kind_of, load_error
+from ....exclusions import async_get_issue_owners
 from ....issue_tools import IssueStrings, async_ghosts, summary
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....run_history import MAX_RUNS_REMEMBERED, async_get_run_history
@@ -200,13 +201,24 @@ def _runs_in_the_last_day(hass: HomeAssistant, entity_id: str) -> int | str:
 async def _async_ghosts(
     hass: HomeAssistant, entity_id: str, llm_context: LLMContext
 ) -> list[dict[str, Any]]:
-    """Return Spook's repairs about the automation, ignored ones included."""
+    """Return Spook's repairs about the automation, ignored ones included.
+
+    Each with what it found, like the entity IDs the automation names that
+    do not exist. The title only says that there are some.
+    """
     strings = await IssueStrings.async_load(hass, llm_context)
-    return [
-        summary(issue, strings)
-        for issue in async_ghosts(hass)
-        if (issue.translation_placeholders or {}).get("entity_id") == entity_id
-    ]
+    owners = async_get_issue_owners(hass)
+    ghosts = []
+    for issue in async_ghosts(hass):
+        if (issue.translation_placeholders or {}).get("entity_id") != entity_id:
+            continue
+
+        ghost = summary(issue, strings)
+        if (owner := owners.get(issue.issue_id)) is not None and owner.findings:
+            # Sorted: a repair hands them over in whatever order it found them.
+            ghost["findings"] = sorted(owner.findings)
+        ghosts.append(ghost)
+    return ghosts
 
 
 # A tool does one thing, so it has one method to show.
@@ -226,7 +238,9 @@ class SpookTool(AbstractSpookTool):
         "whether it is off or never fired; how its last runs ended, from the "
         "traces Home Assistant keeps (five by default), with errors; how "
         "often it ran in the last day; and Spook's open repairs about it, "
-        "like references to things that do not exist. Each problem is a "
+        "with what each found, like the entity IDs it names that do not "
+        "exist. Use spook__explain_ghost on one for what became of them. "
+        "Each problem is a "
         "fact with its numbers, the verdict is 'fine' when there is none. "
         "Answers 'why does this automation not work'."
     )
@@ -291,6 +305,13 @@ class SpookTool(AbstractSpookTool):
                 {
                     "problem": "spook_repairs_open",
                     "issue_ids": [ghost["issue_id"] for ghost in open_ghosts],
+                    "findings": sorted(
+                        {
+                            finding
+                            for ghost in open_ghosts
+                            for finding in ghost.get("findings", ())
+                        }
+                    ),
                 }
             )
 

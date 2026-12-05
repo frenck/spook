@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.components.frontend.storage import async_user_store
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 
 import pytest
@@ -126,3 +127,47 @@ async def test_whoami_speaks_the_language_of_the_house(
     hass.config.language = "nl"
     result = await call(_NAME, hass_admin_user, language="*")
     assert result.data["language"] == "nl"
+
+
+@pytest.mark.usefixtures("people")
+async def test_whoami_tells_the_user_and_the_house_language_apart(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a Dutch user in an English house, talking English, is still Dutch.
+
+    The conversation language is what the assistant's pipeline says. The
+    user's own is on their profile, the house's in Home Assistant's
+    settings, and each says where it is from.
+    """
+    store = await async_user_store(hass, hass_admin_user.id)
+    await store.async_set_item(
+        "language", {"language": "nl", "number_format": "language"}
+    )
+
+    result = await call(_NAME, hass_admin_user, language="en")
+
+    assert result.data["language"] == "en"
+    languages = result.data["languages"]
+    assert languages["conversation"]["language"] == "en"
+    assert languages["user"]["language"] == "nl"
+    assert "profile" in languages["user"]["source"]
+    assert languages["house"]["language"] == "en"
+    assert "Settings > System > General" in languages["house"]["source"]
+
+
+@pytest.mark.usefixtures("people")
+async def test_whoami_says_when_the_user_picked_no_language(
+    hass_admin_user: MockUser, call: CallTool, satellite: dr.DeviceEntry
+) -> None:
+    """Test a profile without a language says the browser decides, not English."""
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["languages"]["user"]["language"] is None
+    assert "browser" in result.data["languages"]["user"]["source"]
+
+    result = await call(_NAME, None, device_id=satellite.id)
+
+    assert result.data["languages"]["user"] == {
+        "language": None,
+        "source": "There is no signed-in user.",
+    }

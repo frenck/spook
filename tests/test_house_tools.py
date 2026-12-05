@@ -156,6 +156,39 @@ async def test_manifest_cuts_at_the_limit_and_says_what_is_left(
     assert result.data["next"].startswith("1 more areas")
 
 
+async def test_manifest_keeps_every_floor_when_the_areas_are_cut(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a floor past the limit is still on the map, saying it was cut.
+
+    Before, a floor whose areas all fell past the limit was not there at
+    all, and the map read as a house without that floor.
+    """
+    floors = fr.async_get(hass)
+    ground = floors.async_create("Ground floor", level=0)
+    upstairs = floors.async_create("Upstairs", level=1)
+    for name in ("Hall", "Kitchen"):
+        ar.async_get(hass).async_create(name, floor_id=ground.floor_id)
+    for name in ("Bathroom", "Bedroom"):
+        ar.async_get(hass).async_create(name, floor_id=upstairs.floor_id)
+
+    result = await _call(hass, "spook__manifest", hass_admin_user, limit=3)
+
+    assert [
+        (floor["name"], len(floor["areas"]), floor.get("areas_left_out"))
+        for floor in result.data["floors"]
+    ] == [("Ground floor", 2, None), ("Upstairs", 1, 1)]
+    assert result.data["next"].startswith("1 more areas")
+    assert "spook__describe" in result.data["next"]
+
+    result = await _call(hass, "spook__manifest", hass_admin_user, limit=2)
+
+    assert [
+        (floor["name"], len(floor["areas"]), floor.get("areas_left_out"))
+        for floor in result.data["floors"]
+    ] == [("Ground floor", 2, None), ("Upstairs", 0, 2)]
+
+
 # Health.
 
 

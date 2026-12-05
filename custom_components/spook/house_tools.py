@@ -76,7 +76,10 @@ def async_floors_and_areas(hass: HomeAssistant, limit: int) -> FloorsAndAreas:
 
     By level, then by name, the way the area dashboard orders them. The
     areas on no floor come last, under a floor of None. Cut at the end, so
-    every floor shown is shown whole, except the last one.
+    the first floors are shown whole. Every floor is there, also one whose
+    areas all fell past the limit: a floor missing from the map reads as a
+    floor the house does not have. A floor cut short says how many of its
+    areas were left out.
     """
     devices_per_area = Counter(
         device.area_id
@@ -110,19 +113,17 @@ def async_floors_and_areas(hass: HomeAssistant, limit: int) -> FloorsAndAreas:
         found.areas_left_out += len(floor_areas) - len(shown)
         room_left -= len(shown)
 
-        # An empty floor is still a floor, but one cut away entirely is not
-        # shown at all: it would read as empty.
-        if floor_areas and not shown:
-            continue
-
-        found.floors.append(
-            {
-                "floor_id": None if floor is None else floor.floor_id,
-                "name": None if floor is None else floor.name,
-                "level": None if floor is None else floor.level,
-                "areas": [_area_row(area, devices_per_area) for area in shown],
-            }
-        )
+        row: JsonObjectType = {
+            "floor_id": None if floor is None else floor.floor_id,
+            "name": None if floor is None else floor.name,
+            "level": None if floor is None else floor.level,
+            "areas": [_area_row(area, devices_per_area) for area in shown],
+        }
+        # Only on a floor that was cut: without it, an empty list on a floor
+        # cut away entirely reads as a floor with no areas.
+        if left_out := len(floor_areas) - len(shown):
+            row["areas_left_out"] = left_out
+        found.floors.append(row)
 
     return found
 
