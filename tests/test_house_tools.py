@@ -844,6 +844,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "pairs": "login password=hunter2 user=admin code_slot=3",
             "nested": 'login {"config": {"password": "hunter2"}}',
             "quoted_pair": "login password='open sesame' user=admin",
+            "inside_quotes": 'message="login password=hunter2 user=bob"',
             "nested_login": (
                 'login {"credentials": {"username": "a", "value": "x"}, "user": "bob"}'
             ),
@@ -884,6 +885,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "pairs": f"login password={REDACTED} user=admin code_slot=3",
         "nested": f'login {{"config": {{"password": "{REDACTED}"}}}}',
         "quoted_pair": f"login password='{REDACTED}' user=admin",
+        "inside_quotes": f'message="login password={REDACTED} user=bob"',
         "nested_login": f'login {{"credentials": {REDACTED}, "user": "bob"}}',
         "listed": f"keys {{'private_keys': {REDACTED}, 'n': 2}}",
         "open_mapping": f'login {{"credentials": {REDACTED}',

@@ -208,8 +208,8 @@ def _without_secret_values(
     """Return a text with the value of every key named like a secret redacted.
 
     A quoted value goes whole, and a mapping or a list goes whole too. The
-    keys inside a mapping under a key that is no secret are judged on their
-    own. Every scan moves forward only, so a text takes linear time,
+    keys inside a quoted value, a mapping or a list under a key that is no
+    secret are judged on their own. Every scan moves forward only, so a text takes linear time,
     however its quotes and backslashes fall.
     """
     kept: list[str] = []
@@ -222,10 +222,16 @@ def _without_secret_values(
 
         if (prefix := _STRING_PREFIX.match(text, start)) is not None:
             quote_at = prefix.end()
-            position, closed = _quoted_end(text, quote_at)
             if not secret:
+                # The quoted text of a key that is no secret can hold a key
+                # that is, like `message="login password=hunter2"`: keep
+                # only its opening, and judge what is inside on its own.
+                position = quote_at + 1
                 kept.append(text[start:position])
-            elif closed:
+                continue
+
+            position, closed = _quoted_end(text, quote_at)
+            if closed:
                 quote = text[quote_at]
                 kept.append(f"{text[start:quote_at]}{quote}{REDACTED}{quote}")
             else:
