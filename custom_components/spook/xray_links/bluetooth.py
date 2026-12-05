@@ -244,6 +244,8 @@ class BluetoothLinks(LinkReader):
         heard = scanner.discovered_devices_and_advertisement_data
         heard_at = scanner.discovered_device_timestamps
 
+        devices = _devices_by_address(registry)
+
         links: list[Link] = []
         words: dict[str, str] = {}
         for address, moment in heard_at.items():
@@ -251,7 +253,7 @@ class BluetoothLinks(LinkReader):
                 continue
             if (heard_now := heard.get(address)) is None:
                 continue
-            if (device_id := _device_of(registry, address)) is None:
+            if (device_id := devices.get(_key(address))) is None:
                 continue
 
             words[address] = word = _held_word(
@@ -304,17 +306,28 @@ def _held_word(before: str | None, rssi: float) -> str:
     return held if rank(held) < rank(before) else before
 
 
-def _device_of(registry: dr.DeviceRegistry, address: str) -> str | None:
-    """Return the device Home Assistant has for a Bluetooth address, if any.
+def _key(address: str) -> tuple[str, str]:
+    """Return how a Bluetooth address is compared: the way twins compare it."""
+    return same_connection(dr.CONNECTION_BLUETOOTH, address)
 
-    By the registry's Bluetooth connection, which it keeps as the
-    integration gave it: most give the address as Bluetooth hears it, in
-    capitals, some in lower case. One address on more than one device is
-    one physical thing, twins: the lowest ID, the same every time, and
-    X-ray's twins do the rest.
+
+def _devices_by_address(registry: dr.DeviceRegistry) -> dict[tuple[str, str], str]:
+    """Return the device Home Assistant has for each Bluetooth address.
+
+    The registry keeps a Bluetooth connection the way the integration gave
+    it: most give the address as Bluetooth hears it, in capitals, some in
+    lower case, and it looks one up only as it was given. So every device
+    is looked at once, and its addresses compared the way X-ray's twins
+    compare them. One address on more than one device is one physical
+    thing, twins: the lowest ID, the same every time, and X-ray's twins do
+    the rest.
     """
-    kind, upper = same_connection(dr.CONNECTION_BLUETOOTH, address)
-    devices = registry.async_get_devices(
-        connections={(kind, upper), (kind, upper.lower())}
-    )
-    return min((device.id for device in devices), default=None)
+    devices: dict[tuple[str, str], str] = {}
+    for device in registry.devices.values():
+        for kind, value in device.connections:
+            if kind != dr.CONNECTION_BLUETOOTH:
+                continue
+            key = _key(value)
+            if (known := devices.get(key)) is None or device.id < known:
+                devices[key] = device.id
+    return devices

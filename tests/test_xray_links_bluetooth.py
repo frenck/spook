@@ -214,18 +214,17 @@ async def test_since_when_it_was_heard(hass: HomeAssistant, home: Home) -> None:
     )
 
 
-async def test_a_lower_case_connection_is_matched(
-    hass: HomeAssistant, home: Home
+@pytest.mark.parametrize("connection", ["c4:7c:8d:00:00:02", "C4:7c:8D:00:00:02"])
+async def test_a_connection_in_any_case_is_matched(
+    hass: HomeAssistant, home: Home, connection: str
 ) -> None:
-    """Test a device registered with its address in lower case is still found.
+    """Test a device registered with its address in any case is still found.
 
     Bluetooth hears addresses in capitals. Some integrations register them
     in lower case, and the registry keeps a Bluetooth connection as given.
     """
     plant = "C4:7C:8D:00:00:02"
-    plant_sensor = home.bluetooth.device(
-        plant, "Plant sensor", connection=plant.lower()
-    )
+    plant_sensor = home.bluetooth.device(plant, "Plant sensor", connection=connection)
     home.bluetooth.hears(home.kitchen, plant, -75)
 
     found = await _read(hass)
