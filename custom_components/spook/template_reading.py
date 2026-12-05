@@ -3122,8 +3122,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _written_holder(self, node: nodes.Node, env: _Env | None) -> str | None:
         """Return whether a value may be a mapping or namespace the template writes, and which.
 
-        Followed through the names it is given. A namespace wins: nothing
-        of it is a method.
+        Followed through the names it is given, what it is picked from, and
+        what hands its value on. A namespace wins: nothing of it is a method.
         """
         found: str | None = None
         seen: set[int] = set()
@@ -3137,20 +3137,28 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     return _NAMESPACE
                 if value.node.name == _DICT:
                     found = _DICT
-            elif isinstance(value, nodes.Name) and id(value) not in seen:
+            if id(value) not in seen:
                 seen.add(id(value))
-                if (record := _in_force(value.name, where)) is not None:
-                    waiting.extend((bound.node, bound.env) for bound in record.bound)
-            elif isinstance(value, nodes.Getattr) and id(value) not in seen:
-                # `f.inner`, where `f` is `{'inner': {...}}`: what it holds
-                # under that key.
-                seen.add(id(value))
-                waiting.extend(self._held_under(value.node, value.attr, where))
-            elif isinstance(value, nodes.Getitem) and id(value) not in seen:
-                # `f['inner']` the same, and `items[0]` any item.
-                seen.add(id(value))
-                waiting.extend(self._held_under(value.node, _key_of(value), where))
+                waiting.extend(self._stands_for(value, where))
         return found
+
+    def _stands_for(
+        self, value: nodes.Node, env: _Env | None
+    ) -> list[tuple[nodes.Node, _Env | None]]:
+        """Return what a value stands for one step on, with the names in force there.
+
+        A name, what it is given. A member or `[...]`, what the container it
+        picks from holds there: `f.inner`, `items[0]`. A filter or function
+        that hands its value on, like `| default({})`, what it is handed.
+        """
+        if isinstance(value, nodes.Name):
+            record = _in_force(value.name, env)
+            return [] if record is None else [(b.node, b.env) for b in record.bound]
+        if isinstance(value, (nodes.Getattr, nodes.Getitem)):
+            return self._held_under(value.node, _key_of(value), env)
+        if (handing := self._handing_on(value, env)) is not None:
+            return [(handed, env) for handed in handing[1]]
+        return []
 
     def _held_under(
         self, node: nodes.Node, key: str | None, env: _Env | None
@@ -3239,6 +3247,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._called.setdefault((self._context, name))
             if _may_look_up_anything(_global_read(name), name):
                 self._may_look_up(f"{name}()")
+        # Called before the template gives it a value, the name is still
+        # Home Assistant's, or an integration's, here: for the doubt.
+        elif (
+            name not in _GIVEN_BY_JINJA
+            and not self._may_be_own(name, env)
+            and _may_look_up_anything(_global_read(name), name)
+        ):
+            self._may_look_up(f"{name}()")
 
     def _read_at(self, node: nodes.Node, env: _Env | None) -> None:
         """Note a bare name read right here, not called: `{{ x }}`, `x != off`.

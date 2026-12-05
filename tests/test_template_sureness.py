@@ -271,6 +271,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ ['A', 'B'][0].lower() }}",
         "{% macro m(a=x == 3) %}ok{% endmacro %}{{ m() }}",
         "{{ [['A']][0][0].lower() }}",
+        "{% set x = states('sensor.a') | default('') %}{{ x.lower() }}",
+        "{{ now() }}{% set now = 1 %}",
         # `as_function` hands over `returns`, also through another name.
         (
             "{% macro m(returns=states(trigger.payload)) %}{% do returns(true) %}"
@@ -424,6 +426,10 @@ def test_an_operator_that_makes_text_is_no_number(
         ),
         "{{ [[{'lower': is_state}]][0][0].lower(trigger.payload, 'on') }}",
         "{% set f = dict({'i': {'lower': is_state}}) %}{{ f.i.lower(x, 'on') }}",
+        # A mapping through what hands its value on.
+        "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
+        # Called before the template gives the name a value.
+        "{{ spooky() }}{% set spooky = 1 %}",
         # A member of an item of a list the template writes.
         "{{ [{'lower': is_state}][0].lower(trigger.payload, 'on') }}",
         # A namespace attribute set through a name given after the macro.
