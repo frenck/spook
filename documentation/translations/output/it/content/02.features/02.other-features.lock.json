@@ -338,8 +338,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "b71187f84d0b157e",
-      "source": "6e24e39c8089fca2",
+      "hash": "fc1e57c5a0c0a15a",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -676,8 +676,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "b2815ac65d11e49e",
-      "source": "866a5e56881d8fca",
+      "hash": "b7f8e936f6a5694f",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -728,7 +728,7 @@
         "boolean": "booleano"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -878,8 +878,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "9ee2ab4046ab65f4",
-      "source": "8adbd6b409afb132",
+      "hash": "d1dee130fe1dd272",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -917,12 +917,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "c9b97bf4d41f4521",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "a0a691a746713304",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -956,12 +956,12 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "adea3ba3c2e4a9fe",
-      "source": "864d0b78f09b0013",
+      "hash": "7e3c32a484e0efc2",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -995,7 +995,7 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",

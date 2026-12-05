@@ -340,8 +340,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "511c0a21d9168e49",
-      "source": "6e24e39c8089fca2",
+      "hash": "66bd05f9042f19a9",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -679,8 +679,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "817f2bbd5d53f7a6",
-      "source": "866a5e56881d8fca",
+      "hash": "f46f3c459c7ce852",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -731,7 +731,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -884,8 +884,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "ef61795c74a87ca2",
-      "source": "8adbd6b409afb132",
+      "hash": "2d5c218212b3e178",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -924,12 +924,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "4740701c64a8adf7",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "7d6dfc59b88e06da",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -964,12 +964,12 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "d1aecba094d66351",
-      "source": "864d0b78f09b0013",
+      "hash": "2843b546fb3e6a8c",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1004,7 +1004,7 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",
