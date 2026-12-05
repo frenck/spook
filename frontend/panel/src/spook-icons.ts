@@ -9,6 +9,7 @@
  */
 import devicesAlert from "virtual:spook-icon/devices-alert";
 import energyMonitor from "virtual:spook-icon/energy-monitor";
+import ghost from "virtual:spook-icon/ghost";
 import homeSolarPanel from "virtual:spook-icon/home-solar-panel";
 import meshBridge from "virtual:spook-icon/mesh-bridge";
 import meshNetwork from "virtual:spook-icon/mesh-network";
@@ -46,6 +47,9 @@ export const spookIcon = (name: string, path: string): Component =>
           ),
     }),
   );
+
+/** `spook:ghost`: the ghost of Spook's logo, Spook's panel in the sidebar. */
+export const GHOST_ICON = spookIcon("ghost", ghost);
 
 /** `spook:xray`: X-ray's own icon, the light box with Spook in it. */
 export const XRAY_ICON = spookIcon("xray", xray);

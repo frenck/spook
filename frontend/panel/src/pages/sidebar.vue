@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
- * Sidebar: Home Assistant's sidebar items to rename, give another icon,
- * hide or keep for administrators, and Spook's shortcuts to any page inside
- * Home Assistant.
+ * Sidebar: Spook's own items in it to switch on and off, Home Assistant's
+ * sidebar items to rename, give another icon, hide or keep for
+ * administrators, and Spook's shortcuts to any page inside Home Assistant.
  *
- * Both are for everybody. Each user can still hide and move items for
+ * All of it is for everybody. Each user can still hide and move items for
  * themselves under Edit sidebar in Home Assistant.
  */
 import type { SpookSidebarShortcutFields } from "@spook/shared/websocket/sidebar-shortcuts-create";
@@ -15,6 +15,7 @@ import type {
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import PanelCard from "../components/PanelCard.vue";
 import SidebarItemDialog from "../components/SidebarItemDialog.vue";
+import SidebarOwnItems from "../components/SidebarOwnItems.vue";
 import SidebarRow from "../components/SidebarRow.vue";
 import SidebarShortcutDialog from "../components/SidebarShortcutDialog.vue";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
@@ -248,6 +249,8 @@ const removeShortcut = async () => {
       :title="t('sidebar_page.everybody')"
       data-everybody
     />
+
+    <SidebarOwnItems />
 
     <PanelCard
       :title="t('sidebar_page.shortcuts.title')"

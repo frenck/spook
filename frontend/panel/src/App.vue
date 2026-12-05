@@ -27,6 +27,15 @@ const narrow = inject(NARROW, ref(false));
 // Where the gear that opens the panel is.
 const INTEGRATION_PATH = "/config/integrations/integration/spook";
 
+// Whether the panel has an item in the sidebar, by Spook's setting and what
+// an administrator changed in Home Assistant. Then it is a page of the
+// sidebar, not a page under Settings: narrow, it offers the button that
+// opens the sidebar, and there is no way back to go.
+const inSidebar = computed(() => {
+  const panel = hass.value.panels?.spook;
+  return Boolean(panel?.title) && panel?.show_in_sidebar !== false;
+});
+
 const tabs = computed(() => [
   {
     label: t("shell.tabs.overview"),
@@ -204,6 +213,20 @@ const openSidebar = (event: MouseEvent) => {
         class="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b border-default bg-default px-2 sm:px-4"
       >
         <UButton
+          v-if="inSidebar && narrow"
+          icon="i-mdi-menu"
+          variant="ghost"
+          color="neutral"
+          :aria-label="
+            loaded
+              ? t('shell.open_sidebar')
+              : hass.localize('ui.sidebar.sidebar_toggle')
+          "
+          data-open-sidebar
+          @click="openSidebar"
+        />
+        <UButton
+          v-else-if="!inSidebar"
           :href="INTEGRATION_PATH"
           external
           icon="i-mdi-arrow-left"

@@ -284,6 +284,7 @@ export const homeAssistant = (
       failed_integrations_after_minutes: 15,
       backup_late_days: 1,
       discovery: true,
+      panel_in_sidebar: true,
       xray_in_sidebar: true,
       browser_tab_title: null,
       browser_tab_icon: null,

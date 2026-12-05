@@ -1,3 +1,4 @@
+import type { HomeAssistant } from "@spook/shared/hass";
 import {
   enableAutoUnmount,
   flushPromises,
@@ -49,8 +50,19 @@ describe("the settings page", () => {
       .join("");
 
     // Every setting has its row, by its name: only its key is not shown.
+    // Spook's own items in the sidebar have theirs on the Sidebar page.
+    const elsewhere = ["panel_in_sidebar", "xray_in_sidebar"];
+    expect(
+      wrapper
+        .findAll("[data-setting]")
+        .map((row) => row.attributes("data-setting")),
+    ).toEqual(
+      expect.arrayContaining(
+        Object.keys(state.settings).filter((key) => !elsewhere.includes(key)),
+      ),
+    );
     expect(wrapper.findAll("[data-setting]")).toHaveLength(
-      Object.keys(state.settings).length,
+      Object.keys(state.settings).length - elsewhere.length,
     );
     for (const key of Object.keys(state.settings)) {
       expect(text).not.toContain(key);
@@ -155,47 +167,53 @@ describe("the switch of discovery", () => {
   });
 });
 
-describe("X-ray in the sidebar", () => {
-  const xray = (wrapper: VueWrapper) =>
-    wrapper.find('[data-setting="xray_in_sidebar"] [role="switch"]');
+describe("the bar on top, by where the panel is", () => {
+  const spookInSidebar = (hass: HomeAssistant, title: string | null) => {
+    hass.panels = {
+      spook: {
+        component_name: "custom",
+        icon: title ? "spook:ghost" : null,
+        title,
+        url_path: "spook",
+        require_admin: true,
+        show_in_sidebar: true,
+      },
+    };
+  };
 
-  it("is the first card, on unless somebody switched it off", async () => {
+  it("goes back to Spook's card when the panel is not in the sidebar", async () => {
     const { hass } = homeAssistant();
+    spookInSidebar(hass, null);
+    const { wrapper } = await mountPanel(hass, "/settings", "spook", true);
+
+    expect(
+      wrapper.find("a[href='/config/integrations/integration/spook']").exists(),
+    ).toBe(true);
+    expect(wrapper.find("[data-open-sidebar]").exists()).toBe(false);
+  });
+
+  it("opens the sidebar when narrow, and has no way back, from the sidebar", async () => {
+    const { hass } = homeAssistant();
+    spookInSidebar(hass, "Spook");
+    const { wrapper } = await mountPanel(hass, "/settings", "spook", true);
+
+    expect(
+      wrapper.find("a[href='/config/integrations/integration/spook']").exists(),
+    ).toBe(false);
+    expect(wrapper.find("[data-open-sidebar]").attributes("aria-label")).toBe(
+      "<component.spook.config_panel.shell.open_sidebar>",
+    );
+  });
+
+  it("has neither when wide, from the sidebar", async () => {
+    const { hass } = homeAssistant();
+    spookInSidebar(hass, "Spook");
     const { wrapper } = await mountPanel(hass, "/settings");
 
     expect(
-      wrapper.find("[data-own-settings] section").attributes(),
-    ).toHaveProperty("data-xray");
-    expect(xray(wrapper).attributes("aria-checked")).toBe("true");
-  });
-
-  it("says each person can still hide it, with the name of the button in bold", async () => {
-    const { hass } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/settings");
-
-    const perPerson = wrapper.find("[data-per-person]");
-    expect(perPerson.find("strong").text()).toBe(
-      "<component.spook.config_panel.settings_page.xray.in_sidebar.edit_sidebar>",
-    );
-    expect(perPerson.text()).toContain(
-      "component.spook.config_panel.settings_page.xray.in_sidebar.per_person",
-    );
-    expect(wrapper.find("[data-xray-preview]").text()).toContain(
-      "<component.spook.config_panel.xray.title>",
-    );
-  });
-
-  it("saves the moment it is flipped", async () => {
-    const { hass, callWS, state } = homeAssistant();
-    const { wrapper } = await mountPanel(hass, "/settings");
-
-    await xray(wrapper).trigger("click");
-    await flushPromises();
-
-    expect(updates(callWS)).toEqual([
-      { type: "spook/settings/update", xray_in_sidebar: false },
-    ]);
-    expect(state.settings.xray_in_sidebar).toBe(false);
+      wrapper.find("a[href='/config/integrations/integration/spook']").exists(),
+    ).toBe(false);
+    expect(wrapper.find("[data-open-sidebar]").exists()).toBe(false);
   });
 });
 

@@ -2,22 +2,25 @@
 
 Built from `frontend/panel/` in the repository. Home Assistant loads it in an
 iframe when somebody opens it, so it costs nothing on any other page. The
-gear on Spook's integration card opens it. Administrators only, and no entry
-in the sidebar.
+gear on Spook's integration card opens it, and so does its item in the
+sidebar, while Spook's setting for that is on. Administrators only.
 
-It is there whenever Spook is: no switch. Without a build on disk there is
-nothing to show, so nothing is registered either.
+It is there whenever Spook is: the setting only moves it in and out of the
+sidebar, the gear always works. Without a build on disk there is nothing to
+show, so nothing is registered either.
 
-X-ray is a page of that same panel, and has a second door: an item of its
-own in the sidebar, for administrators, while Spook's setting for it is on.
-The same build behind it, told to show X-ray alone. The setting is followed
-while Home Assistant runs, both ways, no restart.
+X-ray is a page of that same panel, and has a door of its own: an item in
+the sidebar, for administrators, while Spook's setting for it is on. The
+same build behind it, told to show X-ray alone.
+
+Both settings are followed while Home Assistant runs, both ways, no
+restart.
 """
 
 from __future__ import annotations
 
 import hashlib
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components import frontend, panel_custom
 from homeassistant.core import callback
@@ -26,7 +29,12 @@ from homeassistant.loader import async_get_loaded_integration
 
 from . import static_files
 from .const import DOMAIN, LOGGER
-from .settings import SIGNAL_SETTINGS_CHANGED, XRAY_IN_SIDEBAR, async_get_settings
+from .settings import (
+    PANEL_IN_SIDEBAR,
+    SIGNAL_SETTINGS_CHANGED,
+    XRAY_IN_SIDEBAR,
+    async_get_settings,
+)
 
 if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
@@ -34,6 +42,11 @@ if TYPE_CHECKING:
 # Where the panel lives. No dashboard can take it: their addresses need a
 # hyphen.
 PANEL_URL_PATH: Final = "spook"
+
+# What the sidebar shows for the panel. A name, the same in every language,
+# and the ghost of Spook's logo.
+PANEL_TITLE: Final = "Spook"
+PANEL_ICON: Final = "spook:ghost"
 
 # Where X-ray lives as an item of its own in the sidebar. Forever once
 # shipped: people bookmark it, and hide or move it by it in their sidebar.
@@ -92,9 +105,9 @@ async def _async_cache_key(hass: HomeAssistant) -> str | None:
 
 
 async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
-    """Show Spook's panel, and X-ray in the sidebar, if there is a build.
+    """Show Spook's panel, and it and X-ray in the sidebar, if there is a build.
 
-    Returns what takes both away again, for when Spook unloads.
+    Returns what takes them away again, for when Spook unloads.
     """
     if (cache_key := await _async_cache_key(hass)) is None:
         LOGGER.debug("Spook's panel was not built, so there is nothing to show")
@@ -108,92 +121,133 @@ async def async_setup_panel(hass: HomeAssistant) -> CALLBACK_TYPE:
     module_url = (
         f"{static_files.STATIC_URL}/{PANEL_DIRECTORY}/{PANEL_FILES[0]}?v={cache_key}"
     )
-    await panel_custom.async_register_panel(
+    shared = {
+        "webcomponent_name": PANEL_ELEMENT,
+        "module_url": module_url,
+        "embed_iframe": True,
+        "require_admin": True,
+    }
+    spook_panel = _PanelFollowingSetting(
         hass,
-        frontend_url_path=PANEL_URL_PATH,
-        webcomponent_name=PANEL_ELEMENT,
-        module_url=module_url,
-        embed_iframe=True,
-        require_admin=True,
-        config_panel_domain=DOMAIN,
+        PANEL_URL_PATH,
+        PANEL_IN_SIDEBAR,
+        when_on={
+            **shared,
+            "config_panel_domain": DOMAIN,
+            "sidebar_title": PANEL_TITLE,
+            "sidebar_icon": PANEL_ICON,
+        },
+        # Out of the sidebar, still behind the gear on Spook's card.
+        when_off={**shared, "config_panel_domain": DOMAIN},
     )
+    xray_item = _PanelFollowingSetting(
+        hass,
+        XRAY_URL_PATH,
+        XRAY_IN_SIDEBAR,
+        when_on={
+            **shared,
+            "sidebar_title": XRAY_TITLE,
+            "sidebar_icon": XRAY_ICON,
+            # What the panel shows behind this door: X-ray alone.
+            "config": {"page": "xray"},
+        },
+        when_off=None,
+    )
+    followers = (spook_panel, xray_item)
 
-    xray = _XraySidebarItem(hass, module_url)
-    await xray.async_follow_setting()
-    stop_following = async_dispatcher_connect(
-        hass, SIGNAL_SETTINGS_CHANGED, xray.async_follow_setting
-    )
+    for follower in followers:
+        await follower.async_follow_setting()
+    stop_following = [
+        async_dispatcher_connect(
+            hass, SIGNAL_SETTINGS_CHANGED, follower.async_follow_setting
+        )
+        for follower in followers
+    ]
     removed = False
 
     @callback
     def _async_remove() -> None:
-        """Take both away. Asked twice, the second is a no-op."""
+        """Take them all away. Asked twice, the second is a no-op."""
         nonlocal removed
 
         if removed:
             return
 
         removed = True
-        stop_following()
-        xray.async_stop()
-        frontend.async_remove_panel(hass, PANEL_URL_PATH)
+        for stop in stop_following:
+            stop()
+        for follower in followers:
+            follower.async_stop()
 
     return _async_remove
 
 
-class _XraySidebarItem:
-    """X-ray's own item in the sidebar, there while its setting is on."""
+class _PanelFollowingSetting:
+    """A panel registered the way one of Spook's switches says.
 
-    def __init__(self, hass: HomeAssistant, module_url: str) -> None:
-        """Start without the item."""
+    On, it is registered with one set of options. Off, with another, or not
+    at all when there is none.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        url_path: str,
+        setting: str,
+        *,
+        when_on: dict[str, Any],
+        when_off: dict[str, Any] | None,
+    ) -> None:
+        """Start without the panel."""
         self._hass = hass
-        self._module_url = module_url
-        self._registered = False
+        self._url_path = url_path
+        self._setting = setting
+        self._when_on = when_on
+        self._when_off = when_off
+        self._registered: dict[str, Any] | None = None
         self._stopped = False
 
     async def async_follow_setting(self) -> None:
-        """Put the item in the sidebar, or take it out, as the setting says.
+        """Register the panel, change it or take it away, as the setting says.
 
-        Each change of a setting runs this as a task of its own. One that
+        Each change of a setting runs this as a task of its own, also for a
+        setting that is not this one: then there is nothing to do. One that
         starts after Spook unloaded does nothing.
         """
         if self._stopped:
             return
 
-        if not async_get_settings(self._hass).switch(XRAY_IN_SIDEBAR):
-            self._async_remove()
+        if async_get_settings(self._hass).switch(self._setting):
+            wanted = self._when_on
+        else:
+            wanted = self._when_off
+
+        if wanted is self._registered:
             return
 
-        if self._registered:
+        # Home Assistant has no way to change a registered panel from here,
+        # and refuses a second one at the same address: out it goes first.
+        self._async_remove()
+        if wanted is None:
             return
 
         # Marked before the wait, so a second task never registers it twice.
-        # Home Assistant refuses a second panel at the same address.
-        self._registered = True
+        self._registered = wanted
         await panel_custom.async_register_panel(
-            self._hass,
-            frontend_url_path=XRAY_URL_PATH,
-            webcomponent_name=PANEL_ELEMENT,
-            sidebar_title=XRAY_TITLE,
-            sidebar_icon=XRAY_ICON,
-            module_url=self._module_url,
-            embed_iframe=True,
-            require_admin=True,
-            # What the panel shows behind this door: X-ray alone.
-            config={"page": "xray"},
+            self._hass, frontend_url_path=self._url_path, **wanted
         )
 
     @callback
     def _async_remove(self) -> None:
-        """Take the item out of the sidebar, if it is there."""
-        if not self._registered:
+        """Take the panel away, if it is there."""
+        if self._registered is None:
             return
 
-        frontend.async_remove_panel(self._hass, XRAY_URL_PATH)
-        self._registered = False
+        frontend.async_remove_panel(self._hass, self._url_path)
+        self._registered = None
 
     @callback
     def async_stop(self) -> None:
-        """Take the item away for good, for Spook unloading."""
+        """Take the panel away for good, for Spook unloading."""
         self._stopped = True
         self._async_remove()
