@@ -191,6 +191,11 @@ const ofSource = (energy: XrayEnergy, entityId: string): boolean =>
 export interface HourBar {
   hour: number;
   mean: number | null;
+  /**
+   * When its first row of the recorder starts, null for none. Not always
+   * on the hour: in India the recorder's hours start at half past.
+   */
+  start: number | null;
 }
 
 /** Today by the hour: 24 bars, and the highest it measured. */
@@ -228,6 +233,7 @@ export const readHours = (
   const bars: HourBar[] = Array.from({ length: 24 }, (_, hour) => ({
     hour,
     mean: null,
+    start: null,
   }));
 
   let highest: number | null = null;
@@ -242,6 +248,7 @@ export const readHours = (
     }
     const hour = Number(hourOf.format(start)) % 24;
     if (row.mean !== null) {
+      bars[hour]!.start ??= row.start;
       means.set(hour, [...(means.get(hour) ?? []), row.mean]);
       bars[hour]!.mean =
         means.get(hour)!.reduce((sum, mean) => sum + mean, 0) /

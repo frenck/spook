@@ -31,6 +31,7 @@ import {
   readFocusEnergy,
   readHours,
   type FocusHours,
+  type HourBar,
 } from "../../xray-focus-energy";
 
 const props = defineProps<{
@@ -91,6 +92,7 @@ const askHours = async () => {
       hass.value,
       [sensor],
       new Date(asked.getTime() - HOURS_BACK),
+      asked,
     );
     // Another sensor by now: this answer is not about it.
     if (reading.value?.powerSensor !== sensor) {
@@ -218,6 +220,17 @@ const hourText = (hour: number) => {
   }).format(moment);
 };
 
+/** When a bar's hour starts, in the home: in India at half past. */
+const startText = (bar: HourBar) =>
+  bar.start === null
+    ? hourText(bar.hour)
+    : new Intl.DateTimeFormat(language.value, {
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: timeOptionsOf(hass.value).hourCycle,
+        timeZone: homeZone.value,
+      }).format(new Date(bar.start));
+
 const bars = computed(() => {
   const known = hours.value;
   if (!known) {
@@ -230,7 +243,7 @@ const bars = computed(() => {
       known.busiest === null
         ? undefined
         : t("xray.focus.power.bars", {
-            hour: hourText(known.busiest),
+            hour: startText(known.bars[known.busiest]!),
             value: amountText(
               known.bars[known.busiest]!.mean!,
               "now",
@@ -245,7 +258,7 @@ const bars = computed(() => {
         bar.mean === null
           ? undefined
           : t("xray.focus.power.bar", {
-              hour: hourText(bar.hour),
+              hour: startText(bar),
               value: amountText(bar.mean, "now", language.value),
             }),
     })),

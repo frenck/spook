@@ -1812,6 +1812,8 @@ describe("its power on the page", () => {
       statistic_ids: ["sensor.climate_power"],
       period: "hour",
       types: ["mean", "max"],
+      // Up to now: an imported hour ahead is no part of today so far.
+      end_time: expect.any(String),
     });
 
     vi.advanceTimersByTime(60 * 60_000);

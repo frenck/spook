@@ -348,8 +348,12 @@ describe("its hours of today", () => {
     )!;
 
     expect(hours.bars).toHaveLength(24);
-    expect(hours.bars[10]).toEqual({ hour: 10, mean: 880 });
-    expect(hours.bars[22]).toEqual({ hour: 22, mean: null });
+    expect(hours.bars[10]).toEqual({
+      hour: 10,
+      mean: 880,
+      start: Date.parse("2026-12-05T10:00:00Z"),
+    });
+    expect(hours.bars[22]).toEqual({ hour: 22, mean: null, start: null });
     expect(hours.highest).toBe(2140);
     expect(hours.busiest).toBe(10);
   });
@@ -361,7 +365,7 @@ describe("its hours of today", () => {
       "Europe/Amsterdam",
     )!;
 
-    expect(hours.bars[0]).toEqual({ hour: 0, mean: 50 });
+    expect(hours.bars[0]).toMatchObject({ hour: 0, mean: 50 });
   });
 
   it("averages the two hours that share one when the clock goes back", () => {
@@ -375,8 +379,26 @@ describe("its hours of today", () => {
       "Europe/Amsterdam",
     )!;
 
-    expect(hours.bars[2]).toEqual({ hour: 2, mean: 550 });
+    expect(hours.bars[2]).toMatchObject({
+      hour: 2,
+      mean: 550,
+      start: Date.parse("2026-10-25T00:00:00Z"),
+    });
     expect(hours.highest).toBe(1200);
+  });
+
+  it("keeps when an hour starts, half past in India", () => {
+    const hours = readHours(
+      [hour("2026-12-04T19:00:00Z", 75, 90)],
+      new Date("2026-12-05T08:00:00Z"),
+      "Asia/Kolkata",
+    )!;
+
+    expect(hours.bars[0]).toEqual({
+      hour: 0,
+      mean: 75,
+      start: Date.parse("2026-12-04T19:00:00Z"),
+    });
   });
 
   it("has nothing without a number", () => {
