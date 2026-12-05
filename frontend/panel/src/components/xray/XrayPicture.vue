@@ -12,9 +12,11 @@
  * them, the squares of Rooms.
  */
 import { computed, useTemplateRef } from "vue";
+import { useRoute } from "vue-router";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import type { DrawnArea, Home, Layout, Mark } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
 import XrayTile from "./XrayTile.vue";
@@ -26,6 +28,7 @@ const props = defineProps<{
   heardOf: (area: DrawnArea) => string[];
 }>();
 const t = useStrings();
+const route = useRoute();
 const hass = useHass();
 
 const box = useTemplateRef<HTMLElement>("box");
@@ -167,7 +170,7 @@ const place = (box: {
 
       <RouterLink
         v-if="layout.corner"
-        to="/xray/no-room"
+        :to="{ path: '/xray/no-room', query: keptQuery(route.query) }"
         class="xray-corner absolute flex flex-col"
         :style="place(layout.corner)"
         :aria-label="t('xray.corner.label', { count: home.noRoom.length })"

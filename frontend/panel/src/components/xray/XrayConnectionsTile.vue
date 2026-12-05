@@ -6,8 +6,10 @@
  * it steps inside.
  */
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import type { PlacedTile } from "../../xray";
 import type { Connections } from "../../xray-connections";
 import { tileSentence } from "../../xray-connections-words";
@@ -19,6 +21,7 @@ const props = defineProps<{
   connections: Connections;
 }>();
 const t = useStrings();
+const route = useRoute();
 
 const area = computed(() => props.tile.area);
 const label = computed(() =>
@@ -28,7 +31,10 @@ const label = computed(() =>
 
 <template>
   <RouterLink
-    :to="`/xray/area/${encodeURIComponent(area.id)}`"
+    :to="{
+      path: `/xray/area/${encodeURIComponent(area.id)}`,
+      query: keptQuery(route.query),
+    }"
     class="xray-tile absolute flex flex-col"
     :data-outside="tile.outside || undefined"
     :style="{

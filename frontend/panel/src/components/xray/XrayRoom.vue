@@ -13,6 +13,7 @@ import { areaIcon } from "../../area-icons";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { useSpookSettings } from "../../composables/settings";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { useXrayArea } from "../../composables/xray-area";
 import { layoutRoom, readRoom, type Door } from "../../xray-area";
 import { doorWords, roomNames } from "../../xray-area-words";
@@ -26,6 +27,11 @@ const t = useStrings();
 const hass = useHass();
 const route = useRoute();
 const router = useRouter();
+// Back where it came from: the lens and the view it was in.
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: keptQuery(route.query),
+}));
 const { view, problem, retrying, retry } = useXrayArea(props.areaId);
 const { settings } = useSpookSettings();
 
@@ -173,7 +179,7 @@ const openDevices = (event: MouseEvent) => {
       </h2>
       <p class="text-sm text-muted">{{ t("xray.room.missing.text") }}</p>
       <UButton
-        to="/xray"
+        :to="wholeHome"
         icon="i-mdi-arrow-left"
         color="neutral"
         variant="outline"
@@ -203,7 +209,7 @@ const openDevices = (event: MouseEvent) => {
           @click="openDevices"
         />
         <UButton
-          to="/xray"
+          :to="wholeHome"
           icon="i-mdi-arrow-left"
           color="neutral"
           variant="outline"

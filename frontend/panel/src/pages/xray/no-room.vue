@@ -8,10 +8,12 @@
  * the place in the list is kept, also across the trip to Home Assistant.
  */
 import { computed, useTemplateRef } from "vue";
+import { useRoute } from "vue-router";
 import SpookGhost from "../../components/SpookGhost.vue";
 import XrayNoRoomSide from "../../components/xray/XrayNoRoomSide.vue";
 import XrayProblem from "../../components/xray/XrayProblem.vue";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { useKeptPlace, useXrayNoRoom } from "../../composables/xray-no-room";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { deviceIcon } from "../../xray-area-icons";
@@ -26,6 +28,12 @@ import { focusPath } from "../../xray-focus";
 import { XRAY_ICON } from "../../spook-icons";
 
 const t = useStrings();
+const route = useRoute();
+// Back where it came from: the lens and the view it was in.
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: keptQuery(route.query),
+}));
 const hass = useHass();
 const { noRoom, problem, retrying, retry } = useXrayNoRoom();
 
@@ -143,7 +151,7 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
           :aria-label="t('xray.no_room.where')"
         >
           <RouterLink
-            to="/xray"
+            :to="wholeHome"
             class="flex items-center gap-1.5 text-(--xray-muted) hover:text-(--xray-highlighted)"
           >
             <UIcon name="i-mdi-home-outline" class="size-4" />
@@ -180,7 +188,7 @@ const give = (event: MouseEvent, row: NoRoomRow) => {
           </h1>
           <p class="text-sm text-muted">{{ t("xray.no_room.done_text") }}</p>
           <UButton
-            to="/xray"
+            :to="wholeHome"
             icon="i-mdi-arrow-left"
             class="mt-2"
             :label="t('xray.no_room.back')"

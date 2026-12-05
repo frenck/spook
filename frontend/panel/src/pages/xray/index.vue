@@ -13,6 +13,7 @@
  * and the picture is drawn from it. The same home draws the same picture.
  */
 import { computed } from "vue";
+import { useRoute } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
 import XrayList from "../../components/xray/XrayList.vue";
@@ -23,12 +24,13 @@ import XraySide from "../../components/xray/XraySide.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
-import { useXrayLens } from "../../composables/xray-lens";
+import { keptQuery, useXrayLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { layoutHome, readHome, type DrawnArea } from "../../xray";
 
 const t = useStrings();
+const route = useRoute();
 const hass = useHass();
 const { overview, problem, retrying, retry } = useXrayOverview();
 const { view, remember } = useXrayView();
@@ -131,7 +133,7 @@ const openAreas = (event: MouseEvent) => {
         <!-- Without areas, nothing has a room: the list is still the way out. -->
         <UButton
           v-if="home.noRoom.length > 0"
-          to="/xray/no-room"
+          :to="{ path: '/xray/no-room', query: keptQuery(route.query) }"
           color="neutral"
           variant="outline"
           icon="i-mdi-arrow-right"

@@ -72,11 +72,13 @@ const picture = computed(() =>
 
 /** One network on its own, or all of them. */
 const only = ref<Protocol>();
-// A network that went is no network to show on its own: all again.
+// A network that went is no network to show on its own: all again. A read
+// that failed says nothing of what went: the choice stays.
 watch(connections, (now) => {
   if (
     only.value !== undefined &&
-    !now?.protocols.some((summary) => summary.protocol === only.value)
+    now !== undefined &&
+    !now.protocols.some((summary) => summary.protocol === only.value)
   ) {
     only.value = undefined;
   }
@@ -252,7 +254,6 @@ const dashOf = (strength: string | null, probably: boolean) =>
             :data-sleeps="
               (icon.device.sleeps && !isWeak(icon.device.strength)) || undefined
             "
-            :title="icon.device.name"
             aria-hidden="true"
             :data-xray-icon="icon.device.id"
           >

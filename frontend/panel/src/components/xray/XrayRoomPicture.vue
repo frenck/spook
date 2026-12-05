@@ -8,10 +8,12 @@
  * legend.
  */
 import { computed, useTemplateRef } from "vue";
+import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import type { Mark } from "../../xray";
 import type { Door, PlacedChips, Room, RoomLayout } from "../../xray-area";
 import { entityIcon, GROUP_ICONS } from "../../xray-area-icons";
@@ -35,6 +37,12 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const t = useStrings();
+const route = useRoute();
+// Back where it came from: the lens and the view it was in.
+const wholeHome = computed(() => ({
+  path: "/xray",
+  query: keptQuery(route.query),
+}));
 const hass = useHass();
 
 const box = useTemplateRef<HTMLElement>("box");
@@ -291,7 +299,7 @@ const place = (box: {
       <ol class="flex min-w-0 items-center gap-1.5">
         <li class="flex shrink-0 items-center">
           <RouterLink
-            to="/xray"
+            :to="wholeHome"
             class="flex items-center gap-1.5 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
           >
             <UIcon

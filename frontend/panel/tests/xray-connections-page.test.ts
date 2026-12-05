@@ -406,6 +406,39 @@ describe("the Connections lens on the whole home", () => {
     expect(wrapper.find("[data-xray-lens=rooms]").exists()).toBe(true);
   });
 
+  it("keeps the network it shows on its own through a read that failed", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    await wrapper.find("[data-xray-only=zigbee]").trigger("click");
+
+    fake.state.refuseXrayLinks = { code: "unknown_error", message: "Boom" };
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(true);
+    fake.state.refuseXrayLinks = undefined;
+    await wrapper.find("[data-xray-retry]").trigger("click");
+    await flushPromises();
+
+    expect(
+      wrapper.find("[data-xray-only=zigbee]").attributes("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("keeps the lens into a room, and back to the whole home", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-area]").attributes("href")).toBe(
+      "/xray/area/kitchen?view=picture&lens=connections",
+    );
+  });
+
   it("lets go of a network that is no longer there", async () => {
     const fake = kitchen();
     const { wrapper } = await mountPanel(

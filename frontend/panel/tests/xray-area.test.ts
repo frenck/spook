@@ -447,6 +447,19 @@ describe("inside a room", () => {
     expect(crumbs[0]?.find("a").attributes("href")).toBe("/xray");
   });
 
+  it("goes back to the whole home in the lens it came from", async () => {
+    const { hass } = withArea(livingRoom);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/living?view=list&lens=connections",
+    );
+
+    const crumbs = wrapper.find("nav[aria-label]").findAll("li");
+    expect(crumbs[0]?.find("a").attributes("href")).toBe(
+      "/xray?view=list&lens=connections",
+    );
+  });
+
   it("names the entities here without their device", async () => {
     const answer = livingRoom();
     answer.entities = [
