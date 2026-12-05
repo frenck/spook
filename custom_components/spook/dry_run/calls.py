@@ -60,6 +60,8 @@ from .verdicts import (
 from .walk import CANNOT_TELL, STOPPED, Ended, StepError
 
 if TYPE_CHECKING:
+    from homeassistant.core import State
+
     from .taint import Taint
     from .walk import Walk
 
@@ -88,6 +90,8 @@ _RUNS_SOMETHING_ELSE_ACTIONS: Final = frozenset(
 _HOMEASSISTANT_ON_ENTITIES: Final = frozenset(
     {"toggle", "turn_off", "turn_on", "update_entity"}
 )
+# Of those, the ones it hands on to the domain of each entity.
+_FORWARDED: Final = frozenset({"toggle", "turn_off", "turn_on"})
 
 # Calls that turn an automation off. By default that stops its runs, this
 # one too when it turns itself off: what comes after never runs.
@@ -163,15 +167,6 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     elif call.data:
         row["data"] = plain(call.data)
 
-    # An entity handed over that is not known can be any entity the action
-    # changes.
-    if unknown_keys and (
-        field := await async_first_entity_field(
-            walk.hass, call.domain, call.service, unknown_keys
-        )
-    ):
-        walk.taint.add_everything(f"{path} hands over {field}")
-
     if uses_random(config):
         row["random"] = True
         walk.unsure.append("a template draws something at random")
@@ -194,8 +189,12 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
         aimed_at = _as_the_schema_splits_it(walk, call, aimed_at)
 
     reached, named = _entities(walk, call.domain, aimed_at)
-    _check_features(walk, row, call, reached, named)
+    refused = _check_features(walk, row, call, reached, named)
     _end_if_not_followed(call, set(reached), path)
+
+    # Only once the checks before it acts let the call through: those see
+    # what earlier steps changed, not what this one does.
+    await _async_taint_unknown_entities_handed(walk, call)
 
     # Read before the verdicts taint what this call changes.
     changed_before = walk.taint.read([walk.entity_id]) if walk.entity_id else None
@@ -203,6 +202,9 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
         _judge_entities(walk, row, call, reached)
     else:
         _judge_without_entities(walk, row, call)
+
+    if refused is not None:
+        raise refused
 
     _end_if_it_stops_itself(walk, call, set(reached), path, changed_before)
 
@@ -240,6 +242,9 @@ def _prepare(
     except NotKnown as err:
         data_unknown = err.why
         config, unknown_keys = _only_what_data_aims_at(walk, config, path, err.why)
+        if not unknown_keys:
+            # What was not known, a later mapping of the data replaces.
+            data_unknown = None
 
     with noticing_unknown_reads() as touched:
         try:
@@ -283,7 +288,10 @@ def _only_what_data_aims_at(
     those change all the same. Nothing judges it, the data is not known.
     """
     kept = {key: value for key, value in config.items() if key not in _DATA_KEYS}
+    known_by_key: dict[str, dict[str, Any]] = {}
     unknown_keys: set[str] = set()
+    # In Home Assistant's order: data_template is merged over data, and what
+    # it says of a key wins, known or not.
     for key in _DATA_KEYS:
         if key not in config:
             continue
@@ -306,7 +314,7 @@ def _only_what_data_aims_at(
                 CANNOT_TELL, at=path, why=f"what it aims at is not known: {err.why}"
             ) from None
 
-        known = dict(aims)
+        known = known_by_key[key] = dict(aims)
         for inner, value in data.items():
             if inner in _AIM_KEYS:
                 continue
@@ -314,10 +322,13 @@ def _only_what_data_aims_at(
                 _check_known(walk, value)
             except NotKnown:
                 unknown_keys.add(inner)
+                for earlier in known_by_key.values():
+                    earlier.pop(inner, None)
                 continue
             known[inner] = value
-        if known:
-            kept[key] = known
+            unknown_keys.discard(inner)
+
+    kept.update({key: known for key, known in known_by_key.items() if known})
     return kept, frozenset(unknown_keys)
 
 
@@ -342,6 +353,20 @@ def _as_the_schema_splits_it(
             why="what it aims at may not be valid, and the rest of its data is not known",
         ) from None
     return {**aimed_at, ATTR_ENTITY_ID: entity_ids}
+
+
+async def _async_taint_unknown_entities_handed(walk: Walk, call: _Call) -> None:
+    """Taint the house when the call hands over entities that are not known.
+
+    An entity handed over that is not known can be any entity the action
+    changes.
+    """
+    if call.unknown_keys and (
+        field := await async_first_entity_field(
+            walk.hass, call.domain, call.service, call.unknown_keys
+        )
+    ):
+        walk.taint.add_everything(f"{call.path} hands over {field}")
 
 
 def _end_if_not_followed(call: _Call, entity_ids: set[str], path: str) -> None:
@@ -495,7 +520,7 @@ def _check_features(
     call: _Call,
     reached: dict[str, str | None],
     named: set[str],
-) -> None:
+) -> StepError | None:
     """Hold the entities the call reaches to the features its action needs.
 
     Home Assistant checks this before it calls any entity: one named outright
@@ -503,25 +528,26 @@ def _check_features(
     over, like fan.turn_off on a fan that cannot turn off. One an area or a
     device brings along, it passes by. Where an earlier step changes the
     entity, what it supports after is not known, unless it supports it now.
+
+    Home Assistant's own turn_on, turn_off and toggle hand the call on to
+    the domain of each entity, naming every entity outright, also those an
+    area brings along. A domain whose entity lacks the features refuses its
+    own call, while the other domains act: that error is returned, to raise
+    once the rest is judged.
     """
-    action = walk.hass.services.async_services_for_domain(call.domain).get(call.service)
-    if action is None or not any(why is None for why in reached.values()):
-        return
+    forwarded = call.domain == "homeassistant" and call.service in _FORWARDED
+    if forwarded:
+        named = set(reached)
 
-    try:
-        required = required_features(action)
-    except NotKnown as err:
-        raise Ended(
-            CANNOT_TELL,
-            at=call.path,
-            why=f"whether its entities support {call.name} is not known: {err.why}",
-        ) from None
-    if not required:
-        return
-
+    refused: StepError | None = None
     for entity_id, passed_by in reached.items():
         state = walk.hass.states.get(entity_id)
-        if passed_by is not None or state is None or has_features(state, required):
+        if passed_by is not None or state is None:
+            continue
+
+        domain = split_entity_id(entity_id)[0] if forwarded else call.domain
+        name = f"{domain}.{call.service}"
+        if not _lacks_features(walk, call.path, name, state):
             continue
 
         if (changed := walk.taint.read([entity_id])) is not None:
@@ -529,19 +555,46 @@ def _check_features(
                 raise Ended(
                     CANNOT_TELL,
                     at=call.path,
-                    why=(
-                        f"whether {entity_id} supports {call.name} is not known: "
-                        f"{changed}"
-                    ),
+                    why=f"whether {entity_id} supports {name} is not known: {changed}",
                 )
             # The verdict says it is not known, as it reads a changed entity.
             continue
 
-        if entity_id in named:
-            row["refused_by"] = entity_id
-            message = f"{entity_id} does not support {call.name}."
-            raise StepError(message, stops_always=False)
-        reached[entity_id] = _PASSED_BY
+        if entity_id not in named:
+            reached[entity_id] = _PASSED_BY
+            continue
+
+        row.setdefault("refused_by", entity_id)
+        error = StepError(f"{entity_id} does not support {name}.", stops_always=False)
+        if not forwarded:
+            raise error
+        refused = refused or error
+        # Its domain's call fails as a whole, before it reaches any entity.
+        reached.update(
+            dict.fromkeys(
+                (other for other in reached if split_entity_id(other)[0] == domain),
+                _REFUSES,
+            )
+        )
+    return refused
+
+
+def _lacks_features(walk: Walk, path: str, name: str, state: State) -> bool:
+    """Return whether the entity lacks the features this action needs of it."""
+    domain, service = name.split(".", 1)
+    action = walk.hass.services.async_services_for_domain(domain).get(service)
+    if action is None:
+        return False
+
+    try:
+        required = required_features(action)
+    except NotKnown as err:
+        raise Ended(
+            CANNOT_TELL,
+            at=path,
+            why=f"whether {state.entity_id} supports {name} is not known: {err.why}",
+        ) from None
+    return bool(required) and not has_features(state, required)
 
 
 def _check_call(

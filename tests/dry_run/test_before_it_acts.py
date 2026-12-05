@@ -71,14 +71,18 @@ class _Player(MediaPlayerEntity):
     """A media player that can join others."""
 
     _attr_should_poll = False
-    _attr_supported_features = MediaPlayerEntityFeature.GROUPING
     _attr_state = MediaPlayerState.IDLE
 
-    def __init__(self, name: str) -> None:
+    def __init__(
+        self,
+        name: str,
+        features: MediaPlayerEntityFeature = MediaPlayerEntityFeature.GROUPING,
+    ) -> None:
         """Set the player up, idle."""
         self._attr_name = name
         self._attr_unique_id = name
         self.entity_id = f"media_player.{name}"
+        self._attr_supported_features = features
 
 
 OFF_ONLY = FanEntityFeature.TURN_OFF
@@ -98,7 +102,13 @@ async def fans(hass: HomeAssistant) -> None:
         ],
     )
     setup_test_component_platform(
-        hass, "media_player", [_Player("kitchen"), _Player("bedroom")]
+        hass,
+        "media_player",
+        [
+            _Player("kitchen"),
+            _Player("bedroom"),
+            _Player("garage", MediaPlayerEntityFeature(0)),
+        ],
     )
     assert await async_setup_component(hass, "homeassistant", {})
     assert await async_setup_component(hass, "fan", {"fan": {"platform": "test"}})
@@ -327,3 +337,104 @@ async def test_what_the_schema_says_of_the_whole_cannot_be_told(
 
     assert answer["ends"] == "cannot_tell"
     assert answer["why"].startswith("whether the action takes its data is not known")
+
+
+async def test_home_assistants_own_turn_off_hands_on_the_refusal(
+    hass: HomeAssistant,
+) -> None:
+    """Test homeassistant.turn_off refuses a fan that cannot turn off.
+
+    It hands the call on to fan.turn_off, naming every fan outright, also
+    the ones an area brings along.
+    """
+    area = ar.async_get(hass).async_create("Attic")
+    er.async_get(hass).async_update_entity("fan.attic", area_id=area.id)
+
+    for target in ({"entity_id": "fan.attic"}, {"area_id": area.id}):
+        answer = await dry_run(
+            hass, automation({"action": "homeassistant.turn_off", "target": target})
+        )
+
+        assert answer["ends"] == "error", target
+        assert answer["error"] == "fan.attic does not support fan.turn_off."
+
+        # The premise: Home Assistant refuses it.
+        with pytest.raises(ServiceNotSupported):
+            await hass.services.async_call(
+                "homeassistant", "turn_off", target, blocking=True
+            )
+
+
+async def test_the_other_domains_act_when_one_refuses(hass: HomeAssistant) -> None:
+    """Test a refused domain leaves the others of homeassistant.turn_on acting."""
+    step = {
+        "action": "homeassistant.turn_on",
+        "target": {"entity_id": ["fan.shed", "input_boolean.guest"]},
+    }
+    answer = await dry_run(
+        hass,
+        automation(
+            {**step, "continue_on_error": True}, _is("input_boolean.guest", "on")
+        ),
+    )
+
+    assert answer["steps"][0]["entities"]["fan.shed"] == "refuses"
+    assert "changes" in answer["steps"][0]["entities"]["input_boolean.guest"]
+    # The guest mode turns on all the same, so the condition is not known.
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/1"
+
+    # The premise: the refusal and the guest mode turned on, both.
+    with pytest.raises(ServiceNotSupported):
+        await hass.services.async_call(
+            "homeassistant", "turn_on", step["target"], blocking=True
+        )
+    assert hass.states.get("input_boolean.guest").state == "on"
+
+
+async def test_a_refusal_comes_before_unknown_entities_handed_over(
+    hass: HomeAssistant,
+) -> None:
+    """Test a player that cannot join refuses, whoever it is asked to join.
+
+    The players nobody knows would taint the house, but only once the call
+    goes through: Home Assistant refuses it first.
+    """
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "media_player.join",
+                "target": {"entity_id": "media_player.garage"},
+                "data": {"group_members": "{{ trigger.to_state.attributes.join }}"},
+            }
+        ),
+    )
+
+    assert answer["ends"] == "error"
+    assert answer["error"] == "media_player.garage does not support media_player.join."
+
+
+async def test_data_template_wins_over_data(hass: HomeAssistant) -> None:
+    """Test a known value in data_template replaces an unknown one in data."""
+
+    def _percentage(data: Any, data_template: Any) -> dict[str, Any]:
+        return {
+            "action": "fan.set_percentage",
+            "target": {"entity_id": "fan.loft"},
+            "data": {"percentage": data},
+            "data_template": {"percentage": data_template},
+        }
+
+    known_last = await dry_run(
+        hass, automation(_percentage("{{ trigger.to_state.state }}", 150))
+    )
+    unknown_last = await dry_run(
+        hass, automation(_percentage(150, "{{ trigger.to_state.state }}"))
+    )
+
+    assert known_last["ends"] == "error"
+    assert "percentage" in known_last["steps"][0]["invalid"]
+    # The 150 is replaced by what nobody knows.
+    assert unknown_last["ends"] == "finished"
+    assert unknown_last["steps"][0]["data"].startswith("unknown: ")
