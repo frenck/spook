@@ -8195,6 +8195,10 @@
         }
       }
     },
+    "icon_picker": {
+      "loading": "Getting the icons…",
+      "no_match": "No icon in the list matches. A set and a name works too, like phu:hue-go."
+    },
     "sidebar_page": {
       "intro": "Home Assistant's sidebar, the way you want it. Rename an item, give it another icon, hide it, or keep it for administrators. And add shortcuts to any page inside Home Assistant.",
       "everybody": "What you change here is for everybody who uses this Home Assistant. Each person can still hide and move items for themselves, with Edit sidebar in Home Assistant.",
@@ -8223,7 +8227,7 @@
       "fields": {
         "name": "Name",
         "icon": "Icon",
-        "icon_help": "A set and a name, like mdi:hammer.",
+        "icon_help": "Search by name or by what it shows, or write a set and a name, like mdi:hammer.",
         "icon_invalid": "That is no icon. Write a set and a name, like mdi:hammer.",
         "path": "Page",
         "shown": "Show in the sidebar",

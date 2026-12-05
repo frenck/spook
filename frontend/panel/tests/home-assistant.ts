@@ -910,3 +910,65 @@ export const mountPanel = async (
   await flushPromises();
   return { wrapper, router, hassRef };
 };
+
+/**
+ * The icons of a Home Assistant: the Material Design Icons files it serves,
+ * cut in two chunks the way it cuts them, and the sets in
+ * `window.customIcons`. Spook's own, one more, and one whose list fails.
+ */
+export const MDI_FILES: Record<string, unknown> = {
+  "iconMetadata.json": {
+    version: "7.4.47",
+    parts: [{ file: "first" }, { start: "m", file: "second" }],
+  },
+  "first.json": { "chart-box": "M1", ghost: "M2", hammer: "M3" },
+  "second.json": { "math-log": "M4", "robot-vacuum": "M5" },
+  "iconList.json": [
+    { name: "chart-box", keywords: ["graph"] },
+    { name: "ghost", keywords: ["halloween"] },
+    { name: "hammer", keywords: ["tool"] },
+    { name: "math-log", keywords: [] },
+    { name: "robot-vacuum", keywords: ["Roomba", "cleaning"] },
+  ],
+};
+
+export const SPOOK_ICONS = [
+  { name: "ghost", keywords: ["spook", "boo"] },
+  { name: "vacuum-ghost", keywords: ["cleaning"] },
+];
+
+export const homeAssistantIcons = () => {
+  const fetchMdi = vi.fn(async (url: URL | string) => {
+    const file = new URL(url).pathname.replace("/static/mdi/", "");
+    return file in MDI_FILES
+      ? new Response(JSON.stringify(MDI_FILES[file]))
+      : new Response("", { status: 404 });
+  });
+  vi.stubGlobal("fetch", fetchMdi);
+
+  (window as { customIcons?: unknown }).customIcons = {
+    // Listed after the others on purpose: Spook's still come first.
+    zigzag: {
+      getIcon: async () => ({ path: "Z" }),
+      getIconList: async () => [{ name: "zap" }],
+    },
+    broken: {
+      getIcon: async () => {
+        throw new Error("Not today");
+      },
+      getIconList: async () => {
+        throw new Error("Not today");
+      },
+    },
+    // A set that draws, but lists nothing.
+    phu: { getIcon: async (name: string) => ({ path: `P-${name}` }) },
+    spook: {
+      getIcon: async (name: string) => ({
+        path: `S-${name}`,
+        viewBox: "0 0 48 48",
+      }),
+      getIconList: async () => SPOOK_ICONS,
+    },
+  };
+  return { fetchMdi };
+};

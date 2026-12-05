@@ -21,6 +21,7 @@ import {
   shortcutTargets,
   type ShortcutTarget,
 } from "../sidebar";
+import IconPicker from "./IconPicker.vue";
 
 const props = defineProps<{
   /** The shortcut to change, or undefined to add one. */
@@ -183,12 +184,10 @@ const save = () => {
           <span class="font-medium text-highlighted">
             {{ t("sidebar_page.fields.icon") }}
           </span>
-          <UInput
+          <IconPicker
             v-model="icon"
             placeholder="mdi:hammer"
-            class="font-mono"
-            :color="iconInvalid ? 'error' : undefined"
-            :highlight="iconInvalid"
+            :invalid="iconInvalid"
             :disabled="busy"
             data-icon-field
           />

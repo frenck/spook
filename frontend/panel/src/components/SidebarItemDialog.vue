@@ -12,6 +12,7 @@ import { computed, ref, watch } from "vue";
 import { RESET_ITEM, type SidebarItemChanges } from "../composables/sidebar";
 import { useStrings } from "../composables/strings";
 import { isIcon, type SidebarItem } from "../sidebar";
+import IconPicker from "./IconPicker.vue";
 
 const props = defineProps<{
   item: SidebarItem | undefined;
@@ -139,12 +140,10 @@ const save = () => {
           <span class="font-medium text-highlighted">
             {{ t("sidebar_page.fields.icon") }}
           </span>
-          <UInput
+          <IconPicker
             v-model="icon"
             placeholder="mdi:home"
-            class="font-mono"
-            :color="iconInvalid ? 'error' : undefined"
-            :highlight="iconInvalid"
+            :invalid="iconInvalid"
             :disabled="busy"
             data-icon-field
           />
