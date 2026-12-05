@@ -5,23 +5,61 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "00ec510668b30267",
-      "source": "221282145e770984",
-      "glossary": {},
+      "hash": "1aeb306c9507f0ca",
+      "source": "f202c9224b8c8016",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "36c4e7ce4729570b",
-      "source": "f91ccd7e3b280fc0",
+      "hash": "f7a6dcb9ad8720e2",
+      "source": "2165c2400856a78f",
       "glossary": {
         "Settings": "Einstellungen",
         "Voice assistants": "Sprachassistenten",
+        "action": "Aktion",
+        "automation": "Automation",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "d3ef608b167eb9d6",
+      "source": "72fd6392c986ac79",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-preferred-pipeline",
+      "hash": "0e9c30141145e145",
+      "source": "d8d2ff13dc5daf47",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -52,11 +90,11 @@
     },
     {
       "id": "use-cases",
-      "hash": "52c6c5862679edc2",
-      "source": "ab947f925715c550",
+      "hash": "44ae9dc6e89868b6",
+      "source": "d66e3ced9620a939",
       "glossary": {},
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

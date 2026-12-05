@@ -826,6 +826,9 @@
     "labs_disable_preview_feature": {
       "service": "mdi:flask-off"
     },
+    "assist_pipeline_set_preferred": {
+      "service": "mdi:account-voice"
+    },
     "siren_turn_off_for": {
       "service": "mdi:timer-off-outline"
     },
