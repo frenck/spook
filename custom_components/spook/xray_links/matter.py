@@ -339,7 +339,8 @@ class MatterLinks(LinkReader):
         answered = _words(
             self._found(self._client, topology, server_info, self._following)
         )
-        if self._answered is not None and answered != self._answered:
+        # Nothing answered yet, or a read that failed since: news either way.
+        if answered != self._answered:
             self.changed()
         self._answered = answered
 
@@ -350,6 +351,9 @@ class MatterLinks(LinkReader):
         From the last topology it sent while listening, else asked for once,
         from what the server holds.
         """
+        # Until this read answers, the next push is news: one that fails
+        # leaves X-ray saying its problem.
+        self._answered = None
         client = self._matter_client()
         if (server_info := client.server_info) is None:
             raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
@@ -593,8 +597,8 @@ def _words(found: Found) -> dict[Any, Any]:
     """Return what a change is judged by, the same words X-ray judges a tick by.
 
     Of every link whether it is a route, how it is known, which end
-    measured it, how strong it is and the names of its ends, with its
-    devices. Of every signal,
+    measured it, how strong it is, whether `from` sleeps and the names of
+    its ends, with its devices. Of every signal,
     how strong, with its device. Never a number: one that wobbles is no
     change (`xray_links/__init__.py`, `_judged`).
     """
@@ -605,6 +609,7 @@ def _words(found: Found) -> dict[Any, Any]:
                 link.known_from,
                 link.heard_by,
                 link.strength,
+                link.sleeps,
                 link.from_name,
                 link.to_name,
             ),

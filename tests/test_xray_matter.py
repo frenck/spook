@@ -32,6 +32,7 @@ from custom_components.spook.xray_links import (
     async_setup_xray_links,
 )
 from custom_components.spook.xray_links.link import (
+    CouldNotReadError,
     KNOWN_CHILD,
     KNOWN_HEARING,
     MEDIUM,
@@ -593,9 +594,43 @@ async def test_ticks_on_a_new_word_not_a_new_number(hass: HomeAssistant) -> None
     # The border router's name came in later, from its own announcement.
     matter.nodes[0] = replace(matter.nodes[0], host_name="core-openthread")
     assert await push()
+    assert len(ticks) == 4  # noqa: PLR2004
+
+    # The sensor stays awake now, with the same parent.
+    sensor = next(n for n, node in enumerate(matter.nodes) if node.id == BEDROOM_SENSOR)
+    matter.nodes[sensor] = replace(matter.nodes[sensor], role="end_device")
+    assert await push()
     reader.async_stop()
 
-    assert len(ticks) == 4  # noqa: PLR2004
+    assert len(ticks) == 5  # noqa: PLR2004
+
+
+async def test_ticks_on_the_first_push_after_a_failed_read(
+    hass: HomeAssistant,
+) -> None:
+    """Test a push after a read that failed ticks, even with the same words.
+
+    What X-ray last said of the network is its problem: the topology the
+    server sends next is news.
+    """
+    ticks: list[None] = []
+    house = await _house(hass)
+    matter = house.matter
+    reader = MatterLinks(hass, matter.entry, lambda: ticks.append(None))
+    reader.async_start()
+
+    matter.connection.answers = False
+    reading = hass.async_create_task(reader.async_read())
+    await matter.connection.asked.wait()
+    for future in matter.client._result_futures.values():  # noqa: SLF001 # pylint: disable=protected-access
+        future.cancel()
+    with pytest.raises(CouldNotReadError):
+        await reading
+
+    matter.push()
+    reader.async_stop()
+
+    assert len(ticks) == 1
 
 
 async def test_two_servers_are_two_networks(

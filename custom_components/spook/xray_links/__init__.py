@@ -142,7 +142,8 @@ def _judged(found: Found) -> _Judged:
 
     Every word an answer carries: of every link, those only heard too,
     whether it is a route, how it is known, which end measured it, how
-    strong it is and the names of its ends; of every signal, how strong. The numbers are left out on
+    strong it is, whether `from` sleeps and the names of its ends; of
+    every signal, how strong. The numbers are left out on
     purpose: a signal that wobbles is no change. Its word changing is.
     """
     judged: _Judged = {
@@ -152,6 +153,7 @@ def _judged(found: Found) -> _Judged:
                 link.known_from,
                 link.heard_by,
                 link.strength,
+                link.sleeps,
                 link.from_name,
                 link.to_name,
             ),
