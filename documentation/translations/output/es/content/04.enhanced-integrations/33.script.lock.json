@@ -52,8 +52,8 @@
     },
     {
       "id": "run-in",
-      "hash": "7764012cbaad9ef1",
-      "source": "030660f8fcca6fec",
+      "hash": "c8ca2621c886ccea",
+      "source": "b0ede848eb4ae641",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -90,7 +90,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "run-at",

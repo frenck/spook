@@ -47,8 +47,8 @@
     },
     {
       "id": "snooze",
-      "hash": "23e9f8ee25bdbafa",
-      "source": "a8222e6700da8e64",
+      "hash": "e4353785d553227c",
+      "source": "2b931dfcb8d02004",
       "glossary": {
         "Add action": "Añadir acción",
         "Automation: Snooze 👻": "Automatización: Posponer 👻",
@@ -86,12 +86,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "2f5b84ad72cd1f7d",
-      "source": "f460e7c13dfd50f4",
+      "hash": "7868a4aee9c6335a",
+      "source": "cda7e8a458dc4d97",
       "glossary": {
         "Add action": "Añadir acción",
         "Automation: Turn on for 👻": "Automatización: Encender durante 👻",
@@ -126,12 +126,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "run",
-      "hash": "a86b4296e2e37077",
-      "source": "76b56d32ef9682ca",
+      "hash": "e92b74411ddba422",
+      "source": "3baf3c7313778a6a",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -169,7 +169,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "get-traces",
