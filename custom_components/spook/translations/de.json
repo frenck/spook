@@ -57,9 +57,6 @@
                 "submit": "Fortfahren"
             }
         },
-        "create_entry": {
-            "spooked": "Spook schwebt herum 👻\n\nGib Spook einen Moment, sich umzusehen. Alles, was Spook findet, erscheint unter [Reparaturen](/config/repairs).\n\nDie zusätzlichen Aktionen, Auslöser und Bedingungen warten im Automatisierungs- und Skript-Editor auf dich. Neugierig, was Spook sonst noch kann? In der [Dokumentation]({documentation_url}) steht alles.\n\nGefällt dir Spook? 👻 Ein ⭐ auf [GitHub]({repository_url}) zeigt anderen, dass Spook eigentlich ziemlich klasse ist. [Frenck zu sponsern]({sponsor_url}) hält diesen Geist gut genährt. Und sein kostenloser zweiwöchentlicher [Newsletter]({newsletter_url}) hält deinen inneren Geist gut genährt."
-        },
         "error": {
             "not_installed": "{name} ist noch nicht installiert. Installiere es zuerst im Marketplace und wähle dann Fortfahren aus."
         },
@@ -1579,12 +1576,10 @@
             "description": "Spook hat einen Geist in deinen Helfern gefunden 👻\n\nDer Helfer {helper} (`{domain}`, `{entity_id}`) ist in YAML eingerichtet und läuft auf den folgenden Quellentitäten, die Home Assistant unbekannt sind:\n\n{sources}\n\nOhne seine Quellen kann dieser Helfer nicht funktionieren. Eine Quelle, die nur noch nicht da ist, wie ein Sensor einer Integration, die noch startet, sieht genauso aus. Wenn es das ist, verschwindet diese Reparatur von selbst, sobald die Quelle auftaucht.\n\nUm das zu beheben, ändere den Helfer in deiner YAML-Konfiguration: Lass ihn auf eine Entität zeigen, die es gibt, oder entferne den Helfer. Starte dann Home Assistant neu, oder lade den Helfer neu, wenn er sich neu laden lässt.\n\nSpook 👻 Dein Kumpel."
         },
         "unused_custom_integrations": {
-            "title": "Ungenutzte benutzerdefinierte Integration: {integration}",
-            "description": "Spook hat einen Geist in deinen benutzerdefinierten Integrationen gefunden 👻\n\nDie benutzerdefinierte Integration {integration} (`{domain}`) ist seit {since} oder länger installiert, und nichts verwendet sie. Sie ist nicht auf der Seite Integrationen hinzugefügt, nicht in deiner YAML-Konfiguration eingerichtet, und keine andere Integration braucht sie.\n\nDu hast sie aus dem Marketplace installiert. Brauchst du sie nicht mehr? Entferne sie auf [ihrer Seite im Marketplace](/marketplace/repository/{repository_id}).\n\nWillst du sie noch verwenden? Ignoriere diese Reparatur, dann lässt Spook diese Integration in Ruhe.\n\nSpook 👻 Dein Kumpel."
+            "title": "Ungenutzte benutzerdefinierte Integration: {integration}"
         },
         "unused_custom_integrations_by_hand": {
-            "title": "Ungenutzte benutzerdefinierte Integration: {integration}",
-            "description": "Spook hat einen Geist in deinen benutzerdefinierten Integrationen gefunden 👻\n\nDie benutzerdefinierte Integration {integration} (`{domain}`) ist seit {since} oder länger installiert, und nichts verwendet sie. Sie ist nicht auf der Seite Integrationen hinzugefügt, nicht in deiner YAML-Konfiguration eingerichtet, und keine andere Integration braucht sie.\n\nSie liegt im Ordner `{folder}` deiner Konfiguration. Brauchst du sie nicht mehr? Entferne diesen Ordner und starte Home Assistant neu.\n\nWillst du sie noch verwenden? Ignoriere diese Reparatur, dann lässt Spook diese Integration in Ruhe.\n\nSpook 👻 Dein Kumpel."
+            "title": "Ungenutzte benutzerdefinierte Integration: {integration}"
         }
     },
     "services": {
@@ -6676,11 +6671,6 @@
         "browser_page": {
             "intro": "Was für diesen Browser gilt und für keinen anderen. Ein anderer Browser, ein anderes Handy oder Tablet behält seine eigenen Einstellungen. Ich speichere sie in diesem Browser, nicht in Home Assistant.",
             "refused": "Dieser Browser hat das nicht behalten. Prüfe, ob er Cookies für Home Assistant erlaubt.",
-            "bundle_off": {
-                "title": "Dafür braucht es Spook auf deinen Dashboards",
-                "description": "Schalte auf der Seite Einstellungen die Vorschaufunktion Spook auf deinen Dashboards ein. Bis dahin öffnet dieser Browser das Standard-Dashboard von Home Assistant.",
-                "open_settings": "Einstellungen öffnen"
-            },
             "opens_on": {
                 "title": "Öffnet mit",
                 "name": "Dashboard",
@@ -6693,22 +6683,7 @@
         },
         "settings_page": {
             "intro": "Was du an mir einstellen kannst, an einem Ort.",
-            "failed": "Ich konnte Home Assistant nicht nach meinen Vorschaufunktionen fragen. Lade diese Seite neu, um es noch einmal zu versuchen.",
-            "documentation": "Mehr über diese Vorschaufunktion lesen",
             "refused": "Ich konnte diesen Schalter nicht bestätigen. Die Schalter zeigen, wie es jetzt ist.",
-            "previews": {
-                "title": "Vorschaufunktionen",
-                "intro": "Dinge, die bei mir noch wachsen. Es sind dieselben Schalter wie unter Einstellungen > System > Labs in Home Assistant: Schalte hier oder dort, beide zeigen es.",
-                "open_labs": "Labs öffnen",
-                "empty": "Ich habe gerade keine Vorschaufunktionen."
-            },
-            "confirm": {
-                "enable": "{name} einschalten?",
-                "disable": "{name} ausschalten?",
-                "cancel": "Abbrechen",
-                "switch_on": "Einschalten",
-                "switch_off": "Ausschalten"
-            },
             "batteries": {
                 "title": "Batterien",
                 "level": {
@@ -6757,10 +6732,6 @@
                     "not_loaded": "Spook ist gerade nicht geladen. Ich zeige meine Einstellungen wieder, sobald Spook zurück ist.",
                     "failed": "Spook konnte Home Assistant nicht nach seinen Einstellungen fragen. Lade diese Seite neu, um es noch einmal zu versuchen."
                 }
-            },
-            "panel_off": {
-                "title": "Spooks Panel ausschalten?",
-                "text": "Diese Seite verschwindet in dem Moment, in dem du das tust, für jeden Administrator. Ich bringe dich zu Labs, wo du es wieder einschalten kannst. Deine Regeln und Ausschlüsse bleiben, wie sie sind."
             }
         },
         "sidebar_page": {
@@ -6830,23 +6801,6 @@
                 "integrations": "Integrationen",
                 "apps": "Apps"
             }
-        }
-    },
-    "preview_features": {
-        "dashboard_elements": {
-            "name": "Spook auf deinen Dashboards",
-            "description": "Karten und Kartenfunktionen von Spook für deine Dashboards. Die erste: Automatisierungsaktionen, unter der Kachelkarte einer Automatisierung. Führe sie aus, lass sie eine Weile schlummern oder schalte sie für eine Weile ein, mit einer Taste.",
-            "enable_confirmation": "Lade Home Assistant einmal im Browser neu oder starte die App einmal neu. Bis dahin erscheinen die Karten und Kartenfunktionen von Spook dort nicht.",
-            "disable_confirmation": "Dashboards, die Karten, Kartenfunktionen oder Badges von Spook verwenden, zeigen an deren Stelle einen Fehler, bis du sie entfernst oder das hier wieder einschaltest."
-        },
-        "panel": {
-            "name": "Spooks Panel",
-            "description": "Spooks eigene Seite in Home Assistant: wie zufrieden Spook mit deinem Zuhause ist und warum, seine Reparaturen, seine Regeln, was er außen vor lässt, und seine Einstellungen. Öffne sie mit dem Zahnrad auf der Karte von Spook unter **Einstellungen** > **Geräte & Dienste**. Nur für Administratoren."
-        },
-        "discovery": {
-            "name": "Spook findet Geräte",
-            "description": "Spook lauscht auf Geräte in deinem Netzwerk und über Bluetooth, die eine benutzerdefinierte Integration aus dem Marketplace brauchen, und an deinen Infrarotempfängern auf Fernbedienungen, für die Home Assistant eine Integration hat. Spook zeigt sie als gefunden unter **Einstellungen** > **Geräte & Dienste**. Spook kennt nur die Geräte auf seiner eigenen geprüften Liste, und nichts wird installiert, bis du **Installieren** auswählst.",
-            "disable_confirmation": "Spook hört auf zu lauschen und nimmt die gefundenen Geräte wieder weg. Integrationen, die du installiert hast, bleiben installiert."
         }
     }
 }

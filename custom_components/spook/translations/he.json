@@ -436,9 +436,6 @@
             "enable_failed": "Spook לא רצה להתעורר 👻\n\nנסה להפעיל אותו מחדש בעצמך תחת [מכשירים ושירותים](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook ממשיך לישון 👻\n\nמתגעגע? אפשר להעיר אותו בכל זמן תחת [מכשירים ושירותים](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook מרחף מסביב 👻\n\nתן לו רגע להסתכל מסביב. כל מה שהוא מוצא מופיע תחת [תיקונים](/config/repairs).\n\nהפעולות, הטריגרים והתנאים הנוספים מחכים לך בעורכי האוטומציות והסקריפטים. סקרן מה עוד Spook יודע לעשות? ב[תיעוד]({documentation_url}) יש הכל.\n\nנהנה מ-Spook? 👻 ⭐ ב-[GitHub]({repository_url}) מספר לאחרים ש-Spook דווקא די מעולה. [חסות ל-Frenck]({sponsor_url}) שומרת על הרוח הזו שבעה. ו[הניוזלטר]({newsletter_url}) הדו-שבועי והחינמי שלו שומר על הרוח הפנימית שלך שבעה."
-        },
         "step": {
             "user": {
                 "title": "בו! הכירו את Spook, החבר שלך 👻",

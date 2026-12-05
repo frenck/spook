@@ -436,9 +436,6 @@
             "enable_failed": "Spook tidak mau bangun 👻\n\nCoba nyalakan kembali sendiri di [Perangkat & layanan](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook tetap tidur 👻\n\nKangen? Anda bisa membangunkannya kapan saja di [Perangkat & layanan](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook sedang melayang-layang 👻\n\nBeri waktu sebentar untuk melihat-lihat. Apa pun yang ditemukannya akan muncul di [Perbaikan](/config/repairs).\n\nAksi, pemicu, dan kondisi tambahan sudah menunggu Anda di editor otomasi dan skrip. Penasaran apa lagi yang bisa dilakukan Spook? Semuanya ada di [dokumentasi]({documentation_url}).\n\nSuka dengan Spook? 👻 Sebuah ⭐ di [GitHub]({repository_url}) memberi tahu orang lain bahwa Spook sebenarnya cukup hebat. [Mensponsori Frenck]({sponsor_url}) membuat hantu ini tetap kenyang. Dan [buletin]({newsletter_url}) gratis dua mingguan miliknya membuat hantu dalam diri Anda tetap kenyang."
-        },
         "step": {
             "user": {
                 "title": "Boo! Kenalan dengan Spook, sobat Anda 👻",

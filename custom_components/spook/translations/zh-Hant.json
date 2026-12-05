@@ -19,9 +19,6 @@
                 },
                 "title": "Spook 正在睡覺 👻"
             }
-        },
-        "create_entry": {
-            "spooked": "Spook 正在四處飄蕩 👻\n\n給它一點時間四處看看。它發現的任何問題都會顯示在[修復](/config/repairs)中。\n\n額外的動作、觸發條件和條件已經在自動化和腳本編輯器中等著您了。想知道 Spook 還能做什麼？[文件]({documentation_url})裡都有。\n\n喜歡 Spook 嗎？👻 在 [GitHub]({repository_url}) 上給個 ⭐，讓大家知道 Spook 其實挺棒的。[贊助 Frenck]({sponsor_url}) 能讓這個幽靈吃得飽飽的。而他免費的雙週[電子報]({newsletter_url})能讓您內心的幽靈也吃得飽飽的。"
         }
     },
     "entity": {

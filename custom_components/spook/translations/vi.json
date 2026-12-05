@@ -436,9 +436,6 @@
             "enable_failed": "Spook không chịu thức dậy 👻\n\nHãy thử tự bật lại nó trong [Thiết bị & dịch vụ](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook vẫn ngủ tiếp 👻\n\nNhớ nó à? Bạn có thể đánh thức nó bất cứ lúc nào trong [Thiết bị & dịch vụ](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook đang lượn lờ quanh nhà 👻\n\nCho nó chút thời gian để nhìn quanh. Bất cứ thứ gì nó tìm thấy sẽ hiện trong [Sửa chữa](/config/repairs).\n\nCác hành động, bộ kích hoạt và điều kiện bổ sung đang chờ bạn trong trình chỉnh sửa tự động hóa và tập lệnh. Tò mò Spook còn làm được gì nữa? [Tài liệu]({documentation_url}) có đủ cả.\n\nThích Spook? 👻 Một ⭐ trên [GitHub]({repository_url}) cho người khác biết Spook thật ra khá tuyệt. [Tài trợ cho Frenck]({sponsor_url}) giúp con ma này được ăn no. Còn [bản tin]({newsletter_url}) miễn phí hai tuần một lần của anh ấy giúp con ma trong bạn được ăn no."
-        },
         "step": {
             "user": {
                 "title": "Hù! Làm quen với Spook, bạn thân của bạn 👻",

@@ -57,9 +57,6 @@
                 "submit": "Continuar"
             }
         },
-        "create_entry": {
-            "spooked": "Spook anda flotando por ahí 👻\n\nDale un momento para echar un vistazo. Todo lo que encuentre aparecerá en [Reparaciones](/config/repairs).\n\nLas acciones, disparadores y condiciones extra te esperan en los editores de automatizaciones y scripts. ¿Te pica la curiosidad por saber qué más puede hacer Spook? La [documentación]({documentation_url}) lo cuenta todo.\n\n¿Te gusta Spook? 👻 Una ⭐ en [GitHub]({repository_url}) hace saber a los demás que Spook es, en realidad, bastante genial. [Patrocinar a Frenck]({sponsor_url}) mantiene a este fantasma bien alimentado. Y su [boletín]({newsletter_url}) gratuito y quincenal mantiene bien alimentado a tu fantasma interior."
-        },
         "error": {
             "not_installed": "{name} todavía no está instalado. Instálalo primero en el Marketplace y luego selecciona Continuar."
         },
@@ -1579,12 +1576,10 @@
             "description": "Spook ha encontrado un fantasma en tus ayudantes 👻\n\nEl ayudante {helper} (`{domain}`, `{entity_id}`) está definido en YAML y funciona con las siguientes entidades de origen, que son desconocidas para Home Assistant:\n\n{sources}\n\nSin sus orígenes, este ayudante no puede funcionar. Un origen que simplemente aún no está, como un sensor de una integración que todavía se está iniciando, se ve exactamente igual. Si es eso, esta reparación desaparece sola en cuanto aparezca el origen.\n\nPara solucionarlo, cambia el ayudante en tu configuración YAML: haz que apunte a una entidad que exista, o quita el ayudante. Luego reinicia Home Assistant, o recarga el ayudante si se puede recargar.\n\nSpook 👻 Tu colega."
         },
         "unused_custom_integrations": {
-            "title": "Integración personalizada sin usar: {integration}",
-            "description": "Spook ha encontrado un fantasma en tus integraciones personalizadas 👻\n\nLa integración personalizada {integration} (`{domain}`) lleva instalada desde {since}, o más, y nada la usa. No está añadida en la página de Integraciones, no está configurada en tu configuración YAML y ninguna otra integración la necesita.\n\nLa instalaste desde el Marketplace. ¿Ya no la necesitas? Quítala en [su página del Marketplace](/marketplace/repository/{repository_id}).\n\n¿Todavía piensas usarla? Ignora esta reparación y Spook dejará esta integración en paz.\n\nSpook 👻 Tu colega."
+            "title": "Integración personalizada sin usar: {integration}"
         },
         "unused_custom_integrations_by_hand": {
-            "title": "Integración personalizada sin usar: {integration}",
-            "description": "Spook ha encontrado un fantasma en tus integraciones personalizadas 👻\n\nLa integración personalizada {integration} (`{domain}`) lleva instalada desde {since}, o más, y nada la usa. No está añadida en la página de Integraciones, no está configurada en tu configuración YAML y ninguna otra integración la necesita.\n\nEstá en la carpeta `{folder}` de tu configuración. ¿Ya no la necesitas? Quita esa carpeta y reinicia Home Assistant.\n\n¿Todavía piensas usarla? Ignora esta reparación y Spook dejará esta integración en paz.\n\nSpook 👻 Tu colega."
+            "title": "Integración personalizada sin usar: {integration}"
         }
     },
     "conditions": {
@@ -6676,11 +6671,6 @@
         "browser_page": {
             "intro": "Lo que vale para este navegador, y para ningún otro. Cada navegador, teléfono o tableta tiene lo suyo. Lo guardo en este navegador, no en Home Assistant.",
             "refused": "Este navegador no lo ha guardado. Comprueba que permite cookies para Home Assistant.",
-            "bundle_off": {
-                "title": "Esto necesita Spook en tus paneles de control",
-                "description": "Activa la función en versión preliminar Spook en tus paneles de control, en la página de Ajustes. Hasta entonces, este navegador abre el panel de control predeterminado de Home Assistant.",
-                "open_settings": "Abrir Ajustes"
-            },
             "opens_on": {
                 "title": "Abre en",
                 "name": "Panel de control",
@@ -6693,22 +6683,7 @@
         },
         "settings_page": {
             "intro": "Lo que puedes ajustar de mí, en un solo sitio.",
-            "failed": "No he podido pedir mis funciones en versión preliminar a Home Assistant. Recarga esta página para volver a intentarlo.",
-            "documentation": "Leer sobre esta función en versión preliminar",
             "refused": "No he podido confirmar ese cambio. Los interruptores muestran cómo están las cosas ahora.",
-            "previews": {
-                "title": "Funciones en versión preliminar",
-                "intro": "Cosas que todavía estoy haciendo crecer. Son los mismos interruptores que en Configuración, Sistema, Labs en Home Assistant: cambia uno aquí o allí, y ambos lo muestran.",
-                "open_labs": "Abrir Labs",
-                "empty": "Ahora mismo no tengo funciones en versión preliminar."
-            },
-            "confirm": {
-                "enable": "¿Activar {name}?",
-                "disable": "¿Desactivar {name}?",
-                "cancel": "Cancelar",
-                "switch_on": "Activar",
-                "switch_off": "Desactivar"
-            },
             "batteries": {
                 "title": "Baterías",
                 "level": {
@@ -6757,10 +6732,6 @@
                     "not_loaded": "Spook no está cargado ahora mismo. Vuelvo a mostrar mis ajustes en cuanto vuelva.",
                     "failed": "Spook no ha podido pedir sus ajustes a Home Assistant. Recarga esta página para volver a intentarlo."
                 }
-            },
-            "panel_off": {
-                "title": "¿Desactivar el panel de Spook?",
-                "text": "Esta página desaparece en cuanto lo hagas, para todos los administradores. Te llevo a Labs, donde puedes volver a activarlo. Tus reglas y exclusiones se quedan como están."
             }
         },
         "sidebar_page": {
@@ -6830,23 +6801,6 @@
                 "integrations": "Integraciones",
                 "apps": "Aplicaciones"
             }
-        }
-    },
-    "preview_features": {
-        "dashboard_elements": {
-            "name": "Spook en tus paneles de control",
-            "description": "Tarjetas y funciones de tarjeta de Spook para tus paneles de control. La primera: acciones de automatización, bajo la tarjeta de mosaico de una automatización. Ejecútala, posponla un rato o enciéndela durante un rato, con un solo botón.",
-            "enable_confirmation": "Recarga Home Assistant en tu navegador, o reinicia la app, una vez. Hasta entonces, las tarjetas y funciones de tarjeta de Spook no aparecen ahí.",
-            "disable_confirmation": "Los paneles de control que usan tarjetas, funciones de tarjeta o insignias de Spook muestran un error en su lugar, hasta que las quites o vuelvas a activar esto."
-        },
-        "panel": {
-            "name": "Panel de Spook",
-            "description": "La propia página de Spook en Home Assistant: lo contento que está Spook con tu casa y por qué, sus reparaciones, sus reglas, lo que deja fuera y sus ajustes. Ábrela con el engranaje de la tarjeta de Spook en **Configuración** > **Dispositivos y servicios**. Solo para administradores."
-        },
-        "discovery": {
-            "name": "Spook encuentra dispositivos",
-            "description": "Spook escucha en tu red y por Bluetooth si hay dispositivos que necesitan una integración personalizada del Marketplace, y escucha tus receptores de infrarrojos por si hay mandos a distancia para los que Home Assistant tiene una integración. Los muestra como descubiertos en **Configuración** > **Dispositivos y servicios**. Spook solo conoce los dispositivos de su propia lista revisada, y no se instala nada hasta que seleccionas **Instalar**.",
-            "disable_confirmation": "Spook deja de escuchar y retira los dispositivos que encontró. Las integraciones que instalaste siguen instaladas."
         }
     }
 }

@@ -57,9 +57,6 @@
                 "submit": "Podesi"
             }
         },
-        "create_entry": {
-            "spooked": "Spook lebdi okolo 👻\n\nDajte mu trenutak da se osvrne oko sebe. Sve što pronađe biće prikazano pod [Popravke](/config/repairs).\n\nDodatne akcije, pokretači i uslovi čekaju na vas u editorima automatizacija i skripti. Radoznali ste šta još Spook može da uradi? Sve imate u [dokumentaciji]({documentation_url}).\n\nUživate u Spook-u? 👻 ⭐ na [GitHub-u]({repository_url}) pomaže drugima da saznaju da je Spook zapravo sjajan. [Sponzorisanjem Frenck-a]({sponsor_url}) pomažete duhu da opstane, a njegov besplatni dvonedeljni [bilten]({newsletter_url}) nahraniće i vašu radoznalu dušu."
-        },
         "error": {
             "not_installed": "{name} još nije instaliran. Prvo ga instalirajte u Marketplace-u, a zatim izaberite Nastavi."
         },
@@ -1430,12 +1427,10 @@
             "title": "Nepoznate funkcije šablona korišćene u: {script}"
         },
         "unused_custom_integrations": {
-            "title": "Nekorišćena prilagođena integracija: {integration}",
-            "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nInstalirali ste je iz Marketplace-a. Više vam nije potrebna? Uklonite je na [njenoj stranici u Marketplace-u](/marketplace/repository/{repository_id}).\n\nI dalje planirate da je koristite? Ignorišite ovu popravku i Spook će ostaviti ovu integraciju na miru.\n\nSpook 👻 Vaš pomoćnik."
+            "title": "Nekorišćena prilagođena integracija: {integration}"
         },
         "unused_custom_integrations_by_hand": {
-            "title": "Nekorišćena prilagođena integracija: {integration}",
-            "description": "Spook je pronašao duha u vašim prilagođenim integracijama 👻\n\nPrilagođena integracija {integration} (`{domain}`) je instalirana od {since}, ili duže, i ništa je ne koristi. Nije dodata na stranici Integracije, nije podešena u vašoj YAML konfiguraciji i nijednoj drugoj integraciji nije potrebna.\n\nNalazi se u fascikli `{folder}` vaše konfiguracije. Više vam nije potrebna? Uklonite tu fasciklu i ponovo pokrenite Home Assistant.\n\nI dalje planirate da je koristite? Ignorišite ovu popravku i Spook će ostaviti ovu integraciju na miru.\n\nSpook 👻 Vaš pomoćnik."
+            "title": "Nekorišćena prilagođena integracija: {integration}"
         },
         "automation_split_device_event_triggers": {
             "title": "Pokretači događaja na podeljenim uređajima u: {automation}",
@@ -6639,13 +6634,6 @@
                 },
                 "title": "Integracije"
             },
-            "confirm": {
-                "cancel": "Otkaži",
-                "enable": "Uključiti {name}?",
-                "disable": "Искључити {name}?",
-                "switch_on": "Uključi",
-                "switch_off": "Isključi"
-            },
             "units": {
                 "days": "dana",
                 "hours": "sati",
@@ -6659,20 +6647,8 @@
                 },
                 "refused": "Nisam mogao to da sačuvam. Polje prikazuje vrednost kojom se trenutno vodim."
             },
-            "failed": "Nisam mogao da pitam Home Assistant za moje probne funkcije. Osvežite ovu stranicu da biste pokušali ponovo.",
             "refused": "Nisam mogao da potvrdim tu promenu. Prekidači prikazuju trenutno stanje.",
-            "previews": {
-                "empty": "Trenutno nemam probnih funkcija.",
-                "open_labs": "Otvori Laboratoriju",
-                "title": "Probne funkcije",
-                "intro": "Stvari koje još razvijam. Ovo su isti prekidači kao pod Podešavanja, Sistem, Laboratorija u Home Assistant-u: promenite jedan ovde ili tamo i oba će to prikazati."
-            },
-            "documentation": "Pročitajte o ovoj probnoj funkciji",
-            "intro": "Šta možete uključiti ili isključiti kod mene, na jednom mestu.",
-            "panel_off": {
-                "title": "Isključiti Spook-ov panel?",
-                "text": "Ova stranica nestaje onog trenutka kada to uradite, za svakog administratora. Vodim vas u Laboratoriju, gde je možete ponovo uključiti. Vaša pravila i izuzeci ostaju kakvi jesu."
-            }
+            "intro": "Šta možete uključiti ili isključiti kod mene, na jednom mestu."
         },
         "time_set_feature": {
             "period": "AM ili PM",
@@ -6802,11 +6778,6 @@
                 "note": "Podrazumevana kontrolna tabla može se nakratko prikazati pre ove. Brisanje podataka ovog pregledača poništava ovaj izbor.",
                 "description": "Kada ovaj pregledač otvori Home Assistant na njegovoj adresi, bez ičega posle nje, otvara ovu kontrolnu tablu — ko god da je prijavljen. Veza ka određenoj stranici i dalje otvara tu stranicu."
             },
-            "bundle_off": {
-                "open_settings": "Otvori podešavanja",
-                "description": "Uključite eksperimentalnu funkciju „Spook na vašim kontrolnim tablama“ na stranici Podešavanja. Do tada, ovaj pregledač otvara podrazumevanu kontrolnu tablu Home Assistant-a.",
-                "title": "Za ovo je potreban „Spook na vašim kontrolnim tablama“"
-            },
             "refused": "Ovaj pregledač to nije sačuvao. Proverite da li dozvoljava kolačiće za Home Assistant.",
             "intro": "Ono što važi za ovaj pregledač, i ni za jedan drugi. Drugi pregledač, telefon ili tablet čuva sopstvena podešavanja. Čuvam ih u ovom pregledaču, a ne u Home Assistant-u."
         },
@@ -6830,23 +6801,6 @@
                 }
             },
             "nothing_counts": "Trenutno nema ničega za brojanje."
-        }
-    },
-    "preview_features": {
-        "dashboard_elements": {
-            "name": "Spook na vašim kontrolnim tablama",
-            "description": "Kartice i funkcije kartica iz integracije Spook, za vaše kontrolne table. Prva: akcije automatizacije, ispod kartice pločice neke automatizacije. Pokrenite je, odložite je nakratko ili je uključite na određeno vreme, jednim dugmetom.",
-            "enable_confirmation": "Jednom ponovo učitajte Home Assistant u svom pregledaču ili ponovo pokrenite aplikaciju. Do tada se kartice i funkcije kartica integracije Spook tamo neće prikazivati.",
-            "disable_confirmation": "Kontrolne table koje koriste kartice, funkcije kartica ili značke integracije Spook prikazuju grešku na njihovom mestu dok ih ne uklonite ili ovo ponovo ne uključite."
-        },
-        "panel": {
-            "name": "Spook panel",
-            "description": "Spook-ova sopstvena stranica u Home Assistant-u: koliko je Spook zadovoljan vašim domom i zašto, njegove popravke, pravila, ono što izuzima i njegova podešavanja. Otvorite je preko zupčanika na Spook-ovoj kartici u **Podešavanja** > **Uređaji i usluge**. Samo za administratore."
-        },
-        "discovery": {
-            "name": "Spook pronalazi uređaje",
-            "description": "Spook osluškuje uređaje na vašoj mreži i putem Bluetooth-a kojima je potrebna prilagođena integracija iz Marketplace-а, kao i vaše infracrvene prijemnike za daljinske upravljače za koje Home Assistant ima integraciju. Prikazuje ih kao otkrivene pod **Podešavanja** > **Uređaji i servisi**. Spook prepoznaje samo uređaje sa svoje pregledane liste i ništa se ne instalira dok ne izaberete **Instaliraj**.",
-            "disable_confirmation": "Spook prestaje da osluškuje i uklanja uređaje koje je pronašao. Integracije koje ste instalirali ostaju instalirane."
         }
     }
 }

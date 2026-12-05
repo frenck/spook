@@ -436,9 +436,6 @@
             "enable_failed": "Spook uyanmak istemedi 👻\n\nOnu [Cihazlar ve hizmetler](/config/integrations/integration/spook) altından kendiniz yeniden açmayı deneyin.",
             "kept_sleeping": "Spook uyumaya devam ediyor 👻\n\nÖzlediniz mi? Onu istediğiniz zaman [Cihazlar ve hizmetler](/config/integrations/integration/spook) altından uyandırabilirsiniz."
         },
-        "create_entry": {
-            "spooked": "Spook ortalıkta süzülüyor 👻\n\nEtrafa bakması için ona biraz zaman verin. Bulduğu her şey [Onarımlar](/config/repairs) altında görünür.\n\nEk eylemler, tetikleyiciler ve koşullar otomasyon ve senaryo düzenleyicilerinde sizi bekliyor. Spook'un başka neler yapabildiğini merak mı ediyorsunuz? Hepsi [belgelerde]({documentation_url}).\n\nSpook'u sevdiniz mi? 👻 [GitHub]({repository_url}) üzerinde bir ⭐, başkalarına Spook'un aslında epey iyi olduğunu duyurur. [Frenck'e sponsor olmak]({sponsor_url}) bu hayaleti tok tutar. Onun iki haftada bir çıkan ücretsiz [bülteni]({newsletter_url}) de içinizdeki hayaleti tok tutar."
-        },
         "step": {
             "user": {
                 "title": "Böö! Kankan Spook ile tanışın 👻",
