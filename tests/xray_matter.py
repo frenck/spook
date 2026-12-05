@@ -56,6 +56,10 @@ class _Connection:  # pylint: disable=too-few-public-methods
         """Connect, to a server of this schema."""
         self.network = network
         self.connected = True
+        #: Whether the server answers what it is sent.
+        self.answers = True
+        #: Set once the server is sent anything.
+        self.asked = asyncio.Event()
         self.sent: list[CommandMessage] = []
         self.server_info = ServerInfoMessage(
             fabric_id=1,
@@ -71,6 +75,9 @@ class _Connection:  # pylint: disable=too-few-public-methods
     async def send_message(self, message: CommandMessage) -> None:
         """Keep the message, and answer it the way the server does, as JSON."""
         self.sent.append(message)
+        self.asked.set()
+        if not self.answers:
+            return
         answer = SuccessResultMessage(
             message_id=message.message_id,
             result=dataclass_to_dict(self.network.topology()),

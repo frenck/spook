@@ -368,8 +368,15 @@ class MatterLinks(LinkReader):
             topology = following.topology
         if topology is None:
             kept = following.topology if following is not None else None
-            async with asyncio.timeout(_ASK_TIMEOUT):
-                topology = await client.get_network_topology(refresh=False)
+            try:
+                async with asyncio.timeout(_ASK_TIMEOUT):
+                    topology = await client.get_network_topology(refresh=False)
+            # The client cancels what it waits for when its connection drops.
+            # That is no answer, unless this read itself is stopped.
+            except asyncio.CancelledError:
+                if (task := asyncio.current_task()) is not None and task.cancelling():
+                    raise
+                raise CouldNotReadError(PROBLEM_COULD_NOT_READ) from None
             if following is not None:
                 following.asked_on = server_info
                 # One the server sent while this was asked is newer.
@@ -587,13 +594,21 @@ def _words(found: Found) -> dict[Any, Any]:
     """Return what a change is judged by, the same words X-ray judges a tick by.
 
     Of every link whether it is a route, how it is known, which end
-    measured it and how strong it is, with its devices. Of every signal,
+    measured it, how strong it is and the names of its ends, with its
+    devices. Of every signal,
     how strong, with its device. Never a number: one that wobbles is no
     change (`xray_links/__init__.py`, `_judged`).
     """
     words: dict[Any, Any] = {
         ("link", link.from_node, link.to_node): (
-            (link.uses, link.known_from, link.heard_by, link.strength),
+            (
+                link.uses,
+                link.known_from,
+                link.heard_by,
+                link.strength,
+                link.from_name,
+                link.to_name,
+            ),
             (link.from_device, link.to_device),
         )
         for link in found.links

@@ -36,6 +36,7 @@ from custom_components.spook.xray_links.link import (
     KNOWN_HEARING,
     MEDIUM,
     NONE,
+    PROBLEM_COULD_NOT_READ,
     PROBLEM_SERVER_TOO_OLD,
     STRONG,
     WEAK,
@@ -469,6 +470,41 @@ async def test_a_server_too_old_ticks_when_it_comes_and_goes(
     assert problems == ([PROBLEM_SERVER_TOO_OLD] if after < TOPOLOGY_SCHEMA else [None])
 
 
+async def test_a_network_it_could_not_read_is_said_for_wifi_too(
+    hass: HomeAssistant, links: XrayLinks
+) -> None:
+    """Test asking for Wi-Fi says a Matter server that could not tell.
+
+    No weak signal there is not the same as none to know of.
+    """
+    await _house(hass, schema_version=TOPOLOGY_SCHEMA - 1)
+
+    found = await links.async_read("wifi")
+
+    assert [source.problem for source in found.sources] == [PROBLEM_SERVER_TOO_OLD]
+
+
+async def test_a_connection_that_drops_while_asked(
+    hass: HomeAssistant, links: XrayLinks
+) -> None:
+    """Test the client cancelling what it asked, as its connection drops, is a problem.
+
+    Not a cancelled read of every network: the client cancels every
+    command it waits for when it disconnects.
+    """
+    house = await _house(hass)
+    client = house.matter.client
+    house.matter.connection.answers = False
+    reading = hass.async_create_task(links.async_read())
+    await house.matter.connection.asked.wait()
+
+    for future in client._result_futures.values():  # noqa: SLF001 # pylint: disable=protected-access
+        future.cancel()
+    found = await reading
+
+    assert [source.problem for source in found.sources] == [PROBLEM_COULD_NOT_READ]
+
+
 async def test_how_old_each_link_is(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
@@ -532,9 +568,14 @@ async def test_ticks_on_a_new_word_not_a_new_number(hass: HomeAssistant) -> None
     # The Wi-Fi lamp hears its access point badly now.
     matter.joins_wifi(DESK_LAMP, "aa:bb:cc:dd:ee:ff", -90, WEAK)
     assert await push()
+    assert len(ticks) == 3  # noqa: PLR2004
+
+    # The border router's name came in later, from its own announcement.
+    matter.nodes[0] = replace(matter.nodes[0], host_name="core-openthread")
+    assert await push()
     reader.async_stop()
 
-    assert len(ticks) == 3  # noqa: PLR2004
+    assert len(ticks) == 4  # noqa: PLR2004
 
 
 async def test_two_servers_are_two_networks(

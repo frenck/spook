@@ -141,13 +141,20 @@ def _judged(found: Found) -> _Judged:
     """Return what a reader found, the way a change is judged.
 
     Every word an answer carries: of every link, those only heard too,
-    whether it is a route, how it is known, which end measured it and how
-    strong it is; of every signal, how strong. The numbers are left out on
+    whether it is a route, how it is known, which end measured it, how
+    strong it is and the names of its ends; of every signal, how strong. The numbers are left out on
     purpose: a signal that wobbles is no change. Its word changing is.
     """
     judged: _Judged = {
         ("link", link.from_node, link.to_node): (
-            (link.uses, link.known_from, link.heard_by, link.strength),
+            (
+                link.uses,
+                link.known_from,
+                link.heard_by,
+                link.strength,
+                link.from_name,
+                link.to_name,
+            ),
             (link.from_device, link.to_device),
         )
         for link in found.links
@@ -356,8 +363,13 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                     signals.extend(wanted_signals)
                     gave = bool(wanted_links or wanted_signals)
 
-                # A reader of another network only counts with some of this one.
-                if protocol not in (None, reader_class.protocol) and not gave:
+                # A reader of another network only counts with some of this
+                # one, or with a problem: then it could not tell.
+                if (
+                    protocol not in (None, reader_class.protocol)
+                    and not gave
+                    and problem is None
+                ):
                     continue
 
                 sources.append(
