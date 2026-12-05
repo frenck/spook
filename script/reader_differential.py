@@ -330,10 +330,12 @@ def _read(tree: Path, work: Path) -> None:
     readers = readers_of(*modules)
 
     # A Spook installed in the environment would win over the tree, and the
-    # comparison would compare it with itself.
-    reading_from = Path(modules[0].__file__ or "").resolve()
-    if not reading_from.is_relative_to(tree.resolve()):
-        sys.exit(f"Spook was imported from {reading_from}, not from {tree}.")
+    # comparison would compare it with itself. So would a module linked in
+    # from another version: every one of them comes from this tree.
+    for module in modules:
+        reading_from = Path(module.__file__ or "").resolve()
+        if not reading_from.is_relative_to(tree.resolve()):
+            sys.exit(f"Spook was imported from {reading_from}, not from {tree}.")
 
     # Written by the comparison that started this process.
     corpus = pickle.loads((work / "corpus.pickle").read_bytes())  # noqa: S301

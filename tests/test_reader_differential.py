@@ -14,6 +14,7 @@ import importlib.util
 import inspect
 import json
 from pathlib import Path
+import subprocess
 import sys
 from types import FunctionType, ModuleType
 from typing import TYPE_CHECKING, Protocol
@@ -99,14 +100,23 @@ def script() -> ModuleType:
 def regression(tmp_path: Path) -> Path:
     """Return a version of Spook with the regression put back.
 
-    Everything but the reader is a link to this checkout: only the reader
-    differs.
+    Everything but the readers' modules is a link to this checkout: only
+    the reader differs. The doubt is a copy, as it is the same: a link
+    leads back here, and the comparison refuses to read this checkout as
+    another version.
     """
     package = tmp_path / "regression" / "custom_components" / "spook"
     package.mkdir(parents=True)
     for entry in (ROOT / "custom_components" / "spook").iterdir():
-        if entry.name not in {"template_reading.py", "__pycache__"}:
+        if entry.name not in {
+            "template_reading.py",
+            "template_doubt.py",
+            "__pycache__",
+        }:
             (package / entry.name).symlink_to(entry)
+    (package / "template_doubt.py").write_text(
+        Path(template_doubt.__file__).read_text(encoding="utf-8"), encoding="utf-8"
+    )
 
     reader = (ROOT / "custom_components" / "spook" / "template_reading.py").read_text(
         encoding="utf-8"
@@ -533,6 +543,32 @@ def test_a_reader_gone_from_every_module_is_reported(
     assert ended == 1
     assert "unsure_in_template answers another way" in said
     assert "head: no such reader" in said
+
+
+def test_a_module_from_another_version_is_refused(
+    compare: Compare, tmp_path: Path
+) -> None:
+    """Test every module of the readers comes from the version it reads.
+
+    A doubt linked from here into another version would answer for that
+    version too, and differ from nothing.
+    """
+    package = tmp_path / "linked" / "custom_components" / "spook"
+    package.mkdir(parents=True)
+    for entry in (ROOT / "custom_components" / "spook").iterdir():
+        if entry.name not in {"template_reading.py", "__pycache__"}:
+            (package / entry.name).symlink_to(entry)
+    (package / "template_reading.py").write_text(
+        Path(template_reading.__file__).read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "sample.py").write_text(
+        "TEMPLATE = \"{{ states('sensor.outside') }}\"\n", encoding="utf-8"
+    )
+
+    with pytest.raises(subprocess.CalledProcessError):
+        compare(ROOT, tmp_path / "linked", "--corpus", corpus)
 
 
 def test_a_reader_in_both_modules_is_a_half_done_move(script: ModuleType) -> None:
