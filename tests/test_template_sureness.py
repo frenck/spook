@@ -283,6 +283,7 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ (['A'] + ['B'])[0].lower() }}",
         "{% set f = {'a': 'B'}.copy() %}{{ f.a.lower() }}",
         "{{ items | selectattr('x', 'eq', c) | list }}",
+        "{% macro run() %}{{ caller() }}{% endmacro %}{% call run(**d) %}x{% endcall %}",
         # A default no call runs.
         "{% macro m(f={}) %}{{ f.lower() }}{% endmacro %}{{ m('ABC') }}",
         "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
@@ -593,6 +594,12 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
             "{% set tools = {'lower': is_state} %}"
             "{% macro m(p=tools) %}{{ p.lower(x, 'on') }}{% endmacro %}{{ m() }}"
         ),
+        # `caller` handed by keyword or spread, where the macro does not name it.
+        (
+            "{% macro h() %}{{ x | spooky }}{% endmacro %}"
+            "{% macro run() %}{{ caller() }}{% endmacro %}{{ run(caller=h) }}"
+        ),
+        "{% macro run() %}{{ caller() }}{% endmacro %}{{ run(**d) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.

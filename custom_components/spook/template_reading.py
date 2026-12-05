@@ -3120,17 +3120,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         callee = node.node
         if isinstance(callee, nodes.Name):
             name = callee.name
-            handed_over = (
-                name in _HANDED_OVER_BY_THE_CALLER
-                and bool(self._macro_names)
-                and name not in self._stored
-                and not self._handed_by_a_call(self._macro_names[-1], name)
-            )
             if (
-                not handed_over
-                and self._may_be_own(name, env)
-                and self._macro_named(name) is None
+                name in _HANDED_OVER_BY_THE_CALLER
+                and self._macro_names
+                and name not in self._stored
             ):
+                # Handed over by Jinja or Home Assistant, unless a call hands
+                # it a value of its own, declared as a parameter or not.
+                if self._handed_by_a_call(self._macro_names[-1], name):
+                    self._may_look_up(f"{name}()")
+            elif self._may_be_own(name, env) and self._macro_named(name) is None:
                 self._may_look_up(f"{name}()")
         elif isinstance(callee, nodes.Getattr):
             if self._is_a_method(callee, env):
@@ -3169,16 +3168,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _handed_by_a_call(self, macro: str, parameter: str) -> bool:
         """Return whether a call of a macro may hand a parameter a value of its own.
 
-        By position, by keyword, or spread.
+        By position, by keyword, or spread. Jinja takes `caller` and
+        `returns` by keyword even where the macro does not name them.
         """
         for definition in self._macros.get(macro, []):
             names = [argument.name for argument in definition.args]
-            if parameter not in names:
-                continue
-            position = names.index(parameter)
+            position = names.index(parameter) if parameter in names else None
             for call in self._calls_of(macro):
                 if (
-                    position < len(call.args)
+                    (position is not None and position < len(call.args))
                     or _keyword(call.kwargs, parameter) is not None
                     or (
                         _spread(call)
