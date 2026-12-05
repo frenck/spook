@@ -471,6 +471,25 @@ async def test_power_now_with_a_meter_without_a_number(
     assert sum(room["value"] or 0.0 for room in rooms.values()) == answer["placed"]
 
 
+@pytest.mark.parametrize("not_a_number", ["nan", "inf", "-inf"])
+async def test_power_now_with_a_meter_saying_nan(
+    hass: HomeAssistant, energy_home: dict[str, str], not_a_number: str
+) -> None:
+    """Test a meter saying nan or inf has no number, and no sum turns into one."""
+    hass.states.async_set(
+        "sensor.washer_power",
+        not_a_number,
+        {"device_class": "power", "unit_of_measurement": "W"},
+    )
+    energy = await async_get_xray_energy(hass).async_map()
+    answer = power_answer(async_power_now(hass, energy), set_up=True)
+
+    rooms = {room["area"]: room for room in answer["areas"]}
+    assert rooms[energy_home["Laundry"]]["value"] is None
+    assert answer["placed"] == PLACED_WATTS - WASHER_WATTS
+    assert answer["placed_at_least"]
+
+
 @pytest.mark.usefixtures("energy_home")
 async def test_power_now_placed_over_the_home(hass: HomeAssistant) -> None:
     """Test meters placing more than the home uses: said, not hidden."""

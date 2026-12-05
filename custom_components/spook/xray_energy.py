@@ -32,6 +32,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+import math
 from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.energy.data import async_get_manager
@@ -725,7 +726,8 @@ def _also_off_above(
 def power_in_watts(state: State | None) -> float | None:
     """Return the power a sensor measures now in W, None when it says none.
 
-    Unavailable, unknown or not a number is no power at all, not 0 W. The
+    Unavailable, unknown or not a number is no power at all, not 0 W, and
+    so is nan or inf: those would make every sum they are in nan or inf. The
     unit is on the state, and Home Assistant's own converter brings kW and
     mW to W.
     """
@@ -734,6 +736,8 @@ def power_in_watts(state: State | None) -> float | None:
     try:
         value = float(state.state)
     except ValueError:
+        return None
+    if not math.isfinite(value):
         return None
     unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)
     if unit not in PowerConverter.VALID_UNITS:
