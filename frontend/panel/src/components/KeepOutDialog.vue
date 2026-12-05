@@ -6,7 +6,7 @@
  */
 import type { CommandPaletteGroup, CommandPaletteItem } from "@nuxt/ui";
 import type { SpookExclusionsAnswer } from "@spook/shared/websocket/exclusions-list";
-import { computed } from "vue";
+import { shallowRef, watch } from "vue";
 import { useStrings } from "../composables/strings";
 import {
   candidatesOf,
@@ -69,7 +69,7 @@ const childrenOf = (kind: PickableKind): CommandPaletteItem[] => {
   ];
 };
 
-const groups = computed<CommandPaletteGroup[]>(() => [
+const groupsNow = (): CommandPaletteGroup[] => [
   {
     id: "kinds",
     items: PICKABLE_KINDS.map((kind) => {
@@ -93,7 +93,30 @@ const groups = computed<CommandPaletteGroup[]>(() => [
       };
     }),
   },
-]);
+];
+
+// Built when the dialog opens, and again only when Spook's answer, the names,
+// the reach or the words change. Not on every `hass`: Home Assistant sends a
+// new one for every state that changes, and Nuxt UI jumps back to the first
+// item on new groups. A busy sensor made the list impossible to scroll. Its
+// `localize` stays the same until the strings or the language change.
+const groups = shallowRef<CommandPaletteGroup[]>([]);
+watch(
+  [
+    open,
+    () => props.answer,
+    () => props.names,
+    () => props.reach,
+    () => hass.value.localize,
+    () => hass.value.language,
+  ],
+  () => {
+    if (open.value) {
+      groups.value = groupsNow();
+    }
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
