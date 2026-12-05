@@ -53,6 +53,7 @@ from .llm_tools import async_on_put_away
 from .settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from .word_search import KeptIndex
 from .xray_links import SIGNAL_XRAY_LINKS_CHANGED
+from .xray_links.link import same_connection
 from .xray_unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
@@ -287,7 +288,10 @@ def _same_things(devices: Iterable[dr.DeviceEntry]) -> dict[str, tuple[str, ...]
     first_with: dict[tuple[str, ...], str] = {}
     for device in devices:
         parent.setdefault(device.id, device.id)
-        keys = [("connection", kind, value) for kind, value in device.connections]
+        keys = [
+            ("connection", *same_connection(kind, value))
+            for kind, value in device.connections
+        ]
         if device.composite_device_id is not None:
             keys.append(("composite", device.composite_device_id))
         for key in keys:

@@ -100,3 +100,25 @@ async def test_the_path_is_the_scanner_used(
         (home.thermometer, home.bluetooth.device_of(KITCHEN_PROXY))
     ]
     assert result.data["route_known"] is True
+
+
+async def test_a_twin_in_lower_case_has_the_path_too(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser, home: Home
+) -> None:
+    """Test a twin that has the address in lower case gets the same route.
+
+    One address, one thing: whichever device the links are given to, the
+    path of either finds them.
+    """
+    _ = hass
+    twin = home.bluetooth.device(
+        THERMOMETER, "Shelly", connection=THERMOMETER.lower(), integration="shelly"
+    )
+
+    for thing in (home.thermometer, twin):
+        result = await call(PATH, hass_admin_user, thing=thing)
+
+        assert not result.error, result.data
+        assert [hop["to"]["id"] for hop in result.data["route"]] == [
+            home.bluetooth.device_of(KITCHEN_PROXY)
+        ], thing

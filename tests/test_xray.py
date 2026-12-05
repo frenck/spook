@@ -632,6 +632,47 @@ async def test_connections_are_not_mixed_up(hass: HomeAssistant) -> None:
     assert model.devices[other.id].same_as == ()
 
 
+async def test_a_bluetooth_address_in_any_case_is_one_thing(
+    hass: HomeAssistant,
+) -> None:
+    """Test one Bluetooth address is one thing, in capitals or not.
+
+    Home Assistant keeps a Bluetooth address the way an integration gives
+    it. Another address stays apart, and so does another kind of
+    connection that only differs in case.
+    """
+    upper = _device(
+        hass,
+        "inkbird",
+        "thermometer",
+        connections={(dr.CONNECTION_BLUETOOTH, "A4:C1:38:00:00:09")},
+    )
+    lower = _device(
+        hass,
+        "shelly",
+        "gateway",
+        connections={(dr.CONNECTION_BLUETOOTH, "a4:c1:38:00:00:09")},
+    )
+    other = _device(
+        hass,
+        "govee",
+        "sensor",
+        connections={(dr.CONNECTION_BLUETOOTH, "A4:C1:38:00:00:0A")},
+    )
+    upnp = _device(hass, "dlna", "one", connections={(dr.CONNECTION_UPNP, "uuid:ABC")})
+    upnp_lower = _device(
+        hass, "sonos", "two", connections={(dr.CONNECTION_UPNP, "uuid:abc")}
+    )
+
+    model = async_read_model(hass)
+
+    assert model.devices[upper.id].same_as == (lower.id,)
+    assert model.devices[lower.id].same_as == (upper.id,)
+    assert model.devices[other.id].same_as == ()
+    assert model.devices[upnp.id].same_as == ()
+    assert model.devices[upnp_lower.id].same_as == ()
+
+
 async def test_an_entity_moving_ticks_for_both_areas(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,

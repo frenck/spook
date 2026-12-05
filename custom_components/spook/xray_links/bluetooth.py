@@ -78,6 +78,7 @@ from .link import (
     Measured,
     NothingHereError,
     Strengths,
+    same_connection,
 )
 
 if TYPE_CHECKING:
@@ -312,10 +313,8 @@ def _device_of(registry: dr.DeviceRegistry, address: str) -> str | None:
     one physical thing, twins: the lowest ID, the same every time, and
     X-ray's twins do the rest.
     """
+    kind, upper = same_connection(dr.CONNECTION_BLUETOOTH, address)
     devices = registry.async_get_devices(
-        connections={
-            (dr.CONNECTION_BLUETOOTH, address),
-            (dr.CONNECTION_BLUETOOTH, address.lower()),
-        }
+        connections={(kind, upper), (kind, upper.lower())}
     )
     return min((device.id for device in devices), default=None)

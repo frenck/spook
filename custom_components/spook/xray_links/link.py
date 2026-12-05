@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -91,6 +92,20 @@ class NothingHereError(Exception):
     Like an MQTT broker without Zigbee2MQTT on it: no network to read, so
     nothing to say about one either.
     """
+
+
+def same_connection(kind: str, value: str) -> tuple[str, str]:
+    """Return a device's connection the way two devices compare by it.
+
+    A Bluetooth address in capitals, the way Bluetooth itself says it: Home
+    Assistant keeps it the way an integration gives it, and some give it
+    in lower case. A MAC address it formats itself, and any other kind
+    compares as it is. What says two devices are one thing and what finds
+    the device of an address both use this, so they cannot drift apart.
+    """
+    if kind == CONNECTION_BLUETOOTH:
+        return kind, value.upper()
+    return kind, value
 
 
 @dataclass(frozen=True, slots=True)
