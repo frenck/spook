@@ -1038,6 +1038,8 @@ _ARITHMETIC_OPERATORS: dict[type[nodes.BinExpr], str] = {
 _HOLDING_OPERATORS = {"eq": "==", "ne": "!=", "in": "in", "notin": "not in"}
 _MEMBERSHIP_OPERATORS = frozenset({"in", "notin"})
 
+# Filters that hand back the items in lists of their own, not one by one.
+_GROUPING_FILTERS = frozenset({"batch", "slice"})
 # `select` and `reject` run a test on each item, `map` a filter.
 _SELECTING_FILTERS = frozenset({"reject", "select"})
 _MAPPING_FILTER = "map"
@@ -4616,17 +4618,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return parts
 
         if (handing := self._handing_on(node, env)) is not None:
-            entry, handed = handing
-            if _spread(node):
-                # Which of its arguments it hands on, nobody can tell.
-                self._doubt(use, f"{_construct_of(node)}(*...)")
-            if entry is HANDING_ON[_COMBINE] and use.path:
-                handed = _combined_from(handed, use.path[0], node)
-            return [
-                passed for part in handed for passed in _handed(entry.hands, part, use)
-            ]
+            return self._handed_on(node, *handing, use)
 
         return []
+
+    def _handed_on(
+        self, node: nodes.Node, entry: HandingOn, handed: list[nodes.Node], use: _Use
+    ) -> list[tuple[nodes.Node, _Use]]:
+        """Return the parts a filter, function or method hands on: `_passed_on`."""
+        if _spread(node):
+            # Which of its arguments it hands on, nobody can tell.
+            self._doubt(use, f"{_construct_of(node)}(*...)")
+        if isinstance(node, nodes.Filter) and node.name in _GROUPING_FILTERS:
+            # Its items are lists of the items handed: picked from as the
+            # items themselves, `| first` gives a list, not one.
+            self._doubt(use, f"| {node.name}")
+        if entry is HANDING_ON[_COMBINE] and use.path:
+            handed = _combined_from(handed, use.path[0], node)
+        return [passed for part in handed for passed in _handed(entry.hands, part, use)]
 
     def _handing_on(
         self, node: nodes.Node, env: _Env | None

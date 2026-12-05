@@ -305,6 +305,7 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set t = ['light.a', 'light.b'] %}{{ expand(t[1:]) }}",
         "{% macro m(p) %}{{ p.lower() }}{% endmacro %}{% set f = 'A' %}{{ m(f) }}",
         "{% macro helper(e) %}ok{% endmacro %}{{ helper(1) }}",
+        "{{ ['light.a'] | batch(1) | list | length }}",
         "{{ area_entities('kitchen') | select('eq', 'light.a') | list }}",
         "{{ [1, 2] | select('eq', *wanted) | list | length }}",
         # A default no call runs.
@@ -675,6 +676,9 @@ def test_a_get_default_called_on_over_and_over_is_read_in_time() -> None:
         # A macro called before it is written: there, the name is still
         # whatever Home Assistant or an integration gives it.
         "{{ helper(1) }}{% macro helper(e) %}ok{% endmacro %}",
+        # Items handed on in lists of their own: `| first` gives a list.
+        "{{ states(['light.a'] | batch(1) | first | first) }}",
+        "{{ states(['light.a'] | slice(1) | first | first) }}",
         "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}{{ m(*[f]) }}",
         # What `autoescape` works out, and a recursive loop run again.
         "{% autoescape spooky() %}x{% endautoescape %}",
