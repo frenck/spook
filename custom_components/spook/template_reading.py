@@ -3292,20 +3292,28 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if (handing := self._handing_on(value, env)) is None:
             return []
         entry, handed = handing
+        parts = [(part, env) for part in handed]
+        # What a spread hands it may be handed on too: `iif(c, **{...})`.
+        parts.extend(
+            held
+            for spread in (value.dyn_args, value.dyn_kwargs)
+            if spread is not None
+            for held in self._held_under(spread, None, env)
+        )
         if entry.hands is Hands.VALUES:
             # A list of the values: each as a list of its own, so a loop or
             # `[...]` over it gives the value, not a key.
             return [
                 (nodes.List([held]), held_in)
-                for part in handed
-                for held, held_in in self._held_under(part, None, env)
+                for part, where in parts
+                for held, held_in in self._held_under(part, None, where)
             ]
         if entry.hands not in _PLACE_PICKED:
-            return [(part, env) for part in handed]
+            return parts
         return [
             held
-            for part in handed
-            for held in self._held_under(part, _PLACE_PICKED[entry.hands], env)
+            for part, where in parts
+            for held in self._held_under(part, _PLACE_PICKED[entry.hands], where)
         ]
 
     def _mappings_handed(
@@ -4069,6 +4077,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         )
         if compared:
             self._reference(node.args[2], env, _COMPARED)
+        elif attribute is None and (test in _COMPARING_TESTS or test == _CONTAINS_TEST):
+            # The attribute is worked out when it renders: it may be the
+            # entity ID, so what is held against it is a doubt.
+            self._doubt(_COMPARED, f"| {node.name}(attribute worked out)")
 
     def _compare(self, node: nodes.Compare, env: _Env | None) -> None:
         """Read each `==`, `!=`, `in` and `not in` of a comparison.
@@ -5607,7 +5619,11 @@ def _selects_by_entity_id(node: nodes.Filter) -> bool:
     return (
         node.name in _SELECTING_BY_ATTRIBUTE
         and len(node.args) >= 2  # noqa: PLR2004
-        and _string(node.args[0]) in _ENTITY_ID_ATTRIBUTES
+        and (
+            # Or one worked out when it renders, which may be one of them.
+            (attribute := _string(node.args[0])) is None
+            or attribute in _ENTITY_ID_ATTRIBUTES
+        )
         and _string(node.args[1]) in _TESTS_AS_OPERATORS
     )
 

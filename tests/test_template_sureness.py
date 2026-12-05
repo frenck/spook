@@ -282,6 +282,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ states(dict(in='light.a').in) }}",
         "{{ (['A'] + ['B'])[0].lower() }}",
         "{% set f = {'a': 'B'}.copy() %}{{ f.a.lower() }}",
+        "{{ items | selectattr('x', 'eq', c) | list }}",
+        "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
         "{{ trigger.to_state.entity_id.startswith('light.') }}",
         "{% macro m(f='A') %}{{ f.lower() }}{% endmacro %}{{ m() }}",
         # A macro handed what names nothing, like a comparison.
@@ -573,6 +575,12 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
             "{% set run = m %}{{ run(*[f]) }}"
         ),
         "{% set f = {'lower': is_state}.copy() %}{{ f.lower(x, 'on') }}",
+        # Held against an attribute worked out, which may be the entity ID.
+        "{% set a = 'entity_id' %}{{ items | selectattr(a, 'eq', c) | list }}",
+        "{{ items | rejectattr(a, 'contains', c) | list }}",
+        "{% macro m(a=[] | selectattr(k, 'eq', 'light.a')) %}{% endmacro %}{{ m() }}",
+        # A mapping a spread hands to what hands it on.
+        "{% set f = iif(c, 'A', **{'if_false': {'lower': is_state}}) %}{{ f.lower(x) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
