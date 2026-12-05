@@ -1305,7 +1305,16 @@ def _async_device_areas(
     # a twin it was not one with yet.
     joining = data["action"] != "update" or not _TWIN_FIELDS.isdisjoint(data["changes"])
     if joining and isinstance(now, dr.DeviceEntry):
-        twins = registry.async_get_devices(connections=now.connections)
+        # Compared the way twins are, not the registry's exact lookup: a
+        # Bluetooth address can come in another case.
+        connections = {same_connection(*connection) for connection in now.connections}
+        twins = [
+            device
+            for device in async_get_device_entries(registry)
+            if not connections.isdisjoint(
+                same_connection(*connection) for connection in device.connections
+            )
+        ]
         if now.composite_device_id is not None:
             twins += registry.async_get_devices_for_composite_device_id(
                 now.composite_device_id

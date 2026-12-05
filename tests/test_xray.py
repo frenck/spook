@@ -621,6 +621,39 @@ async def test_a_new_twin_ticks_for_where_it_lands(
     assert (await xray.async_index()).devices[client.id].area_id == kitchen.id
 
 
+async def test_a_new_bluetooth_twin_in_any_case_ticks_where_it_lands(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    ticks: list[tuple[list[str], set[str | None]]],
+) -> None:
+    """Test a sensor that turns out to be the one in the kitchen ticks there.
+
+    Its address comes in another case than the kitchen's: one thing all
+    the same.
+    """
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    registry = dr.async_get(hass)
+    thermometer = _device(
+        hass,
+        "inkbird",
+        "thermometer",
+        connections={(dr.CONNECTION_BLUETOOTH, "A4:C1:38:00:00:09")},
+    )
+    registry.async_update_device(thermometer.id, area_id=kitchen.id)
+    gateway = _device(hass, "shelly", "gateway")
+    xray = async_get_xray(hass)
+    await xray.async_index()
+
+    registry.async_update_device(
+        gateway.id,
+        new_connections={(dr.CONNECTION_BLUETOOTH, "a4:C1:38:00:00:09")},
+    )
+    await _pass(hass, freezer)
+
+    assert ticks == [(["devices"], {kitchen.id, None})]
+    assert (await xray.async_index()).devices[gateway.id].area_id == kitchen.id
+
+
 async def test_connections_are_not_mixed_up(hass: HomeAssistant) -> None:
     """Test connections that read the same when glued together stay apart."""
     one = _device(hass, "zha", "one", connections={("a", "b:c")})
