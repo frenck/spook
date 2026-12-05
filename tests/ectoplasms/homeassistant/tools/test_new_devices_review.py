@@ -28,7 +28,7 @@ from homeassistant.helpers import (
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.config_entry_tools import find_flow
-from custom_components.spook.xray import DATA_XRAY
+from custom_components.spook.xray import DATA_XRAY, async_get_xray
 from custom_components.spook.xray_usage import DATA_XRAY_USAGE
 import pytest
 
@@ -248,6 +248,39 @@ async def test_a_name_use_counts_as_used(
         {"scene": [{"name": "Dinner", "entities": {house["bare_light"]: "on"}}]},
     )
     await hass.async_block_till_done()
+
+    result = await call(_NAME, hass_admin_user)
+
+    bare = next(
+        row for row in result.data["devices"] if row["device_id"] == house["bare"]
+    )
+    assert "not_used" not in _todo(bare)
+
+
+async def test_a_use_added_while_the_model_is_read_counts(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    house: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the places are read after the model, not from before it.
+
+    A scene that sets the bare lamp, made while the model is built, is
+    seen: the lamp is not called unused.
+    """
+    xray = async_get_xray(hass)
+    build = xray.async_index
+
+    async def _build_while_a_scene_comes() -> Any:
+        assert await async_setup_component(
+            hass,
+            "scene",
+            {"scene": [{"name": "Dinner", "entities": {house["bare_light"]: "on"}}]},
+        )
+        return await build()
+
+    monkeypatch.setattr(xray, "async_index", _build_while_a_scene_comes)
 
     result = await call(_NAME, hass_admin_user)
 

@@ -261,10 +261,14 @@ async def _async_review(
     Every one, not only the page shown, to count what is left over all of
     them. With the usages X-ray read, to say what it could not.
     """
-    # The usages first, then the model: the model read after them is the
-    # one of now, and nothing else is awaited before the answer.
-    usages = await async_get_xray_usage(hass).async_usages()
+    # The model first, then the usages, then the registries. A device X-ray
+    # does not know yet is never called unused, so one added while the
+    # usages are read cannot be called unused for a place read before it.
+    # A device the model knows has its places read after it, at every ask:
+    # the usages compare every place with what they kept. Nothing is
+    # awaited after the usages, so the devices are the ones of then.
     model = await async_get_xray(hass).async_index()
+    usages = await async_get_xray_usage(hass).async_usages()
     house = House(hass)
 
     new, left_out = _new_devices(house, since)

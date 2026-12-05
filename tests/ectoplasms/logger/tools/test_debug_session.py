@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 from datetime import timedelta
+import gc
 import logging
 from typing import TYPE_CHECKING
+import weakref
 
 from homeassistant.core import Context
 from homeassistant.setup import async_setup_component
@@ -377,6 +379,56 @@ async def test_a_child_logger_is_captured_once(
 
     result = await async_call_tool(hass, READ, hass_admin_user)
     assert [line["message"] for line in result.data["lines"]] == ["deep"]
+
+
+def test_a_record_is_not_kept_alive() -> None:
+    """A record seen is let go: its arguments and traceback can be large."""
+    handler = CaptureHandler()
+    record = logging.LogRecord(
+        LIBRARY, logging.DEBUG, __file__, 1, "big %s", ("x" * 100,), None
+    )
+    seen = weakref.ref(record)
+
+    handler.handle(record)
+    handler.handle(record)
+    del record
+    gc.collect()
+
+    assert seen() is None
+    assert [line.message for line in handler.lines] == [f"big {'x' * 100}"]
+
+
+@pytest.mark.usefixtures("put_away")
+async def test_starting_again_keeps_a_level_set_meanwhile(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Starting again does not turn up a logger the person set meanwhile.
+
+    A logger new to the session is still turned up.
+    """
+    await async_call_tool(hass, START, hass_admin_user, loggers=["ghostbox_client"])
+    await hass.services.async_call(
+        "logger",
+        "set_level",
+        {"ghostbox_client": "error"},
+        blocking=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
+
+    result = await async_call_tool(
+        hass, START, hass_admin_user, loggers=["ghostbox_client", LIBRARY]
+    )
+
+    assert result.data["added"] == [LIBRARY]
+    assert logging.getLogger("ghostbox_client").level == logging.ERROR
+    assert logging.getLogger(LIBRARY).level == logging.DEBUG
+
+    result = await async_call_tool(hass, READ, hass_admin_user, stop=True)
+
+    assert logging.getLogger("ghostbox_client").level == logging.ERROR
+    restored = {row["logger"]: row for row in result.data["restored"]}
+    assert restored["ghostbox_client"]["restored"] is False
+    assert restored[LIBRARY]["restored"] is True
 
 
 @pytest.mark.usefixtures("put_away")

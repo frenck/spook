@@ -24,6 +24,8 @@ RELOAD = "22222222222222222222222222222222"
 REMOVE = "33333333333333333333333333333333"
 LOGIN = "44444444444444444444444444444444"
 RATE_ISSUE = "55555555555555555555555555555555"
+PORT_ISSUE = "66666666666666666666666666666666"
+CLEAR = "77777777777777777777777777777777"
 
 
 @pytest.fixture
@@ -149,6 +151,48 @@ async def test_changed_since(
     assert troubled.resolved == []
 
 
+async def test_the_port_a_fix_frees_is_shown_and_bound(
+    hass_admin_user: MockUser, call: CallTool, supervisor: Supervisor
+) -> None:
+    """Test the issue's extra reference is shown, and a change of it refused.
+
+    For clear_port_config, it is the port that is taken: what the fix
+    switches off.
+    """
+    supervisor.issues = [
+        issue(
+            "addon_port_conflict",
+            PORT_ISSUE,
+            "addon",
+            reference="core_mosquitto",
+            reference_extra={"port": 1883},
+        )
+    ]
+    supervisor.suggestions = [
+        suggestion("clear_port_config", CLEAR, "addon", reference="core_mosquitto")
+    ]
+    supervisor.fixes = {PORT_ISSUE: [CLEAR]}
+
+    shown = await call(_NAME, hass_admin_user, suggestion=CLEAR)
+
+    assert shown.data["fixes_issues"][0]["reference_extra"] == {"port": 1883}
+
+    supervisor.issues[0] = issue(
+        "addon_port_conflict",
+        PORT_ISSUE,
+        "addon",
+        reference="core_mosquitto",
+        reference_extra={"port": 8883},
+    )
+    result = await call(
+        _NAME, hass_admin_user, suggestion=CLEAR, confirm=shown.data["confirm"]
+    )
+
+    assert result.error
+    assert "Nothing was done" in result.data["error"]
+    assert supervisor.resolved == []
+
+
 async def test_gone_since(
     hass_admin_user: MockUser, call: CallTool, troubled: Supervisor
 ) -> None:
@@ -225,6 +269,8 @@ async def test_fix_fails(
 
     assert result.error
     assert "fix failed: Can't mount nas: host is down" in result.data["error"]
+    assert "may or may not be gone" in result.data["error"]
+    assert "spook__system_issues before trying again" in result.data["error"]
     assert troubled.resolved == []
     assert RELOAD in [item["uuid"] for item in troubled.suggestions]
 

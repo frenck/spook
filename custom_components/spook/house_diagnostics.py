@@ -32,6 +32,8 @@ from homeassistant.components.diagnostics import REDACTED
 from homeassistant.loader import async_get_integration
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
@@ -99,29 +101,34 @@ _HEADER_LINE: Final = re.compile(
     r"^(?P<lead>[ \t]*(?P<name>[\w-]+)[ \t]*:[ \t]*)\S[^\r\n]*", re.MULTILINE
 )
 
-# A quoted value, escapes included. A backslash is only ever taken together
-# with what it escapes, so there is one way to match a run of them: an
-# unclosed quote fails in linear time instead of backtracking.
-_QUOTED: Final = (
-    r"""(?P<value_quote>["'])(?:\\.|(?!(?P=value_quote))[^\\])*(?P=value_quote)"""
+# A key inside a logged mapping or JSON, `{"password": "x"}` or
+# `{'X-Api-Key': 'x'}`, up to where its value starts. Whether the key is a
+# secret is up to the same check as a key.
+_MAPPING_KEY: Final = re.compile(
+    r"""(?P<quote>["'])(?P<name>[^"'\s]+)(?P=quote)\s*[:=]\s*"""
 )
 
-# A key and its value inside a logged mapping or JSON, `{"password": "x"}`
-# or `{'X-Api-Key': 'x'}`. Whether the key is a secret is up to the same
-# check as a key; a quoted value goes whole. A value that opens a mapping or
-# a list is not taken: the keys inside it are judged on their own.
-_MAPPING_VALUE: Final = re.compile(
-    r"""(?P<lead>(?P<quote>["'])(?P<name>[^"'\s]+)(?P=quote)\s*[:=]\s*)"""
-    rf"""(?:{_QUOTED}|(?![{{\[])[^\s,}}\]]+)"""
-)
+# A key of a key=value pair in a log line, `password=hunter2 user=admin`,
+# up to where its value starts.
+_PAIR_KEY: Final = re.compile(r"(?<![?&;#\w.-])(?P<name>[A-Za-z_][\w.-]*)=")
 
-# A key=value pair in a log line, `password=hunter2 user=admin`, or with a
-# quoted value, `password='open sesame'`, which goes whole. An unquoted
-# value runs to the next space, comma or semicolon.
-_PAIR_VALUE: Final = re.compile(
-    r"(?<![?&;#\w.-])(?P<lead>(?P<name>[A-Za-z_][\w.-]*)=)"
-    rf"(?:{_QUOTED}|[^\s,;&]+)"
-)
+# Where an unquoted value ends: at a space, or what ends the item.
+_MAPPING_UNQUOTED: Final = re.compile(r"[^\s,}\]]*")
+_PAIR_UNQUOTED: Final = re.compile(r"[^\s,;&]*")
+
+# A quoted value can come with the prefix Python logs bytes or a raw text
+# with: `b"open sesame"`.
+_STRING_PREFIX: Final = re.compile(r"""[bBrRuU]{0,2}(?=["'])""")
+
+# What a scan inside a quoted value stops at: its quote, an escape, or the
+# end of the line, which a quoted value in a log line does not run past.
+_QUOTED_STOP: Final = {
+    '"': re.compile(r'["\\\n]'),
+    "'": re.compile(r"['\\\n]"),
+}
+
+# What a scan inside a mapping or a list stops at.
+_CONTAINER_STOP: Final = re.compile(r"""[\[\]{}"'\\]""")
 
 # About 5,000 tokens. Big enough for most integrations whole, small enough
 # that one with a device list of its own does not fill the conversation.
@@ -148,16 +155,117 @@ def _secret_in_text(found: re.Match[str]) -> str:
     return f"{kept}{REDACTED}"
 
 
-def _without_secrets_in_text(text: str) -> str:
-    """Return a text without the secrets it can carry in a URL, or as a whole."""
+def _quoted_end(text: str, start: int) -> tuple[int, bool]:
+    """Return where the quoted value at start ends, and whether it is closed.
+
+    A backslash is taken together with what it escapes. Unclosed, it runs
+    to the end of the line. Each character is looked at once.
+    """
+    stop = _QUOTED_STOP[text[start]]
+    position = start + 1
+    while (found := stop.search(text, position)) is not None:
+        if found[0] == "\\":
+            position = found.end() + 1
+            continue
+        if found[0] == "\n":
+            return found.start(), False
+        return found.end(), True
+    return len(text), False
+
+
+def _container_end(text: str, start: int) -> int:
+    """Return where the mapping or list that opens at start ends.
+
+    Brackets inside a quoted value do not count. Unclosed, it runs to the
+    end of the text: the rest is what it holds.
+    """
+    depth = 0
+    position = start
+    while (found := _CONTAINER_STOP.search(text, position)) is not None:
+        character = found[0]
+        position = found.end()
+        if character in "[{":
+            depth += 1
+        elif character in "]}":
+            depth -= 1
+            if depth == 0:
+                return position
+        elif character == "\\":
+            position += 1
+        else:
+            position, closed = _quoted_end(text, found.start())
+            if not closed:
+                return len(text)
+    return len(text)
+
+
+def _without_secret_values(
+    text: str,
+    key: re.Pattern[str],
+    unquoted: re.Pattern[str],
+    is_secret: Callable[[str], bool],
+) -> str:
+    """Return a text with the value of every key named like a secret redacted.
+
+    A quoted value goes whole, and a mapping or a list goes whole too. The
+    keys inside a mapping under a key that is no secret are judged on their
+    own. Every scan moves forward only, so a text takes linear time,
+    however its quotes and backslashes fall.
+    """
+    kept: list[str] = []
+    position = 0
+    while (found := key.search(text, position)) is not None:
+        start = found.end()
+        kept.append(text[position:start])
+        position = start
+        secret = is_secret(found["name"])
+
+        if (prefix := _STRING_PREFIX.match(text, start)) is not None:
+            quote_at = prefix.end()
+            position, closed = _quoted_end(text, quote_at)
+            if not secret:
+                kept.append(text[start:position])
+            elif closed:
+                quote = text[quote_at]
+                kept.append(f"{text[start:quote_at]}{quote}{REDACTED}{quote}")
+            else:
+                kept.append(REDACTED)
+            continue
+
+        if text[start : start + 1] in ("{", "["):
+            if secret:
+                kept.append(REDACTED)
+                position = _container_end(text, start)
+            continue
+
+        position = unquoted.match(text, start).end()  # type: ignore[union-attr]
+        if secret and position > start:
+            kept.append(REDACTED)
+        else:
+            kept.append(text[start:position])
+
+    kept.append(text[position:])
+    return "".join(kept)
+
+
+def _without_secrets_in_text(
+    text: str, also_secret: Callable[[str], bool] | None = None
+) -> str:
+    """Return a text without the secrets it can carry in a URL, or as a whole.
+
+    Also secret adds names to judge as a secret, on top of the usual check.
+    """
     if _SECRET_VALUE.match(text.strip()):
         return REDACTED
+
+    def _is_secret(name: str) -> bool:
+        return _is_secret_key(name) or (also_secret is not None and also_secret(name))
 
     text = _SECRET_IN_TEXT.sub(_secret_in_text, text)
     text = _URL_LOGIN.sub(rf"\g<scheme>{REDACTED}@", text)
 
     def _header_line(found: re.Match[str]) -> str:
-        if not _is_secret_key(found["name"]):
+        if not _is_secret(found["name"]):
             return found[0]
         return f"{found['lead']}{REDACTED}"
 
@@ -165,37 +273,26 @@ def _without_secrets_in_text(text: str) -> str:
 
     def _query_value(found: re.Match[str]) -> str:
         # Judged decoded: `p%61ssword` is a password all the same.
-        if not _is_secret_key(unquote_plus(found["name"])):
+        if not _is_secret(unquote_plus(found["name"])):
             return found[0]
         return f"{found['lead']}{found['name']}={REDACTED}"
 
     text = _QUERY_VALUE.sub(_query_value, text)
-
-    def _mapping_value(found: re.Match[str]) -> str:
-        if not _is_secret_key(found["name"]):
-            return found[0]
-        quote = found["value_quote"] or ""
-        return f"{found['lead']}{quote}{REDACTED}{quote}"
-
-    text = _MAPPING_VALUE.sub(_mapping_value, text)
-
-    def _pair_value(found: re.Match[str]) -> str:
-        if not _is_secret_key(found["name"]):
-            return found[0]
-        quote = found["value_quote"] or ""
-        return f"{found['lead']}{quote}{REDACTED}{quote}"
-
-    return _PAIR_VALUE.sub(_pair_value, text)
+    text = _without_secret_values(text, _MAPPING_KEY, _MAPPING_UNQUOTED, _is_secret)
+    return _without_secret_values(text, _PAIR_KEY, _PAIR_UNQUOTED, _is_secret)
 
 
-def text_without_secrets(text: str) -> str:
+def text_without_secrets(
+    text: str, also_secret: Callable[[str], bool] | None = None
+) -> str:
     """Return a text, like a log line, without the secrets it can carry.
 
     The check a text value of diagnostics goes through: logins in URLs,
     authorization headers, tokens, and query values, mapping keys and
-    key=value pairs named like a secret.
+    key=value pairs named like a secret. Also secret adds names of its own
+    to that check, like the names a lock takes a code under.
     """
-    return _without_secrets_in_text(text)
+    return _without_secrets_in_text(text, also_secret)
 
 
 def _key_without_secrets(key: object, taken: Mapping[str, Any]) -> str:

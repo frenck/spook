@@ -152,6 +152,29 @@ async def test_https_and_a_threshold_are_no_risk(
     assert "no_login_banning" not in _risks(result)
 
 
+async def test_a_ban_without_a_time_zone_sorts_with_the_rest(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a ban read without a time zone sorts next to bans with one.
+
+    Comparing the two raises, so it is taken as UTC.
+    """
+    await _set_up_http(hass, login_attempts_threshold=THRESHOLD)
+    now = dt_util.utcnow()
+    manager = hass.http.app[KEY_BAN_MANAGER]
+    manager.ip_bans_lookup[ip_address(BANNED[0])] = IpBan(BANNED[0], now)
+    naive = (now - timedelta(days=1)).replace(tzinfo=None)
+    manager.ip_bans_lookup[ip_address(BANNED[1])] = IpBan(BANNED[1], naive)
+    older = now - timedelta(days=2)
+    manager.ip_bans_lookup[ip_address(BANNED[2])] = IpBan(BANNED[2], older)
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error
+    latest = [ban["ip_address"] for ban in result.data["ip_bans"]["latest"]]
+    assert latest == BANNED[:3]
+
+
 async def test_no_ban_manager_bans_nothing(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
 ) -> None:
@@ -406,6 +429,12 @@ async def test_limit_cuts_lists_short(
     result = await call(_NAME, hass_admin_user, limit=1)
 
     assert len(result.data["users"]["users"]) == 1
+    # The owner and Paulus sign in without a second factor: one shown.
+    assert len(result.data["users"]["without_mfa_from_internet"]) == 1
+    assert {risk["risk"]: risk["count"] for risk in result.data["risks"]} == {
+        "admin_without_mfa": 2,
+        "user_without_mfa": 1,
+    }
     # The owner, the administrator and Paulus.
     assert result.data["users"]["total"] == len(["owner", "admin", "paulus"])
     assert result.data["cut_short"] is True

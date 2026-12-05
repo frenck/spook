@@ -69,6 +69,8 @@ def _issue(issue: Issue) -> JsonObjectType:
         "uuid": issue.uuid.hex,
         "type": str(issue.type),
         "reference": issue.reference,
+        # What some fixes act on, like the port clear_port_config frees.
+        "reference_extra": issue.reference_extra,
         "explanation": ISSUES.get(str(issue.type)),
     }
 
@@ -96,15 +98,17 @@ async def _async_do(
         await client.resolution.dismiss_suggestion(suggestion.uuid)
         return ToolResult(data={"action": "dismissed", **described})
 
-    # A fix that fails leaves the issue and the suggestion in place, to try
-    # again once what is in the way is out of it.
+    # A fix that fails may or may not leave the issue and the suggestion in
+    # place: some fixes drop them before they find out they cannot finish.
+    # Only a fresh read tells.
     try:
         await client.resolution.apply_suggestion(suggestion.uuid)
     except SupervisorError as err:
         reason = supervisor_message(str(err)) or type(err).__name__
         return error(
             f"The Supervisor's fix failed: {reason}. The issue and the "
-            "suggestion stay. The Supervisor's log says more."
+            "suggestion may or may not be gone now: read spook__system_issues "
+            "before trying again. The Supervisor's log says more."
         )
 
     return ToolResult(

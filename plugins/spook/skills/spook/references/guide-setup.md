@@ -44,7 +44,7 @@ See also: [Maintenance](guide-maintenance.md), [Devices and networks](guide-devi
 
   **Not:** Changing a channel on a network full of devices to see whether it helps.
 
-  **Why:** Zigbee, Thread and 2.4 GHz Wi-Fi share one band. Thread channels 11 to 24 can overlap with Wi-Fi. A channel change later is a risk: some Thread devices do not follow and have to be added again, and Zigbee devices can take up to an hour to come back.
+  **Why:** Zigbee, Thread and 2.4 GHz Wi-Fi share one band. Thread channels 11 to 24 can overlap with Wi-Fi. 25 and 26 stay clear only while the access points use 20 MHz channels that do not reach them, like 1, 6 or 11: Wi-Fi on channel 12 or 13, or 40 MHz wide, can overlap those too. A channel change later is a risk: some Thread devices do not follow and have to be added again, and Zigbee devices can take up to an hour to come back.
 
   Documentation: https://www.home-assistant.io/integrations/thread/#changing-the-thread-channel
 

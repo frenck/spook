@@ -267,6 +267,29 @@ async def test_lock_codes_redacted(
         assert code not in str(result.data)
 
 
+async def test_lock_codes_in_a_text_redacted(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """A code inside a text field of an event goes too, serialized or as a pair."""
+
+    def _report() -> None:
+        hass.bus.async_fire(
+            "spook_lock_report",
+            {
+                "raw": 'sent {"code":"1234","code_slot":3}',
+                "line": "lock set userCode=5678 slot=2",
+            },
+        )
+
+    result = await _listening(
+        hass, call, hass_admin_user, _report, event_types=["spook_lock_report"]
+    )
+
+    data = result.data["events"][0]["data"]
+    assert data["raw"] == f'sent {{"code":"{REDACTED}","code_slot":3}}'
+    assert data["line"] == f"lock set userCode={REDACTED} slot=2"
+
+
 async def test_password_text_redacted(
     hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
 ) -> None:
@@ -291,15 +314,24 @@ async def test_password_text_redacted(
                     "service_data": {"entity_id": entity_id, "value": value},
                 },
             )
-        # Aimed at an area: nobody can tell which texts that reaches.
-        hass.bus.async_fire(
-            EVENT_CALL_SERVICE,
-            {
-                "domain": "text",
-                "service": "set_value",
-                "service_data": {"area_id": "hallway", "value": "9999"},
-            },
-        )
+        # Aimed at more than entity IDs, at every entity, or at one that
+        # does not exist: nobody can tell which texts that reaches.
+        for service_data in (
+            {"area_id": "hallway", "value": "9999"},
+            {"entity_id": "input_text.note", "device_id": "abc", "value": "8888"},
+            {"entity_id": "input_text.note", "label_id": ["x"], "value": "7777"},
+            {"entity_id": "input_text.note", "floor_id": "up", "value": "6666"},
+            {"entity_id": "all", "value": "5555"},
+            {"entity_id": ["input_text.note", "text.gone"], "value": "4444"},
+        ):
+            hass.bus.async_fire(
+                EVENT_CALL_SERVICE,
+                {
+                    "domain": "text",
+                    "service": "set_value",
+                    "service_data": service_data,
+                },
+            )
 
     result = await _listening(
         hass,
@@ -317,9 +349,9 @@ async def test_password_text_redacted(
         REDACTED,
         REDACTED,
         "eggs",
-        REDACTED,
+        *[REDACTED] * 6,
     ]
-    for secret in ("old-secret", "new-secret", "1234", "4321", "9999"):
+    for secret in ("old-secret", "new-secret", "1234", "4321", "9999", "4444"):
         assert secret not in str(result.data)
 
 

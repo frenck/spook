@@ -17,11 +17,16 @@ from homeassistant.components.text import (
     TextMode,
 )
 from homeassistant.const import (
+    ATTR_AREA_ID,
+    ATTR_DEVICE_ID,
     ATTR_DOMAIN,
     ATTR_ENTITY_ID,
+    ATTR_FLOOR_ID,
+    ATTR_LABEL_ID,
     ATTR_MODE,
     ATTR_SERVICE,
     ATTR_SERVICE_DATA,
+    ENTITY_MATCH_ALL,
     EVENT_CALL_SERVICE,
     EVENT_STATE_CHANGED,
     EVENT_STATE_REPORTED,
@@ -56,6 +61,10 @@ MAX_EVENT_TYPES: Final = 20
 # state, and is set by a call that carries it as `value`. Both say so with
 # the same mode attribute, and the same word in it.
 _TEXT_DOMAINS: Final = frozenset({"input_text", TEXT_DOMAIN})
+
+# Targets that reach entities without naming them. Home Assistant puts the
+# target of a call in its data, so they show up there.
+_INDIRECT_TARGETS: Final = (ATTR_AREA_ID, ATTR_DEVICE_ID, ATTR_FLOOR_ID, ATTR_LABEL_ID)
 
 
 def _is_password(state: State | None) -> bool:
@@ -148,9 +157,10 @@ def _state_report(data: Mapping[str, Any]) -> dict[str, Any]:
 def _action_call(hass: HomeAssistant, data: Mapping[str, Any]) -> Mapping[str, Any]:
     """Return an action call, without the password a text is set to.
 
-    Only the entities it names by ID can be looked at. A call aimed at an
-    area or a device could reach a password too, so without an entity ID
-    the value goes as well.
+    The value stays only when the call names every entity it reaches by ID,
+    and each of those is a text that exists and is not a password. An area,
+    a device, a floor, a label or `all` could reach a password too, and an
+    entity that does not exist cannot be looked at.
     """
     service_data = data.get(ATTR_SERVICE_DATA)
     if (
@@ -162,8 +172,12 @@ def _action_call(hass: HomeAssistant, data: Mapping[str, Any]) -> Mapping[str, A
         return data
 
     entity_ids = _entity_ids_in(service_data.get(ATTR_ENTITY_ID))
-    if entity_ids and not any(
-        _is_password(hass.states.get(entity_id)) for entity_id in entity_ids
+    states = [hass.states.get(entity_id) for entity_id in entity_ids]
+    if (
+        entity_ids
+        and ENTITY_MATCH_ALL not in entity_ids
+        and not any(service_data.get(target) for target in _INDIRECT_TARGETS)
+        and all(state is not None and not _is_password(state) for state in states)
     ):
         return data
 

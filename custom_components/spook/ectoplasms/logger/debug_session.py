@@ -66,6 +66,23 @@ def _set_level(logger: logging.Logger, level: int) -> None:
     getattr(logger, "orig_setLevel", logger.setLevel)(level)
 
 
+def _record_key(record: logging.LogRecord) -> tuple[Any, ...]:
+    """Return what tells one log record from another, without keeping it.
+
+    The id alone is not enough: once a record is gone, a new one can get
+    the same id. Together with when, where and by which thread it was
+    made, it takes two records of the same line in the same nanosecond.
+    """
+    return (
+        id(record),
+        record.created,
+        record.name,
+        record.pathname,
+        record.lineno,
+        record.thread,
+    )
+
+
 @dataclass(slots=True)
 class CapturedLine:
     """One line of the log, as it was captured."""
@@ -114,9 +131,11 @@ class CaptureHandler(logging.Handler):
         self.dropped = 0
         self.first_number = last_number + 1
         self.last_number = last_number
-        # The records seen last. Python hands a record to the handlers of
-        # each logger up the tree in turn, so a second look is right after.
-        self._recent: deque[logging.LogRecord] = deque(maxlen=16)
+        # The records seen last, by a small key, not the records themselves:
+        # those hold their arguments and traceback, which can be large.
+        # Python hands a record to the handlers of each logger up the tree
+        # in turn, so a second look is right after.
+        self._recent: deque[tuple[Any, ...]] = deque(maxlen=16)
 
     @override
     def emit(self, record: logging.LogRecord) -> None:
@@ -124,9 +143,9 @@ class CaptureHandler(logging.Handler):
 
         Called with the handler's lock held, from whatever thread logged.
         """
-        if any(seen is record for seen in self._recent):
+        if (key := _record_key(record)) in self._recent:
             return
-        self._recent.append(record)
+        self._recent.append(key)
 
         try:
             message = record.getMessage()
@@ -242,16 +261,20 @@ class DebugSession:
         for name in sorted(names):
             logger = logging.getLogger(name)
 
-            # Someone set this logger themselves since the session turned it
-            # up. What they set is what goes back at the end now.
-            if name not in self._before or self._changed_since(name):
-                if name not in self._before:
-                    added.append(name)
-                self._before[name] = _Before(logger.level, self._override(name))
-
             # Python adds a handler a logger already has only once.
-            _set_level(logger, logging.DEBUG)
             logger.addHandler(self.handler)
+
+            # Someone set this logger themselves since the session turned it
+            # up. Their level wins: it is not turned up again, and the end
+            # of the session leaves it as it is.
+            if name in self._before:
+                if not self._changed_since(name):
+                    _set_level(logger, logging.DEBUG)
+                continue
+
+            added.append(name)
+            self._before[name] = _Before(logger.level, self._override(name))
+            _set_level(logger, logging.DEBUG)
 
         ends = dt_util.utcnow() + timedelta(minutes=minutes)
         if self.ends is None or ends > self.ends:

@@ -332,6 +332,7 @@ def suggestion_row(suggestion: Suggestion) -> JsonObjectType:
         "type": str(suggestion.type),
         "context": str(suggestion.context),
         "reference": suggestion.reference,
+        "reference_extra": suggestion.reference_extra,
         "does": fix.does if fix is not None else None,
         "restarts": fix.restarts if fix is not None else None,
         "applied_by_itself": suggestion.auto,
@@ -411,7 +412,8 @@ def suggestion_token(action: str, suggestion: Suggestion, issues: list[Issue]) -
 
     Of what the person was shown: the suggestion, what it is for, and the
     issues it fixes. Not whether it is applied by itself, which says
-    nothing about what it does.
+    nothing about what it does. An issue's extra reference included: for
+    some fixes, like clear_port_config, it says what the fix changes.
     """
     return fingerprint(
         [
@@ -422,7 +424,13 @@ def suggestion_token(action: str, suggestion: Suggestion, issues: list[Issue]) -
             suggestion.reference,
             suggestion.reference_extra,
             sorted(
-                [issue.uuid.hex, str(issue.type), issue.reference] for issue in issues
+                [
+                    issue.uuid.hex,
+                    str(issue.type),
+                    issue.reference,
+                    issue.reference_extra,
+                ]
+                for issue in issues
             ),
         ]
     )

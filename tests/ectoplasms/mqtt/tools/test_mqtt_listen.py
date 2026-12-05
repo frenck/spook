@@ -223,6 +223,7 @@ async def test_payloads_cleaned_and_cut(
             ),
             "house/log": b"y" * 500,
             "house/raw": b"\xff\xfe\x00",
+            "house/lock": b"set user_code=1234 code_slot=3",
         },
         topics=["zigbee2mqtt/bridge/info", "house/+"],
     )
@@ -233,7 +234,10 @@ async def test_payloads_cleaned_and_cut(
     }
     assert payloads["house/log"].endswith("(500 characters)")
     assert payloads["house/raw"] == "<bytes of 3>"
+    # A lock code in a text payload goes too; the slot it is for stays.
+    assert payloads["house/lock"] == "set user_code=**REDACTED** code_slot=3"
     assert "hunter2" not in str(result.data)
+    assert "1234" not in str(result.data)
 
 
 async def test_a_broker_that_does_not_confirm(

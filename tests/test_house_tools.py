@@ -844,9 +844,17 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "pairs": "login password=hunter2 user=admin code_slot=3",
             "nested": 'login {"config": {"password": "hunter2"}}',
             "quoted_pair": "login password='open sesame' user=admin",
+            "nested_login": (
+                'login {"credentials": {"username": "a", "value": "x"}, "user": "bob"}'
+            ),
+            "listed": "keys {'private_keys': ['a', {'b': ']'}], 'n': 2}",
+            "open_mapping": 'login {"credentials": {"username": "a", ',
+            "byte_value": "login {'password': b'open sesame', 'user': 'bob'}",
+            "unclosed_pair": "login password='open sesame\nuser=admin",
             # An unclosed quote with a long run of backslashes: this used to
             # backtrack exponentially, and must come back at once.
             "unclosed": '{"password": "' + "\\\\" * 40,
+            "unclosed_long": '{"password": "' + "\\\\" * 50_000,
         },
     )
 
@@ -876,8 +884,14 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "pairs": f"login password={REDACTED} user=admin code_slot=3",
         "nested": f'login {{"config": {{"password": "{REDACTED}"}}}}',
         "quoted_pair": f"login password='{REDACTED}' user=admin",
+        "nested_login": f'login {{"credentials": {REDACTED}, "user": "bob"}}',
+        "listed": f"keys {{'private_keys': {REDACTED}, 'n': 2}}",
+        "open_mapping": f'login {{"credentials": {REDACTED}',
+        "byte_value": f"login {{'password': b'{REDACTED}', 'user': 'bob'}}",
+        "unclosed_pair": f"login password={REDACTED}\nuser=admin",
         # Without a closing quote, the rest is taken as the value, and goes.
         "unclosed": f'{{"password": {REDACTED}',
+        "unclosed_long": f'{{"password": {REDACTED}',
     }
 
 

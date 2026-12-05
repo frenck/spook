@@ -143,7 +143,7 @@ class SpookTool(AbstractSpookTool):
                 "added": added,
                 "note": (
                     "Debug logging is on for these loggers until ends, and "
-                    "turns itself off then. Reproduce the problem, then read "
+                    "each gets back the level it had then. Reproduce the problem, then read "
                     "the lines with spook__debug_read. Stop it with stop true "
                     "once you have what you need."
                 ),

@@ -14,7 +14,7 @@ import probatio
 
 from homeassistant.components.diagnostics import REDACTED
 
-from .house_diagnostics import short_key, without_secrets
+from .house_diagnostics import short_key, text_without_secrets, without_secrets
 
 DEFAULT_SECONDS: Final = 10
 
@@ -53,7 +53,13 @@ def _is_code(key: str) -> bool:
 
 
 def _shortened_text(text: str) -> str:
-    """Return a text cut to a length that fits in a list of many."""
+    """Return a text without lock codes, cut to a length that fits in many.
+
+    A text payload carries codes too: an MQTT message `user_code=1234`, or
+    a JSON `{"code":"1234"}` in a field of an event. Cleaned before it is
+    cut, so a code is never half shown.
+    """
+    text = text_without_secrets(text, _is_code)
     if len(text) <= _LONG_TEXT:
         return text
     return f"{text[:_LONG_TEXT]}... ({len(text)} characters)"

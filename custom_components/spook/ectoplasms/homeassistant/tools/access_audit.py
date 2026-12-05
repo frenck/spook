@@ -155,8 +155,13 @@ def _ip_bans(hass: HomeAssistant) -> JsonObjectType:
         }
 
     threshold = hass.http.app.get(KEY_LOGIN_THRESHOLD)
+
+    # A ban read from ip_bans.yaml can carry a time without a zone, next to
+    # bans made since with one. Both in UTC, or sorting them raises.
     bans = sorted(
-        manager.ip_bans_lookup.values(), key=lambda ban: ban.banned_at, reverse=True
+        manager.ip_bans_lookup.values(),
+        key=lambda ban: dt_util.as_utc(ban.banned_at),
+        reverse=True,
     )
     return {
         "ip_ban_enabled": True,
@@ -333,6 +338,11 @@ def _found(
     }
 
 
+def _without_mfa(found: dict[str, list[Any]]) -> list[JsonObjectType]:
+    """Return who signs in from the internet with a password only."""
+    return found["admin_without_mfa"] + found["user_without_mfa"]
+
+
 def _risk(kind: str, rows: list[Any]) -> JsonObjectType:
     """Return one line of the summary."""
     return {"risk": kind, "count": len(rows), "why": RISKS[kind]}
@@ -419,7 +429,7 @@ class SpookTool(AbstractSpookTool):
                 "from_internet": sum(1 for user in users if user["from_internet"]),
                 "without_mfa_from_internet": [
                     {"user_id": user["user_id"], "name": user["name"]}
-                    for user in found["admin_without_mfa"] + found["user_without_mfa"]
+                    for user in _without_mfa(found)[:limit]
                 ],
                 "users": users[:limit],
             },
@@ -436,6 +446,9 @@ class SpookTool(AbstractSpookTool):
                 "set, so as far as it knows the internet cannot reach it. It "
                 "cannot see a port forwarded on the router, or a reverse proxy."
             )
-        if any(len(rows) > limit for rows in (webhooks, users, tokens, credentials)):
+        if any(
+            len(rows) > limit
+            for rows in (webhooks, users, _without_mfa(found), tokens, credentials)
+        ):
             data["cut_short"] = True
         return ToolResult(data=data)
