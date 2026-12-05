@@ -215,19 +215,24 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     _end_if_it_stops_itself(walk, call, set(reached), path, changed_before)
 
     if response_variable := config.get(CONF_RESPONSE_VARIABLE):
-        # With continue_on_error, on this step or one around it, a call the
-        # integration fails sets no response, and the run goes on: Spook
-        # cannot tell whether it fails. The variable keeps what it held
-        # before, so only one that held nothing for sure may be missing.
-        maybe_missing = bool(walk.errors_pass) and not surely_there(
-            walk.variables, response_variable
-        )
-        why = f"it is the response of {path}, which only a real run gives"
-        if maybe_missing:
-            why += ", if any: with continue_on_error, a failing call sets none"
-        walk.variables[response_variable] = Unknown(
-            response_variable, why, maybe_missing=maybe_missing
-        )
+        _set_response_unknown(walk, response_variable, path)
+
+
+def _set_response_unknown(walk: Walk, response_variable: str, path: str) -> None:
+    """Set the response variable of a call: only a real run gives it."""
+    # With continue_on_error, on this step or one around it, a call the
+    # integration fails sets no response, and the run goes on: Spook
+    # cannot tell whether it fails. The variable keeps what it held
+    # before, so only one that held nothing for sure may be missing.
+    maybe_missing = bool(walk.errors_pass) and not surely_there(
+        walk.variables, response_variable
+    )
+    why = f"it is the response of {path}, which only a real run gives"
+    if maybe_missing:
+        why += ", if any: with continue_on_error, a failing call sets none"
+    walk.variables[response_variable] = Unknown(
+        response_variable, why, maybe_missing=maybe_missing
+    )
 
 
 def _prepare(
