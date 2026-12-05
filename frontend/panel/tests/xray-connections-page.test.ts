@@ -350,5 +350,40 @@ describe("the Connections lens on the whole home", () => {
 
     expect(wrapper.find("[data-xray-connections]").exists()).toBe(false);
     expect(wrapper.text()).toContain("xray.problems");
+    // Rooms needs no links: the way there stays.
+    expect(wrapper.find("[data-xray-lens=rooms]").exists()).toBe(true);
+  });
+
+  it("lets go of a network that is no longer there", async () => {
+    const fake = kitchen();
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=connections",
+    );
+    await wrapper.find("[data-xray-only=zigbee]").trigger("click");
+
+    // The Zigbee network goes; Z-Wave stays.
+    fake.state.xrayLinks = {
+      links: [
+        link("plug", "coordinator", {
+          protocol: "zwave",
+          entry_id: "zwave-entry",
+          to_home: true,
+        }),
+      ],
+      signals: [],
+      sources: [],
+    };
+    fake.tickXray({ changed: ["links"], areas: [] });
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-only=zigbee]").exists()).toBe(false);
+    // All is pressed again, and nothing is faded.
+    expect(
+      wrapper.find("[data-xray-only] > button").attributes("aria-pressed"),
+    ).toBe("true");
+    expect(wrapper.find("[data-xray-icon][style*='opacity']").exists()).toBe(
+      false,
+    );
   });
 });

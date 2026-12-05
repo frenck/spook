@@ -9,7 +9,7 @@
  * Followed live, see `composables/xray-links.ts`.
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
 import { useXrayLinks } from "../../composables/xray-links";
@@ -72,6 +72,15 @@ const picture = computed(() =>
 
 /** One network on its own, or all of them. */
 const only = ref<Protocol>();
+// A network that went is no network to show on its own: all again.
+watch(connections, (now) => {
+  if (
+    only.value !== undefined &&
+    !now?.protocols.some((summary) => summary.protocol === only.value)
+  ) {
+    only.value = undefined;
+  }
+});
 const faded = (way: string) =>
   only.value !== undefined && way !== only.value ? true : undefined;
 
@@ -90,12 +99,16 @@ const dashOf = (strength: string | null, probably: boolean) =>
 </script>
 
 <template>
-  <XrayProblem
-    v-if="problem"
-    :problem="problem"
-    :retrying="retrying"
-    @retry="retry"
-  />
+  <div v-if="problem" class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <!-- Rooms needs no links: the way there stays. -->
+    <XrayBar
+      lens="connections"
+      :view="view"
+      class="px-3 pt-4 sm:px-8"
+      @choose="emit('choose', $event)"
+    />
+    <XrayProblem :problem="problem" :retrying="retrying" @retry="retry" />
+  </div>
 
   <div
     v-else-if="!connections || !layout || !picture"

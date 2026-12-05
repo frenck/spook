@@ -576,6 +576,23 @@ describe("reading the whole home", () => {
     expect(connections.weak.map((way) => way.kind)).not.toContain("tried");
   });
 
+  it("lists no weak signal of a node whose route says more", () => {
+    // ZHA gives both: a route, and how well the last message arrived. The
+    // route decides, in the list as in the count.
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [link("plug", "coordinator", { to_home: true })],
+        signals: [signal("plug", { source: "zha", strength: "weak" })],
+      }),
+    );
+
+    expect(connections.devices.get("plug")?.strength).toBe("strong");
+    expect(connections.weak.map((way) => way.device.id)).not.toContain("plug");
+  });
+
   it("puts the weakest signal first, by its number", () => {
     const { overview, home: drawn } = home([
       device("button", { integration: "mqtt" }),

@@ -688,9 +688,20 @@ const weakWays = (
         (one.value ?? 0) - (other.value ?? 0) ||
         one.node.localeCompare(other.node),
     );
+  // A signal of a node with a route says no more than the route: the same
+  // rule as the strength of a device.
+  const routed = new Set(
+    links
+      .filter((link) => link.uses)
+      .map((link) => `${link.protocol}:${link.from_node}`),
+  );
   for (const signal of weakSignals) {
     const device = drawnOf(signal.device);
-    if (device === undefined || seen.has(device)) {
+    if (
+      device === undefined ||
+      seen.has(device) ||
+      routed.has(`${signal.protocol}:${signal.node}`)
+    ) {
       continue;
     }
     push(
