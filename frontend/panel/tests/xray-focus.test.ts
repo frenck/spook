@@ -1713,7 +1713,9 @@ describe("the way home on the page", () => {
 
 describe("its power on the page", () => {
   beforeEach(() => {
-    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    // A fixed afternoon: an hour back is always today, whenever this runs.
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    vi.setSystemTime(new Date("2026-12-05T12:20:00Z"));
   });
   afterEach(() => {
     vi.useRealTimers();
