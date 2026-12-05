@@ -33,7 +33,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Copy items of one to-do list to another, or with move true move "
         "them there: the same as the todo.copy_items and todo.move_items "
-        "actions. The items keep their title, description and due, as far "
+        "actions. "
+        "Use it when someone wants to copy, move or transfer items between "
+        "shopping lists, to-do lists or checklists, like from a template "
+        "list. "
+        "The items keep their title, description and due, as far "
         "as the other list can keep them, and arrive not completed. A move "
         "removes the items only once every copy is made. Good for 'put the "
         "weekly groceries on the shopping list' or 'move what is left of "

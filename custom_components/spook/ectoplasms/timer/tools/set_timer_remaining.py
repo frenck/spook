@@ -76,7 +76,10 @@ class SpookTool(AbstractSpookTool):
     title = "Set the time a timer has left"
     description = (
         "Set how long a running or paused timer has left, the same as the "
-        "timer.set_remaining action. Mode exact sets it to that, at_least "
+        "timer.set_remaining action. "
+        "Use it when someone wants to add time to, extend, shorten or "
+        "change a running or paused countdown timer. "
+        "Mode exact sets it to that, at_least "
         "only ever adds time, at_most only ever takes time off. A paused "
         "timer stays paused, and resumes from the new time once started. "
         "Good for 'give the oven timer five more minutes' or 'make the "

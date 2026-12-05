@@ -34,7 +34,11 @@ class SpookTool(AbstractSpookTool):
     title = "Shift when to-do items are due"
     description = (
         "Move when items of one to-do list are due, later or earlier by the "
-        "same amount: the named ones, or every item with a due. The same as "
+        "same amount: the named ones, or every item with a due. "
+        "Use it when someone wants to postpone, reschedule, delay or bring "
+        "forward tasks or chores on a to-do list, or push their due dates "
+        "out. "
+        "The same as "
         "the todo.shift_due action. Completed items keep their due, unless "
         "include_completed is true. An item due on a date without a time "
         "only moves by whole days, so hours or minutes are refused when one "

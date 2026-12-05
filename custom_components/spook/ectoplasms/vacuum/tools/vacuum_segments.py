@@ -48,7 +48,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "List the segments of robot vacuums that clean by room: the rooms "
         "or zones of the vacuum's own map, with the Home Assistant areas "
-        "each one is set up to stand for. The same as the "
+        "each one is set up to stand for. "
+        "Use it when someone asks which rooms the robot vacuum or mop can "
+        "clean, or why asking it to clean the kitchen or another room does "
+        "not work. "
+        "The same as the "
         "vacuum.get_segments action. An area with segments is one the "
         "vacuum.clean_area action, and asking to clean that room, can send "
         "it to. A segment without areas is not set up yet: that is done in "

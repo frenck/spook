@@ -28,7 +28,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Return the log lines spook__debug_start captured, oldest first: "
         "time, logger, level, message and exception text, each cut short "
-        "when long. Obvious secrets in them, like a login in a URL, an "
+        "when long. "
+        "Use it when a debug session runs and someone wants to see the "
+        "logs, errors or tracebacks an integration wrote, or to stop debug "
+        "logging. "
+        "Obvious secrets in them, like a login in a URL, an "
         "authorization header or a token, are redacted. That is a safety "
         "net, not a promise: a log line can carry a secret in a shape "
         "nothing recognizes, so never repeat a line that looks like one. "

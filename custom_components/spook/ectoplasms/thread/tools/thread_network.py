@@ -303,7 +303,11 @@ class SpookTool(AbstractSpookTool):
     name = "spook__thread_network"
     title = "Thread network"
     description = (
-        "How the Thread networks are doing. The networks Home Assistant "
+        "How the Thread networks are doing. "
+        "Use it when someone asks whether their Thread network is ok, which "
+        "border routers they have, like an Apple TV, HomePod or Nest Hub, "
+        "or why Thread devices drop out. "
+        "The networks Home Assistant "
         "knows, with their dataset_id, name, channel, PAN ID and extended "
         "PAN ID, and which is preferred: new Matter devices join that one. "
         "Never their credentials. The border routers Home Assistant sees on "

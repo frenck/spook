@@ -188,7 +188,11 @@ class SpookTool(AbstractSpookTool):
     title = "Install an update"
     description = (
         "Install one update, the way the Install button of the update dialog "
-        "of Home Assistant does. Optionally a specific version, and "
+        "of Home Assistant does. "
+        "Use it when someone asks to update, upgrade or install a new "
+        "version of Home Assistant, an app (add-on), an integration or "
+        "device firmware. "
+        "Optionally a specific version, and "
         "optionally with a backup first, where the update supports that "
         "(spook__list_updates says what each supports). This changes the "
         "house: only do it when the user asked for it, and read "

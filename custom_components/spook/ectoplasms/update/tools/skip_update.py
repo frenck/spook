@@ -71,7 +71,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Skip the version one update waits with, the way the Skip button of "
         "the update dialog of Home Assistant does: it stops showing as an "
-        "update waiting, until a newer version comes out. With clear set to "
+        "update waiting, until a newer version comes out. "
+        "Use it when someone wants to ignore, hide, dismiss or postpone an "
+        "update notification, or bring back an update they skipped. "
+        "With clear set to "
         "true, it brings a skipped version back instead. Nothing is "
         "installed or removed either way. Use spook__list_updates to see "
         "what waits and what is skipped."
