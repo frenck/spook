@@ -1,0 +1,24 @@
+[
+  {
+    "about": "The lamp's remote: Wyze Labs data starting 03 07, which upstream turns away (its README)",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {
+      "2160": "03070102"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A lamp heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {
+      "2160": "03060102"
+    },
+    "service_uuids": []
+  }
+]

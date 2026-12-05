@@ -1,0 +1,9 @@
+[
+  {
+    "about": "A 360 robot vacuum asking for an address, as upstream's tests/test_dhcp.py shows it; the IP address is made up",
+    "protocol": "dhcp",
+    "ip": "192.168.1.180",
+    "hostname": "360_CleanRobot_X9",
+    "macaddress": "B0:59:47:C1:2E:C1"
+  }
+]

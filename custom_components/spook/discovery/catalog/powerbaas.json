@@ -1,0 +1,88 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "powerbaas",
+  "repository": "Powerbaas/powerbaas-ha",
+  "name": "Powerbaas",
+  "device": "Powerbaas controller or P1 meter",
+  "reviewed": {
+    "ref": "v2.10.1",
+    "manifest_sha256": "9cc51c26a5d72ae4c4a960b1fe766a8d9f4a247761bd4c133498d3c31e5817b6",
+    "config_flow_sha256": "feee8b3ac7da5af66b5a1d975e7a30447dc0efcca46d57f0f1997fed274c3b2c",
+    "other_files_sha256": {
+      "devices/boiler_controller/config_flow.py": "c717cf30e17cf471a44354771dee02634f7039a5d5efa42f35f4e5524709d814",
+      "devices/boiler_controller/const.py": "c45ab1395493539ae3053b3a4c22529b5bf49c224ffbffbf819f18242172b3c2",
+      "devices/airco_bridge/config_flow.py": "2f054c1e4f7d04973a1dcfefd35624d8493e38188e61e3adc7d84f5306e22c64",
+      "devices/airco_bridge/const.py": "48db8dc12d2e2feec30ca6c1c41956f486f098099d8b53b50a4a5631e9ebc162",
+      "devices/rgb/config_flow.py": "7ebb79065f809b791ba39fb1403c7d5960b4f759fef4ca1ee404495843aa8dbb",
+      "devices/rgb/const.py": "4c7c6f6cfa54064f5d02ee1e280a54c776dfab3536139c2b3a3e7371fdca452e",
+      "devices/p1_meter/config_flow.py": "4eb7eb775675f73a95c0a3d2c4b5255b293fe5d2bbf941c3925569aa78b287aa",
+      "devices/p1_meter/const.py": "e921f117692338bc47ab46cbaa9ba7e35cd866096ec3a9c1ebfd88e0f7a412ba"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13-18 has four rules on _http._tcp, by name. config_flow.py:81-100 picks the device by the first label of the host name, in lower case, and aborts when none fits: pb-bc- (devices/boiler_controller/const.py:73), pb-airco- (devices/airco_bridge/const.py:8), pb-rgb- (devices/rgb/const.py:7), or exactly powerbaas (devices/p1_meter/const.py:15). Each handler checks the host name again and shows its form without asking the device anything: devices/boiler_controller/config_flow.py:399-432, devices/airco_bridge/config_flow.py:116-149, devices/rgb/config_flow.py:116-149, devices/p1_meter/config_flow.py:127-152"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "pb-bc-*"
+      },
+      "require": [
+        {
+          "check": "hostname_starts_with",
+          "value": "pb-bc-"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:81-86 with devices/boiler_controller/config_flow.py:412-415: the host name has to start with pb-bc-, in any case, then the boiler controller is taken by it (devices/boiler_controller/config_flow.py:425)"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "pb-airco-*"
+      },
+      "require": [
+        {
+          "check": "hostname_starts_with",
+          "value": "pb-airco-"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:87-90 with devices/airco_bridge/config_flow.py:129-132: the host name has to start with pb-airco-, in any case"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "pb-rgb-*"
+      },
+      "require": [
+        {
+          "check": "hostname_starts_with",
+          "value": "pb-rgb-"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:91-94 with devices/rgb/config_flow.py:129-132: the host name has to start with pb-rgb-, in any case"
+    },
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "powerbaas*"
+      },
+      "require": [
+        {
+          "check": "hostname_starts_with",
+          "value": "powerbaas."
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:95-98: the first label of the host name has to be powerbaas, nothing more (devices/p1_meter/const.py:15). Spook asks for powerbaas. at the start, the dot included, which is the same. One P1 meter per home, and upstream keeps one entry for it (devices/p1_meter/config_flow.py:138-147)"
+    }
+  ]
+}

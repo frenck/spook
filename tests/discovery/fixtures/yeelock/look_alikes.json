@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A device named EL_ without Yeelock's services, the rule left out",
+    "protocol": "bluetooth",
+    "name": "EL_LIGHT",
+    "address": "E4:AA:EC:00:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  }
+]

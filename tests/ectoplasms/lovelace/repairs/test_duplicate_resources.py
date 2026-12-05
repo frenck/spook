@@ -1,6 +1,6 @@
 """Tests for the Lovelace duplicate resources repair."""
 
-# pylint: disable=wrong-import-order
+# pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
 import json
@@ -11,11 +11,13 @@ from typing import TYPE_CHECKING
 from homeassistant.components.lovelace.resources import RESOURCE_STORAGE_KEY
 from homeassistant.helpers import collection
 from homeassistant.setup import async_setup_component
+import pytest
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.ectoplasms.lovelace.repairs.duplicate_resources import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -45,10 +47,16 @@ class _FakeStorageResources:
     produces to be fixable.
     """
 
-    def __init__(self, urls: list[str], *, loaded: bool = True) -> None:
+    def __init__(
+        self,
+        urls: list[str],
+        *,
+        loaded: bool = True,
+        resource_type: str = "module",
+    ) -> None:
         """Hold one item per URL, in the order they were added."""
         self.items = [
-            {"id": str(index), "url": url, "type": "module"}
+            {"id": str(index), "url": url, "type": resource_type}
             for index, url in enumerate(urls)
         ]
         self.loaded = loaded
@@ -75,9 +83,13 @@ class _FakeStorageResources:
             raise collection.ItemNotFound(item_id)
 
 
-def _set_resources(hass: HomeAssistant, urls: list[str]) -> _FakeStorageResources:
+def _set_resources(
+    hass: HomeAssistant,
+    urls: list[str],
+    resource_type: str = "module",
+) -> _FakeStorageResources:
     """Install a fake storage resource collection with the given URLs."""
-    resources = _FakeStorageResources(urls)
+    resources = _FakeStorageResources(urls, resource_type=resource_type)
     hass.data["lovelace"] = SimpleNamespace(resources=resources)
     return resources
 
@@ -106,16 +118,23 @@ def _reported(
     return issue.translation_placeholders["resources"]
 
 
-async def test_the_same_url_twice_is_reported(
+async def test_the_same_file_twice_is_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
 ) -> None:
-    """Nothing stops this: core hands every resource a fresh random ID."""
-    _set_resources(hass, ["/local/card.js", "/local/card.js", "/local/other.js"])
+    """Nothing stops this: core hands every resource a fresh random ID.
+
+    One copy with a cache buster and one without are two URLs, so the browser
+    loads both, the card registers itself twice, and the second attempt
+    throws.
+    """
+    _set_resources(hass, ["/local/card.js", "/local/card.js?v=2", "/local/other.js"])
 
     await SpookRepair(hass).async_inspect()
 
-    assert _reported(issue_registry) == "- `/local/card.js`, listed 2 times"
+    assert _reported(issue_registry) == (
+        "- `/local/card.js`, listed 2 times: `/local/card.js`, `/local/card.js?v=2`"
+    )
 
 
 async def test_a_local_file_behind_two_cache_busters_is_reported(
@@ -161,23 +180,6 @@ async def test_an_external_url_with_a_different_query_is_left_alone(
     assert _reported(issue_registry) is None
 
 
-async def test_an_external_url_repeated_exactly_is_still_reported(
-    hass: HomeAssistant,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """The same URL twice is never intended, wherever it is served from."""
-    _set_resources(
-        hass,
-        ["https://cdn.example.com/lib.js?v=1", "https://cdn.example.com/lib.js?v=1"],
-    )
-
-    await SpookRepair(hass).async_inspect()
-
-    assert _reported(issue_registry) == (
-        "- `https://cdn.example.com/lib.js?v=1`, listed 2 times"
-    )
-
-
 async def test_it_counts_past_two(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
@@ -215,14 +217,27 @@ async def test_resources_that_differ_create_no_issue(
     assert _reported(issue_registry) is None
 
 
-async def test_no_resource_collection_is_a_no_op(
+async def test_no_resource_collection_keeps_what_was_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
 ) -> None:
-    """Test a missing resource collection does not error."""
-    hass.data["lovelace"] = SimpleNamespace(resources=None)
+    """Test resources that cannot be read are no resources that are fine.
 
-    await SpookRepair(hass).async_inspect()
+    The copies are still there, Spook just cannot see them.
+    """
+    _set_resources(hass, ["/local/card.js?v=1", "/local/card.js?v=2"])
+    repair = SpookRepair(hass)
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert _reported(issue_registry)
+
+    hass.data["lovelace"] = SimpleNamespace(resources=None)
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert _reported(issue_registry)
+
+    # Readable again, and judged as usual.
+    _set_resources(hass, ["/local/card.js"])
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
 
     assert _reported(issue_registry) is None
 
@@ -258,23 +273,6 @@ async def test_storage_resources_are_loaded_before_they_are_read(
     assert "/local/card.js" in (_reported(issue_registry) or "")
 
 
-async def test_an_exact_repeat_is_named_the_way_it_is_listed(
-    hass: HomeAssistant,
-    issue_registry: ir.IssueRegistry,
-) -> None:
-    """A local resource is grouped by its path, with the query taken off.
-
-    That key is not what is in the resource list when the URL carries a query,
-    so reporting the key would send somebody looking for a URL that is not
-    there.
-    """
-    _set_resources(hass, ["/local/card.js?v=1", "/local/card.js?v=1"])
-
-    await SpookRepair(hass).async_inspect()
-
-    assert _reported(issue_registry) == "- `/local/card.js?v=1`, listed 2 times"
-
-
 async def test_each_duplicated_resource_gets_its_own_issue(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
@@ -285,8 +283,8 @@ async def test_each_duplicated_resource_gets_its_own_issue(
         [
             "/local/one.js?v=1",
             "/local/one.js?v=2",
-            "/local/two.js",
-            "/local/two.js",
+            "/local/two.js?v=1",
+            "/local/two.js?v=2",
             "/local/fine.js",
         ],
     )
@@ -419,12 +417,278 @@ async def test_a_repeat_within_one_type_is_still_caught(
         resources=_FakeStorageResources([]),
     )
     hass.data["lovelace"].resources.items = [
-        {"id": "1", "url": "/local/thing", "type": "module"},
-        {"id": "2", "url": "/local/thing", "type": "css"},
-        {"id": "3", "url": "/local/thing", "type": "css"},
+        {"id": "1", "url": "/local/thing?v=1", "type": "module"},
+        {"id": "2", "url": "/local/thing?v=1", "type": "css"},
+        {"id": "3", "url": "/local/thing?v=2", "type": "css"},
     ]
 
     await SpookRepair(hass).async_inspect()
 
     assert _reported(issue_registry, "/local/thing", "css")
     assert _reported(issue_registry, "/local/thing", "module") is None
+
+
+async def test_no_resources_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without dashboard resources has nothing to judge."""
+    _set_resources(hass, [])
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_resources_listed_once_each_are_fine(hass: HomeAssistant) -> None:
+    """Test resources that are each listed once are a look that went fine."""
+    _set_resources(hass, ["/local/card.js", "/local/other.js"])
+    repair = SpookRepair(hass)
+
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE
+
+
+async def test_a_hacs_card_also_listed_through_local_is_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """HACS serves `www/community` as `/hacsfiles`, so these are one file.
+
+    The usual way in: a card added by hand from `/local/community/` before
+    HACS managed resources, and the entry HACS added for itself later. The
+    browser loads both and the card registers itself twice. Filed under the
+    `/hacsfiles/` form, the one HACS writes.
+    """
+    _set_resources(
+        hass,
+        [
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+            "/local/community/button-card/button-card.js?v=3",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry, "/hacsfiles/button-card/button-card.js") == (
+        "- `/hacsfiles/button-card/button-card.js`, listed 2 times: "
+        "`/hacsfiles/button-card/button-card.js?hacstag=1`, "
+        "`/local/community/button-card/button-card.js?v=3`"
+    )
+
+
+async def test_a_repeat_through_local_community_is_filed_under_hacsfiles(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """One spelling for the key, whichever of the two the copies use."""
+    _set_resources(
+        hass,
+        [
+            "/local/community/button-card/button-card.js?v=1",
+            "/local/community/button-card/button-card.js?v=2",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry, "/hacsfiles/button-card/button-card.js")
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("/local/communityx/card/card.js", "/hacsfiles/card/card.js"),
+        ("/local/Community/card/card.js", "/hacsfiles/card/card.js"),
+        ("https://example.com/local/community/card.js", "/hacsfiles/card.js"),
+        ("/local/card/card.js", "/hacsfiles/card/card.js"),
+    ],
+    ids=["longer-folder", "other-case", "external", "outside-community"],
+)
+async def test_lookalikes_of_local_community_are_not_merged(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    first: str,
+    second: str,
+) -> None:
+    """Only the exact `/local/community/` folder is what HACS serves.
+
+    Anything else is a different file, or somebody else's server, and merging
+    it would have the fix clear a card that is meant to be there.
+    """
+    _set_resources(hass, [first, second])
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry) is None
+
+
+async def test_the_two_spellings_under_two_types_are_not_a_repeat(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """One file under two types is still two instructions, however it is spelled."""
+    hass.data["lovelace"] = SimpleNamespace(
+        resources=_FakeStorageResources([]),
+    )
+    hass.data["lovelace"].resources.items = [
+        {"id": "1", "url": "/hacsfiles/card/card.js", "type": "module"},
+        {"id": "2", "url": "/local/community/card/card.js", "type": "js"},
+    ]
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry) is None
+
+
+async def test_a_card_only_listed_through_local_community_is_named_that_way(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """The key says `/hacsfiles/`, but nobody wrote that down.
+
+    The title, and the hint for YAML resources, name the resource. Naming a
+    URL that is not in the list would send somebody looking for it.
+    """
+    _set_resources(
+        hass,
+        [
+            "/local/community/button-card/button-card.js?v=1",
+            "/local/community/button-card/button-card.js?v=2",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = issue_registry.async_get_issue(
+        DOMAIN, _issue_id("/hacsfiles/button-card/button-card.js")
+    )
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["resource"] == (
+        "/local/community/button-card/button-card.js"
+    )
+    assert issue.translation_placeholders["resources"] == (
+        "- `/local/community/button-card/button-card.js`, listed 2 times: "
+        "`/local/community/button-card/button-card.js?v=1`, "
+        "`/local/community/button-card/button-card.js?v=2`"
+    )
+
+
+async def test_a_card_listed_both_ways_is_named_the_hacs_way(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """With both spellings in the list, the one HACS writes names it."""
+    _set_resources(
+        hass,
+        [
+            "/local/community/button-card/button-card.js",
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+        ],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = issue_registry.async_get_issue(
+        DOMAIN, _issue_id("/hacsfiles/button-card/button-card.js")
+    )
+    assert issue
+    assert issue.translation_placeholders
+    assert issue.translation_placeholders["resource"] == (
+        "/hacsfiles/button-card/button-card.js"
+    )
+
+
+@pytest.mark.parametrize(
+    ("resource_type", "url"),
+    [
+        ("module", "/local/card.js"),
+        ("module", "/local/card.js?v=1"),
+        ("module", "/hacsfiles/card/card.js?hacstag=1"),
+        ("module", "https://cdn.example.com/card.js"),
+        ("css", "/local/card.css"),
+        ("css", "https://cdn.example.com/card.css?v=1"),
+        ("js", "/local/card.js"),
+        ("js", "https://cdn.example.com/lib.js?v=1"),
+        ("html", "/local/card.html"),
+        ("something-new", "/local/card.js"),
+    ],
+)
+async def test_an_exact_repeat_is_left_alone(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    resource_type: str,
+    url: str,
+) -> None:
+    """The same URL twice is loaded once, so nothing breaks.
+
+    The dashboard skips a `js` or `css` URL it already loaded. A `module` is
+    run once per URL by the browser itself. A type the dashboard does not know
+    is never loaded at all.
+    """
+    _set_resources(hass, [url, url], resource_type)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry) is None
+
+
+async def test_two_cache_busters_of_one_stylesheet_are_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Two URLs are two loads, and can apply an old and a new version."""
+    _set_resources(hass, ["/local/card.css?v=1", "/local/card.css?v=2"], "css")
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry, "/local/card.css", "css") == (
+        "- `/local/card.css`, listed 2 times: "
+        "`/local/card.css?v=1`, `/local/card.css?v=2`"
+    )
+
+
+async def test_a_module_reached_through_both_spellings_is_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Two URLs for one file are two entries in the module map, so two runs."""
+    _set_resources(
+        hass,
+        ["/hacsfiles/card/card.js", "/local/community/card/card.js"],
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _reported(issue_registry, "/hacsfiles/card/card.js") == (
+        "- `/hacsfiles/card/card.js`, listed 2 times: "
+        "`/hacsfiles/card/card.js`, `/local/community/card/card.js`"
+    )
+
+
+async def test_an_exact_module_repeat_next_to_another_version_is_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """The repeat itself is harmless, the other version is not.
+
+    Filed under the same issue ID as before, so an ignored one stays ignored.
+    """
+    _set_resources(
+        hass, ["/local/card.js?v=1", "/local/card.js?v=1", "/local/card.js?v=2"]
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = issue_registry.async_get_issue(
+        DOMAIN, "lovelace_duplicate_resources_module|/local/card.js"
+    )
+    assert issue
+    assert issue.data
+    assert issue.data["duplicate_resource_url"] == "module|/local/card.js"
+    assert issue.data["count"] == "3"
+    assert _reported(issue_registry) == (
+        "- `/local/card.js`, listed 3 times: `/local/card.js?v=1`, `/local/card.js?v=2`"
+    )

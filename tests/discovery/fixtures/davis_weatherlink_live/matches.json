@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A WeatherLink Live as upstream's tests/test_config_flow.py announces it",
+    "type": "_weatherlinklive._tcp.local.",
+    "name": "weatherlinklive-33a9cb._weatherlinklive._tcp.local.",
+    "hostname": "weatherlinklive-33a9cb.local.",
+    "ip_address": "10.0.0.9",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "An AirLink on the type Davis documents; the instance and host name are made up after the WeatherLink Live's pattern",
+    "type": "_airlink._tcp.local.",
+    "name": "airlink-0a1b2c._airlink._tcp.local.",
+    "hostname": "airlink-0a1b2c.local.",
+    "ip_address": "10.0.0.10",
+    "port": 80,
+    "properties": {}
+  }
+]

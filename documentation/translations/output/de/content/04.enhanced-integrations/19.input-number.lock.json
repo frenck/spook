@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "39d412d33686d8b8",
-      "source": "6226c457b8732d1e",
+      "hash": "067124efad05e929",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "Aktion",
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "8b8ff5db565f5e8e",
-      "source": "b79eda09f8b2b434",
+      "hash": "ee1e118d3612280b",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -28,22 +28,22 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b9081ae0fee6761e",
-      "source": "f2c38ceb1f056de9",
+      "hash": "377ea87e3f86d3dc",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
-      "hash": "16568105bb4feac7",
-      "source": "78d17081e58bb613",
+      "hash": "c10d6ce2649e2281",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input number: Create an input number 👻": "Zahlenwert-Eingabe: Zahleneingabe anlegen 👻",
@@ -72,12 +72,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "382d72d5a9484646",
-      "source": "b31132fd5e376e2c",
+      "hash": "7acbc3742c1a3171",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input number: Delete an input number 👻": "Zahlenwert-Eingabe: Zahleneingabe löschen 👻",
@@ -96,7 +96,40 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "60480baace15412d",
+      "source": "c452ba9d07fdeeec",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Step size": "Schrittlänge",
+        "Display mode": "Anzeigemodus",
+        "Icon": "Symbol",
+        "Unit of measurement": "Maßeinheit",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -182,8 +215,8 @@
     },
     {
       "id": "set-range",
-      "hash": "f4280b69099ae7d0",
-      "source": "fee19e84b42417b7",
+      "hash": "9273fe7478b36e67",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input number: Set range 👻": "Zahlenwert-Eingabe: Bereich festlegen 👻",
@@ -201,16 +234,15 @@
         "helper": "Helfer",
         "label": "Label",
         "restart": "neu starten",
-        "script": "Skript",
-        "user": "Benutzer"
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "abdc1371d0a9a160",
-      "source": "5ea8298990cc24c0",
+      "hash": "0caa4eb34af8ff66",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -219,7 +251,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

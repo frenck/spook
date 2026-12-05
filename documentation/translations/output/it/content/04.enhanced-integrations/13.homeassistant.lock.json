@@ -67,24 +67,29 @@
     },
     {
       "id": "repairs",
-      "hash": "fde43698bede58e1",
-      "source": "344a0f6d513c0ad1",
+      "hash": "a81618d7e8293f7c",
+      "source": "c691fb640438c57f",
       "glossary": {
+        "Settings": "Impostazioni",
         "area": "area",
         "blueprint": "progetto",
+        "custom integration": "integrazione personalizzata",
         "dashboard": "plancia",
         "floor": "piano",
+        "integration": "integrazione",
+        "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
-        "repairs dashboard": "pagina delle riparazioni"
+        "repairs dashboard": "pagina delle riparazioni",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "23696d3fd656f27b",
-      "source": "19ba3f07eebf293c",
+      "hash": "2befd900d41394ef",
+      "source": "16294dc34a33da50",
       "glossary": {
         "Clear the setting": "Svuota l'impostazione",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -92,13 +97,15 @@
         "area": "area",
         "entity": "entità",
         "entity ID": "ID entità",
+        "integration": "integrazione",
         "label": "etichetta",
         "repair": "riparazione",
+        "state": "stato",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-27"
     },
     {
       "id": "unknown-customized-entities",
@@ -120,45 +127,116 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "592a2c4498cb2596",
-      "source": "11dc74235e07f9be",
+      "hash": "a6dcbdebb3381eb9",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Rimuovi questo aiutante",
         "Let me fix it myself": "Lo sistemo da solo",
         "Keep it, stop telling me": "Tienilo e non dirmelo più",
+        "cover": "copertura",
         "entity": "entità",
         "helper": "aiutante",
+        "integration": "integrazione",
         "label": "etichetta",
         "repair": "riparazione",
+        "state": "stato",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "323a1e75743e40c8",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entità",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "logs": "registri",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "made in the UI": "creato nell'interfaccia"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "dd783adaf2fb485d",
-      "source": "11c49e8fdadc6998",
+      "hash": "87f01ed8e77eabf8",
+      "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove these members": "Rimuovi questi membri",
+        "Remove the deleted members": "Rimuovi questi membri",
         "Let me fix it myself": "Lo sistemo da solo",
         "Keep them, stop telling me": "Tienili e non dirmelo più",
+        "entity": "entità",
         "helper": "aiutante",
+        "integration": "integrazione",
         "label": "etichetta",
         "repair": "riparazione",
+        "state": "stato",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "83415006fb613765",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "Configura",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "helper": "aiutante",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "template": "modello",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "67beb0ef0967c428",
+      "source": "e587f4124452e336",
+      "glossary": {
+        "Settings": "Impostazioni",
+        "Devices & services": "Dispositivi e servizi",
+        "Delete": "Elimina",
+        "cover": "copertura",
+        "custom integration": "integrazione personalizzata",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "entity": "entità",
+        "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
+        "label": "etichetta",
+        "logs": "registri",
+        "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
+        "restart": "riavviare",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "019abc671f129399",
-      "source": "4526c7a38e9a9912",
+      "hash": "f903de6aa732b5ae",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "area",
         "entity": "entità",
@@ -173,13 +251,13 @@
         "known limitations": "limiti noti",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",
-      "hash": "6403e3f8feeac064",
-      "source": "6447e37649959ea8",
+      "hash": "d6fceefcac9f75e0",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "Rimuovi questa area vuota",
         "Let me fix it myself": "Lo sistemo da solo",
@@ -187,57 +265,61 @@
         "action": "azione",
         "area": "area",
         "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
         "device": "dispositivo",
+        "entity": "entità",
+        "helper": "aiutante",
         "label": "etichetta",
         "repair": "riparazione",
         "script": "script",
+        "template": "modello",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "c29786b776ef6ee8",
-      "source": "1dc8dffbc38858a2",
+      "hash": "23b39fcea3999e95",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Rimuovi questo piano vuoto",
         "Let me fix it myself": "Lo sistemo da solo",
         "Keep it, stop telling me": "Tienilo e non dirmelo più",
         "area": "area",
-        "automation": "automazione",
+        "dashboard": "plancia",
         "floor": "piano",
         "label": "etichetta",
         "repair": "riparazione",
-        "script": "script",
+        "template": "modello",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "3467d2f6f2f83e2c",
-      "source": "b56369896b90e4ff",
+      "hash": "b27af7d0b8394a8e",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "Rimuovi questa etichetta non usata",
         "Let me fix it myself": "Lo sistemo da solo",
         "Keep it, stop telling me": "Tienilo e non dirmelo più",
         "area": "area",
-        "automation": "automazione",
         "device": "dispositivo",
         "entity": "entità",
         "label": "etichetta",
         "repair": "riparazione",
-        "script": "script",
+        "template": "modello",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",
@@ -257,6 +339,29 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "636f13767d831117",
+      "source": "67b92ab2bb408678",
+      "glossary": {
+        "Let me do it myself": "Lo faccio da solo",
+        "Keep it, stop telling me": "Tienilo e non dirmelo più",
+        "Settings": "Impostazioni",
+        "automation": "automazione",
+        "condition": "condizione",
+        "custom integration": "integrazione personalizzata",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "repair": "riparazione",
+        "restart": "riavviare",
+        "trigger": "attivazione",
+        "how to fix it": "come risolverlo",
+        "how spook checks this": "come lo controlla Spook",
+        "number": "numero"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

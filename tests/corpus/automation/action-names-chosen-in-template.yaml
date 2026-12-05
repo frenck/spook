@@ -1,13 +1,12 @@
 source: https://github.com/frenck/spook/issues/1068
 note: >-
   The action itself is a template that picks switch.turn_on or switch.turn_off.
-  Those quoted strings are action names, not entities. In a house with
-  switches both actions exist, and the entity repair drops names of existing
-  actions; the corpus house has no switch actions, so they show up in the
-  snapshot here.
+  Those quoted strings are action names, written out as the action, and no
+  entity: nothing looks them up.
 expect:
   entities:
     find: [switch.porch_light, sun.sun]
+    not_find: [switch.turn_on, switch.turn_off]
 ---
 alias: Porch light follows the sun
 triggers:

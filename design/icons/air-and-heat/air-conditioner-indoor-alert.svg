@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>air conditioner, airco, split, ac, fault, error, alert, warning</keywords>
+    <next-to>air-conditioner, alert, fridge-alert</next-to>
+  </metadata>
+  <path d="M20 2C21.1 2 22 2.9 22 4V7C22 8.1 21.1 9 20 9H4C2.9 9 2 8.1 2 7V4C2 2.9 2.9 2 4 2ZM12 10.5L18.75 21.75H5.25ZM4 7H20V4H4ZM11 14.25V17.75H13V14.25ZM11 18.75V20.5H13V18.75Z"/>
+</svg>

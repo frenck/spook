@@ -5,42 +5,44 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "74536a844d6e1105",
-      "source": "6d9e2300cba2453f",
+      "hash": "dd417c2935bb05fe",
+      "source": "ced6d933048f3357",
       "glossary": {
         "action": "ação",
         "area": "área",
         "automation": "automação",
         "entity": "entidade",
-        "snooze": "adiar"
+        "snooze": "adiar",
+        "trigger": "gatilho"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "e223b26f46f47712",
-      "source": "1a75e345c97e2e04",
+      "hash": "c2bdffcf66dae8e1",
+      "source": "5e690b04a2f39ed1",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "integration": "integração",
         "issue": "problema",
-        "repair": "reparo"
+        "repair": "reparo",
+        "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "b22af978fb8c6cf5",
-      "source": "eb7b67e177f675a2",
+      "hash": "9be238b89393a86c",
+      "source": "3bc973aa68966d7a",
       "glossary": {
         "action": "ação",
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "snooze",
@@ -74,8 +76,8 @@
     },
     {
       "id": "turn-on-for",
-      "hash": "5edc1243d1f007a4",
-      "source": "b8dad0715304b049",
+      "hash": "9b37af325356c278",
+      "source": "f460e7c13dfd50f4",
       "glossary": {
         "Add action": "Adicionar ação",
         "Automation: Turn on for 👻": "Automação: Ligar por 👻",
@@ -97,12 +99,67 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "run",
+      "hash": "814167557f0b72a1",
+      "source": "76b56d32ef9682ca",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho",
+        "trigger ID": "ID do gatilho",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "get-traces",
+      "hash": "f4a51afa1aca04af",
+      "source": "fb0b5239fc47faec",
+      "glossary": {
+        "Limit": "Limite",
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "trigger": "gatilho",
+        "user": "usuário",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",
-      "hash": "d3324259be198efb",
-      "source": "514387a1fd054bab",
+      "hash": "d1ce7db73c561121",
+      "source": "5fd7c30d583f083c",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -117,7 +174,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",
@@ -158,8 +215,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "83489e205d23c3cd",
-      "source": "a061cf5cdddeb02f",
+      "hash": "5672857a42c70875",
+      "source": "72cfdbd265c1136d",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -179,7 +236,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-devices",
@@ -200,6 +257,41 @@
       "date": "2026-11-25"
     },
     {
+      "id": "event-triggers-on-split-devices",
+      "hash": "51cbe782fb49c31d",
+      "source": "b794e3928592a59f",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "device": "dispositivo",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "split-devices",
+      "hash": "43e6ca04b6b4bc0e",
+      "source": "809969416ad4ead8",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "8761b2e62e118363",
       "source": "aaa8982ecf6bf512",
@@ -218,24 +310,29 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "068c77aa4adf3e72",
-      "source": "d1ec65727456cb67",
+      "hash": "868aae87f5c33b74",
+      "source": "c7271c41feff8390",
       "glossary": {
+        "action": "ação",
         "automation": "automação",
+        "condition": "condição",
         "entity": "entidade",
         "entity ID": "ID da entidade",
+        "helper": "helper",
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparo",
-        "template": "template"
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "316d95ce57f98083",
-      "source": "456bc017d190bdf6",
+      "hash": "0cb421bd59b87262",
+      "source": "3906d80fc87c3e39",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -244,12 +341,12 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "95e3fbb3384df7a5",
-      "source": "a577b33d4e85f423",
+      "hash": "cf5d544a5842f788",
+      "source": "f1cb12c918355291",
       "glossary": {
         "action": "ação",
         "area": "área",
@@ -260,8 +357,8 @@
         "repair": "reparo",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-floors",
@@ -346,13 +443,17 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "427c29e3dcd7d2e3",
-      "source": "ddde558b08404b8a",
+      "hash": "6a04ae5aff9da1ca",
+      "source": "413dda64a470d1ae",
       "glossary": {
         "action": "ação",
+        "attribute": "atributo",
         "automation": "automação",
         "blueprint": "blueprint",
         "condition": "condição",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparo",
@@ -361,7 +462,125 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-template-functions",
+      "hash": "0ebe1bb74d65edb1",
+      "source": "bc9f4818ed9fbfd9",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "custom integration": "integração personalizada",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-template-variables",
+      "hash": "b9f321afb6ca7634",
+      "source": "4e7ae91d4ee6e8c5",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "e0e61d1f6f1a840c",
+      "source": "ca56bcf2a0a8e090",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "1f867dc74e2ca1c0",
+      "source": "104ac73c01d6602a",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "753529b53aa29410",
+      "source": "5963a58a8618c39b",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "wrong-kind-of-entity",
+      "hash": "1ad175153e8067fd",
+      "source": "7cb466a8d4cde8d4",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "scene": "cena",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "removed-users",

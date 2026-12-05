@@ -7,6 +7,11 @@ order: 1
 title: O Spook encontra o que quebrou em silêncio
 description: O Spook verifica seu Home Assistant atrás de coisas que pararam de funcionar sem avisar, e relata na sua página de reparos. Muitas vêm com uma correção.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Reparos
+  description: Encontra o que quebrou sem avisar.
+
 hero:
   headline: Encontra os fantasmas 👻
   title: Ele encontra o que quebrou em silêncio.

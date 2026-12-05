@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "09fc3ba8ab51fae6",
-      "source": "4f5a7ec27860a5ee",
+      "hash": "9b8da2c8ed8a1c29",
+      "source": "84154e451f1eaede",
       "glossary": {
         "action": "Aktion",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "693578c6ce4f69ab",
-      "source": "2caca31298711372",
+      "hash": "6b0689146d81cd53",
+      "source": "6d3ce5ef68e3db2b",
       "glossary": {
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "d38f63261cbd5368",
-      "source": "450e1189f2e415a3",
+      "hash": "8b8890167d4ad8b9",
+      "source": "41486ad5c3ee04a5",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "set-display-precision",
@@ -60,15 +60,39 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "29d7d9d9e9d357b4",
+      "source": "a366be8776186b97",
+      "glossary": {
+        "Unit of measurement": "Maßeinheit",
+        "Add action": "Aktion hinzufügen",
+        "Entity": "Entität",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "ab6f1d0382d673e9",
-      "source": "0cc6015adf766043",
+      "hash": "ebeb86c491b0a551",
+      "source": "067ce8465874ea07",
       "glossary": {
         "action": "Aktion",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

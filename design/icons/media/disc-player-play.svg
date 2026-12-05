@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>disc player, cd player, dvd player, playing</keywords>
+    <next-to>disc-player, play, television-play</next-to>
+  </metadata>
+  <path d="M14.5 1C18.64 1 22 4.36 22 8.5C22 10.67 21.08 12.63 19.6 14H18.22L17.03 13.29Q16.55 13 16 13Q14.59 13 14.17 14H9.4C7.93 12.63 7 10.67 7 8.5C7 4.35 10.36 1 14.5 1ZM12 21V22H10V21H6V22H4V21H2V15H14V21ZM16 15L21 18L16 21ZM14.5 10.37C15.54 10.37 16.38 9.53 16.38 8.5C16.38 7.46 15.54 6.63 14.5 6.63C13.46 6.63 12.63 7.46 12.63 8.5C12.63 9.53 13.47 10.37 14.5 10.37ZM4 18V19H13V18Z"/>
+</svg>

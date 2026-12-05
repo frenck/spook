@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Yeelock lock with its service; the name is made up",
+    "protocol": "bluetooth",
+    "name": "EL_M02_1A2B",
+    "address": "E4:AA:EC:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["58af3dca-6fc0-4fa3-9464-74662f043a3b"]
+  },
+  {
+    "about": "A Yeelock lock with its second service; the name is made up",
+    "protocol": "bluetooth",
+    "name": "EL_M02_1A2C",
+    "address": "E4:AA:EC:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["58af3dca-6fc0-4fa3-9464-74662f043a3a"]
+  }
+]

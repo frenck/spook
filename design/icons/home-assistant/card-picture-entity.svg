@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>picture entity, card, dashboard, camera</keywords>
+    <next-to>card-outline, card-text-outline, cctv</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V15H20V6ZM5 13.5L9 9L11.5 11.5L13.5 9.5L17.5 13.5ZM17.75 8.5C17.75 9.19 17.19 9.75 16.5 9.75C15.81 9.75 15.25 9.19 15.25 8.5C15.25 7.81 15.81 7.25 16.5 7.25C17.19 7.25 17.75 7.81 17.75 8.5Z"/>
+</svg>

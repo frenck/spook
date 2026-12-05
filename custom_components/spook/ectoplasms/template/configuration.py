@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+from weakref import WeakKeyDictionary
 
 from homeassistant.components.template.const import DOMAIN
 from homeassistant.components.template.entity import AbstractTemplateEntity
@@ -16,6 +17,9 @@ from homeassistant.helpers.script_variables import ScriptVariables
 from homeassistant.helpers.template import Template
 
 if TYPE_CHECKING:
+    from collections.abc import Container, Iterable
+
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 # Fired by the template integration once a reload has read the configuration
@@ -30,6 +34,54 @@ _HANDED_ALONG = frozenset({"raw_blueprint_inputs", "raw_configs"})
 
 # What a trigger based section shares between all of its entities.
 _SECTION_KEYS = ("triggers", "conditions", "actions", "variables")
+
+# The copy of each helper's options that is read, by the helper's config
+# entry. Kept here and not with whoever reads it: a reload of Spook makes new
+# repairs, and new copies would be new configurations to the readers that
+# remember, read all over again and kept next to the old ones. The options
+# did not change. Shared too: the repairs about template helpers and those
+# telling an empty area from a used one read the same options.
+#
+# Held weakly, so a copy goes with its helper also when Spook is not around
+# to look any more.
+_OPTIONS_TO_READ: WeakKeyDictionary[
+    ConfigEntry, tuple[Mapping[str, Any], dict[str, Any]]
+] = WeakKeyDictionary()
+
+
+def options_to_read(entry: ConfigEntry) -> dict[str, Any]:
+    """Return the options of a template helper as a mapping to read.
+
+    The same copy every round, a new one only when the helper gets new
+    options. A copy made every round would be a configuration no one asks
+    about again, kept by every reader that remembers what it read.
+    """
+    options = entry.options
+    copied = _OPTIONS_TO_READ.get(entry)
+    if copied is None or copied[0] is not options:
+        copied = (options, dict(options))
+        _OPTIONS_TO_READ[entry] = copied
+    return copied[1]
+
+
+def forget_options_of_all_but(entries: Iterable[ConfigEntry]) -> None:
+    """Forget the copies of the options of every helper but these.
+
+    A helper that is gone can still be held on to for a while, and its copy
+    with it.
+    """
+    for gone in set(_OPTIONS_TO_READ) - set(entries):
+        del _OPTIONS_TO_READ[gone]
+
+
+def still_named[RememberedT](
+    remembered: dict[str, RememberedT], named: Container[str]
+) -> dict[str, RememberedT]:
+    """Return what was remembered, for only what is still around to name it.
+
+    Whatever is gone is forgotten.
+    """
+    return {key: value for key, value in remembered.items() if key in named}
 
 
 def as_written(value: Any) -> Any:
@@ -139,6 +191,23 @@ def async_is_current(hass: HomeAssistant, template_entity: YamlTemplateEntity) -
             return _same(template_entity.sources, _sources(entity))
 
     return False
+
+
+@callback
+def async_yaml_template_sources(hass: HomeAssistant) -> dict[str, tuple[object, ...]]:
+    """Return what each template entity from YAML was set up from, by entity ID.
+
+    What `YamlTemplateEntity.sources` holds, without putting together what
+    each entity does: enough to tell whether any of them changed.
+    """
+    return {
+        entity_id: _sources(entity)
+        for platform in async_get_platforms(hass, DOMAIN)
+        if platform.config_entry is None
+        for entity_id, entity in list(platform.entities.items())
+        if isinstance(entity, AbstractTemplateEntity)
+        and isinstance(getattr(entity, "_config", None), Mapping)
+    }
 
 
 @callback

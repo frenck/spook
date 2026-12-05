@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2f4a3564d2b67a71",
-      "source": "2d9cb02279deaf3e",
+      "hash": "0ca9d30dc038816e",
+      "source": "5878cf0a59674eac",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "040feb092ba7ebd9",
-      "source": "4b0d56434b5b3b42",
+      "hash": "708dafa0f2ef41e1",
+      "source": "1334a89e6b50959c",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -30,17 +30,20 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "4a142355a9a9e767",
-      "source": "6b808c121174299f",
+      "hash": "fde5b033c40d1d22",
+      "source": "6d26092c11789d2d",
       "glossary": {
-        "action": "ação"
+        "action": "ação",
+        "automation": "automação",
+        "script": "script",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-datetime",
@@ -103,15 +106,47 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-datetime",
+      "hash": "dd4f75c67f146787",
+      "source": "786db0a2752799c5",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Has a date": "Tem data",
+        "Has a time": "Tem horário",
+        "Initial value": "Valor inicial",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "4f0fbd64b43f1e48",
-      "source": "4759c34f27b633d5",
+      "hash": "766eacb0eb0f7208",
+      "source": "f5d35fed2b0fdb34",
       "glossary": {
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -1,0 +1,79 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/71.alarm-control-panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/71.alarm-control-panel.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "1236a1068003d373",
+      "source": "4a6c38336bf76dc2",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "fa5e07d3b6f4a986",
+      "source": "3dedb69af9514c84",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "ee75c9afae31544b",
+      "source": "490ff3eebbffcb47",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-default-code",
+      "hash": "e66b34bf64b62326",
+      "source": "e401ab135a8a626f",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Entity": "Entität",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "label": "Label",
+        "logs": "Protokolle",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "1e5d989912310a90",
+      "source": "cd2db2a25eff2646",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

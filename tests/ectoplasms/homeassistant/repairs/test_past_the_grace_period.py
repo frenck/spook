@@ -17,6 +17,7 @@ from homeassistant.helpers import (
 )
 
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.settings import TIDINESS_GRACE_DAYS, async_get_settings
 
 import pytest
 
@@ -87,6 +88,52 @@ async def test_reported_once_the_grace_period_is_over(
     for _ in range(2):
         await _let_time_pass(hass, freezer, timedelta(days=1))
         await _let_time_pass(hass, freezer, timedelta(seconds=5))
+
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is not None
+
+    await spook_repair.async_deactivate()
+
+
+@pytest.mark.parametrize(
+    ("repair", "create"),
+    [
+        ("empty_areas", _new_area),
+        ("empty_floors", _new_floor),
+        ("unused_labels", _new_label),
+    ],
+)
+async def test_the_grace_is_the_days_set_and_a_new_one_looks_again(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    repair: str,
+    create: Callable[[HomeAssistant], str],
+) -> None:
+    """Test the days set on the Settings page are the grace, and take at once.
+
+    Five days: two days on, it is still left alone. Set back to one, the
+    repair looks again right away, and reports it, rather than a day later
+    on its own clock.
+    """
+    settings = async_get_settings(hass)
+    settings.async_set_numbers({TIDINESS_GRACE_DAYS: 5})
+    thing_id = create(hass)
+    module = import_module(
+        f"custom_components.spook.ectoplasms.homeassistant.repairs.{repair}"
+    )
+    spook_repair = module.SpookRepair(hass)
+    await spook_repair.async_activate()
+
+    for _ in range(2):
+        await _let_time_pass(hass, freezer, timedelta(days=1))
+        await _let_time_pass(hass, freezer, timedelta(seconds=5))
+
+    issue_registry = ir.async_get(hass)
+    issue_id = f"{repair}_{thing_id}"
+    assert issue_registry.async_get_issue(DOMAIN, issue_id) is None
+
+    settings.async_set_numbers({TIDINESS_GRACE_DAYS: 1})
+    await hass.async_block_till_done()
+    await _let_time_pass(hass, freezer, timedelta(seconds=5))
 
     assert issue_registry.async_get_issue(DOMAIN, issue_id) is not None
 

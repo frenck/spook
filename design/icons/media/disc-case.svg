@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>cd case, jewel case, dvd case, album</keywords>
+    <next-to>disc, album, minidisc</next-to>
+  </metadata>
+  <path d="M4.5 3H19.5C20.33 3 21 3.67 21 4.5V19.5C21 20.33 20.33 21 19.5 21H4.5C3.67 21 3 20.33 3 19.5V4.5C3 3.67 3.67 3 4.5 3ZM6.5 5V19H19V5ZM8 12C8 9.24 10.24 7 13 7C15.76 7 18 9.24 18 12C18 14.76 15.76 17 13 17C10.24 17 8 14.76 8 12ZM11.5 12C11.5 12.83 12.17 13.5 13 13.5C13.83 13.5 14.5 12.83 14.5 12C14.5 11.17 13.83 10.5 13 10.5C12.17 10.5 11.5 11.17 11.5 12Z"/>
+</svg>

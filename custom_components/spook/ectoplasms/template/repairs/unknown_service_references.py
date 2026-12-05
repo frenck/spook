@@ -69,6 +69,10 @@ class SpookRepair(AbstractSpookRepair):
     inspect_config_entry_changed = True
     inspect_on_reload = "template"
     automatically_clean_up_issues = True
+    # A template from the UI is filed under its config entry, one from YAML
+    # under its entity, and each issue says which. Kept out by either.
+    excluded_by_label = "config_entry"
+    excluded_as_well = frozenset({"entity"})
 
     async def async_inspect(self) -> None:
         """Inspect template helper and entity actions for unavailable services."""
@@ -77,8 +81,6 @@ class SpookRepair(AbstractSpookRepair):
         known_services = async_get_all_services(self.hass)
 
         for entry in self.hass.config_entries.async_entries(self.domain):
-            self.possible_issue_ids.add(entry.entry_id)
-
             services = find_services_in_helper_options(entry.options)
 
             unknown_services = async_filter_known_services(
@@ -91,6 +93,7 @@ class SpookRepair(AbstractSpookRepair):
 
             self.async_create_issue(
                 issue_id=entry.entry_id,
+                excluded_as="config_entry",
                 references=unknown_services,
                 translation_placeholders={
                     "helper": entry.title,
@@ -106,7 +109,6 @@ class SpookRepair(AbstractSpookRepair):
             # Validating actions is CPU-bound, and there can be many template
             # entities: the event loop gets a turn before each.
             await asyncio.sleep(0)
-            self.possible_issue_ids.add(template_entity.entity_id)
 
             # A template entity reloaded during that turn may say something
             # else entirely, and the reload starts another round that looks
@@ -127,6 +129,7 @@ class SpookRepair(AbstractSpookRepair):
 
             self.async_create_issue(
                 issue_id=template_entity.entity_id,
+                excluded_as="entity",
                 references=unknown_services,
                 # There is no editor for YAML, so the issue says where to look.
                 translation_key=f"{self.repair}_yaml",

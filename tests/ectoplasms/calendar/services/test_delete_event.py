@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.calendar import CalendarEvent
 from homeassistant.exceptions import ServiceNotSupported, ServiceValidationError
 from homeassistant.setup import async_setup_component
 import pytest
@@ -13,7 +14,7 @@ from custom_components.spook.ectoplasms.calendar.services.delete_event import (
     SpookService,
 )
 
-from .conftest import AGENDA, READ_ONLY, an_event, async_set_up_calendars
+from .conftest import AGENDA, READ_ONLY, an_event, async_set_up_calendars, at
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -99,6 +100,39 @@ async def test_an_occurrence_is_deleted_on_its_own(hass: HomeAssistant) -> None:
     assert agenda.deleted == [("s", "1")]
     assert result["events"][0]["recurrence_id"] == "1"
     assert [kept.recurrence_id for kept in agenda.events] == ["2"]
+
+
+async def test_a_recurrence_id_deletes_only_that_occurrence(
+    hass: HomeAssistant,
+) -> None:
+    """Test a recurrence ID picks one occurrence of overlapping ones.
+
+    Each occurrence lasts two days, so any window on the second one also
+    holds the first. Without the recurrence ID, both would go.
+    """
+    agenda = await _setup(hass)
+    agenda.events = [
+        CalendarEvent(
+            start=at(hours),
+            end=at(hours + 48),
+            summary="Shift",
+            uid="s",
+            recurrence_id=rid,
+        )
+        for hours, rid in ((2, "1"), (26, "2"))
+    ]
+
+    result = await _delete(
+        hass,
+        uid="s",
+        recurrence_id="2",
+        start_date_time=at(26).isoformat(),
+        duration={"minutes": 1},
+    )
+
+    assert agenda.deleted == [("s", "2")]
+    assert [found["recurrence_id"] for found in result["events"]] == ["2"]
+    assert [kept.recurrence_id for kept in agenda.events] == ["1"]
 
 
 async def test_the_whole_series_goes_once(hass: HomeAssistant) -> None:

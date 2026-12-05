@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>home, maintenance, repair, service, onderhoud, house, wrench</keywords>
+    <next-to>home-edit, home-alert, wrench</next-to>
+  </metadata>
+  <path d="M2 12L12 3L22 12H19V20H5V12ZM16.38 16.34L12.66 12.62C13.03 11.68 12.83 10.58 12.05 9.8C11.24 8.99 10.01 8.82 9.03 9.27L10.79 11.03L9.56 12.25L7.76 10.5C7.27 11.48 7.48 12.7 8.29 13.52C9.07 14.3 10.17 14.5 11.11 14.13L14.83 17.85C14.99 18.01 15.24 18.01 15.4 17.85L16.34 16.91C16.55 16.75 16.55 16.46 16.38 16.34Z"/>
+</svg>

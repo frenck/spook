@@ -1,0 +1,24 @@
+source: https://github.com/tochy83/My-Irrigation-System-for-HA/blob/f644f1755cbf7620238b400d3f15b761671b3fe0/Package/misha_arrosage/core/script_supprimer_file.yaml
+note: >-
+  for_each over mappings holding an action name, shaped like an entity ID,
+  and the start of an entity ID that the target finishes with a number.
+  Neither is an entity: the action goes to action:, and the start is
+  written next to other text.
+expect:
+  entities:
+    not_find: [input_boolean.turn_off, input_number.set_value, input_boolean.zone_cycle_]
+---
+alias: Clear the last zone
+sequence:
+  - repeat:
+      for_each:
+        - action: input_boolean.turn_off
+          start: input_boolean.zone_cycle_
+        - action: input_number.set_value
+          start: input_number.zone_duration_
+          value: 0
+      sequence:
+        - action: "{{ repeat.item.action }}"
+          target:
+            entity_id: "{{ repeat.item.start }}{{ states('input_number.zone_count') | int }}"
+          data: "{{ {'value': repeat.item.value} if 'set_value' in repeat.item.action else {} }}"

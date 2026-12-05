@@ -1,0 +1,25 @@
+[
+  {
+    "about": "A plate on openHASP 0.7, its TXT record as the firmware's dispatch_get_discovery_data builds it",
+    "type": "_openhasp._tcp.local.",
+    "name": "plate01._openhasp._tcp.local.",
+    "hostname": "plate01.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "node": "plate01",
+      "mdl": "Lanbon L8",
+      "mf": "openHASP",
+      "hwid": "a1b2c3d4e5f6",
+      "pages": "12",
+      "sw": "0.7.0-rc13",
+      "node_t": "hasp/plate01/",
+      "uri": "http://192.168.1.60",
+      "input": "{}",
+      "power": "[1,2,3]",
+      "light": "[]",
+      "dim": "[]",
+      "event": "[]"
+    }
+  }
+]

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>sliding door, patio door, schuifpui, cover, position, 50, half open, half closed</keywords>
+    <next-to>door-sliding, door-sliding-open, door-sliding-lock</next-to>
+  </metadata>
+  <path d="M1 19H2V5C2 3.9 2.9 3 4 3H11V19H13V3H20C21.1 3 22 3.9 22 5V19H23V21H1ZM4 5V19H9V5ZM15 5V19H20V5ZM6 11H8V13H6ZM16 11H18V13H16Z"/>
+</svg>

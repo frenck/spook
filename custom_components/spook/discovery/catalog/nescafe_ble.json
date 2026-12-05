@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "nescafe_ble",
+  "repository": "ngoc-minh-do/ha-nescafe-ble",
+  "name": "Nescafé BLE",
+  "device": "Nescafe Gold Blend Barista coffee machine",
+  "reviewed": {
+    "ref": "v0.1.3",
+    "manifest_sha256": "f4d92236761d0f5bc3f8449dbc1c196f96d414e816758a2fbde6fdcb49ab2a5a",
+    "config_flow_sha256": "b950017c68825dddb00dabeb648b977c833d7281643bdd9c20edf8635e855bf8",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches the machine's own 128-bit service. config_flow.py:33-43 takes every match by address and config_flow.py:45-58 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "c08b0100-6407-4a30-8aab-ccbbae8b7a4a"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. The service the README names, tested on a Gold Blend Barista"
+    }
+  ]
+}

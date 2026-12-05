@@ -1,0 +1,16 @@
+[
+  {
+    "about": "Another Vimar gateway on the same type, which the flow turns away",
+    "type": "_vimar-devctrl._tcp.local.",
+    "name": "VIEW-00A1B2C3D4E6._vimar-devctrl._tcp.local.",
+    "hostname": "view-00a1b2c3d4e6.local.",
+    "ip_address": "192.168.1.111",
+    "port": 20615,
+    "properties": {
+      "deviceuid": "00A1B2C3D4E6",
+      "model": "VIEW",
+      "plantname": "Casa",
+      "protocolversion": "2.7"
+    }
+  }
+]

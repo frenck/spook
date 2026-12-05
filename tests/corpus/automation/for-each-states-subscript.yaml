@@ -1,0 +1,28 @@
+source: https://github.com/Chris-V/homeassistant-config/blob/13487f592e79265323d190354fb363b02cc3ff41/packages/climate/mode.yaml
+note: >-
+  for_each over timers, looked up as states[repeat.item] and with
+  is_state, while the target is built from the object ID with text around
+  it. The lookups are references; the built target is worked out.
+expect:
+  entities:
+    find: [timer.office_manual_reset, timer.lounge_manual_reset]
+---
+alias: Thermostats back to auto
+triggers:
+  - trigger: time
+    at: "06:00:00"
+actions:
+  - repeat:
+      for_each:
+        - timer.office_manual_reset
+        - timer.lounge_manual_reset
+      sequence:
+        - if:
+            - condition: template
+              value_template: "{{ is_state(repeat.item, 'idle') }}"
+          then:
+            - action: input_select.select_option
+              target:
+                entity_id: "input_select.{{ states[repeat.item].object_id | replace('_manual_reset', '_mode') }}"
+              data:
+                option: Auto

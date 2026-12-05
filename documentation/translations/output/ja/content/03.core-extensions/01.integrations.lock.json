@@ -5,19 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3a27ca2ede555221",
-      "source": "ebac1ea2e87b94ee",
+      "hash": "3d6041813d5912e5",
+      "source": "b3a619603c5868e6",
       "glossary": {
         "action": "アクション",
-        "integration": "統合"
+        "integration": "統合",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "1cb6fad9d43804d3",
-      "source": "71fe9f9ff2dfa87c",
+      "hash": "db1d49f680853a7f",
+      "source": "59d7f7c1ca2fb495",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -28,12 +29,12 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "cc6ba82d436fc17a",
-      "source": "d721eaf5580171b9",
+      "hash": "c49f3b4348a4ff46",
+      "source": "9db0ac2c7de84661",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -43,12 +44,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-an-integration",
-      "hash": "ccd5fdad1771a061",
-      "source": "3bec61591d688b8b",
+      "hash": "0bbcf79144da3d0b",
+      "source": "37e6c291a6de2393",
       "glossary": {
         "Settings": "設定",
         "Add action": "アクションを追加",
@@ -85,8 +86,8 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-integration",
@@ -212,8 +213,8 @@
     },
     {
       "id": "ignore-all-discovered-devices-services",
-      "hash": "d2aa3ea0dd3fd07d",
-      "source": "50bc805c2d017647",
+      "hash": "1f315dc9a68d1bed",
+      "source": "d6650b068f51a14c",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -248,8 +249,101 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "list-integrations",
+      "hash": "8fdc66cdb140a69c",
+      "source": "edf225a537e745e4",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Add action": "アクションを追加",
+        "Integration": "統合",
+        "Response variable": "応答変数",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "Description": "説明",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "integration": "統合",
+        "label": "ラベル",
+        "logs": "ログ",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "state": "状態",
+        "template": "テンプレート",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "update-an-integration",
+      "hash": "c3f55ad2e3b35eef",
+      "source": "505e7afaffab7abc",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Integration entry": "統合エントリ",
+        "Name": "名前",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

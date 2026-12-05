@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>dome camera, ceiling camera, cctv, security camera, beveiligingscamera, überwachungskamera</keywords>
+    <next-to>cctv, webcam, camera-iris</next-to>
+  </metadata>
+  <path d="M20 7C20 13.63 16.42 19 12 19C7.58 19 4 13.63 4 7ZM4 3H20C20.55 3 21 3.45 21 4V4.5C21 5.05 20.55 5.5 20 5.5H4C3.45 5.5 3 5.05 3 4.5V4C3 3.45 3.45 3 4 3ZM14.8 12.5C14.8 10.95 13.55 9.7 12 9.7C10.45 9.7 9.2 10.95 9.2 12.5C9.2 14.05 10.45 15.3 12 15.3C13.55 15.3 14.8 14.05 14.8 12.5ZM13.2 12.5C13.2 13.16 12.66 13.7 12 13.7C11.34 13.7 10.8 13.16 10.8 12.5C10.8 11.84 11.34 11.3 12 11.3C12.66 11.3 13.2 11.84 13.2 12.5Z"/>
+</svg>

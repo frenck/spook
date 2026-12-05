@@ -1,0 +1,12 @@
+door-closed-lock-open
+garage-double
+garage-double-left-open
+garage-double-open
+garage-double-right-open
+gate-sliding
+gate-sliding-open
+pergola
+pergola-open
+pet-door
+pet-door-lock
+pet-door-open

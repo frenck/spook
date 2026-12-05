@@ -1,0 +1,114 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/00.themes.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/00.themes.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c6957eaab9c342bd",
+      "source": "a45e0f8d1254ea88",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "2949d53775cb0012",
+      "source": "bb8c309ec932243a",
+      "glossary": {
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "picking-a-theme",
+      "hash": "6b7510057ff794e1",
+      "source": "f6c3022548a5bad7",
+      "glossary": {
+        "Theme": "Thema",
+        "Theme mode": "Themamodus",
+        "Auto": "Automatisch",
+        "Light": "Licht",
+        "Dark": "Donker",
+        "action": "actie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "sidebar": "zijbalk"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "spook-theme",
+      "hash": "4f2c6c0480008718",
+      "source": "9df3c444556a0a97",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "for-your-eyes-and-your-screen",
+      "hash": "09e4650851550191",
+      "source": "cc2e8cea7de99e2b",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "classics",
+      "hash": "59ff5e713ce804b6",
+      "source": "816c8afca017cc52",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "neon",
+      "hash": "2b9a418f45b6775c",
+      "source": "3734dc1b6649724e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "retro",
+      "hash": "5abfb28244a902b7",
+      "source": "22f893a094d41df6",
+      "glossary": {
+        "blueprint": "blueprint"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "4010cea9aa2dcc7d",
+      "source": "db6faed64a96017f",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "seasons",
+      "hash": "f6c92339caf5e014",
+      "source": "0644f8008a12b984",
+      "glossary": {
+        "automation": "automatisering"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "special-days",
+      "hash": "ef6b8e0310656d82",
+      "source": "a5a2b37fa4b0b17c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    }
+  ]
+}

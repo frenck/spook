@@ -1,0 +1,37 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "quietcool_ble",
+  "repository": "rwarner/ha-quietcool-ble",
+  "name": "QuietCool BLE",
+  "device": "QuietCool attic fan controller",
+  "reviewed": {
+    "ref": "v0.2.23",
+    "manifest_sha256": "b5c57cdb129a1bc0caf8b18ee717d4906c2d36b467a884ff8ba736f6e0cadf3d",
+    "config_flow_sha256": "2359234d7dff3367f7cd2a87bc0a2575d27f2ae8cbc21af9b2481a5518ee9fa1",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-14 matches a connectable ATTICFAN name, or QuietCool's raw signature: company ID 0x6133 with tticfan as the start of its data. config_flow.py:82-94 takes every one of them by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "ATTICFAN*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-14. Mains attic fan controllers advertise ATTICFAN_ and an ID, hardware-confirmed on three models (upstream's README, its supported models)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "manufacturer_id": 24883,
+        "manufacturer_data_start": [116, 116, 105, 99, 102, 97, 110],
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-14. Revisions without a name advertise the bytes of 3atticfan raw: company ID 0x6133 is the 3a, the data starts with tticfan (upstream's README and its tests/test_discovery.py)"
+    }
+  ]
+}

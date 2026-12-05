@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lathe, draaibank, drehbank, woodturning, houtdraaien, drechseln, metalworking, workshop</keywords>
+    <next-to>hammer-wrench, saw-blade, tools</next-to>
+  </metadata>
+  <path d="M3 6H7C7.55 6 8 6.45 8 7V9.5H9.5V14H8V15H18V13.25H17V11.75L15.5 12.5V13C15.5 13.28 15.28 13.5 15 13.5H13V12.75H12V13.5H10.5C10.22 13.5 10 13.28 10 13V10.5C10 10.22 10.22 10 10.5 10H12V10.75H13V10H15C15.28 10 15.5 10.22 15.5 10.5V11L17 11.75V10.25H18V10C18 9.45 18.45 9 19 9H21C21.55 9 22 9.45 22 10V17H21V22H19V17H5V22H3V17H2V7C2 6.45 2.45 6 3 6Z"/>
+</svg>

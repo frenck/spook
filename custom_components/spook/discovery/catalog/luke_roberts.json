@@ -1,0 +1,45 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "luke_roberts",
+  "repository": "3DJupp/lukeroberts-homeassistant",
+  "name": "Luke Roberts",
+  "device": "Luke Roberts Model F or Luvo lamp",
+  "reviewed": {
+    "ref": "v0.2.6",
+    "manifest_sha256": "2d9cca273b4c5f265116d9ceff807b1d4ce0d3a1487e6a9bbd7ba6911e5b3774",
+    "config_flow_sha256": "68573e72a9cc5cddc62399826d8ce533b121955d0df8cb34036716294241ba5f",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-17 matches the lamp's control service or a name starting LRBT or Luvo, connectable. config_flow.py:134-144 takes every one of them by address and shows the confirm form (146-157)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "44092840-0567-11e6-b862-0002a5d5c51b",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The lamp's control service; independent controllers use the same one (martgras/LukeRobertsControl, tpulatha/pyLukeRoberts)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "LRBT*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-12. A Model F advertises LRBTLAMP (upstream's README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Luvo*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:13-16. A Luvo advertises its product name (upstream's README)"
+    }
+  ]
+}

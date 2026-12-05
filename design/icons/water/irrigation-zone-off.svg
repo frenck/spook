@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>irrigation zone, sprinkler zone, zone, station, garden, lawn, off</keywords>
+    <next-to>sprinkler-variant, select-all, sprinkler</next-to>
+  </metadata>
+  <path d="M17 20H18.11L16 17.89V18H8V16.5H11V12.89L4 5.89V7H2V3.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L20.11 22H17ZM17 2H22V7H20V4H17ZM2 17H4V20H7V22H2ZM13.27 9.87L15.47 7.67Q16 7.14 16.53 7.67Q16.8 7.93 16.8 8.2Q16.8 8.47 16.53 8.73L14.33 10.93Q14.28 10.98 14.22 11.02L13.18 9.98Q13.22 9.92 13.27 9.87ZM12.75 9.55L11.25 8.05V7Q11.25 6.25 12 6.25Q12.75 6.25 12.75 7ZM7 3.8L5.2 2H7ZM22 18.8L20.2 17H22ZM14.61 16.5L13 14.89V16.5H14.61Z"/>
+</svg>

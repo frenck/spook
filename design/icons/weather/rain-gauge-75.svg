@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>rain gauge, rain meter, regenmeter, pluviometer, precipitation, rainfall, 75 percent</keywords>
+    <next-to>cup-water, water-percent, weather-rainy</next-to>
+  </metadata>
+  <path d="M9 8V11H15V8C16.1 8 17 8.9 17 10V20C17 21.1 16.1 22 15 22H9C7.9 22 7 21.1 7 20V18H4V16.5H7V15H4V13.5H7V12H4V10.5H7V10C7 8.9 7.9 8 9 8ZM3 2H21L15 7H9Z"/>
+</svg>

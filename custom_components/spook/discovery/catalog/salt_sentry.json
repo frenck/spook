@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "salt_sentry",
+  "repository": "Lemcke-solutions/Salt-sentry-ha-integration",
+  "name": "Salt Sentry",
+  "device": "Salt Sentry water softener salt level sensor",
+  "reviewed": {
+    "ref": "v1.0.8",
+    "manifest_sha256": "ecc2667d355fabe3d1b0ced5b50c9351e5fb6b38ddf54c1823383512c9f1c7be",
+    "config_flow_sha256": "2a8f1e6ba5f0b5891fae50fe351d44651be22b7c04486463b2bb0e8c702f76ee",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13-18 announces _salt_sentry._tcp with names starting saltsentry-. config_flow.py:51-64 reads the TXT key id with .get, so a missing id only leaves the unique ID empty; it aborts only when the device is already configured (59) and then asks to confirm (66-76). Lemcke Solutions makes the device (sold on Tindie, per upstream's README) and publishes the integration"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_salt_sentry._tcp.local.",
+        "name": "saltsentry-*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:14-17, copied whole, name pattern included. A service type of the maker's own, announced by the device's firmware; upstream's tests/test_zeroconf.py announces it with the TXT key id. The step has no other condition to copy"
+    }
+  ]
+}

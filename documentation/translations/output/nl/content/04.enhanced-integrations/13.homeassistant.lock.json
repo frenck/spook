@@ -64,24 +64,28 @@
     },
     {
       "id": "repairs",
-      "hash": "c64a372f4bceb49c",
-      "source": "344a0f6d513c0ad1",
+      "hash": "d150a8fbab5282b7",
+      "source": "c691fb640438c57f",
       "glossary": {
+        "Settings": "Instellingen",
         "area": "ruimte",
         "blueprint": "blueprint",
+        "custom integration": "aangepaste integratie",
         "dashboard": "dashboard",
         "floor": "verdieping",
+        "integration": "integratie",
+        "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "f3596c82ada49b0c",
-      "source": "19ba3f07eebf293c",
+      "hash": "904fd0d3b5b36095",
+      "source": "16294dc34a33da50",
       "glossary": {
         "Clear the setting": "Instelling wissen",
         "Let me fix it myself": "Ik los het zelf op",
@@ -89,11 +93,13 @@
         "area": "ruimte",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
+        "integration": "integratie",
         "label": "label",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-27"
     },
     {
       "id": "unknown-customized-entities",
@@ -113,39 +119,102 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "25f3abfe31d81cb2",
-      "source": "11dc74235e07f9be",
+      "hash": "bb6e8df5c69cf8d6",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Verwijder deze helper",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
+        "cover": "bedekking",
         "entity": "entiteit",
         "helper": "helper",
+        "integration": "integratie",
         "label": "label",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "8d33809e4e20843f",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entiteit",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "2bb3364ebdfacc5f",
-      "source": "11c49e8fdadc6998",
+      "hash": "188aaea7a479aa30",
+      "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove these members": "Verwijder deze leden",
+        "Remove the deleted members": "Verwijder deze leden",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep them, stop telling me": "Houden, zeg er niets meer over",
+        "entity": "entiteit",
         "helper": "helper",
+        "integration": "integratie",
         "label": "label",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "a045ceef587057c7",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "Configureren",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "42fb4d97e0c0cb26",
+      "source": "e587f4124452e336",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "Delete": "Verwijderen",
+        "cover": "bedekking",
+        "custom integration": "aangepaste integratie",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "1cc1f2bed27e902a",
-      "source": "4526c7a38e9a9912",
+      "hash": "08ea3cc4f8f433ae",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "ruimte",
         "entity": "entiteit",
@@ -156,13 +225,13 @@
         "label": "label",
         "repair": "reparatie"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",
-      "hash": "a9ccc6860062771a",
-      "source": "6447e37649959ea8",
+      "hash": "3d50e78a82b04f37",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "Verwijder deze lege ruimte",
         "Let me fix it myself": "Ik los het zelf op",
@@ -170,50 +239,54 @@
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
         "device": "apparaat",
+        "entity": "entiteit",
+        "helper": "helper",
         "label": "label",
         "repair": "reparatie",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "023e0b7b060703af",
-      "source": "1dc8dffbc38858a2",
+      "hash": "8663f7219b2ae8c3",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Verwijder deze lege verdieping",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
         "area": "ruimte",
-        "automation": "automatisering",
+        "dashboard": "dashboard",
         "floor": "verdieping",
         "label": "label",
         "repair": "reparatie",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "e21cf52fe74cf811",
-      "source": "b56369896b90e4ff",
+      "hash": "1a56ef49c65369ed",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "Verwijder dit ongebruikte label",
         "Let me fix it myself": "Ik los het zelf op",
         "Keep it, stop telling me": "Houden, zeg er niets meer over",
         "area": "ruimte",
-        "automation": "automatisering",
         "device": "apparaat",
         "entity": "entiteit",
         "label": "label",
         "repair": "reparatie",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",
@@ -231,6 +304,26 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "60e414fa6f080305",
+      "source": "67b92ab2bb408678",
+      "glossary": {
+        "Let me do it myself": "Laat mij het zelf doen",
+        "Keep it, stop telling me": "Houden, zeg er niets meer over",
+        "Settings": "Instellingen",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "custom integration": "aangepaste integratie",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

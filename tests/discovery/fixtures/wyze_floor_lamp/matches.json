@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A lamp: Wyze Labs data starting 03 06 (upstream's README); the bytes after those are made up",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "2160": "03060102"
+    },
+    "service_uuids": []
+  }
+]

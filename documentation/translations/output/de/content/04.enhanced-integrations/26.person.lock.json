@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8ade51b77fb9a355",
-      "source": "83cc650f7e75f40e",
+      "hash": "fe202c4dc6bbd258",
+      "source": "0fd21457a39a1b30",
       "glossary": {
         "action": "Aktion",
         "device": "Gerät"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "4fb35d24e020f89a",
-      "source": "95990e131e14122d",
+      "hash": "f3d16d36322e3a83",
+      "source": "e6dd8ead7315fb71",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -27,17 +27,17 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "489151a7f5bddd9d",
-      "source": "bc268b8dec90236b",
+      "hash": "a2efa9feef9208a1",
+      "source": "eda8c7a063b37a8c",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-a-device-tracker",
@@ -86,24 +86,102 @@
       "date": "2026-11-25"
     },
     {
+      "id": "create-a-person",
+      "hash": "4f00c1e346d09f51",
+      "source": "2ab20826aa54a53b",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Name": "Name",
+        "User ID": "Benutzer-ID",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "label": "Label",
+        "logs": "Protokolle",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-person",
+      "hash": "d3f5c3d3b01f0d61",
+      "source": "40bbf2a04cacb04d",
+      "glossary": {
+        "Users": "Benutzer",
+        "Add action": "Aktion hinzufügen",
+        "Entity ID": "Entitäts-ID",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-person",
+      "hash": "c810bdfc0fd17e53",
+      "source": "5de33a718d0248d3",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "User ID": "Benutzer-ID",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "repairs",
-      "hash": "29ef720cd45032aa",
-      "source": "a3f17ec787a0303d",
+      "hash": "8bc4a547edda93dd",
+      "source": "255e97737016a6a7",
       "glossary": {
         "dashboard": "Dashboard",
         "device": "Gerät",
+        "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-device-trackers",
-      "hash": "ff4cf222426d9f2c",
-      "source": "0f8d2369eead45a0",
+      "hash": "a5f7b0ed62bc92a9",
+      "source": "b8e53c8f0de6e4c8",
       "glossary": {
-        "Remove these device trackers": "Entferne diesen Gerätetracker",
+        "Remove the deleted device trackers": "Entferne diesen Gerätetracker",
         "Let me fix it myself": "Lass es mich selbst beheben",
         "Keep them, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "device": "Gerät",
@@ -114,17 +192,19 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-28"
     },
     {
       "id": "use-cases",
-      "hash": "536068a9fdb24eae",
-      "source": "f3a5dca341347a82",
+      "hash": "41a1ceabc2083a16",
+      "source": "d3ad8da6952521e2",
       "glossary": {
-        "device": "Gerät"
+        "device": "Gerät",
+        "script": "Skript",
+        "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

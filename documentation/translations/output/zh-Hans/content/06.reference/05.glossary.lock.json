@@ -226,14 +226,14 @@
     },
     {
       "id": "term-hacs",
-      "hash": "d4b07019b3236b36",
-      "source": "1ae6f4b62794600a",
+      "hash": "72f14100d46e98dd",
+      "source": "cf7c7ed4a5353f75",
       "glossary": {
         "custom integration": "自定义集成",
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "term-helper",

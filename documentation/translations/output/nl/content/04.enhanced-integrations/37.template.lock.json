@@ -5,28 +5,38 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ccbf0120fbd1910b",
-      "source": "469db2196b24427b",
+      "hash": "58ec931c428440ad",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "actie",
+        "area": "ruimte",
         "attribute": "attribuut",
+        "device": "apparaat",
         "entity": "entiteit",
+        "floor": "verdieping",
         "helper": "helper",
+        "label": "label",
+        "state": "status",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "276f8333b7aca635",
-      "source": "6d4ca756fe7c9819",
+      "hash": "169a9cfee33e68b9",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "actie",
+        "area": "ruimte",
         "attribute": "attribuut",
+        "condition": "voorwaarde",
+        "device": "apparaat",
         "entity": "entiteit",
+        "floor": "verdieping",
         "helper": "helper",
         "integration": "integratie",
+        "label": "label",
         "repair": "reparatie",
         "script": "script",
         "state": "status",
@@ -34,7 +44,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -74,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "f15cda33145c3517",
-      "source": "8cba7291e0d75a31",
+      "hash": "a61945ef0fb5c8f0",
+      "source": "a8958e071963120f",
       "glossary": {
         "action": "actie",
         "entity": "entiteit",
@@ -89,12 +99,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "faef1db8fa74cf5f",
-      "source": "fa33db4ce22982e7",
+      "hash": "bdf9e9bf53219c70",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "actie",
         "attribute": "attribuut",
@@ -109,7 +119,145 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "81c207cb69ad182c",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "367fcd6790160461",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "d6b0528aeaeeebb8",
+      "source": "73b09b81a076dfd2",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "1ae572f9c96ea424",
+      "source": "ab0fca07f482ce60",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "logs": "logboeken",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "afba3eda89fc15dd",
+      "source": "d6ce671bec3d8363",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "32e356c3760a289f",
+      "source": "2b624a196f8678e4",
+      "glossary": {
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "repair": "reparatie",
+        "state": "status",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

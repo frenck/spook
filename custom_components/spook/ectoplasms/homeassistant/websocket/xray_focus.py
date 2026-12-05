@@ -1,0 +1,151 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import voluptuous as vol
+
+from homeassistant.components.websocket_api import ERR_INVALID_FORMAT, ERR_NOT_FOUND
+from homeassistant.helpers import device_registry as dr
+
+from ....websocket import AbstractSpookWebSocketCommand
+from ....xray import async_focus, async_focus_rows, async_get_xray, one_thing
+from ....xray_links import READERS, async_get_links
+from ....xray_links.link import links_of, route_known, route_of
+
+if TYPE_CHECKING:
+    from homeassistant.components.websocket_api import ActiveConnection
+    from homeassistant.core import HomeAssistant
+
+    from ....xray import Model
+    from ....xray_links.link import Link, Source
+
+
+# A command does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
+    """Show one thing in X-ray, and everything it hangs together with.
+
+    For administrators only, like the overview.
+    """
+
+    command = "spook/xray/focus"
+    admin_only = True
+    schema = {
+        vol.Exclusive("device_id", "thing"): str,
+        vol.Exclusive("entity_id", "thing"): str,
+    }
+
+    @override
+    async def async_handle(
+        self,
+        hass: HomeAssistant,
+        connection: ActiveConnection,
+        msg: dict[str, Any],
+    ) -> None:
+        """Answer with one device or entity, and what it hangs together with.
+
+        Takes a `device_id` or an `entity_id`, one of the two. Answers with
+        the entity, if asked for one, and its device. Where it is: `area`
+        and `floor`. Its `way_home`: the links up to the hub it all ends
+        at, through a twin when the device itself hangs on nothing. What
+        connects through it in `behind`, by room, its child devices in
+        `parts`. Those, and its own twins, come once each in `others`.
+        The device and each of those say since when they are not
+        reachable in `unavailable_since`: `at` and whether it is `exact`,
+        `at` null when nobody knows yet, null itself while reachable. And
+        `pages`: where its device and its entities are in Home Assistant.
+
+        Next to `way_home`, which is how Home Assistant's registry hangs it
+        together, the real one: `route`, the hops its network says it
+        takes, each a link the way `spook/xray/links` gives one, and
+        `route_known`, whether that route reaches Home Assistant. And
+        `links`: every real link of the device, the route and what it only
+        hears. Of the device, a twin, or the device it is part of, whose
+        radio it shares. Empty, and `route_known` false,
+        when no network X-ray reads knows of it.
+
+        It has no subscription of its own: ask again on a tick of
+        `spook/xray/subscribe`.
+        """
+        if "device_id" not in msg and "entity_id" not in msg:
+            connection.send_error(
+                msg["id"], ERR_INVALID_FORMAT, "Ask for a device_id or an entity_id."
+            )
+            return
+
+        model = await async_get_xray(hass).async_index()
+        focus = async_focus(
+            hass, model, device_id=msg.get("device_id"), entity_id=msg.get("entity_id")
+        )
+        if focus is None:
+            what = "device" if "device_id" in msg else "entity"
+            thing = msg.get("device_id") or msg.get("entity_id")
+            connection.send_error(
+                msg["id"], ERR_NOT_FOUND, f"There is no {what} {thing!r}."
+            )
+            return
+
+        connection.send_result(msg["id"], await _async_with_links(hass, model, focus))
+
+
+async def _async_with_links(
+    hass: HomeAssistant, model: Model, focus: dict[str, Any]
+) -> dict[str, Any]:
+    """Add the real links of the device in focus, next to its way home.
+
+    Its own, a twin's, or those of the device it is part of: one radio. Every device at the
+    other end of one is named in `others` too.
+    """
+    route: list[Link] = []
+    links: list[Link] = []
+    sources: list[Source] = []
+    device = model.devices.get(focus["device"]["id"]) if focus["device"] else None
+    if device is not None and (readers := async_get_links(hass)) is not None:
+        found = await readers.async_read()
+        thing = one_thing(model, device.id)
+        route = route_of(found.links, thing)
+        links = links_of(found.links, thing)
+        # The networks of the same devices the route is looked for in, from
+        # the same read: the route and its sources never disagree. In the
+        # order of the thing, each device's entries sorted. An entry can
+        # hold more than its network, like a broker: only a network the
+        # device is in counts.
+        registry = dr.async_get(hass)
+        by_entry = {source.entry_id: source for source in found.sources}
+        sources = list(
+            dict.fromkeys(
+                source
+                for device_id in thing
+                if (registered := registry.async_get(device_id)) is not None
+                for entry_id in sorted(registered.config_entries)
+                if (source := by_entry.get(entry_id)) is not None
+                and _in_network(hass, source, registered)
+            )
+        )
+
+    ends = {
+        end
+        for link in (*route, *links)
+        for end in (link.from_device, link.to_device)
+        if end is not None and end not in focus["others"]
+    }
+    ends.discard(device.id if device is not None else None)
+    return {
+        **focus,
+        "route": [link.as_dict() for link in route],
+        "route_known": route_known(route),
+        "links": [link.as_dict() for link in links],
+        "route_sources": [source.as_dict() for source in sources],
+        "others": {**focus["others"], **async_focus_rows(hass, model, ends)},
+    }
+
+
+def _in_network(hass: HomeAssistant, source: Source, device: dr.DeviceEntry) -> bool:
+    """Return whether a device is in the network a source reads."""
+    reader = READERS.get(source.integration)
+    entry = hass.config_entries.async_get_entry(source.entry_id)
+    if reader is None or entry is None:
+        return True
+    return reader.has_device(hass, entry, device)

@@ -111,17 +111,21 @@
     },
     {
       "id": "when-spook-is-wrong-or-you-want-to-keep-it-this-way",
-      "hash": "303221b7e1c80f7d",
-      "source": "b466f4bf32c0da71",
+      "hash": "ef04855daba82dcb",
+      "source": "5c31db8fce3fbb07",
       "glossary": {
         "Ignore": "Ignorar",
+        "area": "área",
         "automation": "automatización",
+        "dashboard": "panel de control",
         "device": "dispositivo",
         "entity": "entidad",
-        "repair": "reparación"
+        "label": "etiqueta",
+        "repair": "reparación",
+        "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "whats-next",

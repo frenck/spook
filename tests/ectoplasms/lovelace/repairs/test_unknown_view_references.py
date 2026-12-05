@@ -12,7 +12,14 @@ from homeassistant.components.lovelace.const import ConfigNotFound
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_view_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 import pytest
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
+    async_last_look_on,
+    stored,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -540,3 +547,73 @@ async def test_a_dashboard_without_views_is_fine_to_open(
     )
 
     assert _reported_paths(issue_registry) is None
+
+
+async def test_the_event_loop_gets_a_turn_between_dashboards(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test reading where dashboards navigate hands the event loop turns.
+
+    All of them are loaded first, and then read one by one, which held the
+    event loop for every dashboard there is.
+    """
+    happened: list[str] = []
+    extract_navigation = SpookRepair._SpookRepair__async_extract_navigation  # type: ignore[attr-defined]  # noqa: SLF001
+
+    def _extract_navigation(repair: SpookRepair, config: Any) -> dict[str, int | str]:
+        happened.append(config["title"])
+        hass.loop.call_soon(happened.append, "a turn")
+        return extract_navigation(repair, config)
+
+    monkeypatch.setattr(
+        SpookRepair, "_SpookRepair__async_extract_navigation", _extract_navigation
+    )
+
+    await _async_inspect(
+        hass,
+        _dashboard("dashboard-one", {"title": "one", "views": _VIEWS}),
+        _dashboard("dashboard-two", {"title": "two", "views": _VIEWS}),
+    )
+
+    assert happened[:3] == ["one", "a turn", "two"]
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
+
+    assert outcome is LookOutcome.FINE

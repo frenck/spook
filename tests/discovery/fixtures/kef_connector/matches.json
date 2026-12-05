@@ -1,0 +1,24 @@
+[
+  {
+    "about": "A KEF LS50 Wireless II as upstream's tests/test_config_flow.py announces it (its tests/const.py says real speaker data; MAC, serial and name are placeholders)",
+    "type": "_kef-info._tcp.local.",
+    "name": "841715000001@LS50WII._kef-info._tcp.local.",
+    "hostname": "841715000001.local.",
+    "ip_address": "192.168.1.20",
+    "port": 80,
+    "properties": {
+      "name": "Gramophone",
+      "mac": "84:17:15:00:00:01",
+      "model": "SP4025",
+      "modelName": "LS50 Wireless II",
+      "manufacturer": "KEF",
+      "serialNumber": "LSW0123456789ABC",
+      "serialNumberSlave": "",
+      "version": "4.1.192.0x869cad1",
+      "kefId": "b1d0c6d2-8e3f-4f7a-9a52-3c1f0e6d4b21",
+      "groupId": "N/A",
+      "groupName": "N/A",
+      "groupRole": "N/A"
+    }
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "about": "Another EnOcean device, outside the switches' address range: upstream aborts with not_enocean_prefix",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "E3:15:00:01:02:03",
+    "connectable": true,
+    "manufacturer_data": {
+      "986": "5d0000000110ab"
+    },
+    "service_uuids": []
+  }
+]

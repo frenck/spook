@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>map card, card, dashboard, location</keywords>
+    <next-to>card-outline, card-text-outline, map-marker</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V18H20V6ZM15.5 10.5C15.5 11.21 15.29 11.88 14.92 12.43L12 17L9.08 12.43C8.71 11.88 8.5 11.21 8.5 10.5C8.5 8.57 10.07 7 12 7C13.93 7 15.5 8.57 15.5 10.5ZM13.4 10.5C13.4 9.73 12.77 9.1 12 9.1C11.23 9.1 10.6 9.73 10.6 10.5C10.6 11.27 11.23 11.9 12 11.9C12.77 11.9 13.4 11.27 13.4 10.5Z"/>
+</svg>

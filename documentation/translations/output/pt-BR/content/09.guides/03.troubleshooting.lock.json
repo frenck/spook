@@ -43,17 +43,18 @@
     },
     {
       "id": "a-repair-is-wrong",
-      "hash": "477475b6fed66a01",
-      "source": "cc11f859af65ec2a",
+      "hash": "5bd602b0cfe5221c",
+      "source": "3830999eb4010412",
       "glossary": {
         "Ignore": "Ignorar",
         "automation": "automação",
         "dashboard": "dashboard",
+        "label": "etiqueta",
         "repair": "reparo",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -71,6 +72,48 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "5773fd52fc961043",
+      "source": "2d5131f888b85804",
+      "glossary": {
+        "Settings": "Configurações",
+        "Devices & services": "Dispositivos e serviços",
+        "alert": "alerta",
+        "area": "área",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "floor": "andar",
+        "helper": "helper",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
+        "issue": "problema",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "scene": "cena",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "4505378e37352bea",
+      "source": "a4abca8a27c971f1",
+      "glossary": {
+        "area": "área",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "repair": "reparo"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "an-action-is-not-in-the-list",

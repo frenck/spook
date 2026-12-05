@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ram, memory, test, ok</keywords>
+    <next-to>memory, memory-arrow-down, check-circle</next-to>
+  </metadata>
+  <path d="M21 11H19V13H19.7Q19.44 13.16 19.18 13.43L17 15.6V7H7V17H12.48Q11.8 17.98 12.49 19H11V21H9V19H7C5.9 19 5 18.1 5 17V15H3V13H5V11H3V9H5V7C5 5.89 5.89 5 7 5H9V3H11V5H13V3H15V5H17C18.1 5 19 5.89 19 7V9H21ZM15 9V14.78Q14.76 14.85 14.52 15H9V9ZM21.75 16.25L17 21L14.25 18L15.41 16.84L17 18.43L20.59 14.84ZM13 13V11H11V13Z"/>
+</svg>

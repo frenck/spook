@@ -87,6 +87,50 @@ async def test_case_only_is_reported_without_a_recorder(
     }
 
 
+async def test_an_input_helper_compared_with_is_no_state(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test the input helper a state condition compares with is not a state.
+
+    Home Assistant compares with that helper's state. A missing one is the
+    entity repair's to report, so it is never a second finding here, even
+    next to a state that is.
+    """
+    give_entity_objects(hass, "light.kitchen", kind=LightEntity)
+    hass.states.async_set("light.kitchen", "off")
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "haunted",
+                    "alias": "Haunted",
+                    "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                    "conditions": [
+                        {
+                            "condition": "state",
+                            "entity_id": "light.kitchen",
+                            "state": ["On", "input_select.wanted_mode"],
+                        }
+                    ],
+                    "actions": [],
+                }
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass).async_inspect()
+
+    issue = async_issue_about(issue_registry, ISSUE)
+    assert issue
+    assert issue.translation_placeholders
+    assert "`On`" in issue.translation_placeholders["states"]
+    assert "input_select" not in issue.translation_placeholders["states"]
+
+
 async def test_without_a_recorder_only_case_is_reported(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "7b6a37d098e94be6",
-      "source": "35b736519fcc87f0",
+      "hash": "c99808a2cb98549a",
+      "source": "affa848e905d716d",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -15,12 +15,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "b07576d73a0052c9",
-      "source": "8b608b6163016624",
+      "hash": "88c349dd0d58d090",
+      "source": "96436559465b4180",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -29,24 +29,25 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "2b2c2667d11d2a49",
-      "source": "141df6b5d97b1095",
+      "hash": "de94cf0d9a7e9d29",
+      "source": "c9f9c19e147c6cb4",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
-        "script": "script"
+        "script": "script",
+        "user": "usuario"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-an-entity",
-      "hash": "8e2f4c675f282522",
-      "source": "4d0f832ef96d3a5c",
+      "hash": "b18060696e0561e6",
+      "source": "ae9d746f2effa399",
       "glossary": {
         "Enabled": "Habilitado",
         "Add action": "Añadir acción",
@@ -83,8 +84,8 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-entity",
@@ -343,8 +344,8 @@
     },
     {
       "id": "delete-all-orphaned-entities",
-      "hash": "3aca0ea3fe63e888",
-      "source": "b04a6ce27129c5ae",
+      "hash": "baaa69d8e9b45773",
+      "source": "4838c8bf07bf6476",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -352,12 +353,14 @@
         "Home Assistant Core Integration: Delete all orphaned entities 👻": "Home Assistant Core Integration: Eliminar todas las entidades huérfanas 👻",
         "Save": "Guardar",
         "action": "acción",
+        "area": "área",
         "device": "dispositivo",
         "entity": "entidad",
         "integration": "integración",
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
+        "state": "estado",
         "technical details": "detalles técnicos",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
@@ -372,12 +375,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "list-all-orphaned-database-entities",
-      "hash": "52bc006d4695c4ca",
-      "source": "9a18d054f949584f",
+      "hash": "da85846a83d667cb",
+      "source": "d45ddcd8dddf5809",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: List all orphaned database entities 👻": "Home Assistant Core Integration: Listar todas las entidades huérfanas de la base de datos 👻",
@@ -387,11 +390,13 @@
         "Type": "Tipo",
         "action": "acción",
         "attribute": "atributo",
+        "dashboard": "panel de control",
         "entity": "entidad",
         "entity ID": "ID de entidad",
         "integration": "integración",
         "label": "etiqueta",
         "script": "script",
+        "state": "estado",
         "technical details": "detalles técnicos",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
@@ -403,11 +408,12 @@
         "newly added action": "acción nueva",
         "integer": "entero",
         "list": "lista",
+        "number": "número",
         "try this action": "prueba esta acción",
         "recorder": "registrador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "rename-an-entity",
@@ -490,6 +496,49 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "set-what-an-entity-is-shown-as",
+      "hash": "d77ffe629c75d6c7",
+      "source": "380a2891acae2bd9",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Entity": "Entidad",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "cover": "persiana",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "icon": "icono",
+        "integration": "integración",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "plantilla",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -612,6 +661,103 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "search-entities",
+      "hash": "48cee2bdf8eb5c27",
+      "source": "97940004e85f0b8f",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Response variable": "Variable de respuesta",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Device": "Dispositivo",
+        "Domain": "Dominio",
+        "Integration": "Integración",
+        "Description": "Descripción",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "blueprint": "plano",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "floor": "planta",
+        "integration": "integración",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "plantilla",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-an-entitys-settings",
+      "hash": "51ebedd810cb68be",
+      "source": "72cf10f7383174ce",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Entity": "Entidad",
+        "Response variable": "Variable de respuesta",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "Description": "Descripción",
+        "action": "acción",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "icon": "icono",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "plantilla",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

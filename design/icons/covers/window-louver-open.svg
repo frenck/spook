@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>louvre window, jalousie, open</keywords>
+    <next-to>window-open, window-shutter-open, blinds-horizontal</next-to>
+  </metadata>
+  <path d="M6 2H18C19.1 2 20 2.9 20 4V20C20 21.1 19.1 22 18 22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2ZM6 4V20H7.9L15.96 15.35L16.71 16.65L10.9 20H18V4H16.33L16.71 4.65L8.04 9.65L7.29 8.35L14.83 4ZM7.29 12.35L15.96 7.35L16.71 8.65L8.04 13.65ZM7.29 16.35L15.96 11.35L16.71 12.65L8.04 17.65Z"/>
+</svg>

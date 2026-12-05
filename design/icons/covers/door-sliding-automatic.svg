@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>automatic door, sliding door, sensor door, schuifdeur, entrance, shop door</keywords>
+    <next-to>door-sliding, door-sliding-open, motion-sensor</next-to>
+  </metadata>
+  <path d="M21 19V21H3V19H4V8C4 6.9 4.9 6 6 6H18C19.1 6 20 6.9 20 8V19ZM6 8V19H11V8ZM13 8V19H18V8ZM9 2H15V3C15 3.55 14.55 4 14 4H10C9.45 4 9 3.55 9 3ZM8 13H10V15H8ZM14 13H16V15H14Z"/>
+</svg>

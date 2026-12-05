@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A MotionMount with its control service; the name is left out",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:40:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["030013ac-4202-2d8e-ea11-3959c46ca10e"]
+  }
+]

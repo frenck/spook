@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d6283edadb559a84",
-      "source": "c519eaeac9c0179f",
+      "hash": "64ab881bf925b4bd",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,35 +14,79 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "40adaf4c12057814",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "fef881179b52da05",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
         "helper": "helper",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "0d835acb4c290e09",
-      "source": "933de5462d51e7ba",
+      "hash": "31e90956fa14a65e",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "434fe10f993671fc",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Amount": "Hoeveelheid",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "b13359e11ea8dda7",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Amount": "Hoeveelheid",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
-      "hash": "8163cc4685d9525c",
-      "source": "7e007da3c1ed216e",
+      "hash": "d316d445d7c92b3c",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Counter: Create a counter 👻": "Teller: Een teller aanmaken 👻",
@@ -69,12 +113,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "80a88701cc450986",
-      "source": "acd0552b933fefd1",
+      "hash": "01ba98a8eecba1a7",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Counter: Delete a counter 👻": "Teller: Een teller verwijderen 👻",
@@ -93,18 +137,50 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-counter",
+      "hash": "9e2263adb6caf6e0",
+      "source": "c4477017efa4508f",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Initial value": "Beginwaarde",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Step": "Stap",
+        "Restore": "Herstellen",
+        "Icon": "Icoon",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "791c9ac1110e3213",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "b9cd3fb3e69600d0",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

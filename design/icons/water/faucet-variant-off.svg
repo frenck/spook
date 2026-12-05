@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>faucet, tap, kraan, wasserhahn, off</keywords>
+    <next-to>faucet-variant, faucet, water-off</next-to>
+  </metadata>
+  <path d="M17.11 19L16.11 18H16V17.89L13 14.89V18H11V12.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L19.11 21H3C3 19.9 3.9 19 5 19ZM19 7H19.5V9H16.5V7H17C17 6.54 16.83 5 15 5C13.17 5 13 6.54 13 7V9.8L11 7.8V7C11 5.39 12.07 3 15 3C17.93 3 19 5.39 19 7ZM7 12C7.55 12 8 12.45 8 13V18H6V15H3V14H6V13C6 12.45 6.45 12 7 12ZM18 13.59Q18 14.09 17.5 14.09Q17.29 14.09 17.15 13.95L16.02 12.82C16.1 12.35 16.51 12 17 12C17.55 12 18 12.45 18 13Z"/>
+</svg>

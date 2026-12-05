@@ -30,18 +30,20 @@
     },
     {
       "id": "actions",
-      "hash": "ff1e126cfe272185",
-      "source": "d9503b1621a5b107",
+      "hash": "c3f6257799082f0b",
+      "source": "24fbc8f07162950a",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Helpers": "Helpers",
         "action": "actie",
+        "automation": "automatisering",
         "device": "apparaat",
-        "helper": "helper"
+        "helper": "helper",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-members-to-a-group",
@@ -127,22 +129,23 @@
     },
     {
       "id": "repairs",
-      "hash": "423c34b5944d31e4",
-      "source": "77202f8d1ed61cd8",
+      "hash": "2ab67d5ed67a028e",
+      "source": "231ee185e6f2c073",
       "glossary": {
         "dashboard": "dashboard",
+        "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "22c39d16ab79e668",
-      "source": "ea5ec54d64609986",
+      "hash": "dd136a4d3f0f320f",
+      "source": "737564e3e46633fd",
       "glossary": {
-        "Remove these members": "Verwijder deze leden",
+        "Remove the deleted members": "Verwijder deze leden",
         "Let me fix it myself": "Ik los het zelf op",
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -150,12 +153,15 @@
         "Keep them, stop telling me": "Houden, zeg er niets meer over",
         "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "helper": "helper",
+        "integration": "integratie",
         "label": "label",
-        "repair": "reparatie"
+        "repair": "reparatie",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     }
   ]
 }

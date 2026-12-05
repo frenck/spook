@@ -1,0 +1,40 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "domintell",
+  "repository": "Domintell/ha_domintell",
+  "name": "Domintell",
+  "device": "Domintell DNET network interface",
+  "reviewed": {
+    "ref": "v0.11.0",
+    "manifest_sha256": "a78a9995cdda8a5c3a9987100342008b22433e00fe4b1dc7bb55a1326286d7ae",
+    "config_flow_sha256": "2278f56fcc7048a42b9999d4b1d4f77a40e11ac19adc256fa1c9d53d145a50c5",
+    "date": "2026-12-04",
+    "by": "frenck",
+    "evidence": "manifest.json:15 listens for Domintell's own _domintellmodule._tcp. config_flow.py:190-192 aborts on an IPv6 address. config_flow.py:194-199 aborts unless the name starts with dgqg or dnet, as written. config_flow.py:205-211 takes the module by the first label of its name. For a dgqg master only, config_flow.py:223-233 connects to it first and aborts when it refuses, which a master linked to a DNET does. A DNET gets no probe: config_flow.py:235 goes straight to the confirm form (config_flow.py:237-288), which connects only once the user submits it"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_domintellmodule._tcp.local.",
+        "name": "dnet*"
+      },
+      "require": [
+        {
+          "check": "name_starts_with",
+          "value": "dnet"
+        },
+        {
+          "check": "address",
+          "value": "ipv4"
+        }
+      ],
+      "class": "b",
+      "evidence": "manifest.json:15 with config_flow.py:197-206: the name has to start with dnet, in lower case as upstream checks it, and the address Home Assistant hands over has to be IPv4. Home Assistant matches the name in lower case, so Spook narrows the type to dnet* and adds the prefix exactly as upstream checks it"
+    }
+  ],
+  "left_out": [
+    "The dgqg masters on the same _domintellmodule._tcp: config_flow.py:230-240 connects to a master and aborts when it refuses the connection, as a master linked to a DNET (or one without its local API turned on) does. That is a probe Spook cannot make, so a master is not suggested."
+  ]
+}

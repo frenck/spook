@@ -1,0 +1,41 @@
+[
+  {
+    "protocol": "apps",
+    "service": "z2m_tracker",
+    "slug": "a1b2c3d4_other_app",
+    "name": "Other app",
+    "uuid": "9a41f0c2d7e34b5f9c08e6a1b3d5f720",
+    "config": {
+      "host": "7066b6f6-z2m-tracker",
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "Another app that announces the same name"
+  },
+  {
+    "protocol": "apps",
+    "service": "z2m_tracker",
+    "slug": "a1b2c3d4_xz2m_tracker",
+    "name": "Other app",
+    "uuid": "9a41f0c2d7e34b5f9c08e6a1b3d5f720",
+    "config": {
+      "host": "7066b6f6-z2m-tracker",
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "An app whose slug only ends in the same letters"
+  },
+  {
+    "protocol": "apps",
+    "service": "not_z2m_tracker",
+    "slug": "7066b6f6_z2m_tracker",
+    "name": "Z2M Device Tracker",
+    "uuid": "9a41f0c2d7e34b5f9c08e6a1b3d5f720",
+    "config": {
+      "host": "7066b6f6-z2m-tracker",
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "The right app, announcing another integration"
+  }
+]

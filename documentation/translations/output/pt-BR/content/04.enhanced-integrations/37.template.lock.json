@@ -5,28 +5,38 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b4652c97a689758b",
-      "source": "469db2196b24427b",
+      "hash": "568321fd79893733",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "ação",
+        "area": "área",
         "attribute": "atributo",
+        "device": "dispositivo",
         "entity": "entidade",
+        "floor": "andar",
         "helper": "helper",
+        "label": "etiqueta",
+        "state": "estado",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "112cd3dfd865cae4",
-      "source": "6d4ca756fe7c9819",
+      "hash": "e55f68728f8241c0",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "ação",
+        "area": "área",
         "attribute": "atributo",
+        "condition": "condição",
+        "device": "dispositivo",
         "entity": "entidade",
+        "floor": "andar",
         "helper": "helper",
         "integration": "integração",
+        "label": "etiqueta",
         "repair": "reparo",
         "script": "script",
         "state": "estado",
@@ -34,7 +44,7 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -74,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "93a800f9cb751c86",
-      "source": "8cba7291e0d75a31",
+      "hash": "92a4aa1a0e4d90ce",
+      "source": "a8958e071963120f",
       "glossary": {
         "action": "ação",
         "entity": "entidade",
@@ -89,12 +99,12 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "d8576bab24e4cd44",
-      "source": "fa33db4ce22982e7",
+      "hash": "1b0a3501db529a5d",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "ação",
         "attribute": "atributo",
@@ -109,7 +119,145 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "85efd256968712ef",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "2774cd499efea51c",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "floor": "andar",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "589159832a4a8129",
+      "source": "73b09b81a076dfd2",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "b25d78ce6a0852e8",
+      "source": "ab0fca07f482ce60",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "restart": "reiniciar",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "8117336668a810d7",
+      "source": "d6ce671bec3d8363",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "d46cbf7b9b7fadc3",
+      "source": "2b624a196f8678e4",
+      "glossary": {
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "blueprint": "blueprint",
+        "condition": "condição",
+        "entity": "entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "state": "estado",
+        "template": "template",
+        "trigger": "gatilho"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

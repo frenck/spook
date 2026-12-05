@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9be4a8b27f814132",
-      "source": "c519eaeac9c0179f",
+      "hash": "094b5233f1f557cc",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -14,35 +14,109 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "6fe96e787a2cc6b3",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "9f9f3343b9d8fc68",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "helper": "辅助元素",
-        "script": "脚本"
+        "script": "脚本",
+        "template": "模板"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "de36fc957841ca57",
-      "source": "933de5462d51e7ba",
+      "hash": "14a8f3ebcf223acd",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "a61af3850da7de5c",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Amount": "量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "no response": "无响应",
+        "integer": "整数",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "b1f85eb56caa6429",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Amount": "量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "no response": "无响应",
+        "integer": "整数",
+        "try this action": "试试这个动作"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
-      "hash": "16083e22db451a66",
-      "source": "7e007da3c1ed216e",
+      "hash": "9baa56efa840d8fa",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "添加动作",
         "Counter: Create a counter 👻": "计数器: 创建计数器 👻",
@@ -87,12 +161,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "38446f31237b6f34",
-      "source": "acd0552b933fefd1",
+      "hash": "f7e8835c51897a31",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "添加动作",
         "Counter: Delete a counter 👻": "计数器: 删除计数器 👻",
@@ -130,19 +204,69 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-counter",
+      "hash": "a1d28882745452e5",
+      "source": "c4477017efa4508f",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Initial value": "初始值",
+        "Minimum": "最小值",
+        "Maximum": "最大值",
+        "Step": "步长",
+        "Restore": "恢复",
+        "Icon": "图标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "integer": "整数",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "552ceb8e76787011",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "55f2ca9c62bfef93",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "辅助元素",
         "script": "脚本",
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>computer, small form factor, sff, pc</keywords>
+    <next-to>desktop-tower, desktop-classic, server</next-to>
+  </metadata>
+  <path d="M8 8H16C17.1 8 18 8.9 18 10V20C18 21.1 17.1 22 16 22H8C6.9 22 6 21.1 6 20V10C6 8.9 6.9 8 8 8ZM8 10V12H16V10ZM14 18V20H16V18Z"/>
+</svg>

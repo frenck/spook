@@ -2,13 +2,15 @@ source: https://github.com/home-assistant/core/issues/120191
 note: >-
   trigger_variables names the entity once and the template trigger reads it
   through a variable; the for duration also tries a variable. The entity only
-  appears as a plain variable value.
-out_of_scope: >-
-  A plain value under somebody's own variable is data until a template uses
-  it, and what a template does with a variable is only known while running.
+  appears as a plain variable value, and is_state looks it up (plan 5.4,
+  ruling 4: plain variables are followed into lookups). So is the state
+  is_state holds it to.
 expect:
   entities:
-    not_find: [binary_sensor.back_door]
+    find: [binary_sensor.back_door]
+  states:
+    find:
+      - binary_sensor.back_door: "on"
 ---
 alias: Back door left open
 trigger_variables:

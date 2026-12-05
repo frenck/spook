@@ -1,0 +1,128 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/53.update.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/53.update.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "0f72b48331719723",
+      "source": "29bb52000a7ef605",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "restart": "再起動"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "ccc01137ad86c3e5",
+      "source": "f3f8b743319fc313",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "label": "ラベル"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "7c0876e2401ce6ad",
+      "source": "d47a147f251f1e7f",
+      "glossary": {
+        "action": "アクション",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "install-all-updates",
+      "hash": "35cdff514857e7e6",
+      "source": "8f3076d662793739",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "Description": "説明",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "optional": "任意",
+        "string": "文字列",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "get-release-notes",
+      "hash": "726c55fa1c7163a5",
+      "source": "9aa88e58c34e205f",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Response variable": "応答変数",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Description": "説明",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "string": "文字列",
+        "boolean": "ブール値",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

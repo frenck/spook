@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "b5b6c36a1389b0a1",
-      "source": "ea5132a8d6637fe3",
+      "hash": "b2be0a64f04eba8d",
+      "source": "28ef7a60f8166f22",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -23,38 +23,43 @@
         "integration entry": "集成条目"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "a03e01aaecdcd9cc",
-      "source": "abd698e6a1e83727",
+      "hash": "59edcf043fb24db2",
+      "source": "3c18256735d35623",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Helpers": "辅助元素",
         "action": "动作",
+        "attribute": "属性",
         "automation": "自动化",
         "blueprint": "蓝图",
         "condition": "条件",
         "dashboard": "仪表盘",
         "device": "设备",
         "helper": "辅助元素",
+        "icon": "图标",
         "script": "脚本",
+        "snooze": "打盹",
         "state": "状态",
         "trigger": "触发条件",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "remove-spook",
-      "hash": "504b5c370af33d0c",
-      "source": "83c05426bd139ec0",
-      "glossary": {},
-      "model": "manual",
-      "date": "2026-11-25"
+      "hash": "aab303739c77bd15",
+      "source": "eac2d7aeef9d4871",
+      "glossary": {
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "id-1-remove-the-helpers",
@@ -73,8 +78,8 @@
     },
     {
       "id": "id-2-remove-the-integration",
-      "hash": "4113ac4bcfe240bf",
-      "source": "c88e49099e34854b",
+      "hash": "c90e562a1a3cf061",
+      "source": "640216e121550854",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -82,10 +87,11 @@
         "action": "动作",
         "device": "设备",
         "integration": "集成",
-        "integration entry": "集成条目"
+        "integration entry": "集成条目",
+        "repair": "修复"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "id-3-remove-the-files",
@@ -116,42 +122,50 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "42f033aca4aa4fec",
-      "source": "3cf941060ae06233",
+      "hash": "b7df5d9759cbad30",
+      "source": "6bb11d0172d1416e",
       "glossary": {
         "action": "动作",
         "condition": "条件",
         "dashboard": "仪表盘",
         "device": "设备",
         "helper": "辅助元素",
+        "icon": "图标",
+        "integration": "集成",
+        "integration entry": "集成条目",
         "repair": "修复",
         "repairs dashboard": "修复页面",
-        "restart": "重启",
+        "sidebar": "侧边栏",
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-stays",
-      "hash": "b95d7f1e1ec0eb1d",
-      "source": "37704d26f6f15e19",
+      "hash": "6500171f95344557",
+      "source": "61f8e681e9897fff",
       "glossary": {
+        "Settings": "设置",
+        "Areas, labels & zones": "区域、标签与地点",
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "device": "设备",
+        "label": "标签",
         "repair": "修复",
-        "script": "脚本"
+        "scene": "场景",
+        "script": "脚本",
+        "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-breaks",
-      "hash": "221ada1051c18f19",
-      "source": "05e831f887eb74f5",
+      "hash": "90a04e04a7a7d223",
+      "source": "539368079f1e44fc",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -159,12 +173,12 @@
         "dashboard": "仪表盘",
         "entity": "实体",
         "helper": "辅助元素",
+        "icon": "图标",
         "script": "脚本",
-        "snooze": "打盹",
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

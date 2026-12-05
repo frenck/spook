@@ -1,0 +1,15 @@
+[
+  {
+    "about": "A Prusa Connect server with its default title, TXT keys as Prusa's decision record lists them (version and address made up)",
+    "type": "_prusa-connect._tcp.local.",
+    "name": "Prusa Connect._prusa-connect._tcp.local.",
+    "hostname": "workshop.local.",
+    "ip_address": "192.168.1.80",
+    "port": 8080,
+    "properties": {
+      "path": "/",
+      "version": "0.1.0",
+      "api": "v1"
+    }
+  }
+]

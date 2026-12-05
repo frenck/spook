@@ -1,0 +1,269 @@
+# Valentine's Day: rose red and pink, and behind the dashboard, a table
+# set for the 14th of February: a garland of hearts on a cord, roses in a
+# vase, two candles, a letter, and petals on the table. Its colours are
+# its own, not taken from another theme.
+#
+# Rose leads: buttons and links. Plum is the second: the accent and the
+# focus ring. The cards glow rose. Errors are vermilion, a red that leans
+# to orange, so they never look like the rose; warnings amber, success
+# green, and information teal. Light mode is the day, in blush and cream;
+# dark mode the evening, in wine, by candlelight.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Valentine's Day 👻:
+  # Rose, and the steps of the frontend around it. Step 40 is links
+  # and small text in light mode.
+  ha-color-primary-05: "#2b0b18"
+  ha-color-primary-10: "#3e1425"
+  ha-color-primary-20: "#592037"
+  ha-color-primary-30: "#792e4c"
+  ha-color-primary-40: "#9f4166"
+  ha-color-primary-50: "#c04e7c"
+  ha-color-primary-60: "#f0659c"
+  ha-color-primary-70: "#fe8db6"
+  ha-color-primary-80: "#feb9cf"
+  ha-color-primary-90: "#ffe0e9"
+  ha-color-primary-95: "#fff0f4"
+
+  # Grays in the wine of the evening.
+  ha-color-neutral-05: "#1f0811"
+  ha-color-neutral-10: "#30101e"
+  ha-color-neutral-20: "#3f1c2b"
+  ha-color-neutral-30: "#492734"
+  ha-color-neutral-40: "#6b545c"
+  ha-color-neutral-50: "#826a72"
+  ha-color-neutral-60: "#9d828c"
+  ha-color-neutral-70: "#bfafb5"
+  ha-color-neutral-80: "#e0cfd5"
+  ha-color-neutral-90: "#f4ecee"
+  ha-color-neutral-95: "#fef5f8"
+
+  # Vermilion: danger and errors.
+  ha-color-red-05: "#320700"
+  ha-color-red-10: "#460e00"
+  ha-color-red-20: "#651801"
+  ha-color-red-30: "#892302"
+  ha-color-red-40: "#b33409"
+  ha-color-red-50: "#d83e06"
+  ha-color-red-60: "#fb653c"
+  ha-color-red-70: "#fc9478"
+  ha-color-red-80: "#fcbdab"
+  ha-color-red-90: "#fee2da"
+  ha-color-red-95: "#fff2ee"
+
+  # Amber, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#211401"
+  ha-color-orange-10: "#301f02"
+  ha-color-orange-20: "#482f03"
+  ha-color-orange-30: "#634206"
+  ha-color-orange-40: "#835a11"
+  ha-color-orange-50: "#9f6d13"
+  ha-color-orange-60: "#c68a20"
+  ha-color-orange-70: "#e9a226"
+  ha-color-orange-80: "#f5c480"
+  ha-color-orange-90: "#ffe4bf"
+  ha-color-orange-95: "#fff3e2"
+
+  # Green, for success.
+  ha-color-green-05: "#001b08"
+  ha-color-green-10: "#012910"
+  ha-color-green-20: "#033d1c"
+  ha-color-green-30: "#015428"
+  ha-color-green-40: "#097139"
+  ha-color-green-50: "#068845"
+  ha-color-green-60: "#23ab5c"
+  ha-color-green-70: "#48c675"
+  ha-color-green-80: "#98dba9"
+  ha-color-green-90: "#caf1d3"
+  ha-color-green-95: "#e4f9e8"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#b33409"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#9f4166"
+      ha-color-on-primary-normal: "#792e4c"
+      ha-color-on-neutral-quiet: "#6b545c"
+      ha-color-on-neutral-normal: "#564048"
+      ha-color-on-danger-quiet: "#b33409"
+      ha-color-on-danger-normal: "#892302"
+      ha-color-on-warning-quiet: "#835a11"
+      ha-color-on-warning-normal: "#634206"
+      ha-color-on-success-quiet: "#097139"
+      ha-color-on-success-normal: "#015428"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#9d828c"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#b33409"
+      ha-color-fill-danger-loud-hover: "#892302"
+      ha-color-fill-danger-loud-active: "#b33409"
+      ha-color-fill-warning-loud-resting: "#835a11"
+      ha-color-fill-warning-loud-hover: "#634206"
+      ha-color-fill-warning-loud-active: "#835a11"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#097139"
+      ha-color-fill-success-loud-hover: "#015428"
+      ha-color-fill-success-loud-active: "#097139"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Rose for links and buttons, plum for the accent and the focus
+      # ring: both darkened for daylight, with white text on them.
+      primary-color: "#9f4166"
+      accent-color: "#933f99"
+      ha-color-focus: "#933f99"
+      primary-background-color: "#fef5f8"
+      secondary-background-color: "#f4ecee"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a rose edge, with a rose glow.
+      ha-card-border-color: "#feb9cf"
+      ha-card-box-shadow: "0 0 18px rgba(232, 58, 110, 0.3)"
+
+      # A table set for Valentine's Day: hearts on a cord, roses in a
+      # vase, candles and a letter, in pale colours, light enough for the
+      # text on the page. Blush at the top, cream at the bottom.
+      lovelace-background: "url('/api/spook/themes/valentines-day-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #ffecf2 0%, #fff6f3 60%, #fffcf7 100%)"
+
+      ha-color-text-primary: "#3f1c2b"
+      ha-color-text-secondary: "#735c64"
+      primary-text-color: "#3f1c2b"
+      secondary-text-color: "#735c64"
+      disabled-text-color: "#9d828c"
+      state-icon-color: "#735c64"
+
+      error-color: "#b33409"
+      warning-color: "#835a11"
+      success-color: "#097139"
+      info-color: "#046d76"
+
+      # YAML and templates in the colours of Valentine's Day, darkened to read on
+      # white. All of them: the frontend's own for light mode are not these.
+      codemirror-property: "#933f99"
+      codemirror-variable: "#3f1c2b"
+      codemirror-def: "#933f99"
+      codemirror-keyword: "#9f4166"
+      codemirror-string: "#835a11"
+      codemirror-string-2: "#835a11"
+      codemirror-string2: "#835a11"
+      codemirror-number: "#b33409"
+      codemirror-atom: "#046d76"
+      codemirror-builtin: "#046d76"
+      codemirror-type: "#097139"
+      codemirror-qualifier: "#835a11"
+      codemirror-variable-2: "#046d76"
+      codemirror-variable-3: "#097139"
+      codemirror-tag: "#9f4166"
+      codemirror-meta: "#835a11"
+      codemirror-attribute: "#933f99"
+      codemirror-operator: "#9f4166"
+      codemirror-comment: "#046d76"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#8e747d"
+
+      # Pink for links and buttons, with the wine as text on it.
+      ha-color-primary-60: "#ff7bad"
+      ha-color-fill-primary-loud-resting: "#ff7bad"
+      ha-color-fill-primary-loud-hover: "#fe9cbe"
+      ha-color-fill-primary-loud-active: "#fd75a9"
+      ha-color-on-primary-loud: "#30101e"
+      ha-color-border-primary-loud: "#ff7bad"
+
+      # Plum for the focus ring.
+      ha-color-focus: "#c66ecb"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#7f676f"
+      ha-color-fill-neutral-loud-hover: "#826a72"
+      ha-color-fill-neutral-loud-active: "#7f676f"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#fe82b0"
+      ha-color-on-neutral-normal: "#bfafb5"
+
+      # Danger, warning and success like the pink: a light fill with the
+      # wine as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fb6e47"
+      ha-color-fill-danger-loud-hover: "#fd9173"
+      ha-color-fill-danger-loud-active: "#fb6e47"
+      ha-color-on-danger-loud: "#30101e"
+      ha-color-on-danger-normal: "#fc8b6c"
+      ha-color-border-danger-normal: "#fb6e47"
+      ha-color-border-danger-loud: "#fb6e47"
+      ha-color-fill-warning-loud-resting: "#fdbc58"
+      ha-color-fill-warning-loud-hover: "#ffcf8d"
+      ha-color-fill-warning-loud-active: "#fdbc58"
+      ha-color-on-warning-loud: "#30101e"
+      ha-color-on-warning-normal: "#fdbc58"
+      ha-color-border-warning-normal: "#fdbc58"
+      ha-color-border-warning-loud: "#fdbc58"
+      ha-color-fill-success-loud-resting: "#3cbc6c"
+      ha-color-fill-success-loud-hover: "#53d07e"
+      ha-color-fill-success-loud-active: "#3cbc6c"
+      ha-color-on-success-loud: "#30101e"
+      ha-color-on-success-normal: "#3cbc6c"
+      ha-color-border-success-loud: "#3cbc6c"
+
+      primary-color: "#ff7bad"
+      # The accent is plum, like the count next to Settings.
+      accent-color: "#c66ecb"
+      text-accent-color: "#30101e"
+      text-primary-color: "#30101e"
+      primary-background-color: "#1f0811"
+      secondary-background-color: "#3f1c2b"
+      card-background-color: "#30101e"
+      clear-background-color: "#1f0811"
+
+      # Cards on a rose edge, with a rose glow.
+      ha-card-border-color: "#9f4166"
+      ha-card-box-shadow: "0 0 18px rgba(232, 58, 110, 0.22)"
+
+      # The same table in the evening, the candles lit, the moon in the
+      # window. Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/valentines-day-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #1f0811 0%, #30101e 55%, #42182a 100%)"
+
+      ha-color-text-primary: "#faf2f4"
+      ha-color-text-secondary: "#bfafb5"
+      primary-text-color: "#faf2f4"
+      secondary-text-color: "#bfafb5"
+      disabled-text-color: "#826a72"
+      state-icon-color: "#bfafb5"
+
+      error-color: "#fb6e47"
+      warning-color: "#fdbc58"
+      success-color: "#3cbc6c"
+      info-color: "#32c4d3"
+
+      codemirror-property: "#d686da"
+      codemirror-variable: "#faf2f4"
+      codemirror-def: "#d686da"
+      codemirror-keyword: "#fd75a9"
+      codemirror-string: "#fdbc58"
+      codemirror-string-2: "#fdbc58"
+      codemirror-string2: "#fdbc58"
+      codemirror-number: "#fb7e5c"
+      codemirror-atom: "#32c4d3"
+      codemirror-builtin: "#32c4d3"
+      codemirror-type: "#3cbc6c"
+      codemirror-qualifier: "#fdbc58"
+      codemirror-variable-2: "#32c4d3"
+      codemirror-variable-3: "#3cbc6c"
+      codemirror-tag: "#fd75a9"
+      codemirror-meta: "#fdbc58"
+      codemirror-attribute: "#d686da"
+      codemirror-operator: "#fd75a9"
+      codemirror-comment: "#32c4d3"

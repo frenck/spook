@@ -59,6 +59,9 @@ The first document says what the case is:
 - `out_of_scope` (optional): a reason Spook leaves something in this case
   alone on purpose. It needs a `not_find` rule naming what is left alone, so a
   reader that starts taking it fails the case instead of passing silently.
+- `setup` (optional): integrations the house has on top of the usual, set up
+  without configuration. Only for a case that needs their actions, like
+  `input_number.set_value` handed a `number` entity.
 
 The second document is the configuration as written: one automation, one
 script (its body, with `sequence`), or one dashboard, view or card. Home
@@ -74,17 +77,26 @@ any repair looks.
 
 Every case is handed to Home Assistant's own setup for its kind, then to the
 repairs for that kind. The house is empty, so what a repair would report as unknown is every
-reference it reads. Three types are taken one step earlier:
+reference it reads. Some types are taken one step earlier:
 
 - `triggers` and `conditions`: every key the repair reads, because Home
   Assistant's own platforms always exist.
+- `split_devices` and `split_device_event_triggers`: every device ID the
+  repair reads, as if each were the ID of a device Home Assistant split. In a
+  house, only an ID Home Assistant lists as split is reported. The event
+  triggers have the IDs they filter on, the other the rest.
 - `attributes` and `states`: the pairs the repair would ask the recorder about,
   as `entity_id: value`. That holds for dashboards too: the attributes and
   states their cards, conditions and filters name. A value of an attribute,
   waited for in place of a state, is written the way the issue writes it:
   `climate.hall[hvac_action]: "heating"`, quotes and all, since `0` and `"0"`
   are not the same value to an attribute. In an `expect` rule that is
-  `climate.hall[hvac_action]: '"heating"'`.
+  `climate.hall[hvac_action]: '"heating"'`. A state compared as one of a
+  list, or as what it must not be, says so, with every state of that
+  comparison: `light.kitchen: home (one of "home", "on")`, or
+  `light.kitchen: none (not one of "none", "unknown")`. A guard like that,
+  or a list with a state that can happen, is fine in a house. The corpus
+  shows how a state was read, not whether a house would report it.
 
 Two say what their repair judges from the text alone, the same in any house:
 
@@ -139,15 +151,22 @@ Not every reference Spook does not read is a miss. These are left alone on
 purpose, and a case showing one says so with `out_of_scope`:
 
 - keys a custom card invents for itself. Spook reads the keys every card
-  shares and the custom card shapes it claims (Bubble Card, the Mushroom
-  template card's `area`);
+  shares, the keys of a custom card itself that end in `_entity` (not in a
+  dict below it), and the custom card shapes it claims (Bubble Card, the
+  Mushroom template card's `area`);
 - templates and JavaScript on dashboards, which the frontend or a card
-  renders;
+  renders, apart from what the markdown card's template looks up by a
+  literal written whole, like `states('sensor.outdoor_temperature')`;
 - IDs handed to template functions, apart from the device lookups and the
   area, floor and label lookups with the ID written out in them, like
   `area_entities('kitchen')`;
-- plain values in variables and `for_each` items under keys of somebody's
-  own, which are data until a template uses them.
+- `for_each` items, apart from a list written out whose own sequence looks
+  an item up through `repeat.item`, or hands it whole to `entity_id`. Only
+  that sequence: a repeat inside it has a `repeat` of its own. A variable
+  set in that sequence to `{{ repeat.item }}`, or one key of it, and
+  nothing else, holds the items there too; one with a filter, text or an
+  `if` in it is not followed. A templated `for_each` is whatever it
+  renders to. Plain `variables:` a template uses are followed.
 
 A case whose note says a real reference is not read has either a
 `known_issue` or an `out_of_scope`, never neither.

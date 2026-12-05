@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.const import (
     EVENT_COMPONENT_LOADED,
     EVENT_CORE_CONFIG_UPDATE,
-    EVENT_HOMEASSISTANT_STARTED,
     EVENT_STATE_CHANGED,
 )
 from homeassistant.core import callback
@@ -23,8 +22,9 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ....const import LOGGER
 from ....customize_reloads import async_follow_customize_reloads
-from ....icon_checking import async_get_mdi_icons, async_suggest
-from ....repairs import AbstractSpookRepair
+from ....icon_checking import async_require_mdi_icons, async_suggest
+from ....local_icons import async_follow_local_icons
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Mapping
@@ -68,7 +68,6 @@ class SpookRepair(AbstractSpookRepair):
     domain = "homeassistant"
     repair = "unknown_icons"
     inspect_events = {
-        EVENT_HOMEASSISTANT_STARTED,
         EVENT_COMPONENT_LOADED,
         EVENT_CORE_CONFIG_UPDATE,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
@@ -77,6 +76,8 @@ class SpookRepair(AbstractSpookRepair):
         lr.EVENT_LABEL_REGISTRY_UPDATED,
         cr.EVENT_CATEGORY_REGISTRY_UPDATED,
     }
+    inspect_entity_registry_fields = frozenset({"icon"})
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_on_reload = True
     automatically_clean_up_issues = True
 
@@ -121,14 +122,19 @@ class SpookRepair(AbstractSpookRepair):
             )
         )
 
+        # A `my:` icon is known by its file, and nothing announces
+        # one that came, went or broke.
+        self._event_subs.add(
+            async_follow_local_icons(
+                self.hass, self.inspect_debouncer.async_schedule_call
+            )
+        )
+
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
-        self.possible_issue_ids.add(self.repair)
-
-        if (icons := await async_get_mdi_icons(self.hass)) is None:
-            return
+        icons = await async_require_mdi_icons(self.hass)
 
         # In the order they are read, so each kind of setting stays together.
         found = [

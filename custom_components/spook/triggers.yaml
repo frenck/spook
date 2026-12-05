@@ -316,3 +316,12 @@ flapping:
       selector:
         duration:
 user_added:
+signed_in:
+  fields:
+    person:
+      required: false
+      example: person.frenck
+      selector:
+        entity:
+          domain: person
+          multiple: true

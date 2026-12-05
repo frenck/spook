@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b8e34ec1f53562a5",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "8bc9bfd5d215beed",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "00d5e5690d487824",
-      "source": "51e0c09893147eb0",
+      "hash": "e19326c3e2ff6d5f",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -28,17 +28,17 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "401012a87597a9eb",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "622f9909d02b19e7",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -100,6 +100,38 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "0686bb91c3309f3c",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Duration": "Duração",
+        "Restore": "Restaurar",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "user": "usuário",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "02baad2c4af03aa9",
       "source": "4ee0679030720850",
@@ -125,16 +157,45 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "6effca2be1b02433",
+      "source": "fddb4c336e359ca1",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Mode": "Modo",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "78c33fb16acffd35",
-      "source": "05296846e851cdd2",
+      "hash": "68218eac63ca8867",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "ação",
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

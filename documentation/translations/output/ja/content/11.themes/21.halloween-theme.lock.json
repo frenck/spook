@@ -1,0 +1,32 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/21.halloween-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/21.halloween-theme.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c75b05bd8de3d8b7",
+      "source": "81fe80ab204fcb0c",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "scene": "シーン"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "0fd05961445cd366",
+      "source": "904f4b5151555fc7",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "scene": "シーン",
+        "template": "テンプレート",
+        "float": "浮動小数点数"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

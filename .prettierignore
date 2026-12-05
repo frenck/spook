@@ -17,3 +17,45 @@ documentation/screenshots/.state/
 # would change it back.
 documentation/translations/output/
 documentation/translations/corpus/*/glossary.generated.yml
+
+# Written by design/icons/icons.py, one icon a line and no spaces, for the
+# icon browser on the website. A test compares it with what the script writes.
+documentation/public/data/icons.json
+
+# The keywords of the icons in other languages: Weblate's, like the
+# translations of the integration.
+design/icons/keywords/*.json
+!design/icons/keywords/en.json
+
+# Written by the scripts in design/spook from spook.svg and spook.css. The next
+# run writes them again, so formatting them here only adds churn.
+design/spook/preview.html
+design/spook/export/
+design/spook/emoji/
+design/spook/stickers/
+design/spook/meetup/
+
+# Written by Nuxt UI's Vite plugin whenever the panel builds, in its own style.
+frontend/panel/auto-imports.d.ts
+frontend/panel/components.d.ts
+
+# A snapshot of the Marketplace's catalog, one repository a line, to keep it
+# small. Spread out by a formatter it grows by a fifth.
+tests/fixtures/marketplace_catalog.json
+
+# Written by script/generate_discovery_schema.py from the probatio schema. A
+# test compares it with what the script writes, so it stays in that shape.
+custom_components/spook/discovery/catalog.schema.json
+
+# The medium home of the search benchmark, one record a line, so a change to
+# one entity is one line in a diff.
+tests/fixtures/home_search_medium.json
+
+# Written by design/icons/icons.py, one icon a line, so two pull requests that
+# add different icons to a family change different lines.
+custom_components/spook/icon_sets/spook/
+frontend/dashboard/src/icons/spook/
+
+# Written by script/build_ideas.py from the research and the curation. A test
+# compares them with what the script writes, so they stay in its shape.
+custom_components/spook/ideas/catalogue/

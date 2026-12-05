@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import callback, split_entity_id, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 
 from ....const import LOGGER
 from ....entity_filtering import async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -79,10 +78,12 @@ class SpookRepair(AbstractSpookRepair):
     domain = "assist_pipeline"
     repair = "unknown_engines"
     inspect_events = {
-        EVENT_HOMEASSISTANT_STARTED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     automatically_clean_up_issues = True
+    # By the ID of the pipeline every issue is filed under.
+    excluded_by_label = "assist_pipeline"
 
     _following_pipelines = False
 
@@ -98,8 +99,6 @@ class SpookRepair(AbstractSpookRepair):
         known_entity_ids = async_get_all_entity_ids(self.hass)
 
         for pipeline in _async_get_pipelines(self.hass):
-            self.possible_issue_ids.add(pipeline.id)
-
             unknown = {
                 step: engine
                 for field, (domain, step) in PIPELINE_ENGINES.items()

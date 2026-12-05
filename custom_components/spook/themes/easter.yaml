@@ -1,0 +1,269 @@
+# Easter: spring green and tulip pink on a spring meadow, and behind the
+# dashboard, painted eggs in the grass, tulips and daffodils, a hare on the
+# hill, and a blossom branch. Its colours are its own, not taken from
+# another theme.
+#
+# Spring green leads: buttons and links. Tulip pink is the second: the
+# accent, the focus ring, and the soft glow around the cards. Errors are
+# red, pulled toward orange to stay apart from the tulip; warnings
+# daffodil yellow, success teal, and information sky blue. Light
+# mode is a spring day; dark mode the same meadow at dusk.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Easter 👻:
+  # Spring green, and the steps of the frontend around it. Step 40 is links
+  # and small text in light mode.
+  ha-color-primary-05: "#0a1a00"
+  ha-color-primary-10: "#122800"
+  ha-color-primary-20: "#1e3b01"
+  ha-color-primary-30: "#2b5202"
+  ha-color-primary-40: "#396a02"
+  ha-color-primary-50: "#4a8509"
+  ha-color-primary-60: "#5fa715"
+  ha-color-primary-70: "#7ac23d"
+  ha-color-primary-80: "#acd990"
+  ha-color-primary-90: "#d5f0c5"
+  ha-color-primary-95: "#e9f9e0"
+
+  # Grays in the blue green of a spring dusk.
+  ha-color-neutral-05: "#0b1517"
+  ha-color-neutral-10: "#112020"
+  ha-color-neutral-20: "#1a2a29"
+  ha-color-neutral-30: "#243433"
+  ha-color-neutral-40: "#525b5b"
+  ha-color-neutral-50: "#677271"
+  ha-color-neutral-60: "#818c8b"
+  ha-color-neutral-70: "#aeb5b4"
+  ha-color-neutral-80: "#ced5d4"
+  ha-color-neutral-90: "#ebefee"
+  ha-color-neutral-95: "#f4f8f7"
+
+  # Red: danger and errors.
+  ha-color-red-05: "#340400"
+  ha-color-red-10: "#490901"
+  ha-color-red-20: "#691102"
+  ha-color-red-30: "#8f1901"
+  ha-color-red-40: "#b42507"
+  ha-color-red-50: "#dc3717"
+  ha-color-red-60: "#ff6042"
+  ha-color-red-70: "#fe927c"
+  ha-color-red-80: "#febcad"
+  ha-color-red-90: "#ffe1da"
+  ha-color-red-95: "#fff1ed"
+
+  # Daffodil yellow, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#211401"
+  ha-color-orange-10: "#311f00"
+  ha-color-orange-20: "#482f01"
+  ha-color-orange-30: "#634203"
+  ha-color-orange-40: "#7e5604"
+  ha-color-orange-50: "#9e6c0b"
+  ha-color-orange-60: "#c78909"
+  ha-color-orange-70: "#eaa10c"
+  ha-color-orange-80: "#f2c583"
+  ha-color-orange-90: "#fee4be"
+  ha-color-orange-95: "#fff2df"
+
+  # Teal, for success: apart from the green that leads.
+  ha-color-green-05: "#001a17"
+  ha-color-green-10: "#002824"
+  ha-color-green-20: "#013b36"
+  ha-color-green-30: "#03524b"
+  ha-color-green-40: "#046a61"
+  ha-color-green-50: "#0d857a"
+  ha-color-green-60: "#07a79a"
+  ha-color-green-70: "#2dc4b6"
+  ha-color-green-80: "#91d9cf"
+  ha-color-green-90: "#c7f0e9"
+  ha-color-green-95: "#e2f9f5"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#b42507"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#396a02"
+      ha-color-on-primary-normal: "#2b5202"
+      ha-color-on-neutral-quiet: "#525b5b"
+      ha-color-on-neutral-normal: "#3e4847"
+      ha-color-on-danger-quiet: "#b42507"
+      ha-color-on-danger-normal: "#8f1901"
+      ha-color-on-warning-quiet: "#7e5604"
+      ha-color-on-warning-normal: "#634203"
+      ha-color-on-success-quiet: "#046a61"
+      ha-color-on-success-normal: "#03524b"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#7f8a89"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#b42507"
+      ha-color-fill-danger-loud-hover: "#8f1901"
+      ha-color-fill-danger-loud-active: "#b42507"
+      ha-color-fill-warning-loud-resting: "#7e5604"
+      ha-color-fill-warning-loud-hover: "#634203"
+      ha-color-fill-warning-loud-active: "#7e5604"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#046a61"
+      ha-color-fill-success-loud-hover: "#03524b"
+      ha-color-fill-success-loud-active: "#046a61"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Green for links and buttons, tulip pink for the accent and the focus
+      # ring: both darkened for daylight, with white text on them.
+      primary-color: "#396a02"
+      accent-color: "#af2064"
+      ha-color-focus: "#af2064"
+      primary-background-color: "#f4f8f7"
+      secondary-background-color: "#ebefee"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a pink edge, with a soft glow, like blossom.
+      ha-card-border-color: "#ffb8cf"
+      ha-card-box-shadow: "0 0 18px rgba(255, 111, 168, 0.3)"
+
+      # A spring day: eggs in the grass, tulips and daffodils, a hare on the
+      # hill, a blossom branch, and a little house on the far hill, in pale
+      # spring colours, light enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/easter-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #eef4ff 0%, #f6f8ff 60%, #fbfdf6 100%)"
+
+      ha-color-text-primary: "#1a2a29"
+      ha-color-text-secondary: "#5a6463"
+      primary-text-color: "#1a2a29"
+      secondary-text-color: "#5a6463"
+      disabled-text-color: "#818c8b"
+      state-icon-color: "#5a6463"
+
+      error-color: "#b42507"
+      warning-color: "#7e5604"
+      success-color: "#046a61"
+      info-color: "#196297"
+
+      # YAML and templates in the colours of Easter, darkened to read on
+      # white. All of them: the frontend's own for light mode are not these.
+      codemirror-property: "#af2064"
+      codemirror-variable: "#1a2a29"
+      codemirror-def: "#af2064"
+      codemirror-keyword: "#396a02"
+      codemirror-string: "#7e5604"
+      codemirror-string-2: "#7e5604"
+      codemirror-string2: "#7e5604"
+      codemirror-number: "#b42507"
+      codemirror-atom: "#196297"
+      codemirror-builtin: "#196297"
+      codemirror-type: "#046a61"
+      codemirror-qualifier: "#7e5604"
+      codemirror-variable-2: "#196297"
+      codemirror-variable-3: "#046a61"
+      codemirror-tag: "#396a02"
+      codemirror-meta: "#7e5604"
+      codemirror-attribute: "#af2064"
+      codemirror-operator: "#396a02"
+      codemirror-comment: "#196297"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#727e7c"
+
+      # Spring green for links and buttons, with the dusk as text on it.
+      ha-color-primary-60: "#7cc540"
+      ha-color-fill-primary-loud-resting: "#7cc540"
+      ha-color-fill-primary-loud-hover: "#8cd753"
+      ha-color-fill-primary-loud-active: "#7cc540"
+      ha-color-on-primary-loud: "#112020"
+      ha-color-border-primary-loud: "#7cc540"
+
+      # Tulip pink for the focus ring.
+      ha-color-focus: "#ff6fa8"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#646f6e"
+      ha-color-fill-neutral-loud-hover: "#677271"
+      ha-color-fill-neutral-loud-active: "#646f6e"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#7cc540"
+      ha-color-on-neutral-normal: "#aeb5b4"
+
+      # Danger, warning and success like the green: a light fill with the
+      # dusk as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#ff6a4e"
+      ha-color-fill-danger-loud-hover: "#fe9079"
+      ha-color-fill-danger-loud-active: "#ff6a4e"
+      ha-color-on-danger-loud: "#112020"
+      ha-color-on-danger-normal: "#fe8971"
+      ha-color-border-danger-normal: "#ff6a4e"
+      ha-color-border-danger-loud: "#ff6a4e"
+      ha-color-fill-warning-loud-resting: "#f0a500"
+      ha-color-fill-warning-loud-hover: "#ffb73f"
+      ha-color-fill-warning-loud-active: "#f0a500"
+      ha-color-on-warning-loud: "#112020"
+      ha-color-on-warning-normal: "#f0a500"
+      ha-color-border-warning-normal: "#f0a500"
+      ha-color-border-warning-loud: "#f0a500"
+      ha-color-fill-success-loud-resting: "#2ec4b6"
+      ha-color-fill-success-loud-hover: "#47d6c7"
+      ha-color-fill-success-loud-active: "#2ec4b6"
+      ha-color-on-success-loud: "#112020"
+      ha-color-on-success-normal: "#2ec4b6"
+      ha-color-border-success-loud: "#2ec4b6"
+
+      primary-color: "#7cc540"
+      # The accent is tulip pink, like the count next to Settings.
+      accent-color: "#ff6fa8"
+      text-accent-color: "#112020"
+      text-primary-color: "#112020"
+      primary-background-color: "#0b1517"
+      secondary-background-color: "#1a2a29"
+      card-background-color: "#112020"
+      clear-background-color: "#0b1517"
+
+      # Cards on a pink edge, with a soft glow, like blossom.
+      ha-card-border-color: "#b42668"
+      ha-card-box-shadow: "0 0 18px rgba(255, 111, 168, 0.22)"
+
+      # The same meadow at dusk, under a crescent moon and the first stars.
+      # Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/easter-dusk.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0b1517 0%, #112020 55%, #1a2c2a 100%)"
+
+      ha-color-text-primary: "#f1f5f4"
+      ha-color-text-secondary: "#aeb5b4"
+      primary-text-color: "#f1f5f4"
+      secondary-text-color: "#aeb5b4"
+      disabled-text-color: "#677271"
+      state-icon-color: "#aeb5b4"
+
+      error-color: "#ff6a4e"
+      warning-color: "#f0a500"
+      success-color: "#2ec4b6"
+      info-color: "#6fb3ee"
+
+      codemirror-property: "#fe73a9"
+      codemirror-variable: "#f1f5f4"
+      codemirror-def: "#fe73a9"
+      codemirror-keyword: "#7cc540"
+      codemirror-string: "#f0a500"
+      codemirror-string-2: "#f0a500"
+      codemirror-string2: "#f0a500"
+      codemirror-number: "#fe7b61"
+      codemirror-atom: "#6fb3ee"
+      codemirror-builtin: "#6fb3ee"
+      codemirror-type: "#2ec4b6"
+      codemirror-qualifier: "#f0a500"
+      codemirror-variable-2: "#6fb3ee"
+      codemirror-variable-3: "#2ec4b6"
+      codemirror-tag: "#7cc540"
+      codemirror-meta: "#f0a500"
+      codemirror-attribute: "#fe73a9"
+      codemirror-operator: "#7cc540"
+      codemirror-comment: "#6fb3ee"

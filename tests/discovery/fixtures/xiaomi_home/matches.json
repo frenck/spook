@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Xiaomi router running the central hub, as the debug log in XiaoMi/ha_xiaomi_home issue 1194 shows it; the profile rebuilt from the logged did, group ID and role",
+    "type": "_miot-central._tcp.local.",
+    "name": "xiaomi-gateway-hub1-4388._miot-central._tcp.local.",
+    "hostname": "XiaoQiang.local.",
+    "ip_address": "192.168.1.1",
+    "port": 18883,
+    "properties": {
+      "profile": "AQAAAAAziNDkLSo7sbq8yaUAAAAQAAIA"
+    }
+  }
+]

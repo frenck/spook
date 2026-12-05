@@ -1,0 +1,98 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/71.alarm-control-panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/71.alarm-control-panel.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "033065d5ae0fa27c",
+      "source": "4a6c38336bf76dc2",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "a004ced818d4b36f",
+      "source": "3dedb69af9514c84",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "integration": "integración",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "3055cc2a5d5b5e2e",
+      "source": "490ff3eebbffcb47",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-default-code",
+      "hash": "d5094a6e3a6470b2",
+      "source": "e401ab135a8a626f",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Entity": "Entidad",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "label": "etiqueta",
+        "logs": "registros",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list": "lista",
+        "number": "número",
+        "try this action": "prueba esta acción",
+        "recorder": "registrador"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "b5db05835df84339",
+      "source": "cd2db2a25eff2646",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "use cases": "casos de uso"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

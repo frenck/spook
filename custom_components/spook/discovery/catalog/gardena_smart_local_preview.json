@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "gardena_smart_local_preview",
+  "repository": "cloudless-garden/ha-gardena-smart-local-preview",
+  "name": "GARDENA smart local (preview)",
+  "device": "GARDENA smart Gateway",
+  "reviewed": {
+    "ref": "v0.5.0",
+    "manifest_sha256": "9366be5515ec843f1d4d53b5e437d6bbd9dfecc9d987e7915e5e91fa960f4ad5",
+    "config_flow_sha256": "94d7028ae0a43d945d2e57cb9d57e25235336ad0d486f283f14cc70382c1812d",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:12 matches _gardena-smart._tcp. config_flow.py:97-114 keys the gateway on its host name and shows the confirm card for every one of them, without asking anything. The integration is GARDENA GmbH's own (SPDX headers and README)"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_gardena-smart._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:12. A service type of GARDENA's own gateway; upstream's tests/test_config_flow.py announces it as GARDENA-123456._gardena-smart._tcp.local. on port 8443, and the README reaches the gateway at GARDENA-123456.local"
+    }
+  ]
+}

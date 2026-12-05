@@ -43,17 +43,18 @@
     },
     {
       "id": "a-repair-is-wrong",
-      "hash": "e2fa42abe9b373d3",
-      "source": "cc11f859af65ec2a",
+      "hash": "059c87570fca19ed",
+      "source": "3830999eb4010412",
       "glossary": {
         "Ignore": "忽略",
         "automation": "自动化",
         "dashboard": "仪表盘",
+        "label": "标签",
         "repair": "修复",
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "a-repair-came-back-after-i-ignored-it",
@@ -72,6 +73,50 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "excluded-from-spook",
+      "hash": "478f6a1640db2d42",
+      "source": "2d5131f888b85804",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "alert": "警报",
+        "area": "区域",
+        "automation": "自动化",
+        "blueprint": "蓝图",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "issue": "问题",
+        "label": "标签",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-label",
+      "hash": "7e3755eea19bd11e",
+      "source": "a4abca8a27c971f1",
+      "glossary": {
+        "area": "区域",
+        "device": "设备",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "an-action-is-not-in-the-list",

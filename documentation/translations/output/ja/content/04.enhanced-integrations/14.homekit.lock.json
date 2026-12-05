@@ -5,15 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "48e828be7b333143",
-      "source": "a382856cb04140aa",
+      "hash": "8681e32583306114",
+      "source": "3c961a94eee41d8e",
       "glossary": {
         "dashboard": "ダッシュボード",
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "intro",
@@ -41,8 +41,8 @@
     },
     {
       "id": "unknown-entities",
-      "hash": "2a0cb0585c6024ba",
-      "source": "9ad264743213f44b",
+      "hash": "851e8994090fc40e",
+      "source": "5b9b93d7e8f647bc",
       "glossary": {
         "Settings": "設定",
         "Devices & services": "デバイスとサービス",
@@ -58,7 +58,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }

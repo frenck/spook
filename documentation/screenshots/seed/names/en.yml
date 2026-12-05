@@ -73,6 +73,8 @@ sensor:
   energy_meter: Energy meter
   living_room_thermometer: Living room temperature
   basement_humidity: Basement humidity
+  garage_temperature: Garage temperature
+  garage_sensor_battery: Garage sensor battery
 
 select:
   ghost_mood:
@@ -229,6 +231,7 @@ user:
 
 binary_sensor:
   front_door: Front door
+  garage_door_contact: Garage door contact
 
 climate:
   bedroom_thermostat: Bedroom thermostat
@@ -272,6 +275,10 @@ calendar:
 todo:
   shopping_list: Shopping list
 
+# Found on the network, never set up: the discovery the guide ignores.
+discovered:
+  living_room_tv: Living room TV
+
 blueprints:
   door_light:
     name: Light on when a door opens
@@ -289,6 +296,7 @@ blueprints:
 # What the action shots type into the Actions tool: new things to create,
 # and aliases to give.
 examples:
+  browser_tab: Beach house
   new_area: Secret room
   new_area_alias: Hideout
   area_alias: Lounge

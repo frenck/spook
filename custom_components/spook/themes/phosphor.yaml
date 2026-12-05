@@ -1,0 +1,202 @@
+# Phosphor: the green screen of an old terminal. Green text glowing on
+# glass that is nearly black, scanlines over the dashboard, and a soft
+# glow around every card. Its colours are its own, not taken from another
+# theme or from a product: the green of the phosphor in a monochrome
+# monitor, with the amber of its sibling for warnings.
+#
+# Green leads: text, buttons, links, the focus ring, success. It comes in
+# a few brightnesses, like on a real screen: bright for the things to act
+# on, pale for text, dim for what matters less. Amber is the one warm
+# colour, for warnings and strings in code. Errors are red.
+#
+# Night only: there is no light mode. A terminal glows in the dark, so the
+# frontend shows this theme dark, whatever the device prefers.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text.
+Phosphor 👻:
+  # The green of the phosphor, and the steps of the frontend around it.
+  ha-color-primary-05: "#001702"
+  ha-color-primary-10: "#002304"
+  ha-color-primary-20: "#013509"
+  ha-color-primary-30: "#02470f"
+  ha-color-primary-40: "#015b15"
+  ha-color-primary-50: "#04721e"
+  ha-color-primary-60: "#39ff5a"
+  ha-color-primary-70: "#abffae"
+  ha-color-primary-80: "#81e186"
+  ha-color-primary-90: "#bff5c0"
+  ha-color-primary-95: "#ddfcdd"
+
+  # Grays with a hint of green, from the dark glass up.
+  ha-color-neutral-05: "#020803"
+  ha-color-neutral-10: "#061209"
+  ha-color-neutral-20: "#0b1d10"
+  ha-color-neutral-30: "#1f2f23"
+  ha-color-neutral-40: "#344335"
+  ha-color-neutral-50: "#4a5f4b"
+  ha-color-neutral-60: "#617d63"
+  ha-color-neutral-70: "#3fae52"
+  ha-color-neutral-80: "#b4ffc0"
+  ha-color-neutral-90: "#daecdc"
+  ha-color-neutral-95: "#eaf7eb"
+
+  # Red, for danger and errors.
+  ha-color-red-05: "#2e0100"
+  ha-color-red-10: "#430100"
+  ha-color-red-20: "#600100"
+  ha-color-red-30: "#7e0402"
+  ha-color-red-40: "#a00202"
+  ha-color-red-50: "#c50603"
+  ha-color-red-60: "#ff4d3d"
+  ha-color-red-70: "#fe7e6d"
+  ha-color-red-80: "#ffbcb1"
+  ha-color-red-90: "#ffe1db"
+  ha-color-red-95: "#fff1ee"
+
+  # Amber, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#1c1000"
+  ha-color-orange-10: "#2a1a01"
+  ha-color-orange-20: "#3d2801"
+  ha-color-orange-30: "#533701"
+  ha-color-orange-40: "#694703"
+  ha-color-orange-50: "#835a08"
+  ha-color-orange-60: "#ffb000"
+  ha-color-orange-70: "#fec670"
+  ha-color-orange-80: "#f3c47e"
+  ha-color-orange-90: "#fee4bd"
+  ha-color-orange-95: "#fff2df"
+
+  # Green, for success: the phosphor itself.
+  ha-color-green-05: "#001702"
+  ha-color-green-10: "#002304"
+  ha-color-green-20: "#013509"
+  ha-color-green-30: "#02470f"
+  ha-color-green-40: "#015b15"
+  ha-color-green-50: "#04721e"
+  ha-color-green-60: "#39ff5a"
+  ha-color-green-70: "#abffae"
+  ha-color-green-80: "#81e186"
+  ha-color-green-90: "#bff5c0"
+  ha-color-green-95: "#ddfcdd"
+
+  # Hard corners, like the cells of a terminal. Round things, like icons
+  # and switches, stay round.
+  ha-card-border-radius: "0px"
+  ha-border-radius-sm: "0px"
+  ha-border-radius-md: "0px"
+  ha-border-radius-lg: "0px"
+  ha-border-radius-xl: "0px"
+  ha-border-radius-2xl: "0px"
+  ha-border-radius-3xl: "0px"
+  ha-border-radius-4xl: "0px"
+  ha-border-radius-5xl: "0px"
+  ha-border-radius-6xl: "0px"
+
+  # Text like on a terminal: the monospaced font the device has.
+  ha-font-family-body: "ui-monospace, 'JetBrains Mono', 'Cascadia Mono', 'SF Mono', Menlo, Consolas, 'Roboto Mono', 'DejaVu Sans Mono', monospace"
+
+  # A line of phosphor under the top bar.
+  app-header-border-bottom: "1px solid #39ff5a"
+
+  modes:
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#587459"
+      ha-color-form-background: "#0b1d10"
+      ha-color-form-background-hover: "#15261a"
+
+      # Bright phosphor for links, buttons and the focus ring, with the
+      # dark glass as text on it.
+      ha-color-fill-primary-loud-resting: "#39ff5a"
+      ha-color-fill-primary-loud-hover: "#abffae"
+      ha-color-fill-primary-loud-active: "#39ff5a"
+      ha-color-on-primary-loud: "#020803"
+      ha-color-border-primary-loud: "#39ff5a"
+      ha-color-focus: "#39ff5a"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#557057"
+      ha-color-fill-neutral-loud-hover: "#5c765d"
+      ha-color-fill-neutral-loud-active: "#557057"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-neutral-normal: "#4ebb5e"
+
+      # Danger, warning and success like the green: a bright fill with the
+      # dark glass as text. The label of a field with an error is in this
+      # red.
+      ha-color-fill-danger-loud-resting: "#ff4d3d"
+      ha-color-fill-danger-loud-hover: "#fe7e6d"
+      ha-color-fill-danger-loud-active: "#ff4d3d"
+      ha-color-on-danger-loud: "#020803"
+      ha-color-on-danger-normal: "#fe7664"
+      ha-color-border-danger-normal: "#ff4d3d"
+      ha-color-border-danger-loud: "#ff4d3d"
+      ha-color-fill-warning-loud-resting: "#ffb000"
+      ha-color-fill-warning-loud-hover: "#fec670"
+      ha-color-fill-warning-loud-active: "#ffb000"
+      ha-color-on-warning-loud: "#020803"
+      ha-color-on-warning-normal: "#fec265"
+      ha-color-border-warning-normal: "#ffb000"
+      ha-color-border-warning-loud: "#ffb000"
+      ha-color-fill-success-loud-resting: "#39ff5a"
+      ha-color-fill-success-loud-hover: "#abffae"
+      ha-color-fill-success-loud-active: "#39ff5a"
+      ha-color-on-success-loud: "#020803"
+      ha-color-on-success-normal: "#39ff5a"
+      ha-color-border-success-loud: "#39ff5a"
+
+      primary-color: "#39ff5a"
+      accent-color: "#39ff5a"
+      text-accent-color: "#020803"
+      text-primary-color: "#020803"
+      primary-background-color: "#020803"
+      secondary-background-color: "#0b1d10"
+      card-background-color: "#061209"
+      clear-background-color: "#020803"
+
+      # Cards in a dim green frame, glowing softly, like text on the glass.
+      ha-card-border-color: "#2e6d33"
+      ha-card-box-shadow: "0 0 12px rgba(57, 255, 90, 0.18)"
+
+      # The glass of the screen: scanlines, and a faint glow in the middle
+      # that fades to the dark edges.
+      lovelace-background: "repeating-linear-gradient(0deg, rgba(57, 255, 90, 0.035) 0px, rgba(57, 255, 90, 0.035) 1px, transparent 1px, transparent 3px) fixed, radial-gradient(80% 70% at 50% 45%, rgba(57, 255, 90, 0.07) 0%, rgba(57, 255, 90, 0.02) 55%, transparent 85%) fixed, linear-gradient(180deg, #020803 0%, #020803 100%)"
+
+      ha-color-text-primary: "#b4ffc0"
+      ha-color-text-secondary: "#3fae52"
+      primary-text-color: "#b4ffc0"
+      secondary-text-color: "#3fae52"
+      disabled-text-color: "#4a5f4b"
+      state-icon-color: "#3fae52"
+
+      error-color: "#ff4d3d"
+      warning-color: "#ffb000"
+      success-color: "#39ff5a"
+      info-color: "#3df2d0"
+
+      # Code in the brightnesses of the phosphor, with amber for strings
+      # and numbers, and a touch of cyan.
+      codemirror-property: "#39ff5a"
+      codemirror-variable: "#b4ffc0"
+      codemirror-def: "#39ff5a"
+      codemirror-keyword: "#e0ffe5"
+      codemirror-string: "#ffb000"
+      codemirror-string-2: "#ffb000"
+      codemirror-string2: "#ffb000"
+      codemirror-number: "#c8ff4d"
+      codemirror-atom: "#3df2d0"
+      codemirror-builtin: "#3df2d0"
+      codemirror-type: "#3df2d0"
+      codemirror-qualifier: "#e0ffe5"
+      codemirror-variable-2: "#3df2d0"
+      codemirror-variable-3: "#3df2d0"
+      codemirror-tag: "#e0ffe5"
+      codemirror-meta: "#ffb000"
+      codemirror-attribute: "#39ff5a"
+      codemirror-operator: "#e0ffe5"
+      codemirror-comment: "#3fae52"

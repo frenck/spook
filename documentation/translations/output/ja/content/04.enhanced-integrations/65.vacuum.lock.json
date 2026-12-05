@@ -1,0 +1,132 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/65.vacuum.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/65.vacuum.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8871322f93ff474a",
+      "source": "07b0767bd24cd198",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "71fa5d8c24256f98",
+      "source": "2d837a749b146a99",
+      "glossary": {
+        "action": "アクション",
+        "area": "エリア",
+        "automation": "オートメーション",
+        "integration": "統合",
+        "template": "テンプレート",
+        "tools": "ツール",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "eef5c4adaf6d9539",
+      "source": "74199988d5af6eda",
+      "glossary": {
+        "action": "アクション"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "next-and-previous-fan-speed",
+      "hash": "aed51a178363b097",
+      "source": "a97b479c2189997a",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Cycle": "循環",
+        "Options": "オプション",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-segments",
+      "hash": "14161e7f4cafea3b",
+      "source": "d99f35fffe70b7dc",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Response variable": "応答変数",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Description": "説明",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "floor": "フロア",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "list": "リスト",
+        "mapping": "マッピング",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

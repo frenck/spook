@@ -1,0 +1,84 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/60.generic-hygrostat.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/60.generic-hygrostat.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "b6710f84bde0c46c",
+      "source": "2d3ad4fd2a2a8b65",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "c4e7c0f692aaaad7",
+      "source": "0c0eed70483ce543",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "cf974aec1ac2006e",
+      "source": "f84b558bd16e4d78",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-tolerances",
+      "hash": "c5fb6effec30371c",
+      "source": "2bb2f5edb72df473",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "float": "decimal",
+        "list": "lista",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

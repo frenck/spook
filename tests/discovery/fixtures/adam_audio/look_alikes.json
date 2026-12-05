@@ -1,0 +1,11 @@
+[
+  {
+    "about": "Another maker's AES70 device on the same service type, without the A-Series name; made up",
+    "type": "_oca._udp.local.",
+    "name": "DS10-1A2B3C._oca._udp.local.",
+    "hostname": "DS10-1A2B3C.local.",
+    "ip_address": "192.168.1.61",
+    "port": 65032,
+    "properties": {}
+  }
+]

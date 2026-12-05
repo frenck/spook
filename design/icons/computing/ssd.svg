@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ssd, solid state, drive, sata, storage</keywords>
+    <next-to>harddisk, memory, sd</next-to>
+  </metadata>
+  <path d="M6 2H18C19.1 2 20 2.9 20 4V20C20 21.1 19.1 22 18 22H17V19H11.5V22H10.5V19H7V22H6C4.9 22 4 21.1 4 20V4C4 2.9 4.9 2 6 2ZM6 4V16H18V4ZM8 6H11.25V14H8ZM12.75 6H16V14H12.75Z"/>
+</svg>

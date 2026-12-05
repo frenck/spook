@@ -5,18 +5,13 @@ note: >-
   Tagged values stay opaque strings and are no reference, which makes this
   a parser fixture: in a house the include and the secret are read from
   their files first. A markdown card's
-  template names a sensor that no card key does.
-out_of_scope: >-
-  The dashboard repairs read keys that name a reference, never templates:
-  the frontend or a custom card renders those, and what they turn into is
-  not something to look up ahead of time.
+  template looks up a sensor that no card key names, and is read for it.
 expect:
   entities:
-    find: [light.garden, switch.fountain, sensor.rain_today]
+    find: [light.garden, switch.fountain, sensor.rain_today, sensor.wind_speed]
     not_find:
       - "!include cards/energy.yaml"
       - "!secret camera_url"
-      - sensor.wind_speed
 ---
 title: Home
 views:

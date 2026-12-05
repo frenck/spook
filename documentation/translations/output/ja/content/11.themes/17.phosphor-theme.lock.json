@@ -1,0 +1,29 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/17.phosphor-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/17.phosphor-theme.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "3dd5b264b77d1814",
+      "source": "3522e27b8c8a3888",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "ab390f0f8def4981",
+      "source": "d9d3540b66692dd4",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "sidebar": "サイドバー",
+        "template": "テンプレート",
+        "string": "文字列"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

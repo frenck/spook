@@ -15,64 +15,300 @@
     },
     {
       "id": "intro",
-      "hash": "1d58d96833ecfe26",
-      "source": "30da068af3e9cc72",
+      "hash": "cc16bfb765745195",
+      "source": "8966b82cf3afc16a",
       "glossary": {
+        "Assist": "语音助手",
         "automation": "自动化",
         "repair": "修复",
         "user": "用户",
         "tools": "工具",
         "float": "浮点数"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "using-them",
-      "hash": "8cb7211144ec8bd7",
-      "source": "293a4b1f7990dd6b",
+      "hash": "878c80a39abe9551",
+      "source": "a563e93542766f9d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "语音助手",
         "automation": "自动化",
+        "issue": "问题",
+        "repair": "修复",
         "user": "用户",
         "tools": "工具"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "the-tools",
-      "hash": "54999061b102a4ce",
-      "source": "6ca16bd83e2c44f6",
+      "hash": "cf93464821b233e4",
+      "source": "b8bdaef868873f9f",
       "glossary": {
+        "Tools": "工具",
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Delete": "删除",
+        "Disable": "禁用",
+        "Ignore": "忽略",
+        "Discovered": "已发现",
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
+        "blueprint": "蓝图",
         "condition": "条件",
+        "cover": "卷帘",
         "dashboard": "仪表盘",
+        "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "floor": "楼层",
         "helper": "辅助元素",
+        "icon": "图标",
+        "integration": "集成",
+        "integration entry": "集成条目",
         "issue": "问题",
         "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面",
         "scene": "场景",
         "script": "脚本",
+        "sidebar": "侧边栏",
         "template": "模板",
         "trigger": "触发条件",
         "tools": "工具",
         "optional": "可选",
         "list": "列表"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "a7b5bc80e15e698a",
+      "source": "6bea3ff4d18498ca",
+      "glossary": {
+        "area": "区域",
+        "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "issue": "问题",
+        "label": "标签",
+        "scene": "场景",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "e14c7765dbde4bbb",
+      "source": "6c9f499c07659d2f",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "condition": "条件",
+        "entity": "实体",
+        "repair": "修复",
+        "restart": "重启",
+        "scene": "场景",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "list": "列表"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "c35f9dc50560a2a7",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "c1d4d8b45de877d9",
+      "source": "762c6e53147b9c9d",
+      "glossary": {
+        "Settings": "设置",
+        "dashboard": "仪表盘",
+        "icon": "图标",
+        "repair": "修复",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "76e2b2cdbeb63fce",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "369496da2a20a063",
+      "source": "b8503423c9f932d2",
+      "glossary": {
+        "device": "设备",
+        "integration": "集成",
+        "restart": "重启",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "apps",
+      "hash": "bf346a1e608a0dbe",
+      "source": "388b3ca201a220dc",
+      "glossary": {
+        "action": "动作",
+        "device": "设备",
+        "integration": "集成",
+        "logs": "日志",
+        "restart": "重启",
+        "sidebar": "侧边栏",
+        "state": "状态",
+        "tools": "工具",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "caff63fc91afdb94",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "自定义集成",
+        "integration": "集成",
+        "template": "模板",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "062b8e0327af00b8",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "设备",
+        "user": "用户",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "d3d2c34ff78d13ad",
+      "source": "de03cabd7bbfa21c",
+      "glossary": {
+        "cover": "卷帘",
+        "device": "设备",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "8f0db58065f56f29",
+      "source": "4f76ad79f0985cce",
+      "glossary": {
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "2e835a1c6a033a4a",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "区域"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "c98cacda2f7c805b",
+      "source": "c5c9a41fbef33461",
+      "glossary": {
+        "Statistics": "统计列表",
+        "Settings": "设置",
+        "dashboard": "仪表盘",
+        "diagnostics": "诊断信息",
+        "entity": "实体",
+        "integration": "集成",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "radios",
+      "hash": "0eac60bcaa83896a",
+      "source": "2ebb3cb35689040c",
+      "glossary": {
+        "Ping device": "Ping 设备",
+        "Re-interview device": "重新问询设备",
+        "Make preferred network": "设定首选网络",
+        "action": "动作",
+        "device": "设备",
+        "integration": "集成",
+        "state": "状态",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "218a3c839bcbf502",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "设置",
+        "System": "系统",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "e7365f557b6bfdbd",
-      "source": "dac9df6eb17a112b",
+      "hash": "08ea638c3afcd021",
+      "source": "09ea65055ace898b",
       "glossary": {
         "action": "动作",
         "condition": "条件",
@@ -80,8 +316,31 @@
         "trigger": "触发条件",
         "tools": "工具"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "repairs",
+      "hash": "c7669fd47255ef5f",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "修复"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "5a61fd5d1de87e62",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "问题",
+        "repair": "修复",
+        "tools": "工具"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     }
   ]
 }

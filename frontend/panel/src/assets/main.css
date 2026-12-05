@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+
+/* The design system's tokens, the same file the website imports. */
+@import "../../../../design/tokens.css";
+
+/* Spook's faces, for the ghost in components/SpookGhost.vue. */
+@import "../../../../design/spook/spook.css";
+
+/* X-ray's canvas, house and squares, its rooms, its list and its search. */
+@import "./xray.css";
+@import "./xray-area.css";
+@import "./xray-list.css";
+@import "./xray-focus.css";
+@import "./xray-search.css";
+
+/* The fonts of the website, from the package rather than a font service: a
+   Home Assistant can be offline. */
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* The packages name the fonts with "Variable" at the end. The tokens name
+   them the way the website loads them. */
+@theme {
+  --font-sans:
+    "Figtree Variable", "Figtree", ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-display:
+    "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, "SF Mono", Menlo,
+    monospace;
+}
+
+/* Home Assistant gives the iframe a body colour of its own, from variables
+   that do not reach in here. */
+body {
+  margin: 0;
+  background: var(--ui-bg-muted);
+  font-family: var(--font-sans);
+  font-feature-settings:
+    "cv05" 1,
+    "ss01" 1;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+/*
+ * The card on Overview that says how things are. Dark is the haunt with the
+ * ghost's glow, like the website. Light is the same glow on white, a
+ * whisper of cyan, so the panel does not turn into a dark island in a light
+ * Home Assistant.
+ */
+.hero {
+  border-color: var(--ui-border);
+  background:
+    radial-gradient(
+      50% 90% at 18% 0%,
+      color-mix(in oklab, var(--color-spook-300) 28%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(160deg, var(--color-spook-50) 0%, #fff 70%);
+}
+
+.dark .hero {
+  background:
+    radial-gradient(
+      50% 90% at 18% 0%,
+      color-mix(in oklab, var(--color-spook-400) 14%, transparent),
+      transparent 70%
+    ),
+    var(--gradient-haunt);
+}
+
+.dark .ghost-glow {
+  filter: drop-shadow(0 0 14px rgb(36 254 253 / 0.45));
+}

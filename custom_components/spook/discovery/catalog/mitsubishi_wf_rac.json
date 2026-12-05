@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "mitsubishi_wf_rac",
+  "repository": "blues-sechseck/Mitsubishi-WF-RAC-Integration",
+  "name": "Mitsubishi WF-RAC",
+  "device": "Mitsubishi WF-RAC air conditioner",
+  "reviewed": {
+    "ref": "2026.12",
+    "manifest_sha256": "5c7fdd32563e668a83665a69141ec6d3e001195b51de24fce52e742d7e7c7b6d",
+    "config_flow_sha256": "4538234793bc68ee4435e8699b3453cc965215ee21774a1d9088f377052b791a",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:22-24 announces only _beaver._tcp. config_flow.py:544-605 takes every announcement of it: the unique ID is the host name, the port defaults when missing, and only an already configured unit aborts"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_beaver._tcp.local."
+      },
+      "class": "a",
+      "evidence": "A service type of its own, announced by Mitsubishi Heavy Industries' WF-RAC Wi-Fi module, whose API lives under /beaver/command; instance name the MAC address, port 51443, no TXT (upstream's docs/wf-rac-module-reference.md, section 2.1, observed on hardware)"
+    }
+  ]
+}

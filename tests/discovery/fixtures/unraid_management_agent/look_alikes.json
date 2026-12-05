@@ -1,0 +1,38 @@
+[
+  {
+    "about": "The same Unraid server's own web interface, without the agent",
+    "type": "_http._tcp.local.",
+    "name": "tower._http._tcp.local.",
+    "hostname": "tower.local.",
+    "ip_address": "192.168.1.110",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "An Unraid server with the agent that Home Assistant hands over with an IPv6 address: upstream aborts",
+    "type": "_unraid-mgmt-agent._tcp.local.",
+    "name": "tower2._unraid-mgmt-agent._tcp.local.",
+    "hostname": "tower2.local.",
+    "ip_address": "fd00::110",
+    "port": 8043,
+    "properties": {
+      "version": "2026.12.01",
+      "path": "/api/v1",
+      "name": "tower2",
+      "scheme": "http",
+      "mcp_path": "/mcp",
+      "mcp_transport": "streamable-http",
+      "mcp_auth": "none"
+    },
+    "ip_addresses": ["fd00::110", "fe80::110"]
+  },
+  {
+    "about": "Its SMB share, the way an Unraid server announces it",
+    "type": "_smb._tcp.local.",
+    "name": "tower._smb._tcp.local.",
+    "hostname": "tower.local.",
+    "ip_address": "192.168.1.110",
+    "port": 445,
+    "properties": {}
+  }
+]

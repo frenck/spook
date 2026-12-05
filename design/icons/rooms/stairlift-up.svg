@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>stairlift, stair lift, up, going up, traplift, treppenlift, upstairs</keywords>
+    <next-to>stairs-up, elevator-up, stairs</next-to>
+  </metadata>
+  <path d="M2.29 18.53V16.7H5.22V14.86H8.16V13.03H8.6V13.61Q8.6 14.35 9.33 14.35H12.12Q12.86 14.35 12.86 13.61V12.37Q12.86 11.63 12.12 11.63H11.54V11.19H14.03V9.36H15.5V18.53ZM6.03 5.47H6.55C6.87 5.47 7.13 5.73 7.13 6.06V9.94H10.22C10.52 9.94 10.76 10.17 10.8 10.46H10.8V12.37H12.12V13.61H9.33V11.63H6.03C5.71 11.63 5.45 11.37 5.45 11.05V6.06C5.45 5.73 5.71 5.47 6.03 5.47ZM17.5 11L20 7L22.5 11H20.8V17H19.2V11ZM10.99 9.4Q10.69 9.21 10.22 9.21H9.2L14.48 5.95L15.06 6.89ZM2 13.66L4.91 11.87Q5.22 12.37 6.03 12.37H6.19L2.58 14.6Z"/>
+</svg>

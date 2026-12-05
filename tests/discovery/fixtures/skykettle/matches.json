@@ -1,0 +1,416 @@
+[
+  {
+    "about": "A Redmond RK-M171S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M171S",
+    "address": "AA:BB:CC:DD:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M171S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M171S-E",
+    "address": "AA:BB:CC:DD:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G200 kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G200",
+    "address": "AA:BB:CC:DD:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G200-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G200-E",
+    "address": "AA:BB:CC:DD:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G200S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G200S",
+    "address": "AA:BB:CC:DD:00:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G200S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G200S-E",
+    "address": "AA:BB:CC:DD:00:06",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G201S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G201S",
+    "address": "AA:BB:CC:DD:00:07",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G201S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G201S-E",
+    "address": "AA:BB:CC:DD:00:08",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G202S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G202S",
+    "address": "AA:BB:CC:DD:00:09",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G202S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G202S-E",
+    "address": "AA:BB:CC:DD:00:0A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G203S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G203S",
+    "address": "AA:BB:CC:DD:00:0B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G203S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G203S-E",
+    "address": "AA:BB:CC:DD:00:0C",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G204S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G204S",
+    "address": "AA:BB:CC:DD:00:0D",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G204S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G204S-E",
+    "address": "AA:BB:CC:DD:00:0E",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G210S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G210S",
+    "address": "AA:BB:CC:DD:00:0F",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G210S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G210S-E",
+    "address": "AA:BB:CC:DD:00:10",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G211S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G211S",
+    "address": "AA:BB:CC:DD:00:11",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G211S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G211S-E",
+    "address": "AA:BB:CC:DD:00:12",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G212S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G212S",
+    "address": "AA:BB:CC:DD:00:13",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G212S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G212S-E",
+    "address": "AA:BB:CC:DD:00:14",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G213S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G213S",
+    "address": "AA:BB:CC:DD:00:15",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G213S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G213S-E",
+    "address": "AA:BB:CC:DD:00:16",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G214S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G214S",
+    "address": "AA:BB:CC:DD:00:17",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G214S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G214S-E",
+    "address": "AA:BB:CC:DD:00:18",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G215S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G215S",
+    "address": "AA:BB:CC:DD:00:19",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G215S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G215S-E",
+    "address": "AA:BB:CC:DD:00:1A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RFS-KKL002 kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RFS-KKL002",
+    "address": "AA:BB:CC:DD:00:1B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RFS-KKL002-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RFS-KKL002-E",
+    "address": "AA:BB:CC:DD:00:1C",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RFS-KKL003 kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RFS-KKL003",
+    "address": "AA:BB:CC:DD:00:1D",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RFS-KKL003-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RFS-KKL003-E",
+    "address": "AA:BB:CC:DD:00:1E",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RFS-KKL004 kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RFS-KKL004",
+    "address": "AA:BB:CC:DD:00:1F",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RFS-KKL004-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RFS-KKL004-E",
+    "address": "AA:BB:CC:DD:00:20",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G233S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G233S",
+    "address": "AA:BB:CC:DD:00:21",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G233S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G233S-E",
+    "address": "AA:BB:CC:DD:00:22",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G240S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G240S",
+    "address": "AA:BB:CC:DD:00:23",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-G240S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-G240S-E",
+    "address": "AA:BB:CC:DD:00:24",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M215S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M215S",
+    "address": "AA:BB:CC:DD:00:25",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M215S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M215S-E",
+    "address": "AA:BB:CC:DD:00:26",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M216S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M216S",
+    "address": "AA:BB:CC:DD:00:27",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M216S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M216S-E",
+    "address": "AA:BB:CC:DD:00:28",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M223S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M223S",
+    "address": "AA:BB:CC:DD:00:29",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M223S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M223S-E",
+    "address": "AA:BB:CC:DD:00:2A",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M136S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M136S",
+    "address": "AA:BB:CC:DD:00:2B",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M136S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M136S-E",
+    "address": "AA:BB:CC:DD:00:2C",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M139S kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M139S",
+    "address": "AA:BB:CC:DD:00:2D",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Redmond RK-M139S-E kettle, its name built from upstream's model table, not captured",
+    "protocol": "bluetooth",
+    "name": "RK-M139S-E",
+    "address": "AA:BB:CC:DD:00:2E",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

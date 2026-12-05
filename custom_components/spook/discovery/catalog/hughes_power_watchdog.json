@@ -1,0 +1,69 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "hughes_power_watchdog",
+  "repository": "john-k-mcdowell/My-Hughes-Power-Watchdog",
+  "name": "Hughes Power Watchdog",
+  "device": "Hughes Power Watchdog surge protector, WiFi and Bluetooth models",
+  "reviewed": {
+    "ref": "v0.12.0",
+    "manifest_sha256": "1d4fcde5bd42cb29ef96aac60bbd21c592a41a50d43aa40563c3ecf34b392991",
+    "config_flow_sha256": "fdd973d0db2f69cd223d7099022a223b43a7e23b9ddcef8c886ab2ed46271d22",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-32 matches the names of both generations. config_flow.py:32-41 takes every one of them by address and shows the confirm form (43-60)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WD_V5*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:14-16. A Gen 2 (WiFi and Bluetooth) Watchdog advertises WD_V5_ and an ID (upstream's README, models such as PWD30EPOW and PWD50EPOHW, confirmed on hardware by contributors)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WD_E5*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:17-19. A Gen 2 (WiFi and Bluetooth) Watchdog advertises WD_E5_ and an ID (upstream's README, models such as PWD30EPOW and PWD50EPOHW, confirmed on hardware by contributors)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WD_V6*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:20-22. A Gen 2 (WiFi and Bluetooth) Watchdog advertises WD_V6_ and an ID (upstream's README, models such as PWD30EPOW and PWD50EPOHW, confirmed on hardware by contributors)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WD_E6*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:23-25. A Gen 2 (WiFi and Bluetooth) Watchdog advertises WD_E6_ and an ID (upstream's README, models such as PWD30EPOW and PWD50EPOHW, confirmed on hardware by contributors)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WD_E7*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:26-28. A Gen 2 (WiFi and Bluetooth) Watchdog advertises WD_E7_ and an ID (upstream's README, models such as PWD30EPOW and PWD50EPOHW, confirmed on hardware by contributors)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WD_V7*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:29-31. A Gen 2 (WiFi and Bluetooth) Watchdog advertises WD_V7_ and an ID (upstream's README, models such as PWD30EPOW and PWD50EPOHW, confirmed on hardware by contributors)"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name PMD*, PWS* and PMS* (Gen 1): three letters and a wildcard, nothing shows other devices do not use them (PMS starts many particulate sensor names)"
+  ]
+}

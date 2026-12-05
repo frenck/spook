@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f11708f252857196",
-      "source": "f2502ef89cdafcfa",
+      "hash": "e4133c8c03ce78b6",
+      "source": "078a78028e2dffeb",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -15,12 +15,12 @@
         "boolean": "booléen"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "9502b49524dba78c",
-      "source": "7223843f7c43b55c",
+      "hash": "f9b8144189b637fb",
+      "source": "8ce2f4371fcc5f5c",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -33,23 +33,23 @@
         "boolean": "booléen"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "e1487e342cd8201e",
-      "source": "6fbf57ab0d3babea",
+      "hash": "bb981e8d0f666144",
+      "source": "3db18690dbd7a98a",
       "glossary": {
         "action": "action",
         "boolean": "booléen"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "820f745cb0db1d8b",
-      "source": "a4f1fd02469c1216",
+      "hash": "a407acd3ddb0badd",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input boolean: Create an input boolean 👻": "Entrée logique: Créer une bascule 👻",
@@ -89,12 +89,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "41a670f49ab8d3f1",
-      "source": "10f448373f41db35",
+      "hash": "8f2a5b345eb78ed3",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Ajouter une action",
         "Input boolean: Delete an input boolean 👻": "Entrée logique: Supprimer une bascule 👻",
@@ -133,19 +133,150 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-boolean",
+      "hash": "2c939f0a9f7e6b1a",
+      "source": "a88aac4edd33d6ed",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Name": "Nom",
+        "Initial value": "Valeur initiale",
+        "Icon": "Icône",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "helper": "entrée",
+        "icon": "icône",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "ffcb7fea7fa6480b",
+      "source": "d31fdc62bc4baa75",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "ef823c7d9e7d648e",
+      "source": "d69dd0bc48c933cf",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "area": "pièce",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "floor": "étage",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "use-cases",
-      "hash": "b3643ba6779e9d13",
-      "source": "06da78e35d12b180",
+      "hash": "55a9b403642aa9d8",
+      "source": "6e7e38edd7c4ab95",
       "glossary": {
+        "automation": "automatisation",
         "helper": "entrée",
+        "icon": "icône",
         "script": "script",
         "use cases": "cas d'usage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

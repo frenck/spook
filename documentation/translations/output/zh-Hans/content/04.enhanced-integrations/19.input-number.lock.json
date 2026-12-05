@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "886ac836e51d65a1",
-      "source": "6226c457b8732d1e",
+      "hash": "a222118cc61f0ec7",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "动作",
         "helper": "辅助元素"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "ef36211a0def6c5b",
-      "source": "b79eda09f8b2b434",
+      "hash": "6d66856c01c1827a",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -28,22 +28,22 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "dd435a151b9b75bc",
-      "source": "f2c38ceb1f056de9",
+      "hash": "3ee7c3e4a0f6be6f",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
-      "hash": "411979868af8a7ec",
-      "source": "78d17081e58bb613",
+      "hash": "aa542cf2c49b03f6",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Create an input number 👻": "输入数值: 创建数值输入辅助元素 👻",
@@ -89,12 +89,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "a0a02bab7c107f04",
-      "source": "b31132fd5e376e2c",
+      "hash": "e9c4ef5cfaeae1d3",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Delete an input number 👻": "输入数值: 删除数值输入辅助元素 👻",
@@ -132,7 +132,57 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "8caf4827b8d61c25",
+      "source": "c452ba9d07fdeeec",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Minimum": "最小值",
+        "Maximum": "最大值",
+        "Step size": "步进大小",
+        "Display mode": "显示模式",
+        "Icon": "图标",
+        "Unit of measurement": "测量单位",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "float": "浮点数",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -276,8 +326,8 @@
     },
     {
       "id": "set-range",
-      "hash": "8bbb5178ae2d937c",
-      "source": "fee19e84b42417b7",
+      "hash": "73585c35b7906173",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "添加动作",
         "Input number: Set range 👻": "输入数值: 设置范围 👻",
@@ -296,7 +346,6 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
-        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -315,12 +364,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "83cba99fe5f38244",
-      "source": "5ea8298990cc24c0",
+      "hash": "0fa50ee7c119084c",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -330,7 +379,7 @@
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

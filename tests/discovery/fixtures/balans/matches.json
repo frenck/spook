@@ -1,0 +1,15 @@
+[
+  {
+    "about": "A BALANS switch, built from the matcher and the two TXT values config_flow.py checks, not captured",
+    "type": "_http._tcp.local.",
+    "name": "BALANS Obyvak._http._tcp.local.",
+    "hostname": "balans-a1b2c3.local.",
+    "ip_address": "192.168.1.60",
+    "port": 80,
+    "properties": {
+      "vendor": "Benesl Automation",
+      "id": "a1b2c3d4e5f6",
+      "model": "01B"
+    }
+  }
+]

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>bed, bedroom, sleep, slaapkamer, schlafzimmer, bett, outline, off</keywords>
+    <next-to>bed-outline, bed-empty, sleep-off</next-to>
+  </metadata>
+  <path d="M11 12.89L9.9 11.79C9.55 13.06 8.39 14 7 14C5.34 14 4 12.66 4 11C4 9.61 4.94 8.45 6.21 8.1L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L15.11 17H3V20H1V5H3V15H11ZM19 7C21.21 7 23 8.79 23 11V19.8L21 17.8V17H20.2L18.2 15H21V11C21 9.9 20.1 9 19 9H13V9.8L11 7.8V7ZM7 10C6.45 10 6 10.45 6 11C6 11.55 6.45 12 7 12C7.55 12 8 11.55 8 11C8 10.45 7.55 10 7 10Z"/>
+</svg>

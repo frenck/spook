@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>mesh, pairing, permit join, inclusion mode, commissioning, add device</keywords>
+    <next-to>lan-pending, link-variant, access-point-plus</next-to>
+  </metadata>
+  <path d="M9 18.5C9 20.43 7.43 22 5.5 22C3.57 22 2 20.43 2 18.5C2 16.57 3.57 15 5.5 15C7.43 15 9 16.57 9 18.5ZM22 5.5C22 7.43 20.43 9 18.5 9C16.57 9 15 7.43 15 5.5C15 3.57 16.57 2 18.5 2C20.43 2 22 3.57 22 5.5ZM14.01 11.41L12.59 9.99L14.19 8.39L15.61 9.81ZM9.81 15.61L8.39 14.19L9.99 12.59L11.41 14.01ZM11.91 13.51L10.49 12.09L12.09 10.49L13.51 11.91Z"/>
+</svg>

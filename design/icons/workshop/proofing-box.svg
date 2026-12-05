@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>proofing box, proofer, dough proofer, rijskast, gärbox, gärautomat, bread, brood, dough, deeg, baking</keywords>
+    <next-to>bread-slice, toaster-oven, microwave</next-to>
+  </metadata>
+  <path d="M3.5 5H9V3.75C9 3.34 9.34 3 9.75 3H14.25C14.66 3 15 3.34 15 3.75V5H20.5C21.33 5 22 5.67 22 6.5V19.5C22 20.33 21.33 21 20.5 21H3.5C2.67 21 2 20.33 2 19.5V6.5C2 5.67 2.67 5 3.5 5ZM4.5 7C4.22 7 4 7.22 4 7.5V18.5C4 18.78 4.22 19 4.5 19H6V16.5C6 14.01 8.69 12 12 12C15.31 12 18 14.01 18 16.5V19H19.5C19.78 19 20 18.78 20 18.5V7.5C20 7.22 19.78 7 19.5 7ZM12.85 12.65L12.15 13.35L13.65 14.85L14.35 14.15ZM9.85 13.15L9.15 13.85L10.65 15.35L11.35 14.65Z"/>
+</svg>

@@ -1,0 +1,89 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/49.switch.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/49.switch.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "4948f1770a0d854e",
+      "source": "d63c749addd6bcb7",
+      "glossary": {
+        "action": "Aktion",
+        "restart": "neu starten"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "intro",
+      "hash": "470e5574d7512c9b",
+      "source": "84aff6ec465f7e06",
+      "glossary": {
+        "integration": "Integration",
+        "restart": "neu starten"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "44b0221c2c005226",
+      "source": "5fc7337248ce866e",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "16db6dbb34342596",
+      "source": "db55ddd180a78741",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "10ca42e06fcf6fb1",
+      "source": "513f87ee5d8aca23",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    }
+  ]
+}

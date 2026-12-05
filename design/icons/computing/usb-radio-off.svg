@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>usb radio, usb stick, zigbee, z-wave, dongle, off</keywords>
+    <next-to>usb-flash-drive, router-wireless-off, wifi-off</next-to>
+  </metadata>
+  <path d="M8 9.89L6 7.89V13.5C6 14.06 5.7 14.54 5.25 14.8V17H3.75V14.8C3.3 14.54 3 14.06 3 13.5V4.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L14.59 16.48L11.29 19.78C10.51 20.56 9.25 20.56 8.46 19.78L7.39 18.71C7.76 18.43 8 17.99 8 17.5ZM15.54 4.22L19.78 8.46L16.95 11.29C17.67 12.01 17.72 13.14 17.12 13.92L10.08 6.88C10.86 6.28 11.99 6.33 12.71 7.05ZM15.54 5.99L14.47 7.05L15.54 8.11L16.6 7.05ZM16.95 7.4L15.89 8.46L16.95 9.53L18.01 8.46Z"/>
+</svg>

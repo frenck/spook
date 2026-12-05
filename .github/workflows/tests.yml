@@ -14,6 +14,13 @@ permissions:
 env:
   DEFAULT_PYTHON: "3.14"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  # A new push to a pull request replaces its runs. Main groups by event and
+  # commit, as one group holds only one waiting run: every commit gets its
+  # own, and a scheduled run never pushes out a push run of the same commit.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     name: Pytest
@@ -25,7 +32,7 @@ jobs:
           persist-credentials: false
 
       - name: 🏗 Set up uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           python-version: ${{ env.DEFAULT_PYTHON }}
@@ -34,7 +41,9 @@ jobs:
         run: uv sync --frozen --dev
 
       - name: 🚀 Run tests
-        run: uv run pytest
+        # `logical`: the runner has two cores with two threads each, and
+        # `auto` only counts the cores.
+        run: uv run pytest --numprocesses logical --durations 20
 
       - name: ⬆️ Upload coverage to Codecov
         uses: codecov/codecov-action@v7.1.1

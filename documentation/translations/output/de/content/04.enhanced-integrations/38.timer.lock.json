@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "76cb6263398f8065",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "ffd7990899880aec",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,12 +14,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f1d6bbc6b78f807a",
-      "source": "51e0c09893147eb0",
+      "hash": "c6f896964e2f5daf",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -27,17 +27,17 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "03185f6e824bb89d",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "bbda0d05330942ff",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -94,6 +94,36 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "f58e00bf2008f2a3",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Duration": "Dauer",
+        "Restore": "Wiederherstellen",
+        "Icon": "Symbol",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "eaee8b6e9fe1e206",
       "source": "4ee0679030720850",
@@ -117,16 +147,43 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "5c90626bce02be56",
+      "source": "fddb4c336e359ca1",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Mode": "Modus",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "c5116269abe51680",
-      "source": "05296846e851cdd2",
+      "hash": "85abafc5536682d5",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "Aktion",
         "helper": "Helfer",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

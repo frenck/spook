@@ -5,14 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9c2e534099cfae11",
-      "source": "78f874ef0659a63c",
+      "hash": "fdb3aee232b0eb73",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "Aktion",
+        "device": "Gerät",
+        "entity": "Entität",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -24,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "298a30e8be41e983",
-      "source": "15a8df31fc83316a",
+      "hash": "49a07d0733b6f4fd",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -58,15 +60,124 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "4598cd63480e7243",
+      "source": "f78d6f530fc40ec2",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "abe328754942865e",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "snooze": "schlummern",
+        "state": "Zustand"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "eedce39f28ad34f5",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "90039d2216b49974",
+      "source": "e0f56d23db030b13",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "floor": "Etage",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "f5efab7bfcef3775",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "c90d9af687abdd1f",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "Aktion",
         "blueprint": "Blueprint"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

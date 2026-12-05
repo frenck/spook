@@ -6,6 +6,9 @@
     "is_at_target_temperature": {
       "condition": "mdi:thermometer-check"
     },
+    "is_signed_in": {
+      "condition": "mdi:account-key"
+    },
     "chance": {
       "condition": "mdi:dice-multiple"
     },
@@ -95,16 +98,37 @@
     "user_added": {
       "trigger": "mdi:account-plus"
     },
+    "signed_in": {
+      "trigger": "mdi:login"
+    },
     "state_changed": {
       "trigger": "mdi:ghost-outline"
     }
   },
   "services": {
+    "automation_run": {
+      "service": "mdi:play-circle-outline"
+    },
+    "automation_get_traces": {
+      "service": "mdi:timeline-text-outline"
+    },
     "automation_snooze": {
       "service": "mdi:sleep"
     },
     "automation_turn_on_for": {
       "service": "mdi:timer-play"
+    },
+    "backup_create_manual": {
+      "service": "mdi:cloud-upload"
+    },
+    "backup_delete": {
+      "service": "mdi:archive-remove"
+    },
+    "backup_list": {
+      "service": "mdi:archive-search"
+    },
+    "backup_purge": {
+      "service": "mdi:delete-sweep"
     },
     "blueprint_import": {
       "service": "mdi:file-import"
@@ -115,14 +139,68 @@
     "calendar_delete_event": {
       "service": "mdi:calendar-remove"
     },
+    "calendar_find_events": {
+      "service": "mdi:calendar-search"
+    },
     "calendar_update_event": {
       "service": "mdi:calendar-edit"
+    },
+    "climate_decrease_humidity": {
+      "service": "mdi:water-minus"
     },
     "climate_decrease_temperature": {
       "service": "mdi:thermometer-minus"
     },
+    "climate_increase_humidity": {
+      "service": "mdi:water-plus"
+    },
     "climate_increase_temperature": {
       "service": "mdi:thermometer-plus"
+    },
+    "climate_next_fan_mode": {
+      "service": "mdi:fan"
+    },
+    "climate_next_hvac_mode": {
+      "service": "mdi:hvac"
+    },
+    "climate_next_preset_mode": {
+      "service": "mdi:sofa"
+    },
+    "climate_next_swing_horizontal_mode": {
+      "service": "mdi:arrow-expand-horizontal"
+    },
+    "climate_next_swing_mode": {
+      "service": "mdi:arrow-oscillating"
+    },
+    "climate_previous_fan_mode": {
+      "service": "mdi:fan"
+    },
+    "climate_previous_hvac_mode": {
+      "service": "mdi:hvac"
+    },
+    "climate_previous_preset_mode": {
+      "service": "mdi:sofa"
+    },
+    "climate_previous_swing_horizontal_mode": {
+      "service": "mdi:arrow-expand-horizontal"
+    },
+    "climate_previous_swing_mode": {
+      "service": "mdi:arrow-oscillating"
+    },
+    "climate_set_hvac_mode_for": {
+      "service": "mdi:thermostat-auto"
+    },
+    "climate_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "climate_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
+    "counter_decrement": {
+      "service": "mdi:numeric-negative-1"
+    },
+    "counter_increment": {
+      "service": "mdi:numeric-positive-1"
     },
     "counter_create": {
       "service": "mdi:counter"
@@ -130,11 +208,50 @@
     "counter_delete": {
       "service": "mdi:delete"
     },
+    "counter_update": {
+      "service": "mdi:pencil-box"
+    },
     "cover_decrease_position": {
       "service": "mdi:arrow-down-box"
     },
+    "cover_decrease_tilt_position": {
+      "service": "mdi:arrow-bottom-left"
+    },
     "cover_increase_position": {
       "service": "mdi:arrow-up-box"
+    },
+    "cover_increase_tilt_position": {
+      "service": "mdi:arrow-top-right"
+    },
+    "derivative_set_time_window": {
+      "service": "mdi:timeline-clock-outline"
+    },
+    "fan_next_preset_mode": {
+      "service": "mdi:fan-auto"
+    },
+    "fan_previous_preset_mode": {
+      "service": "mdi:fan-auto"
+    },
+    "fan_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "fan_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
+    "file_delete": {
+      "service": "mdi:file-remove"
+    },
+    "file_list": {
+      "service": "mdi:folder-search"
+    },
+    "filter_set_options": {
+      "service": "mdi:filter-cog-outline"
+    },
+    "generic_hygrostat_set_tolerances": {
+      "service": "mdi:water-percent"
+    },
+    "generic_thermostat_set_preset_temperature": {
+      "service": "mdi:thermometer-lines"
     },
     "group_add_members": {
       "service": "mdi:playlist-plus"
@@ -144,6 +261,9 @@
     },
     "group_set_members": {
       "service": "mdi:playlist-edit"
+    },
+    "history_stats_set_period": {
+      "service": "mdi:calendar-clock"
     },
     "homeassistant_add_alias_to_area": {
       "service": "mdi:text-box-plus"
@@ -235,14 +355,41 @@
     "homeassistant_expose_entity": {
       "service": "mdi:microphone-message"
     },
+    "homeassistant_get_entity_registry_entry": {
+      "service": "mdi:card-search"
+    },
     "homeassistant_hide_entity": {
       "service": "mdi:eye-off"
     },
     "homeassistant_ignore_all_discovered": {
       "service": "mdi:magnify-scan"
     },
+    "homeassistant_list_config_entries": {
+      "service": "mdi:puzzle-outline"
+    },
+    "homeassistant_list_devices_and_entities": {
+      "service": "mdi:format-list-bulleted-type"
+    },
     "homeassistant_list_orphaned_database_entities": {
       "service": "mdi:database-search"
+    },
+    "homeassistant_list_users": {
+      "service": "mdi:account-multiple"
+    },
+    "homeassistant_list_sessions": {
+      "service": "mdi:account-key"
+    },
+    "homeassistant_sign_out_session": {
+      "service": "mdi:logout"
+    },
+    "homeassistant_sign_out_user": {
+      "service": "mdi:account-cancel"
+    },
+    "homeassistant_update_user": {
+      "service": "mdi:account-edit"
+    },
+    "homeassistant_set_user_language": {
+      "service": "mdi:translate"
     },
     "homeassistant_remove_alias_from_area": {
       "service": "mdi:text-box-minus"
@@ -280,6 +427,9 @@
     "homeassistant_restart": {
       "service": "mdi:restart"
     },
+    "homeassistant_search_entities": {
+      "service": "mdi:selection-search"
+    },
     "homeassistant_set_area_aliases": {
       "service": "mdi:text-box-edit"
     },
@@ -289,8 +439,20 @@
     "homeassistant_set_entity_icon": {
       "service": "mdi:emoticon-outline"
     },
+    "homeassistant_set_entity_device_class": {
+      "service": "mdi:shape-outline"
+    },
     "homeassistant_set_floor_aliases": {
       "service": "mdi:text-box-edit"
+    },
+    "homeassistant_set_time_zone": {
+      "service": "mdi:web-clock"
+    },
+    "homeassistant_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "homeassistant_turn_on_for": {
+      "service": "mdi:timer-outline"
     },
     "homeassistant_unexpose_entity": {
       "service": "mdi:microphone-message-off"
@@ -304,6 +466,9 @@
     "homeassistant_update_category": {
       "service": "mdi:shape-outline"
     },
+    "homeassistant_update_config_entry": {
+      "service": "mdi:puzzle-edit"
+    },
     "homeassistant_update_device": {
       "service": "mdi:pencil-box"
     },
@@ -316,11 +481,29 @@
     "homeassistant_update_label": {
       "service": "mdi:tag-edit"
     },
+    "http_list_bans": {
+      "service": "mdi:shield-lock"
+    },
+    "http_unban_ip": {
+      "service": "mdi:shield-lock-open"
+    },
     "humidifier_decrease_humidity": {
       "service": "mdi:water-minus"
     },
     "humidifier_increase_humidity": {
       "service": "mdi:water-plus"
+    },
+    "humidifier_next_mode": {
+      "service": "mdi:air-humidifier"
+    },
+    "humidifier_previous_mode": {
+      "service": "mdi:air-humidifier"
+    },
+    "humidifier_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "humidifier_turn_on_for": {
+      "service": "mdi:timer-outline"
     },
     "input_boolean_create": {
       "service": "mdi:toggle-switch-outline"
@@ -328,17 +511,32 @@
     "input_boolean_delete": {
       "service": "mdi:delete"
     },
+    "input_boolean_update": {
+      "service": "mdi:pencil-box"
+    },
+    "input_boolean_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "input_boolean_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
     "input_button_create": {
       "service": "mdi:gesture-tap-button"
     },
     "input_button_delete": {
       "service": "mdi:delete"
     },
+    "input_button_update": {
+      "service": "mdi:pencil-box"
+    },
     "input_datetime_create": {
       "service": "mdi:calendar-clock"
     },
     "input_datetime_delete": {
       "service": "mdi:delete"
+    },
+    "input_datetime_update": {
+      "service": "mdi:calendar-edit"
     },
     "input_number_create": {
       "service": "mdi:numeric"
@@ -348,6 +546,9 @@
     },
     "input_number_delete": {
       "service": "mdi:delete"
+    },
+    "input_number_update": {
+      "service": "mdi:pencil-box"
     },
     "input_number_increment": {
       "service": "mdi:plus-box"
@@ -367,6 +568,15 @@
     "input_select_delete": {
       "service": "mdi:delete"
     },
+    "input_select_update": {
+      "service": "mdi:playlist-edit"
+    },
+    "input_select_add_options": {
+      "service": "mdi:playlist-plus"
+    },
+    "input_select_remove_options": {
+      "service": "mdi:playlist-minus"
+    },
     "input_select_random": {
       "service": "mdi:dice-multiple"
     },
@@ -385,11 +595,29 @@
     "input_text_delete": {
       "service": "mdi:delete"
     },
+    "input_text_update": {
+      "service": "mdi:text-box-edit"
+    },
     "light_decrease_brightness": {
       "service": "mdi:brightness-5"
     },
+    "light_decrease_color_temperature": {
+      "service": "mdi:thermometer-chevron-down"
+    },
+    "light_fade": {
+      "service": "mdi:transition"
+    },
     "light_increase_brightness": {
       "service": "mdi:brightness-7"
+    },
+    "light_increase_color_temperature": {
+      "service": "mdi:thermometer-chevron-up"
+    },
+    "light_next_effect": {
+      "service": "mdi:auto-fix"
+    },
+    "light_previous_effect": {
+      "service": "mdi:auto-fix"
     },
     "light_set_brightness": {
       "service": "mdi:brightness-6"
@@ -403,11 +631,65 @@
     "light_set_effect": {
       "service": "mdi:auto-fix"
     },
+    "light_stop_fade": {
+      "service": "mdi:pause-circle-outline"
+    },
+    "light_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "light_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
+    "media_player_announce": {
+      "service": "mdi:bullhorn"
+    },
     "media_player_decrease_volume": {
       "service": "mdi:volume-minus"
     },
+    "media_player_fade_volume": {
+      "service": "mdi:volume-medium"
+    },
     "media_player_increase_volume": {
       "service": "mdi:volume-plus"
+    },
+    "media_player_next_sound_mode": {
+      "service": "mdi:surround-sound"
+    },
+    "media_player_next_source": {
+      "service": "mdi:import"
+    },
+    "media_player_previous_sound_mode": {
+      "service": "mdi:surround-sound"
+    },
+    "media_player_previous_source": {
+      "service": "mdi:import"
+    },
+    "media_player_seek_backward": {
+      "service": "mdi:rewind"
+    },
+    "media_player_seek_forward": {
+      "service": "mdi:fast-forward"
+    },
+    "media_player_stop_fade_volume": {
+      "service": "mdi:pause-circle-outline"
+    },
+    "media_player_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "media_player_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
+    "media_source_delete_media": {
+      "service": "mdi:file-remove"
+    },
+    "media_source_list_media": {
+      "service": "mdi:folder-search"
+    },
+    "mobile_app_ask": {
+      "service": "mdi:message-question"
+    },
+    "mqtt_clear_retained": {
+      "service": "mdi:broom"
     },
     "number_decrement": {
       "service": "mdi:minus-box"
@@ -421,17 +703,80 @@
     "number_min": {
       "service": "mdi:arrow-collapse-down"
     },
+    "number_set_unit_of_measurement": {
+      "service": "mdi:ruler"
+    },
+    "energy_add_device": {
+      "service": "mdi:power-plug-outline"
+    },
+    "energy_remove_device": {
+      "service": "mdi:power-plug-off-outline"
+    },
+    "frontend_update_panel": {
+      "service": "mdi:page-layout-sidebar-left"
+    },
+    "lovelace_get_config": {
+      "service": "mdi:code-json"
+    },
+    "lovelace_save_config": {
+      "service": "mdi:view-dashboard-edit-outline"
+    },
+    "lovelace_create_dashboard": {
+      "service": "mdi:view-grid-plus-outline"
+    },
+    "lovelace_delete_dashboard": {
+      "service": "mdi:delete-outline"
+    },
+    "lovelace_add_resource": {
+      "service": "mdi:puzzle-plus-outline"
+    },
+    "lovelace_remove_resource": {
+      "service": "mdi:puzzle-remove-outline"
+    },
+    "persistent_notification_list": {
+      "service": "mdi:bell-badge"
+    },
+    "logbook_get_events": {
+      "service": "mdi:format-list-bulleted-type"
+    },
+    "logger_set_integration_level": {
+      "service": "mdi:bug-check"
+    },
+    "system_log_list": {
+      "service": "mdi:format-list-bulleted-type"
+    },
     "person_add_device_tracker": {
       "service": "mdi:account-plus"
     },
     "person_remove_device_tracker": {
       "service": "mdi:account-minus"
     },
+    "person_create": {
+      "service": "mdi:account-plus-outline"
+    },
+    "person_delete": {
+      "service": "mdi:account-remove"
+    },
+    "person_update": {
+      "service": "mdi:account-edit"
+    },
     "random_fail": {
       "service": "mdi:dice-5"
     },
     "recorder_import_statistics": {
       "service": "mdi:chart-box-plus-outline"
+    },
+    "remote_next_activity": {
+      "service": "mdi:remote"
+    },
+    "remote_previous_activity": {
+      "service": "mdi:remote"
+    },
+    "remote_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "remote_turn_on_for": {
+      "service": "mdi:timer-outline"
     },
     "repairs_create": {
       "service": "mdi:alert-plus"
@@ -445,8 +790,20 @@
     "repairs_remove": {
       "service": "mdi:alert-minus"
     },
+    "repairs_snooze": {
+      "service": "mdi:alarm-snooze"
+    },
     "repairs_unignore_all": {
       "service": "mdi:checkbox-multiple-marked"
+    },
+    "scene_forget": {
+      "service": "mdi:camera-off"
+    },
+    "scene_restore": {
+      "service": "mdi:backup-restore"
+    },
+    "scene_snapshot": {
+      "service": "mdi:camera"
     },
     "schedule_create": {
       "service": "mdi:calendar-plus"
@@ -457,11 +814,65 @@
     "schedule_set_day": {
       "service": "mdi:calendar-edit"
     },
+    "script_cancel_scheduled_run": {
+      "service": "mdi:timer-cancel"
+    },
+    "script_get_traces": {
+      "service": "mdi:timeline-text-outline"
+    },
+    "script_list_scheduled_runs": {
+      "service": "mdi:calendar-clock"
+    },
+    "script_run_at": {
+      "service": "mdi:clock-start"
+    },
+    "script_run_in": {
+      "service": "mdi:timer-play-outline"
+    },
     "select_random": {
       "service": "mdi:dice-multiple"
     },
     "sensor_set_display_precision": {
       "service": "mdi:decimal"
+    },
+    "sensor_set_unit_of_measurement": {
+      "service": "mdi:ruler"
+    },
+    "weather_set_units": {
+      "service": "mdi:weather-partly-cloudy"
+    },
+    "lock_set_default_code": {
+      "service": "mdi:lock-smart"
+    },
+    "alarm_control_panel_set_default_code": {
+      "service": "mdi:shield-key"
+    },
+    "labs_enable_preview_feature": {
+      "service": "mdi:flask"
+    },
+    "labs_disable_preview_feature": {
+      "service": "mdi:flask-off"
+    },
+    "assist_pipeline_set_preferred": {
+      "service": "mdi:account-voice"
+    },
+    "siren_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "siren_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
+    "statistics_set_sampling": {
+      "service": "mdi:sigma"
+    },
+    "switch_turn_off_for": {
+      "service": "mdi:timer-off-outline"
+    },
+    "switch_turn_on_for": {
+      "service": "mdi:timer-outline"
+    },
+    "threshold_set_limits": {
+      "service": "mdi:arrow-expand-vertical"
     },
     "timer_create": {
       "service": "mdi:timer-plus"
@@ -469,11 +880,53 @@
     "timer_delete": {
       "service": "mdi:timer-remove"
     },
+    "timer_update": {
+      "service": "mdi:timer-cog-outline"
+    },
     "timer_set_duration": {
       "service": "mdi:timer-edit"
     },
+    "timer_set_remaining": {
+      "service": "mdi:timer-sync"
+    },
+    "tod_set_times": {
+      "service": "mdi:clock-time-ten-outline"
+    },
+    "todo_add_items": {
+      "service": "mdi:playlist-plus"
+    },
+    "todo_copy_items": {
+      "service": "mdi:clipboard-multiple-outline"
+    },
     "todo_move_item": {
       "service": "mdi:swap-vertical-bold"
+    },
+    "todo_move_items": {
+      "service": "mdi:clipboard-arrow-right-outline"
+    },
+    "todo_set_items_status": {
+      "service": "mdi:checkbox-multiple-marked-outline"
+    },
+    "todo_shift_due": {
+      "service": "mdi:calendar-arrow-right"
+    },
+    "trend_set_sampling": {
+      "service": "mdi:trending-up"
+    },
+    "update_get_release_notes": {
+      "service": "mdi:text-box-search"
+    },
+    "update_install_all": {
+      "service": "mdi:update"
+    },
+    "vacuum_get_segments": {
+      "service": "mdi:floor-plan"
+    },
+    "vacuum_next_fan_speed": {
+      "service": "mdi:fan"
+    },
+    "vacuum_previous_fan_speed": {
+      "service": "mdi:fan"
     },
     "valve_decrease_position": {
       "service": "mdi:arrow-down-box"
@@ -490,6 +943,12 @@
     "water_heater_increase_temperature": {
       "service": "mdi:thermometer-plus"
     },
+    "water_heater_next_operation_mode": {
+      "service": "mdi:water-boiler"
+    },
+    "water_heater_previous_operation_mode": {
+      "service": "mdi:water-boiler"
+    },
     "zone_create": {
       "service": "mdi:map-marker-plus"
     },
@@ -498,6 +957,24 @@
     },
     "zone_update": {
       "service": "mdi:map-marker-radius"
+    },
+    "zwave_js_rebuild_node_routes": {
+      "service": "mdi:hospital-box"
+    },
+    "zwave_js_rebuild_routes": {
+      "service": "mdi:hospital-building"
+    },
+    "zwave_js_reinterview_node": {
+      "service": "mdi:chat-question"
+    },
+    "tag_create": {
+      "service": "mdi:tag-plus-outline"
+    },
+    "tag_delete": {
+      "service": "mdi:tag-remove-outline"
+    },
+    "tag_update": {
+      "service": "mdi:tag-edit-outline"
     }
   }
 }

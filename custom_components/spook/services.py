@@ -13,6 +13,7 @@ import voluptuous as vol
 
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_CORE_CONFIG_UPDATE
 from homeassistant.core import (
+    EntityServiceResponse,
     Event,
     HomeAssistant,
     Service,
@@ -47,6 +48,9 @@ if TYPE_CHECKING:
     from types import ModuleType
 
 
+# Scripts register an action of their own, named after their object ID.
+_SCRIPT_DOMAIN = "script"
+
 _EntityT = TypeVar("_EntityT", bound=Entity, default=Entity)
 GHOST = "👻"
 SERVICE_TRANSLATION_CATEGORY = "services"
@@ -74,10 +78,39 @@ class AbstractSpookServiceBase(ABC):
         """
         raise NotImplementedError
 
+    # The action Home Assistant held under this name right after Spook
+    # registered it: Spook's own.
+    _registered: Service | None = None
+
     @final
     @callback
-    def async_unregister(self) -> None:
-        """Unregister the service from Home Assistant."""
+    def async_remember_registration(self) -> None:
+        """Remember the action under this name as the one Spook registered."""
+        self._registered = self.hass.services.async_services_for_domain(
+            self.domain
+        ).get(self.service)
+
+    @final
+    @callback
+    def async_unregister(self) -> bool:
+        """Unregister the service from Home Assistant.
+
+        Returns False when the name is no longer Spook's to remove.
+        """
+        current = self.hass.services.async_services_for_domain(self.domain).get(
+            self.service
+        )
+
+        # Something registered under this name after Spook did, like a script
+        # made later with the same ID. That action is not Spook's to remove.
+        if self._registered is not None and current is not self._registered:
+            LOGGER.debug(
+                "Not unregistering %s.%s, it is no longer Spook's action",
+                self.domain,
+                self.service,
+            )
+            return False
+
         LOGGER.debug(
             "Unregistering Spook service: %s.%s",
             self.domain,
@@ -85,6 +118,7 @@ class AbstractSpookServiceBase(ABC):
         )
 
         self.hass.services.async_remove(self.domain, self.service)
+        return True
 
 
 class ReplaceExistingService(AbstractSpookServiceBase):
@@ -245,26 +279,8 @@ class AbstractSpookEntityComponentService(AbstractSpookServiceBase, Generic[_Ent
     @callback
     def async_register(self) -> bool:
         """Register the service with Home Assistant."""
-        LOGGER.debug(
-            "Registering Spook entity component service: %s.%s",
-            self.domain,
-            self.service,
-        )
-
-        # Not every component is there when Spook is. Home Assistant loads
-        # calendar and todo only once an integration brings a calendar or a
-        # to-do list along, which can be well after Spook, or never. The
-        # manager waits for it and registers the action then.
-        if self.domain not in self.hass.data.get(DATA_INSTANCES, {}):
-            LOGGER.debug(
-                "Not registering Spook %s.%s service yet, %s is not loaded",
-                self.domain,
-                self.service,
-                self.domain,
-            )
+        if (component := _async_loaded_component(self)) is None:
             return False
-
-        component: EntityComponent[Entity] = self.hass.data[DATA_INSTANCES][self.domain]
 
         component.async_register_entity_service(
             name=self.service,
@@ -285,20 +301,8 @@ class AbstractSpookEntityComponentService(AbstractSpookServiceBase, Generic[_Ent
         entity: _EntityT,
         call: ServiceCall,
     ) -> ServiceResponse:
-        """Handle the call, if whoever made it may change how things are set up.
-
-        The same check Home Assistant does for an admin-only entity action. It
-        is done here rather than asked of Home Assistant, because the option
-        to ask arrived in a later version than the oldest one Spook runs on,
-        and passing it there fails registering every one of these actions.
-        """
-        if call.context.user_id:
-            user = await self.hass.auth.async_get_user(call.context.user_id)
-            if user is None:
-                raise UnknownUser(context=call.context)
-            if not user.is_admin:
-                raise Unauthorized(context=call.context)
-
+        """Handle the call, if whoever made it may change how things are set up."""
+        await _async_ensure_admin(self.hass, call)
         return await self.async_handle_service(entity, call)
 
     @abstractmethod
@@ -309,6 +313,131 @@ class AbstractSpookEntityComponentService(AbstractSpookServiceBase, Generic[_Ent
     ) -> ServiceResponse:
         """Handle the service call."""
         raise NotImplementedError
+
+
+class AbstractSpookBatchedEntityComponentService(
+    AbstractSpookServiceBase, Generic[_EntityT]
+):
+    """Abstract class to hold a Spook entity component service, batched.
+
+    Home Assistant hands it every entity the call reaches at once, rather
+    than one at a time. For an action that has to check all of them before
+    it changes any: one at a time, the first could be changed before the
+    second turns out to be wrong.
+    """
+
+    required_features: list[int] | None = None
+    supports_response: SupportsResponse = SupportsResponse.NONE
+    #: The same as for an entity component service: for an action that
+    #: changes how something is set up. Automations still pass.
+    admin_only: bool = False
+
+    @final
+    @callback
+    def async_register(self) -> bool:
+        """Register the service with Home Assistant."""
+        if (component := _async_loaded_component(self)) is None:
+            return False
+
+        component.async_register_batched_entity_service(
+            name=self.service,
+            schema=self.schema,
+            func=(
+                self._async_handle_service_as_admin
+                if self.admin_only
+                else self.async_handle_service
+            ),
+            required_features=self.required_features,
+            supports_response=self.supports_response,
+        )
+
+        return True
+
+    async def _async_handle_service_as_admin(
+        self,
+        entities: list[_EntityT],
+        call: ServiceCall,
+    ) -> EntityServiceResponse | None:
+        """Handle the call, if whoever made it may change how things are set up."""
+        await _async_ensure_admin(self.hass, call)
+        return await self.async_handle_service(entities, call)
+
+    @abstractmethod
+    async def async_handle_service(
+        self,
+        entities: list[_EntityT],
+        call: ServiceCall,
+    ) -> EntityServiceResponse | None:
+        """Handle the service call, for all its entities at once.
+
+        A response, when there is one, is per entity, by its entity ID: the
+        shape Home Assistant gives the response of any entity action.
+        """
+        raise NotImplementedError
+
+
+async def _async_ensure_admin(hass: HomeAssistant, call: ServiceCall) -> None:
+    """Raise when whoever made the call may not change how things are set up.
+
+    The same check Home Assistant does for an admin-only entity action. It
+    is done here rather than asked of Home Assistant, because the option to
+    ask arrived in a later version than the oldest one Spook runs on, and
+    passing it there fails registering every one of these actions.
+    """
+    if not call.context.user_id:
+        return
+
+    user = await hass.auth.async_get_user(call.context.user_id)
+    if user is None:
+        raise UnknownUser(context=call.context)
+    if not user.is_admin:
+        raise Unauthorized(context=call.context)
+
+
+@callback
+def _async_loaded_component(
+    service: AbstractSpookServiceBase,
+) -> EntityComponent[Entity] | None:
+    """Return the component an entity action goes on, if it is loaded."""
+    LOGGER.debug(
+        "Registering Spook entity component service: %s.%s",
+        service.domain,
+        service.service,
+    )
+
+    # Not every component is there when Spook is. Home Assistant loads
+    # calendar and todo only once an integration brings a calendar or a
+    # to-do list along, which can be well after Spook, or never. The
+    # manager waits for it and registers the action then.
+    if service.domain not in service.hass.data.get(DATA_INSTANCES, {}):
+        LOGGER.debug(
+            "Not registering Spook %s.%s service yet, %s is not loaded",
+            service.domain,
+            service.service,
+            service.domain,
+        )
+        return None
+
+    component: EntityComponent[Entity] = service.hass.data[DATA_INSTANCES][
+        service.domain
+    ]
+
+    # Every script is an action of its own, `script.<object_id>`. A script
+    # with the ID of a Spook action keeps its action: registering over it
+    # would break the script, and its next reload would take Spook's action
+    # down with it.
+    if service.domain == _SCRIPT_DOMAIN and any(
+        entity.unique_id == service.service for entity in component.entities
+    ):
+        LOGGER.warning(
+            "Not registering Spook's %s.%s action, a script of yours has that "
+            "ID. Give the script another ID to get Spook's action",
+            service.domain,
+            service.service,
+        )
+        return None
+
+    return component
 
 
 # Most of these track something it put into Home Assistant, to undo on unload.
@@ -366,7 +495,12 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
         modules: list[ModuleType] = []
 
         def _load_all_service_modules() -> None:
-            """Load all service modules."""
+            """Load all service modules, isolating failures.
+
+            A service that fails to import, most likely because Home Assistant
+            moved or renamed something it uses, must not take the others
+            down with it.
+            """
             for module_file in Path(__file__).parent.rglob(
                 "ectoplasms/*/services/*.py"
             ):
@@ -375,7 +509,20 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
                 module_path = str(module_file.relative_to(Path(__file__).parent))[
                     :-3
                 ].replace("/", ".")
-                modules.append(importlib.import_module(f".{module_path}", __package__))
+
+                try:
+                    modules.append(
+                        importlib.import_module(f".{module_path}", __package__)
+                    )
+                # pylint: disable-next=broad-exception-caught
+                except Exception:  # noqa: BLE001
+                    LOGGER.exception(
+                        "Spook service %s.%s failed to load and has been skipped; "
+                        "please report this issue at "
+                        "https://github.com/frenck/spook/issues",
+                        __package__,
+                        module_path,
+                    )
 
         await self.hass.async_add_import_executor_job(_load_all_service_modules)
 
@@ -647,6 +794,7 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
         if not service.async_register():
             return False
 
+        service.async_remember_registration()
         self._services.add(service)
 
         # Override service description with Spook's if the service is not
@@ -948,7 +1096,8 @@ class SpookServiceManager:  # pylint: disable=too-many-instance-attributes
                 service.domain,
                 service.service,
             )
-            service.async_unregister()
+            if not service.async_unregister():
+                continue
 
             if (
                 isinstance(service, ReplaceExistingService)

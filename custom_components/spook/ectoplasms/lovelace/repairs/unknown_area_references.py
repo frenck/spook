@@ -2,104 +2,94 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import Any, override
 
-from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
-from homeassistant.core import callback
 from homeassistant.helpers import area_registry as ar
 
-from ....const import LOGGER
-from ....dashboard_extraction import extract_areas_from_dashboard_node
-from ....entity_filtering import async_filter_known_area_ids, async_get_all_area_ids
-from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ....dashboard_extraction import (
+    extract_areas_from_dashboard_node,
+    extract_markdown_areas_from_dashboard_node,
+    views_and_strategy,
+)
+from ....entity_filtering import (
+    async_filter_known_area_ids,
+    async_get_all_area_ids,
+    async_template_areas_not_found,
+)
+from ..references import AbstractSpookLovelaceReferencesRepair
 
-if TYPE_CHECKING:
-    from homeassistant.components.lovelace.dashboard import (
-        LovelaceStorage,
-        LovelaceYAML,
-    )
 
-
-class SpookRepair(AbstractSpookRepair):
+class SpookRepair(AbstractSpookLovelaceReferencesRepair):
     """Spook repair tries to find unknown referenced areas in dashboards."""
 
-    domain = DOMAIN
     repair = "lovelace_unknown_area_references"
     inspect_events = {
         EVENT_COMPONENT_LOADED,
         EVENT_LOVELACE_UPDATED,
         ar.EVENT_AREA_REGISTRY_UPDATED,
     }
-    inspect_config_entry_changed = True
-    automatically_clean_up_issues = True
+    reference_label = "areas"
 
-    _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
+    @override
+    def _extract_references(self, node: Any) -> set[str]:
+        """Return the areas in a view, or in the options of a strategy."""
+        return extract_areas_from_dashboard_node(node)
 
-    async def async_activate(self) -> None:
-        """Handle the activating a repair."""
-        self._dashboards = self.hass.data["lovelace"].dashboards
-        await super().async_activate()
+    @override
+    def _known_references(self) -> set[str]:
+        """Return the areas Home Assistant knows."""
+        return async_get_all_area_ids(self.hass)
 
-    async def async_inspect(self) -> None:
-        """Trigger a inspection."""
-        LOGGER.debug("Spook is inspecting: %s", self.repair)
+    @override
+    def _unknown_references(
+        self, references: set[str], known_references: set[str], config: Any
+    ) -> set[str]:
+        """Return the areas Home Assistant does not know.
 
-        known_area_ids = async_get_all_area_ids(self.hass)
+        The markdown card's templates find an area by its ID, name or alias,
+        in any case, the way a template in an automation does. So what they
+        name is judged that way, and reported as written.
+        """
+        return async_filter_known_area_ids(
+            self.hass, area_ids=references, known_area_ids=known_references
+        ) | self._template_areas_not_found(config)
 
-        async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
-        ):
-            self.possible_issue_ids.add(url_path)
-            if config is None:
+    def _template_areas_not_found(self, config: Any) -> set[str]:
+        """Return the areas the markdown card's templates name that find nothing."""
+        template_areas: set[str] = set().union(
+            *map(extract_markdown_areas_from_dashboard_node, views_and_strategy(config))
+        )
+        return async_template_areas_not_found(self.hass, template_areas)
+
+    @override
+    def _first_view_path(
+        self,
+        config: Any,
+        references_by_view_path: dict[str, int | str],
+        unknown_references: set[str],
+    ) -> int | str:
+        """Return the path of the first view holding an area reported.
+
+        Each view is asked with the walk that reported it: a card takes an
+        area ID only, and a template a name too. So `Living Room` may be fine
+        in a template on one view and unknown on an area card on the next.
+        """
+        unknown_on_cards = unknown_references & set(references_by_view_path)
+        unknown_in_templates = self._template_areas_not_found(config)
+
+        views = config.get("views") if isinstance(config, dict) else None
+        for view_index, view in enumerate(views if isinstance(views, list) else []):
+            if not isinstance(view, dict):
                 continue
 
-            extracted_areas = self.__async_extract_areas(config)
-            if unknown_areas := async_filter_known_area_ids(
-                self.hass,
-                area_ids=set(extracted_areas),
-                known_area_ids=known_area_ids,
+            if unknown_on_cards & extract_areas_from_dashboard_node(
+                view
+            ) or unknown_in_templates & extract_markdown_areas_from_dashboard_node(
+                view
             ):
-                first_view_path = next(
-                    path
-                    for area_id, path in extracted_areas.items()
-                    if area_id in unknown_areas
-                )
-                title = "Overview"
-                if dashboard.config:
-                    title = dashboard.config.get("title", url_path)
-                self.async_create_issue(
-                    issue_id=url_path,
-                    references=unknown_areas,
-                    translation_placeholders={
-                        "areas": "\n".join(
-                            f"- `{area_id}`" for area_id in sorted(unknown_areas)
-                        ),
-                        "dashboard": title,
-                        "edit": f"/{url_path}/{first_view_path}?edit=1",
-                    },
-                )
+                return view.get("path") or view_index
 
-    @callback
-    def __async_extract_areas(self, config: dict[str, Any]) -> dict[str, int | str]:
-        """Extract areas from a dashboard config, keyed by their view path."""
-        areas: dict[str, int | str] = {}
-        if isinstance(config, dict) and (views := config.get("views")):
-            for view_index, view in enumerate(views):
-                if not isinstance(view, dict):
-                    continue
-                view_path: int | str = view.get("path") or view_index
-                for area_id in extract_areas_from_dashboard_node(view):
-                    areas.setdefault(area_id, view_path)
-
-        # A dashboard run by a strategy, like the areas dashboard, has no views
-        # stored at all: only the strategy and its options. The views it makes
-        # are opened from the first one.
-        if isinstance(config, dict) and isinstance(
-            strategy := config.get("strategy"), dict
-        ):
-            for area_id in extract_areas_from_dashboard_node(strategy):
-                areas.setdefault(area_id, 0)
-
-        return areas
+        return super()._first_view_path(
+            config, references_by_view_path, unknown_references
+        )

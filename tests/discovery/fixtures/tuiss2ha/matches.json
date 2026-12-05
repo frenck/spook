@@ -1,0 +1,29 @@
+[
+  {
+    "about": "A Tuiss blind motor advertising its model TS3000, as the integration's README and manifest list it",
+    "protocol": "bluetooth",
+    "name": "TS3000",
+    "address": "F4:B8:5E:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Tuiss blind motor advertising its model TS5200, as the integration's README and manifest list it",
+    "protocol": "bluetooth",
+    "name": "TS5200",
+    "address": "F4:B8:5E:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Tuiss blind motor advertising its model TS5300, as the integration's README and manifest list it",
+    "protocol": "bluetooth",
+    "name": "TS5300",
+    "address": "F4:B8:5E:00:00:05",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

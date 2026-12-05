@@ -3,33 +3,44 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import dataclasses
+
 from datetime import timedelta
 import json
+import logging
 from pathlib import Path
+import subprocess
+import sys
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from pytest_homeassistant.common import MockConfigEntry, MockUser
 
 from homeassistant.components.light import LightEntity
+from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.core import Context, ServiceCall
+from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import (
+    area_registry as ar,
     entity_registry as er,
     issue_registry as ir,
     label_registry as lr,
+    llm,
 )
-from homeassistant.helpers.llm import LLMContext, ToolInput
+from homeassistant.helpers.llm import LLM_API_HOME_ASSISTANT, LLMContext, ToolInput
 from homeassistant.setup import async_setup_component
 
-from custom_components.spook import draft_checking, llm as spook_llm
-from custom_components.spook.const import DOMAIN
+from custom_components.spook import draft_checking, llm_api, llm_tools
+from custom_components.spook.const import DOMAIN, LLM_API_ID
 from custom_components.spook.repairs import UnusedLabelFixFlow
 from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels import (
     SpookRepair as UnusedLabelsRepair,
 )
 import probatio
 import pytest
+from tests.ectoplasms.homeassistant.tools.garden_hub import BrokenDashboard
 from tests.entity_objects import give_entity_objects
+from tests.repair_helpers import async_add_config_entry, async_disable_config_entry
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
@@ -58,12 +69,8 @@ def _context(user: MockUser | None, language: str | None = "en") -> LLMContext:
 
 
 def _tools(hass: HomeAssistant) -> dict[str, Tool]:
-    """Return Spook's tools for the admin API, by name."""
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    return {tool.name: tool for tool in offered.tools}
+    """Return Spook's tools on offer right now, by name."""
+    return {tool.name: tool for tool in llm_tools.async_get_spook_tools(hass)}
 
 
 async def _call(
@@ -77,6 +84,19 @@ async def _call(
     return await _tools(hass)[name].async_call(
         hass, ToolInput(tool_name=name, tool_args=tool_args), _context(user, language)
     )
+
+
+@pytest.fixture(autouse=True)
+async def spook_tools(hass: HomeAssistant) -> None:
+    """Find Spook's tools, the way setting Spook up does.
+
+    With what is always loaded next to Spook: Home Assistant itself and its
+    repairs, which Spook depends on, and Spook.
+    """
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "repairs", {})
+    hass.config.components.add(DOMAIN)
+    await llm_tools.async_setup_spook_tools(hass)
 
 
 @pytest.fixture
@@ -118,35 +138,295 @@ async def repairs(hass: HomeAssistant) -> None:
     hass.config.components.add(DOMAIN)
 
 
-def test_tools_only_for_the_admin_api(hass: HomeAssistant) -> None:
-    """Test Assist gets nothing, and the admin API gets every tool."""
-    assert spook_llm.async_get_tools(hass, _context(None), "assist") is None
-
-    offered = spook_llm.async_get_tools(
-        hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-    )
-    assert offered is not None
-    assert offered.prompt
-    assert "spook__find_usages" in offered.prompt
-    assert "spook__list_features" in offered.prompt
-
-
-def test_no_tools_where_core_cannot_hold_them(
-    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+async def test_spook_has_an_api_of_its_own(
+    hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
-    """Test a Home Assistant without the tool parts gets nothing, quietly.
+    """Test Spook's tools come as the Spook API, next to Assist and the rest."""
+    put_away = await llm_tools.async_setup_spook_api(hass)
 
-    Home Assistant 2026.8 and 2026.9 load this platform, but have neither the
-    tool results nor the annotations the tools are made of.
+    apis = {api.id: api for api in llm.async_get_apis(hass)}
+    assert apis[LLM_API_ID].name == "Spook"
+
+    api = await llm.async_get_api(hass, LLM_API_ID, _context(hass_admin_user))
+    names = {tool.name for tool in api.tools}
+    assert "spook__find_usages" in names
+    assert "spook__list_features" in names
+    assert api.api_prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" in api.api_prompt
+
+    put_away()
+    assert LLM_API_ID not in {api.id for api in llm.async_get_apis(hass)}
+
+
+async def test_the_api_is_for_administrators_only(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test Home Assistant refuses Spook's API to anyone but an administrator.
+
+    A voice satellite asks without a user, and is refused as well.
     """
-    monkeypatch.setattr(spook_llm, "async_get_spook_tools", None)
+    await llm_tools.async_setup_spook_api(hass)
 
-    assert (
-        spook_llm.async_get_tools(
-            hass, _context(None), spook_llm.LLM_API_HOME_ASSISTANT
-        )
-        is None
+    for user in (hass_read_only_user, None):
+        with pytest.raises(Unauthorized):
+            await llm.async_get_api(hass, LLM_API_ID, _context(user))
+
+
+async def test_the_tools_are_not_in_the_administrator_api(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test Home Assistant's own administrator API no longer hands them out."""
+    assert await async_setup_component(hass, "llm", {})
+    await llm_tools.async_setup_spook_api(hass)
+
+    api = await llm.async_get_api(
+        hass, LLM_API_HOME_ASSISTANT, _context(hass_admin_user)
     )
+
+    assert api.tools
+    assert not [tool.name for tool in api.tools if tool.name.startswith("spook__")]
+
+
+async def test_the_tool_names_stay_next_to_the_administrator_api(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test both selected, Spook's tools keep the names they have.
+
+    Home Assistant only puts the API in front of a name two APIs share, and
+    the names in Spook's prompt have to match what the model gets.
+    """
+    assert await async_setup_component(hass, "llm", {})
+    await llm_tools.async_setup_spook_api(hass)
+
+    api = await llm.async_get_api(
+        hass, [LLM_API_HOME_ASSISTANT, LLM_API_ID], _context(hass_admin_user)
+    )
+
+    assert "spook__find_usages" in {tool.name for tool in api.tools}
+
+
+async def test_nothing_is_registered_where_core_cannot_hold_it(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test setting Spook up on a Home Assistant without the parts is quiet."""
+    hass.data.pop(llm_tools.DATA_TOOLS)
+    monkeypatch.setattr(llm_api, "async_setup_spook_api", None)
+    entry = MockConfigEntry(domain=DOMAIN)
+
+    with caplog.at_level(logging.DEBUG, logger="custom_components.spook"):
+        await llm_api.async_setup_llm_api(hass, entry)
+
+    assert llm_tools.DATA_TOOLS not in hass.data
+    assert LLM_API_ID not in {api.id for api in llm.async_get_apis(hass)}
+    assert not caplog.records
+
+
+@pytest.mark.parametrize("missing", ["ToolResult", "LLM_API_HOME_ASSISTANT"])
+def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
+    missing: str,
+) -> None:
+    """Test Spook imports no tool at all on a Home Assistant before 2026.11.
+
+    Without the tool results, before 2026.10, nothing of them can load.
+    Without the administrator API, before 2026.11, Home Assistant cannot
+    hold an API for administrators only.
+
+    In a process of its own, because the modules this one imported already
+    cannot be taken back.
+    """
+    check = (
+        "import sys\n"
+        "from homeassistant.helpers import llm\n"
+        f"del llm.{missing}\n"
+        "import custom_components.spook\n"
+        "import custom_components.spook.llm_api\n"
+        "print(sorted(name for name in sys.modules\n"
+        "    if name == 'custom_components.spook.llm_tools'\n"
+        "    or name == 'custom_components.spook.issue_tools'\n"
+        "    or name == 'custom_components.spook.marketplace_tools'\n"
+        "    or name == 'custom_components.spook.backup_tools'\n"
+        "    or name == 'custom_components.spook.energy_tools'\n"
+        "    or name == 'custom_components.spook.dashboard_tools'\n"
+        "    or name == 'custom_components.spook.dashboard_layout'\n"
+        "    or name == 'custom_components.spook.dashboard_writing'\n"
+        "    or name == 'custom_components.spook.update_tools'\n"
+        "    or name == 'custom_components.spook.people_tools'\n"
+        "    or name == 'custom_components.spook.zone_tools'\n"
+        "    or name == 'custom_components.spook.helper_writing'\n"
+        "    or name == 'custom_components.spook.config_writing'\n"
+        "    or name == 'custom_components.spook.draft_findings'\n"
+        "    or name == 'custom_components.spook.helper_flows'\n"
+        "    or name == 'custom_components.spook.home_search'\n"
+        "    or name == 'custom_components.spook.catalog_search'\n"
+        "    or name == 'custom_components.spook.catalog_detail'\n"
+        "    or name == 'custom_components.spook.icon_search'\n"
+        "    or name == 'custom_components.spook.word_search'\n"
+        "    or name == 'custom_components.spook.helper_tools'\n"
+        "    or name == 'custom_components.spook.helper_needs'\n"
+        "    or name == 'custom_components.spook.helper_candidates'\n"
+        "    or name == 'custom_components.spook.timeline_tools'\n"
+        "    or name == 'custom_components.spook.automation_run_tools'\n"
+        "    or name == 'custom_components.spook.voice_tools'\n"
+        "    or name == 'custom_components.spook.sidebar_tools'\n"
+        "    or name == 'custom_components.spook.note_tools'\n"
+        "    or name == 'custom_components.spook.notes'\n"
+        "    or '.tools.' in name and name.startswith('custom_components.spook.')))\n"
+    )
+    result = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", check],
+        capture_output=True,
+        check=True,
+        cwd=Path(llm_api.__file__).parents[2],
+        text=True,
+    )
+
+    assert result.stdout.strip() == "[]"
+    assert not result.stderr
+
+
+def test_no_tools_before_spook_sets_up(hass: HomeAssistant) -> None:
+    """Test nothing is offered until Spook found its tools."""
+    hass.data.pop(llm_tools.DATA_TOOLS)
+
+    assert not llm_tools.async_get_spook_tools(hass)
+
+
+# pylint: disable-next=too-few-public-methods
+class _ElsewhereTool(llm_tools.AbstractSpookTool):
+    """A tool about an integration that is not loaded here."""
+
+    domain = "not_loaded_here"
+    name = "spook__elsewhere"
+    description = "Stands in for a tool of an integration that is not set up."
+    annotations = llm_tools.READ_ONLY
+
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
+    ) -> ToolResult:
+        """Do nothing, it is never called."""
+        raise NotImplementedError
+
+
+def test_a_tool_waits_for_its_domain(hass: HomeAssistant) -> None:
+    """Test a tool is only offered while the integration it is about is loaded."""
+    hass.data[llm_tools.DATA_TOOLS].append(_ElsewhereTool)
+
+    assert "spook__elsewhere" not in _tools(hass)
+
+    hass.config.components.add("not_loaded_here")
+    assert "spook__elsewhere" in _tools(hass)
+
+
+async def test_a_tool_that_fails_to_import_is_skipped(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test one tool that cannot be imported leaves the others standing."""
+    real_import_module = llm_tools.importlib.import_module
+
+    def _import_module(name: str, package: str | None = None) -> Any:
+        if name.endswith(".tools.fix_ghost"):
+            msg = "Boo! Home Assistant moved something"
+            raise ImportError(msg)
+        return real_import_module(name, package)
+
+    offered_before = set(_tools(hass))
+    monkeypatch.setattr(llm_tools.importlib, "import_module", _import_module)
+
+    await llm_tools.async_setup_spook_tools(hass)
+
+    assert set(_tools(hass)) == offered_before - {"spook__fix_ghost"}
+    assert "ectoplasms.repairs.tools.fix_ghost failed to load" in caplog.text
+
+
+def test_tools_come_in_the_same_order_every_time(hass: HomeAssistant) -> None:
+    """Test the order does not depend on the order the disk lists the files in."""
+    names = list(_tools(hass))
+
+    assert names == sorted(names)
+
+
+def test_the_prompt_names_only_the_tools_handed_out(hass: HomeAssistant) -> None:
+    """Test the prompt does not point a model at a tool it does not have."""
+    prompt = llm_tools.build_prompt(llm_tools.async_get_spook_tools(hass))
+    assert prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" in prompt
+    assert "spook__list_features" in prompt
+    assert "spook__search " in prompt
+    assert "spook__search_catalog" in prompt
+    assert "spook__why " in prompt
+    assert "spook__why_not" in prompt
+
+    # One that failed to import, or whose integration is not loaded.
+    hass.data[llm_tools.DATA_TOOLS] = [
+        tool
+        for tool in hass.data[llm_tools.DATA_TOOLS]
+        if tool.name != "spook__find_usages"
+    ]
+
+    prompt = llm_tools.build_prompt(llm_tools.async_get_spook_tools(hass))
+    assert prompt.startswith("Spook is a Home Assistant integration")
+    assert "spook__find_usages" not in prompt
+    assert "spook__list_features" in prompt
+
+
+async def test_tools_put_away_are_no_longer_offered(hass: HomeAssistant) -> None:
+    """Test the tools of a Spook that unloaded are gone."""
+    put_away = await llm_tools.async_setup_spook_tools(hass)
+    assert _tools(hass)
+
+    put_away()
+    assert not llm_tools.async_get_spook_tools(hass)
+
+
+@pytest.mark.usefixtures("automation_issue")
+async def test_a_tool_kept_by_a_conversation_refuses_once_put_away(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a tool handed out before Spook unloaded changes nothing after.
+
+    Home Assistant holds on to the tools for the length of a conversation,
+    so the one it has is called, not one asked for again.
+    """
+    registry = ir.async_get(hass)
+    put_away = await llm_tools.async_setup_spook_tools(hass)
+    kept = _tools(hass)["spook__ignore_ghost"]
+    tool_input = ToolInput(
+        tool_name="spook__ignore_ghost", tool_args={"issue_id": _AUTOMATION_ISSUE}
+    )
+
+    put_away()
+    result = await kept.async_call(hass, tool_input, _context(hass_admin_user))
+
+    assert result.error
+    assert "not available" in result.data["error"]
+    issue = registry.async_get_issue(DOMAIN, _AUTOMATION_ISSUE)
+    assert issue is not None
+    assert issue.dismissed_version is None
+
+    # Back on offer, the same tool does what it is for again.
+    await llm_tools.async_setup_spook_tools(hass)
+    result = await kept.async_call(hass, tool_input, _context(hass_admin_user))
+
+    assert not result.error
+    issue = registry.async_get_issue(DOMAIN, _AUTOMATION_ISSUE)
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+
+async def test_a_tool_refuses_once_its_domain_is_gone(hass: HomeAssistant) -> None:
+    """Test a tool about an integration that is not loaded does not run."""
+    hass.data[llm_tools.DATA_TOOLS].append(_ElsewhereTool)
+
+    result = await _ElsewhereTool().async_call(
+        hass, ToolInput(tool_name="spook__elsewhere", tool_args={}), _context(None)
+    )
+
+    assert result.error
+    assert "not available" in result.data["error"]
 
 
 def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
@@ -158,11 +438,74 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__list_ghosts",
         "spook__explain_ghost",
         "spook__find_usages",
-        "spook__check_references",
+        "spook__check_draft",
+        "spook__migration_check",
+        "spook__best_practices",
+        "spook__search",
+        "spook__search_catalog",
+        "spook__catalog_detail",
+        "spook__search_icons",
+        "spook__xray_overview",
+        "spook__xray_neighbours",
+        "spook__xray_path",
+        "spook__xray_between",
+        "spook__xray_impact",
+        "spook__xray_single_points",
+        "spook__automation_reach",
+        "spook__xray_weak_links",
         "spook__list_features",
+        "spook__list_sidebar",
+        "spook__update_sidebar_item",
+        "spook__create_sidebar_shortcut",
+        "spook__update_sidebar_shortcut",
+        "spook__delete_sidebar_shortcut",
+        "spook__get_browser_tab",
+        "spook__set_browser_tab",
         "spook__ignore_ghost",
         "spook__unignore_ghost",
         "spook__fix_ghost",
+        "spook__whoami",
+        "spook__list_users",
+        "spook__list_devices_and_entities",
+        "spook__list_sessions",
+        "spook__sign_out",
+        "spook__update_user",
+        "spook__why",
+        "spook__why_not",
+        "spook__create_helper",
+        "spook__update_helper",
+        "spook__delete_helper",
+        "spook__suggest_helper",
+        "spook__helper_candidates",
+        "spook__list_helpers",
+        "spook__manifest",
+        "spook__health",
+        "spook__describe",
+        "spook__rename_impact",
+        "spook__replace_reference",
+        "spook__remove_reference",
+        "spook__remove_config_entry",
+        "spook__remove_config_subentry",
+        "spook__remove_device",
+        "spook__disable_config_entry",
+        "spook__enable_config_entry",
+        "spook__update_config_entry",
+        "spook__ignore_discovery",
+        "spook__unignore_discovery",
+        "spook__save_config",
+        "spook__delete_config",
+        "spook__test_condition",
+        "spook__test_trigger",
+        "spook__dry_run",
+        "spook__exposure_audit",
+        "spook__set_exposure",
+        "spook__update_entity_settings",
+        "spook__notes",
+        "spook__add_note",
+        "spook__delete_note",
+        "spook__list_ideas",
+        "spook__start_idea",
+        "spook__next_steps",
     }
     for tool in tools.values():
         assert tool.name.startswith(f"{DOMAIN}__")
@@ -174,10 +517,55 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__ignore_ghost",
         "spook__unignore_ghost",
         "spook__fix_ghost",
+        "spook__create_helper",
+        "spook__update_helper",
+        "spook__delete_helper",
+        "spook__save_config",
+        "spook__delete_config",
+        "spook__replace_reference",
+        "spook__remove_reference",
+        "spook__remove_config_entry",
+        "spook__remove_config_subentry",
+        "spook__remove_device",
+        "spook__disable_config_entry",
+        "spook__enable_config_entry",
+        "spook__update_config_entry",
+        "spook__ignore_discovery",
+        "spook__unignore_discovery",
+        "spook__set_exposure",
+        "spook__update_entity_settings",
+        "spook__update_sidebar_item",
+        "spook__create_sidebar_shortcut",
+        "spook__update_sidebar_shortcut",
+        "spook__delete_sidebar_shortcut",
+        "spook__sign_out",
+        "spook__update_user",
+        "spook__add_note",
+        "spook__delete_note",
+        "spook__set_browser_tab",
     }
     assert tools["spook__fix_ghost"].annotations.destructive
     assert not tools["spook__fix_ghost"].annotations.idempotent
     assert not tools["spook__ignore_ghost"].annotations.destructive
+    # A removed shortcut only comes back by adding it again. A hidden item
+    # comes back with one switch.
+    assert tools["spook__delete_sidebar_shortcut"].annotations.destructive
+    assert not tools["spook__update_sidebar_item"].annotations.destructive
+    assert tools["spook__sign_out"].annotations.destructive
+    # Writing a note over loses what it said, a removed one does not come back.
+    assert tools["spook__add_note"].annotations.destructive
+    assert tools["spook__delete_note"].annotations.destructive
+    # Clearing the icon deletes the image uploaded for it.
+    assert tools["spook__set_browser_tab"].annotations.destructive
+    # A removed entry or device only comes back by adding it again.
+    assert tools["spook__remove_config_entry"].annotations.destructive
+    assert tools["spook__remove_device"].annotations.destructive
+    assert tools["spook__remove_config_subentry"].annotations.destructive
+    # Disabling is undone with one call, but everything of the entry stops.
+    assert tools["spook__disable_config_entry"].annotations.destructive
+    assert not tools["spook__enable_config_entry"].annotations.destructive
+    assert not tools["spook__ignore_discovery"].annotations.destructive
+    assert not tools["spook__unignore_discovery"].annotations.destructive
 
 
 def _schema_keys(schema: Any) -> set[str]:
@@ -247,6 +635,38 @@ async def test_list_ghosts_leaves_ignored_out_unless_asked(
         hass, "spook__list_ghosts", hass_admin_user, include_ignored=True
     )
     assert result.data["ghosts"][0]["ignored"] is True
+
+
+async def test_an_issue_of_a_disabled_entry_is_not_offered(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a hidden issue stays out of reach until its entry is enabled.
+
+    Home Assistant hides the issues of a disabled config entry from the
+    Repairs dashboard. An assistant gets to see what that dashboard shows.
+    """
+    entry = async_add_config_entry(hass, "hue")
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        _AUTOMATION_ISSUE,
+        config_entry_id=entry.entry_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="automation_unknown_entity_references",
+    )
+
+    await async_disable_config_entry(hass, entry)
+    result = await _call(hass, "spook__list_ghosts", hass_admin_user)
+    assert result.data["total"] == 0
+    result = await _call(
+        hass, "spook__explain_ghost", hass_admin_user, issue_id=_AUTOMATION_ISSUE
+    )
+    assert result.error
+
+    await async_disable_config_entry(hass, entry, disabled=False)
+    result = await _call(hass, "spook__list_ghosts", hass_admin_user)
+    assert result.data["total"] == 1
 
 
 @pytest.mark.usefixtures("repairs")
@@ -347,7 +767,7 @@ async def test_explain_ghost_offers_what_the_menu_offers(
         {"option": "ignore", "label": "Keep it, stop telling me"},
     ]
     assert "fix_unavailable" not in result.data
-    assert not hass.data["repairs"]["flow_manager"].async_progress()
+    assert not repairs_flow_manager(hass).async_progress()
 
 
 @pytest.mark.usefixtures("repairs")
@@ -452,7 +872,19 @@ async def test_ignore_and_unignore(
     result = await _call(
         hass, "spook__ignore_ghost", hass_admin_user, issue_id=_AUTOMATION_ISSUE
     )
-    assert result.data == {"issue_id": _AUTOMATION_ISSUE, "ignored": True}
+    assert result.data == {
+        "domain": DOMAIN,
+        "integration": "Spook",
+        "issue_id": _AUTOMATION_ISSUE,
+        "title": "Unknown entities used in: Wake up",
+        "severity": "warning",
+        "ignored": True,
+        "changed": True,
+        "undo": (
+            f"spook__unignore_ghost with domain 'spook' and issue_id "
+            f"'{_AUTOMATION_ISSUE}'"
+        ),
+    }
     issue = registry.async_get_issue(DOMAIN, _AUTOMATION_ISSUE)
     assert issue is not None
     assert issue.dismissed_version is not None
@@ -460,8 +892,273 @@ async def test_ignore_and_unignore(
     result = await _call(
         hass, "spook__unignore_ghost", hass_admin_user, issue_id=_AUTOMATION_ISSUE
     )
-    assert result.data == {"issue_id": _AUTOMATION_ISSUE, "ignored": False}
+    assert result.data["ignored"] is False
+    assert result.data["changed"] is True
+    assert result.data["undo"].startswith("spook__ignore_ghost with domain 'spook'")
     issue = registry.async_get_issue(DOMAIN, _AUTOMATION_ISSUE)
+    assert issue is not None
+    assert issue.dismissed_version is None
+
+    # Asked twice, the second time changes nothing, and says so.
+    result = await _call(
+        hass, "spook__unignore_ghost", hass_admin_user, issue_id=_AUTOMATION_ISSUE
+    )
+    assert not result.error
+    assert result.data["changed"] is False
+
+
+async def test_spook_ignores_its_own_issue_with_a_fix(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a Spook issue with a fix can still be ignored, as it always could."""
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        "unused_labels_holiday",
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="unused_labels",
+    )
+
+    result = await _call(
+        hass, "spook__ignore_ghost", hass_admin_user, issue_id="unused_labels_holiday"
+    )
+
+    assert not result.error
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, "unused_labels_holiday")
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+
+async def test_ignore_and_unignore_another_integrations_issue(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an issue of Home Assistant itself is ignored, in its own words."""
+    registry = ir.async_get(hass)
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "country_not_configured",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="country_not_configured",
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="country_not_configured",
+    )
+
+    assert result.data == {
+        "domain": "homeassistant",
+        "integration": "Home Assistant Core Integration",
+        "issue_id": "country_not_configured",
+        "title": "The country has not been configured",
+        "severity": "warning",
+        "ignored": True,
+        "changed": True,
+        "undo": (
+            "spook__unignore_ghost with domain 'homeassistant' and issue_id "
+            "'country_not_configured'"
+        ),
+    }
+    issue = registry.async_get_issue("homeassistant", "country_not_configured")
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+    # Ignored in an older version, ignoring it again changes nothing: the
+    # version of the person's first decision stays.
+    registry.issues[("homeassistant", "country_not_configured")] = dataclasses.replace(
+        issue, dismissed_version="2020.1.0"
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="country_not_configured",
+    )
+
+    assert result.data["changed"] is False
+    issue = registry.async_get_issue("homeassistant", "country_not_configured")
+    assert issue is not None
+    assert issue.dismissed_version == "2020.1.0"
+
+    result = await _call(
+        hass,
+        "spook__unignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="country_not_configured",
+    )
+
+    assert not result.error
+    assert result.data["ignored"] is False
+    issue = registry.async_get_issue("homeassistant", "country_not_configured")
+    assert issue is not None
+    assert issue.dismissed_version is None
+
+
+async def test_ignore_an_issue_of_an_integration_that_is_gone(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an issue that outlived its integration is ignored all the same.
+
+    Without a translation to give it a title, the answer leaves the title
+    out, and names the integration by its domain.
+    """
+    ir.async_create_issue(
+        hass,
+        "long_gone",
+        "old_hub",
+        is_fixable=False,
+        is_persistent=True,
+        severity=ir.IssueSeverity.ERROR,
+        translation_key="old_hub",
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="long_gone",
+        issue_id="old_hub",
+    )
+
+    assert not result.error
+    assert result.data["integration"] == "long_gone"
+    assert result.data["severity"] == "error"
+    assert "title" not in result.data
+    issue = ir.async_get(hass).async_get_issue("long_gone", "old_hub")
+    assert issue is not None
+    assert issue.dismissed_version is not None
+
+
+@pytest.mark.parametrize(
+    ("translation_key", "is_fixable", "expected"),
+    [
+        # The dashboard opens the fix flow for these, which has no ignore.
+        ("deprecated_yaml", True, "comes with a fix"),
+        # And a sign-in again in a config flow dialog for this one.
+        ("config_entry_reauth", False, "dialog of its own"),
+    ],
+)
+async def test_an_issue_the_dashboard_cannot_ignore_is_refused(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    translation_key: str,
+    *,
+    is_fixable: bool,
+    expected: str,
+) -> None:
+    """Test an assistant cannot ignore what the Repairs dashboard has no ignore for."""
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "some_issue",
+        is_fixable=is_fixable,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=translation_key,
+    )
+
+    result = await _call(
+        hass,
+        "spook__ignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="some_issue",
+    )
+
+    assert result.error
+    assert expected in result.data["error"]
+    issue = ir.async_get(hass).async_get_issue("homeassistant", "some_issue")
+    assert issue is not None
+    assert issue.dismissed_version is None
+
+    # Ignored some other way, it can still be taken back, but the answer
+    # does not offer an undo that would only be refused.
+    ir.async_ignore_issue(hass, "homeassistant", "some_issue", ignore=True)
+
+    result = await _call(
+        hass,
+        "spook__unignore_ghost",
+        hass_admin_user,
+        domain="homeassistant",
+        issue_id="some_issue",
+    )
+
+    assert not result.error
+    assert result.data["changed"] is True
+    assert result.data["undo"].startswith("Not possible")
+    assert expected in result.data["undo"]
+
+
+async def test_unknown_domain_or_issue_of_another_integration(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an unknown domain or issue ID points at Home Assistant's list."""
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "country_not_configured",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="country_not_configured",
+    )
+
+    for name in ("spook__ignore_ghost", "spook__unignore_ghost"):
+        result = await _call(
+            hass, name, hass_admin_user, domain="nothing_here", issue_id="nope"
+        )
+        assert result.error
+        assert "'nothing_here' has no repair issues" in result.data["error"]
+        assert "repairs__get_issues" in result.data["error"]
+
+        result = await _call(
+            hass, name, hass_admin_user, domain="homeassistant", issue_id="nope"
+        )
+        assert result.error
+        assert "'nope'" in result.data["error"]
+        assert "repairs__get_issues" in result.data["error"]
+
+    # An issue of another integration, asked for as if it were Spook's.
+    result = await _call(
+        hass, "spook__ignore_ghost", hass_admin_user, issue_id="country_not_configured"
+    )
+    assert result.error
+    assert "spook__list_ghosts" in result.data["error"]
+    assert "repairs__get_issues" in result.data["error"]
+
+
+async def test_ignoring_another_integrations_issue_needs_an_admin(
+    hass: HomeAssistant, hass_read_only_user: MockUser
+) -> None:
+    """Test nobody but a signed-in administrator ignores any issue."""
+    ir.async_create_issue(
+        hass,
+        "homeassistant",
+        "country_not_configured",
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="country_not_configured",
+    )
+    args = {"domain": "homeassistant", "issue_id": "country_not_configured"}
+
+    result = await _call(hass, "spook__ignore_ghost", hass_read_only_user, **args)
+    assert result.error
+    assert "administrators" in result.data["error"]
+
+    result = await _call(hass, "spook__ignore_ghost", None, **args)
+    assert result.error
+    assert "no user" in result.data["error"]
+
+    issue = ir.async_get(hass).async_get_issue(
+        "homeassistant", "country_not_configured"
+    )
     assert issue is not None
     assert issue.dismissed_version is None
 
@@ -480,6 +1177,41 @@ async def test_fix_ghost_removes_the_label(
     assert result.data == {"issue_id": issue_id, "outcome": "fixed"}
     assert lr.async_get(hass).async_get_label(unused_label.label_id) is None
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+@pytest.mark.usefixtures("repairs")
+async def test_fix_ghost_hands_the_issue_id_to_every_core(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    unused_label: lr.LabelEntry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the fix flow gets the issue ID in its context and in its data.
+
+    Up to Core 2026.9 the flow manager asserts the issue ID is in the data,
+    from 2026.10 it reads it from the context. Neither can run here, so this
+    pins what the flow is started with.
+    """
+    issue_id = f"unused_labels_{unused_label.label_id}"
+    manager = repairs_flow_manager(hass)
+    assert manager is not None
+    started_with: list[dict[str, Any]] = []
+    real_async_init = manager.async_init
+
+    async def _recording_async_init(handler: str, **kwargs: Any) -> Any:
+        started_with.append(kwargs)
+        return await real_async_init(handler, **kwargs)
+
+    monkeypatch.setattr(manager, "async_init", _recording_async_init)
+
+    result = await _call(
+        hass, "spook__fix_ghost", hass_admin_user, issue_id=issue_id, option="remove"
+    )
+
+    assert result.data == {"issue_id": issue_id, "outcome": "fixed"}
+    assert started_with == [
+        {"context": {"issue_id": issue_id}, "data": {"issue_id": issue_id}}
+    ]
 
 
 @pytest.mark.usefixtures("repairs")
@@ -517,7 +1249,7 @@ async def test_fix_ghost_refuses_what_the_flow_does_not_offer(
     assert result.error
     assert "remove" in result.data["error"]
     assert lr.async_get(hass).async_get_label(unused_label.label_id) is not None
-    assert not hass.data["repairs"]["flow_manager"].async_progress()
+    assert not repairs_flow_manager(hass).async_progress()
 
 
 @pytest.mark.usefixtures("repairs")
@@ -544,7 +1276,7 @@ async def test_fix_ghost_leaves_a_form_to_a_person(
 
     assert result.error
     assert "Repairs dashboard" in result.data["error"]
-    assert not hass.data["repairs"]["flow_manager"].async_progress()
+    assert not repairs_flow_manager(hass).async_progress()
 
 
 @pytest.mark.usefixtures("automation_issue")
@@ -660,6 +1392,23 @@ async def test_find_usages(hass: HomeAssistant, hass_admin_user: MockUser) -> No
     assert by_id["lovelace"]["matched_as"] == "entity"
 
 
+async def test_find_usages_says_which_dashboards_it_could_not_read(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a dashboard that would not load is said, not skipped in silence.
+
+    Without it, an empty list reads as used nowhere.
+    """
+    hass.data["lovelace"] = SimpleNamespace(dashboards={"broken": BrokenDashboard()})
+
+    result = await _call(
+        hass, "spook__find_usages", hass_admin_user, reference="light.bedroom"
+    )
+
+    assert result.data["usages"] == []
+    assert result.data["not_looked_at"] == ["Dashboards that would not load: broken."]
+
+
 async def test_find_usages_wants_more_than_spaces(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -725,6 +1474,165 @@ async def test_find_usages_skips_what_is_never_rendered(
     }
 
 
+async def test_find_usages_of_an_area_floor_or_label_everywhere(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test an area is found by its name or alias too, beyond automations.
+
+    In a template helper, a template entity from YAML, and a dashboard run by
+    the areas strategy: the same places the tidiness repairs read before
+    they offer to remove one.
+    """
+    ar.async_get(hass).async_create("Attic", aliases={"The Loft"})
+    MockConfigEntry(
+        domain="template",
+        title="Attic lights",
+        options={"state": "{{ area_entities('ATTIC') | count }}"},
+    ).add_to_hass(hass)
+    assert await async_setup_component(
+        hass,
+        "template",
+        {
+            "template": [
+                {"sensor": {"name": "Loft", "state": "{{ area_id('the loft') }}"}}
+            ]
+        },
+    )
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "elsewhere": {
+                    "sequence": [
+                        {"action": "light.turn_on", "target": {"area_id": "hall"}}
+                    ]
+                }
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={
+            "lovelace": _Dashboard(
+                "lovelace",
+                {"strategy": {"type": "areas", "areas_display": {"hidden": ["attic"]}}},
+            )
+        }
+    )
+
+    result = await _call(hass, "spook__find_usages", hass_admin_user, reference="attic")
+
+    assert {
+        (usage["kind"], usage["name"], usage["matched_as"])
+        for usage in result.data["usages"]
+    } == {
+        ("template", "Attic lights", "area"),
+        ("template", "Loft", "area"),
+        ("dashboard", "Home", "area"),
+    }
+
+
+async def test_find_usages_in_a_card_template_at_the_dashboard_root(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a card template at the dashboard root is found, on the first view.
+
+    A view uses button-card's template by its name only, and the label is in
+    the template. No one view holds the template, so the first one is shown.
+    """
+    lr.async_get(hass).async_create("Party")
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={
+            "lovelace": _Dashboard(
+                "lovelace",
+                {
+                    "button_card_templates": {
+                        "party_button": {
+                            "tap_action": {
+                                "action": "perform-action",
+                                "perform_action": "light.turn_on",
+                                "target": {"label_id": "party"},
+                            }
+                        }
+                    },
+                    "views": [
+                        {"path": "start", "cards": []},
+                        {
+                            "path": "upstairs",
+                            "cards": [
+                                {
+                                    "type": "custom:button-card",
+                                    "template": "party_button",
+                                }
+                            ],
+                        },
+                    ],
+                },
+            )
+        }
+    )
+
+    result = await _call(hass, "spook__find_usages", hass_admin_user, reference="party")
+
+    assert [
+        (usage["kind"], usage["id"], usage["matched_as"], usage["edit_url"])
+        for usage in result.data["usages"]
+    ] == [("dashboard", "lovelace", "label", "/lovelace/0?edit=1")]
+
+
+async def test_find_usages_through_a_decluttering_card_points_at_its_view(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a label a decluttering card fills in is found on that card's view.
+
+    The template at the root holds `[[label]]`, the card on the second view
+    fills it in. That view draws it, so that is the one to open.
+    """
+    lr.async_get(hass).async_create("Party")
+    hass.data["lovelace"] = SimpleNamespace(
+        dashboards={
+            "lovelace": _Dashboard(
+                "lovelace",
+                {
+                    "decluttering_templates": {
+                        "lights": {
+                            "card": {
+                                "type": "button",
+                                "tap_action": {
+                                    "action": "perform-action",
+                                    "perform_action": "light.turn_on",
+                                    "target": {"label_id": "[[label]]"},
+                                },
+                            }
+                        }
+                    },
+                    "views": [
+                        {"path": "start", "cards": []},
+                        {
+                            "path": "upstairs",
+                            "cards": [
+                                {
+                                    "type": "custom:decluttering-card",
+                                    "template": "lights",
+                                    "variables": [{"label": "party"}],
+                                }
+                            ],
+                        },
+                    ],
+                },
+            )
+        }
+    )
+
+    result = await _call(hass, "spook__find_usages", hass_admin_user, reference="party")
+
+    assert [
+        (usage["kind"], usage["id"], usage["matched_as"], usage["edit_url"])
+        for usage in result.data["usages"]
+    ] == [("dashboard", "lovelace", "label", "/lovelace/upstairs?edit=1")]
+
+
 async def test_find_usages_of_an_action(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -766,7 +1674,7 @@ async def test_find_usages_of_an_action(
     ]
 
 
-async def test_check_references_finds_the_ghosts_in_a_draft(
+async def test_check_draft_finds_the_ghosts_in_a_draft(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
     entity_registry: er.EntityRegistry,
@@ -779,7 +1687,7 @@ async def test_check_references_finds_the_ghosts_in_a_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={
@@ -803,7 +1711,7 @@ async def test_check_references_finds_the_ghosts_in_a_draft(
     assert unknown["areas"] == ["attic"]
 
 
-async def test_check_references_finds_unknown_attributes_in_a_draft(
+async def test_check_draft_finds_unknown_attributes_in_a_draft(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft is checked for attributes its entities never have.
@@ -815,7 +1723,7 @@ async def test_check_references_finds_unknown_attributes_in_a_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={
@@ -836,10 +1744,12 @@ async def test_check_references_finds_unknown_attributes_in_a_draft(
         "unknown": {
             "attributes": ["light.bedroom:Brightness (did you mean brightness?)"]
         },
+        "lint": [],
+        "rules": {},
     }
 
 
-async def test_check_references_finds_unknown_states_in_a_draft(
+async def test_check_draft_finds_unknown_states_in_a_draft(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft is checked for states its entities are never in.
@@ -851,7 +1761,7 @@ async def test_check_references_finds_unknown_states_in_a_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={
@@ -868,10 +1778,12 @@ async def test_check_references_finds_unknown_states_in_a_draft(
     assert result.data == {
         "clean": False,
         "unknown": {"states": ["light.bedroom:On (did you mean on?)"]},
+        "lint": [],
+        "rules": {},
     }
 
 
-async def test_check_references_on_a_clean_draft(
+async def test_check_draft_on_a_clean_draft(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
     entity_registry: er.EntityRegistry,
@@ -884,7 +1796,7 @@ async def test_check_references_on_a_clean_draft(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={
@@ -894,16 +1806,16 @@ async def test_check_references_on_a_clean_draft(
         },
     )
 
-    assert result.data == {"clean": True, "unknown": {}}
+    assert result.data == {"clean": True, "unknown": {}, "lint": [], "rules": {}}
 
 
-async def test_check_references_on_scenes_and_cards(
+async def test_check_draft_on_scenes_and_cards(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a scene and a single dashboard card are checked too."""
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="scene",
         config={"name": "Movie", "entities": {"light.cinema": "off"}},
@@ -912,7 +1824,7 @@ async def test_check_references_on_scenes_and_cards(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="dashboard",
         config={
@@ -927,13 +1839,13 @@ async def test_check_references_on_scenes_and_cards(
     }
 
 
-async def test_check_references_on_a_card_naming_no_entity_id(
+async def test_check_draft_on_a_card_naming_no_entity_id(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft card's entity field holding no entity ID is said apart."""
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="dashboard",
         config={
@@ -948,7 +1860,7 @@ async def test_check_references_on_a_card_naming_no_entity_id(
     }
 
 
-async def test_check_references_reads_a_draft_gemini_wrapped(
+async def test_check_draft_reads_a_draft_gemini_wrapped(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft handed over as a JSON string is checked, not passed.
@@ -961,7 +1873,7 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={"json": json.dumps(draft)},
@@ -971,7 +1883,7 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={"json": "{not json"},
@@ -981,7 +1893,7 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="automation",
         config={"json": "[]"},
@@ -989,13 +1901,13 @@ async def test_check_references_reads_a_draft_gemini_wrapped(
     assert result.error
 
 
-async def test_check_references_refuses_what_it_cannot_read(
+async def test_check_draft_refuses_what_it_cannot_read(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test a draft that is not what it says it is gets an error, not a pass."""
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="script",
         config={"sequence": [{"delay": "not a duration at all"}]},
@@ -1005,7 +1917,7 @@ async def test_check_references_refuses_what_it_cannot_read(
 
     result = await _call(
         hass,
-        "spook__check_references",
+        "spook__check_draft",
         hass_admin_user,
         kind="scene",
         config={"entities": ["light.cinema"]},
@@ -1063,6 +1975,33 @@ async def test_list_features(hass: HomeAssistant, hass_admin_user: MockUser) -> 
 
     result = await _call(hass, "spook__list_features", hass_admin_user, kind="actions")
     assert set(result.data) == {"actions"}
+
+
+async def test_list_features_in_summary(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a summary hands back the names per kind, and nothing else."""
+
+    def _boo(_call: ServiceCall) -> None:
+        """Stand in for Spook's own action."""
+
+    hass.services.async_register(DOMAIN, "boo", _boo)
+
+    full = await _call(hass, "spook__list_features", hass_admin_user)
+    result = await _call(hass, "spook__list_features", hass_admin_user, summary=True)
+
+    assert set(result.data) == {"triggers", "conditions", "actions", "helpers"}
+    for kind, listed in full.data.items():
+        assert result.data[kind] == [feature["name"] for feature in listed]
+    assert "spook.cron" in result.data["triggers"]
+    assert "spook.boo" in result.data["actions"]
+
+    result = await _call(
+        hass, "spook__list_features", hass_admin_user, kind="actions", summary=True
+    )
+    assert result.data == {
+        "actions": [action["name"] for action in full.data["actions"]]
+    }
 
 
 async def test_find_usages_in_scenes_and_helpers(
@@ -1284,7 +2223,7 @@ def test_drafts_are_checked_by_every_automation_and_script_repair(domain: str) -
     The repairs are listed by hand, so one added later has to be added there
     too, or a draft that passes still gets that repair the moment it is saved.
     """
-    repairs_path = Path(spook_llm.__file__).parent / "ectoplasms" / domain / "repairs"
+    repairs_path = Path(llm_tools.__file__).parent / "ectoplasms" / domain / "repairs"
     on_disk = {
         path.stem for path in repairs_path.glob("*.py") if path.stem != "__init__"
     }

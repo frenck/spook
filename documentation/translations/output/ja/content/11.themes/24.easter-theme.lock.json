@@ -1,0 +1,29 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/24.easter-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/24.easter-theme.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "f705ba023c4d414c",
+      "source": "51dea6a675a35bbc",
+      "glossary": {
+        "dashboard": "ダッシュボード"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "04eb0182db0ab6ec",
+      "source": "a49d417f8eff6451",
+      "glossary": {
+        "dashboard": "ダッシュボード",
+        "scene": "シーン",
+        "template": "テンプレート"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

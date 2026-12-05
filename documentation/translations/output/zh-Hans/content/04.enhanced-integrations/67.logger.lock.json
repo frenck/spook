@@ -1,0 +1,89 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/67.logger.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/67.logger.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "8fcffc3293575de6",
+      "source": "1f4895241ef44237",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "debug logging": "调试日志",
+        "integration": "集成"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "c7391e5e6d6ec462",
+      "source": "d5c1ec12942f7c92",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "debug logging": "调试日志",
+        "integration": "集成",
+        "trigger": "触发条件"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "15b6c6edac20f6bc",
+      "source": "6a61f4bc07bb9c66",
+      "glossary": {
+        "action": "动作",
+        "integration": "集成"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-integration-log-level",
+      "hash": "1dd36c150952775f",
+      "source": "1e7230eb754824e2",
+      "glossary": {
+        "Add action": "添加动作",
+        "Integration": "集成",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "custom integration": "自定义集成",
+        "debug logging": "调试日志",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "no targets": "无目标",
+        "optional": "可选",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

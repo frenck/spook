@@ -5,37 +5,238 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2f41fbea8f8ae117",
-      "source": "a186f5fc9d567f52",
+      "hash": "8938bf19990cc70b",
+      "source": "4852ad48d0e4cbf5",
       "glossary": {
         "action": "动作",
         "device": "设备",
         "entity": "实体",
+        "restart": "重启",
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "d752f8923a1fe94e",
-      "source": "c95dc7873579e146",
+      "hash": "c1399abd6ecca3ae",
+      "source": "f3aded3eca3ed224",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "issue": "问题",
         "repair": "修复",
+        "restart": "重启",
         "script": "脚本",
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "87262430470f0d9b",
+      "source": "7ecc796d156ee246",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "restart": "重启",
+        "script": "脚本",
+        "template": "模板",
+        "user": "用户",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-in",
+      "hash": "872b1d74bc8f10ac",
+      "source": "030660f8fcca6fec",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Duration": "持续时间",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "label": "标签",
+        "logs": "日志",
+        "restart": "重启",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "optional": "可选",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "list": "列表",
+        "mapping": "映射",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-at",
+      "hash": "2f59596ce5643107",
+      "source": "d11d5d3961dc8a0a",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "helper": "辅助元素",
+        "label": "标签",
+        "script": "脚本",
+        "template": "模板",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "optional": "可选",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cancel-scheduled-run",
+      "hash": "b349905d4a92bd1e",
+      "source": "72197e840744c086",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Save": "保存",
+        "action": "动作",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "optional": "可选",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-scheduled-runs",
+      "hash": "9e6a1c0e2735dea0",
+      "source": "80dae6bb0882a6a1",
+      "glossary": {
+        "Add action": "添加动作",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "action": "动作",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-traces",
+      "hash": "44c3f67bcad4d5b7",
+      "source": "2e31224269bdef31",
+      "glossary": {
+        "Limit": "上限",
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "label": "标签",
+        "script": "脚本",
+        "state": "状态",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "integer": "整数",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",
-      "hash": "2d743eb6f2fbb340",
-      "source": "238d7a5b8cb4f6d9",
+      "hash": "6014bc3905edda03",
+      "source": "1c1eb190de1804cd",
       "glossary": {
         "area": "区域",
         "dashboard": "仪表盘",
@@ -48,7 +249,7 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",
@@ -94,8 +295,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "ef7d239156025ef0",
-      "source": "1dbdb11142d34aec",
+      "hash": "4d12fbb970a8fab8",
+      "source": "b6fbf8275026a38b",
       "glossary": {
         "action": "动作",
         "attribute": "属性",
@@ -118,7 +319,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-devices",
@@ -141,6 +342,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "split-devices",
+      "hash": "84a2c153f4c15b9d",
+      "source": "c7694902f342ea10",
+      "glossary": {
+        "action": "动作",
+        "condition": "条件",
+        "device": "设备",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "68678666e7d88d5c",
       "source": "06fc19893331578f",
@@ -161,26 +381,31 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "b117c08a69ca10e3",
-      "source": "1525b70bd94cbec5",
+      "hash": "a5a9d450d2b89e6d",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "动作",
         "automation": "自动化",
+        "condition": "条件",
         "entity": "实体",
         "entity ID": "实体标识符",
+        "helper": "辅助元素",
         "label": "标签",
         "repair": "修复",
         "script": "脚本",
+        "state": "状态",
         "template": "模板",
+        "trigger": "触发条件",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "81872ecd2476c456",
-      "source": "8efb129ad2e0df26",
+      "hash": "803d5d7d34198791",
+      "source": "52add5cd700c0b7f",
       "glossary": {
         "action": "动作",
         "integration": "集成",
@@ -191,12 +416,12 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "678b1812072607c3",
-      "source": "00fb50b7f41b8752",
+      "hash": "2873bcb4a3399f2b",
+      "source": "faf85b53374f71aa",
       "glossary": {
         "action": "动作",
         "area": "区域",
@@ -211,8 +436,8 @@
         "known limitations": "已知限制",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-floors",
@@ -286,8 +511,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "1d2f0ec9723c169c",
-      "source": "3de48595e096da8e",
+      "hash": "dbec40d5363e5016",
+      "source": "27137e54a1f42a89",
       "glossary": {
         "automation": "自动化",
         "condition": "条件",
@@ -301,7 +526,114 @@
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-template-functions",
+      "hash": "23db6a28f6fd585e",
+      "source": "d038f26633c11257",
+      "glossary": {
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "custom integration": "自定义集成",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "ea220232051305f0",
+      "source": "bb19053a7f91aed7",
+      "glossary": {
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "63a0cc6b61fee6e8",
+      "source": "871e6a6cb73308ce",
+      "glossary": {
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "7e6b613198ae4948",
+      "source": "122198eb8bf8586f",
+      "glossary": {
+        "blueprint": "蓝图",
+        "condition": "条件",
+        "entity": "实体",
+        "label": "标签",
+        "repair": "修复",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "wrong-kind-of-entity",
+      "hash": "60fa3562c4defe78",
+      "source": "029287cdbdb40b48",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "blueprint": "蓝图",
+        "device": "设备",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "floor": "楼层",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "scene": "场景",
+        "script": "脚本",
+        "template": "模板",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "removed-users",

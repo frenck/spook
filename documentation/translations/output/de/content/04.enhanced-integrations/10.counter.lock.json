@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcf89600b0283d9d",
-      "source": "c519eaeac9c0179f",
+      "hash": "1da3821fb1a37bef",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,35 +14,79 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "0eae7a7c554ce88a",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "cb5382cece8b360b",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "helper": "Helfer",
-        "script": "Skript"
+        "script": "Skript",
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "5f669d3452f05045",
-      "source": "933de5462d51e7ba",
+      "hash": "7d36fd1fadc0353d",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "2c115fa9a78bc742",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Amount": "Wert",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "782c59ae27996d41",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Amount": "Wert",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
-      "hash": "76b814ae5b2d6684",
-      "source": "7e007da3c1ed216e",
+      "hash": "8b1a4570fcc54c21",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Counter: Create a counter 👻": "Zähler: Zähler anlegen 👻",
@@ -69,12 +113,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "bc456e0912a336ec",
-      "source": "acd0552b933fefd1",
+      "hash": "6c0b2c672f00dc16",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Counter: Delete a counter 👻": "Zähler: Zähler löschen 👻",
@@ -93,18 +137,50 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-counter",
+      "hash": "0ed6fdd3ec0fd067",
+      "source": "c4477017efa4508f",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Initial value": "Startwert",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Step": "Schritt",
+        "Restore": "Wiederherstellen",
+        "Icon": "Symbol",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "bfe31e42bee97dec",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "c1cc50ae63f26230",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "Helfer",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

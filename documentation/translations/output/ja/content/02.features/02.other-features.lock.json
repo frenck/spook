@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "26368aec2fcfc5fd",
-      "source": "bc779e482b62634b",
+      "hash": "a4b88dec3d92674a",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "アクション",
         "condition": "条件",
@@ -27,7 +27,7 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -340,8 +340,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "56d58dbb966c86f2",
-      "source": "c798b51a6f8bce1a",
+      "hash": "66bd05f9042f19a9",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -377,7 +377,7 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
@@ -679,8 +679,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "817f2bbd5d53f7a6",
-      "source": "866a5e56881d8fca",
+      "hash": "f46f3c459c7ce852",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -731,7 +731,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -761,6 +761,44 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-signed-in",
+      "hash": "b19e6126664a2be4",
+      "source": "d654229687fc88f9",
+      "glossary": {
+        "When": "いつ（When）",
+        "Add trigger": "トリガーを追加",
+        "People": "人",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "person": "人",
+        "script": "スクリプト",
+        "trigger": "トリガー",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example triggers in YAML": "YAMLでのトリガーの例",
+        "trigger properties": "トリガーのプロパティ",
+        "trigger options": "トリガーのオプション",
+        "trigger name": "トリガー名",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "newly added trigger": "新しく追加されたトリガー",
+        "optional": "任意",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "all-of-these-happened",
@@ -846,8 +884,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "ef61795c74a87ca2",
-      "source": "8adbd6b409afb132",
+      "hash": "2d5c218212b3e178",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -886,12 +924,12 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "4740701c64a8adf7",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "7d6dfc59b88e06da",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -926,12 +964,12 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "d1aecba094d66351",
-      "source": "864d0b78f09b0013",
+      "hash": "2843b546fb3e6a8c",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -966,7 +1004,7 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",
@@ -1012,8 +1050,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "0b12d232a6bd59a7",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "cd2d7baeecf64244",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -1029,6 +1067,7 @@
         "condition": "条件",
         "cover": "カバー",
         "entity": "エンティティ",
+        "helper": "ヘルパー",
         "label": "ラベル",
         "person": "人",
         "script": "スクリプト",
@@ -1050,7 +1089,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",
@@ -1143,6 +1182,43 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "cbfe67274659c913",
+      "source": "6dd96bb7425e9628",
+      "glossary": {
+        "And if": "条件（And if）",
+        "Add condition": "条件を追加",
+        "People": "人",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
+        "label": "ラベル",
+        "person": "人",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example conditions in YAML": "YAMLでの条件の例",
+        "condition properties": "条件のプロパティ",
+        "condition options": "条件のオプション",
+        "condition name": "条件名",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "newly added condition": "新しく追加された条件",
+        "optional": "任意",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

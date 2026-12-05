@@ -1,0 +1,387 @@
+[
+  {
+    "about": "shp2, serial number HD31ZE1AB0120000, as manifest.json:6 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-HD30000",
+    "address": "F0:9E:9E:00:00:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13484433315a4531414230313230303030000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "shp3, serial number HR62ZE1AB0120001, as manifest.json:12 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-SHP30001",
+    "address": "F0:9E:9E:00:01:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13485236325a4531414230313230303031000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "shp3, serial number HR63ZE1AB0120002, as manifest.json:18 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-SHP30002",
+    "address": "F0:9E:9E:00:02:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13485236335a4531414230313230303032000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "shp3, serial number HR6CZE1AB0120003, as manifest.json:24 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-SHP30003",
+    "address": "F0:9E:9E:00:03:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13485236435a4531414230313230303033000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "dpu, serial number Y711ZE1AB0120004, as manifest.json:30 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-YJ0004",
+    "address": "F0:9E:9E:00:04:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13593731315a4531414230313230303034000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "river2, serial number R6ZE1AB012340005, as manifest.json:36 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-R30005",
+    "address": "F0:9E:9E:00:05:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "1352365a45314142303132333430303035000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta3_max, serial number D3N1ZE1AB0120006, as manifest.json:42 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-D30006",
+    "address": "F0:9E:9E:00:06:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "1344334e315a4531414230313230303036000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta3, serial number P231ZE1AB0120007, as manifest.json:48 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-D30007",
+    "address": "F0:9E:9E:00:07:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13503233315a4531414230313230303037000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta3_plus, serial number P351ZE1AB0120008, as manifest.json:54 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-D30008",
+    "address": "F0:9E:9E:00:08:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13503335315a4531414230313230303038000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta3_classic, serial number P321ZE1AB0120009, as manifest.json:60 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-P30009",
+    "address": "F0:9E:9E:00:09:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13503332315a4531414230313230303039000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "rapid_pro_320, serial number P521ZE1AB0120010, as manifest.json:66 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-P520010",
+    "address": "F0:9E:9E:00:0A:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13503532315a4531414230313230303130000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta3_ultra_plus, serial number D511ZE1AB0120011, as manifest.json:72 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-D50011",
+    "address": "F0:9E:9E:00:0B:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13443531315a4531414230313230303131000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta_pro_3, serial number MR51ZE1AB0120012, as manifest.json:78 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-DP30012",
+    "address": "F0:9E:9E:00:0C:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "134d5235315a4531414230313230303132000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "smart_generator, serial number G3ZE1AB012340013, as manifest.json:84 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-GE0013",
+    "address": "F0:9E:9E:00:0D:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "1347335a45314142303132333430303133000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "alternator_charger, serial number F371ZE1AB0120014, as manifest.json:90 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-F30014",
+    "address": "F0:9E:9E:00:0E:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13463337315a4531414230313230303134000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "smart_meter, serial number BKZE1AB012340015, as manifest.json:102 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-60015",
+    "address": "F0:9E:9E:00:0F:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13424b5a45314142303132333430303135000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "wave3, serial number AC71ZE1AB0120016, as manifest.json:108 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-AC0016",
+    "address": "F0:9E:9E:00:10:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13414337315a4531414230313230303136000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta2, serial number R33ZE1AB01230017, as manifest.json:114 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-R330017",
+    "address": "F0:9E:9E:00:11:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135233335a453141423031323330303137000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "wave2, serial number KT21ZE1AB0120018, as manifest.json:120 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-KT20018",
+    "address": "F0:9E:9E:00:12:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "134b5432315a4531414230313230303138000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "smart_meter, serial number BK21ZE1AB0120019, as manifest.json:126 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-WN20019",
+    "address": "F0:9E:9E:00:13:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13424b32315a4531414230313230303139000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta2_max, serial number R35ZE1AB01230020, as manifest.json:132 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-R350020",
+    "address": "F0:9E:9E:00:14:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135233355a453141423031323330303230000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta3_air, serial number PR1ZE1AB01230021, as manifest.json:138 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-PR0021",
+    "address": "F0:9E:9E:00:15:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135052315a453141423031323330303231000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta3_air, serial number PR2ZE1AB01230022, as manifest.json:144 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-PR0022",
+    "address": "F0:9E:9E:00:16:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135052325a453141423031323330303232000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "river2_pro, serial number R62ZE1AB01230023, as manifest.json:150 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-R20023",
+    "address": "F0:9E:9E:00:17:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135236325a453141423031323330303233000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "river2_max, serial number R61ZE1AB01230024, as manifest.json:156 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-R20024",
+    "address": "F0:9E:9E:00:18:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135236315a453141423031323330303234000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "river2, serial number R60ZE1AB01230025, as manifest.json:162 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-R20025",
+    "address": "F0:9E:9E:00:19:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135236305a453141423031323330303235000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "stream_microinverter, serial number BK0ZE1AB01230026, as manifest.json:168 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-BK0026",
+    "address": "F0:9E:9E:00:1A:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13424b305a453141423031323330303236000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "stream_microinverter_us, serial number N01ZE1AB01230027, as manifest.json:174 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-BK0027",
+    "address": "F0:9E:9E:00:1B:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "134e30315a453141423031323330303237000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "powerstream, serial number HW51ZE1AB0120028, as manifest.json:180 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-HW510028",
+    "address": "F0:9E:9E:00:1C:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "13485735315a4531414230313230303238000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "alternator_charger, serial number DCZE1AB012340029, as manifest.json:186 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-DC",
+    "address": "F0:9E:9E:00:1D:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "1344435a45314142303132333430303239000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta_pro, serial number Z1ZE1AB012340030, as manifest.json:191 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-DC",
+    "address": "F0:9E:9E:00:1E:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135a315a45314142303132333430303330000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "powerpulse_ev, serial number C10ZE1AB01230031, as manifest.json:201 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-C100031",
+    "address": "F0:9E:9E:00:1F:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "134331305a453141423031323330303331000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "powerpulse_ev, serial number C37ZE1AB01230032, as manifest.json:207 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-C370032",
+    "address": "F0:9E:9E:00:20:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "134333375a453141423031323330303332000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "dpu_x, serial number P10ZE1AB01230033, as manifest.json:213 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-P100033",
+    "address": "F0:9E:9E:00:21:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135031305a453141423031323330303333000142"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "delta2_black, serial number R70ZE1AB01230034, as manifest.json:219 matches it",
+    "protocol": "bluetooth",
+    "name": "EF-R700034",
+    "address": "F0:9E:9E:00:22:7A",
+    "connectable": true,
+    "manufacturer_data": {
+      "46517": "135237305a453141423031323330303334000142"
+    },
+    "service_uuids": []
+  }
+]

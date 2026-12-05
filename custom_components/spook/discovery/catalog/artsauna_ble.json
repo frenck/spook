@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "artsauna_ble",
+  "repository": "Dacid99/artsauna_ble",
+  "name": "Artsauna-BLE",
+  "device": "KDY infrared sauna controller",
+  "reviewed": {
+    "ref": "1.0.1",
+    "manifest_sha256": "31660bb43fb595340b159fc2dc895f1e5f113865ecdd245bfb33ab0742d6e260",
+    "config_flow_sha256": "a7c27e9710593ece87c90095d86759184822b812480b8184665cdfc29d0c097c",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-11 matches SAUNA and KDYSauna names. config_flow.py:57-69 takes every one of them by address and shows the device form (71-143)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "KDYSauna*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-10. KDY controllers advertise KDYSauna and a number; upstream's docs/kdy-protocol.md comes from hardware captures of KDYSauna-10"
+    }
+  ],
+  "left_out": [
+    "bluetooth local_name SAUNA*: a plain word that more sauna controllers than the HiMaterial CS-128 can carry (upstream's example is SAUNA-OSLO)"
+  ]
+}

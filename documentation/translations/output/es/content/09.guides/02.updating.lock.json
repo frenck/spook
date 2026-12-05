@@ -50,14 +50,14 @@
     },
     {
       "id": "when-spook-needs-a-newer-home-assistant",
-      "hash": "22c26fc700124c89",
-      "source": "e4bbfc8eb560a9b8",
+      "hash": "8302c43876dc2b8e",
+      "source": "98b28761c87408b3",
       "glossary": {
         "state": "estado",
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "after-a-home-assistant-update",

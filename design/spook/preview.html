@@ -1,0 +1,1784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spook's ghost</title>
+<style>
+/*
+ * Spook's faces, and how they move.
+ *
+ * Put data-mood on the <svg class="spook-ghost">. Without it, Spook wears the
+ * logo's "Boo!" face. Add data-size="small" below about 48 pixels: a chunkier
+ * face that still reads at emoji size. data-theme="light" adds an outline for
+ * light backgrounds.
+ *
+ * Colours come from the brand tokens when the page has them, and fall back to
+ * the brand values when it does not. Motion stops when the browser asks for
+ * reduced motion; the face stays.
+ */
+
+.spook-ghost {
+  --ghost-skin: var(--spook-cyan-400, #24fefd);
+  --ghost-skin-pale: var(--spook-cyan-200, #a4f8fc);
+  --ghost-ink: var(--spook-ink-950, #17191b);
+  --ghost-tongue: var(--spook-red-600, #ec1b24);
+  --ghost-blush: var(--spook-red-300, #f7a4a7);
+  --ghost-water: var(--spook-sky-400, #60a5fa);
+  --ghost-accent: var(--spook-violet-500, #8b5cf6);
+  --ghost-spark: var(--spook-amber-400, #fb9a3c);
+  --ghost-good: var(--spook-green-500, #10b981);
+  --ghost-halo: var(--spook-cyan-700, #0e8393);
+  --ghost-wall: var(--spook-ink-500, #69717c);
+  --ghost-loop: 2s;
+
+  display: inline-block;
+  overflow: visible;
+}
+
+/*
+ * Themes. Without data-theme the ghost suits a dark background, like the
+ * logo. data-theme="light" adds an outline, because cyan on white is faint,
+ * and deepens the colours around him.
+ */
+.spook-ghost[data-theme="light"] {
+  --ghost-accent: var(--spook-violet-600, #7c3aed);
+  --ghost-spark: var(--spook-amber-500, #f97316);
+  --ghost-water: var(--spook-sky-500, #3b82f6);
+  --ghost-wall: var(--spook-ink-300, #b4bbc3);
+}
+
+.spook-ghost[data-theme="dark"] {
+  --ghost-accent: var(--spook-violet-400, #a78bfa);
+  --ghost-wall: var(--spook-ink-600, #515862);
+}
+
+.spook-ghost .halo {
+  fill: var(--ghost-halo);
+  stroke: var(--ghost-halo);
+}
+
+.spook-ghost[data-theme="light"] .halo {
+  opacity: 1;
+}
+
+.spook-ghost[data-theme="light"] .hand {
+  stroke: var(--ghost-halo);
+  stroke-width: 12;
+}
+
+/* Hands in front of his body need an edge in every theme, or they melt in. */
+.spook-ghost :is(.palm, .clap .hand) {
+  stroke: var(--ghost-halo);
+  stroke-width: 10;
+}
+
+.spook-ghost .brick {
+  fill: var(--ghost-wall);
+}
+
+/* Paint. */
+
+.spook-ghost .skin {
+  fill: var(--ghost-skin);
+  transition: fill 0.4s ease;
+}
+
+.spook-ghost .ink {
+  fill: var(--ghost-ink);
+}
+
+.spook-ghost .ink-line {
+  stroke: var(--ghost-ink);
+}
+
+.spook-ghost .tongue {
+  fill: var(--ghost-tongue);
+}
+
+.spook-ghost .blush {
+  fill: var(--ghost-blush);
+}
+
+.spook-ghost .water {
+  fill: var(--ghost-water);
+}
+
+.spook-ghost .accent {
+  fill: var(--ghost-accent);
+}
+
+.spook-ghost .accent-line {
+  stroke: var(--ghost-accent);
+}
+
+.spook-ghost .spark {
+  fill: var(--ghost-spark);
+}
+
+.spook-ghost .good {
+  fill: var(--ghost-good);
+}
+
+.spook-ghost .spark-line {
+  stroke: var(--ghost-spark);
+}
+
+.spook-ghost .good-line {
+  stroke: var(--ghost-good);
+}
+
+.spook-ghost .paper {
+  fill: var(--ghost-paper, #ffffff);
+}
+
+/* Moving parts. All coordinates are in the 512 by 512 viewBox. */
+
+.spook-ghost .ghost,
+.spook-ghost .face,
+.spook-ghost .arm,
+.spook-ghost .eyes,
+.spook-ghost .mouth {
+  transform-box: view-box;
+  transition:
+    opacity 0.25s ease,
+    transform 0.4s ease;
+}
+
+/* The ghost leans, squashes and stretches from his hem. */
+.spook-ghost .ghost {
+  transform-origin: 256px 426px;
+}
+
+.spook-ghost .face {
+  transform-origin: 251.5px 225px;
+}
+
+/* Arms swing from the shoulder, where they meet the body. */
+.spook-ghost .arm-left {
+  transform-origin: 124px 290px;
+}
+
+.spook-ghost .arm-right {
+  transform-origin: 385px 290px;
+}
+
+/*
+ * Small: the face grows and the lines get thicker, so a mood still reads at
+ * 20 pixels. The silhouette stays the same.
+ */
+.spook-ghost[data-size="small"] .face {
+  transform: scale(1.42);
+}
+
+.spook-ghost[data-size="small"] .eyes-dot .eye {
+  r: 14px;
+}
+
+.spook-ghost[data-size="small"] .face .ink-line {
+  stroke-width: 14;
+}
+
+/*
+ * Every face starts blank, then switches its own parts on.
+ */
+.spook-ghost[data-mood] .face > *,
+.spook-ghost[data-mood] .hat,
+.spook-ghost[data-mood] .clap,
+.spook-ghost[data-mood] .extras > * {
+  opacity: 0;
+}
+
+/* Arm poses, shared between faces. */
+.spook-ghost:is(
+    [data-mood="over-the-moon"],
+    [data-mood="celebrating"],
+    [data-mood="lol"]
+  )
+  .arm-left {
+  transform: translate(-4px, -48px) rotate(-8deg);
+}
+
+.spook-ghost:is(
+    [data-mood="over-the-moon"],
+    [data-mood="celebrating"],
+    [data-mood="lol"]
+  )
+  .arm-right {
+  transform: translate(4px, -48px) rotate(8deg);
+}
+
+.spook-ghost:is(
+    [data-mood="content"],
+    [data-mood="love"],
+    [data-mood="blush"],
+    [data-mood="done"]
+  )
+  .arm-left {
+  transform: rotate(-22deg);
+}
+
+.spook-ghost:is(
+    [data-mood="content"],
+    [data-mood="love"],
+    [data-mood="blush"],
+    [data-mood="done"]
+  )
+  .arm-right {
+  transform: rotate(22deg);
+}
+
+.spook-ghost:is(
+    [data-mood="uneasy"],
+    [data-mood="asleep"],
+    [data-mood="cry"],
+    [data-mood="grumpy"]
+  )
+  .arm-left {
+  transform: rotate(-118deg);
+}
+
+.spook-ghost:is(
+    [data-mood="uneasy"],
+    [data-mood="asleep"],
+    [data-mood="cry"],
+    [data-mood="grumpy"]
+  )
+  .arm-right {
+  transform: rotate(118deg);
+}
+
+.spook-ghost[data-mood="shrug"] .arm-left {
+  transform: translate(14px, -16px) rotate(-40deg);
+}
+
+.spook-ghost[data-mood="shrug"] .arm-right {
+  transform: translate(-14px, -16px) rotate(40deg);
+}
+
+/* Puzzled: scratching his head. */
+.spook-ghost[data-mood="puzzled"] .arm-right {
+  transform: translate(15px, -109px) rotate(-30deg);
+}
+
+/* Nice: his arms come round to the front to clap. */
+.spook-ghost[data-mood="nice"] .arm {
+  opacity: 0;
+}
+
+.spook-ghost .clap-arm {
+  transform-box: view-box;
+}
+
+.spook-ghost .clap-left {
+  --side: -1;
+  transform-origin: 113px 413px;
+}
+
+.spook-ghost .clap-right {
+  --side: 1;
+  transform-origin: 390px 413px;
+}
+
+.spook-ghost:is([data-mood="spooked"], [data-mood="this"], [data-mood="panic"])
+  .arm-left {
+  transform: translate(-16px, -62px) rotate(2deg);
+}
+
+.spook-ghost:is(
+    [data-mood="spooked"],
+    [data-mood="waving"],
+    [data-mood="this"],
+    [data-mood="panic"],
+    [data-mood="ghosted"]
+  )
+  .arm-right {
+  transform: translate(16px, -62px) rotate(-2deg);
+}
+
+/* Holding a board up over his head. */
+.spook-ghost:is([data-mood="ty"], [data-mood="plus-one"]) .ghost {
+  transform: translateY(36px) scale(0.92);
+}
+
+.spook-ghost:is([data-mood="ty"], [data-mood="plus-one"]) .arm-left {
+  transform: translate(-40px, -150px) rotate(20deg);
+}
+
+.spook-ghost:is([data-mood="ty"], [data-mood="plus-one"]) .arm-right {
+  transform: translate(40px, -150px) rotate(-20deg);
+}
+
+/*
+ * The five moods, best to worst.
+ */
+
+/* Over the moon: eyes squeezed shut with joy, a big grin, arms up high. */
+.spook-ghost[data-mood="over-the-moon"] :is(.eyes-joy, .mouth-grin) {
+  opacity: 1;
+}
+
+/* Happy: the logo's eyes, an open smile, arms as in the logo. */
+.spook-ghost[data-mood="happy"] :is(.eyes-dot, .mouth-smile) {
+  opacity: 1;
+}
+
+/* Content: a closed smile, arms relaxed. */
+.spook-ghost[data-mood="content"] :is(.eyes-dot, .mouth-calm) {
+  opacity: 1;
+}
+
+/* Uneasy: a side glance, a wobbly mouth, a drop of sweat, arms held in. */
+.spook-ghost[data-mood="uneasy"] :is(.eyes-dot, .mouth-wobble, .sweat) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="uneasy"] .eyes-dot {
+  transform: translate(-14px, 4px);
+}
+
+/* Spooked: a ghost who saw a ghost. Gone pale, eyes wide, arms straight up. */
+.spook-ghost[data-mood="spooked"] :is(.eyes-wide, .mouth-gasp, .shock) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="spooked"] .skin {
+  fill: var(--ghost-skin-pale);
+}
+
+/*
+ * States the panel needs beyond the moods.
+ */
+
+/* Boo: the logo face, asked for by name. */
+.spook-ghost[data-mood="boo"] :is(.eyes-dot, .mouth-boo) {
+  opacity: 1;
+}
+
+/* Looking around: a look is in progress. */
+.spook-ghost[data-mood="looking"] :is(.eyes-dot, .mouth-o) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="looking"] .eyes-dot {
+  transform: translate(16px, -6px);
+}
+
+/* Asleep: snoozed. */
+.spook-ghost[data-mood="asleep"] :is(.eyes-closed, .mouth-o, .zzz) {
+  opacity: 1;
+}
+
+/* Celebrating: nothing haunting. */
+.spook-ghost[data-mood="celebrating"]
+  :is(.eyes-joy, .mouth-grin, .hat, .confetti) {
+  opacity: 1;
+}
+
+/* Puzzled: could not look. */
+.spook-ghost[data-mood="puzzled"] :is(.eyes-dot, .mouth-flat, .question-left) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="puzzled"] .ghost {
+  transform: rotate(-7deg);
+}
+
+/* Waving: the greeting. */
+.spook-ghost[data-mood="waving"] :is(.eyes-dot, .mouth-smile, .waves) {
+  opacity: 1;
+}
+
+/*
+ * Reactions, for chat: Slack, Discord, release notes.
+ */
+
+.spook-ghost[data-mood="love"] :is(.eyes-heart, .mouth-calm, .blush) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="lol"] :is(.eyes-squint, .mouth-grin, .tears-joy) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="wink"] :is(.eyes-wink, .mouth-smile) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="cry"] :is(.eyes-dot, .brows-sad, .mouth-frown, .tears) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="blush"] :is(.eyes-closed, .mouth-calm, .blush) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="cool"] :is(.eyes-shades, .mouth-smirk) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="grumpy"] :is(.eyes-dot, .brows-grumpy, .mouth-frown) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="shrug"] :is(.eyes-dot, .brows-sad, .mouth-flat) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="side-eye"] :is(.eyes-lidded, .mouth-smirk) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="sweat-smile"] :is(.eyes-joy, .mouth-grin, .sweat) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="blep"] :is(.eyes-dot, .mouth-blep) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="yes"] :is(.eyes-joy, .mouth-smile, .check) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="no"] :is(.eyes-dot, .mouth-flat, .cross) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="this"] :is(.eyes-dot, .mouth-smile, .arrow) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="this"] .eyes-dot {
+  transform: translate(0, -10px);
+}
+
+.spook-ghost[data-mood="ty"]
+  :is(.eyes-joy, .mouth-smile, .blush, .board, .text-ty) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="confused"]
+  :is(.eyes-confused, .mouth-wobble, .question, .question-left) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="this-is-fine"] :is(.eyes-dot, .mouth-calm, .flames) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="done"] :is(.eyes-joy, .mouth-smile, .tick, .sparkles) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="plus-one"]
+  :is(.eyes-dot, .mouth-smile, .board, .text-plus-one) {
+  opacity: 1;
+}
+
+/* Facepalm: his left hand comes round to the front. */
+.spook-ghost[data-mood="facepalm"] :is(.eyes-closed, .mouth-flat, .palm) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="facepalm"] .arm-left {
+  opacity: 0;
+}
+
+.spook-ghost[data-mood="panic"] :is(.eyes-wide, .mouth-gasp, .tears-joy) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="nice"] :is(.eyes-joy, .mouth-smile, .clap, .sparkles) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="on-it"] :is(.eyes-wide, .mouth-flat, .magnifier) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="ack"] :is(.eyes-dot, .mouth-calm, .check) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="ack"] .check {
+  transform: scale(0.7);
+}
+
+.spook-ghost[data-mood="galaxy-brain"]
+  :is(.eyes-joy, .mouth-smirk, .rays, .sparkles) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="ghosted"] :is(.eyes-dot, .mouth-smile, .waves) {
+  opacity: 1;
+}
+
+/* Peek: his head over a wall, hands holding on. */
+.spook-ghost[data-mood="peek"] :is(.eyes-dot, .wall) {
+  opacity: 1;
+}
+
+.spook-ghost[data-mood="peek"] .eyes-dot {
+  transform: translate(0, -10px);
+}
+
+.spook-ghost[data-mood="peek"] .ghost {
+  transform: translateY(150px) scale(1.2);
+}
+
+.spook-ghost[data-mood="peek"] .arm {
+  opacity: 0;
+}
+
+.spook-ghost[data-mood="peek"] {
+  overflow: hidden;
+}
+
+/*
+ * Motion.
+ *
+ * Every face loops in --ghost-loop, and every animation in it lasts that long
+ * or a whole fraction of it, so an export can cut one seamless loop.
+ *
+ * Animations use the separate translate, rotate and scale properties. Poses
+ * above use transform. The two add up, so a waving arm keeps its pose.
+ */
+
+/* Parts that turn or grow around their own middle. */
+.spook-ghost
+  :is(
+    .eye,
+    .eyes-heart > *,
+    .tongue,
+    .check,
+    .cross,
+    .board,
+    .arrow,
+    .magnifier,
+    .question-left,
+    .sparkles > *,
+    .confetti > *,
+    .zzz > *,
+    .tears > *,
+    .tears-joy > *,
+    .sweat,
+    .question,
+    .shock
+  ) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.spook-ghost .mouth-blep .tongue {
+  transform-origin: top;
+}
+
+.spook-ghost .flame {
+  transform-box: fill-box;
+  transform-origin: bottom;
+}
+
+.spook-ghost .rays {
+  transform-box: view-box;
+  transform-origin: 254.5px 211.4px;
+}
+
+.spook-ghost .arm-left {
+  --side: 1;
+}
+
+.spook-ghost .arm-right {
+  --side: -1;
+}
+
+.spook-ghost .tears-joy > :first-child {
+  --side: -1;
+}
+
+.spook-ghost .tears-joy > :last-child {
+  --side: 1;
+}
+
+@keyframes ghost-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -14px;
+  }
+}
+
+@keyframes ghost-bounce {
+  0%,
+  100% {
+    translate: 0 0;
+    scale: 1.06 0.94;
+  }
+  15% {
+    scale: 1 1;
+  }
+  45% {
+    translate: 0 -40px;
+    scale: 0.97 1.03;
+  }
+  75% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+}
+
+@keyframes ghost-shiver {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -5px 0;
+  }
+  75% {
+    translate: 5px 0;
+  }
+}
+
+@keyframes ghost-breathe {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1.025 0.975;
+  }
+}
+
+@keyframes ghost-sway {
+  0%,
+  100% {
+    rotate: -3deg;
+  }
+  50% {
+    rotate: 3deg;
+  }
+}
+
+@keyframes ghost-tilt {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: 12deg;
+  }
+}
+
+@keyframes ghost-laugh {
+  0%,
+  100% {
+    rotate: -4deg;
+  }
+  50% {
+    rotate: 4deg;
+  }
+}
+
+@keyframes ghost-stomp {
+  0%,
+  30%,
+  100% {
+    translate: 0 0;
+  }
+  10% {
+    translate: 0 -12px;
+  }
+  20% {
+    translate: 0 2px;
+  }
+}
+
+@keyframes ghost-nod {
+  0%,
+  50%,
+  100% {
+    translate: 0 0;
+  }
+  25%,
+  75% {
+    translate: 0 14px;
+  }
+}
+
+@keyframes ghost-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -16px 0;
+  }
+  75% {
+    translate: 16px 0;
+  }
+}
+
+@keyframes ghost-run {
+  0%,
+  100% {
+    translate: -36px 0;
+  }
+  50% {
+    translate: 36px 0;
+  }
+}
+
+@keyframes ghost-fade {
+  0%,
+  25%,
+  100% {
+    opacity: 1;
+  }
+  60%,
+  80% {
+    opacity: 0;
+  }
+}
+
+@keyframes ghost-flame {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 0.9 1.14;
+  }
+}
+
+@keyframes ghost-draw {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  35%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ghost-clap {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: calc(var(--side) * 32deg);
+  }
+}
+
+@keyframes ghost-nod-once {
+  0%,
+  40%,
+  100% {
+    translate: 0 0;
+  }
+  20% {
+    translate: 0 16px;
+  }
+}
+
+@keyframes ghost-glow {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 0.6;
+  }
+  50% {
+    scale: 1.06;
+    opacity: 1;
+  }
+}
+
+@keyframes ghost-rise {
+  0%,
+  100% {
+    translate: 0 230px;
+  }
+  30%,
+  75% {
+    translate: 0 0;
+  }
+}
+
+@keyframes ghost-arms-flap {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  50% {
+    rotate: calc(var(--side) * 12deg);
+  }
+}
+
+@keyframes ghost-arms-wave {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: -24deg;
+  }
+  75% {
+    rotate: 14deg;
+  }
+}
+
+@keyframes ghost-arms-shrug {
+  0%,
+  100% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+  40%,
+  60% {
+    rotate: calc(var(--side) * 22deg);
+    translate: 0 -12px;
+  }
+}
+
+@keyframes ghost-blink {
+  0%,
+  90%,
+  100% {
+    scale: 1 1;
+  }
+  95% {
+    scale: 1 0.1;
+  }
+}
+
+@keyframes ghost-glance {
+  0%,
+  15%,
+  100% {
+    translate: 0 0;
+  }
+  35%,
+  65% {
+    translate: 28px 0;
+  }
+}
+
+@keyframes ghost-scan {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  30%,
+  45% {
+    translate: -32px 0;
+  }
+  75%,
+  90% {
+    translate: 0 4px;
+  }
+}
+
+@keyframes ghost-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.25;
+  }
+}
+
+@keyframes ghost-drip {
+  0% {
+    translate: 0 -12px;
+    opacity: 0;
+  }
+  20%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 36px;
+    opacity: 0;
+  }
+}
+
+@keyframes ghost-fly {
+  0% {
+    translate: 0 0;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    translate: calc(var(--side) * 34px) 10px;
+    opacity: 0;
+  }
+}
+
+@keyframes ghost-drift-up {
+  0% {
+    translate: -8px 18px;
+    scale: 0.7;
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    translate: 18px -30px;
+    scale: 1.1;
+    opacity: 0;
+  }
+}
+
+@keyframes ghost-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes ghost-flicker {
+  0%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  50% {
+    scale: 1.15;
+    opacity: 0.5;
+  }
+}
+
+@keyframes ghost-twinkle {
+  0%,
+  100% {
+    scale: 0.6;
+    opacity: 0.4;
+  }
+  50% {
+    scale: 1.1;
+    opacity: 1;
+  }
+}
+
+@keyframes ghost-confetti {
+  0% {
+    translate: 0 -16px;
+    rotate: 0deg;
+  }
+  100% {
+    translate: 0 24px;
+    rotate: 180deg;
+  }
+}
+
+@keyframes ghost-pop {
+  0% {
+    scale: 0;
+  }
+  12% {
+    scale: 1.15;
+  }
+  20%,
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes ghost-blep {
+  0%,
+  100% {
+    scale: 1 0.15;
+  }
+  35%,
+  75% {
+    scale: 1 1;
+  }
+}
+
+@keyframes ghost-boo {
+  0%,
+  100% {
+    scale: 0.75;
+  }
+  35%,
+  65% {
+    scale: 1.08;
+  }
+}
+
+/* The five moods. */
+.spook-ghost[data-mood="over-the-moon"] {
+  --ghost-loop: 1s;
+}
+
+.spook-ghost[data-mood="over-the-moon"] .ghost {
+  animation: ghost-bounce 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="over-the-moon"] .arm {
+  animation: ghost-arms-flap 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="happy"] .ghost {
+  animation: ghost-float 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="happy"] .arm {
+  animation: ghost-arms-flap 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="content"] {
+  --ghost-loop: 4s;
+}
+
+.spook-ghost[data-mood="content"] .ghost {
+  animation: ghost-float 4s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="content"] .eye {
+  animation: ghost-blink 4s linear infinite;
+}
+
+.spook-ghost[data-mood="uneasy"] {
+  --ghost-loop: 3s;
+}
+
+.spook-ghost[data-mood="uneasy"] .eyes-dot {
+  animation: ghost-glance 3s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="uneasy"] .sweat {
+  animation: ghost-drip 1.5s ease-in infinite;
+}
+
+.spook-ghost[data-mood="spooked"] .ghost {
+  animation: ghost-shiver 0.2s linear infinite;
+}
+
+.spook-ghost[data-mood="spooked"] .shock {
+  animation: ghost-flicker 0.4s ease-in-out infinite;
+}
+
+/* States. */
+.spook-ghost[data-mood="boo"] .mouth-boo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ghost-boo 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="boo"] .arm {
+  animation: ghost-arms-flap 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="looking"] {
+  --ghost-loop: 3s;
+}
+
+.spook-ghost[data-mood="looking"] .eyes-dot {
+  animation: ghost-scan 3s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="looking"] .ghost {
+  animation: ghost-float 3s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="asleep"] {
+  --ghost-loop: 4s;
+}
+
+.spook-ghost[data-mood="asleep"] .ghost {
+  animation: ghost-breathe 4s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="asleep"] .zzz > * {
+  animation: ghost-drift-up 2s ease-out infinite;
+}
+
+.spook-ghost[data-mood="asleep"] .zzz > :last-child {
+  animation-delay: -1s;
+}
+
+.spook-ghost[data-mood="celebrating"] {
+  --ghost-loop: 1s;
+}
+
+.spook-ghost[data-mood="celebrating"] .ghost {
+  animation: ghost-bounce 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="celebrating"] .arm {
+  animation: ghost-arms-flap 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="celebrating"] .confetti > * {
+  animation: ghost-confetti 1s linear infinite;
+}
+
+.spook-ghost[data-mood="celebrating"] .confetti > :nth-child(odd) {
+  animation-delay: -0.5s;
+}
+
+.spook-ghost[data-mood="puzzled"] .ghost {
+  animation: ghost-tilt 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="puzzled"] .question-left {
+  animation: ghost-bob 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="waving"] .arm-right {
+  animation: ghost-arms-wave 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="waving"] .waves {
+  animation: ghost-flicker 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="waving"] .ghost {
+  animation: ghost-float 2s ease-in-out infinite;
+}
+
+/* Reactions. */
+.spook-ghost[data-mood="love"] .eyes-heart > * {
+  animation: ghost-pulse 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="love"] .ghost {
+  animation: ghost-sway 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="lol"] {
+  --ghost-loop: 1.2s;
+}
+
+.spook-ghost[data-mood="lol"] .ghost {
+  animation: ghost-laugh 0.3s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="lol"] .tears-joy > * {
+  animation: ghost-fly 0.6s ease-out infinite;
+}
+
+.spook-ghost[data-mood="wink"] .ghost {
+  animation: ghost-float 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="wink"] .eyes-wink .ink-line {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ghost-pulse 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="blush"] .ghost {
+  animation: ghost-sway 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="blush"] .blush {
+  animation: ghost-flicker 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="cool"] .ghost {
+  animation: ghost-bob 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="blep"] .tongue {
+  animation: ghost-blep 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="sweat-smile"] .sweat {
+  animation: ghost-drip 1s ease-in infinite;
+}
+
+.spook-ghost[data-mood="sweat-smile"] .ghost {
+  animation: ghost-laugh 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="yes"] .face {
+  animation: ghost-nod 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="yes"] .check {
+  animation: ghost-pop 2s ease-out infinite;
+}
+
+.spook-ghost[data-mood="no"] .face {
+  animation: ghost-shake 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="no"] .cross {
+  animation: ghost-pop 2s ease-out infinite;
+}
+
+.spook-ghost[data-mood="this"] .arrow {
+  animation: ghost-bob 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="this"] .arm {
+  animation: ghost-arms-flap 0.5s ease-in-out infinite;
+}
+
+.spook-ghost:is([data-mood="ty"], [data-mood="plus-one"]) :is(.board, .arm) {
+  animation: ghost-bob 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="ty"] .face {
+  animation: ghost-nod 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="confused"] .ghost {
+  animation: ghost-sway 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="confused"] .question {
+  animation: ghost-bob 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="confused"] .question-left {
+  animation: ghost-bob 1s ease-in-out -0.5s infinite;
+}
+
+.spook-ghost[data-mood="side-eye"] {
+  --ghost-loop: 3s;
+}
+
+.spook-ghost[data-mood="side-eye"] .ghost {
+  animation: ghost-sway 3s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="shrug"] .arm {
+  animation: ghost-arms-shrug 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="grumpy"] {
+  --ghost-loop: 1s;
+}
+
+.spook-ghost[data-mood="grumpy"] .ghost {
+  animation: ghost-stomp 1s ease-out infinite;
+}
+
+.spook-ghost[data-mood="cry"] .tears > * {
+  animation: ghost-drip 1s ease-in infinite;
+}
+
+.spook-ghost[data-mood="cry"] .ghost {
+  animation: ghost-breathe 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="this-is-fine"] .ghost {
+  animation: ghost-float 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="this-is-fine"] .flame {
+  animation: ghost-flame 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="this-is-fine"] .flames > :nth-child(even) .flame {
+  animation-delay: -0.25s;
+}
+
+.spook-ghost[data-mood="done"] .tick {
+  stroke-dasharray: 1;
+  animation: ghost-draw 2s ease-out infinite;
+}
+
+.spook-ghost[data-mood="done"] .sparkles > * {
+  animation: ghost-twinkle 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="plus-one"] :is(.board, .arm) {
+  animation: ghost-bob 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="facepalm"] .ghost {
+  animation: ghost-sway 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="panic"] {
+  --ghost-loop: 1s;
+}
+
+.spook-ghost[data-mood="panic"] .ghost {
+  animation: ghost-run 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="panic"] .arm {
+  animation: ghost-arms-flap 0.25s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="panic"] .tears-joy > * {
+  animation: ghost-fly 0.5s ease-out infinite;
+}
+
+.spook-ghost[data-mood="nice"] {
+  --ghost-loop: 1s;
+}
+
+.spook-ghost[data-mood="nice"] .clap-arm {
+  animation: ghost-clap 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="nice"] .sparkles > * {
+  animation: ghost-twinkle 0.5s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="on-it"] .magnifier {
+  animation: ghost-bob 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="on-it"] .ghost {
+  animation: ghost-float 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="ack"] .face {
+  animation: ghost-nod-once 2s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="ack"] .check {
+  animation: ghost-pop 2s ease-out infinite;
+}
+
+.spook-ghost[data-mood="galaxy-brain"] .rays {
+  animation: ghost-glow 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="galaxy-brain"] .sparkles > * {
+  animation: ghost-twinkle 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="ghosted"] {
+  --ghost-loop: 3s;
+}
+
+.spook-ghost[data-mood="ghosted"] :is(.ghost, .waves) {
+  animation: ghost-fade 3s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="ghosted"] .arm-right {
+  animation: ghost-arms-wave 1s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="peek"] {
+  --ghost-loop: 3s;
+}
+
+.spook-ghost[data-mood="peek"] .ghost {
+  animation: ghost-rise 3s ease-in-out infinite;
+}
+
+.spook-ghost[data-mood="peek"] .eyes-dot {
+  animation: ghost-scan 3s ease-in-out infinite;
+}
+
+/* Motion off on request. The faces stay. */
+@media (prefers-reduced-motion: reduce) {
+  .spook-ghost,
+  .spook-ghost * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* For exports and screenshots: the pose, without the motion. */
+.spook-ghost[data-still],
+.spook-ghost[data-still] * {
+  animation: none !important;
+  transition: none !important;
+}
+
+
+body { margin: 0; font: 15px/1.5 var(--font-sans, system-ui, sans-serif); }
+h1 { font-size: 20px; margin: 0 0 4px; }
+h2 { font-size: 13px; margin: 24px 0 8px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+p { margin: 0 0 8px; max-width: 60ch; }
+.row { display: flex; flex-wrap: wrap; gap: 12px 8px; }
+figure { margin: 0; text-align: center; width: 112px; }
+figcaption { font-size: 12px; margin-top: 2px; }
+.panel { padding: 16px; border-radius: var(--radius, 12px); justify-content: space-around; }
+.light { background: #ffffff; color: #17191b; }
+.light figcaption { color: #69717c; }
+.dark { background: #17191b; color: #eceef1; margin-top: 12px; }
+.dark figcaption { color: #8a929d; }
+.chat { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; border-radius: var(--radius, 12px); }
+.chat.light { background: #ffffff; }
+.chat.dark { background: #1a1d21; margin-top: 8px; }
+.chat-label { font-size: 12px; opacity: .7; margin: 12px 0 4px; }
+</style>
+</head>
+<body>
+<h1>Spook's ghost, round 4</h1>
+<p>Moving now. Light gets an outline, dark does not. With reduced motion on, they stand still and keep their face.</p>
+
+<h2>The five moods, best to worst</h2>
+<div class="row panel light"><figure><i class="slot" data-size-px="104" data-mood="over-the-moon" data-theme="light"></i><figcaption>Over the moon</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="happy" data-theme="light"></i><figcaption>Happy</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="content" data-theme="light"></i><figcaption>Content</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="uneasy" data-theme="light"></i><figcaption>Uneasy</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="spooked" data-theme="light"></i><figcaption>Spooked</figcaption></figure></div>
+<div class="row panel dark"><figure><i class="slot" data-size-px="104" data-mood="over-the-moon" data-theme="dark"></i><figcaption>Over the moon</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="happy" data-theme="dark"></i><figcaption>Happy</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="content" data-theme="dark"></i><figcaption>Content</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="uneasy" data-theme="dark"></i><figcaption>Uneasy</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="spooked" data-theme="dark"></i><figcaption>Spooked</figcaption></figure></div>
+
+<h2>States in the panel</h2>
+<div class="row panel light"><figure><i class="slot" data-size-px="104" data-mood="looking" data-theme="light"></i><figcaption>Looking around</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="asleep" data-theme="light"></i><figcaption>Asleep</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="celebrating" data-theme="light"></i><figcaption>Celebrating</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="puzzled" data-theme="light"></i><figcaption>Puzzled</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="waving" data-theme="light"></i><figcaption>Waving</figcaption></figure></div>
+<div class="row panel dark"><figure><i class="slot" data-size-px="104" data-mood="looking" data-theme="dark"></i><figcaption>Looking around</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="asleep" data-theme="dark"></i><figcaption>Asleep</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="celebrating" data-theme="dark"></i><figcaption>Celebrating</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="puzzled" data-theme="dark"></i><figcaption>Puzzled</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="waving" data-theme="dark"></i><figcaption>Waving</figcaption></figure></div>
+
+<h2>Reactions, for chat</h2>
+<div class="row panel light"><figure><i class="slot" data-size-px="104" data-mood="this" data-small="" data-crop="" data-theme="light"></i><figcaption>This</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="yes" data-small="" data-crop="" data-theme="light"></i><figcaption>Yes</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="no" data-small="" data-crop="" data-theme="light"></i><figcaption>No</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="ty" data-small="" data-crop="" data-theme="light"></i><figcaption>TY</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="confused" data-small="" data-crop="" data-theme="light"></i><figcaption>Confused</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="this-is-fine" data-small="" data-crop="" data-theme="light"></i><figcaption>This is fine</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="done" data-small="" data-crop="" data-theme="light"></i><figcaption>Done</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="plus-one" data-small="" data-crop="" data-theme="light"></i><figcaption>+1</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="facepalm" data-small="" data-crop="" data-theme="light"></i><figcaption>Facepalm</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="panic" data-small="" data-crop="" data-theme="light"></i><figcaption>Panic</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="nice" data-small="" data-crop="" data-theme="light"></i><figcaption>Nice</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="on-it" data-small="" data-crop="" data-theme="light"></i><figcaption>On it</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="ack" data-small="" data-crop="" data-theme="light"></i><figcaption>Ack</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="galaxy-brain" data-small="" data-crop="" data-theme="light"></i><figcaption>Galaxy brain</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="ghosted" data-small="" data-crop="" data-theme="light"></i><figcaption>Ghosted</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="boo" data-small="" data-crop="" data-theme="light"></i><figcaption>Boo</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="love" data-small="" data-crop="" data-theme="light"></i><figcaption>Love</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="lol" data-small="" data-crop="" data-theme="light"></i><figcaption>LOL</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="wink" data-small="" data-crop="" data-theme="light"></i><figcaption>Wink</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="blush" data-small="" data-crop="" data-theme="light"></i><figcaption>Blush</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="cool" data-small="" data-crop="" data-theme="light"></i><figcaption>Cool</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="blep" data-small="" data-crop="" data-theme="light"></i><figcaption>Blep</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="sweat-smile" data-small="" data-crop="" data-theme="light"></i><figcaption>Sweat smile</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="side-eye" data-small="" data-crop="" data-theme="light"></i><figcaption>Side eye</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="shrug" data-small="" data-crop="" data-theme="light"></i><figcaption>Shrug</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="grumpy" data-small="" data-crop="" data-theme="light"></i><figcaption>Grumpy</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="cry" data-small="" data-crop="" data-theme="light"></i><figcaption>Cry</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="peek" data-small="" data-crop="" data-theme="light"></i><figcaption>Peek</figcaption></figure></div>
+<div class="row panel dark"><figure><i class="slot" data-size-px="104" data-mood="this" data-small="" data-crop="" data-theme="dark"></i><figcaption>This</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="yes" data-small="" data-crop="" data-theme="dark"></i><figcaption>Yes</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="no" data-small="" data-crop="" data-theme="dark"></i><figcaption>No</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="ty" data-small="" data-crop="" data-theme="dark"></i><figcaption>TY</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="confused" data-small="" data-crop="" data-theme="dark"></i><figcaption>Confused</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="this-is-fine" data-small="" data-crop="" data-theme="dark"></i><figcaption>This is fine</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="done" data-small="" data-crop="" data-theme="dark"></i><figcaption>Done</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="plus-one" data-small="" data-crop="" data-theme="dark"></i><figcaption>+1</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="facepalm" data-small="" data-crop="" data-theme="dark"></i><figcaption>Facepalm</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="panic" data-small="" data-crop="" data-theme="dark"></i><figcaption>Panic</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="nice" data-small="" data-crop="" data-theme="dark"></i><figcaption>Nice</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="on-it" data-small="" data-crop="" data-theme="dark"></i><figcaption>On it</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="ack" data-small="" data-crop="" data-theme="dark"></i><figcaption>Ack</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="galaxy-brain" data-small="" data-crop="" data-theme="dark"></i><figcaption>Galaxy brain</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="ghosted" data-small="" data-crop="" data-theme="dark"></i><figcaption>Ghosted</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="boo" data-small="" data-crop="" data-theme="dark"></i><figcaption>Boo</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="love" data-small="" data-crop="" data-theme="dark"></i><figcaption>Love</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="lol" data-small="" data-crop="" data-theme="dark"></i><figcaption>LOL</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="wink" data-small="" data-crop="" data-theme="dark"></i><figcaption>Wink</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="blush" data-small="" data-crop="" data-theme="dark"></i><figcaption>Blush</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="cool" data-small="" data-crop="" data-theme="dark"></i><figcaption>Cool</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="blep" data-small="" data-crop="" data-theme="dark"></i><figcaption>Blep</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="sweat-smile" data-small="" data-crop="" data-theme="dark"></i><figcaption>Sweat smile</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="side-eye" data-small="" data-crop="" data-theme="dark"></i><figcaption>Side eye</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="shrug" data-small="" data-crop="" data-theme="dark"></i><figcaption>Shrug</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="grumpy" data-small="" data-crop="" data-theme="dark"></i><figcaption>Grumpy</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="cry" data-small="" data-crop="" data-theme="dark"></i><figcaption>Cry</figcaption></figure>
+<figure><i class="slot" data-size-px="104" data-mood="peek" data-small="" data-crop="" data-theme="dark"></i><figcaption>Peek</figcaption></figure></div>
+
+<h2>At chat size, 22 pixels</h2>
+<div class="chat light"><span title="Over the moon"><i class="slot" data-size-px="22" data-mood="over-the-moon" data-small="" data-crop="" data-theme="light"></i></span><span title="Happy"><i class="slot" data-size-px="22" data-mood="happy" data-small="" data-crop="" data-theme="light"></i></span><span title="Content"><i class="slot" data-size-px="22" data-mood="content" data-small="" data-crop="" data-theme="light"></i></span><span title="Uneasy"><i class="slot" data-size-px="22" data-mood="uneasy" data-small="" data-crop="" data-theme="light"></i></span><span title="Spooked"><i class="slot" data-size-px="22" data-mood="spooked" data-small="" data-crop="" data-theme="light"></i></span><span title="Looking around"><i class="slot" data-size-px="22" data-mood="looking" data-small="" data-crop="" data-theme="light"></i></span><span title="Asleep"><i class="slot" data-size-px="22" data-mood="asleep" data-small="" data-crop="" data-theme="light"></i></span><span title="Celebrating"><i class="slot" data-size-px="22" data-mood="celebrating" data-small="" data-crop="" data-theme="light"></i></span><span title="Puzzled"><i class="slot" data-size-px="22" data-mood="puzzled" data-small="" data-crop="" data-theme="light"></i></span><span title="Waving"><i class="slot" data-size-px="22" data-mood="waving" data-small="" data-crop="" data-theme="light"></i></span><span title="This"><i class="slot" data-size-px="22" data-mood="this" data-small="" data-crop="" data-theme="light"></i></span><span title="Yes"><i class="slot" data-size-px="22" data-mood="yes" data-small="" data-crop="" data-theme="light"></i></span><span title="No"><i class="slot" data-size-px="22" data-mood="no" data-small="" data-crop="" data-theme="light"></i></span><span title="TY"><i class="slot" data-size-px="22" data-mood="ty" data-small="" data-crop="" data-theme="light"></i></span><span title="Confused"><i class="slot" data-size-px="22" data-mood="confused" data-small="" data-crop="" data-theme="light"></i></span><span title="This is fine"><i class="slot" data-size-px="22" data-mood="this-is-fine" data-small="" data-crop="" data-theme="light"></i></span><span title="Done"><i class="slot" data-size-px="22" data-mood="done" data-small="" data-crop="" data-theme="light"></i></span><span title="+1"><i class="slot" data-size-px="22" data-mood="plus-one" data-small="" data-crop="" data-theme="light"></i></span><span title="Facepalm"><i class="slot" data-size-px="22" data-mood="facepalm" data-small="" data-crop="" data-theme="light"></i></span><span title="Panic"><i class="slot" data-size-px="22" data-mood="panic" data-small="" data-crop="" data-theme="light"></i></span><span title="Nice"><i class="slot" data-size-px="22" data-mood="nice" data-small="" data-crop="" data-theme="light"></i></span><span title="On it"><i class="slot" data-size-px="22" data-mood="on-it" data-small="" data-crop="" data-theme="light"></i></span><span title="Ack"><i class="slot" data-size-px="22" data-mood="ack" data-small="" data-crop="" data-theme="light"></i></span><span title="Galaxy brain"><i class="slot" data-size-px="22" data-mood="galaxy-brain" data-small="" data-crop="" data-theme="light"></i></span><span title="Ghosted"><i class="slot" data-size-px="22" data-mood="ghosted" data-small="" data-crop="" data-theme="light"></i></span><span title="Boo"><i class="slot" data-size-px="22" data-mood="boo" data-small="" data-crop="" data-theme="light"></i></span><span title="Love"><i class="slot" data-size-px="22" data-mood="love" data-small="" data-crop="" data-theme="light"></i></span><span title="LOL"><i class="slot" data-size-px="22" data-mood="lol" data-small="" data-crop="" data-theme="light"></i></span><span title="Wink"><i class="slot" data-size-px="22" data-mood="wink" data-small="" data-crop="" data-theme="light"></i></span><span title="Blush"><i class="slot" data-size-px="22" data-mood="blush" data-small="" data-crop="" data-theme="light"></i></span><span title="Cool"><i class="slot" data-size-px="22" data-mood="cool" data-small="" data-crop="" data-theme="light"></i></span><span title="Blep"><i class="slot" data-size-px="22" data-mood="blep" data-small="" data-crop="" data-theme="light"></i></span><span title="Sweat smile"><i class="slot" data-size-px="22" data-mood="sweat-smile" data-small="" data-crop="" data-theme="light"></i></span><span title="Side eye"><i class="slot" data-size-px="22" data-mood="side-eye" data-small="" data-crop="" data-theme="light"></i></span><span title="Shrug"><i class="slot" data-size-px="22" data-mood="shrug" data-small="" data-crop="" data-theme="light"></i></span><span title="Grumpy"><i class="slot" data-size-px="22" data-mood="grumpy" data-small="" data-crop="" data-theme="light"></i></span><span title="Cry"><i class="slot" data-size-px="22" data-mood="cry" data-small="" data-crop="" data-theme="light"></i></span><span title="Peek"><i class="slot" data-size-px="22" data-mood="peek" data-small="" data-crop="" data-theme="light"></i></span></div>
+<div class="chat dark"><span title="Over the moon"><i class="slot" data-size-px="22" data-mood="over-the-moon" data-small="" data-crop="" data-theme="dark"></i></span><span title="Happy"><i class="slot" data-size-px="22" data-mood="happy" data-small="" data-crop="" data-theme="dark"></i></span><span title="Content"><i class="slot" data-size-px="22" data-mood="content" data-small="" data-crop="" data-theme="dark"></i></span><span title="Uneasy"><i class="slot" data-size-px="22" data-mood="uneasy" data-small="" data-crop="" data-theme="dark"></i></span><span title="Spooked"><i class="slot" data-size-px="22" data-mood="spooked" data-small="" data-crop="" data-theme="dark"></i></span><span title="Looking around"><i class="slot" data-size-px="22" data-mood="looking" data-small="" data-crop="" data-theme="dark"></i></span><span title="Asleep"><i class="slot" data-size-px="22" data-mood="asleep" data-small="" data-crop="" data-theme="dark"></i></span><span title="Celebrating"><i class="slot" data-size-px="22" data-mood="celebrating" data-small="" data-crop="" data-theme="dark"></i></span><span title="Puzzled"><i class="slot" data-size-px="22" data-mood="puzzled" data-small="" data-crop="" data-theme="dark"></i></span><span title="Waving"><i class="slot" data-size-px="22" data-mood="waving" data-small="" data-crop="" data-theme="dark"></i></span><span title="This"><i class="slot" data-size-px="22" data-mood="this" data-small="" data-crop="" data-theme="dark"></i></span><span title="Yes"><i class="slot" data-size-px="22" data-mood="yes" data-small="" data-crop="" data-theme="dark"></i></span><span title="No"><i class="slot" data-size-px="22" data-mood="no" data-small="" data-crop="" data-theme="dark"></i></span><span title="TY"><i class="slot" data-size-px="22" data-mood="ty" data-small="" data-crop="" data-theme="dark"></i></span><span title="Confused"><i class="slot" data-size-px="22" data-mood="confused" data-small="" data-crop="" data-theme="dark"></i></span><span title="This is fine"><i class="slot" data-size-px="22" data-mood="this-is-fine" data-small="" data-crop="" data-theme="dark"></i></span><span title="Done"><i class="slot" data-size-px="22" data-mood="done" data-small="" data-crop="" data-theme="dark"></i></span><span title="+1"><i class="slot" data-size-px="22" data-mood="plus-one" data-small="" data-crop="" data-theme="dark"></i></span><span title="Facepalm"><i class="slot" data-size-px="22" data-mood="facepalm" data-small="" data-crop="" data-theme="dark"></i></span><span title="Panic"><i class="slot" data-size-px="22" data-mood="panic" data-small="" data-crop="" data-theme="dark"></i></span><span title="Nice"><i class="slot" data-size-px="22" data-mood="nice" data-small="" data-crop="" data-theme="dark"></i></span><span title="On it"><i class="slot" data-size-px="22" data-mood="on-it" data-small="" data-crop="" data-theme="dark"></i></span><span title="Ack"><i class="slot" data-size-px="22" data-mood="ack" data-small="" data-crop="" data-theme="dark"></i></span><span title="Galaxy brain"><i class="slot" data-size-px="22" data-mood="galaxy-brain" data-small="" data-crop="" data-theme="dark"></i></span><span title="Ghosted"><i class="slot" data-size-px="22" data-mood="ghosted" data-small="" data-crop="" data-theme="dark"></i></span><span title="Boo"><i class="slot" data-size-px="22" data-mood="boo" data-small="" data-crop="" data-theme="dark"></i></span><span title="Love"><i class="slot" data-size-px="22" data-mood="love" data-small="" data-crop="" data-theme="dark"></i></span><span title="LOL"><i class="slot" data-size-px="22" data-mood="lol" data-small="" data-crop="" data-theme="dark"></i></span><span title="Wink"><i class="slot" data-size-px="22" data-mood="wink" data-small="" data-crop="" data-theme="dark"></i></span><span title="Blush"><i class="slot" data-size-px="22" data-mood="blush" data-small="" data-crop="" data-theme="dark"></i></span><span title="Cool"><i class="slot" data-size-px="22" data-mood="cool" data-small="" data-crop="" data-theme="dark"></i></span><span title="Blep"><i class="slot" data-size-px="22" data-mood="blep" data-small="" data-crop="" data-theme="dark"></i></span><span title="Sweat smile"><i class="slot" data-size-px="22" data-mood="sweat-smile" data-small="" data-crop="" data-theme="dark"></i></span><span title="Side eye"><i class="slot" data-size-px="22" data-mood="side-eye" data-small="" data-crop="" data-theme="dark"></i></span><span title="Shrug"><i class="slot" data-size-px="22" data-mood="shrug" data-small="" data-crop="" data-theme="dark"></i></span><span title="Grumpy"><i class="slot" data-size-px="22" data-mood="grumpy" data-small="" data-crop="" data-theme="dark"></i></span><span title="Cry"><i class="slot" data-size-px="22" data-mood="cry" data-small="" data-crop="" data-theme="dark"></i></span><span title="Peek"><i class="slot" data-size-px="22" data-mood="peek" data-small="" data-crop="" data-theme="dark"></i></span></div>
+<template id="ghost"><svg width="160" height="160" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="spook-ghost" role="img" aria-label="Spook">
+  <g class="ghost">
+    <g class="halo" opacity="0" fill="#0e8393" stroke="#0e8393" stroke-width="24" stroke-linejoin="round">
+      <g class="arm arm-left">
+        <ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" transform="rotate(-25.6 108.4 263)"/>
+      </g>
+      <g class="arm arm-right">
+        <ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" transform="rotate(25.6 400.6 263)"/>
+      </g>
+      <path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z"/>
+    </g>
+
+    <g class="arm arm-left">
+      <ellipse class="skin" fill="#24fefd" cx="108.4" cy="263" rx="43.2" ry="82.6" transform="rotate(-25.6 108.4 263)"/>
+    </g>
+    <g class="arm arm-right">
+      <ellipse class="skin" fill="#24fefd" cx="400.6" cy="263" rx="43.2" ry="82.6" transform="rotate(25.6 400.6 263)"/>
+    </g>
+
+    <path class="body skin" fill="#24fefd" d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z"/>
+
+    <g class="face">
+      <g class="blush" opacity="0" fill="#f7a4a7">
+        <ellipse cx="173" cy="217" rx="23" ry="12"/>
+        <ellipse cx="330" cy="217" rx="23" ry="12"/>
+      </g>
+
+      <g class="eyes eyes-dot ink" fill="#17191b">
+        <circle class="eye" cx="201.5" cy="174.4" r="11.1"/>
+        <circle class="eye" cx="301.5" cy="174.4" r="11.1"/>
+      </g>
+
+      <g class="eyes eyes-joy ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="12" stroke-linecap="round">
+        <path d="M183 182Q201.5 156 220 182"/>
+        <path d="M283 182Q301.5 156 320 182"/>
+      </g>
+
+      <g class="eyes eyes-closed ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round">
+        <path d="M184 172Q201.5 190 219 172"/>
+        <path d="M284 172Q301.5 190 319 172"/>
+      </g>
+
+      <g class="eyes eyes-wide" opacity="0">
+        <circle class="ink" fill="#17191b" cx="201.5" cy="172" r="19"/>
+        <circle class="ink" fill="#17191b" cx="301.5" cy="172" r="19"/>
+        <circle fill="#fff" cx="208" cy="165" r="6"/>
+        <circle fill="#fff" cx="308" cy="165" r="6"/>
+      </g>
+
+      <g class="eyes eyes-heart tongue" opacity="0" fill="#ec1b24">
+        <path d="M201.5 196C172 176 184 148 201.5 162C219 148 231 176 201.5 196Z"/>
+        <path d="M301.5 196C272 176 284 148 301.5 162C319 148 331 176 301.5 196Z"/>
+      </g>
+
+      <g class="eyes eyes-wink" opacity="0">
+        <circle class="ink" fill="#17191b" cx="201.5" cy="174.4" r="11.1"/>
+        <path class="ink-line" fill="none" stroke="#17191b" stroke-width="12" stroke-linecap="round" d="M283 180Q301.5 164 320 180"/>
+      </g>
+
+      <g class="eyes eyes-squint ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M186 158L216 174L186 190"/>
+        <path d="M317 158L287 174L317 190"/>
+      </g>
+
+      <g class="eyes eyes-shades" opacity="0">
+        <path class="ink" fill="#17191b" d="M166 154H236V168A35 26 0 0 1 166 168ZM267 154H337V168A35 26 0 0 1 267 168Z"/>
+        <path class="ink-line" fill="none" stroke="#17191b" stroke-width="9" stroke-linecap="round" d="M236 162H267M166 160L132 156M337 160L377 156"/>
+        <path fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" d="M182 166L196 166M283 166L297 166"/>
+      </g>
+
+      <g class="brows brows-grumpy ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round">
+        <path d="M178 138L222 154"/>
+        <path d="M325 138L281 154"/>
+      </g>
+
+      <g class="eyes eyes-confused" opacity="0">
+        <circle class="ink" fill="#17191b" cx="201.5" cy="178" r="9"/>
+        <circle class="ink" fill="#17191b" cx="301.5" cy="170" r="16"/>
+        <path class="ink-line" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round" d="M280 132Q302 116 324 134"/>
+      </g>
+
+      <g class="brows brows-sad ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round">
+        <path d="M180 154L220 140"/>
+        <path d="M323 154L283 140"/>
+      </g>
+
+      <g class="mouth mouth-boo">
+        <ellipse class="ink" fill="#17191b" cx="251.5" cy="264" rx="38.9" ry="58.7"/>
+        <path class="tongue" fill="#ec1b24" d="M222.23 302.67A29.3 29.3 0 0 1 280.76 302.68A38.9 58.7 0 0 1 222.23 302.67Z"/>
+      </g>
+
+      <g class="mouth mouth-grin" opacity="0">
+        <path class="ink" fill="#17191b" d="M206 232H297A45.5 62 0 0 1 206 232Z"/>
+        <path class="tongue" fill="#ec1b24" d="M227.86 284.98A28 28 0 0 1 275.13 284.99A45.5 62 0 0 1 227.86 284.98Z"/>
+      </g>
+
+      <g class="mouth mouth-smile" opacity="0">
+        <path class="ink" fill="#17191b" d="M213 238H290A38.5 42 0 0 1 213 238Z"/>
+        <path class="tongue" fill="#ec1b24" d="M231.84 274.11A22 22 0 0 1 271.15 274.12A38.5 42 0 0 1 231.84 274.11Z"/>
+      </g>
+
+      <path class="mouth mouth-calm ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round" d="M222 250Q251.5 276 281 250"/>
+
+      <g class="mouth mouth-blep" opacity="0">
+        <path class="tongue" fill="#ec1b24" d="M237 258V272A14.5 15 0 0 0 266 272V258Z"/>
+        <path class="ink-line" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round" d="M222 248Q251.5 274 281 248"/>
+      </g>
+
+      <path class="mouth mouth-smirk ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round" d="M226 258Q258 272 284 246"/>
+
+      <path class="mouth mouth-frown ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round" d="M224 270Q251.5 244 279 270"/>
+
+      <path class="mouth mouth-flat ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="10" stroke-linecap="round" d="M229 260H274"/>
+
+      <path class="mouth mouth-wobble ink-line" opacity="0" fill="none" stroke="#17191b" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M215 262Q224 252 233 262T251 262T269 262T287 262"/>
+
+      <ellipse class="mouth mouth-gasp ink" opacity="0" fill="#17191b" cx="251.5" cy="270" rx="20" ry="30"/>
+
+      <ellipse class="mouth mouth-o ink" opacity="0" fill="#17191b" cx="251.5" cy="262" rx="11" ry="13"/>
+
+      <g class="eyes eyes-lidded" opacity="0">
+        <path class="ink" fill="#17191b" d="M208 172H238A15 15 0 0 1 208 172ZM308 172H338A15 15 0 0 1 308 172Z"/>
+        <path class="ink-line" fill="none" stroke="#17191b" stroke-width="9" stroke-linecap="round" d="M190 171H238M290 171H338"/>
+      </g>
+
+      <g class="tears water" opacity="0" fill="#60a5fa">
+        <path d="M196 200C196 200 184 220 184 230A12 12 0 0 0 208 230C208 220 196 200 196 200Z"/>
+        <path d="M307 200C307 200 295 220 295 230A12 12 0 0 0 319 230C319 220 307 200 307 200Z"/>
+      </g>
+
+      <g class="tears-joy water" opacity="0" fill="#60a5fa">
+        <path d="M168 170C168 170 140 172 132 180A12 12 0 0 0 149 197C157 189 168 170 168 170Z"/>
+        <path d="M335 170C335 170 363 172 371 180A12 12 0 0 1 354 197C346 189 335 170 335 170Z"/>
+      </g>
+      <ellipse class="palm hand skin" opacity="0" fill="#24fefd" cx="170" cy="230" rx="40" ry="82.6" transform="rotate(37 170 230)"/>
+    </g>
+
+    <g class="clap" opacity="0">
+      <g class="clap-arm clap-left">
+        <ellipse class="hand skin" fill="#24fefd" cx="188" cy="386" rx="34" ry="80" transform="rotate(70 188 386)"/>
+      </g>
+      <g class="clap-arm clap-right">
+        <ellipse class="hand skin" fill="#24fefd" cx="315" cy="386" rx="34" ry="80" transform="rotate(-70 315 386)"/>
+      </g>
+    </g>
+
+    <g class="hat" opacity="0">
+      <path class="accent" fill="#8b5cf6" d="M212 108L268 42L306 104Z"/>
+      <path fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" d="M236 80L284 100M252 60L290 74"/>
+      <circle class="spark" fill="#fb9a3c" cx="268" cy="42" r="13"/>
+    </g>
+  </g>
+
+  <g class="extras">
+    <g class="wall" opacity="0">
+      <rect class="brick" fill="#69717c" x="20" y="384" width="472" height="140" rx="14"/>
+      <ellipse class="hand skin" fill="#24fefd" cx="166" cy="388" rx="34" ry="24"/>
+      <ellipse class="hand skin" fill="#24fefd" cx="346" cy="388" rx="34" ry="24"/>
+    </g>
+
+    <path class="sweat water" opacity="0" fill="#60a5fa" d="M372 120C372 120 356 142 356 152A16 16 0 0 0 388 152C388 142 372 120 372 120Z"/>
+
+    <g class="shock accent-line" opacity="0" fill="none" stroke="#8b5cf6" stroke-width="10" stroke-linecap="round">
+      <path d="M150 62L164 84"/>
+      <path d="M254.5 44V70"/>
+      <path d="M359 62L345 84"/>
+    </g>
+
+    <g class="zzz accent-line" opacity="0" fill="none" stroke="#8b5cf6" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M362 122H384L362 144H384"/>
+      <path d="M402 62H434L402 94H434"/>
+    </g>
+
+    <g class="question" opacity="0">
+      <path class="accent-line" fill="none" stroke="#8b5cf6" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" d="M374 74Q374 48 400 48Q426 48 426 72Q426 90 402 98V112"/>
+      <circle class="accent" fill="#8b5cf6" cx="402" cy="136" r="8"/>
+    </g>
+
+    <g class="waves accent-line" opacity="0" fill="none" stroke="#8b5cf6" stroke-width="9" stroke-linecap="round">
+      <path d="M452 120Q466 140 458 164"/>
+      <path d="M422 80Q446 84 458 100"/>
+    </g>
+
+    <g class="confetti" opacity="0">
+      <rect class="accent" fill="#8b5cf6" x="84" y="96" width="16" height="26" rx="4" transform="rotate(-24 92 109)"/>
+      <rect class="spark" fill="#fb9a3c" x="402" y="76" width="16" height="26" rx="4" transform="rotate(30 410 89)"/>
+      <rect class="water" fill="#60a5fa" x="430" y="170" width="14" height="24" rx="4" transform="rotate(-12 437 182)"/>
+      <rect class="tongue" fill="#ec1b24" x="62" y="176" width="14" height="24" rx="4" transform="rotate(36 69 188)"/>
+      <circle class="spark" fill="#fb9a3c" cx="140" cy="60" r="9"/>
+      <circle class="tongue" fill="#ec1b24" cx="376" cy="40" r="8"/>
+      <circle class="water" fill="#60a5fa" cx="58" cy="120" r="7"/>
+      <circle class="accent" fill="#8b5cf6" cx="456" cy="128" r="8"/>
+    </g>
+
+    <g class="sparkles spark" opacity="0" fill="#fb9a3c">
+      <path d="M92 70Q96 92 118 96Q96 100 92 122Q88 100 66 96Q88 92 92 70Z"/>
+      <path d="M424 92Q427 108 443 111Q427 114 424 130Q421 114 405 111Q421 108 424 92Z"/>
+    </g>
+
+    <g class="flames" opacity="0">
+      <g transform="translate(56 484) scale(1.5)">
+        <g class="flame">
+          <path class="tongue" fill="#ec1b24" d="M0 -120C14 -90 40 -70 40 -34A40 34 0 0 1 -40 -34C-40 -60 -20 -70 -14 -96C-6 -80 -2 -76 0 -70C2 -86 -4 -104 0 -120Z"/>
+          <path class="spark" fill="#fb9a3c" d="M0 -66C10 -52 22 -42 22 -24A22 20 0 0 1 -22 -24C-22 -38 -10 -46 0 -66Z"/>
+        </g>
+      </g>
+      <g transform="translate(456 484) scale(1.5)">
+        <g class="flame">
+          <path class="tongue" fill="#ec1b24" d="M0 -120C14 -90 40 -70 40 -34A40 34 0 0 1 -40 -34C-40 -60 -20 -70 -14 -96C-6 -80 -2 -76 0 -70C2 -86 -4 -104 0 -120Z"/>
+          <path class="spark" fill="#fb9a3c" d="M0 -66C10 -52 22 -42 22 -24A22 20 0 0 1 -22 -24C-22 -38 -10 -46 0 -66Z"/>
+        </g>
+      </g>
+      <g transform="translate(146 494) scale(1)">
+        <g class="flame">
+          <path class="tongue" fill="#ec1b24" d="M0 -120C14 -90 40 -70 40 -34A40 34 0 0 1 -40 -34C-40 -60 -20 -70 -14 -96C-6 -80 -2 -76 0 -70C2 -86 -4 -104 0 -120Z"/>
+          <path class="spark" fill="#fb9a3c" d="M0 -66C10 -52 22 -42 22 -24A22 20 0 0 1 -22 -24C-22 -38 -10 -46 0 -66Z"/>
+        </g>
+      </g>
+      <g transform="translate(366 494) scale(1)">
+        <g class="flame">
+          <path class="tongue" fill="#ec1b24" d="M0 -120C14 -90 40 -70 40 -34A40 34 0 0 1 -40 -34C-40 -60 -20 -70 -14 -96C-6 -80 -2 -76 0 -70C2 -86 -4 -104 0 -120Z"/>
+          <path class="spark" fill="#fb9a3c" d="M0 -66C10 -52 22 -42 22 -24A22 20 0 0 1 -22 -24C-22 -38 -10 -46 0 -66Z"/>
+        </g>
+      </g>
+    </g>
+
+    <path class="rays spark-line" opacity="0" fill="none" stroke="#fb9a3c" stroke-width="14" stroke-linecap="round" d="M114 160L82 148M140 115L114 93M179 81L162 52M228 64L223 30M281 64L286 30M330 81L346 52M369 115L395 93M395 160L427 148"/>
+
+    <g class="magnifier" opacity="0">
+      <circle class="lens" fill="#fff" fill-opacity="0.35" cx="301.5" cy="172" r="52"/>
+      <circle class="accent-line" fill="none" stroke="#8b5cf6" stroke-width="16" cx="301.5" cy="172" r="52"/>
+      <path class="accent-line" fill="none" stroke="#8b5cf6" stroke-width="26" stroke-linecap="round" d="M342 214L398 270"/>
+    </g>
+
+    <path class="tick good-line" opacity="0" fill="none" stroke="#10b981" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" pathLength="1" d="M352 150L392 190L476 86"/>
+
+    <g class="check" opacity="0">
+      <circle class="good" fill="#10b981" cx="416" cy="96" r="74"/>
+      <path fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="M380 98L406 124L452 72"/>
+    </g>
+
+    <g class="cross" opacity="0">
+      <circle class="tongue" fill="#ec1b24" cx="416" cy="96" r="74"/>
+      <path fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" d="M388 68L444 124M444 68L388 124"/>
+    </g>
+
+    <path class="arrow accent-line" opacity="0" fill="none" stroke="#8b5cf6" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" d="M256 72V20M214 58L256 16L298 58"/>
+
+    <g class="board" opacity="0">
+      <rect class="paper ink-line" fill="#fff" stroke="#17191b" stroke-width="10" x="48" y="8" width="416" height="104" rx="18"/>
+      <path class="ink-line text-ty" opacity="0" fill="none" stroke="#17191b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="M176 34H248M212 34V86M268 34L302 62L336 34M302 62V86"/>
+      <path class="ink-line text-plus-one" opacity="0" fill="none" stroke="#17191b" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" d="M184 60H252M218 26V94M300 44L328 26V94"/>
+    </g>
+
+    <g class="question-left" opacity="0">
+      <path class="accent-line" fill="none" stroke="#8b5cf6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" d="M92 96Q92 74 114 74Q136 74 136 94Q136 108 116 114V124"/>
+      <circle class="accent" fill="#8b5cf6" cx="116" cy="144" r="7"/>
+    </g>
+  </g>
+</svg>
+</template>
+<script>
+  // Fill every slot with a copy of the one ghost on the page.
+  const source = document.getElementById("ghost").content.firstElementChild;
+  for (const slot of document.querySelectorAll(".slot")) {
+    const copy = source.cloneNode(true);
+    const size = slot.dataset.sizePx;
+    copy.setAttribute("width", size);
+    copy.setAttribute("height", size);
+    if (slot.dataset.mood) copy.dataset.mood = slot.dataset.mood;
+    if ("small" in slot.dataset) copy.dataset.size = "small";
+    if (slot.dataset.theme) copy.dataset.theme = slot.dataset.theme;
+    if ("crop" in slot.dataset) copy.setAttribute("viewBox", "16 4 480 480");
+    slot.replaceWith(copy);
+  }
+</script>
+</body>
+</html>

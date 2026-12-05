@@ -7,6 +7,11 @@ order: 1
 title: Spook 会找出悄悄坏掉的东西
 description: Spook 检查你的 Home Assistant，找出那些不声不响就停止工作的东西，并在修复页面上报告。很多都附带修复方法。
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 修复
+  description: 找出悄悄坏掉的东西。
+
 hero:
   headline: 找出幽灵 👻
   title: 它会找出悄悄坏掉的东西。

@@ -1,0 +1,187 @@
+# Halloween: a pumpkin glowing on a purple night, under a full moon. For
+# the ghost's own holiday. Its colours are its own, not taken from another
+# theme.
+#
+# Pumpkin orange leads: buttons, links, and the glow around the cards.
+# Potion purple is the second: the accent and the focus ring. Errors are
+# blood red, pulled toward pink to stay apart from the pumpkin; warnings
+# are candle light, success slime green, and information a ghostly blue.
+# Text is the pale yellow of the moon.
+#
+# Night only: there is no light mode. Halloween happens after dark, so the
+# frontend shows this theme dark, whatever the device prefers.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text.
+Halloween 👻:
+  # Pumpkin orange, and the steps of the frontend around it.
+  ha-color-primary-05: "#2a0e00"
+  ha-color-primary-10: "#3d1700"
+  ha-color-primary-20: "#582501"
+  ha-color-primary-30: "#783504"
+  ha-color-primary-40: "#994504"
+  ha-color-primary-50: "#c05700"
+  ha-color-primary-60: "#f0700d"
+  ha-color-primary-70: "#fd9559"
+  ha-color-primary-80: "#febe9b"
+  ha-color-primary-90: "#fee2d3"
+  ha-color-primary-95: "#fff1e9"
+
+  # Grays in the purple of the night.
+  ha-color-neutral-05: "#0f0814"
+  ha-color-neutral-10: "#1a1023"
+  ha-color-neutral-20: "#2f2539"
+  ha-color-neutral-30: "#3a3045"
+  ha-color-neutral-40: "#5e5667"
+  ha-color-neutral-50: "#756d7d"
+  ha-color-neutral-60: "#8e8697"
+  ha-color-neutral-70: "#b6b1bc"
+  ha-color-neutral-80: "#d6d1db"
+  ha-color-neutral-90: "#f0edf3"
+  ha-color-neutral-95: "#f9f6fd"
+
+  # Blood red: danger and errors.
+  ha-color-red-05: "#35010d"
+  ha-color-red-10: "#4d0016"
+  ha-color-red-20: "#6d0223"
+  ha-color-red-30: "#930333"
+  ha-color-red-40: "#b90e43"
+  ha-color-red-50: "#e51956"
+  ha-color-red-60: "#fd5d79"
+  ha-color-red-70: "#ff8e9c"
+  ha-color-red-80: "#febbc0"
+  ha-color-red-90: "#ffe0e2"
+  ha-color-red-95: "#fff1f1"
+
+  # Candle light, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#1e1500"
+  ha-color-orange-10: "#2b2100"
+  ha-color-orange-20: "#413202"
+  ha-color-orange-30: "#594604"
+  ha-color-orange-40: "#725b04"
+  ha-color-orange-50: "#8f730c"
+  ha-color-orange-60: "#b5910c"
+  ha-color-orange-70: "#d4ab0e"
+  ha-color-orange-80: "#e3ca80"
+  ha-color-orange-90: "#f5e7bd"
+  ha-color-orange-95: "#fcf4dc"
+
+  # Slime green, for success.
+  ha-color-green-05: "#061b00"
+  ha-color-green-10: "#0b2900"
+  ha-color-green-20: "#153d01"
+  ha-color-green-30: "#205401"
+  ha-color-green-40: "#2c6b07"
+  ha-color-green-50: "#388705"
+  ha-color-green-60: "#4baa12"
+  ha-color-green-70: "#59c715"
+  ha-color-green-80: "#9cdd84"
+  ha-color-green-90: "#ccf2be"
+  ha-color-green-95: "#e4fadc"
+
+  modes:
+    dark:
+      # A hovered field, a shade closer to the field at rest than the
+      # frontend's own: every colour of text still reads on it.
+      ha-color-form-background-hover: "#382e43"
+
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#817989"
+
+      # Pumpkin orange for buttons, with the night as text on it. Links a
+      # lighter orange, to read on the moon behind them too.
+      ha-color-primary-60: "#ffa777"
+      ha-color-fill-primary-loud-resting: "#ff7a1a"
+      ha-color-fill-primary-loud-hover: "#fe9b64"
+      ha-color-fill-primary-loud-active: "#f77306"
+      ha-color-on-primary-loud: "#0f0814"
+      ha-color-border-primary-loud: "#ff7a1a"
+      ha-color-on-primary-normal: "#fd9b64"
+
+      # Potion purple for the focus ring.
+      ha-color-focus: "#be7aff"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#71697a"
+      ha-color-fill-neutral-loud-hover: "#756d7d"
+      ha-color-fill-neutral-loud-active: "#71697a"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-neutral-normal: "#c7c2cc"
+
+      # Danger, warning and success like the pumpkin: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fd677f"
+      ha-color-fill-danger-loud-hover: "#fe8c99"
+      ha-color-fill-danger-loud-active: "#fd677f"
+      ha-color-on-danger-loud: "#0f0814"
+      ha-color-on-danger-normal: "#ff8594"
+      ha-color-border-danger-normal: "#fd677f"
+      ha-color-border-danger-loud: "#fd677f"
+      ha-color-fill-warning-loud-resting: "#ffd23f"
+      ha-color-fill-warning-loud-hover: "#ffe391"
+      ha-color-fill-warning-loud-active: "#ffd23f"
+      ha-color-on-warning-loud: "#0f0814"
+      ha-color-on-warning-normal: "#ffd23f"
+      ha-color-border-warning-normal: "#ffd23f"
+      ha-color-border-warning-loud: "#ffd23f"
+      ha-color-fill-success-loud-resting: "#8cff5a"
+      ha-color-fill-success-loud-hover: "#bdffa5"
+      ha-color-fill-success-loud-active: "#8cff5a"
+      ha-color-on-success-loud: "#0f0814"
+      ha-color-on-success-normal: "#8cff5a"
+      ha-color-border-success-loud: "#8cff5a"
+
+      primary-color: "#ffa777"
+      # The accent is potion purple, like the count next to Settings.
+      accent-color: "#be7aff"
+      text-accent-color: "#0f0814"
+      text-primary-color: "#0f0814"
+      primary-background-color: "#0f0814"
+      secondary-background-color: "#2f2539"
+      card-background-color: "#1a1023"
+      clear-background-color: "#0f0814"
+
+      # Cards glowing like a lit pumpkin, on a dim orange edge.
+      ha-card-border-color: "#733304"
+      ha-card-box-shadow: "0 0 22px rgba(255, 122, 26, 0.22)"
+
+      # The scene: a full moon through the haze, bats, the ghost floating
+      # by, and pumpkins on a hill with a few graves. A picture Spook
+      # serves itself, in colours dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/halloween.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #0f0814 0%, #170c20 100%)"
+
+      ha-color-text-primary: "#f5efd8"
+      ha-color-text-secondary: "#c7c2cc"
+      primary-text-color: "#f5efd8"
+      secondary-text-color: "#c7c2cc"
+      disabled-text-color: "#756d7d"
+      state-icon-color: "#c7c2cc"
+
+      error-color: "#fd677f"
+      warning-color: "#ffd23f"
+      success-color: "#8cff5a"
+      info-color: "#a8b8ff"
+
+      codemirror-property: "#fe7e27"
+      codemirror-variable: "#f5efd8"
+      codemirror-def: "#fe7e27"
+      codemirror-keyword: "#c288fd"
+      codemirror-string: "#8cff5a"
+      codemirror-string-2: "#8cff5a"
+      codemirror-string2: "#8cff5a"
+      codemirror-number: "#ffd23f"
+      codemirror-atom: "#c288fd"
+      codemirror-builtin: "#a8b8ff"
+      codemirror-type: "#a8b8ff"
+      codemirror-qualifier: "#ffd23f"
+      codemirror-variable-2: "#a8b8ff"
+      codemirror-variable-3: "#8cff5a"
+      codemirror-tag: "#ff7689"
+      codemirror-meta: "#ffd23f"
+      codemirror-attribute: "#fe7e27"
+      codemirror-operator: "#c288fd"
+      codemirror-comment: "#c7c2cc"

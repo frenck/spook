@@ -1,0 +1,22 @@
+[
+  {
+    "about": "The same type without a MAC address, which the integration's flow turns away",
+    "type": "_yi-hack._tcp.local.",
+    "name": "yi-hack._yi-hack._tcp.local.",
+    "hostname": "yi-hack.local.",
+    "ip_address": "192.168.1.91",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "The same type with an empty MAC address",
+    "type": "_yi-hack._tcp.local.",
+    "name": "yi-hack._yi-hack._tcp.local.",
+    "hostname": "yi-hack.local.",
+    "ip_address": "192.168.1.92",
+    "port": 80,
+    "properties": {
+      "mac": ""
+    }
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An INT-11I-B as upstream's README and tests name it",
+    "protocol": "bluetooth",
+    "name": "INT-11I-B",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

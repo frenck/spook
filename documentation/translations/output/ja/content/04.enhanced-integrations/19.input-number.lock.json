@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5120fef2785423f5",
-      "source": "6226c457b8732d1e",
+      "hash": "2f5287425f6f108a",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "アクション",
         "helper": "ヘルパー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "4978558cfef87990",
-      "source": "b79eda09f8b2b434",
+      "hash": "387ea2cd2a706700",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -28,22 +28,22 @@
         "trigger": "トリガー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "d9eccec7c4b833b6",
-      "source": "f2c38ceb1f056de9",
+      "hash": "6bc110ac3c36e0f1",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
-      "hash": "094c3b7bd6f90978",
-      "source": "78d17081e58bb613",
+      "hash": "afcd18c7da0ae01a",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "アクションを追加",
         "Input number: Create an input number 👻": "数値入力: 数値入力を作成 👻",
@@ -89,12 +89,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "fc2c0956421814a5",
-      "source": "b31132fd5e376e2c",
+      "hash": "4dc54efa1822e06a",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "アクションを追加",
         "Input number: Delete an input number 👻": "数値入力: 数値入力を削除 👻",
@@ -132,7 +132,57 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "de439a7e8e33a87b",
+      "source": "c452ba9d07fdeeec",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Minimum": "最小値",
+        "Maximum": "最大値",
+        "Step size": "ステップの大きさ",
+        "Display mode": "表示モード",
+        "Icon": "アイコン",
+        "Unit of measurement": "測定単位",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "float": "浮動小数点数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -276,8 +326,8 @@
     },
     {
       "id": "set-range",
-      "hash": "e562518ae941c04a",
-      "source": "fee19e84b42417b7",
+      "hash": "5ad0e0ffc05a822e",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "アクションを追加",
         "Input number: Set range 👻": "数値入力: 範囲を設定 👻",
@@ -296,7 +346,6 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
-        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",
@@ -315,12 +364,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "d90b1cce3c71227c",
-      "source": "5ea8298990cc24c0",
+      "hash": "0fd550c00b8bf994",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -330,7 +379,7 @@
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

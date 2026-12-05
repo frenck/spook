@@ -1,0 +1,30 @@
+source: https://github.com/Sholofly/home-assistant-config/blob/b15c4e68c45992cc4543b29f08199d442bb353f2/automations.yaml
+note: >-
+  for_each over mappings that pair a person with their notify action. The
+  person goes to is_state, the notify action to action:. Only the person is
+  a reference; a rule that reads whole items reports the notify action.
+expect:
+  entities:
+    find: [person.alex, person.sam]
+    not_find: [notify.mobile_app_alex, notify.mobile_app_sam]
+---
+alias: Tell whoever is home
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.front_door
+    to: "on"
+actions:
+  - repeat:
+      for_each:
+        - person: person.alex
+          notify: notify.mobile_app_alex
+        - person: person.sam
+          notify: notify.mobile_app_sam
+      sequence:
+        - if:
+            - condition: template
+              value_template: "{{ is_state(repeat.item.person, 'home') }}"
+          then:
+            - action: "{{ repeat.item.notify }}"
+              data:
+                message: Somebody is at the door.

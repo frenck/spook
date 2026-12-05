@@ -5,12 +5,13 @@ from __future__ import annotations
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 
+from ....entity_filtering import async_get_all_entity_ids
 from ....helper_sources import (
     SOURCE_OPTION_KEYS,
     async_helper_sources,
     async_unknown_helper_sources,
 )
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -27,24 +28,37 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = True
+    # A source can be state-only, a YAML sensor without a unique ID, which
+    # arrives long after the helper that reads it, without the entity
+    # registry hearing.
+    inspect_on_entity_added_or_removed = True
 
     automatically_clean_up_issues = True
+    # By the ID of the config entry every issue is filed under.
+    excluded_by_label = "config_entry"
 
     #: Helper domains this repair inspects.
     _inspected_domains = frozenset({*SOURCE_OPTION_KEYS, "bayesian"})
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
-        self.possible_issue_ids.clear()
+        # Worked out once for the round, not once per helper.
+        known_entity_ids = async_get_all_entity_ids(self.hass)
 
-        for entry in self.hass.config_entries.async_entries():
-            if entry.domain not in self._inspected_domains:
-                continue
+        entries = [
+            entry
+            for entry in self.hass.config_entries.async_entries()
+            if entry.domain in self._inspected_domains
+        ]
+        if not entries:
+            self.async_found_nothing_to_look_at()
 
-            self.possible_issue_ids.add(entry.entry_id)
-
-            unknown = async_unknown_helper_sources(self.hass, entry)
+        for entry in entries:
+            unknown = async_unknown_helper_sources(
+                self.hass, entry, known_entity_ids=known_entity_ids
+            )
             if not unknown:
                 continue
 

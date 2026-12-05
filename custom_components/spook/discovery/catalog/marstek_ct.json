@@ -1,0 +1,39 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "marstek_ct",
+  "repository": "Cappa83/marstek-ble-ha",
+  "name": "Marstek BLE",
+  "device": "Marstek CT002 meter or Venus E 3.0 battery",
+  "reviewed": {
+    "ref": "v1.0.2",
+    "manifest_sha256": "c713b4c2386c7b01b74366d804e01da2d3185db42dcf2793f02c43c134696d6a",
+    "config_flow_sha256": "b854e5bca95f4ca082257775571d3f5e7ba5f0f9e6f4b1304f2ac2bd553649ed",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "No matcher in manifest.json:1-13. config_flow.py:43-44 holds the two name prefixes, and config_flow.py:104-127 picks Home Assistant's connectable advertisements by them, nothing else. The user step (config_flow.py:222-278) asks for a fresh scan and shows those devices in a picker; config_flow.py:175-197 gives each entry the meter's or first battery's address as unique ID. Upstream's README gives the names MST-TPM_ and MST_VNSE3_, and tomquist/hmjs (docs/bluetooth-protocol.md, an independent Marstek BLE library) lists MST-TPM_xxxx as the CT002 and MST_VNSE3_xxxx as the Venus E 3.0, xxxx the end of the MAC address"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "MST-TPM_*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "config_flow.py:43, 111-123. The CT002 meter: MST is Marstek, TPM its meter type, written with a dash and an underscore. hmjs keeps MST-SMR_ for the CT003, which upstream does not list"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "MST_VNSE3_*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "config_flow.py:44, 111-125. The Venus E 3.0 battery. hmjs gives the Venus A and D their own names, MST_VNSA_ and MST_VNSD_, which upstream does not list"
+    }
+  ],
+  "left_out": [
+    "bluetooth service 0000ff00-0000-1000-8000-00805f9b34fb (ble_api.py, venus_api.py): a 16-bit GATT service the integration looks up after connecting, shared by many devices and not filtered on in any scan"
+  ]
+}

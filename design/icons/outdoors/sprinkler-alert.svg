@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>sprinkler, irrigation, fault, leak, alert, warning</keywords>
+    <next-to>sprinkler, water-alert, sprinkler-variant</next-to>
+  </metadata>
+  <path d="M5 22V10H9V22ZM20 7H22V13H20ZM5 7V6H9V7H8.67L8 9H6L5.33 7ZM14 8V6H16V8ZM11 7H13V9H11ZM14 11V9H16V11ZM20 15H22V17H20ZM17 5H19V5.17Q18 5.59 18 7H17ZM17 10V8H18V10ZM17 13V11H18V13Z"/>
+</svg>

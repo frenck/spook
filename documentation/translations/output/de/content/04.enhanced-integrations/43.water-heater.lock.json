@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6b8ff71d43260d9d",
-      "source": "f2a1b750585dd594",
+      "hash": "c7e4cddf10c898e2",
+      "source": "7e77e36915c9b5c7",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "39f82c086054e608",
-      "source": "170bbfd5470f425b",
+      "hash": "3c18a79b1b51e6a2",
+      "source": "2bcabf743b617f01",
       "glossary": {
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "2276d54e72e7642c",
-      "source": "97a9e327401b2335",
+      "hash": "4bffd9b78b029fa7",
+      "source": "bac48e422d5ad3fd",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-temperature",
@@ -57,8 +57,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "b3c6af66f8806831",
-      "source": "7d0089f63d0403ed",
+      "hash": "cd300dadb2fc23b4",
+      "source": "9fb131c3f2b57fec",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Water heater: Decrease temperature 👻": "Warmwasserbereiter: Temperatur verringern 👻",
@@ -76,7 +76,32 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-operation-mode",
+      "hash": "dd309243622b0567",
+      "source": "9832599f2e73b5c4",
+      "glossary": {
+        "Options": "Optionen",
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Cycle": "Umlaufend",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

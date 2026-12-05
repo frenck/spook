@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ram, memory, off</keywords>
+    <next-to>memory, chip, server-off</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L17.11 19H15V21H13V19H11V21H9V19H7C5.9 19 5 18.1 5 17V15H3V13H5V11H3V9H5V6.89ZM21 11H19V13H21V15H19V15.8L17 13.8V7H10.2L8.2 5H9V3H11V5H13V3H15V5H17C18.1 5 19 5.89 19 7V9H21ZM9 10.89L7 8.89V17H15.11L13.11 15H9ZM15 9V11.8L12.2 9Z"/>
+</svg>

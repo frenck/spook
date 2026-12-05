@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Violet pool controller, built from the matcher, not captured",
+    "type": "_violet-controller._tcp.local.",
+    "name": "violet._violet-controller._tcp.local.",
+    "hostname": "violet.local.",
+    "ip_address": "192.168.178.55",
+    "port": 80,
+    "properties": {}
+  }
+]

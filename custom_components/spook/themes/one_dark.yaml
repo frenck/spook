@@ -1,0 +1,303 @@
+# One Dark, by GitHub: the dark theme Atom shipped with, a cool blue-gray
+# with soft colours for code. One Dark for the night, One Light, its light
+# twin, for the day.
+# https://github.com/atom/atom/tree/master/packages/one-dark-syntax, MIT
+# licence, Copyright (c) 2016 GitHub Inc.
+#
+# Its backgrounds, its text and its colours are Atom's own: One Dark's in
+# dark mode, One Light's in light mode. The page is the darker gray of
+# Atom's tree view, cards are the editor. Buttons and links are its blue,
+# the accent its purple, the colour of its keywords. One Dark reads at
+# level AA, 4.5:1 or more, nearly as it is: only its red and its purple
+# are a touch lighter. One Light's colours are darkened just enough to
+# read on it. Darkened, its red comes too close to its oranges, so errors
+# are its second red by day, a crimson that reads as it is. Warnings are
+# its second orange: yellow at night, orange by day. Their comment gray is
+# too faint for text, so secondary text is their lighter gray, a touch
+# lighter at night and darker by day. Grayed-out text is exempt.
+One Dark 👻:
+  # Blue, One Light's, at step 40, and the steps of the frontend around
+  # it, for light mode. Dark mode has its own, below: One Dark's blue. Step
+  # 40 is links and small text in light mode.
+  ha-color-primary-05: "#020b28"
+  ha-color-primary-10: "#061742"
+  ha-color-primary-20: "#0f2b69"
+  ha-color-primary-30: "#1c4299"
+  ha-color-primary-40: "#2d62da"
+  ha-color-primary-50: "#5182e9"
+  ha-color-primary-60: "#739ef6"
+  ha-color-primary-70: "#92b7fe"
+  ha-color-primary-80: "#b7cffe"
+  ha-color-primary-90: "#d3e2fe"
+  ha-color-primary-95: "#e1ecff"
+
+  # The grays of One Dark, from its fields up, its comment gray in the
+  # middle, and the backgrounds of One Light for light mode.
+  ha-color-neutral-05: "#1b1d23"
+  ha-color-neutral-10: "#21252b"
+  ha-color-neutral-20: "#282c34"
+  ha-color-neutral-30: "#3e4451"
+  ha-color-neutral-40: "#5c6370"
+  ha-color-neutral-50: "#6e7582"
+  ha-color-neutral-60: "#828997"
+  ha-color-neutral-70: "#9aa1af"
+  ha-color-neutral-80: "#dbdbdc"
+  ha-color-neutral-90: "#eaeaeb"
+  ha-color-neutral-95: "#fafafa"
+
+  # Red, for danger and errors: One Light's crimson at 40, One Dark's red
+  # at 60.
+  ha-color-red-05: "#230004"
+  ha-color-red-10: "#3c000c"
+  ha-color-red-20: "#60011a"
+  ha-color-red-30: "#8e062c"
+  ha-color-red-40: "#ca1243"
+  ha-color-red-50: "#e05466"
+  ha-color-red-60: "#f37d85"
+  ha-color-red-70: "#fe9fa3"
+  ha-color-red-80: "#fec4c5"
+  ha-color-red-90: "#ffdfdf"
+  ha-color-red-95: "#feeded"
+
+  # Orange, for warnings by day: One Light's second orange at 40. Dark mode
+  # has its own, below: One Dark's yellow.
+  ha-color-orange-05: "#1b0800"
+  ha-color-orange-10: "#2f1200"
+  ha-color-orange-20: "#4d2300"
+  ha-color-orange-30: "#733800"
+  ha-color-orange-40: "#a55400"
+  ha-color-orange-50: "#bb7440"
+  ha-color-orange-60: "#ce9166"
+  ha-color-orange-70: "#dfab88"
+  ha-color-orange-80: "#f0c5a9"
+  ha-color-orange-90: "#fddac3"
+  ha-color-orange-95: "#ffe6d6"
+
+  # Green, for success: One Light's at 40, One Dark's at 60.
+  ha-color-green-05: "#011202"
+  ha-color-green-10: "#042105"
+  ha-color-green-20: "#0b380d"
+  ha-color-green-30: "#165418"
+  ha-color-green-40: "#257927"
+  ha-color-green-50: "#5ba159"
+  ha-color-green-60: "#98c379"
+  ha-color-green-70: "#b1d49a"
+  ha-color-green-80: "#cbe5ba"
+  ha-color-green-90: "#dff2d3"
+  ha-color-green-95: "#eaf9e0"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#ca1243"
+
+      ha-color-surface-default: "#fafafa"
+
+      # Quiet buttons and their text, a step darker than the frontend
+      # picks, to read on their own tint, also on hover.
+      ha-color-on-primary-quiet: "#1c4299"
+      ha-color-on-primary-normal: "#1c4299"
+      ha-color-on-neutral-quiet: "#383a42"
+      ha-color-on-neutral-normal: "#383a42"
+      ha-color-on-danger-quiet: "#8e062c"
+      ha-color-on-danger-normal: "#8e062c"
+      ha-color-on-warning-quiet: "#733800"
+      ha-color-on-warning-normal: "#733800"
+      ha-color-on-success-quiet: "#165418"
+      ha-color-on-success-normal: "#165418"
+
+      # Fields in white, like Atom's own, hovered in the gray of the page,
+      # with a border in its comment gray, darker, to find an empty field
+      # or checkbox by.
+      ha-color-form-background: "#ffffff"
+      ha-color-form-background-hover: "#eaeaeb"
+      ha-color-border-neutral-normal: "#85868c"
+
+      # Gray buttons in the gray of secondary text: white text reads on it.
+      ha-color-fill-neutral-loud-resting: "#666974"
+      ha-color-fill-neutral-loud-hover: "#50535c"
+      ha-color-fill-neutral-loud-active: "#666974"
+
+      # Danger, warning and success, with white text. The label of a field
+      # with an error is in this red too.
+      ha-color-fill-danger-loud-resting: "#ca1243"
+      ha-color-fill-danger-loud-hover: "#8e062c"
+      ha-color-fill-danger-loud-active: "#ca1243"
+      ha-color-fill-warning-loud-resting: "#a55400"
+      ha-color-fill-warning-loud-hover: "#733800"
+      ha-color-fill-warning-loud-active: "#a55400"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#257927"
+      ha-color-fill-success-loud-hover: "#165418"
+      ha-color-fill-success-loud-active: "#257927"
+      ha-color-on-success-loud: "#ffffff"
+
+      # One Light's blue for links, buttons and the focus ring, and its
+      # purple for the accent. Both carry white text.
+      primary-color: "#2d62da"
+      accent-color: "#a626a4"
+      ha-color-focus: "#2d62da"
+      primary-background-color: "#eaeaeb"
+      # The code editor's gutter too: on the page, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#eaeaeb"
+      card-background-color: "#fafafa"
+      clear-background-color: "#fafafa"
+      ha-card-border-color: "#dbdbdc"
+      lovelace-background: "#eaeaeb"
+
+      ha-color-text-primary: "#383a42"
+      ha-color-text-secondary: "#666974"
+      primary-text-color: "#383a42"
+      secondary-text-color: "#666974"
+      disabled-text-color: "#a0a1a7"
+      state-icon-color: "#666974"
+
+      error-color: "#ca1243"
+      warning-color: "#a55400"
+      success-color: "#257927"
+      info-color: "#0070a7"
+
+      # YAML and templates, in One Light's colours for code. All of them:
+      # the frontend's own for light mode are made for white. Keys are its
+      # red, like in Atom.
+      codemirror-property: "#c2352c"
+      codemirror-variable: "#383a42"
+      codemirror-def: "#2d62da"
+      codemirror-keyword: "#a626a4"
+      codemirror-string: "#257927"
+      codemirror-string-2: "#257927"
+      codemirror-string2: "#257927"
+      codemirror-number: "#a15700"
+      codemirror-atom: "#a15700"
+      codemirror-builtin: "#0070a7"
+      codemirror-type: "#a55400"
+      codemirror-qualifier: "#a55400"
+      codemirror-variable-2: "#c2352c"
+      codemirror-variable-3: "#a55400"
+      codemirror-tag: "#c2352c"
+      codemirror-meta: "#0070a7"
+      codemirror-attribute: "#a15700"
+      codemirror-operator: "#0070a7"
+      codemirror-comment: "#666974"
+
+    dark:
+      # One Dark's blue, for links, buttons and the focus ring, with dark
+      # text on it. Its own scale: light mode's is One Light's.
+      ha-color-primary-05: "#021322"
+      ha-color-primary-10: "#072033"
+      ha-color-primary-20: "#13334c"
+      ha-color-primary-30: "#224a6b"
+      ha-color-primary-40: "#356993"
+      ha-color-primary-50: "#4c8dc2"
+      ha-color-primary-60: "#61afef"
+      ha-color-primary-70: "#8ac5f9"
+      ha-color-primary-80: "#b3dbff"
+      ha-color-primary-90: "#d7ebfe"
+      ha-color-primary-95: "#e7f3fe"
+      ha-color-fill-primary-loud-resting: "#61afef"
+      ha-color-fill-primary-loud-hover: "#8ac5f9"
+      ha-color-fill-primary-loud-active: "#61afef"
+      ha-color-on-primary-loud: "#21252b"
+      ha-color-border-primary-loud: "#61afef"
+      ha-color-focus: "#61afef"
+
+      # One Dark's yellow, for warnings at night, at step 60.
+      ha-color-orange-05: "#1b1203"
+      ha-color-orange-10: "#2b200b"
+      ha-color-orange-20: "#44351a"
+      ha-color-orange-30: "#624f2c"
+      ha-color-orange-40: "#8a7244"
+      ha-color-orange-50: "#b99a60"
+      ha-color-orange-60: "#e5c07b"
+      ha-color-orange-70: "#edd09b"
+      ha-color-orange-80: "#f6e0ba"
+      ha-color-orange-90: "#fcedd2"
+      ha-color-orange-95: "#fff3df"
+
+      # Gray buttons keep white text, on One Dark's comment gray, hovered
+      # in the gray of its selection.
+      ha-color-fill-neutral-loud-resting: "#5c6370"
+      ha-color-fill-neutral-loud-hover: "#3e4451"
+      ha-color-fill-neutral-loud-active: "#5c6370"
+
+      ha-color-on-neutral-normal: "#9aa1af"
+
+      # Fields sit inset, in the darker gray of the page, like Atom's tree
+      # view, hovered in the gray of its own fields, with a border in its
+      # comment gray, lighter, to find an empty field or checkbox by.
+      ha-color-form-background: "#21252b"
+      ha-color-form-background-hover: "#1b1d23"
+      ha-color-border-neutral-normal: "#6e7582"
+
+      # Danger, warning and success the same way as the blue: One Dark's
+      # own red, yellow and green as the fill, with dark text. The label
+      # of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#e06c75"
+      ha-color-fill-danger-loud-hover: "#fe9fa3"
+      ha-color-fill-danger-loud-active: "#e06c75"
+      ha-color-on-danger-loud: "#21252b"
+      ha-color-on-danger-normal: "#f37d85"
+      ha-color-border-danger-normal: "#e06c75"
+      ha-color-border-danger-loud: "#e06c75"
+      ha-color-fill-warning-loud-resting: "#e5c07b"
+      ha-color-fill-warning-loud-hover: "#edd09b"
+      ha-color-fill-warning-loud-active: "#e5c07b"
+      ha-color-on-warning-loud: "#21252b"
+      ha-color-on-warning-normal: "#e5c07b"
+      ha-color-border-warning-normal: "#e5c07b"
+      ha-color-border-warning-loud: "#e5c07b"
+      ha-color-fill-success-loud-resting: "#98c379"
+      ha-color-fill-success-loud-hover: "#b1d49a"
+      ha-color-fill-success-loud-active: "#98c379"
+      ha-color-on-success-loud: "#21252b"
+      ha-color-on-success-normal: "#98c379"
+      ha-color-border-success-loud: "#98c379"
+
+      # Its purple for the accent, with dark text on it too.
+      primary-color: "#61afef"
+      accent-color: "#c678dd"
+      text-primary-color: "#21252b"
+      primary-background-color: "#21252b"
+      secondary-background-color: "#333842"
+      card-background-color: "#282c34"
+      clear-background-color: "#21252b"
+      # The line around a card in One Dark's selection gray: its own pane
+      # border is darker than the page, and vanishes there.
+      ha-card-border-color: "#3e4451"
+      lovelace-background: "#21252b"
+
+      ha-color-text-primary: "#abb2bf"
+      ha-color-text-secondary: "#9aa1af"
+      primary-text-color: "#abb2bf"
+      secondary-text-color: "#9aa1af"
+      disabled-text-color: "#5c6370"
+      state-icon-color: "#9aa1af"
+
+      error-color: "#f37d85"
+      warning-color: "#e5c07b"
+      success-color: "#98c379"
+      info-color: "#56b6c2"
+
+      # Keys are its red, like in Atom. Its purple is a touch lighter here,
+      # to read on the line the cursor is on.
+      codemirror-property: "#f37d85"
+      codemirror-variable: "#abb2bf"
+      codemirror-def: "#61afef"
+      codemirror-keyword: "#d182e8"
+      codemirror-string: "#98c379"
+      codemirror-string-2: "#98c379"
+      codemirror-string2: "#98c379"
+      codemirror-number: "#d19a66"
+      codemirror-atom: "#d19a66"
+      codemirror-builtin: "#56b6c2"
+      codemirror-type: "#e5c07b"
+      codemirror-qualifier: "#e5c07b"
+      codemirror-variable-2: "#f37d85"
+      codemirror-variable-3: "#e5c07b"
+      codemirror-tag: "#f37d85"
+      codemirror-meta: "#56b6c2"
+      codemirror-attribute: "#d19a66"
+      codemirror-operator: "#56b6c2"
+      codemirror-comment: "#9aa1af"

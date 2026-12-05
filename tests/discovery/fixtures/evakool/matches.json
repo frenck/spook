@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Down Under fridge as upstream's tests name it",
+    "protocol": "bluetooth",
+    "name": "DownUnder_1234",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A CoolRide fridge as upstream's README names it",
+    "protocol": "bluetooth",
+    "name": "CoolRide",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

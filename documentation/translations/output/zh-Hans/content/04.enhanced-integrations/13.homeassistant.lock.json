@@ -66,24 +66,29 @@
     },
     {
       "id": "repairs",
-      "hash": "6807efd03db14fcb",
-      "source": "344a0f6d513c0ad1",
+      "hash": "a885be4cb497f886",
+      "source": "c691fb640438c57f",
       "glossary": {
+        "Settings": "设置",
         "area": "区域",
         "blueprint": "蓝图",
+        "custom integration": "自定义集成",
         "dashboard": "仪表盘",
         "floor": "楼层",
+        "integration": "集成",
+        "issue": "问题",
         "label": "标签",
         "repair": "修复",
-        "repairs dashboard": "修复页面"
+        "repairs dashboard": "修复页面",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "72cb1c9d002205ea",
-      "source": "19ba3f07eebf293c",
+      "hash": "903dd83d748bf113",
+      "source": "16294dc34a33da50",
       "glossary": {
         "Clear the setting": "清除此设置",
         "Let me fix it myself": "让我自己处理",
@@ -91,13 +96,15 @@
         "area": "区域",
         "entity": "实体",
         "entity ID": "实体标识符",
+        "integration": "集成",
         "label": "标签",
         "repair": "修复",
+        "state": "状态",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-27"
     },
     {
       "id": "unknown-customized-entities",
@@ -119,43 +126,113 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "b54325d77e9b6720",
-      "source": "11dc74235e07f9be",
+      "hash": "9c5977cbf61150a9",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "移除此辅助元素",
         "Let me fix it myself": "让我自己处理",
         "Keep it, stop telling me": "保留，不要再提示我",
+        "cover": "卷帘",
         "entity": "实体",
         "helper": "辅助元素",
+        "integration": "集成",
         "label": "标签",
         "repair": "修复",
+        "state": "状态",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "492b6983790c7e91",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "实体",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "restart": "重启",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "5600589432a159bf",
-      "source": "11c49e8fdadc6998",
+      "hash": "01d7391a43217c82",
+      "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove these members": "移除这些成员",
+        "Remove the deleted members": "移除这些成员",
         "Let me fix it myself": "让我自己处理",
         "Keep them, stop telling me": "保留，不要再提示我",
+        "entity": "实体",
         "helper": "辅助元素",
+        "integration": "集成",
         "label": "标签",
         "repair": "修复",
+        "state": "状态",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "e2f1dfa28a41d641",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "配置",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "template": "模板",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "391c32166e055958",
+      "source": "e587f4124452e336",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Delete": "删除",
+        "cover": "卷帘",
+        "custom integration": "自定义集成",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "label": "标签",
+        "logs": "日志",
+        "repair": "修复",
+        "repairs dashboard": "修复页面",
+        "restart": "重启",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查",
+        "list": "列表"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "aa0aaaf7fc9e445e",
-      "source": "4526c7a38e9a9912",
+      "hash": "08b375d5dcf240a7",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "区域",
         "entity": "实体",
@@ -170,13 +247,13 @@
         "known limitations": "已知限制",
         "list": "列表"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",
-      "hash": "326fcfdceff04348",
-      "source": "6447e37649959ea8",
+      "hash": "58c1d2d5a0cd5368",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "移除此空区域",
         "Let me fix it myself": "让我自己处理",
@@ -184,57 +261,61 @@
         "action": "动作",
         "area": "区域",
         "automation": "自动化",
+        "condition": "条件",
+        "dashboard": "仪表盘",
         "device": "设备",
+        "entity": "实体",
+        "helper": "辅助元素",
         "label": "标签",
         "repair": "修复",
         "script": "脚本",
+        "template": "模板",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "e73e8d61dfdb8bba",
-      "source": "1dc8dffbc38858a2",
+      "hash": "fd27affcb14d35e7",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "移除此空楼层",
         "Let me fix it myself": "让我自己处理",
         "Keep it, stop telling me": "保留，不要再提示我",
         "area": "区域",
-        "automation": "自动化",
+        "dashboard": "仪表盘",
         "floor": "楼层",
         "label": "标签",
         "repair": "修复",
-        "script": "脚本",
+        "template": "模板",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "79757a4e63aeb286",
-      "source": "b56369896b90e4ff",
+      "hash": "b6ebc098d1f6a7ce",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "移除此未使用的标签",
         "Let me fix it myself": "让我自己处理",
         "Keep it, stop telling me": "保留，不要再提示我",
         "area": "区域",
-        "automation": "自动化",
         "device": "设备",
         "entity": "实体",
         "label": "标签",
         "repair": "修复",
-        "script": "脚本",
+        "template": "模板",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",
@@ -254,6 +335,28 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "f103d510478d8adb",
+      "source": "67b92ab2bb408678",
+      "glossary": {
+        "Let me do it myself": "让我自己来",
+        "Keep it, stop telling me": "保留，不要再提示我",
+        "Settings": "设置",
+        "automation": "自动化",
+        "condition": "条件",
+        "custom integration": "自定义集成",
+        "integration": "集成",
+        "label": "标签",
+        "repair": "修复",
+        "restart": "重启",
+        "trigger": "触发条件",
+        "how to fix it": "怎么修复",
+        "how Spook checks this": "Spook 怎么检查"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

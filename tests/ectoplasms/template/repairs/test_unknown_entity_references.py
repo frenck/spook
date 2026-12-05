@@ -6,10 +6,15 @@
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
+import gc
 from typing import TYPE_CHECKING
 
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.spook.ectoplasms.template.configuration import (
+    _OPTIONS_TO_READ,
+    options_to_read,
+)
 from custom_components.spook.ectoplasms.template.repairs.unknown_entity_references import (
     SpookRepair,
 )
@@ -588,9 +593,9 @@ async def test_the_options_are_read_as_one_copy_until_they_change(
     repair = SpookRepair(hass)
 
     await repair._async_inspect_with_cleanup()
-    first = repair._options_of(entry)
+    first = options_to_read(entry)
     await repair._async_inspect_with_cleanup()
-    assert repair._options_of(entry) is first
+    assert options_to_read(entry) is first
 
     hass.config_entries.async_update_entry(
         entry,
@@ -602,7 +607,7 @@ async def test_the_options_are_read_as_one_copy_until_they_change(
     )
     await repair._async_inspect_with_cleanup()
 
-    assert repair._options_of(entry) is not first
+    assert options_to_read(entry) is not first
     issue = async_issue_about(
         issue_registry, f"template_unknown_entity_references_{entry.entry_id}"
     )
@@ -627,9 +632,39 @@ async def test_the_options_of_a_removed_helper_are_forgotten(
     entry.add_to_hass(hass)
     repair = SpookRepair(hass)
     await repair.async_inspect()
-    assert entry.entry_id in repair._options
+    assert entry in _OPTIONS_TO_READ
 
     await hass.config_entries.async_remove(entry.entry_id)
     await repair.async_inspect()
 
-    assert entry.entry_id not in repair._options
+    assert entry not in _OPTIONS_TO_READ
+
+
+async def test_the_options_of_a_removed_helper_go_without_a_look(
+    hass: HomeAssistant,
+) -> None:
+    """Test the copy goes with its helper, also when nothing looks any more.
+
+    Spook disabled or removed looks at nothing, so nothing would ever get to
+    forgetting a helper removed after that.
+    """
+    entry = MockConfigEntry(
+        domain="template",
+        title="Ghostly sensor",
+        options={
+            "name": "Ghostly sensor",
+            "template_type": "sensor",
+            "state": "{{ states('sensor.ghost') }}",
+        },
+    )
+    entry.add_to_hass(hass)
+    await SpookRepair(hass).async_inspect()
+    kept = len(_OPTIONS_TO_READ)
+    assert entry in _OPTIONS_TO_READ
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    del entry
+    gc.collect()
+
+    assert len(_OPTIONS_TO_READ) == kept - 1

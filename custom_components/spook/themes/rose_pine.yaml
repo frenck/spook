@@ -1,0 +1,294 @@
+# Rosé Pine, by mvllow: all natural pine, faux fur and a bit of soho vibes
+# for the classy minimalist. Rosé Pine for the night, Rosé Pine Dawn for
+# the day.
+# https://rosepinetheme.com/palette, MIT licence, Copyright (c) 2023 Rosé
+# Pine.
+#
+# Its backgrounds, its text and its colours are Rosé Pine's own: those of
+# Rosé Pine, its main variant, in dark mode, those of Dawn in light mode.
+# The roles are its own too: love for errors, gold for warnings, foam for
+# information, and pine, the green of its terminal, for success. At night
+# buttons are its rose and the accent its iris, the way its own ports do
+# it. Rosé Pine reads at level AA, 4.5:1 or more, nearly as it is: only its
+# pine is lighter, and its subtle gray a hair lighter in code. Dawn is
+# soft: its colours are darkened just enough to read on it. Darkened, its
+# rose looks like its love, the red of errors, so buttons are its pine by
+# day. Its muted gray is too faint for text, so secondary text is its
+# subtle gray, darker by day. Grayed-out text is exempt.
+Rosé Pine 👻:
+  # Pine, Dawn's, at step 40, and the steps of the frontend around it, for
+  # light mode. Dark mode has its own, below: Rosé Pine's rose. Step 40 is
+  # links and small text in light mode.
+  ha-color-primary-05: "#020f15"
+  ha-color-primary-10: "#051c25"
+  ha-color-primary-20: "#0e303d"
+  ha-color-primary-30: "#19485b"
+  ha-color-primary-40: "#286983"
+  ha-color-primary-50: "#51859c"
+  ha-color-primary-60: "#749fb3"
+  ha-color-primary-70: "#94b8c8"
+  ha-color-primary-80: "#b4d0de"
+  ha-color-primary-90: "#cde4ef"
+  ha-color-primary-95: "#d9edf7"
+
+  # The grays of Rosé Pine, from the page of dark mode up, its muted and
+  # subtle grays in the middle, and the highlights and overlay of Dawn for
+  # light mode.
+  ha-color-neutral-05: "#191724"
+  ha-color-neutral-10: "#1f1d2e"
+  ha-color-neutral-20: "#26233a"
+  ha-color-neutral-30: "#403d52"
+  ha-color-neutral-40: "#6e6a86"
+  ha-color-neutral-50: "#797593"
+  ha-color-neutral-60: "#908caa"
+  ha-color-neutral-70: "#adabbd"
+  ha-color-neutral-80: "#cecacd"
+  ha-color-neutral-90: "#dfdad9"
+  ha-color-neutral-95: "#f2e9e1"
+
+  # Love, for danger and errors: Dawn's at 40, Rosé Pine's at 60. The
+  # frontend calls this scale red.
+  ha-color-red-05: "#1a070c"
+  ha-color-red-10: "#2d111a"
+  ha-color-red-20: "#4b222e"
+  ha-color-red-30: "#6f3647"
+  ha-color-red-40: "#a05169"
+  ha-color-red-50: "#c7617d"
+  ha-color-red-60: "#eb6f92"
+  ha-color-red-70: "#f995ae"
+  ha-color-red-80: "#febdcb"
+  ha-color-red-90: "#ffdce3"
+  ha-color-red-95: "#ffebef"
+
+  # Gold, for warnings: Dawn's at 40, Rosé Pine's at 60. The frontend
+  # calls this scale orange.
+  ha-color-orange-05: "#1a0800"
+  ha-color-orange-10: "#2d1400"
+  ha-color-orange-20: "#4b2500"
+  ha-color-orange-30: "#6f3b00"
+  ha-color-orange-40: "#a05800"
+  ha-color-orange-50: "#d28b4c"
+  ha-color-orange-60: "#f6c177"
+  ha-color-orange-70: "#fbd198"
+  ha-color-orange-80: "#ffe1b9"
+  ha-color-orange-90: "#ffedd7"
+  ha-color-orange-95: "#fef4e6"
+
+  # Pine, for success: Dawn's at 40, Rosé Pine's at 60. Rosé Pine has no
+  # green: its terminal uses pine for one. The frontend calls this scale
+  # green.
+  ha-color-green-05: "#020f15"
+  ha-color-green-10: "#051c25"
+  ha-color-green-20: "#0e303d"
+  ha-color-green-30: "#19485b"
+  ha-color-green-40: "#286983"
+  ha-color-green-50: "#41829d"
+  ha-color-green-60: "#5799b5"
+  ha-color-green-70: "#82b5cb"
+  ha-color-green-80: "#add1e2"
+  ha-color-green-90: "#cde8f4"
+  ha-color-green-95: "#def3fd"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#a05169"
+
+      ha-color-surface-default: "#fffaf3"
+
+      # Quiet buttons and their text, a step darker than the frontend
+      # picks, to read on their own tint, also on hover.
+      ha-color-on-primary-quiet: "#19485b"
+      ha-color-on-primary-normal: "#19485b"
+      ha-color-on-neutral-quiet: "#464261"
+      ha-color-on-neutral-normal: "#464261"
+      ha-color-on-danger-quiet: "#6f3647"
+      ha-color-on-danger-normal: "#6f3647"
+      ha-color-on-warning-quiet: "#6f3b00"
+      ha-color-on-warning-normal: "#6f3b00"
+      ha-color-on-success-quiet: "#19485b"
+      ha-color-on-success-normal: "#19485b"
+
+      # Fields in Dawn's own input background, half its overlay over its
+      # surface, hovered in its overlay, with a border in its muted gray,
+      # a touch darker, to find an empty field or checkbox by.
+      ha-color-form-background: "#f8f2ea"
+      ha-color-form-background-hover: "#f2e9e1"
+      ha-color-border-neutral-normal: "#898496"
+
+      # Gray buttons in Dawn's subtle gray, a touch darker: white text
+      # reads on it.
+      ha-color-fill-neutral-loud-resting: "#777391"
+      ha-color-fill-neutral-loud-hover: "#66627f"
+      ha-color-fill-neutral-loud-active: "#777391"
+
+      # Danger, warning and success, with white text. The label of a field
+      # with an error is in this love too.
+      ha-color-fill-danger-loud-resting: "#a05169"
+      ha-color-fill-danger-loud-hover: "#6f3647"
+      ha-color-fill-danger-loud-active: "#a05169"
+      ha-color-fill-warning-loud-resting: "#a05800"
+      ha-color-fill-warning-loud-hover: "#6f3b00"
+      ha-color-fill-warning-loud-active: "#a05800"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#286983"
+      ha-color-fill-success-loud-hover: "#19485b"
+      ha-color-fill-success-loud-active: "#286983"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Dawn's pine for links, buttons and the focus ring, as it is, and
+      # its iris for the accent. Both carry white text.
+      primary-color: "#286983"
+      accent-color: "#76618e"
+      ha-color-focus: "#286983"
+      primary-background-color: "#faf4ed"
+      # The code editor's gutter too: on the page, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#faf4ed"
+      card-background-color: "#fffaf3"
+      clear-background-color: "#fffaf3"
+      ha-card-border-color: "#dfdad9"
+      lovelace-background: "#faf4ed"
+
+      ha-color-text-primary: "#464261"
+      ha-color-text-secondary: "#6a6683"
+      primary-text-color: "#464261"
+      secondary-text-color: "#6a6683"
+      disabled-text-color: "#9893a5"
+      state-icon-color: "#6a6683"
+
+      error-color: "#a05169"
+      warning-color: "#a05800"
+      success-color: "#286983"
+      info-color: "#34727d"
+
+      # YAML and templates, in Dawn's colours for code, the way Rosé Pine
+      # colours code itself. All of them: the frontend's own for light mode
+      # are made for white.
+      codemirror-property: "#34727d"
+      codemirror-variable: "#464261"
+      codemirror-def: "#a25250"
+      codemirror-keyword: "#286983"
+      codemirror-string: "#a05800"
+      codemirror-string-2: "#a05800"
+      codemirror-string2: "#a05800"
+      codemirror-number: "#a25250"
+      codemirror-atom: "#a25250"
+      codemirror-builtin: "#a05169"
+      codemirror-type: "#34727d"
+      codemirror-qualifier: "#76618e"
+      codemirror-variable-2: "#76618e"
+      codemirror-variable-3: "#34727d"
+      codemirror-tag: "#34727d"
+      codemirror-meta: "#6a6683"
+      codemirror-attribute: "#76618e"
+      codemirror-operator: "#6a6683"
+      codemirror-comment: "#6a6683"
+
+    dark:
+      # Rosé Pine's rose, for links, buttons and the focus ring, with dark
+      # text on it. Its own scale: light mode's is Dawn's pine.
+      ha-color-primary-05: "#1b1111"
+      ha-color-primary-10: "#2c1f1e"
+      ha-color-primary-20: "#463433"
+      ha-color-primary-30: "#654d4c"
+      ha-color-primary-40: "#8e6f6e"
+      ha-color-primary-50: "#bd9695"
+      ha-color-primary-60: "#ebbcba"
+      ha-color-primary-70: "#f2cdcb"
+      ha-color-primary-80: "#f9dddc"
+      ha-color-primary-90: "#ffeae9"
+      ha-color-primary-95: "#fef2f1"
+      ha-color-fill-primary-loud-resting: "#ebbcba"
+      ha-color-fill-primary-loud-hover: "#f2cdcb"
+      ha-color-fill-primary-loud-active: "#ebbcba"
+      ha-color-on-primary-loud: "#191724"
+      ha-color-border-primary-loud: "#ebbcba"
+      ha-color-focus: "#ebbcba"
+
+      # Gray buttons keep white text, on Rosé Pine's muted gray, hovered a
+      # shade darker.
+      ha-color-fill-neutral-loud-resting: "#6e6a86"
+      ha-color-fill-neutral-loud-hover: "#5d5974"
+      ha-color-fill-neutral-loud-active: "#6e6a86"
+
+      ha-color-on-neutral-normal: "#908caa"
+
+      # Fields in Rosé Pine's own input background, half its overlay over
+      # its surface, hovered in its overlay, with a border in its muted
+      # gray, a touch lighter, to find an empty field or checkbox by.
+      ha-color-form-background: "#222034"
+      ha-color-form-background-hover: "#26233a"
+      ha-color-border-neutral-normal: "#706c88"
+
+      # Danger, warning and success the same way as the rose: Rosé Pine's
+      # own love, gold and pine as the fill, with dark text. The label of a
+      # field with an error is in this love.
+      ha-color-fill-danger-loud-resting: "#eb6f92"
+      ha-color-fill-danger-loud-hover: "#f995ae"
+      ha-color-fill-danger-loud-active: "#eb6f92"
+      ha-color-on-danger-loud: "#191724"
+      ha-color-on-danger-normal: "#eb6f92"
+      ha-color-border-danger-normal: "#eb6f92"
+      ha-color-border-danger-loud: "#eb6f92"
+      ha-color-fill-warning-loud-resting: "#f6c177"
+      ha-color-fill-warning-loud-hover: "#fbd198"
+      ha-color-fill-warning-loud-active: "#f6c177"
+      ha-color-on-warning-loud: "#191724"
+      ha-color-on-warning-normal: "#f6c177"
+      ha-color-border-warning-normal: "#f6c177"
+      ha-color-border-warning-loud: "#f6c177"
+      ha-color-fill-success-loud-resting: "#5799b5"
+      ha-color-fill-success-loud-hover: "#82b5cb"
+      ha-color-fill-success-loud-active: "#5799b5"
+      ha-color-on-success-loud: "#191724"
+      # A touch lighter, to read on its own tint, also on hover.
+      ha-color-on-success-normal: "#5d9fbb"
+      ha-color-border-success-loud: "#5799b5"
+
+      # Its iris for the accent, with dark text on it too.
+      primary-color: "#ebbcba"
+      accent-color: "#c4a7e7"
+      text-primary-color: "#191724"
+      primary-background-color: "#191724"
+      secondary-background-color: "#26233a"
+      card-background-color: "#1f1d2e"
+      clear-background-color: "#191724"
+      ha-card-border-color: "#403d52"
+      lovelace-background: "#191724"
+
+      ha-color-text-primary: "#e0def4"
+      ha-color-text-secondary: "#908caa"
+      primary-text-color: "#e0def4"
+      secondary-text-color: "#908caa"
+      disabled-text-color: "#6e6a86"
+      state-icon-color: "#908caa"
+
+      error-color: "#eb6f92"
+      warning-color: "#f6c177"
+      success-color: "#5799b5"
+      info-color: "#9ccfd8"
+
+      # YAML and templates, in Rosé Pine's colours for code. Its comments
+      # are its subtle gray, a hair lighter: the line the cursor is on is a
+      # shade lighter than the card.
+      codemirror-property: "#9ccfd8"
+      codemirror-variable: "#e0def4"
+      codemirror-def: "#ebbcba"
+      codemirror-keyword: "#5799b5"
+      codemirror-string: "#f6c177"
+      codemirror-string-2: "#f6c177"
+      codemirror-string2: "#f6c177"
+      codemirror-number: "#ebbcba"
+      codemirror-atom: "#ebbcba"
+      codemirror-builtin: "#eb6f92"
+      codemirror-type: "#9ccfd8"
+      codemirror-qualifier: "#c4a7e7"
+      codemirror-variable-2: "#c4a7e7"
+      codemirror-variable-3: "#9ccfd8"
+      codemirror-tag: "#9ccfd8"
+      codemirror-meta: "#918dab"
+      codemirror-attribute: "#c4a7e7"
+      codemirror-operator: "#918dab"
+      codemirror-comment: "#918dab"

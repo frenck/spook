@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A device whose name starts with the board code but has no dash after it",
+    "protocol": "bluetooth",
+    "name": "PBL2 Speaker",
+    "address": "AA:BB:CC:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "The board code in lower case: Bluetooth names match as written",
+    "protocol": "bluetooth",
+    "name": "pbv2-3b22cd",
+    "address": "AA:BB:CC:00:00:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

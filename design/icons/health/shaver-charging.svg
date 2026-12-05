@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>electric shaver, charging, battery, scheerapparaat, razor</keywords>
+    <next-to>razor-single-edge, battery-charging, cellphone-charging</next-to>
+  </metadata>
+  <path d="M4 2H14C14.83 2 15.5 2.67 15.5 3.5V6C15.5 6.83 14.83 7.5 14 7.5H12.5V9.5H11.66C12.47 10.04 13 10.96 13 12V16.77L12.62 17.82Q12.5 18.15 12.5 18.5Q12.5 19.37 12.88 19.86C12.51 21.1 11.36 22 10 22H8C6.34 22 5 20.66 5 19V12C5 10.96 5.53 10.04 6.34 9.5H5.5V7.5H4C3.17 7.5 2.5 6.83 2.5 6V3.5C2.5 2.67 3.17 2 4 2ZM16.5 13H21L19 16.5H21.5L16 22.5L17 18.5H14.5ZM4 4.1V5.1H14V4.1ZM10.4 14C10.4 13.23 9.77 12.6 9 12.6C8.23 12.6 7.6 13.23 7.6 14C7.6 14.77 8.23 15.4 9 15.4C9.77 15.4 10.4 14.77 10.4 14Z"/>
+</svg>

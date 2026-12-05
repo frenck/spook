@@ -5,44 +5,45 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "32802af83e871e35",
-      "source": "fe4a2ba405564943",
+      "hash": "3d27cd4e0df9b209",
+      "source": "42e168e8feac4987",
       "glossary": {
         "action": "ação",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "435f03ed42f7ae0d",
-      "source": "c89a989020522630",
+      "hash": "b09d0a2276ed3b87",
+      "source": "2e147ab7760f4790",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "condition": "condição",
         "helper": "helper",
         "integration": "integração",
+        "restart": "reiniciar",
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "ffbe8722d822a972",
-      "source": "5a1d8d541b3ac839",
+      "hash": "2dbae4171c9c6842",
+      "source": "a1f600029a03e2b7",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-select",
-      "hash": "56eba0b74b427399",
-      "source": "60ce32d4e1925c8f",
+      "hash": "b05bc56ca795f03f",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input select: Create an input select 👻": "Entrada de seleção: Criar uma entrada de seleção 👻",
@@ -70,12 +71,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "a8bfa62d7d4facc9",
-      "source": "7324349b407e1966",
+      "hash": "d8e613241df79a91",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input select: Delete an input select 👻": "Entrada de seleção: Excluir uma entrada de seleção 👻",
@@ -92,12 +93,100 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-select",
+      "hash": "e4ddfcc1051033ad",
+      "source": "8f943fa9606c5d08",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Options": "Opções",
+        "Initial option": "Opção inicial",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "by hand": "à mão",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-options",
+      "hash": "6e006390e9064e0f",
+      "source": "3071cdf73fdf3a00",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "helper": "helper",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "by hand": "à mão",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-options",
+      "hash": "1ccf99f7e4cf44b9",
+      "source": "edfdee5695c685b9",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "helper": "helper",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "by hand": "à mão",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "select-random-option",
@@ -185,16 +274,17 @@
     },
     {
       "id": "use-cases",
-      "hash": "89738a9fdbdd9572",
-      "source": "5c59df5a3620ca22",
+      "hash": "c550100a774e57cb",
+      "source": "4f85aab87ee016a3",
       "glossary": {
         "automation": "automação",
         "helper": "helper",
+        "restart": "reiniciar",
         "scene": "cena",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

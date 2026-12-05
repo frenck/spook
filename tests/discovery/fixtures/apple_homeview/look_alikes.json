@@ -1,0 +1,39 @@
+[
+  {
+    "about": "A HomePod, as upstream's tests/test_config_flow.py announces it: upstream aborts with not_homeview",
+    "type": "_airplay._tcp.local.",
+    "name": "Bedroom._airplay._tcp.local.",
+    "hostname": "Bedroom.local.",
+    "ip_address": "192.168.1.51",
+    "port": 7000,
+    "properties": {
+      "model": "AudioAccessory6,1",
+      "deviceid": "02:AA:BB:CC:DD:EE"
+    }
+  },
+  {
+    "about": "A HomeView Home Assistant hands over with an IPv6 address: upstream aborts with ipv6_not_supported",
+    "type": "_airplay._tcp.local.",
+    "name": "Kitchen HomeView._airplay._tcp.local.",
+    "hostname": "Kitchen-HomeView.local.",
+    "ip_address": "fd00::52",
+    "port": 7000,
+    "properties": {
+      "model": "HomeAccessory17,2",
+      "deviceid": "02:11:22:33:44:66"
+    },
+    "ip_addresses": ["fd00::52", "fe80::52"]
+  },
+  {
+    "about": "A HomeView announcement with an empty deviceid: upstream aborts",
+    "type": "_airplay._tcp.local.",
+    "name": "Hall HomeView._airplay._tcp.local.",
+    "hostname": "Hall-HomeView.local.",
+    "ip_address": "192.168.1.53",
+    "port": 7000,
+    "properties": {
+      "model": "HomeAccessory17,1",
+      "deviceid": ""
+    }
+  }
+]

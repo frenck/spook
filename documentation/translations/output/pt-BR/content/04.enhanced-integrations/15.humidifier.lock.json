@@ -5,33 +5,33 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c0ab646a4f817b20",
-      "source": "78f88ad76edc2758",
+      "hash": "93503b242c4f90da",
+      "source": "be0cb24b6ef65a4a",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "1fa32c938793b4b8",
-      "source": "f506a82492f122a9",
+      "hash": "8929eaf341eae6bc",
+      "source": "08cfb78959bd7d64",
       "glossary": {
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "7f4179db0f47b046",
-      "source": "d43c734f802f699b",
+      "hash": "a6476ab2e967e61c",
+      "source": "74d5e03c62c832f8",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "increase-humidity",
@@ -59,8 +59,8 @@
     },
     {
       "id": "decrease-humidity",
-      "hash": "14febb9fe7bab36b",
-      "source": "e9ee51a34e1aa2bb",
+      "hash": "7c695ec79fff5321",
+      "source": "a6be84470cffa342",
       "glossary": {
         "Add action": "Adicionar ação",
         "Humidifier: Decrease humidity 👻": "Umidificador: Diminuir a umidade 👻",
@@ -79,7 +79,87 @@
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "4dec70b686daf9dd",
+      "source": "6e63c1bd36c48b6d",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "485d50dd7f058073",
+      "source": "ffee09448f203468",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-mode",
+      "hash": "e690db6083a989cc",
+      "source": "966304d37d472891",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Options": "Opções",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

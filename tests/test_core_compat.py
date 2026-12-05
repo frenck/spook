@@ -8,20 +8,27 @@ from typing import TYPE_CHECKING, Any
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
+from homeassistant.config_entries import ConfigEntryDisabler
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.service import (
     async_get_cached_service_description,
     async_set_service_schema,
 )
 from homeassistant import loader
+from homeassistant.core import ServiceCall
+from homeassistant.helpers import target as target_helpers
 from homeassistant.loader import async_get_integration
 
 from custom_components.spook import core_compat
 from custom_components.spook.core_compat import (
     async_clear_custom_components_cache,
+    async_extract_excluded_entity_ids,
     async_get_child_device_ids,
     async_get_child_devices_for_parent,
     async_get_device_entries,
+    async_get_raw_blueprint_inputs,
     async_is_child_device,
+    async_is_issue_hidden,
     async_update_any_device,
     load_service_descriptions,
 )
@@ -30,7 +37,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers import device_registry as dr, label_registry as lr
 
 
 class MockDeviceContainerView:
@@ -185,6 +192,7 @@ def test_an_unknown_device_is_left_to_the_registry(
 def test_a_registered_device_is_updated(
     hass: HomeAssistant,
     device_registry: dr.DeviceRegistry,
+    label_registry: lr.LabelRegistry,
 ) -> None:
     """Test a device in the registry is updated for real."""
     entry = MockConfigEntry(domain="test", title="Test")
@@ -194,9 +202,12 @@ def test_a_registered_device_is_updated(
         identifiers={("test", "device")},
     )
 
-    async_update_any_device(device_registry, device.id, labels={"a-label"})
+    # Home Assistant 2026.12 refuses a label that is not in the registry.
+    label_id = label_registry.async_create("A label").label_id
 
-    assert device_registry.async_get(device.id).labels == {"a-label"}
+    async_update_any_device(device_registry, device.id, labels={label_id})
+
+    assert device_registry.async_get(device.id).labels == {label_id}
 
 
 async def test_every_target_survives_being_registered(
@@ -326,3 +337,104 @@ async def test_custom_components_cache_cleared_before_core_could(
     async_clear_custom_components_cache(hass)
 
     assert loader.DATA_CUSTOM_COMPONENTS not in hass.data
+
+
+def _issue_of(hass: HomeAssistant, entry: MockConfigEntry) -> ir.IssueEntry:
+    """Raise an issue that belongs to the config entry, and return it."""
+    ir.async_create_issue(
+        hass,
+        entry.domain,
+        "bridge_gone",
+        config_entry_id=entry.entry_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="bridge_gone",
+    )
+    issue = ir.async_get(hass).async_get_issue(entry.domain, "bridge_gone")
+    assert issue is not None
+    return issue
+
+
+async def test_issue_hidden_the_way_core_hides_it(hass: HomeAssistant) -> None:
+    """Test the issue of a disabled config entry is hidden on Core 2026.11."""
+    entry = MockConfigEntry(domain="hue", disabled_by=ConfigEntryDisabler.USER)
+    entry.add_to_hass(hass)
+
+    assert async_is_issue_hidden(ir.async_get(hass), _issue_of(hass, entry))
+
+
+async def test_issue_never_hidden_before_core_could(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test nothing is hidden on Core 2026.10 and older, which hid nothing."""
+    monkeypatch.delattr(ir.IssueRegistry, "async_is_hidden", raising=False)
+    entry = MockConfigEntry(domain="hue", disabled_by=ConfigEntryDisabler.USER)
+    entry.add_to_hass(hass)
+
+    assert not async_is_issue_hidden(ir.async_get(hass), _issue_of(hass, entry))
+
+
+async def test_excluded_entity_ids_come_from_core(hass: HomeAssistant) -> None:
+    """Test the exclude block is resolved by Core's own target helper."""
+    call = ServiceCall(
+        hass,
+        "light",
+        "set_brightness",
+        {"entity_id": "all", "exclude": {"entity_id": ["light.dim"]}},
+    )
+
+    assert async_extract_excluded_entity_ids(call) == {"light.dim"}
+
+
+async def test_nothing_is_excluded_before_core_could(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test nothing is excluded on Core 2026.10 and older."""
+    monkeypatch.delattr(
+        target_helpers, "async_extract_excluded_entity_ids", raising=False
+    )
+    call = ServiceCall(
+        hass,
+        "light",
+        "set_brightness",
+        {"entity_id": "all", "exclude": {"entity_id": ["light.dim"]}},
+    )
+
+    assert async_extract_excluded_entity_ids(call) == set()
+
+
+_INPUTS = {"use_blueprint": {"path": "motion.yaml", "input": {"light": "light.hall"}}}
+
+
+def test_blueprint_inputs_read_where_core_made_them_public() -> None:
+    """Test Core 2026.12 and later hand the inputs over in the open."""
+    entity = SimpleNamespace(raw_blueprint_inputs=_INPUTS)
+
+    assert async_get_raw_blueprint_inputs(entity) is _INPUTS
+
+
+def test_blueprint_inputs_none_in_the_open_is_the_answer() -> None:
+    """Test an entity not made from a blueprint is not read any further."""
+    entity = SimpleNamespace(raw_blueprint_inputs=None, _blueprint_inputs=_INPUTS)
+
+    assert async_get_raw_blueprint_inputs(entity) is None
+
+
+@pytest.mark.parametrize("private_name", ["_blueprint_inputs", "_raw_blueprint_inputs"])
+def test_blueprint_inputs_read_before_core_made_them_public(
+    private_name: str,
+) -> None:
+    """Test Core 2026.11 and older, which kept them under two private names.
+
+    One for an automation or script that loaded, one for one that did not.
+    """
+    entity = SimpleNamespace(**{private_name: _INPUTS})
+
+    assert async_get_raw_blueprint_inputs(entity) is _INPUTS
+
+
+def test_blueprint_inputs_nowhere_to_be_found() -> None:
+    """Test an entity with none of them reads as not knowing."""
+    assert async_get_raw_blueprint_inputs(SimpleNamespace()) is None

@@ -1,0 +1,86 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/64.filter.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/64.filter.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "890c53d62cde8d3a",
+      "source": "6bb80a89ca91b342",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "d891f03ae9d1cbc2",
+      "source": "f2df9c6428c45e6f",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "helper": "ayudante"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "a1fbf0e9fa0220aa",
+      "source": "fc8923861904c0fe",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-options",
+      "hash": "b24696e23c30c932",
+      "source": "1a817b8ef722360a",
+      "glossary": {
+        "Radius": "Radio",
+        "Add action": "Añadir acción",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "entity": "entidad",
+        "helper": "ayudante",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "integer": "entero",
+        "float": "decimal",
+        "list": "lista",
+        "number": "número",
+        "try this action": "prueba esta acción",
+        "recorder": "registrador"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

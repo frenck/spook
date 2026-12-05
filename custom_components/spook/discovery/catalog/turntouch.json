@@ -1,0 +1,30 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "turntouch",
+  "repository": "Treyone/turntouch-ha",
+  "name": "Turn Touch",
+  "device": "Turn Touch remote",
+  "reviewed": {
+    "ref": "v0.2.4",
+    "manifest_sha256": "d7aa92514ebe033a4f122b5f6050b265a6e829fa5bddb8ecb26dca6326a6e5a6",
+    "config_flow_sha256": "af742a5b02ad5c76c911b014c099992730ee67837325fd3bda6a67fcef0d12fa",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-11 matches the Turn Touch button service or the name Turn Touch Remote. config_flow.py:38-49 takes every match by address and config_flow.py:51-73 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "99c31523-dc4f-41b1-bb04-4e4deb81fadd",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-7. The maker's own iOS app scans for remotes on this service (samuelclay/turntouch-ios, TTBluetoothMonitor.swift). connectable true is Home Assistant's default for a manifest rule without it"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:8-10 matches the exact name Turn Touch Remote. The maker's app renames a remote to an emoji plus Turn Touch Remote, and nothing shows a remote advertising the bare name. The service rule already finds every remote."
+  ]
+}

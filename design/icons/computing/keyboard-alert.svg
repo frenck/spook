@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>keyboard, battery low, alert</keywords>
+    <next-to>keyboard, keyboard-off, battery-alert</next-to>
+  </metadata>
+  <path d="M3 5H16C17.1 5 18 5.9 18 7V17C18 18.1 17.1 19 16 19H3C1.9 19 1 18.1 1 17V7C1 5.9 1.9 5 3 5ZM6 15V17H13V15ZM20 7H22V13H20ZM4 8V10H6V8ZM7 8V10H9V8ZM10 8V10H12V8ZM13 8V10H15V8ZM4 11V13H6V11ZM7 11V13H9V11ZM10 11V13H12V11ZM13 11V13H15V11ZM20 15H22V17H20Z"/>
+</svg>

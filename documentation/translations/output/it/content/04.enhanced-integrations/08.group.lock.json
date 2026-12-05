@@ -30,18 +30,20 @@
     },
     {
       "id": "actions",
-      "hash": "df3b622e25cafae2",
-      "source": "d9503b1621a5b107",
+      "hash": "92ffe6929af9ab6c",
+      "source": "24fbc8f07162950a",
       "glossary": {
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
         "Helpers": "Aiutanti",
         "action": "azione",
+        "automation": "automazione",
         "device": "dispositivo",
-        "helper": "aiutante"
+        "helper": "aiutante",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-members-to-a-group",
@@ -181,22 +183,23 @@
     },
     {
       "id": "repairs",
-      "hash": "3fcf7ce3dd668bdb",
-      "source": "77202f8d1ed61cd8",
+      "hash": "fe429e189fb57f02",
+      "source": "231ee185e6f2c073",
       "glossary": {
         "dashboard": "plancia",
+        "label": "etichetta",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "087e871b96d0dd4a",
-      "source": "ea5ec54d64609986",
+      "hash": "aab41abd52af4d71",
+      "source": "737564e3e46633fd",
       "glossary": {
-        "Remove these members": "Rimuovi questi membri",
+        "Remove the deleted members": "Rimuovi questi membri",
         "Let me fix it myself": "Lo sistemo da solo",
         "Settings": "Impostazioni",
         "Devices & services": "Dispositivi e servizi",
@@ -204,15 +207,19 @@
         "Keep them, stop telling me": "Tienili e non dirmelo più",
         "device": "dispositivo",
         "entity": "entità",
+        "entity ID": "ID entità",
         "helper": "aiutante",
+        "integration": "integrazione",
         "label": "etichetta",
         "repair": "riparazione",
+        "state": "stato",
         "how to fix it": "come risolverlo",
         "how spook checks this": "come lo controlla Spook",
+        "made in the UI": "creato nell'interfaccia",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     }
   ]
 }

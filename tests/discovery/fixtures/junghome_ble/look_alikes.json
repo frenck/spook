@@ -1,0 +1,28 @@
+[
+  {
+    "about": "An announcement with an empty serial, which upstream turns away",
+    "type": "_junghome._tcp.local.",
+    "name": "Jung Home Gateway - junghome-0022d1000001._junghome._tcp.local.",
+    "hostname": "junghome-0022d1000001.local.",
+    "ip_address": "192.168.1.75",
+    "port": 443,
+    "properties": {
+      "version": "2.1.3 Release (2840)",
+      "serial": "",
+      "mac": "00:22:d1:00:00:01",
+      "manufacturer": "JUNG"
+    }
+  },
+  {
+    "about": "Something else on the type with another manufacturer, which upstream turns away; made up",
+    "type": "_junghome._tcp.local.",
+    "name": "Other - other-0a0b0c0d0e0f._junghome._tcp.local.",
+    "hostname": "other-0a0b0c0d0e0f.local.",
+    "ip_address": "192.168.1.76",
+    "port": 443,
+    "properties": {
+      "serial": "0000000011223344",
+      "manufacturer": "ACME"
+    }
+  }
+]

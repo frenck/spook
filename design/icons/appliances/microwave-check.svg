@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>microwave, done, finished, ready, ding, magnetron klaar</keywords>
+    <next-to>microwave, coffee-maker-check, washing-machine</next-to>
+  </metadata>
+  <path d="M4 5H20C21.1 5 22 5.9 22 7V13.42Q21.3 12.72 20.59 12.72Q19.88 12.72 19.18 13.43L17 15.6L16.82 15.43Q16.41 15.01 16 14.84V7H4V17H12.48Q11.8 17.98 12.49 19H4C2.9 19 2 18.1 2 17V7C2 5.9 2.9 5 4 5ZM21.75 16.25L17 21L14.25 18L15.41 16.84L17 18.43L20.59 14.84ZM13 9H15V14.78Q14.76 14.85 14.52 15H13ZM19 7C18.45 7 18 7.45 18 8C18 8.55 18.45 9 19 9C19.55 9 20 8.55 20 8C20 7.45 19.55 7 19 7ZM19 11C18.45 11 18 11.45 18 12C18 12.55 18.45 13 19 13C19.55 13 20 12.55 20 12C20 11.45 19.55 11 19 11Z"/>
+</svg>

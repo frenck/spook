@@ -1,0 +1,8 @@
+camera-dome-account
+camera-dome-motion
+camera-dome-off
+camera-dome-privacy
+camera-dome-recording
+camera-floodlight-off
+camera-ptz-off
+camera-turret-off

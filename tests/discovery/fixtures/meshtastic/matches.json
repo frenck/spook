@@ -1,0 +1,36 @@
+[
+  {
+    "about": "A radio on Wi-Fi, as the firmware's WiFiAPClient.cpp announces it",
+    "type": "_meshtastic._tcp.local.",
+    "name": "Meshtastic._meshtastic._tcp.local.",
+    "hostname": "Meshtastic.local.",
+    "ip_address": "192.168.1.77",
+    "port": 4403,
+    "properties": {
+      "shortname": "X1",
+      "id": "!a1b2c3d4",
+      "pio_env": "heltec-v3"
+    }
+  },
+  {
+    "about": "The web server of the same radio",
+    "type": "_http._tcp.local.",
+    "name": "Meshtastic._http._tcp.local.",
+    "hostname": "Meshtastic.local.",
+    "ip_address": "192.168.1.77",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A Heltec V3 with Bluetooth on, as the firmware's NimbleBluetooth.cpp advertises it",
+    "protocol": "bluetooth",
+    "name": "Meshtastic_a1b2",
+    "address": "48:CA:43:5A:A1:B2",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": [
+      "6ba1b218-15a8-461f-9fa8-5dcae273eafd",
+      "0000180f-0000-1000-8000-00805f9b34fb"
+    ]
+  }
+]

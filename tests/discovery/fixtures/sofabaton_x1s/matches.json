@@ -1,0 +1,16 @@
+[
+  {
+    "about": "A Sofabaton X2 hub, its TXT record as upstream's tests/test_notify_demuxer.py has it",
+    "type": "_sofabaton_hub._udp.local.",
+    "name": "X2 HUB._sofabaton_hub._udp.local.",
+    "hostname": "x2-hub.local.",
+    "ip_address": "192.168.1.70",
+    "port": 8102,
+    "properties": {
+      "NAME": "X2 HUB",
+      "MAC": "FC:01:2C:39:D3:90",
+      "HVER": "3",
+      "AVER": "8"
+    }
+  }
+]

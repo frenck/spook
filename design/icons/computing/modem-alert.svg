@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>modem, sync lost, alert</keywords>
+    <next-to>router-network, wifi-alert, router-wireless-off</next-to>
+  </metadata>
+  <path d="M3 13H18V18Q18 18.59 18.17 19Q18 19.41 18 20V21H3C1.9 21 1 20.1 1 19V15C1 13.9 1.9 13 3 13ZM2.06 6.66Q3.39 3 5 3Q6.61 3 7.94 6.66Q8.79 9 9 9Q9.21 9 10.06 6.66Q11.39 3 13 3Q14.61 3 15.94 6.66Q16.79 9 17 9Q17.21 9 18.06 6.66L19.94 7.34Q18.61 11 17 11Q15.39 11 14.06 7.34Q13.21 5 13 5Q12.79 5 11.94 7.34Q10.61 11 9 11Q7.39 11 6.06 7.34Q5.21 5 5 5Q4.79 5 3.94 7.34ZM20 12H22V18H20ZM4 16V18H6V16ZM7.5 16V18H9.5V16ZM11 16V18H13V16ZM20 20H22V22H20Z"/>
+</svg>

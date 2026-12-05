@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e82b5b15b146e0ed",
-      "source": "2d9cb02279deaf3e",
+      "hash": "dd0e8551ea0b14db",
+      "source": "5878cf0a59674eac",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "dc02bfbc343835bc",
-      "source": "4b0d56434b5b3b42",
+      "hash": "8a7459179764a1e9",
+      "source": "1334a89e6b50959c",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -30,17 +30,19 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "30410d7271a323a8",
-      "source": "6b808c121174299f",
+      "hash": "41e2eeae9c8a918d",
+      "source": "6d26092c11789d2d",
       "glossary": {
-        "action": "actie"
+        "action": "actie",
+        "automation": "automatisering",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-datetime",
@@ -97,15 +99,45 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-datetime",
+      "hash": "93105048bba6b74e",
+      "source": "786db0a2752799c5",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Has a date": "Heeft een datum",
+        "Has a time": "Heeft een tijd",
+        "Initial value": "Beginwaarde",
+        "Icon": "Icoon",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "4f0fbd64b43f1e48",
-      "source": "4759c34f27b633d5",
+      "hash": "766eacb0eb0f7208",
+      "source": "f5d35fed2b0fdb34",
       "glossary": {
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

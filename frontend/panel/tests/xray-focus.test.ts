@@ -1,0 +1,1566 @@
+/** X-ray on one thing: the walk home, what it says, and the page. */
+import type { HassEntity, HomeAssistant } from "@spook/shared/hass";
+import type {
+  XrayFocus,
+  XrayFocusDevice,
+  XrayFocusOther,
+  XrayLinkSource,
+  XrayRealLink,
+} from "@spook/shared/websocket/xray-focus";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { focusTickMatters } from "../src/composables/xray-focus";
+import { readFocus } from "../src/xray-focus";
+import { believableAt, older, readRoute } from "../src/xray-route";
+import {
+  hopSentence,
+  measuredWords,
+  problemSentence,
+  routeSummary,
+  strengthWord,
+} from "../src/xray-route-words";
+import {
+  momentWords,
+  sinceWords,
+  stopSentence,
+  walkSummary,
+  type FocusNames,
+} from "../src/xray-focus-words";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+enableAutoUnmount(afterEach);
+
+/** What the harness's `localize` says: the key and its values. */
+const t = (key: string, values?: Record<string, unknown>) =>
+  values ? `${key} ${JSON.stringify(values)}` : key;
+const list = (items: string[]) => items.join(" and ");
+
+const row = (
+  id: string,
+  overrides: Partial<XrayFocusOther> = {},
+): XrayFocusOther => ({
+  id,
+  name: id,
+  kind: "device",
+  integration: "zha",
+  integration_name: "Zigbee Home Automation",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  area: null,
+  unavailable_since: null,
+  ...overrides,
+});
+
+const device = (
+  id: string,
+  overrides: Partial<XrayFocusDevice> = {},
+): XrayFocusDevice => ({
+  ...row(id),
+  manufacturer: null,
+  model: null,
+  entities: [],
+  entities_elsewhere: [],
+  entities_not_shown: 0,
+  ...overrides,
+});
+
+const area = (id: string, name: string) => ({
+  id,
+  name,
+  floor: null,
+  icon: null,
+  things: 1,
+});
+
+const focusOf = (overrides: Partial<XrayFocus> = {}): XrayFocus => ({
+  entity: null,
+  device: null,
+  area: null,
+  floor: null,
+  way_home: [],
+  route: [],
+  route_known: false,
+  links: [],
+  route_sources: [],
+  behind: [],
+  parts: [],
+  others: {},
+  pages: { device: null, entities: {} },
+  ...overrides,
+});
+
+/**
+ * A climate sensor in the living room, through a plug in the hallway, through
+ * the coordinator in the utility room.
+ */
+const climate = (): XrayFocus =>
+  focusOf({
+    device: device("climate", {
+      name: "Climate sensor",
+      domain: "sensor",
+      hub: "plug",
+      area: "living",
+      manufacturer: "Aqara",
+      model: "lumi.weather",
+      entities: [
+        {
+          entity_id: "sensor.climate_temperature",
+          name: "Climate sensor Temperature",
+          domain: "sensor",
+        },
+      ],
+      entities_not_shown: 2,
+    }),
+    area: area("living", "Living room"),
+    way_home: [
+      {
+        kind: "through",
+        from: "climate",
+        to: "plug",
+        area: area("hallway", "Hallway"),
+        floor: null,
+        area_inherited: false,
+      },
+      {
+        kind: "through",
+        from: "plug",
+        to: "coordinator",
+        area: area("utility", "Utility room"),
+        floor: null,
+        area_inherited: false,
+      },
+    ],
+    others: {
+      plug: row("plug", {
+        name: "Hallway plug",
+        kind: "hub",
+        hub: "coordinator",
+        area: "hallway",
+      }),
+      coordinator: row("coordinator", {
+        name: "Zigbee coordinator",
+        kind: "hub",
+        area: "utility",
+      }),
+    },
+    pages: {
+      device: "/config/devices/device/climate",
+      entities: {
+        "sensor.climate_temperature":
+          "/config/devices/device/climate?more-info-entity-id=sensor.climate_temperature&more-info-view=settings",
+      },
+    },
+  });
+
+/**
+ * A Hue lamp through its bridge. The router sees the bridge too, and takes
+ * it on through an access point to the gateway.
+ */
+const lamp = (): XrayFocus =>
+  focusOf({
+    device: device("lamp", {
+      name: "Bedside lamp",
+      domain: "light",
+      hub: "bridge",
+      area: "bedroom",
+      integration: "hue",
+      integration_name: "Philips Hue",
+      state: "unavailable",
+      unavailable_since: { at: null, exact: false },
+    }),
+    way_home: [
+      {
+        kind: "through",
+        from: "lamp",
+        to: "bridge",
+        area: area("living", "Living room"),
+        floor: null,
+        area_inherited: false,
+      },
+      {
+        kind: "same_thing",
+        from: "bridge",
+        to: "client",
+        area: area("living", "Living room"),
+        floor: null,
+        area_inherited: true,
+      },
+      {
+        kind: "through",
+        from: "client",
+        to: "ap",
+        area: area("hallway", "Hallway"),
+        floor: null,
+        area_inherited: false,
+      },
+      {
+        kind: "through",
+        from: "ap",
+        to: "gateway",
+        area: area("utility", "Utility room"),
+        floor: null,
+        area_inherited: false,
+      },
+    ],
+    others: {
+      bridge: row("bridge", {
+        name: "Hue Bridge",
+        kind: "hub",
+        integration: "hue",
+        integration_name: "Philips Hue",
+        area: "living",
+        same_as: ["client"],
+      }),
+      client: row("client", {
+        name: "Hue Bridge",
+        integration: "unifi",
+        integration_name: "UniFi Network",
+        hub: "ap",
+        area: "living",
+        area_inherited: true,
+        same_as: ["bridge"],
+        twin_of: "bridge",
+      }),
+      ap: row("ap", {
+        name: "Access point",
+        kind: "hub",
+        integration: "unifi",
+        integration_name: "UniFi Network",
+        hub: "gateway",
+        area: "hallway",
+      }),
+      gateway: row("gateway", {
+        name: "Gateway",
+        kind: "hub",
+        integration: "unifi",
+        integration_name: "UniFi Network",
+        area: "utility",
+      }),
+    },
+  });
+
+/** The Zigbee network the climate sensor is in, read fine. */
+const zigbee: XrayLinkSource = {
+  protocol: "zigbee",
+  integration: "zha",
+  entry_id: "zha-entry",
+  title: "Zigbee",
+  problem: null,
+};
+
+/** A hop of a real route, strong and measured exactly, unless told. */
+const hop = (
+  from: string | null,
+  to: string | null,
+  overrides: Partial<XrayRealLink> = {},
+): XrayRealLink => ({
+  from,
+  to,
+  from_node: `node-${from ?? "nobody"}`,
+  to_node: `node-${to ?? "nobody"}`,
+  protocol: "zigbee",
+  source: "zha",
+  entry_id: "zha-entry",
+  uses: true,
+  known_from: "route_table",
+  strength: "strong",
+  value: 200,
+  unit: "lqi",
+  heard_by: "to",
+  measured: { at: "2026-12-04T10:00:00+00:00", exact: true },
+  to_home: false,
+  sleeps: false,
+  ...overrides,
+});
+
+/**
+ * The climate sensor as its network sees it: over the kitchen plug, not the
+ * hallway plug the registry names, weak first, then strong, then home.
+ */
+const measuredClimate = (): XrayFocus => {
+  const focus = climate();
+  focus.others.kitchen = row("kitchen", {
+    name: "Kitchen plug",
+    hub: "coordinator",
+    area: "kitchen",
+  });
+  focus.route = [
+    hop("climate", "kitchen", {
+      strength: "weak",
+      measured: { at: "2026-12-04T08:00:00+00:00", exact: true },
+    }),
+    hop("kitchen", "coordinator", { to_home: true }),
+  ];
+  focus.route_known = true;
+  focus.links = [focus.route[0]!];
+  focus.route_sources = [zigbee];
+  return focus;
+};
+
+/** A device as the overview has it: the row, without what only focus adds. */
+const overviewRow = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({ ...row(id), ...overrides });
+
+const names: FocusNames = {
+  area: (id) => (id === null ? "No room yet" : id),
+  floorOf: () => undefined,
+  iconOf: () => null,
+};
+
+describe("reading the walk", () => {
+  it("walks from the picked device up to its hub, a card per room", () => {
+    const read = readFocus(climate());
+
+    expect(read.stops.map((stop) => stop.id)).toEqual([
+      "climate",
+      "plug",
+      "coordinator",
+    ]);
+    expect(read.walk.map((card) => card.area)).toEqual([
+      "living",
+      "hallway",
+      "utility",
+    ]);
+    expect(read.hub?.id).toBe("coordinator");
+    expect(read.beyond).toBeUndefined();
+    // Each link says what it goes over: the integration of the one before.
+    expect(read.stops[1]).toMatchObject({
+      via: "through",
+      over: "Zigbee Home Automation",
+    });
+  });
+
+  it("puts stops in the same room on one card", () => {
+    const answer = climate();
+    answer.others.plug!.area = "living";
+    const read = readFocus(answer);
+
+    expect(read.walk.map((card) => card.stops.map((stop) => stop.id))).toEqual([
+      ["climate", "plug"],
+      ["coordinator"],
+    ]);
+  });
+
+  it("ends the walk where the network changes, and goes on from there once", () => {
+    const read = readFocus(lamp());
+
+    // Up to the hub the lamp talks to.
+    expect(read.stops.map((stop) => stop.id)).toEqual(["lamp", "bridge"]);
+    expect(read.hub?.id).toBe("bridge");
+    // The bridge as the router sees it is not drawn again: the way goes on
+    // from the access point.
+    expect(read.beyond?.twin.id).toBe("client");
+    expect(read.beyond?.stops.map((stop) => stop.id)).toEqual([
+      "ap",
+      "gateway",
+    ]);
+    expect(read.beyond?.stops[0]?.over).toBe("UniFi Network");
+  });
+
+  it("goes on at once for a device that talks to Home Assistant itself", () => {
+    const answer = lamp();
+    answer.device = device("bridge", {
+      name: "Hue Bridge",
+      kind: "hub",
+      area: "living",
+      same_as: ["client"],
+    });
+    answer.way_home = answer.way_home.slice(1);
+    const read = readFocus(answer);
+
+    expect(read.stops.map((stop) => stop.id)).toEqual(["bridge"]);
+    expect(read.hub).toBeUndefined();
+    expect(read.twins.map((twin) => twin.id)).toEqual(["client"]);
+    expect(read.beyond?.stops.map((stop) => stop.id)).toEqual([
+      "ap",
+      "gateway",
+    ]);
+  });
+
+  it("draws the picked device with its twins: working when one of them works", () => {
+    const answer = lamp();
+    answer.device = device("bridge", {
+      name: "Hue Bridge",
+      kind: "hub",
+      state: "disabled",
+      same_as: ["client"],
+    });
+    answer.way_home = [];
+    const read = readFocus(answer);
+
+    expect(read.picked?.mark).toBe("hub");
+  });
+
+  it("draws twins behind a hub once, and counts what is cut off with it", () => {
+    const answer = focusOf({
+      device: device("bridge", {
+        name: "Hue Bridge",
+        kind: "hub",
+        state: "unavailable",
+      }),
+      behind: [
+        {
+          area: area("living", "Living room"),
+          floor: null,
+          devices: ["ceiling", "ceiling-twin", "floor"],
+        },
+        { area: null, floor: null, devices: ["spare"] },
+      ],
+      others: {
+        ceiling: row("ceiling", { state: "unavailable", area: "living" }),
+        "ceiling-twin": row("ceiling-twin", {
+          twin_of: "ceiling",
+          area: "living",
+        }),
+        floor: row("floor", { area: "living" }),
+        spare: row("spare", { state: "unavailable" }),
+      },
+    });
+    const read = readFocus(answer);
+
+    expect(read.behind[0]?.devices.map((stop) => stop.id)).toEqual([
+      "ceiling",
+      "floor",
+    ]);
+    expect(read.behindCount).toBe(3);
+    expect(read.cutOff.map((stop) => stop.id)).toEqual(["ceiling", "spare"]);
+  });
+
+  it("names a hub on the way as the likely cause only when all behind it are gone", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.others.plug!.state = "unavailable";
+    const behindPlug = (state: XrayDevice["state"]) =>
+      xrayOverview({
+        devices: [
+          overviewRow("climate", { hub: "plug", state: "unavailable" }),
+          overviewRow("motion", { hub: "plug", state }),
+          overviewRow("plug", { hub: "coordinator", state: "unavailable" }),
+        ],
+      });
+
+    expect(readFocus(answer, behindPlug("unavailable")).cause?.id).toBe("plug");
+    // Something behind it still talks: the plug may not be why.
+    expect(readFocus(answer, behindPlug("ok")).cause).toBeUndefined();
+    // Switched off says nothing either way.
+    expect(readFocus(answer, behindPlug("disabled")).cause?.id).toBe("plug");
+  });
+
+  it("names no hub while a twin behind it still reports", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.others.plug!.state = "unavailable";
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("climate", { hub: "plug", state: "unavailable" }),
+        overviewRow("motion", { hub: "plug", state: "unavailable" }),
+        overviewRow("motion-twin", { hub: "plug", twin_of: "motion" }),
+        overviewRow("plug", { hub: "coordinator", state: "unavailable" }),
+      ],
+    });
+
+    expect(readFocus(answer, overview).cause).toBeUndefined();
+  });
+
+  it("names no hub with something reachable further down behind it", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.others.plug!.state = "unavailable";
+    answer.others.coordinator!.state = "unavailable";
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("climate", { hub: "plug", state: "unavailable" }),
+        overviewRow("lamp", { hub: "plug" }),
+        overviewRow("plug", { hub: "coordinator", state: "unavailable" }),
+        overviewRow("motion", { hub: "plug2" }),
+        overviewRow("plug2", { hub: "coordinator", state: "unavailable" }),
+        overviewRow("coordinator", { state: "unavailable" }),
+      ],
+    });
+
+    // The plug has a lamp that talks, and so does the coordinator, two
+    // steps down through the other plug.
+    expect(readFocus(answer, overview).cause).toBeUndefined();
+  });
+
+  it("says since when by the twin that makes it not reachable", () => {
+    const answer = climate();
+    answer.device!.state = "disabled";
+    answer.device!.same_as = ["climate-wifi"];
+    answer.others["climate-wifi"] = row("climate-wifi", {
+      twin_of: "climate",
+      state: "unavailable",
+      unavailable_since: { at: "2026-11-02T20:14:00Z", exact: true },
+    });
+    const read = readFocus(answer);
+
+    expect(read.picked?.mark).toBe("unreachable");
+    expect(read.picked?.unavailableSince).toEqual({
+      at: "2026-11-02T20:14:00Z",
+      exact: true,
+    });
+  });
+
+  it("says since when by the last twin to go, or not at all when one is unknown", () => {
+    const answer = climate();
+    answer.device!.state = "disabled";
+    answer.device!.same_as = ["climate-wifi", "climate-matter"];
+    answer.others["climate-wifi"] = row("climate-wifi", {
+      twin_of: "climate",
+      state: "unavailable",
+      unavailable_since: { at: "2026-11-01T08:00:00Z", exact: true },
+    });
+    answer.others["climate-matter"] = row("climate-matter", {
+      twin_of: "climate",
+      state: "unavailable",
+      unavailable_since: { at: "2026-11-02T20:14:00Z", exact: false },
+    });
+
+    expect(readFocus(answer).picked?.unavailableSince).toEqual({
+      at: "2026-11-02T20:14:00Z",
+      exact: false,
+    });
+
+    answer.others["climate-matter"]!.unavailable_since = {
+      at: null,
+      exact: false,
+    };
+    expect(readFocus(answer).picked?.unavailableSince).toBeNull();
+  });
+
+  it("draws a thing behind it the way its twins say it is", () => {
+    const answer = focusOf({
+      device: device("bridge", { kind: "hub" }),
+      behind: [
+        {
+          area: area("living", "Living room"),
+          floor: null,
+          devices: ["lamp", "lamp-wifi"],
+        },
+      ],
+      others: {
+        lamp: row("lamp", { state: "disabled", area: "living" }),
+        "lamp-wifi": row("lamp-wifi", {
+          twin_of: "lamp",
+          area: "living",
+          battery_low: true,
+        }),
+      },
+    });
+    const lamp = readFocus(answer).behind[0]?.devices[0];
+
+    expect(lamp?.id).toBe("lamp");
+    expect(lamp?.mark).toBe("low");
+  });
+
+  it("names no cause without the overview to weigh it", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.others.plug!.state = "unavailable";
+
+    expect(readFocus(answer).cause).toBeUndefined();
+  });
+
+  it("names no hub with nothing behind it by the overview", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.others.plug!.state = "unavailable";
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("climate", { state: "unavailable" }),
+        overviewRow("plug", { hub: "coordinator", state: "unavailable" }),
+      ],
+    });
+
+    expect(readFocus(answer, overview).cause).toBeUndefined();
+  });
+
+  it("names a device it is part of that is gone too: a part goes with it", () => {
+    const answer = climate();
+    answer.device!.state = "unavailable";
+    answer.way_home[0]!.kind = "part_of";
+    answer.others.plug!.state = "unavailable";
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("climate", { part_of: "plug", state: "unavailable" }),
+        overviewRow("plug", { hub: "coordinator", state: "unavailable" }),
+      ],
+    });
+
+    expect(readFocus(answer, overview).cause?.id).toBe("plug");
+  });
+
+  it("counts what connects through each hub on the way, twins once", () => {
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("climate", { hub: "plug" }),
+        overviewRow("motion", { hub: "plug" }),
+        overviewRow("motion-twin", { hub: "plug", twin_of: "motion" }),
+        overviewRow("plug", { hub: "coordinator" }),
+      ],
+    });
+    const read = readFocus(climate(), overview);
+
+    expect(read.stops.map((stop) => stop.behind)).toEqual([0, 2, 1]);
+  });
+
+  it("counts a twin behind a hub its leader does not connect through", () => {
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("bridge", { hub: "plug" }),
+        overviewRow("bridge-twin", { hub: "coordinator", twin_of: "bridge" }),
+        overviewRow("plug", { hub: "coordinator" }),
+      ],
+    });
+    const read = readFocus(climate(), overview);
+
+    expect(read.stops.map((stop) => stop.behind)).toEqual([0, 1, 2]);
+  });
+
+  it("counts two twins behind a hub their leader does not use once", () => {
+    const overview = xrayOverview({
+      devices: [
+        overviewRow("bridge", { hub: null }),
+        overviewRow("bridge-wifi", { hub: "plug", twin_of: "bridge" }),
+        overviewRow("bridge-matter", { hub: "plug", twin_of: "bridge" }),
+        overviewRow("plug", { hub: "coordinator" }),
+      ],
+    });
+    const read = readFocus(climate(), overview);
+
+    expect(read.stops[1]?.behind).toBe(1);
+  });
+
+  it("draws a thing behind it once over all rooms, and drops a room left empty", () => {
+    const answer = focusOf({
+      device: device("bridge", { kind: "hub" }),
+      behind: [
+        {
+          area: area("living", "Living room"),
+          floor: null,
+          devices: ["lamp-wifi", "floor"],
+        },
+        {
+          area: area("hallway", "Hallway"),
+          floor: null,
+          devices: ["lamp-matter"],
+        },
+      ],
+      others: {
+        "lamp-wifi": row("lamp-wifi", { twin_of: "lamp", area: "living" }),
+        floor: row("floor", { area: "living" }),
+        "lamp-matter": row("lamp-matter", {
+          twin_of: "lamp",
+          area: "hallway",
+        }),
+      },
+    });
+    const read = readFocus(answer);
+
+    expect(read.behind.map((group) => group.area?.id)).toEqual(["living"]);
+    expect(read.behind[0]?.devices.map((stop) => stop.id)).toEqual([
+      "lamp-wifi",
+      "floor",
+    ]);
+    expect(read.behindCount).toBe(2);
+  });
+
+  it("has no walk for an entity without a device", () => {
+    const read = readFocus(
+      focusOf({
+        entity: {
+          entity_id: "input_boolean.guest",
+          name: "Guest",
+          domain: "input_boolean",
+          area: null,
+          device: null,
+          main: true,
+          disabled: false,
+        },
+      }),
+    );
+
+    expect(read.picked).toBeUndefined();
+    expect(read.walk).toEqual([]);
+  });
+});
+
+describe("the walk in words", () => {
+  it("says each stop in a whole sentence, in order", () => {
+    const read = readFocus(climate());
+    const said = read.stops.map((_, index) =>
+      stopSentence(read.stops, index, names, t),
+    );
+
+    expect(said).toEqual([
+      'xray.focus.walk.picked {"device":"Climate sensor","area":"living"}',
+      'xray.focus.walk.through {"device":"Hallway plug","area":"hallway","from":"Climate sensor"}',
+      'xray.focus.walk.through {"device":"Zigbee coordinator","area":"utility","from":"Hallway plug"}',
+    ]);
+  });
+
+  it("says a stop without a room as such", () => {
+    const answer = climate();
+    answer.others.plug!.area = null;
+    const read = readFocus(answer);
+
+    expect(stopSentence(read.stops, 1, names, t)).toBe(
+      'xray.focus.walk.through_no_room {"device":"Hallway plug","area":"No room yet","from":"Climate sensor"}',
+    );
+  });
+
+  it("tells the way home, its steps, and where it goes on", () => {
+    expect(walkSummary(readFocus(climate()), names, t, list)).toEqual([
+      'xray.focus.say.first {"device":"Climate sensor","hub":"Hallway plug","area":"hallway"}',
+      'xray.focus.say.next {"device":"Hallway plug","hub":"Zigbee coordinator","area":"utility"}',
+      'xray.focus.say.steps {"count":2}',
+    ]);
+    expect(walkSummary(readFocus(lamp()), names, t, list)).toEqual([
+      'xray.focus.say.first {"device":"Bedside lamp","hub":"Hue Bridge","area":"living"}',
+      'xray.focus.say.goes_on {"device":"Hue Bridge","integration":"UniFi Network","list":"Access point and Gateway"}',
+    ]);
+  });
+
+  it("says a device on its own talks to Home Assistant itself", () => {
+    const answer = climate();
+    answer.way_home = [];
+    expect(walkSummary(readFocus(answer), names, t, list)).toEqual([
+      'xray.focus.say.itself {"device":"Climate sensor"}',
+    ]);
+  });
+});
+
+describe("since when", () => {
+  const hass = {
+    language: "en",
+    locale: { language: "en", time_format: "24" },
+    config: { time_zone: "Europe/Amsterdam" },
+  } as unknown as HomeAssistant;
+  const now = new Date("2026-12-04T15:00:00Z");
+  const when = (at: string) => momentWords(at, hass, now);
+
+  it("writes today as a time, yesterday by name, and further back with a date", () => {
+    expect(when("2026-12-04T08:30:00Z")).toBe("09:30");
+    expect(when("2026-12-03T20:14:00Z")).toBe("yesterday, 21:14");
+    expect(when("2026-12-01T20:14:00Z")).toBe("Tuesday 21:14");
+    expect(when("2026-11-02T20:14:00Z")).toBe("Nov 2, 21:14");
+    expect(when("2025-11-02T20:14:00Z")).toBe("Nov 2, 2025, 21:14");
+  });
+
+  it("goes by the day where the person is, not where the server is", () => {
+    // 23:30 in Amsterdam, already tomorrow; still 22:30 the day before in UTC.
+    const late = { ...hass, config: { time_zone: "UTC" } } as HomeAssistant;
+    expect(
+      momentWords(
+        "2026-12-03T22:30:00Z",
+        late,
+        new Date("2026-12-04T01:00:00Z"),
+      ),
+    ).toBe("yesterday, 22:30");
+  });
+
+  it("says since, at least since, or that nobody knows yet", () => {
+    expect(
+      sinceWords({ at: "2026-12-04T08:30:00Z", exact: true }, when, t),
+    ).toBe('xray.focus.since.exact {"when":"09:30"}');
+    expect(
+      sinceWords({ at: "2026-12-04T08:30:00Z", exact: false }, when, t),
+    ).toBe('xray.focus.since.at_least {"when":"09:30"}');
+    expect(sinceWords({ at: null, exact: false }, when, t)).toBe(
+      "xray.focus.since.unknown",
+    );
+  });
+});
+
+describe("which ticks ask again", () => {
+  const view = { focus: climate(), overview: xrayOverview() };
+
+  it("asks again for any change to the registries", () => {
+    expect(focusTickMatters({ changed: ["devices"], areas: [] }, view)).toBe(
+      true,
+    );
+  });
+
+  it("asks again on every link tick when it reads a network of it", () => {
+    // A link tick can come in one with a state tick elsewhere: its rooms
+    // are then not the link's. A network's problem may have changed.
+    const measured = { focus: measuredClimate(), overview: xrayOverview() };
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["kitchen"] }, measured),
+    ).toBe(true);
+    expect(
+      focusTickMatters(
+        { changed: ["links", "states"], areas: ["bedroom"] },
+        measured,
+      ),
+    ).toBe(true);
+  });
+
+  it("asks again for a link tick only where something on the page is, when it reads no network of it", () => {
+    const unread = { focus: climate(), overview: xrayOverview() };
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["hallway"] }, unread),
+    ).toBe(true);
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["bedroom"] }, unread),
+    ).toBe(false);
+  });
+
+  it("asks again for a link tick that names no room, when it reads a network of it", () => {
+    // A network that loads or goes without links, or a hop between two
+    // nodes without a device, ticks without a room.
+    const notLoaded = {
+      focus: focusOf({
+        device: device("climate"),
+        route_sources: [{ ...zigbee, problem: "not_loaded" }],
+      }),
+      overview: xrayOverview(),
+    };
+    expect(focusTickMatters({ changed: ["links"], areas: [] }, notLoaded)).toBe(
+      true,
+    );
+  });
+
+  it("stays quiet on a link tick without a room for a device no network I read has", () => {
+    const unread = { focus: climate(), overview: xrayOverview() };
+    expect(focusTickMatters({ changed: ["links"], areas: [] }, unread)).toBe(
+      false,
+    );
+  });
+
+  it("asks again for a state only where something on the page is", () => {
+    expect(
+      focusTickMatters({ changed: ["states"], areas: ["hallway"] }, view),
+    ).toBe(true);
+    expect(
+      focusTickMatters({ changed: ["states"], areas: ["bedroom"] }, view),
+    ).toBe(false);
+  });
+
+  it("asks again for a state behind a hub on the way: it weighs the cause", () => {
+    const behind = {
+      focus: climate(),
+      overview: xrayOverview({
+        areas: [
+          {
+            id: "bedroom",
+            name: "Bedroom",
+            floor: null,
+            icon: null,
+            devices: ["motion"],
+          },
+        ],
+        devices: [overviewRow("motion", { hub: "plug" })],
+      }),
+    };
+
+    expect(
+      focusTickMatters({ changed: ["states"], areas: ["bedroom"] }, behind),
+    ).toBe(true);
+  });
+
+  it("asks again for a state further down behind a hub on the way", () => {
+    const behind = {
+      focus: climate(),
+      overview: xrayOverview({
+        areas: [
+          {
+            id: "attic",
+            name: "Attic",
+            floor: null,
+            icon: null,
+            devices: ["sensor"],
+          },
+        ],
+        devices: [
+          overviewRow("repeater", { hub: "coordinator" }),
+          overviewRow("sensor", { hub: "repeater" }),
+        ],
+      }),
+    };
+
+    expect(
+      focusTickMatters({ changed: ["states"], areas: ["attic"] }, behind),
+    ).toBe(true);
+  });
+
+  it("asks again for anything while the thing is not there", () => {
+    expect(
+      focusTickMatters(
+        { changed: ["states"], areas: ["bedroom"] },
+        { focus: undefined, overview: xrayOverview() },
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("the way home, as measured", () => {
+  const picked = (focus: XrayFocus) => readFocus(focus).picked;
+
+  it("reads the route hop by hop, from the device up to Home Assistant", () => {
+    const focus = measuredClimate();
+    const walked = picked(focus);
+    const route = readRoute(focus, walked);
+
+    expect(route.state).toBe("home");
+    expect(
+      route.hops.map((each) => [each.from.name, each.to.name, each.strength]),
+    ).toEqual([
+      ["Climate sensor", "Kitchen plug", "weak"],
+      ["Kitchen plug", "Zigbee coordinator", "strong"],
+    ]);
+    // The picked device is the stop the walk drew, not a new one.
+    expect(route.hops[0]!.from.stop).toBe(walked);
+    expect(route.integration).toBe("Zigbee Home Automation");
+    expect(route.weak).toBe(1);
+    expect(route.none).toBe(0);
+  });
+
+  it("is as old as its oldest hop", () => {
+    const route = readRoute(measuredClimate(), undefined);
+    expect(route.measured).toEqual({
+      at: "2026-12-04T08:00:00+00:00",
+      exact: true,
+    });
+  });
+
+  it("says a route that stops short of Home Assistant as such", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen")];
+    focus.route_known = false;
+    expect(readRoute(focus, undefined).state).toBe("short");
+  });
+
+  it("tells a network that says nothing from one I do not read", () => {
+    const silent = focusOf({ device: device("lamp"), route_sources: [zigbee] });
+    expect(readRoute(silent, undefined).state).toBe("unknown");
+
+    const unread = focusOf({ device: device("lamp") });
+    expect(readRoute(unread, undefined).state).toBe("not_read");
+  });
+
+  it("keeps the networks that could not be read", () => {
+    const focus = focusOf({
+      device: device("lamp"),
+      route_sources: [{ ...zigbee, problem: "not_loaded" }],
+    });
+    const route = readRoute(focus, undefined);
+
+    expect(route.state).toBe("unknown");
+    expect(route.problems.map((source) => source.problem)).toEqual([
+      "not_loaded",
+    ]);
+    expect(problemSentence(route.problems[0]!, t)).toBe(
+      'xray.links.problems.not_loaded {"integration":"Zigbee"}',
+    );
+  });
+
+  it("says a network with its link quality off in its own sentence", () => {
+    const source = {
+      ...zigbee,
+      integration: "mqtt",
+      title: "Zigbee2MQTT",
+      problem: "link_quality_off",
+    };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.link_quality_off {"integration":"Zigbee2MQTT"}',
+    );
+  });
+
+  it("says a server too old to know its links in its own sentence", () => {
+    const source = {
+      ...zigbee,
+      protocol: "thread",
+      integration: "matter",
+      title: "Matter",
+      problem: "server_too_old",
+    };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.server_too_old {"integration":"Matter"}',
+    );
+  });
+
+  it("names a border router without a device by its host name", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", null, {
+        protocol: "thread",
+        to_node: "4a:2f:00:00:00:00:00:01",
+        to_name: "otbr-living-room",
+        to_home: true,
+      }),
+    ];
+    const route = readRoute(focus, picked(focus));
+
+    expect(route.hops[0]!.to).toEqual({
+      address: "4a:2f:00:00:00:00:00:01",
+      stop: undefined,
+      name: "otbr-living-room",
+    });
+  });
+
+  it("says a problem it has no sentence for as could not read", () => {
+    const source = { ...zigbee, problem: "something_new" };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.could_not_read {"integration":"Zigbee"}',
+    );
+  });
+
+  it("draws a node without a device by its address, with no page", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", null, { to_node: "00:12:4b:00:00:00:00:ee" }),
+      hop(null, "coordinator", {
+        from_node: "00:12:4b:00:00:00:00:ee",
+        to_home: true,
+      }),
+    ];
+    const route = readRoute(focus, picked(focus));
+
+    expect(route.hops[0]!.to).toEqual({
+      address: "00:12:4b:00:00:00:00:ee",
+      stop: undefined,
+      name: "00:12:4b:00:00:00:00:ee",
+    });
+  });
+
+  it("names a node without a device the way its network does, when it does", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", null, { to_name: "Garden router" })];
+    expect(readRoute(focus, undefined).hops[0]!.to.name).toBe("Garden router");
+  });
+
+  it("never says a hop without a reading is fine", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { strength: null })];
+    const [only] = readRoute(focus, undefined).hops;
+
+    expect(strengthWord(only!.strength, t)).toBe(
+      "xray.focus.route.strength.unknown",
+    );
+    expect(hopSentence(only!, t)).toContain("xray.focus.route.said.unknown");
+  });
+
+  it("says Okay for medium, and that a message did not get there for none", () => {
+    expect(strengthWord("medium", t)).toBe("xray.focus.route.strength.medium");
+    expect(strengthWord("none", t)).toBe("xray.focus.route.strength.none");
+  });
+
+  it("says a hop worked out from who hears whom is probably the way", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { known_from: "hearing" })];
+    const [only] = readRoute(focus, undefined).hops;
+
+    expect(only!.probably).toBe(true);
+    expect(hopSentence(only!, t)).toContain("xray.focus.route.hop_probably");
+  });
+
+  it("takes a way of knowing it has not heard of yet as sure as its table", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { known_from: "tried" })];
+    expect(readRoute(focus, undefined).hops[0]!.probably).toBe(false);
+  });
+
+  it("tells the steps, and how many are weak or did not get there", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", "kitchen", { strength: "none" }),
+      hop("kitchen", "coordinator", { strength: "weak", to_home: true }),
+    ];
+    expect(routeSummary(readRoute(focus, undefined), t)).toEqual([
+      'xray.focus.route.say.steps {"count":2}',
+      'xray.focus.route.say.weak {"count":1}',
+      'xray.focus.route.say.none {"count":1}',
+    ]);
+    expect(routeSummary(readRoute(focusOf(), undefined), t)).toEqual([]);
+  });
+});
+
+describe("how old the route is", () => {
+  const now = new Date("2026-12-04T12:00:00Z");
+  const words = (at: string | null, exact: boolean) =>
+    measuredWords({ measured: { at, exact }, hops: [] }, "en", now, t);
+
+  it("says how long ago, at least how long ago, or that I do not know", () => {
+    expect(words("2026-12-04T10:00:00Z", true)).toBe(
+      'xray.focus.route.age.exact {"when":"2 hours ago"}',
+    );
+    expect(words("2026-12-04T10:00:00Z", false)).toBe(
+      'xray.focus.route.age.at_least {"when":"2 hours ago"}',
+    );
+    expect(words(null, false)).toBe("xray.focus.route.age.unknown");
+  });
+
+  it("does not believe a clock that is ahead, or one never set", () => {
+    // A minute ahead is a clock a bit off: that is now.
+    expect(words("2026-12-04T12:01:00Z", true)).toBe(
+      'xray.focus.route.age.exact {"when":"now"}',
+    );
+    expect(words("2026-12-05T12:00:00Z", true)).toBe(
+      "xray.focus.route.age.unknown",
+    );
+    expect(words("1970-01-01T00:00:00Z", true)).toBe(
+      "xray.focus.route.age.unknown",
+    );
+    expect(words("2000-01-01T00:00:00Z", false)).toBe(
+      "xray.focus.route.age.unknown",
+    );
+    expect(words("not a moment", true)).toBe("xray.focus.route.age.unknown");
+    // Long ago, but a real moment: said as it is.
+    expect(believableAt({ at: "2024-12-04T12:00:00Z", exact: true }, now)).toBe(
+      "2024-12-04T12:00:00Z",
+    );
+  });
+
+  it("takes the older of two, and unknown over both", () => {
+    const early = { at: "2026-12-04T08:00:00Z", exact: false };
+    const late = { at: "2026-12-04T10:00:00Z", exact: true };
+    expect(older(early, late)).toEqual(early);
+    expect(older(late, early)).toEqual(early);
+    expect(older(late, { at: null, exact: false })).toEqual({
+      at: null,
+      exact: false,
+    });
+    expect(older(late, { ...late, exact: false })).toEqual({
+      at: late.at,
+      exact: false,
+    });
+  });
+
+  it("says at least when the other hop is only at least, even a later one", () => {
+    // Measured at 10:00 or before: it may be older than the exact 08:00.
+    const exact = { at: "2026-12-04T08:00:00Z", exact: true };
+    const atMost = { at: "2026-12-04T10:00:00Z", exact: false };
+    expect(older(exact, atMost)).toEqual({ at: exact.at, exact: false });
+    expect(older(atMost, exact)).toEqual({ at: exact.at, exact: false });
+  });
+
+  it("does not know when, if any hop has a moment it cannot believe", () => {
+    const focus = measuredClimate();
+    focus.route[1]!.measured = { at: "2026-12-05T12:00:00Z", exact: true };
+    const read = readRoute(focus, undefined);
+    expect(measuredWords(read, "en", now, t)).toBe(
+      "xray.focus.route.age.unknown",
+    );
+  });
+});
+
+/** Home Assistant with X-ray's focus command, and a way to tick. */
+const withFocus = (answer: (() => XrayFocus) | "not_found" | "fails") => {
+  const fake = homeAssistant();
+  fake.state.xray = xrayOverview({
+    areas: [
+      {
+        id: "living",
+        name: "Living room",
+        floor: null,
+        icon: null,
+        devices: [],
+      },
+      { id: "hallway", name: "Hallway", floor: null, icon: null, devices: [] },
+      {
+        id: "utility",
+        name: "Utility room",
+        floor: null,
+        icon: null,
+        devices: [],
+      },
+    ],
+  });
+  let failing = answer === "fails";
+  const faked = fake.callWS.getMockImplementation()!;
+  fake.callWS.mockImplementation((async (message: Record<string, unknown>) => {
+    if (message.type !== "spook/xray/focus") {
+      return faked(message);
+    }
+    if (answer === "not_found") {
+      throw { code: "not_found", message: "There is no device." };
+    }
+    if (failing) {
+      throw { code: "unknown_error", message: "Broken." };
+    }
+    return structuredClone(answer === "fails" ? climate() : answer());
+  }) as typeof faked);
+
+  fake.hass.states = {
+    "sensor.climate_temperature": {
+      entity_id: "sensor.climate_temperature",
+      state: "21.5",
+      attributes: { unit_of_measurement: "°C" },
+    } as unknown as HassEntity,
+  };
+  fake.hass.formatEntityName = () => "Temperature";
+  fake.hass.formatEntityState = (state: HassEntity) =>
+    `${state.state} ${String(state.attributes.unit_of_measurement)}`;
+
+  const subscribe = vi.mocked(fake.hass.connection.subscribeMessage);
+  const tick = (event: XrayEvent) => {
+    const call = subscribe.mock.calls
+      .filter(([, message]) => message.type === "spook/xray/subscribe")
+      .pop();
+    (call?.[0] as ((event: XrayEvent) => void) | undefined)?.(event);
+  };
+  const asks = () =>
+    fake.callWS.mock.calls.filter(
+      ([message]) => message.type === "spook/xray/focus",
+    );
+  const heal = () => {
+    failing = false;
+  };
+  return { ...fake, tick, asks, heal };
+};
+
+describe("the page of a device", () => {
+  it("asks for the device once followed, and again when a tick matters", async () => {
+    const { hass, tick, asks } = withFocus(climate);
+    await mountPanel(hass, "/xray/device/climate");
+
+    expect(asks()).toHaveLength(1);
+    expect(asks()[0]?.[0]).toEqual({
+      type: "spook/xray/focus",
+      device_id: "climate",
+    });
+
+    tick({ changed: ["states"], areas: ["bedroom"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(1);
+
+    tick({ changed: ["states"], areas: ["utility"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(2);
+  });
+
+  it("asks for an entity by its ID", async () => {
+    const { hass, asks } = withFocus(climate);
+    await mountPanel(hass, "/xray/entity/sensor.climate_temperature");
+
+    expect(asks()[0]?.[0]).toEqual({
+      type: "spook/xray/focus",
+      entity_id: "sensor.climate_temperature",
+    });
+  });
+
+  it("gives a screen reader the walk as an ordered list of sentences", async () => {
+    const { hass } = withFocus(climate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const walk = wrapper.find("[data-xray-walk]");
+    expect(walk.element.tagName).toBe("OL");
+    const said = walk
+      .findAll("[data-xray-walk-card] .sr-only")
+      .map((sentence) => sentence.text());
+    expect(said).toEqual([
+      '<component.spook.config_panel.xray.focus.walk.picked {"device":"Climate sensor","area":"Living room"}>',
+      // The picked tile says itself, with every mark it has.
+      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}>',
+      '<component.spook.config_panel.xray.focus.walk.through {"device":"Hallway plug","area":"Hallway","from":"Climate sensor"}>',
+      '<component.spook.config_panel.xray.focus.walk.through {"device":"Zigbee coordinator","area":"Utility room","from":"Hallway plug"}>',
+    ]);
+    // The end of the walk says what it is.
+    expect(walk.find("[data-xray-walk-home]").text()).toContain(
+      'xray.focus.walk.home {"device":"Zigbee coordinator"}',
+    );
+  });
+
+  it("links every other device to its own walk, and the picked one to nothing", async () => {
+    const { hass } = withFocus(climate);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/device/climate?view=list",
+    );
+
+    const picked = wrapper.find('[data-xray-stop="climate"]');
+    expect(picked.element.tagName).toBe("DIV");
+    expect(picked.attributes("aria-current")).toBe("page");
+    const plug = wrapper.find('[data-xray-stop="plug"]');
+    // The view comes along, so the way back lands in the list.
+    expect(plug.attributes("href")).toBe("/xray/device/plug?view=list");
+    expect(plug.attributes("aria-label")).toContain("Hallway plug");
+  });
+
+  it("puts the keyboard on the name of the thing on arrival", async () => {
+    const { hass } = withFocus(climate);
+    await mountPanel(hass, "/xray/device/climate");
+    await flushPromises();
+
+    expect(document.activeElement?.textContent?.trim()).toBe("Climate sensor");
+    expect(
+      (document.activeElement as HTMLElement).dataset.xrayFocusHeading,
+    ).toBeDefined();
+  });
+
+  it("lands before the breadcrumb and the walk, so Tab goes on to them", async () => {
+    const { hass } = withFocus(climate);
+    await mountPanel(hass, "/xray/device/climate");
+    await flushPromises();
+
+    const landed = document.activeElement!;
+    const firstLink = document.querySelector("[data-xray-focus-main] a")!;
+    expect(
+      landed.compareDocumentPosition(firstLink) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps Home Assistant one select away", async () => {
+    const navigate = vi.fn();
+    vi.spyOn(window, "parent", "get").mockReturnValue({
+      customPanel: { navigate },
+    } as unknown as Window);
+    const { hass } = withFocus(climate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const open = wrapper.find("[data-xray-open-device]");
+    expect(open.attributes("href")).toBe("/config/devices/device/climate");
+    await open.trigger("click", { button: 0 });
+    expect(navigate).toHaveBeenCalledWith("/config/devices/device/climate");
+  });
+
+  it("shows the entities with their state, and counts the rest", async () => {
+    const { hass } = withFocus(climate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const entities = wrapper.find("[data-xray-focus-entities]");
+    const chip = entities.find("[data-xray-entity]");
+    expect(chip.text()).toContain("Temperature");
+    expect(chip.text()).toContain("21.5 °C");
+    expect(entities.text()).toContain(
+      'xray.focus.entities.not_shown {"count":2}',
+    );
+  });
+
+  it("says so when the device is not there, with the way back", async () => {
+    const { hass } = withFocus("not_found");
+    const { wrapper } = await mountPanel(hass, "/xray/device/gone?view=list");
+
+    const missing = wrapper.find("[data-xray-missing]");
+    expect(missing.text()).toContain("xray.focus.missing.device_title");
+    expect(wrapper.find("[data-xray-retry]").exists()).toBe(false);
+    expect(missing.find("a").attributes("href")).toBe("/xray?view=list");
+  });
+
+  it("puts the keyboard on the heading that says it is not there", async () => {
+    const { hass } = withFocus("not_found");
+    await mountPanel(hass, "/xray/device/gone");
+    await flushPromises();
+
+    const landed = document.activeElement as HTMLElement;
+    expect(landed.tagName).toBe("H2");
+    expect(landed.closest("[data-xray-missing]")).not.toBeNull();
+  });
+
+  it("does not call a part of a device alone", async () => {
+    const { hass } = withFocus(() => {
+      const answer = climate();
+      answer.device!.part_of = "plug";
+      answer.way_home[0]!.kind = "part_of";
+      return answer;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find('[data-xray-note="alone"]').exists()).toBe(false);
+  });
+
+  it("shows a twin in the room of its leader, where it is drawn", async () => {
+    const { hass } = withFocus(() => {
+      const answer = climate();
+      answer.device!.twin_of = "climate-zha";
+      answer.device!.same_as = ["climate-zha"];
+      answer.others["climate-zha"] = row("climate-zha", { area: "hallway" });
+      return answer;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const show = wrapper.find("[data-xray-show-in-room]");
+    expect(show.attributes("href")).toBe(
+      "/xray/area/hallway?device=climate-zha",
+    );
+  });
+
+  it("lands on the name of the thing after a retry", async () => {
+    const { hass, heal } = withFocus("fails");
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const retry = wrapper.find("[data-xray-retry]");
+    expect(retry.exists()).toBe(true);
+    (retry.element as HTMLElement).focus();
+    heal();
+    await retry.trigger("click");
+    await flushPromises();
+    await flushPromises();
+
+    expect(
+      (document.activeElement as HTMLElement).dataset.xrayFocusHeading,
+    ).toBeDefined();
+  });
+});
+
+describe("the way home on the page", () => {
+  it("draws the measured route with a sentence a hop, next to the walk", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    expect(route.attributes("data-state")).toBe("home");
+    const hops = route.find("[data-xray-route-hops]");
+    expect(hops.element.tagName).toBe("OL");
+    expect(
+      hops
+        .findAll("[data-xray-route-step] .sr-only")
+        .map((each) => each.text()),
+    ).toEqual([
+      '<component.spook.config_panel.xray.focus.route.hop {"from":"Climate sensor","to":"Kitchen plug","strength":"<component.spook.config_panel.xray.focus.route.said.weak>"}>',
+      // The picked tile says itself, with every mark it has.
+      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}>',
+      '<component.spook.config_panel.xray.focus.route.hop {"from":"Kitchen plug","to":"Zigbee coordinator","strength":"<component.spook.config_panel.xray.focus.route.said.strong>"}>',
+      '<component.spook.config_panel.xray.focus.route.home {"device":"Zigbee coordinator"}>',
+    ]);
+    // Its end is said by the hop before it: no empty item in the list.
+    expect(route.find("[data-xray-route-home]").attributes("aria-hidden")).toBe(
+      "true",
+    );
+
+    // What Home Assistant says stays, with the sentence that both are true.
+    expect(wrapper.find("[data-xray-registry]").text()).toContain(
+      "route.registry.both",
+    );
+    expect(wrapper.find("[data-xray-walk]").exists()).toBe(true);
+
+    // The side lists the same way, with how old it is.
+    expect(wrapper.find("[data-xray-focus-route]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-focus-way]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-focus-route-age]").text()).toContain(
+      "route.age.exact",
+    );
+  });
+
+  it("links a device on the route to its own page, and an address to none", async () => {
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.route = [
+        hop("climate", null, { to_node: "00:12:4b:00:00:00:00:ee" }),
+        hop(null, "kitchen", { from_node: "00:12:4b:00:00:00:00:ee" }),
+      ];
+      focus.route_known = false;
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    expect(route.attributes("data-state")).toBe("short");
+    const address = route.find(
+      '[data-xray-route-address="00:12:4b:00:00:00:00:ee"]',
+    );
+    expect(address.element.tagName).toBe("DIV");
+    expect(address.find("a").exists()).toBe(false);
+    expect(route.find('[data-xray-stop="kitchen"]').attributes("href")).toBe(
+      "/xray/device/kitchen",
+    );
+    expect(
+      route.find("[data-xray-route-short]").attributes("aria-hidden"),
+    ).toBe("true");
+    // No "up to Home Assistant" for a way that does not get there.
+    expect(route.find("[data-xray-route-intro]").exists()).toBe(false);
+    expect(route.find("[data-xray-route-home]").exists()).toBe(false);
+  });
+
+  it("links the first device on the route when it is not the picked one", async () => {
+    // The route of a part can start at the device it is part of.
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.route = [hop("kitchen", "coordinator", { to_home: true })];
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    const kitchen = route.find('[data-xray-stop="kitchen"]');
+    expect(kitchen.attributes("href")).toBe("/xray/device/kitchen");
+    expect(kitchen.attributes("aria-current")).toBeUndefined();
+  });
+
+  it("says the marks of a device on the route to a screen reader", async () => {
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.others.kitchen = { ...focus.others.kitchen!, state: "unavailable" };
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const kitchen = wrapper
+      .find("[data-xray-route]")
+      .find('[data-xray-stop="kitchen"]');
+    expect(kitchen.attributes("aria-label")).toContain(
+      "xray.focus.since.unknown",
+    );
+  });
+
+  it("says in one sentence that the network has not told the way", async () => {
+    const { hass } = withFocus(() => ({
+      ...climate(),
+      route_sources: [zigbee],
+    }));
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-route-unknown]").text()).toContain(
+      "route.unknown_no_name",
+    );
+    expect(wrapper.find("[data-xray-route-hops]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-walk]").exists()).toBe(true);
+  });
+
+  it("says a network that could not be read, with its own sentence", async () => {
+    const { hass } = withFocus(() => ({
+      ...climate(),
+      route_sources: [{ ...zigbee, problem: "could_not_read" }],
+    }));
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-route-problem]").text()).toContain(
+      'xray.links.problems.could_not_read {"integration":"Zigbee"}',
+    );
+    expect(wrapper.find("[data-xray-route-unknown]").exists()).toBe(false);
+  });
+
+  it("draws no route at all for a device of a network I do not read", async () => {
+    const { hass } = withFocus(climate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-route]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-registry]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-focus-way]").exists()).toBe(true);
+  });
+
+  it("asks again on a link tick, and on a state tick only about a room on the page", async () => {
+    const { hass, tick, asks } = withFocus(measuredClimate);
+    await mountPanel(hass, "/xray/device/climate");
+    expect(asks()).toHaveLength(1);
+
+    tick({ changed: ["states"], areas: ["bedroom"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(1);
+
+    tick({ changed: ["links", "states"], areas: ["bedroom"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(2);
+  });
+});

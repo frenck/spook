@@ -1,0 +1,97 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/53.update.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/53.update.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "e485f56850276b63",
+      "source": "29bb52000a7ef605",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "restart": "herstarten"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "26aed8ee5df0c708",
+      "source": "f3f8b743319fc313",
+      "glossary": {
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "label": "label"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "9957e310475d1b63",
+      "source": "d47a147f251f1e7f",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "install-all-updates",
+      "hash": "6d4238977269c90a",
+      "source": "8f3076d662793739",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "get-release-notes",
+      "hash": "af501d7b7b36d9c7",
+      "source": "9aa88e58c34e205f",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

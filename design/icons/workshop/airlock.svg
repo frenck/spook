@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>airlock, bubbler, waterslot, gärröhrchen, gärspund, fermentation lock, homebrew, bung</keywords>
+    <next-to>flask, beaker, bottle-tonic</next-to>
+  </metadata>
+  <path d="M7.25 2H16.75C17.16 2 17.5 2.34 17.5 2.75V3.5C17.5 3.83 17.29 4.1 17 4.21V14C17 14.55 16.55 15 16 15H13V18H16.5L15.5 22H8.5L7.5 18H11V15H8C7.45 15 7 14.55 7 14V4.21C6.71 4.1 6.5 3.83 6.5 3.5V2.75C6.5 2.34 6.84 2 7.25 2ZM9 6V10H11.25V6ZM12.75 10H15V6H12.75Z"/>
+</svg>

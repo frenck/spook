@@ -1,0 +1,69 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/61.statistics.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/61.statistics.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "07ed298c7f1f787e",
+      "source": "9474b1b5eba086ad",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "babeef9cc07bb093",
+      "source": "fc28aaf9f6560171",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "helper": "helper"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "c4d92ce62f5ca9d6",
+      "source": "b56726902803755e",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-sampling",
+      "hash": "4ce958607dd48beb",
+      "source": "7ced2d085c1421e4",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "cover": "cobertura",
+        "entity": "entidade",
+        "helper": "helper",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "user": "usuário",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    }
+  ]
+}

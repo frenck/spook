@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 import voluptuous as vol
 
 from homeassistant.components import automation, script
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import (
     CONF_CHOOSE,
     CONF_DEFAULT,
@@ -20,6 +21,7 @@ from homeassistant.const import (
     CONF_SERVICE,
     CONF_SERVICE_DATA,
     CONF_SERVICE_DATA_TEMPLATE,
+    CONF_SERVICE_TEMPLATE,
     CONF_THEN,
     ENTITY_MATCH_ALL,
     ENTITY_MATCH_NONE,
@@ -44,8 +46,10 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.template.helpers import resolve_area_id
 from homeassistant.util.hass_dict import HassKey
 
+from .configuration_cache import per_configuration, reading_for
 from .const import LOGGER
 from .core_compat import async_get_child_device_ids, async_get_device_entries
+from .entity_renames import async_get_entity_renames
 from .listeners import async_listen_once_tracked
 
 if TYPE_CHECKING:
@@ -54,19 +58,77 @@ if TYPE_CHECKING:
     from homeassistant.core import Event, HomeAssistant
 
 
-# Entity domains to ignore when filtering unknown entities. These can be
-# created on the fly by an action, so a reference to one that does not exist
-# yet is not necessarily broken.
+# Entity domains whose missing entities are left alone when filtering unknown
+# entities. A group or a device tracker can be made on the fly: `group.set`
+# and `device_tracker.see` do it, and so do Node-RED, AppDaemon and Python
+# scripts setting a state. A reference to one that does not exist yet is not
+# necessarily broken.
 #
-# Scenes used to be in here for the same reason. They are not any more: a
-# scene created by an action is found by scanning for `scene.create` instead,
-# which reports the genuinely missing ones rather than none of them. The same
-# treatment is possible for `group.set` and `device_tracker.see`.
+# Unless there is evidence it existed and is gone: Home Assistant deleted it,
+# or Spook saw it being renamed. Then it is reported like any other entity,
+# see `REPORTED_WHEN_GONE_DOMAINS`. Notifications are never reported, evidence
+# or not: Home Assistant does not give a notification a state any more, so a
+# reference to one names nothing either way.
+#
+# Scenes used to be in here as well. They are not any more: a scene created by
+# an action is found by scanning for `scene.create` instead. That does not work
+# for groups and trackers, as too much of what makes those is outside of
+# anything Spook can read.
 IGNORED_ENTITY_DOMAINS = (
     "device_tracker.",
     "group.",
     "persistent_notification.",
 )
+
+# Of the domains above, those reported after all once they are gone on record,
+# see `async_is_gone_on_record`.
+REPORTED_WHEN_GONE_DOMAINS = (
+    "device_tracker.",
+    "group.",
+)
+
+# Where a config entry is while Home Assistant still tries to set it up: in
+# between attempts, and during one. An entry that keeps retrying goes from
+# one to the other and back on every attempt. Leaving the attempt out would
+# have a look that lands in the middle of one report what the moments around
+# it do not, and nothing would come along to take that back. A very first
+# attempt counts as well: wherever it ends up, loaded or failed, is a change
+# the repairs look again for, see `_config_entry_fingerprint`.
+SETTING_UP_STATES = frozenset(
+    {ConfigEntryState.SETUP_RETRY, ConfigEntryState.SETUP_IN_PROGRESS}
+)
+
+# The domains a plain value has to be in to be taken for an entity ID, past
+# the ones of the entity platforms: integrations with entities of their own.
+ADDITIONAL_DOMAINS = [
+    "alert",
+    "automation",
+    "counter",
+    "group",
+    "input_boolean",
+    "input_button",
+    "input_datetime",
+    "input_number",
+    "input_select",
+    "input_text",
+    "person",
+    "plant",
+    "proximity",
+    "schedule",
+    "script",
+    "sun",
+    "tag",
+    "timer",
+    "zone",
+]
+
+KNOWN_DOMAINS = [platform.value for platform in Platform] + ADDITIONAL_DOMAINS
+
+# Core's own pattern of an entity ID (`homeassistant/core.py`), with the
+# domain narrowed down to the known ones.
+_OBJECT_ID = r"(?!_)[\da-z_]+(?<!_)"
+_DOMAIN = r"(?:" + "|".join(KNOWN_DOMAINS) + r")"
+ENTITY_ID_PATTERN = _DOMAIN + r"\." + _OBJECT_ID
 
 # `scene.create` builds a scene at runtime, named after its `scene_id`.
 _SCENE_CREATE_ACTIONS = ("scene.create",)
@@ -99,7 +161,10 @@ class EntityIDsCache:
 
     entity_ids: set[str] | None = None
     entity_ids_by_domain: dict[str, list[str]] | None = None
-    created_scene_ids: set[str] | None = None
+    # The scenes automations and scripts create, and the configurations that
+    # was read from: the answer holds for as long as those are the very same.
+    created_scene_ids: frozenset[str] = frozenset()
+    created_scenes_read_from: tuple[dict[str, Any], ...] | None = None
     rename_suggestions: dict[str, str | None] | None = None
     deleted_entities: dict[str, er.DeletedRegistryEntry] | None = None
     unsubscribe: Callable[[], None] | None = None
@@ -161,7 +226,6 @@ def async_setup_all_entity_ids_cache_invalidation(
         LOGGER.debug("Clearing all_entity_ids cache.")
         cache.entity_ids = None
         cache.entity_ids_by_domain = None
-        cache.created_scene_ids = None
 
     @callback
     def _clear_cache_and_suggestions(*_args: Any) -> None:
@@ -295,6 +359,18 @@ def _find_created_scene_ids(config: Any) -> set[str]:
     return scene_ids
 
 
+@per_configuration
+def _scene_ids_created_by(config: dict[str, Any]) -> frozenset[str]:
+    """Return the scene IDs one automation or script creates.
+
+    Remembered per configuration, so this follows a reload by itself: Home
+    Assistant keeps the configuration of an automation that did not change,
+    and hands a changed one a new one. Frozen, because what is remembered is
+    shared with whoever asks next.
+    """
+    return frozenset(_find_created_scene_ids(config))
+
+
 @callback
 def async_get_created_scene_ids(hass: HomeAssistant) -> set[str]:
     """Return scene entity IDs that configured actions create at runtime.
@@ -303,36 +379,64 @@ def async_get_created_scene_ids(hass: HomeAssistant) -> set[str]:
     nothing in the registry knows about it until then, and after a restart it
     is gone again until the action runs once more. Referencing one is not a
     broken reference, so collect them and treat them as known.
+
+    Not cached with the entity IDs. A reload that adds or removes a
+    `scene.create` adds or removes no entity, so nothing would tell that
+    cache. What tells is the configuration itself: Home Assistant keeps the
+    one of an automation that did not change, and hands a changed one a new
+    one. So the answer is kept for as long as every configuration is still
+    the very same, which is cheap to see, and this is asked a lot: once for
+    every issue that is written.
     """
-    cache = _async_get_cache(hass)
+    configured: list[tuple[Any, dict[str, Any]]] = []
+    instances = hass.data.get(DATA_INSTANCES, {})
 
-    if (scene_ids := cache.created_scene_ids) is None:
-        scene_ids = set()
-        instances = hass.data.get(DATA_INSTANCES, {})
-        for domain in (automation.DOMAIN, script.DOMAIN):
-            if (entity_component := instances.get(domain)) is None:
+    for domain in (automation.DOMAIN, script.DOMAIN):
+        if (entity_component := instances.get(domain)) is None:
+            continue
+
+        for entity in entity_component.entities:
+            if isinstance(entity, _UNAVAILABLE_ENTITY_CLASSES):
+                # Kept around for a configuration Home Assistant rejected.
+                # It cannot run, so it creates nothing.
                 continue
-            for entity in entity_component.entities:
-                if isinstance(entity, _UNAVAILABLE_ENTITY_CLASSES):
-                    # Kept around for a configuration Home Assistant rejected.
-                    # It cannot run, so it creates nothing.
-                    continue
 
-                if (raw_config := getattr(entity, "raw_config", None)) is not None:
-                    scene_ids |= _find_created_scene_ids(raw_config)
-        cache.created_scene_ids = scene_ids
-        LOGGER.debug(
-            "Spook found %s scenes created by configured actions", len(scene_ids)
+            raw_config = getattr(entity, "raw_config", None)
+            if isinstance(raw_config, dict):
+                configured.append((entity, raw_config))
+
+    cache = _async_get_cache(hass)
+    read_from = cache.created_scenes_read_from
+    if (
+        read_from is not None
+        and len(read_from) == len(configured)
+        and all(
+            raw_config is known
+            for (_, raw_config), known in zip(configured, read_from, strict=True)
         )
+    ):
+        return set(cache.created_scene_ids)
 
-    return scene_ids.copy()
+    scene_ids: set[str] = set()
+    for entity, raw_config in configured:
+        # Kept with the automation or script it was read from, so a
+        # reload that drops one drops what was read from it too.
+        with reading_for(entity):
+            scene_ids |= _scene_ids_created_by(raw_config)
+
+    cache.created_scene_ids = frozenset(scene_ids)
+    cache.created_scenes_read_from = tuple(raw_config for _, raw_config in configured)
+
+    return scene_ids
 
 
 @callback
-def async_get_all_entity_ids(
-    hass: HomeAssistant, *, include_all_none: bool = False
-) -> set[str]:
-    """Return entity IDs known to Home Assistant or treated as known by Spook."""
+def _async_get_existing_entity_ids(hass: HomeAssistant) -> set[str]:
+    """Return the cached entity IDs that exist, without the created scenes.
+
+    The cache itself, not a copy: whoever asks here reads it and never
+    changes it.
+    """
     cache = _async_get_cache(hass)
 
     if (entity_ids := cache.entity_ids) is None:
@@ -345,28 +449,34 @@ def async_get_all_entity_ids(
         }
         entity_ids_from_states = hass.states.async_entity_ids()
 
-        combined_entity_ids = entity_ids_from_registry.union(
+        # The ignored domains are in here too: a group that exists is known,
+        # and only one that is missing gets asked about its domain.
+        entity_ids = entity_ids_from_registry.union(
             entity_ids_from_states,
             KNOWN_TIME_DATE_ENTITY_IDS,
-            async_get_created_scene_ids(hass),
         )
-
-        # Filter out ignored domains
-        entity_ids = {
-            entity_id
-            for entity_id in combined_entity_ids
-            if not entity_id.startswith(IGNORED_ENTITY_DOMAINS)
-        }
         cache.entity_ids = entity_ids
         LOGGER.debug(
             "Spook's all_entity_ids cache populated with %s entities",
             len(entity_ids),
         )
 
-    # Return a copy from the cache, optionally adding ALL/NONE
+    return entity_ids
+
+
+@callback
+def async_get_all_entity_ids(
+    hass: HomeAssistant, *, include_all_none: bool = False
+) -> set[str]:
+    """Return entity IDs known to Home Assistant or treated as known by Spook."""
+    # A copy from the cache, with the scenes created right now. Optionally
+    # adding ALL/NONE.
+    known_entity_ids = _async_get_existing_entity_ids(hass).union(
+        async_get_created_scene_ids(hass)
+    )
     if include_all_none:
-        return entity_ids.union({ENTITY_MATCH_ALL, ENTITY_MATCH_NONE})
-    return entity_ids.copy()
+        known_entity_ids |= {ENTITY_MATCH_ALL, ENTITY_MATCH_NONE}
+    return known_entity_ids
 
 
 @callback
@@ -381,11 +491,22 @@ def async_get_all_entity_ids_by_domain(hass: HomeAssistant) -> dict[str, list[st
 
     if (by_domain := cache.entity_ids_by_domain) is None:
         by_domain = {}
-        for entity_id in async_get_all_entity_ids(hass):
+        for entity_id in _async_get_existing_entity_ids(hass):
             by_domain.setdefault(entity_id.split(".", 1)[0], []).append(entity_id)
         cache.entity_ids_by_domain = by_domain
 
-    return by_domain
+    # The created scenes follow their configuration, not this cache, so they
+    # are added on the way out. Into a new mapping: the cached one is handed
+    # to a thread as it is, and is never changed in place.
+    existing_scene_ids = by_domain.get(Platform.SCENE, [])
+    created_scene_ids = async_get_created_scene_ids(hass).difference(existing_scene_ids)
+    if not created_scene_ids:
+        return by_domain
+
+    return {
+        **by_domain,
+        Platform.SCENE: [*existing_scene_ids, *sorted(created_scene_ids)],
+    }
 
 
 @callback
@@ -470,8 +591,14 @@ def async_filter_known_area_ids(
 
 
 @callback
-def async_get_all_device_ids(hass: HomeAssistant) -> set[str]:
-    """Return all device IDs, known to Home Assistant."""
+def async_get_all_device_ids(
+    hass: HomeAssistant, *, include_split_ids: bool = True
+) -> set[str]:
+    """Return all device IDs, known to Home Assistant.
+
+    Without ``include_split_ids``, only the devices the registry lists: what
+    the frontend has, and looks a device up in.
+    """
     device_registry = dr.async_get(hass)
 
     device_ids: set[str] = set()
@@ -484,7 +611,7 @@ def async_get_all_device_ids(hass: HomeAssistant) -> set[str]:
         # devices, so anything targeting it keeps working. Those IDs are known,
         # just not enumerated.
         # Can be removed when Core drops composite devices in 2027.8.
-        if device.composite_device_id is not None:
+        if include_split_ids and device.composite_device_id is not None:
             device_ids.add(device.composite_device_id)
 
     # Child devices arrived in Home Assistant Core 2026.9. They are not part of
@@ -604,6 +731,54 @@ NEVER_AN_ENTITY_PREFIXES = ("trigger.entity_id", "this.entity_id", "browser_enti
 
 
 @callback
+def async_is_gone_on_record(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether there is evidence an entity existed and is gone.
+
+    The evidence is the entity registry's record of deleting it, or Spook's
+    own record of it being renamed. Never for an entity ID that something
+    carries right now: Home Assistant hands the ID of a deleted entity to the
+    next one that asks, and `group.set` takes one without asking the registry
+    at all.
+    """
+    registry = er.async_get(hass)
+    if (
+        registry.async_get(entity_id) is not None
+        or hass.states.get(entity_id) is not None
+    ):
+        return False
+
+    if async_get_entity_renames(hass).async_renamed_to(entity_id) is not None:
+        return True
+
+    if (remembered := async_get_deleted_entities(hass).get(entity_id)) is None:
+        return False
+
+    # Checked against the registry as it is now. Home Assistant forgetting a
+    # deleted entity raises no event, so the cached map can still name one it
+    # let go of, and the description of the issue asks the registry too.
+    deleted = registry.deleted_entities.get(
+        (remembered.domain, remembered.platform, remembered.unique_id)
+    )
+    return deleted is not None and deleted.entity_id == entity_id
+
+
+@callback
+def async_is_ignored_entity_id(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether a missing entity ID is left alone for its domain.
+
+    Only asked about one that is not known, so the registry lookups behind
+    the evidence are left for the rare group or tracker that is missing.
+    """
+    if not entity_id.startswith(IGNORED_ENTITY_DOMAINS):
+        return False
+
+    return not (
+        entity_id.startswith(REPORTED_WHEN_GONE_DOMAINS)
+        and async_is_gone_on_record(hass, entity_id)
+    )
+
+
+@callback
 def async_filter_known_entity_ids(
     hass: HomeAssistant,
     entity_ids: Iterable[str],
@@ -612,7 +787,7 @@ def async_filter_known_entity_ids(
     """Filter out known entity IDs, and names that are actions.
 
     This callback version skips template processing. For template support,
-    use async_filter_known_entity_ids_with_templates instead.
+    use `action_extraction.async_unknown_entity_ids` instead.
     """
     if known_entity_ids is None:
         known_entity_ids = async_get_all_entity_ids(hass)
@@ -626,13 +801,43 @@ def async_filter_known_entity_ids(
         for entity_id in split_comma_separated_entity_ids(entity_id_raw):
             if (
                 not entity_id.startswith(NEVER_AN_ENTITY_PREFIXES)
-                and not entity_id.startswith(IGNORED_ENTITY_DOMAINS)
                 and entity_id not in known_entity_ids
                 and valid_entity_id(entity_id)
+                and not async_is_ignored_entity_id(hass, entity_id)
             ):
                 result.add(entity_id)
 
     return async_drop_existing_action_names(hass, result)
+
+
+@callback
+def async_miscased_entity_ids(
+    hass: HomeAssistant, entity_ids: Iterable[str]
+) -> set[str]:
+    """Return the entity IDs written with capitals, exactly as written.
+
+    The frontend looks an entity up exactly as the card names it, and every
+    entity Home Assistant has is lower case. So `light.Kitchen` is never
+    found, not even when `light.kitchen` exists, and the card shows it as
+    unavailable. Reported as written, so the repair shows what was typed.
+
+    Only one that is an entity ID once lower cased counts, and it passes the
+    same checks as any other; anything else was never meant as one.
+    """
+    written_as: dict[str, set[str]] = {}
+    for entity_id in entity_ids:
+        if (lower_cased := entity_id.lower()) != entity_id:
+            written_as.setdefault(lower_cased, set()).add(entity_id)
+
+    # Nothing counts as known here: whether the lower case one exists or
+    # not, the card names something that does not.
+    return {
+        entity_id
+        for lower_cased in async_filter_known_entity_ids(
+            hass, entity_ids=written_as, known_entity_ids=set()
+        )
+        for entity_id in written_as[lower_cased]
+    }
 
 
 @callback
@@ -737,6 +942,32 @@ def async_template_floors_not_found(hass: HomeAssistant, values: set[str]) -> se
 
 
 @callback
+def async_template_floors_or_areas_not_found(
+    hass: HomeAssistant, values: set[str]
+) -> set[str]:
+    """Return the values `floor_id` and `floor_name` find neither a floor nor an area for.
+
+    `floor_id` takes a floor name or alias, `floor_name` a floor ID, and
+    both then what `area_id` takes: an area name or alias, an entity ID, a
+    device ID. A value any floor or area has, in any of those ways, is
+    left out, whichever of the two it was handed to: handed the wrong one
+    it finds nothing, but calling it an unknown floor would be wrong too.
+    An area on no floor is left out as well: the area is there.
+    """
+    area_registry = ar.async_get(hass)
+    floor_registry = fr.async_get(hass)
+    return {
+        value
+        for value in values
+        if floor_registry.async_get_floor(value) is None
+        and floor_registry.async_get_floor_by_name(value) is None
+        and not floor_registry.async_get_floors_by_alias(value)
+        and area_registry.async_get_area(value) is None
+        and resolve_area_id(hass, value) is None
+    }
+
+
+@callback
 def async_template_labels_not_found(hass: HomeAssistant, values: set[str]) -> set[str]:
     """Return the values the label lookups find no label for.
 
@@ -780,6 +1011,29 @@ def async_get_disabled_integrations(hass: HomeAssistant) -> set[str]:
 
 
 @callback
+def async_get_retrying_integrations(hass: HomeAssistant) -> set[str]:
+    """Return the integrations still trying to set up, with nothing loaded yet.
+
+    An integration whose setup is retried is installed and configured, and
+    Home Assistant keeps trying on its own. Its actions come back the moment
+    it loads. The outage is real, but it is not the automation that is
+    broken, and Spook already shows it with the integrations that failed.
+
+    Only with none of its config entries loaded. One that is loaded has the
+    integration's actions registered already, so an action still missing
+    then is missing for real, usually a typo.
+    """
+    entries = hass.config_entries.async_entries()
+    with_loaded_entries = {
+        entry.domain for entry in entries if entry.state is ConfigEntryState.LOADED
+    }
+
+    return {
+        entry.domain for entry in entries if entry.state in SETTING_UP_STATES
+    } - with_loaded_entries
+
+
+@callback
 def async_filter_known_services(
     hass: HomeAssistant,
     *,
@@ -794,6 +1048,11 @@ def async_filter_known_services(
     Those are left out too. A typo in such an action only shows up once the
     integration is enabled again, which is when it would break anyway.
 
+    The same goes for an action of an integration Home Assistant is still
+    trying to set up, see `async_get_retrying_integrations`. One that gave up,
+    with a setup or migration error, stays reported: that one does not come
+    back on its own.
+
     With `made_from_blueprint`, an action of an integration that is not
     loaded at all is left out as well. A blueprint written for several
     integrations calls each of them in a branch of its own, and only the
@@ -807,14 +1066,15 @@ def async_filter_known_services(
     if known_services is None:
         known_services = async_get_all_services(hass)
 
-    disabled_integrations = async_get_disabled_integrations(hass)
+    integrations_left_out = async_get_disabled_integrations(hass)
+    integrations_left_out |= async_get_retrying_integrations(hass)
 
     unknown = {
         service.lower()
         for service in services - known_services
         if isinstance(service, str)
         and service
-        and service.lower().split(".", 1)[0] not in disabled_integrations
+        and service.lower().split(".", 1)[0] not in integrations_left_out
     }
     if not unknown or not made_from_blueprint:
         return unknown
@@ -872,6 +1132,8 @@ def is_not_an_entity_id(value: str) -> bool:
         not value.strip()
         or valid_entity_id(lower_cased)
         or lower_cased in (ENTITY_MATCH_ALL, ENTITY_MATCH_NONE)
+        # The ignored domains whatever the evidence: an entity gone on record
+        # had a valid entity ID, and this value is not one.
         or lower_cased.startswith((*NEVER_AN_ENTITY_PREFIXES, *IGNORED_ENTITY_DOMAINS))
         # A pattern, like `light.*`, is never meant as one entity.
         or "*" in value
@@ -898,9 +1160,14 @@ def async_find_services_in_sequence(  # noqa: C901
 
         action = cv.determine_script_action(step)
 
+        # Validation turns a templated `service_template` into a Template,
+        # which the known-services filter drops. A plain name stays text, and
+        # Home Assistant calls it like `action`.
         if action == cv.SCRIPT_ACTION_CALL_SERVICE:
             called_services.update(
-                step[key] for key in (CONF_SERVICE, "action") if key in step
+                step[key]
+                for key in (CONF_SERVICE, "action", CONF_SERVICE_TEMPLATE)
+                if key in step
             )
 
         if action == cv.SCRIPT_ACTION_CHOOSE:

@@ -1,0 +1,71 @@
+# Spook Colour Blind Blue-Yellow: the Spook theme, for blue-yellow
+# colour blindness.
+#
+# For tritanopia, where blue and green look alike, and yellow fades toward
+# pink. What a tritanopia simulation keeps furthest apart, at the lightness
+# each colour already has: danger stays red, success becomes a pure green
+# (a teal green reads as blue), warnings turn yellow (amber reads as the
+# red of danger), and information turns a pure blue.
+#
+# Each new colour has exactly the lightness of the one it replaces, so
+# every contrast stays what it was; only the hue moves.
+Spook Colour Blind Blue-Yellow 👻:
+  extends: Spook 👻
+
+  # Success: a pure green.
+  ha-color-green-05: "#031603"
+  ha-color-green-10: "#052305"
+  ha-color-green-20: "#0a3a0a"
+  ha-color-green-30: "#0a510a"
+  ha-color-green-40: "#036803"
+  ha-color-green-50: "#008a00"
+  ha-color-green-60: "#00ae00"
+  ha-color-green-70: "#32c832"
+  ha-color-green-80: "#7ddf7d"
+  ha-color-green-90: "#c1f2c1"
+  ha-color-green-95: "#e2f9e2"
+
+  # Warning: yellow.
+  ha-color-orange-05: "#131300"
+  ha-color-orange-10: "#1f1f00"
+  ha-color-orange-20: "#353500"
+  ha-color-orange-30: "#494900"
+  ha-color-orange-40: "#5d5d00"
+  ha-color-orange-50: "#797900"
+  ha-color-orange-60: "#9a9a00"
+  ha-color-orange-70: "#b4b400"
+  ha-color-orange-80: "#d0d000"
+  ha-color-orange-90: "#eeee00"
+  ha-color-orange-95: "#fafa00"
+
+  # States in orange, like an alarm that is arming or a lock that is
+  # locking: the yellow of warnings too.
+  orange-color: "#b6b600"
+
+  modes:
+    light:
+      ha-color-fill-warning-loud-resting: "#727206"
+      ha-color-fill-warning-loud-hover: "#5d5d00"
+      ha-color-fill-warning-loud-active: "#727206"
+      ha-color-on-warning-quiet: "#5d5d00"
+      ha-color-on-warning-normal: "#494900"
+      ha-color-on-success-quiet: "#036803"
+      ha-color-on-success-normal: "#0a510a"
+      warning-color: "#727206"
+      success-color: "#047b04"
+      info-color: "#5858f0"
+
+    dark:
+      ha-color-fill-warning-loud-resting: "#b7b704"
+      ha-color-fill-warning-loud-hover: "#d0d000"
+      ha-color-fill-warning-loud-active: "#9a9a00"
+      ha-color-on-warning-normal: "#b7b704"
+      ha-color-border-warning-loud: "#b7b704"
+      ha-color-fill-success-loud-resting: "#41d641"
+      ha-color-fill-success-loud-hover: "#7be97b"
+      ha-color-fill-success-loud-active: "#10bd10"
+      ha-color-on-success-normal: "#41d641"
+      ha-color-border-success-loud: "#41d641"
+      warning-color: "#b7b704"
+      success-color: "#41d641"
+      info-color: "#9898fc"

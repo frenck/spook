@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ab_ble_gateway",
+  "repository": "chkuendig/hass-ab_ble_gateway",
+  "name": "April Brother BLE Gateway",
+  "device": "April Brother AB BLE Gateway V4",
+  "reviewed": {
+    "ref": "2026.11.1",
+    "manifest_sha256": "907bb461f07062ad8a173c6df30292f179e1e725ab03cf4cd94cc5023ea71240",
+    "config_flow_sha256": "cb0ce6c1779444f8ff7070839ab8ce6a4f05a58b1ef7b939dc40927be76af8fb",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:23-25 announces only _xbg._tcp. config_flow.py:56-85 indexes the TXT keys hw (59) and mac (62), so an announcement without either never gets a card, and turns away a gateway whose hw does not start with 4. (59-61). The /info request in config_flow.py:141-142 only fetches the MAC and auth state for the form, the identity is settled by then"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_xbg._tcp.local.",
+        "properties": {
+          "hw": "4.*",
+          "mac": "*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:23-25. config_flow.py:59 aborts unless TXT hw starts with 4. and config_flow.py:62 indexes mac, so the matcher asks for both. _xbg._tcp is April Brother's own type: their gw4-config-tool (js/equipments.js) browses it to find its gateways. Upstream issue #6 shows a real gateway getting past these lines into the confirm step"
+    }
+  ],
+  "left_out": ["homekit: an empty matcher, and not in Spook's discovery yet"]
+}

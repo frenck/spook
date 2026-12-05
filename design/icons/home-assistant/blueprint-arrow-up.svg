@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>blueprint, template, update, newer version, arrow up, upgrade</keywords>
+    <next-to>floor-plan, file-cad, database-arrow-up</next-to>
+  </metadata>
+  <path d="M8 5H22V15.17L20.41 13.59Q19.96 13.13 19.5 12.97V8.5H14.5V10H18V13H18.41Q18 13.17 17.59 13.59L15.17 16H12V8.5H10.5V17.5H14.06Q14 17.74 14 18Q14 20 16 20V21H8ZM4.5 3C5.88 3 7 4.12 7 5.5V18.5C7 19.88 5.88 21 4.5 21C3.12 21 2 19.88 2 18.5V5.5C2 4.12 3.12 3 4.5 3ZM19 15L22 18H20V22H18V18H16Z"/>
+</svg>

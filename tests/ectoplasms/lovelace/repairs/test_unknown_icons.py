@@ -6,11 +6,24 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
+from custom_components.spook import icon_checking
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_icons import (
     SpookRepair,
 )
+from custom_components.spook.repairs import CouldNotLook, LookOutcome
 import pytest
-from tests.icon_helpers import ICON_VERSION, install_frontend, uninstall_frontend
+from tests.icon_helpers import (
+    ICON_NAMES,
+    ICON_VERSION,
+    install_frontend,
+    uninstall_frontend,
+)
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
+    async_last_look_on,
+    stored,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -213,7 +226,7 @@ async def test_no_frontend_means_nothing_is_judged(
     """Without the frontend's list there is nothing to tell icons apart by."""
     uninstall_frontend(monkeypatch)
 
-    assert (
+    with pytest.raises(CouldNotLook, match="The icons of the frontend"):
         await _async_reported(
             hass,
             issue_registry,
@@ -222,5 +235,128 @@ async def test_no_frontend_means_nothing_is_judged(
                 sidebar_icon="mdi:ghost-sidebar",
             ),
         )
-        is None
+
+    assert async_issue_about(issue_registry, _ISSUE) is None
+
+
+async def test_icons_that_cannot_be_read_keep_what_was_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Test no list to judge by is no icon that is fine now.
+
+    The icon is the same as before. A start with a frontend built for
+    development has no list, and finds the issue from before up. Clearing it
+    would say the icon is drawn.
+    """
+    dashboard = _dashboard({"type": "button", "icon": "mdi:ghost-bulb"})
+    assert await _async_reported(hass, issue_registry, dashboard)
+    repair = SpookRepair(hass)
+    repair._dashboards = {"lovelace": dashboard}  # noqa: SLF001
+
+    # The list is read once per run, so it is gone the way a start finds it.
+    uninstall_frontend(monkeypatch)
+    hass.data.pop(icon_checking.DATA_MDI_ICONS)
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert async_issue_about(issue_registry, _ISSUE)
+
+    # Readable again, and judged as usual: the icon is in this list.
+    install_frontend(monkeypatch, tmp_path / "fixed", (*ICON_NAMES, "ghost-bulb"))
+    hass.data.pop(icon_checking.DATA_MDI_ICONS)
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert async_issue_about(issue_registry, _ISSUE) is None
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views or an icon in the sidebar has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_an_icon_in_the_sidebar_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard with no views but an icon in the sidebar looks fine.
+
+    The icon is set with the dashboard, not in it, and is read all the same.
+    """
+    dashboards = {
+        "map": stored(
+            {"strategy": {"type": "map"}}, url_path="map", sidebar_icon="mdi:home"
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
+
+    assert outcome is LookOutcome.FINE
+
+
+@pytest.mark.parametrize(("enabled", "expected"), [(True, True), (False, False)])
+async def test_spook_icons_are_judged_while_the_bundle_draws_them(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    enabled: bool,
+    expected: bool,
+) -> None:
+    """A `spook:` name Spook does not have, when its dashboard bundle is built."""
+
+    async def _async_has_dashboard_bundle(_hass: HomeAssistant) -> bool:
+        return enabled
+
+    monkeypatch.setattr(
+        icon_checking, "async_has_dashboard_bundle", _async_has_dashboard_bundle
+    )
+    dashboard = _dashboard(
+        {"type": "tile", "entity": "light.a", "icon": "spook:ghost"},
+        {"type": "tile", "entity": "light.b", "icon": "spook:gohst"},
+    )
+
+    reported = await _async_reported(hass, issue_registry, dashboard)
+
+    if not expected:
+        assert reported is None
+        return
+    assert reported
+    assert reported["icons"] == (
+        "- `spook:gohst` (not one of Spook's icons, did you mean `spook:ghost`?)"
     )

@@ -1,0 +1,35 @@
+[
+  {
+    "about": "Otodata's company ID without an OTO packet, the case upstream's tests turn away",
+    "protocol": "bluetooth",
+    "name": "AA:BB:CC:DD:EE:02",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": false,
+    "manufacturer_data": {
+      "945": "58595a313233340000000000000000000000000000000000"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "An OTO packet of a type upstream does not know (made up)",
+    "protocol": "bluetooth",
+    "name": "AA:BB:CC:DD:EE:03",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {
+      "945": "4f544f585858580000000000000000000000000000000000"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "An iBeacon from the same kind of device, as upstream's tests have it",
+    "protocol": "bluetooth",
+    "name": "AA:BB:CC:DD:EE:04",
+    "address": "AA:BB:CC:DD:EE:04",
+    "connectable": false,
+    "manufacturer_data": {
+      "76": "0215a4552f9f"
+    },
+    "service_uuids": []
+  }
+]

@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Sonoff in LAN mode: name, host, port and address from the debug log in AlexxIT/SonoffLAN issue 839; the TXT keys are the ones core/ewelink/local.py reads, with the values eWeLink's LAN protocol sends",
+    "type": "_ewelink._tcp.local.",
+    "name": "eWeLink_100149d906._ewelink._tcp.local.",
+    "hostname": "eWeLink_100149d906.local.",
+    "ip_address": "10.0.0.136",
+    "port": 8081,
+    "properties": {
+      "txtvers": "1",
+      "id": "100149d906",
+      "type": "plug",
+      "apivers": "1",
+      "seq": "12",
+      "encrypt": "true",
+      "iv": "MTIzNDU2Nzg5MDEyMzQ1Ng==",
+      "data1": "q8XwGd0n3bSxp2yKq0aU4w=="
+    }
+  }
+]

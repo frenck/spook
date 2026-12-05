@@ -1,0 +1,93 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/55.persistent-notification.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/55.persistent-notification.md",
+  "language": "fr",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "32eff8e0aa7795f2",
+      "source": "8dcdd54928c9b9d6",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "277d488e36358773",
+      "source": "fe41d90f472a7e57",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "integration": "intégration",
+        "sidebar": "barre latérale",
+        "state": "état",
+        "template": "modèle",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "93975851af8a36a0",
+      "source": "9cc359f1a24e0f9b",
+      "glossary": {
+        "action": "action",
+        "integration": "intégration"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-notifications",
+      "hash": "ea2bbac5c1c02fa2",
+      "source": "438cac2e9bcda394",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Description": "Description",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list": "liste",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

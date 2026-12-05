@@ -1,0 +1,20 @@
+source: https://www.home-assistant.io/docs/configuration/templating/#labels
+note: >-
+  A markdown card listing the entities and the areas with a label. The label
+  lookups want a label, by its ID or name, so what they are handed is read as
+  written. The house is empty, so both are reported. `labels` hands back the
+  labels of an entity, a device or an area, so what it is handed is no label
+  of the dashboard.
+expect:
+  labels:
+    find: [Night lights, outdoor]
+    not_find: [Kitchen]
+---
+type: markdown
+title: Night lights
+content: >-
+  {% for entity in label_entities('Night lights') %}
+  - {{ state_attr(entity, 'friendly_name') }}
+  {% endfor %}
+  Outside: {{ 'outdoor' | label_areas | count }} areas.
+  The kitchen carries {{ labels('Kitchen') | count }} labels.

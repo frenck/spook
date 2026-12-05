@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A zApp on its own service type",
+    "type": "_zapp._tcp.local.",
+    "name": "zapp-1234567._zapp._tcp.local.",
+    "hostname": "zapp-1234567.local.",
+    "ip_address": "192.168.1.100",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "The same zApp's web server, its host name in capitals: DNS reads it without",
+    "type": "_http._tcp.local.",
+    "name": "zapp-1234567._http._tcp.local.",
+    "hostname": "ZAPP-1234567.local.",
+    "ip_address": "192.168.1.100",
+    "port": 80,
+    "properties": {}
+  }
+]

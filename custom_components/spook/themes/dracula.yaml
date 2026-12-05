@@ -1,0 +1,294 @@
+# Dracula, by Zeno Rocha: a dark theme, purple and pink on a dark gray
+# night. Dracula for the night, Alucard, its light side, for the day.
+# https://draculatheme.com/spec, MIT licence, Copyright (c) 2023 Dracula
+# Theme.
+#
+# Its backgrounds, its text and its colours are Dracula's own: those of
+# Dracula in dark mode, those of Alucard in light mode. Buttons are its
+# purple, the accent its pink. Dracula reads at level AA, 4.5:1 or more,
+# nearly as it is: only its red is a touch lighter. Alucard's colours are
+# darkened just enough to read on it. Darkened, its orange comes too close
+# to its red, so warnings are Alucard's yellow by day: the hue the spec
+# itself picks for a warning. Their comment gray is too faint for text, so
+# secondary text is that gray, lighter at night and darker by day.
+# Grayed-out text is exempt.
+Dracula 👻:
+  # Purple, Alucard's, at step 40, and the steps of the frontend around it,
+  # for light mode. Dark mode has its own, below: Dracula's purple. Step 40
+  # is links and small text in light mode.
+  ha-color-primary-05: "#0d0625"
+  ha-color-primary-10: "#19103d"
+  ha-color-primary-20: "#2d1f61"
+  ha-color-primary-30: "#44318e"
+  ha-color-primary-40: "#644ac9"
+  ha-color-primary-50: "#7e6edb"
+  ha-color-primary-60: "#978dea"
+  ha-color-primary-70: "#afa9f7"
+  ha-color-primary-80: "#c9c5ff"
+  ha-color-primary-90: "#dedcfe"
+  ha-color-primary-95: "#e8e8ff"
+
+  # The grays of Dracula, from the page of dark mode up, its comment gray
+  # in the middle, and the backgrounds of Alucard for light mode.
+  ha-color-neutral-05: "#21222c"
+  ha-color-neutral-10: "#282a36"
+  ha-color-neutral-20: "#343746"
+  ha-color-neutral-30: "#44475a"
+  ha-color-neutral-40: "#6272a4"
+  ha-color-neutral-50: "#56648f"
+  ha-color-neutral-60: "#7584b6"
+  ha-color-neutral-70: "#8d9fd4"
+  ha-color-neutral-80: "#ceccc0"
+  ha-color-neutral-90: "#dedccf"
+  ha-color-neutral-95: "#efeddc"
+
+  # Red, for danger and errors: Alucard's at 40, Dracula's at 60.
+  ha-color-red-05: "#210101"
+  ha-color-red-10: "#370402"
+  ha-color-red-20: "#590c06"
+  ha-color-red-30: "#82180d"
+  ha-color-red-40: "#b92719"
+  ha-color-red-50: "#dd5240"
+  ha-color-red-60: "#ff736e"
+  ha-color-red-70: "#ff9f98"
+  ha-color-red-80: "#fec4bf"
+  ha-color-red-90: "#fee0dd"
+  ha-color-red-95: "#ffedeb"
+
+  # Yellow, for warnings by day: Alucard's at 40. The frontend calls this
+  # scale orange. Dark mode has its own, below: Dracula's orange.
+  ha-color-orange-05: "#110c00"
+  ha-color-orange-10: "#201800"
+  ha-color-orange-20: "#362a00"
+  ha-color-orange-30: "#504000"
+  ha-color-orange-40: "#745e00"
+  ha-color-orange-50: "#8e7c3d"
+  ha-color-orange-60: "#a79764"
+  ha-color-orange-70: "#beb186"
+  ha-color-orange-80: "#d5cba9"
+  ha-color-orange-90: "#e8dfc4"
+  ha-color-orange-95: "#f1ead2"
+
+  # Green, for success: Alucard's at 40, Dracula's at 60.
+  ha-color-green-05: "#011100"
+  ha-color-green-10: "#021f01"
+  ha-color-green-20: "#053402"
+  ha-color-green-30: "#0a4e04"
+  ha-color-green-40: "#137009"
+  ha-color-green-50: "#1fb74f"
+  ha-color-green-60: "#50fa7b"
+  ha-color-green-70: "#86fe9c"
+  ha-color-green-80: "#b6ffc0"
+  ha-color-green-90: "#d5ffda"
+  ha-color-green-95: "#e4ffe6"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#b92719"
+
+      ha-color-surface-default: "#fffbeb"
+
+      # Quiet buttons and their text, a step darker than the frontend
+      # picks, to read on their own tint, also on hover.
+      ha-color-on-primary-quiet: "#44318e"
+      ha-color-on-primary-normal: "#44318e"
+      ha-color-on-neutral-quiet: "#1f1f1f"
+      ha-color-on-neutral-normal: "#1f1f1f"
+      ha-color-on-danger-quiet: "#82180d"
+      ha-color-on-danger-normal: "#82180d"
+      ha-color-on-warning-quiet: "#504000"
+      ha-color-on-warning-normal: "#504000"
+      ha-color-on-success-quiet: "#0a4e04"
+      ha-color-on-success-normal: "#0a4e04"
+
+      # Fields in Alucard's floating background, hovered a shade darker,
+      # with a border in its comment gray, to find an empty field or
+      # checkbox by.
+      ha-color-form-background: "#efeddc"
+      ha-color-form-background-hover: "#dedccf"
+      ha-color-border-neutral-normal: "#6c664b"
+
+      # Gray buttons in Alucard's comment gray: white text reads on it.
+      ha-color-fill-neutral-loud-resting: "#6c664b"
+      ha-color-fill-neutral-loud-hover: "#58533b"
+      ha-color-fill-neutral-loud-active: "#6c664b"
+
+      # Danger, warning and success, with white text. The label of a field
+      # with an error is in this red too.
+      ha-color-fill-danger-loud-resting: "#b92719"
+      ha-color-fill-danger-loud-hover: "#82180d"
+      ha-color-fill-danger-loud-active: "#b92719"
+      ha-color-fill-warning-loud-resting: "#745e00"
+      ha-color-fill-warning-loud-hover: "#504000"
+      ha-color-fill-warning-loud-active: "#745e00"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#137009"
+      ha-color-fill-success-loud-hover: "#0a4e04"
+      ha-color-fill-success-loud-active: "#137009"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Alucard's purple for links, buttons and the focus ring, and its
+      # pink for the accent. Both carry white text.
+      primary-color: "#644ac9"
+      accent-color: "#a3144d"
+      ha-color-focus: "#644ac9"
+      primary-background-color: "#efeddc"
+      # The code editor's gutter too: on the page, so its line numbers in
+      # the secondary text read.
+      secondary-background-color: "#efeddc"
+      card-background-color: "#fffbeb"
+      clear-background-color: "#fffbeb"
+      ha-card-border-color: "#dedccf"
+      lovelace-background: "#efeddc"
+
+      ha-color-text-primary: "#1f1f1f"
+      ha-color-text-secondary: "#676147"
+      primary-text-color: "#1f1f1f"
+      secondary-text-color: "#676147"
+      disabled-text-color: "#a19b80"
+      state-icon-color: "#676147"
+
+      error-color: "#b92719"
+      warning-color: "#745e00"
+      success-color: "#137009"
+      info-color: "#006793"
+
+      # YAML and templates, in Alucard's colours for code. All of them:
+      # the frontend's own for light mode are made for white.
+      codemirror-property: "#006793"
+      codemirror-variable: "#1f1f1f"
+      codemirror-def: "#137009"
+      codemirror-keyword: "#a3144d"
+      codemirror-string: "#745e00"
+      codemirror-string-2: "#745e00"
+      codemirror-string2: "#745e00"
+      codemirror-number: "#644ac9"
+      codemirror-atom: "#644ac9"
+      codemirror-builtin: "#006793"
+      codemirror-type: "#006793"
+      codemirror-qualifier: "#137009"
+      codemirror-variable-2: "#9e480c"
+      codemirror-variable-3: "#006793"
+      codemirror-tag: "#a3144d"
+      codemirror-meta: "#a3144d"
+      codemirror-attribute: "#137009"
+      codemirror-operator: "#a3144d"
+      codemirror-comment: "#676147"
+
+    dark:
+      # Dracula's purple, for links, buttons and the focus ring, with dark
+      # text on it. Its own scale: light mode's is Alucard's.
+      ha-color-primary-05: "#160c24"
+      ha-color-primary-10: "#241735"
+      ha-color-primary-20: "#38274f"
+      ha-color-primary-30: "#513b6f"
+      ha-color-primary-40: "#725699"
+      ha-color-primary-50: "#9875ca"
+      ha-color-primary-60: "#bd93f9"
+      ha-color-primary-70: "#cfb0fe"
+      ha-color-primary-80: "#e0cdfe"
+      ha-color-primary-90: "#ede4fe"
+      ha-color-primary-95: "#f5efff"
+      ha-color-fill-primary-loud-resting: "#bd93f9"
+      ha-color-fill-primary-loud-hover: "#d6acff"
+      ha-color-fill-primary-loud-active: "#bd93f9"
+      ha-color-on-primary-loud: "#21222c"
+      ha-color-border-primary-loud: "#bd93f9"
+      ha-color-focus: "#bd93f9"
+
+      # Dracula's orange, for warnings at night, at step 60.
+      ha-color-orange-05: "#201001"
+      ha-color-orange-10: "#321d06"
+      ha-color-orange-20: "#4d3213"
+      ha-color-orange-30: "#6f4b23"
+      ha-color-orange-40: "#9b6c39"
+      ha-color-orange-50: "#ce9353"
+      ha-color-orange-60: "#ffb86c"
+      ha-color-orange-70: "#fecc98"
+      ha-color-orange-80: "#fedebe"
+      ha-color-orange-90: "#feecda"
+      ha-color-orange-95: "#fff3e7"
+
+      # Gray buttons keep white text, on Dracula's comment gray, hovered a
+      # shade darker.
+      ha-color-fill-neutral-loud-resting: "#6272a4"
+      ha-color-fill-neutral-loud-hover: "#56648f"
+      ha-color-fill-neutral-loud-active: "#6272a4"
+
+      ha-color-on-neutral-normal: "#8d9fd4"
+
+      # Fields sit inset, in Dracula's darker background, like its sidebar,
+      # hovered darker still, with a border in its comment gray, to find an
+      # empty field or checkbox by.
+      ha-color-form-background: "#21222c"
+      ha-color-form-background-hover: "#191a21"
+      ha-color-border-neutral-normal: "#6272a4"
+
+      # Danger, warning and success the same way as the purple: Dracula's
+      # own red, orange and green as the fill, with dark text. The label of
+      # a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#ff5555"
+      ha-color-fill-danger-loud-hover: "#ff6e6e"
+      ha-color-fill-danger-loud-active: "#ff5555"
+      ha-color-on-danger-loud: "#21222c"
+      ha-color-on-danger-normal: "#ff736e"
+      ha-color-border-danger-normal: "#ff5555"
+      ha-color-border-danger-loud: "#ff5555"
+      ha-color-fill-warning-loud-resting: "#ffb86c"
+      ha-color-fill-warning-loud-hover: "#fecc98"
+      ha-color-fill-warning-loud-active: "#ffb86c"
+      ha-color-on-warning-loud: "#21222c"
+      ha-color-on-warning-normal: "#ffb86c"
+      ha-color-border-warning-normal: "#ffb86c"
+      ha-color-border-warning-loud: "#ffb86c"
+      ha-color-fill-success-loud-resting: "#50fa7b"
+      ha-color-fill-success-loud-hover: "#69ff94"
+      ha-color-fill-success-loud-active: "#50fa7b"
+      ha-color-on-success-loud: "#21222c"
+      ha-color-on-success-normal: "#50fa7b"
+      ha-color-border-success-loud: "#50fa7b"
+
+      # Its pink for the accent, with dark text on it too.
+      primary-color: "#bd93f9"
+      accent-color: "#ff79c6"
+      text-primary-color: "#21222c"
+      primary-background-color: "#21222c"
+      secondary-background-color: "#343746"
+      card-background-color: "#282a36"
+      clear-background-color: "#21222c"
+      ha-card-border-color: "#44475a"
+      lovelace-background: "#21222c"
+
+      ha-color-text-primary: "#f8f8f2"
+      ha-color-text-secondary: "#8d9fd4"
+      primary-text-color: "#f8f8f2"
+      secondary-text-color: "#8d9fd4"
+      disabled-text-color: "#6272a4"
+      state-icon-color: "#8d9fd4"
+
+      error-color: "#ff736e"
+      warning-color: "#ffb86c"
+      success-color: "#50fa7b"
+      info-color: "#8be9fd"
+
+      codemirror-property: "#8be9fd"
+      codemirror-variable: "#f8f8f2"
+      codemirror-def: "#50fa7b"
+      codemirror-keyword: "#ff79c6"
+      codemirror-string: "#f1fa8c"
+      codemirror-string-2: "#f1fa8c"
+      codemirror-string2: "#f1fa8c"
+      codemirror-number: "#bd93f9"
+      codemirror-atom: "#bd93f9"
+      codemirror-builtin: "#8be9fd"
+      codemirror-type: "#8be9fd"
+      codemirror-qualifier: "#50fa7b"
+      codemirror-variable-2: "#ffb86c"
+      codemirror-variable-3: "#8be9fd"
+      codemirror-tag: "#ff79c6"
+      codemirror-meta: "#ff79c6"
+      codemirror-attribute: "#50fa7b"
+      codemirror-operator: "#ff79c6"
+      codemirror-comment: "#8d9fd4"

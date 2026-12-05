@@ -1,0 +1,88 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/45.frontend.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/45.frontend.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "86f544a457dc15df",
+      "source": "8da8a62b8b82b864",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "sidebar": "サイドバー"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "ccd88d369cbeed15",
+      "source": "d310799271a7e592",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "sidebar": "サイドバー"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "b287fb35af47ef95",
+      "source": "20c0dc24df924e20",
+      "glossary": {
+        "action": "アクション"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-panel",
+      "hash": "be98405bb8495790",
+      "source": "bbfc298139c87d20",
+      "glossary": {
+        "Settings": "設定",
+        "Dashboards": "ダッシュボード",
+        "Energy": "エネルギー",
+        "Add action": "アクションを追加",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "sidebar": "サイドバー",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "no targets": "対象なし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

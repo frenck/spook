@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>solenoid valve, open, energized</keywords>
+    <next-to>valve-open, pipe-valve, flash</next-to>
+  </metadata>
+  <path d="M8 2H16C16.55 2 17 2.45 17 3V8.5C17 9.05 16.55 9.5 16 9.5H13V13.67C14.17 14.08 15 15.19 15 16.5C15 17.81 14.17 18.92 13 19.33V20H11V19.33C9.83 18.92 9 17.81 9 16.5C9 15.19 9.83 14.08 11 13.67V9.5H8C7.45 9.5 7 9.05 7 8.5V3C7 2.45 7.45 2 8 2ZM2 11H4V22H2ZM20 11H22V22H20ZM9 4.25V5.25H15V4.25ZM9 6.5V7.5H15V6.5Z"/>
+</svg>

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An enecess ecoMain, built from the matcher and the fields the flow reads (const.py:47-48), not captured",
+    "type": "_http._tcp.local.",
+    "name": "enecess-main-EM2400123._http._tcp.local.",
+    "hostname": "enecess-main-EM2400123.local.",
+    "ip_address": "192.168.1.50",
+    "port": 80,
+    "properties": {}
+  }
+]

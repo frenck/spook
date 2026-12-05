@@ -1,0 +1,429 @@
+"""Tests for the spook__marketplace_install tool."""
+
+# pylint: disable=wrong-import-order,redefined-outer-name
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from homeassistant.auth.const import GROUP_ID_ADMIN
+from homeassistant.components.marketplace.const import (
+    DOMAIN as MARKETPLACE_DOMAIN,
+    SIGNAL_REPOSITORY_INSTALLED,
+)
+from homeassistant.components.marketplace.enums import RepositoryCategory
+from homeassistant.components.marketplace.exceptions import (
+    GitHubAnonymousRateLimitError,
+    MarketplaceError,
+    ReplacesBuiltInNotConfirmedError,
+    RepositoryBusyError,
+)
+from homeassistant.core import callback
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+import pytest
+from tests.ectoplasms.marketplace.conftest import fake_install
+
+if TYPE_CHECKING:
+    from pytest_homeassistant.common import MockUser
+
+    from homeassistant.components.marketplace.repositories.base import Repository
+    from homeassistant.core import HomeAssistant
+
+    from tests.ectoplasms.marketplace.conftest import AddRepository, CallTool
+
+_NAME = "spook__marketplace_install"
+
+
+async def test_install(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test the newest version is installed, and the result says what it did."""
+    repository = add_repository("someone/thing", domain="thing")
+    installs = fake_install(repository, restart=True)
+    signalled: list[Repository] = []
+
+    @callback
+    def _installed(installed: Repository) -> None:
+        signalled.append(installed)
+
+    async_dispatcher_connect(hass, SIGNAL_REPOSITORY_INSTALLED, _installed)
+
+    result = await call(_NAME, hass_admin_user, repository="someone/thing")
+
+    assert not result.error
+    assert result.data == {
+        "repository": "someone/thing",
+        "action": "installed",
+        "version_before": None,
+        "version_after": "1.0.0",
+        "restart_required": True,
+        "reload_dashboards": False,
+    }
+    # No version asked for, so none handed on: the Marketplace picks it.
+    assert installs == [None]
+    # What adds its update entity.
+    assert signalled == [repository]
+
+
+async def test_install_a_given_version(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a version asked for is the one installed."""
+    repository = add_repository("someone/card", RepositoryCategory.PLUGIN)
+    installs = fake_install(repository)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="someone/card", version="0.9.0"
+    )
+
+    assert installs == ["0.9.0"]
+    assert result.data["version_after"] == "0.9.0"
+    assert result.data["restart_required"] is False
+    assert result.data["reload_dashboards"] is True
+
+
+async def test_install_says_a_resource_waits_for_a_restart(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test the restart repair of the Marketplace counts, as it does for it.
+
+    A dashboard resource installed into a folder the Marketplace created
+    this session is served after a restart. The Marketplace says so with a
+    repair, not on the repository.
+    """
+    repository = add_repository("someone/card", RepositoryCategory.PLUGIN)
+    fake_install(repository)
+    ir.async_create_issue(
+        hass,
+        MARKETPLACE_DOMAIN,
+        f"restart_required_{repository.data.id}_tags/1.0.0",
+        is_fixable=True,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key="restart_required",
+        translation_placeholders={"name": "Card"},
+    )
+
+    result = await call(_NAME, hass_admin_user, repository="someone/card")
+
+    assert result.data["restart_required"] is True
+
+
+async def test_install_asks_before_replacing_a_built_in(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test replacing a built-in integration needs the user's yes first."""
+    repository = add_repository("someone/better-light", domain="light")
+    installs = fake_install(repository)
+
+    result = await call(_NAME, hass_admin_user, repository="someone/better-light")
+
+    assert result.error
+    assert "replaces the built-in light integration" in result.data["error"]
+    assert "confirm_replace_built_in" in result.data["error"]
+    assert not installs
+    assert not repository.data.installed
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        repository="someone/better-light",
+        confirm_replace_built_in=True,
+    )
+
+    assert not result.error
+    assert repository.data.installed
+
+
+async def test_install_of_a_version_leaves_the_built_in_check_to_core(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a given version is not judged by the domain of the newest one.
+
+    Another version can declare another domain, which only the install reads.
+    Here the domain known now is a built-in, the version asked for is not.
+    """
+    repository = add_repository("someone/was-a-light", domain="light")
+    installs = fake_install(repository)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="someone/was-a-light", version="0.9.0"
+    )
+
+    assert not result.error
+    assert installs == ["0.9.0"]
+
+
+async def test_install_tells_core_finding_a_built_in(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test the Marketplace's own refusal is told the same way.
+
+    The version that is downloaded decides the domain, so the Marketplace
+    can find out only then.
+    """
+    repository = add_repository("someone/renamed", domain="renamed")
+    fake_install(
+        repository, error=ReplacesBuiltInNotConfirmedError("someone/renamed", "sun")
+    )
+
+    result = await call(_NAME, hass_admin_user, repository="someone/renamed")
+
+    assert result.error
+    assert "replaces the built-in sun integration" in result.data["error"]
+
+
+@pytest.mark.parametrize(
+    ("exception", "message"),
+    [
+        (GitHubAnonymousRateLimitError(), "connect GitHub in the Marketplace"),
+        (RepositoryBusyError("someone/thing"), "is being installed"),
+        (
+            MarketplaceError(
+                translation_domain=MARKETPLACE_DOMAIN,
+                translation_key="requires_newer_home_assistant",
+                translation_placeholders={"version": "2099.1.0"},
+            ),
+            "requires Home Assistant 2099.1.0",
+        ),
+        (MarketplaceError("Boo"), "Installing someone/thing failed: Boo."),
+    ],
+)
+async def test_install_failures_are_answers(
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+    exception: Exception,
+    message: str,
+) -> None:
+    """Test what the Marketplace refuses with becomes a message to pass on."""
+    repository = add_repository("someone/thing", domain="thing")
+    fake_install(repository, error=exception)
+
+    result = await call(_NAME, hass_admin_user, repository="someone/thing")
+
+    assert result.error
+    assert message in result.data["error"]
+    assert not repository.data.installed
+    # Nothing was written, so there is nothing to say about where it stands.
+    assert "version_after" not in result.data
+
+
+async def test_install_that_fails_after_writing_says_where_it_stands(
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a failure after the files were written still says what changed.
+
+    The step after the download can fail, and by then the new version is on
+    disk and a restart may be waited for. Hearing only that it failed would
+    leave the user with a house that changed and nobody telling them.
+    """
+    repository = add_repository("someone/thing", domain="thing", version="1.0.0")
+
+    async def _async_install_repository(ref: str | None) -> None:
+        repository.data.installed = True
+        repository.data.installed_version = ref or repository.data.last_version
+        repository.pending_restart = True
+        msg = "Boo! The step after the download went wrong"
+        raise MarketplaceError(msg)
+
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001
+
+    result = await call(_NAME, hass_admin_user, repository="someone/thing")
+
+    assert result.error
+    assert "went wrong" in result.data["error"]
+    assert "files were written" in result.data["error"]
+    assert result.data["repository"] == "someone/thing"
+    assert result.data["version_before"] is None
+    assert result.data["version_after"] == "1.0.0"
+    assert result.data["restart_required"] is True
+    assert result.data["reload_dashboards"] is False
+
+
+async def test_install_that_fails_before_writing_does_not_claim_it_wrote(
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a restart waited for from before is not put on a failed attempt.
+
+    A failure before anything was written leaves the version as it was. A
+    restart that was already waited for is still worth saying, but not as
+    something this attempt did.
+    """
+    repository = add_repository("someone/thing", domain="thing")
+    repository.pending_restart = True
+    fake_install(repository, error=MarketplaceError("Boo! GitHub said no"))
+
+    result = await call(_NAME, hass_admin_user, repository="someone/thing")
+
+    assert result.error
+    assert "GitHub said no" in result.data["error"]
+    assert "files were written" not in result.data["error"]
+    assert "waited for before this attempt" in result.data["error"]
+    assert result.data["version_before"] is None
+    assert result.data["version_after"] is None
+    assert result.data["restart_required"] is True
+
+
+async def test_install_that_fails_after_writing_the_same_version(
+    hass_admin_user: MockUser,
+    add_repository: AddRepository,
+    call: CallTool,
+) -> None:
+    """Test a restart that is new says files were written, version or not.
+
+    Installing the version that is installed writes its files again. When a
+    step after that fails, the version did not change, but the restart
+    waited for since did.
+    """
+    repository = add_repository(
+        "someone/thing", domain="thing", installed=True, installed_version="1.0.0"
+    )
+
+    async def _async_install_repository(_ref: str | None) -> None:
+        repository.pending_restart = True
+        msg = "Boo! The step after the download went wrong"
+        raise MarketplaceError(msg)
+
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001
+
+    result = await call(
+        "spook__marketplace_set_version",
+        hass_admin_user,
+        repository="someone/thing",
+        version="main",
+    )
+
+    assert result.error
+    assert "files were written" in result.data["error"]
+    assert result.data["version_before"] == "1.0.0"
+    assert result.data["version_after"] == "1.0.0"
+    assert result.data["restart_required"] is True
+
+
+async def test_install_of_an_unknown_version(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a version that does not exist points at where the versions are."""
+    repository = add_repository("someone/thing", domain="thing")
+    fake_install(
+        repository,
+        error=MarketplaceError(
+            translation_domain=MARKETPLACE_DOMAIN,
+            translation_key="version_without_repository_manifest",
+            translation_placeholders={
+                "repository": "someone/thing",
+                "version": "9.9.9",
+            },
+        ),
+    )
+
+    result = await call(
+        _NAME, hass_admin_user, repository="someone/thing", version="9.9.9"
+    )
+
+    assert result.error
+    assert "Version 9.9.9 of someone/thing" in result.data["error"]
+    assert "include_releases" in result.data["error"]
+
+
+async def test_install_refuses_an_unusable_version(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a version the Marketplace would never take is refused first."""
+    repository = add_repository("someone/thing", domain="thing")
+    installs = fake_install(repository)
+
+    result = await call(
+        _NAME, hass_admin_user, repository="someone/thing", version="../etc"
+    )
+
+    assert result.error
+    assert "not a version the Marketplace can install" in result.data["error"]
+    assert not installs
+
+
+async def test_install_of_something_installed(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test something installed points at the tool for another version."""
+    repository = add_repository(
+        "someone/thing", domain="thing", installed=True, installed_version="0.9.0"
+    )
+    installs = fake_install(repository)
+
+    result = await call(_NAME, hass_admin_user, repository="someone/thing")
+
+    assert result.error
+    assert "spook__marketplace_set_version" in result.data["error"]
+    assert not installs
+
+
+@pytest.mark.usefixtures("marketplace")
+async def test_install_of_an_unknown_repository(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a repository the Marketplace does not know is an answer."""
+    result = await call(_NAME, hass_admin_user, repository="nobody/nothing")
+
+    assert result.error
+    assert "spook__marketplace_search" in result.data["error"]
+
+
+async def test_install_needs_the_warning_read(
+    hass: HomeAssistant, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test an administrator who did not read the warning installs nothing."""
+    repository = add_repository("someone/thing", domain="thing")
+    installs = fake_install(repository)
+    other_admin = await hass.auth.async_create_user(
+        "Other admin", group_ids=[GROUP_ID_ADMIN]
+    )
+
+    result = await call(_NAME, other_admin, repository="someone/thing")
+
+    assert result.error
+    assert "read the warning" in result.data["error"]
+    assert not installs
+
+
+async def test_install_is_for_administrators(
+    hass_read_only_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a user who is not an administrator installs nothing."""
+    repository = add_repository("someone/thing", domain="thing")
+    installs = fake_install(repository)
+
+    result = await call(_NAME, hass_read_only_user, repository="someone/thing")
+
+    assert result.error
+    assert "administrators" in result.data["error"]
+    assert not installs
+    assert not repository.data.installed
+
+
+async def test_install_needs_a_user(
+    add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test an install without a user is refused."""
+    repository = add_repository("someone/thing", domain="thing")
+    installs = fake_install(repository)
+
+    result = await call(_NAME, None, repository="someone/thing")
+
+    assert result.error
+    assert "no user" in result.data["error"]
+    assert not installs
+    assert not repository.data.installed

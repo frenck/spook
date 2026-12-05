@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "fcast",
+  "repository": "Folkman/ha-fcast",
+  "name": "FCast",
+  "device": "FCast receiver",
+  "reviewed": {
+    "ref": "v0.2.9",
+    "manifest_sha256": "3759a82d696f701183cbb4ccb31f52ca73c919f3b29c0e1801a3994c4872e3ff",
+    "config_flow_sha256": "e0ffcc0e5acdd450c77cccd4bbaa5fade1da7278704ece1a4c692fb90bf290fe",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14 matches the FCast protocol's service type. config_flow.py:70-90 takes every announcement, keys on the instance name and asks to confirm. FUTO's receivers announce _fcast._tcp (futo-org/fcast crates/receiver-core/src/mdns.rs, instance FCast-<hostname>, port 46899; receivers/android DiscoveryService.kt); the integration's author does not ship the receiver"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_fcast._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:14. The FCast receiver's own service type, from FUTO's receiver code. A receiver can also announce _googlecast._tcp when its Google Cast option is on; that announcement is Home Assistant's cast, this one is not"
+    }
+  ]
+}

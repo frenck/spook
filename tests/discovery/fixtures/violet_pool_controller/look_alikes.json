@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A machine named violet on plain HTTP: the rule Spook leaves out",
+    "type": "_http._tcp.local.",
+    "name": "violet._http._tcp.local.",
+    "hostname": "violet.local.",
+    "ip_address": "192.168.178.56",
+    "port": 80,
+    "properties": {}
+  }
+]

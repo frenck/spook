@@ -1,0 +1,42 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "pax_ble",
+  "repository": "eriknn/ha-pax_ble",
+  "name": "Pax & Vent-Axia Bluetooth",
+  "device": "Pax or Vent-Axia fan",
+  "reviewed": {
+    "ref": "v1.1.32",
+    "manifest_sha256": "517bcbe4ab9be34841419b9a596bdd5021bc583db0582b1256949e84a7e4651e",
+    "config_flow_sha256": "7c5be3520798cd10ba0d8a141741a81395f35f8e5ef4ef125f278b65d2be4d1e",
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches three names exactly. config_flow.py:95-117 takes every one of them by MAC address and goes on to the form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "PAX Calima"
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: PAX Calima, a Calima-protocol extractor fan (the integration's README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Pax Levante"
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: Pax Levante, a Calima-protocol extractor fan (the integration's README)"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Vent-Axia Svara"
+      },
+      "class": "a",
+      "evidence": "The whole name, no wildcard: Vent-Axia Svara, a Calima-protocol extractor fan (the integration's README)"
+    }
+  ]
+}

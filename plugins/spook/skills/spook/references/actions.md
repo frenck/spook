@@ -4,7 +4,66 @@
 
 Call these like any other action, as `domain.action`, with fields under `data:` and the target under `target:`. Many of them live on the domain they act on, not on `spook`.
 
+## alarm_control_panel
+
+### `alarm_control_panel.set_default_code`: Set default code
+
+Sets the code one or more alarm control panels use when an action is called without one, like Default code in their settings. Empty or null takes it away.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The alarm control panel entity/entities to change.
+- `default_code` (required, text): The code to use when none is given. Empty or null takes it away.
+
+Documentation: https://spook.boo/alarm-control-panel#set-default-code
+
+## assist_pipeline
+
+### `assist_pipeline.set_preferred`: Set preferred pipeline
+
+Makes an Assist pipeline the preferred one, like on the voice assistants page. Voice devices left on preferred follow it. One that is preferred already is left alone. The response holds the pipeline that was preferred before, to switch back to.
+
+Response: on request.
+
+Data:
+
+- `pipeline` (required, assist_pipeline): The pipeline to make preferred: pick it, or give its name as the voice assistants page shows it. Example: `Local voice`.
+
+Documentation: https://spook.boo/assist-pipeline#set-preferred-pipeline
+
 ## automation
+
+### `automation.get_traces`: Get traces
+
+Returns a summary of the last runs of an automation: when, the trigger that started it, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `automation` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `limit` (optional, number): How many runs to return at most, the newest first. Example: `3`.
+- `only_failed` (optional, boolean): Only returns the runs that ended in an error, a stop with an error included. Default: `false`.
+
+Documentation: https://spook.boo/automation#get-traces
+
+### `automation.run`: Run
+
+Runs an automation as if one of its own triggers fired, so its conditions and actions can tell which trigger it was.
+
+Response: on request.
+
+Target: `automation` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `trigger` (optional, text): The trigger ID of the trigger to run the automation by. A trigger without an ID has its position as ID, counting from 0. Leave it out for an automation with only one trigger. Example: `door_opened`.
+- `trigger_data` (optional, object): Extra data for the trigger variable, like to_state or entity_id, to stand in for what the real trigger would have handed the run. Example: `{"to_state": {"state": "on"}}`.
+- `variables` (optional, object): Extra variables for the run. Example: `{"reason": "testing"}`.
+- `skip_condition` (optional, boolean): Runs the actions without checking the conditions of the automation first. Default: `false`.
+
+Documentation: https://spook.boo/automation#run
 
 ### `automation.snooze`: Snooze
 
@@ -29,6 +88,61 @@ Data:
 - `duration` (required, duration): How long the automation stays on. It goes back off by itself when this is up, a restart of Home Assistant in between included. Example: `01:00:00`.
 
 Documentation: https://spook.boo/automation#turn-on-for
+
+## backup
+
+### `backup.create_manual`: Create manual backup
+
+Makes a backup with what you choose in it and where it goes, what the backup page calls a manual backup. Waits until the backup is done.
+
+Response: on request.
+
+Data:
+
+- `name` (optional, text): The name of the backup. Leave it out for the name Home Assistant gives it. Example: `Before the big update`.
+- `locations` (optional, text, one or a list): Where to store the backup, by the ID of each location, like backup.local or cloud.cloud. Leave it out for the locations of the automatic backup settings, or this machine if those are not set up. Example: `backup.local`.
+- `include_database` (optional, boolean): The history of Home Assistant, its database. Default: `true`.
+- `include_all_apps` (optional, boolean): Every app installed. Only with a Supervisor, like on Home Assistant Operating System. Default: `false`.
+- `include_apps` (optional, text, one or a list): The apps to include, by their slug, like core_mosquitto. Only with a Supervisor. Example: `core_mosquitto`.
+- `include_folders` (optional, list, each one of `share`, `addons/local`, `ssl`, `media`): The folders to include. Only with a Supervisor.
+- `encrypted` (optional, boolean): Encrypt the backup with the encryption key of the automatic backup settings, as the backup page does. Left out, it is encrypted when there is a key, and not when there is none yet. On, it refuses without a key. A location set to store backups unencrypted gets its copy unencrypted.
+
+Documentation: https://spook.boo/backup#create-manual-backup
+
+### `backup.delete`: Delete backups
+
+Deletes backups from every location they are stored in, like the delete on the backup page. A backup that does not exist is skipped.
+
+Response: on request.
+
+Data:
+
+- `backup_id` (required, text, one or a list): The IDs of the backups to delete. The List backups action gives them. Example: `a1b2c3d4`.
+
+Documentation: https://spook.boo/backup#delete-backups
+
+### `backup.list`: List backups
+
+Lists every backup, newest first, the way the backup page shows them: where each is stored, whether it is encrypted, whether it was made automatically, and what it holds.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/backup#list-backups
+
+### `backup.purge`: Purge backups
+
+Deletes old backups by a rule: keep a number of the newest, delete the ones older than a while, or both. Give Keep, Older than, or both. Unlike the backup settings, it deletes backups made by hand too.
+
+Response: on request.
+
+Data:
+
+- `keep` (optional, number): How many of the newest backups to keep, whatever their age. Left out, the newest one stays. Example: `5`.
+- `older_than` (optional, duration): Only delete backups older than this. The newest backup always stays, however old. With Keep too, a backup is only deleted when it is both older than this and not one of the newest to keep.
+- `automatic` (optional, boolean): On: only the backups made with the automatic backup settings. Off: only the ones made otherwise, like by hand. Leave it out for all backups.
+- `dry_run` (optional, boolean): Decide what to delete, but delete nothing. The response says what would have been deleted. Default: `false`.
+
+Documentation: https://spook.boo/backup#purge-backups
 
 ## blueprint
 
@@ -56,12 +170,30 @@ Data:
 
 - `summary` (optional, text): The title of the events to delete, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to delete, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.
 - `whole_series` (optional, boolean): For a recurring event, delete the whole series rather than only the occurrence that was found. Default: `false`.
 
 Documentation: https://spook.boo/calendar#delete-event
+
+### `calendar.find_events`: Find events
+
+Finds events in calendars, by text in their title, description or place. Hands each back the way get events does, with the uid that update event and delete event take.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `calendar` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `search` (optional, text): Text to find in the title, description or place of an event, without minding capitals. Leave it out for every event. Example: `bins`.
+- `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
+- `end_date_time` (optional, datetime): Where to stop looking. Defaults to a week after the start, and a year after it at most. Example: `2026-10-11 08:00:00`.
+- `duration` (optional, duration): How far to look from the start, instead of an end date and time. A year at most.
+
+Documentation: https://spook.boo/calendar#find-events
 
 ### `calendar.update_event`: Update event
 
@@ -75,6 +207,7 @@ Data:
 
 - `summary` (optional, text): The title of the events to change, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to change, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.
@@ -89,6 +222,18 @@ Documentation: https://spook.boo/calendar#update-event
 
 ## climate
 
+### `climate.decrease_humidity`: Decrease humidity
+
+Turns a thermostat's target humidity down a step, within its limits. A thermostat that is off stays off.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to change it by. Leave it out to use the thermostat's own step, or one percent when it has none. Example: `5`.
+
+Documentation: https://spook.boo/climate#decrease-humidity
+
 ### `climate.decrease_temperature`: Decrease temperature
 
 Turns a thermostat's setpoint down a step, both setpoints for one that heats and cools. A thermostat that is off stays off.
@@ -101,6 +246,18 @@ Data:
 
 Documentation: https://spook.boo/climate#decrease-temperature
 
+### `climate.increase_humidity`: Increase humidity
+
+Turns a thermostat's target humidity up a step, within its limits. A thermostat that is off stays off.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to change it by. Leave it out to use the thermostat's own step, or one percent when it has none. Example: `5`.
+
+Documentation: https://spook.boo/climate#increase-humidity
+
 ### `climate.increase_temperature`: Increase temperature
 
 Turns a thermostat's setpoint up a step, both setpoints for one that heats and cools. A thermostat that is off stays off.
@@ -112,6 +269,173 @@ Data:
 - `step` (optional, number, 0.1 to 10): How much to change it by. Leave it out to use the thermostat's own step, or half a degree (one in Fahrenheit) when it has none. Example: `0.5`.
 
 Documentation: https://spook.boo/climate#increase-temperature
+
+### `climate.next_fan_mode`: Next fan mode
+
+Steps a thermostat on to its next fan mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like low, medium and high. Leave it out to step through all of the thermostat's own. Example: `["low", "medium", "high"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-fan-mode
+
+### `climate.next_hvac_mode`: Next HVAC mode
+
+Steps a thermostat on to its next HVAC mode, round to the first after the last. Off is one of them when the thermostat has it: use the options to leave it out.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like heat and cool. Leave it out to step through all of the thermostat's own. Example: `["heat", "cool"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-hvac-mode
+
+### `climate.next_preset_mode`: Next preset mode
+
+Steps a thermostat on to its next preset mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, comfort and boost. Leave it out to step through all of the thermostat's own. Example: `["eco", "comfort", "boost"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-preset-mode
+
+### `climate.next_swing_horizontal_mode`: Next horizontal swing mode
+
+Steps a thermostat on to its next horizontal swing mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-horizontal-swing-mode
+
+### `climate.next_swing_mode`: Next swing mode
+
+Steps a thermostat on to its next swing mode, round to the first after the last.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a thermostat at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-swing-mode
+
+### `climate.previous_fan_mode`: Previous fan mode
+
+Steps a thermostat back to its previous fan mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like low, medium and high. Leave it out to step through all of the thermostat's own. Example: `["low", "medium", "high"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-fan-mode
+
+### `climate.previous_hvac_mode`: Previous HVAC mode
+
+Steps a thermostat back to its previous HVAC mode, round to the last before the first. Off is one of them when the thermostat has it: use the options to leave it out.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like heat and cool. Leave it out to step through all of the thermostat's own. Example: `["heat", "cool"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-hvac-mode
+
+### `climate.previous_preset_mode`: Previous preset mode
+
+Steps a thermostat back to its previous preset mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, comfort and boost. Leave it out to step through all of the thermostat's own. Example: `["eco", "comfort", "boost"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-preset-mode
+
+### `climate.previous_swing_horizontal_mode`: Previous horizontal swing mode
+
+Steps a thermostat back to its previous horizontal swing mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-horizontal-swing-mode
+
+### `climate.previous_swing_mode`: Previous swing mode
+
+Steps a thermostat back to its previous swing mode, round to the last before the first.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a thermostat at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like off and on. Leave it out to step through all of the thermostat's own. Example: `["off", "on"]`.
+
+Documentation: https://spook.boo/climate#next-and-previous-swing-mode
+
+### `climate.set_hvac_mode_for`: Set HVAC mode for
+
+Puts thermostats in a mode for a while, and back in the mode each had when the time is up.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `hvac_mode` (required, state): The mode they are in for a while, like heat or cool. Example: `heat`.
+- `duration` (required, duration): How long they stay in that mode. They go back to the mode each had by themselves when this is up, a restart of Home Assistant in between included. Example: `08:00:00`.
+
+Documentation: https://spook.boo/climate#set-hvac-mode-for
+
+### `climate.turn_off_for`: Turn off for
+
+Turns thermostats off for a while, and back in the mode each had when the time is up.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They go back to the mode each had by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/climate#turn-off-for
+
+### `climate.turn_on_for`: Turn on for
+
+Turns thermostats on for a while, and turns them back off when the time is up.
+
+Target: `climate` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `01:00:00`.
+
+Documentation: https://spook.boo/climate#turn-on-for
 
 ## counter
 
@@ -134,6 +458,18 @@ Data:
 
 Documentation: https://spook.boo/counter#create-a-counter
 
+### `counter.decrement`: Decrement counter
+
+Counts a counter down by its step, or by the amount you give, within its limits.
+
+Target: `counter` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `amount` (optional, number): How much to count down by, a multiple of the counter's step. Leave it out to move one step. Example: `5`.
+
+Documentation: https://spook.boo/counter#decrement-counter
+
 ### `counter.delete`: Delete a counter
 
 Deletes counter helpers made in the UI or with the create a counter action. Counters set up in YAML cannot be deleted by Spook.
@@ -143,6 +479,36 @@ Data:
 - `entity_id` (required, entity, one or a list): The counter(s) to delete.
 
 Documentation: https://spook.boo/counter#delete-a-counter
+
+### `counter.increment`: Increment counter
+
+Counts a counter up by its step, or by the amount you give, within its limits.
+
+Target: `counter` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `amount` (optional, number): How much to count up by, a multiple of the counter's step. Leave it out to move one step. Example: `5`.
+
+Documentation: https://spook.boo/counter#increment-counter
+
+### `counter.update`: Update a counter
+
+Changes the settings of counters made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `counter` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the counter. The entity ID stays the same.
+- `initial` (optional, number): The value the counter starts at, and goes back to on a reset.
+- `minimum` (optional, number): The lowest value the counter can go down to.
+- `maximum` (optional, number): The highest value the counter can go up to.
+- `step` (optional, number): How much the counter goes up or down by each time.
+- `restore` (optional, boolean): Restore the value of the counter when Home Assistant starts, rather than starting over at the initial value.
+- `icon` (optional, icon): The new icon of the counter.
+
+Documentation: https://spook.boo/counter#update-a-counter
 
 ## cover
 
@@ -158,6 +524,18 @@ Data:
 
 Documentation: https://spook.boo/cover#decrease-position
 
+### `cover.decrease_tilt_position`: Decrease tilt position
+
+Turns a cover's slats a step down, stopping at 0.
+
+Target: `cover` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to turn them by. Ten percent when left out. Down is a lower number, which is not always more closed: slats that turn all the way over are closed at both ends. Default: `10`.
+
+Documentation: https://spook.boo/cover#decrease-tilt-position
+
 ### `cover.increase_position`: Increase position
 
 Moves a cover a step further open, stopping at fully open.
@@ -169,6 +547,199 @@ Data:
 - `step` (optional, number, 1 to 100 %): How many percent to move it by. Ten percent when left out. Default: `10`.
 
 Documentation: https://spook.boo/cover#increase-position
+
+### `cover.increase_tilt_position`: Increase tilt position
+
+Turns a cover's slats a step up, stopping at 100.
+
+Target: `cover` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step` (optional, number, 1 to 100 %): How many percent to turn them by. Ten percent when left out. Up is a higher number, which is not always more open: slats that turn all the way over are closed at both ends. Default: `10`.
+
+Documentation: https://spook.boo/cover#increase-tilt-position
+
+## derivative
+
+### `derivative.set_time_window`: Set time window
+
+Changes the time window derivative sensors smooth their value over, like their options dialog does. The rest of their settings stay as they are. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The derivative sensors to change, made in the UI. Example: `sensor.house_power_change`.
+- `time_window` (required, duration): The window the sensor averages its value over. 0 for none: every change of the source counts on its own. Example: `00:05:00`.
+
+Documentation: https://spook.boo/derivative#set-time-window
+
+## energy
+
+### `energy.add_device`: Add an individual device
+
+Puts devices on the energy dashboard, under Individual electrical devices, the same as adding one in the energy settings. Everything else on it stays as it is. A device on it already stays where it is, and gets what you give for it. Asked again, nothing changes.
+
+Data:
+
+- `stat_consumption` (required, entity, one or a list): The energy sensors of the devices, or the statistic IDs of energy statistics that have no sensor. Example: `sensor.washing_machine_energy`.
+- `name` (optional, text): The name the energy dashboard shows, for one device. Empty, or null in YAML, for the name of the sensor. Example: `Washing machine`.
+- `stat_rate` (optional, entity): The sensor that measures the power of the device, for one device. Left out when a device is added, an energy sensor made from a power sensor brings that one along. Null in YAML for none. Example: `sensor.washing_machine_power`.
+- `included_in_stat` (optional, entity): The individual device these are part of, which counts their energy already, like a heat pump's own meter inside the main meter of the house. It has to be on the energy dashboard as an individual device. Null in YAML for none. Example: `sensor.heat_pump_energy`.
+
+Documentation: https://spook.boo/energy#add-an-individual-device
+
+### `energy.remove_device`: Remove an individual device
+
+Takes devices off the energy dashboard, from Individual electrical devices, the same as deleting one in the energy settings. Their statistics stay. Devices that were part of one stay on, and stop saying so. A device that is not on it is no change.
+
+Data:
+
+- `stat_consumption` (required, entity, one or a list): The energy sensors of the devices, or the statistic IDs they are on the energy dashboard by. Example: `sensor.old_fridge_energy`.
+
+Documentation: https://spook.boo/energy#remove-an-individual-device
+
+## fan
+
+### `fan.next_preset_mode`: Next preset mode
+
+Steps a fan on to its next preset mode, round to the first after the last.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a fan at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like sleep, natural and turbo. Leave it out to step through all of the fan's own. Example: `["sleep", "natural", "turbo"]`.
+
+Documentation: https://spook.boo/fan#next-and-previous-preset-mode
+
+### `fan.previous_preset_mode`: Previous preset mode
+
+Steps a fan back to its previous preset mode, round to the last before the first.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a fan at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like sleep, natural and turbo. Leave it out to step through all of the fan's own. Example: `["sleep", "natural", "turbo"]`.
+
+Documentation: https://spook.boo/fan#next-and-previous-preset-mode
+
+### `fan.turn_off_for`: Turn off for
+
+Turns fans off for a while, and turns them back on when the time is up.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/fan#turn-off-for
+
+### `fan.turn_on_for`: Turn on for
+
+Turns fans on for a while, and turns them back off when the time is up.
+
+Target: `fan` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/fan#turn-on-for
+
+## file
+
+### `file.delete`: Delete files
+
+Deletes files from a folder Home Assistant is allowed to use. Never a folder. A file that is not there is skipped.
+
+Response: on request.
+
+Data:
+
+- `path` (required, text, one or a list): The full paths of the files to delete. The List files action gives them. Example: `/share/nvr-exports/front_door.mp4`.
+
+Documentation: https://spook.boo/file#delete-files
+
+### `file.list`: List files
+
+Lists the files in a folder Home Assistant is allowed to use, oldest first: with their path, their size, and when they last changed.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `path` (required, text): The full path of the folder to list. It has to be in one of the folders under allowlist_external_dirs in your configuration. Example: `/share/nvr-exports`.
+- `recursive` (optional, boolean): Also list the files in the folders inside it, all the way down. Default: `false`.
+- `pattern` (optional, text): Only list the files whose name fits this pattern, like *.mp4. Upper and lower case are the same. Example: `*.mp4`.
+- `older_than` (optional, duration): Only list the files that last changed longer ago than this.
+
+Documentation: https://spook.boo/file#list-files
+
+## filter
+
+### `filter.set_options`: Set options
+
+Changes the settings of filter sensors, like their options dialog does. Which settings a filter has depends on its kind. What you leave out stays as it is. Each sensor that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The filter sensors to change, made in the UI. Example: `sensor.kitchen_temperature_filtered`.
+- `window_size` (optional, object): How many samples the filter looks at, as a number, for a low-pass, outlier or throttle filter. How long, as a duration like "00:05:00", for a time based moving average or time throttle filter. Example: `5`.
+- `radius` (optional, number): How far a value of an outlier filter may be from the median of its window before the filter replaces it with that median. Example: `2`.
+- `time_constant` (optional, number): How slowly a low-pass filter follows its source. The higher, the smoother. Example: `10`.
+- `lower_bound` (optional, number): A range filter turns anything below it into this value. No higher than the upper bound. Use null in YAML to clear it. Example: `0`.
+- `upper_bound` (optional, number): A range filter turns anything above it into this value. Use null in YAML to clear it. Example: `100`.
+- `precision` (optional, number): The number of decimals the filter rounds its value to. Example: `2`.
+
+Documentation: https://spook.boo/filter#set-options
+
+## frontend
+
+### `frontend.update_panel`: Update panel
+
+Changes a panel of the sidebar for everybody: its name, its icon, whether it shows in the sidebar, and whether only administrators have it in their sidebar. Give at least one of those, the rest stays as it is. The same as editing it under Settings > Dashboards, from an automation.
+
+Data:
+
+- `url_path` (required, text, one or a list): The panels to change, by the path after the address of Home Assistant, like energy, logbook or dashboard-halloween. Example: `dashboard-halloween`.
+- `title` (optional, text): The name it shows in the sidebar. Empty, or null in YAML, for the name it comes with. Example: `Halloween`.
+- `icon` (optional, icon): The icon it shows in the sidebar. Empty, or null in YAML, for the icon it comes with. Example: `mdi:halloween`.
+- `show_in_sidebar` (optional, boolean): Whether it shows in the sidebar. Hidden, its page still opens by its address. Null in YAML for what it comes with.
+- `require_admin` (optional, boolean): Whether only administrators have it in their sidebar. It protects nothing: for everybody else Home Assistant only leaves it out of the sidebar, and what is on it can still be read. Null in YAML for what it comes with.
+
+Documentation: https://spook.boo/frontend#update-panel
+
+## generic_hygrostat
+
+### `generic_hygrostat.set_tolerances`: Set tolerances
+
+Changes the dry and wet tolerance of generic hygrostat helpers, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The generic hygrostat helpers to change, made in the UI. Example: `humidifier.bedroom`.
+- `dry_tolerance` (optional, number, 0 to 100 %): How far below the target the humidity may drop before the humidifier turns on, or the dehumidifier turns off. Example: `3`.
+- `wet_tolerance` (optional, number, 0 to 100 %): How far above the target the humidity may rise before the dehumidifier turns on, or the humidifier turns off. Example: `3`.
+
+Documentation: https://spook.boo/generic-hygrostat#set-tolerances
+
+## generic_thermostat
+
+### `generic_thermostat.set_preset_temperature`: Set preset temperature
+
+Changes the temperature of one preset of generic thermostat helpers, like their options dialog does. The rest of their settings stay as they are. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The generic thermostat helpers to change, made in the UI. Example: `climate.living_room`.
+- `preset` (required, one of `away`, `comfort`, `eco`, `home`, `sleep`, `activity`): The preset to change the temperature of. Example: `away`.
+- `temperature` (required, number): The new temperature of the preset. Use null in YAML to remove the preset from the thermostat. Example: `16`.
+
+Documentation: https://spook.boo/generic-thermostat#set-preset-temperature
 
 ## group
 
@@ -204,6 +775,21 @@ Data:
 - `members` (required, entity, one or a list): The entities the group should hold from now on.
 
 Documentation: https://spook.boo/group#set-the-members-of-a-group
+
+## history_stats
+
+### `history_stats.set_period`: Set period
+
+Changes the period history stats sensors measure, like their options dialog does: when it starts, when it ends, and how long it lasts. A sensor has exactly two of the three. What you leave out stays as it is. Each sensor that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The history stats sensors to change, made in the UI. Example: `sensor.console_time`.
+- `start` (optional, template): When the period starts, as a template. Your automation renders it before the sensor gets it: wrap a template that has to stay one in raw tags. Use null in YAML to clear it. Example: `{% raw %}{{ today_at() }}{% endraw %}`.
+- `end` (optional, template): When the period ends, as a template. Your automation renders it before the sensor gets it: wrap a template that has to stay one in raw tags. Use null in YAML to clear it. Example: `{% raw %}{{ now() }}{% endraw %}`.
+- `duration` (optional, duration): How long the period lasts. Use null in YAML to clear it. Example: `24:00:00`.
+
+Documentation: https://spook.boo/history-stats#set-period
 
 ## homeassistant
 
@@ -529,6 +1115,18 @@ Data:
 
 Documentation: https://spook.boo/entities#expose-an-entity-to-assistants
 
+### `homeassistant.get_entity_registry_entry`: Get an entity's settings
+
+Gets the registry entry of an entity: its unique ID, integration, device, area, labels, and the name and icon set for it. Disabled entities too.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `entity_id` (required, entity): The entity to get the registry entry of.
+
+Documentation: https://spook.boo/entities#get-an-entitys-settings
+
 ### `homeassistant.hide_entity`: Hide an entity
 
 Hides an entity (or entities) on the fly.
@@ -549,6 +1147,27 @@ Data:
 
 Documentation: https://spook.boo/integrations#ignore-all-discovered-devices-services
 
+### `homeassistant.list_config_entries`: List integrations
+
+Lists the integration entries, the ones on the integrations dashboard, with their state, like loaded or waiting to retry. Never their passwords, tokens or other settings.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `domain` (optional, text, one or a list): Only list the entries of these integrations, by domain. Example: `hue`.
+- `state` (optional, list, each one of `loaded`, `setup_error`, `migration_error`, `setup_retry`, `not_loaded`, `failed_unload`, `setup_in_progress`, `unload_in_progress`): Only list the entries in one of these states.
+
+Documentation: https://spook.boo/integrations#list-integrations
+
+### `homeassistant.list_devices_and_entities`: List devices and entities
+
+Lists every device and every entity, with its name, area, floor, integration, labels and whether it is disabled. Entities come with their state.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/misc#list-devices-and-entities
+
 ### `homeassistant.list_orphaned_database_entities`: List all orphaned database entities
 
 Lists all orphaned database entities unclaimed by any integration.
@@ -556,6 +1175,30 @@ Lists all orphaned database entities unclaimed by any integration.
 Response: always. Call it asking for the response, or it fails.
 
 Documentation: https://spook.boo/entities#list-all-orphaned-database-entities
+
+### `homeassistant.list_sessions`: List sessions
+
+Lists where every user is signed in: their sessions in browsers and apps, and their long-lived access tokens, with when and from where each was last used, when Home Assistant has that on record. Never the tokens themselves.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `user_id` (optional, text, one or a list): Only the sessions of these users. Leave empty for everybody. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+
+Documentation: https://spook.boo/users#list-sessions
+
+### `homeassistant.list_users`: List users
+
+Lists the users who can log in to Home Assistant, by name: whether they are an administrator, active, or can only log in from the home network.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `include_system_generated` (optional, boolean): Also list the users Home Assistant made for itself, like the one of the Supervisor. Default: `false`.
+
+Documentation: https://spook.boo/users#list-users
 
 ### `homeassistant.remove_alias_from_area`: Remove an alias from an area
 
@@ -686,6 +1329,24 @@ Data:
 
 Documentation: https://spook.boo/misc#restart
 
+### `homeassistant.search_entities`: Search entities
+
+Lists the entities that match everything you search by, like every battery sensor in the attic. Hidden, config and diagnostic entities included. The response goes straight into the target of another action.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `area_id` (optional, area, one or a list): In one of these areas. An entity without an area of its own is in the area of its device.
+- `floor_id` (optional, floor, one or a list): In an area on one of these floors.
+- `label_id` (optional, label, one or a list): With one of these labels, on the entity itself, on its device, or on its area.
+- `device_id` (optional, device, one or a list): Belonging to one of these devices.
+- `domain` (optional, text, one or a list): Of one of these domains, the part of the entity ID before the dot. Example: `sensor`.
+- `device_class` (optional, text, one or a list): With one of these device classes. Example: `battery`.
+- `integration` (optional, text, one or a list): Provided by one of these integrations. Example: `zha`.
+
+Documentation: https://spook.boo/entities#search-entities
+
 ### `homeassistant.set_area_aliases`: Sets aliases for an area
 
 Sets aliases for an area. Overwrites and removes any existing aliases, fully replacing them with the new ones.
@@ -708,6 +1369,17 @@ Data:
 
 Documentation: https://spook.boo/entities#set-aliases-for-an-entity
 
+### `homeassistant.set_entity_device_class`: Set what an entity is shown as
+
+Sets what binary sensors, covers or switches are shown as, like Show as in their settings. Set it to null to go back to what the integration says.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The binary sensors, covers or switches to change.
+- `device_class` (required, one of `awning`, `battery`, `battery_charging`, `blind`, `carbon_monoxide`, `cold`, `connectivity`, `curtain`, `damper`, `door`, `garage`, `garage_door`, `gas`, `gate`, `glass_break`, `heat`, `light`, `lock`, `moisture`, `motion`, `moving`, `occupancy`, `opening`, `outlet`, `plug`, `power`, `presence`, `problem`, `running`, `safety`, `shade`, `shutter`, `smoke`, `sound`, `switch`, `tamper`, `update`, `vibration`, `window`): The device class to show them as, like outlet or garage_door. Null goes back to what the integration says.
+
+Documentation: https://spook.boo/entities#set-what-an-entity-is-shown-as
+
 ### `homeassistant.set_entity_icon`: Set the icon of an entity
 
 Sets the icon of an entity (or entities) on the fly. Set it to null to go back to the icon the integration gives it.
@@ -729,6 +1401,74 @@ Data:
 - `aliases` (required, object): The aliases to set for the floor.
 
 Documentation: https://spook.boo/floors#set-aliases-for-a-floor
+
+### `homeassistant.set_time_zone`: Set time zone
+
+Changes the time zone of Home Assistant, the same as changing it in the settings. For a home that moves, like a camper or a boat.
+
+Response: on request.
+
+Data:
+
+- `time_zone` (required, text): The time zone to change to, by its name in the time zone database, like Europe/Amsterdam. Example: `Europe/Amsterdam`.
+
+Documentation: https://spook.boo/misc#set-time-zone
+
+### `homeassistant.set_user_language`: Set a user's language
+
+Sets the language a user sees Home Assistant in, the one they pick on their profile. A dashboard they have open switches right away.
+
+Data:
+
+- `user_id` (required, text, one or a list): The IDs of the users to set the language of. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `language` (required, language): The language to show Home Assistant in. Example: `fr`.
+
+Documentation: https://spook.boo/users#set-a-users-language
+
+### `homeassistant.sign_out_session`: Sign out a session
+
+Signs out a session, or removes a long-lived access token, by the ID List sessions gives.
+
+Data:
+
+- `session_id` (required, text, one or a list): The IDs of the sessions or long-lived access tokens. Example: `9c4b0c2e3a1d4f5e8b7a6c5d4e3f2a1b`.
+
+Documentation: https://spook.boo/users#sign-out-a-session
+
+### `homeassistant.sign_out_user`: Sign out a user
+
+Signs a user out everywhere: every browser and app they are signed in on.
+
+Data:
+
+- `user_id` (required, text, one or a list): The IDs of the users to sign out. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `include_long_lived_tokens` (optional, boolean): Also remove their long-lived access tokens. Whatever uses one stops working, and the token does not come back. Default: `false`.
+
+Documentation: https://spook.boo/users#sign-out-a-user
+
+### `homeassistant.turn_off_for`: Turn off for
+
+Turns off lights, switches, fans and anything else that is on or off, for a while, and turns them back on when the time is up.
+
+Target: any entities, devices, areas, floors or labels.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/misc#turn-off-for
+
+### `homeassistant.turn_on_for`: Turn on for
+
+Turns on lights, switches, fans and anything else that is on or off, for a while, and turns them back off when the time is up.
+
+Target: any entities, devices, areas, floors or labels.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/misc#turn-on-for
 
 ### `homeassistant.unexpose_entity`: Stop exposing an entity to assistants
 
@@ -781,6 +1521,18 @@ Data:
 - `icon` (optional, icon): The new icon for the category.
 
 Documentation: https://spook.boo/categories#update-a-category
+
+### `homeassistant.update_config_entry`: Update an integration
+
+Renames an integration entry, or changes whether the new entities it finds are added as disabled. Only what you fill in changes.
+
+Data:
+
+- `config_entry_id` (required, config_entry): The integration entry to update.
+- `title` (optional, text): The new name of the integration entry. Example: `Living room bridge`.
+- `disable_new_entities` (optional, boolean): Turn on to add the entities the integration finds from now on as disabled. Turn off to add them enabled again.
+
+Documentation: https://spook.boo/integrations#update-an-integration
 
 ### `homeassistant.update_device`: Update a device
 
@@ -835,6 +1587,41 @@ Data:
 
 Documentation: https://spook.boo/labels#update-a-label
 
+### `homeassistant.update_user`: Update a user
+
+Changes what the users dialog changes: a user's name, whether they are an administrator, and whether they can only sign in from the home network.
+
+Data:
+
+- `user_id` (required, text, one or a list): The IDs of the users to change. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `name` (optional, text): Their new name. Their person keeps its own. Example: `Guest room`.
+- `administrator` (optional, boolean): Whether they are an administrator. The owner always is.
+- `local_only` (optional, boolean): Whether they can only sign in from the home network.
+
+Documentation: https://spook.boo/users#update-a-user
+
+## http
+
+### `http.list_bans`: List IP bans
+
+Lists the IP addresses Home Assistant has banned after too many failed logins, oldest ban first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/http#list-ip-bans
+
+### `http.unban_ip`: Unban IP address
+
+Lifts the ban on IP addresses Home Assistant banned after too many failed logins. Right away, no restart needed, and it stays lifted after one.
+
+Response: on request.
+
+Data:
+
+- `ip_address` (required, text, one or a list): The IP addresses to unban. An address that is not banned is skipped; the response says which ones were unbanned. Example: `203.0.113.7`.
+
+Documentation: https://spook.boo/http#unban-ip-address
+
 ## humidifier
 
 ### `humidifier.decrease_humidity`: Decrease humidity
@@ -860,6 +1647,56 @@ Data:
 - `step` (optional, number, 1 to 100 %): How many percent to change it by. Leave it out to use the humidifier's own step, or one percent when it has none. Example: `5`.
 
 Documentation: https://spook.boo/humidifier#increase-humidity
+
+### `humidifier.next_mode`: Next mode
+
+Steps a humidifier on to its next mode, round to the first after the last.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a humidifier at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like normal, eco and boost. Leave it out to step through all of the humidifier's own. Example: `["normal", "eco", "boost"]`.
+
+Documentation: https://spook.boo/humidifier#next-and-previous-mode
+
+### `humidifier.previous_mode`: Previous mode
+
+Steps a humidifier back to its previous mode, round to the last before the first.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a humidifier at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like normal, eco and boost. Leave it out to step through all of the humidifier's own. Example: `["normal", "eco", "boost"]`.
+
+Documentation: https://spook.boo/humidifier#next-and-previous-mode
+
+### `humidifier.turn_off_for`: Turn off for
+
+Turns humidifiers off for a while, and turns them back on when the time is up.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/humidifier#turn-off-for
+
+### `humidifier.turn_on_for`: Turn on for
+
+Turns humidifiers on for a while, and turns them back off when the time is up.
+
+Target: `humidifier` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/humidifier#turn-on-for
 
 ## input_boolean
 
@@ -888,6 +1725,44 @@ Data:
 
 Documentation: https://spook.boo/input-boolean#delete-an-input-boolean
 
+### `input_boolean.turn_off_for`: Turn off for
+
+Turns input booleans off for a while, and turns them back on when the time is up.
+
+Target: `input_boolean` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/input-boolean#turn-off-for
+
+### `input_boolean.turn_on_for`: Turn on for
+
+Turns input booleans on for a while, and turns them back off when the time is up.
+
+Target: `input_boolean` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/input-boolean#turn-on-for
+
+### `input_boolean.update`: Update an input boolean
+
+Changes the settings of input booleans made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_boolean` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input boolean. The entity ID stays the same.
+- `initial` (optional, boolean): The value it starts with when Home Assistant starts.
+- `icon` (optional, icon): The new icon of the input boolean.
+
+Documentation: https://spook.boo/input-boolean#update-an-input-boolean
+
 ## input_button
 
 ### `input_button.create`: Create an input button
@@ -913,6 +1788,19 @@ Data:
 - `entity_id` (required, entity, one or a list): The input button(s) to delete.
 
 Documentation: https://spook.boo/input-button#delete-an-input-button
+
+### `input_button.update`: Update an input button
+
+Changes the settings of input buttons made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_button` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input button. The entity ID stays the same.
+- `icon` (optional, icon): The new icon of the input button.
+
+Documentation: https://spook.boo/input-button#update-an-input-button
 
 ## input_datetime
 
@@ -942,6 +1830,22 @@ Data:
 - `entity_id` (required, entity, one or a list): The input datetime(s) to delete.
 
 Documentation: https://spook.boo/input-datetime#delete-an-input-datetime
+
+### `input_datetime.update`: Update an input datetime
+
+Changes the settings of input datetimes made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_datetime` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input datetime. The entity ID stays the same.
+- `has_date` (optional, boolean): Whether it holds a date. At least one of date and time has to be on.
+- `has_time` (optional, boolean): Whether it holds a time. At least one of date and time has to be on.
+- `initial` (optional, text): The date and/or time it starts with, like 2026-12-31, 08:30:00, or 2026-12-31 08:30:00.
+- `icon` (optional, icon): The new icon of the input datetime.
+
+Documentation: https://spook.boo/input-datetime#update-an-input-datetime
 
 ## input_number
 
@@ -1031,7 +1935,37 @@ Data:
 
 Documentation: https://spook.boo/input-number#set-range
 
+### `input_number.update`: Update an input number
+
+Changes the settings of input numbers made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_number` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input number. The entity ID stays the same.
+- `min` (optional, number): The minimum value of the input number.
+- `max` (optional, number): The maximum value of the input number.
+- `step` (optional, number): The step size of the input number.
+- `mode` (optional, one of `slider`, `box`): The display mode of the input number, which can be either a slider or an input box.
+- `icon` (optional, icon): The new icon of the input number.
+- `unit_of_measurement` (optional, text): The unit of measurement of the input number.
+
+Documentation: https://spook.boo/input-number#update-an-input-number
+
 ## input_select
+
+### `input_select.add_options`: Add options
+
+Adds options to input selects made in the UI, at the end, and they stay. An option already there is left where it is.
+
+Target: `input_select` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `options` (required, text, one or a list): The options to add, in the order they should come. Example: `Guest room`.
+
+Documentation: https://spook.boo/input-select#add-options
 
 ### `input_select.create`: Create an input select
 
@@ -1071,6 +2005,18 @@ Data:
 
 Documentation: https://spook.boo/input-select#select-random-option
 
+### `input_select.remove_options`: Remove options
+
+Removes options from input selects made in the UI, and they stay removed. An option that is not there is skipped. An input select keeps one option at least.
+
+Target: `input_select` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `options` (required, text, one or a list): The options to remove. Example: `Guest room`.
+
+Documentation: https://spook.boo/input-select#remove-options
+
 ### `input_select.reverse`: Reverse options
 
 Reverses the order of the selectable options for an `input_select` entity, back to front. This is not persistent and will be undone once reloaded or Home Assistant restarts.
@@ -1094,6 +2040,21 @@ Sorts the list of selectable options for an `input_select` entity. This is not p
 Target: `input_select` entities, or the devices, areas, floors and labels holding them.
 
 Documentation: https://spook.boo/input-select#sort-options
+
+### `input_select.update`: Update an input select
+
+Changes the settings of input selects made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_select` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input select. The entity ID stays the same.
+- `options` (optional, text, one or a list): All options to choose from, in order. Each option can only be in it once. To add or remove a few, use the add options and remove options actions instead.
+- `initial` (optional, text): The option it starts on when Home Assistant starts, which has to be one of the options.
+- `icon` (optional, icon): The new icon of the input select.
+
+Documentation: https://spook.boo/input-select#update-an-input-select
 
 ## input_text
 
@@ -1127,6 +2088,48 @@ Data:
 
 Documentation: https://spook.boo/input-text#delete-an-input-text
 
+### `input_text.update`: Update an input text
+
+Changes the settings of input texts made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `input_text` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the input text. The entity ID stays the same.
+- `initial` (optional, text): The text it starts with when Home Assistant starts.
+- `min` (optional, number, 0 to 255): The shortest the text can be.
+- `max` (optional, number, 1 to 255): The longest the text can be.
+- `pattern` (optional, text): A regular expression the text has to match.
+- `mode` (optional, one of `text`, `password`): Show the text as is, or hide it like a password.
+- `icon` (optional, icon): The new icon of the input text.
+- `unit_of_measurement` (optional, text): The unit to show next to the text.
+
+Documentation: https://spook.boo/input-text#update-an-input-text
+
+## labs
+
+### `labs.disable_preview_feature`: Disable preview feature
+
+Switches a preview feature of Home Assistant Labs off, like its switch on the Labs page. One that is off already is left alone.
+
+Data:
+
+- `preview_feature` (required, text): The full name of the preview feature: its integration, a dot, and the feature. Example: `frontend.winter_mode`.
+
+Documentation: https://spook.boo/labs#disable-preview-feature
+
+### `labs.enable_preview_feature`: Enable preview feature
+
+Switches a preview feature of Home Assistant Labs on, like its switch on the Labs page. One that is on already is left alone.
+
+Data:
+
+- `preview_feature` (required, text): The full name of the preview feature: its integration, a dot, and the feature. Example: `frontend.winter_mode`.
+- `create_backup` (optional, boolean): Make a backup with the automatic backup settings first. If it fails, the preview feature stays off. Like every automatic backup, it follows those settings, so the oldest automatic backups beyond the number they keep may be deleted. Default: `false`.
+
+Documentation: https://spook.boo/labs#enable-preview-feature
+
 ## light
 
 ### `light.decrease_brightness`: Decrease brightness
@@ -1142,6 +2145,34 @@ Data:
 
 Documentation: https://spook.boo/light#decrease-brightness
 
+### `light.decrease_color_temperature`: Decrease color temperature
+
+Makes the white of the lights that are already on a step warmer, and leaves the ones that are off alone.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step_kelvin` (required, number, 50 to 4500 K): How many kelvin warmer to go. Each light steps from its own color temperature and stops at the warmest it goes. A light showing a color, not white, is left as it is. Default: `500`. Example: `500`.
+- `transition` (optional, number, 0 to 300 seconds): How long the change should take, in seconds. Example: `2`.
+
+Documentation: https://spook.boo/light#decrease-color-temperature
+
+### `light.fade`: Fade
+
+Fades lights from where they are to a brightness or color temperature, in steps, over minutes or hours.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long the fade takes. Somebody else changing a light, or turning it off, stops its fade there. Example: `00:30:00`.
+- `brightness_pct` (optional, number, 0 to 100 %): The brightness to end at, as a percentage. 0 ends with the lights off. A light that is off comes on at the first step. Example: `100`.
+- `color_temp_kelvin` (optional, color_temp): The color temperature to end at, in kelvin. Every light is held to its own range. Example: `4000`.
+- `interval` (optional, number, 1 to 3600 seconds): The shortest time between two steps, in seconds. The steps are spread evenly over the duration, and a light that supports transitions moves through each one until the next. Default: `5`. Example: `5`.
+
+Documentation: https://spook.boo/light#fade
+
 ### `light.increase_brightness`: Increase brightness
 
 Turns up the lights that are already on, and leaves the ones that are off alone.
@@ -1154,6 +2185,45 @@ Data:
 - `transition` (optional, number, 0 to 300 seconds): How long the change should take, in seconds. Example: `2`.
 
 Documentation: https://spook.boo/light#increase-brightness
+
+### `light.increase_color_temperature`: Increase color temperature
+
+Makes the white of the lights that are already on a step cooler, and leaves the ones that are off alone.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `step_kelvin` (required, number, 50 to 4500 K): How many kelvin cooler to go. Each light steps from its own color temperature and stops at the coolest it goes. A light showing a color, not white, is left as it is. Default: `500`. Example: `500`.
+- `transition` (optional, number, 0 to 300 seconds): How long the change should take, in seconds. Example: `2`.
+
+Documentation: https://spook.boo/light#increase-color-temperature
+
+### `light.next_effect`: Next effect
+
+Steps the lights that are already on to their next effect, round to the first after the last.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a light at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
+
+Documentation: https://spook.boo/light#next-and-previous-effect
+
+### `light.previous_effect`: Previous effect
+
+Steps the lights that are already on back to their previous effect, round to the last before the first.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a light at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Colorloop, Rainbow and Fireworks. A light passes over the ones it does not have. Leave it out to step through each light's own effects, all but off and None, which mean no effect. Example: `["Colorloop", "Rainbow", "Fireworks"]`.
+
+Documentation: https://spook.boo/light#next-and-previous-effect
 
 ### `light.set_brightness`: Set brightness
 
@@ -1206,7 +2276,177 @@ Data:
 
 Documentation: https://spook.boo/light#set-effect
 
+### `light.stop_fade`: Stop fade
+
+Stops the fades running on lights, leaving each where it is.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/light#stop-fade
+
+### `light.turn_off_for`: Turn off for
+
+Turns lights off for a while, and turns them back on when the time is up.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/light#turn-off-for
+
+### `light.turn_on_for`: Turn on for
+
+Turns lights on for a while, and turns them back off when the time is up.
+
+Target: `light` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/light#turn-on-for
+
+## lock
+
+### `lock.set_default_code`: Set default code
+
+Sets the code one or more locks use when an action is called without one, like Default code in their settings. Empty or null takes it away.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The lock entity/entities to change.
+- `default_code` (required, text): The code to use when none is given. Empty or null takes it away.
+
+Documentation: https://spook.boo/lock#set-default-code
+
+## logbook
+
+### `logbook.get_events`: Get logbook entries
+
+Gets what the logbook shows for entities in a stretch of time, newest first, with who or what caused each entry.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The entities to get the logbook entries of. Example: `lock.front_door`.
+- `start_date_time` (optional, datetime): Where to start reading. Defaults to a day before the end. Example: `2026-10-04 08:00:00`.
+- `end_date_time` (optional, datetime): Where to stop reading. Defaults to now. Example: `2026-10-04 20:00:00`.
+- `duration` (optional, duration): How far to read, instead of an end date and time: back from now, or on from the start when there is one. A week at most.
+- `limit` (optional, number, 1 to 1000): At most this many entries, the most recent ones. Default: `100`.
+
+Documentation: https://spook.boo/logbook#get-logbook-entries
+
+## logger
+
+### `logger.set_integration_level`: Set integration log level
+
+Sets how much an integration logs, like Enable debug logging on its integration page does. Set it back to Default to stop.
+
+Data:
+
+- `integration` (required, text): The integration to set the log level of, by domain. Example: `hue`.
+- `level` (optional, one of `debug`, `info`, `warning`, `error`, `critical`, `notset`): How much the integration logs. Default stops the level set here: the integration follows the level above it again. Default: `debug`.
+- `persistence` (optional, one of `none`, `once`, `permanent`): How long the level stays. Default: `once`.
+
+Documentation: https://spook.boo/logger#set-integration-log-level
+
+## lovelace
+
+### `lovelace.add_resource`: Add a resource
+
+Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already with the same type is no change; listed with another type, it gets the type given. So asked again, nothing changes. Resources set in YAML are refused.
+
+Data:
+
+- `url` (required, text, one or a list): The URLs of the files: a path on this Home Assistant, like /local/my-card.js, or an http or https address. Example: `/local/my-card.js`.
+- `resource_type` (optional, one of `module`, `js`, `css`): How a dashboard loads them. Nearly every custom card is a JavaScript module. Default: `module`.
+
+Documentation: https://spook.boo/lovelace#add-a-resource
+
+### `lovelace.create_dashboard`: Create a dashboard
+
+Makes a new dashboard, the same as adding one under Settings > Dashboards, and hands it back. With a configuration, it holds that right away. Without one, Home Assistant makes one up each time it opens, until somebody takes control of it. One that is there already is no change, so asked again, nothing changes.
+
+Response: on request.
+
+Data:
+
+- `url_path` (required, text): Where it opens, after the address of Home Assistant: letters, digits, underscores and hyphens, with a hyphen in between, like dashboard-guest. One that a page of Home Assistant or a dashboard read from YAML has already is refused. Example: `dashboard-guest`.
+- `title` (required, text): The name it shows in the sidebar. Example: `Guest`.
+- `icon` (optional, icon): The icon it shows in the sidebar. Empty for none. Example: `mdi:account-star`.
+- `show_in_sidebar` (optional, boolean): Whether it shows in the sidebar. Hidden, it still opens by its address. Default: `true`.
+- `require_admin` (optional, boolean): Whether only administrators can open it. Default: `false`.
+- `config` (optional, object): The configuration to save into it right away, the same as the raw configuration editor holds it: its views in a list, or a strategy. Example: `{"views": [{"title": "Welcome", "cards": []}]}`.
+
+Documentation: https://spook.boo/lovelace#create-a-dashboard
+
+### `lovelace.delete_dashboard`: Delete a dashboard
+
+Deletes dashboards made in the UI, the same as deleting one under Settings > Dashboards, and hands back what it deleted, configuration and all, to make it again. All of them, or none: the Overview and dashboards read from YAML are refused. One that is not there is no change, so asked again, nothing changes.
+
+Response: on request.
+
+Data:
+
+- `url_path` (required, text, one or a list): The dashboards, by their URL path: what follows the address of Home Assistant when one is open, like dashboard-guest. Example: `dashboard-guest`.
+
+Documentation: https://spook.boo/lovelace#delete-a-dashboard
+
+### `lovelace.get_config`: Get configuration
+
+Hands back the configuration of a dashboard, the same as its raw configuration editor shows it. For a dashboard made in the UI or one read from YAML. A dashboard nobody took control of yet has none: Home Assistant makes it up each time it opens.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `url_path` (optional, text): The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-kitchen. Leave it out for the Overview. Example: `dashboard-kitchen`.
+
+Documentation: https://spook.boo/lovelace#get-configuration
+
+### `lovelace.remove_resource`: Remove a resource
+
+Removes files from the dashboard resources, the same as deleting one on the Resources page under Settings > Dashboards. One that is not listed is no change, so asked again, nothing changes. Resources set in YAML are refused.
+
+Data:
+
+- `url` (required, text, one or a list): The URLs of the files, exactly as the Resources page lists them. Example: `/local/my-card.js`.
+
+Documentation: https://spook.boo/lovelace#remove-a-resource
+
+### `lovelace.save_config`: Save configuration
+
+Replaces the configuration of a dashboard made in the UI, the same as saving its raw configuration editor, and hands back the one it replaced, to put back later. Every open dashboard loads the new one. A dashboard read from YAML is refused.
+
+Response: on request.
+
+Data:
+
+- `url_path` (optional, text): The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-christmas. Leave it out for the Overview. Example: `dashboard-christmas`.
+- `config` (required, object): The whole configuration of the dashboard, the same as the raw configuration editor holds it: its views in a list, or a strategy. Null in YAML for none: Home Assistant makes it up as it opens again. Example: `{"title": "Christmas", "views": [{"title": "Home", "cards": []}]}`.
+
+Documentation: https://spook.boo/lovelace#save-configuration
+
 ## media_player
+
+### `media_player.announce`: Announce
+
+Plays a chime or a spoken message on media players at a volume of its own, and puts each player's volume back once it is done.
+
+Response: on request.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `media` (required, media): What to play, like a sound from your media, or a text-to-speech message. Example: `{"media_content_id": "media-source://media_source/local/doorbell.mp3", "media_content_type": "audio/mpeg"}`.
+- `volume` (optional, number, 0 to 1): The volume to play it at, from 0 to 1 for full volume. A player that makes announcements gets it as the announcement volume of its integration, where it has one, 0 being the quietest it plays; one without plays at its own volume. Leave it out to play it at the volume each player has. Example: `0.6`.
+- `timeout` (optional, number, 1 to 300 seconds): How long to wait for a player to say it is done, in seconds. After that, Spook tries to put its volume back anyway, unless somebody changed it meanwhile. Default: `30`. Example: `30`.
+
+Documentation: https://spook.boo/media-player#announce
 
 ### `media_player.decrease_volume`: Decrease volume
 
@@ -1220,6 +2460,20 @@ Data:
 
 Documentation: https://spook.boo/media-player#decrease-volume
 
+### `media_player.fade_volume`: Fade volume
+
+Fades the volume of media players from where it is to a level, in steps, over minutes or hours.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `volume_level` (required, number, 0 to 1): The volume to end at, from 0 for silent to 1 for full volume. Example: `0.3`.
+- `duration` (required, duration): How long the fade takes. Somebody else changing the volume, or turning the player off, stops its fade there. Example: `00:15:00`.
+- `interval` (optional, number, 1 to 3600 seconds): The shortest time between two steps, in seconds. The steps are spread evenly over the duration. Default: `1`. Example: `1`.
+
+Documentation: https://spook.boo/media-player#fade-volume
+
 ### `media_player.increase_volume`: Increase volume
 
 Turns a media player's volume up by the step you give, stopping at full volume.
@@ -1231,6 +2485,177 @@ Data:
 - `step` (required, number, 0.5 to 100 %): How many percent to change the volume by. Example: `5`.
 
 Documentation: https://spook.boo/media-player#increase-volume
+
+### `media_player.next_sound_mode`: Next sound mode
+
+Steps a media player on to its next sound mode, round to the first after the last.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a media player at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Standard, Movie and Music. Leave it out to step through all of the media player's own. Example: `["Standard", "Movie", "Music"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-sound-mode
+
+### `media_player.next_source`: Next source
+
+Steps a media player on to its next source, round to the first after the last.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a media player at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like TV, Spotify and Turntable. Leave it out to step through all of the media player's own. Example: `["TV", "Spotify", "Turntable"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-source
+
+### `media_player.previous_sound_mode`: Previous sound mode
+
+Steps a media player back to its previous sound mode, round to the last before the first.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a media player at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Standard, Movie and Music. Leave it out to step through all of the media player's own. Example: `["Standard", "Movie", "Music"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-sound-mode
+
+### `media_player.previous_source`: Previous source
+
+Steps a media player back to its previous source, round to the last before the first.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a media player at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like TV, Spotify and Turntable. Leave it out to step through all of the media player's own. Example: `["TV", "Spotify", "Turntable"]`.
+
+Documentation: https://spook.boo/media-player#next-and-previous-source
+
+### `media_player.seek_backward`: Seek backward
+
+Skips a media player back by the number of seconds you give, stopping at the start.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `seconds` (required, number, 0.5 to 86400 seconds): How many seconds to skip. Example: `10`.
+
+Documentation: https://spook.boo/media-player#seek-forward-and-backward
+
+### `media_player.seek_forward`: Seek forward
+
+Skips a media player forward by the number of seconds you give, stopping at the end when the player knows how long it is.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `seconds` (required, number, 0.5 to 86400 seconds): How many seconds to skip. Example: `30`.
+
+Documentation: https://spook.boo/media-player#seek-forward-and-backward
+
+### `media_player.stop_fade_volume`: Stop fade volume
+
+Stops the volume fades running on media players, leaving each where it is.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/media-player#stop-fade-volume
+
+### `media_player.turn_off_for`: Turn off for
+
+Turns media players off for a while, and turns them back on when the time is up.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/media-player#turn-off-for
+
+### `media_player.turn_on_for`: Turn on for
+
+Turns media players on for a while, and turns them back off when the time is up.
+
+Target: `media_player` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/media-player#turn-on-for
+
+## media_source
+
+### `media_source.delete_media`: Delete media
+
+Deletes files from My media, the local media of Home Assistant, like the delete in the media browser. A file that is not there is skipped.
+
+Response: on request.
+
+Data:
+
+- `media_content_id` (required, text, one or a list): The files to delete, by their media source ID. The List media action gives them. Example: `media-source://media_source/local/snapshots/front_door.jpg`.
+
+Documentation: https://spook.boo/media-source#delete-media
+
+### `media_source.list_media`: List media
+
+Lists the media files in a folder of My media, the local media of Home Assistant, oldest first: with their size, when they last changed, and what kind of media they are.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `media_content_id` (optional, text): The folder to list, by its media source ID. Leave it out for the top of My media. Example: `media-source://media_source/local/snapshots`.
+- `recursive` (optional, boolean): Also list the files in the folders inside it, all the way down. Default: `false`.
+- `older_than` (optional, duration): Only list the files that last changed longer ago than this.
+
+Documentation: https://spook.boo/media-source#list-media
+
+## mobile_app
+
+### `mobile_app.ask`: Ask
+
+Sends a notification with buttons to phones with the companion app, waits for somebody to tap one, and answers with what they tapped.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `device_id` (required, device, one or a list): The phones to ask. The first answer counts, and the question is taken away from the others.
+- `title` (optional, text): The title of the notification. Example: `Garage`.
+- `message` (required, text): The question. Example: `The garage door is still open. Close it?`.
+- `answers` (required, text, one or a list): The buttons to choose from, one to three. Android shows three at most, so that is the limit on every phone. Example: `["Close it", "Leave it"]`.
+- `timeout` (optional, duration): How long to wait for an answer, up to a day. When it is up, the question is taken away from every phone, and the answer is empty. Default: `{'hours': 0, 'minutes': 10, 'seconds': 0}`.
+- `data` (optional, object): Extra notification data for the app, like priority, ttl, channel, image or push. Spook sets actions and tag itself. Example: `{"priority": "high", "ttl": 0}`.
+
+Documentation: https://spook.boo/mobile-app#ask
+
+## mqtt
+
+### `mqtt.clear_retained`: Clear retained messages
+
+Finds the topics on the MQTT broker that hold a retained message under a topic filter, clears them, and checks they are gone. Retained messages stay behind when a device or integration is removed, and MQTT discovery brings its devices back. Clearing a discovery topic removes what it set up from Home Assistant. Home Assistant's own birth and will topics are never cleared.
+
+Response: on request.
+
+Data:
+
+- `topic` (required, text, one or a list): The topics to clear, as MQTT topic filters with + and # as wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only wildcards, like #, one that covers all of MQTT discovery, like homeassistant/#, and the broker's own topics, starting with $. Example: `zigbee2mqtt/old_sensor/#`.
+- `wait` (optional, duration): How long to listen for retained messages, after the broker confirmed the subscription. The broker sends them all right away, so the default of 2 seconds is plenty, unless it is slow or far away. At most 30 seconds. Default: `{'hours': 0, 'minutes': 0, 'seconds': 2}`.
+- `dry_run` (optional, boolean): Find the retained messages, but clear nothing. The response says which topics would have been cleared. Default: `false`.
+
+Documentation: https://spook.boo/mqtt#clear-retained-messages
 
 ## number
 
@@ -1274,6 +2699,27 @@ Target: `number` entities, or the devices, areas, floors and labels holding them
 
 Documentation: https://spook.boo/number#set-value-to-minimum
 
+### `number.set_unit_of_measurement`: Set unit of measurement
+
+Sets the unit one or more numbers are shown in, the way the entity settings do. Set it to null to go back to the unit Home Assistant picks.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The number entity/entities to change.
+- `unit_of_measurement` (required, text): The unit to show, like kW or °F. Only a unit Home Assistant converts this number to. Null goes back to the unit Home Assistant picks. Example: `kW`.
+
+Documentation: https://spook.boo/number#set-unit-of-measurement
+
+## persistent_notification
+
+### `persistent_notification.list`: List notifications
+
+Lists the persistent notifications, oldest first: the ones under Notifications in the sidebar, with their ID, title, message and when they were created.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/persistent-notification#list-notifications
+
 ## person
 
 ### `person.add_device_tracker`: Add a device tracker
@@ -1287,6 +2733,32 @@ Data:
 
 Documentation: https://spook.boo/person#add-a-device-tracker
 
+### `person.create`: Create a person
+
+Creates a new person, the same as adding one on the People page. Returns the entity ID of the new person.
+
+Response: on request.
+
+Data:
+
+- `name` (required, text): The name of the new person.
+- `person_id` (optional, text): The entity ID for the new person. The person. prefix is added automatically. If not provided, the entity ID will be generated based on the name.
+- `user_id` (optional, text): The ID of the user to link the person to, so they can log in as that person. A user is linked to one person only. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `device_trackers` (optional, entity, one or a list): The device trackers that say where the person is.
+- `picture` (optional, text): The URL of a picture of the person. Example: `/local/people/frenck.jpg`.
+
+Documentation: https://spook.boo/person#create-a-person
+
+### `person.delete`: Delete a person
+
+Deletes persons made in the UI or with the create a person action. The user a person is linked to stays. Persons set up in YAML cannot be deleted by Spook.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The person(s) to delete.
+
+Documentation: https://spook.boo/person#delete-a-person
+
 ### `person.remove_device_tracker`: Remove a device tracker
 
 Remove a device tracker from a person.
@@ -1297,6 +2769,21 @@ Data:
 - `device_tracker` (required, entity, one or a list): The device tracker entity ID to remove from the person.
 
 Documentation: https://spook.boo/person#remove-a-device-tracker
+
+### `person.update`: Update a person
+
+Changes persons made in the UI, the same as editing them on the People page, and the change stays. What you leave out keeps what it has. The entity ID stays the same.
+
+Target: `person` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the person. The entity ID stays the same.
+- `user_id` (optional, text): The ID of the user to link the person to. A user is linked to one person only. Use null in YAML to unlink the user. Example: `bf1f3b59c7a842c8a9de3e1c12345678`.
+- `device_trackers` (optional, entity, one or a list): The device trackers that say where the person is. These replace the ones the person has.
+- `picture` (optional, text): The URL of a picture of the person. Use null in YAML to take it away. Example: `/local/people/frenck.jpg`.
+
+Documentation: https://spook.boo/person#update-a-person
 
 ## recorder
 
@@ -1315,6 +2802,58 @@ Data:
 - `stats` (required, object): A list of mappings/dictionaries with statistics to import. The dictionaries must contain a "start" key with a datetime string other valid options are "mean", "sum", "min", "max", "last_reset", and "state". All of those are optional and either an integer or a float, except for "last_reset" which is a datetime string.
 
 Documentation: https://spook.boo/recorder#import-statistics
+
+## remote
+
+### `remote.next_activity`: Next activity
+
+Starts the next activity of a remote, round to the first after the last.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a remote at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Watch TV, Listen to music and Play a game. Leave it out to step through all of the remote's own. Example: `["Watch TV", "Listen to music", "Play a game"]`.
+
+Documentation: https://spook.boo/remote#next-and-previous-activity
+
+### `remote.previous_activity`: Previous activity
+
+Starts the previous activity of a remote, round to the last before the first.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a remote at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like Watch TV, Listen to music and Play a game. Leave it out to step through all of the remote's own. Example: `["Watch TV", "Listen to music", "Play a game"]`.
+
+Documentation: https://spook.boo/remote#next-and-previous-activity
+
+### `remote.turn_off_for`: Turn off for
+
+Turns remotes off for a while, and turns them back on when the time is up.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/remote#turn-off-for
+
+### `remote.turn_on_for`: Turn on for
+
+Turns remotes on for a while, and turns them back off when the time is up.
+
+Target: `remote` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/remote#turn-on-for
 
 ## repairs
 
@@ -1367,6 +2906,19 @@ Data:
 
 Documentation: https://spook.boo/repairs#remove-issue
 
+### `repairs.snooze`: Snooze issue
+
+Ignores an issue for a while, and brings it back when the time is up. Give how long, or until when, one of them. It survives a restart of Home Assistant, so a snooze does not quietly become an ignore for good.
+
+Data:
+
+- `domain` (required, text): The integration that raised the issue. The List issues action gives it. Example: `hue`.
+- `issue_id` (required, text): The ID of the issue. The List issues action gives it. Example: `deprecated_bridge`.
+- `duration` (optional, duration): How long the issue stays ignored. Give this or Until, not both. Example: `336:00:00`.
+- `until` (optional, datetime): When the issue comes back. Give this or Duration, not both. Example: `2027-01-15 09:00:00`.
+
+Documentation: https://spook.boo/repairs#snooze-issue
+
 ### `repairs.unignore_all`: Unignore all issues
 
 Unignore all issues currently raised in Home Assistant Repairs, or only those raised by particular integrations.
@@ -1376,6 +2928,45 @@ Data:
 - `domain` (optional, text, one or a list): Only unignore the issues raised by these integrations. Example: `hacs`.
 
 Documentation: https://spook.boo/repairs#unignore-all-issues
+
+## scene
+
+### `scene.forget`: Forget
+
+Removes a snapshot stored with Snapshot. The entities in it stay the way they are now.
+
+Data:
+
+- `snapshot_id` (required, text): The ID the snapshot was stored under. Example: `living_room`.
+
+Documentation: https://spook.boo/scene#forget
+
+### `scene.restore`: Restore
+
+Puts every entity a snapshot recorded back the way it was. The snapshot stays stored, to put back again.
+
+Response: on request.
+
+Data:
+
+- `snapshot_id` (required, text): The ID the snapshot was stored under. Example: `living_room`.
+- `transition` (optional, number, 0 to 300 seconds): How long the lights take to get back to how they were, in seconds.
+
+Documentation: https://spook.boo/scene#restore
+
+### `scene.snapshot`: Snapshot
+
+Records how entities are right now, their state and attributes, under an ID, to put them back later with Restore. Spook stores the snapshot, so it survives a restart of Home Assistant.
+
+Response: on request.
+
+Target: any entities, devices, areas, floors or labels.
+
+Data:
+
+- `snapshot_id` (required, text): The ID to store the snapshot under, in lowercase letters, digits and underscores, like `living_room`. A snapshot already stored under this ID is replaced. Example: `living_room`.
+
+Documentation: https://spook.boo/scene#snapshot
 
 ## schedule
 
@@ -1423,6 +3014,73 @@ Data:
 
 Documentation: https://spook.boo/schedule#set-the-time-blocks-of-a-day
 
+## script
+
+### `script.cancel_scheduled_run`: Cancel scheduled run
+
+Drops the run Run in or Run at scheduled for a script. A script without one is left alone.
+
+Response: on request.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/script#cancel-scheduled-run
+
+### `script.get_traces`: Get traces
+
+Returns a summary of the last runs of a script: when, how it ended, the error if any, and the last step reached. From the traces Home Assistant keeps, the newest first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `limit` (optional, number): How many runs to return at most, the newest first. Example: `3`.
+- `only_failed` (optional, boolean): Only returns the runs that ended in an error, a stop with an error included. Default: `false`.
+
+Documentation: https://spook.boo/script#get-traces
+
+### `script.list_scheduled_runs`: List scheduled runs
+
+Lists the script runs Run in and Run at scheduled: when each starts, the variables it hands the script, and the user who scheduled it. First run first.
+
+Response: always. Call it asking for the response, or it fails.
+
+Documentation: https://spook.boo/script#list-scheduled-runs
+
+### `script.run_at`: Run at
+
+Starts a script once, at a time. It survives a restart of Home Assistant, and a script that already has a run scheduled gets this one instead.
+
+Response: on request.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `at` (required, datetime): When to start the script. A time without a time zone is in the time zone of Home Assistant. Example: `2026-12-24 18:00:00`.
+- `variables` (optional, object): Variables to hand the script when it starts. Example: `{"message": "Dinner is ready"}`.
+- `skip_if_missed` (optional, boolean): Drops the run when Home Assistant was not running at its time, rather than starting the script once Home Assistant is back. Default: `false`.
+
+Documentation: https://spook.boo/script#run-at
+
+### `script.run_in`: Run in
+
+Starts a script once, after a while. It survives a restart of Home Assistant, and a script that already has a run scheduled gets this one instead.
+
+Response: on request.
+
+Target: `script` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long from now to start the script. Example: `00:30:00`.
+- `variables` (optional, object): Variables to hand the script when it starts. Example: `{"message": "The dryer is done"}`.
+- `skip_if_missed` (optional, boolean): Drops the run when Home Assistant was not running at its time, rather than starting the script once Home Assistant is back. Default: `false`.
+
+Documentation: https://spook.boo/script#run-in
+
 ## select
 
 ### `select.random`: Select random option
@@ -1450,6 +3108,43 @@ Data:
 
 Documentation: https://spook.boo/sensor#set-display-precision
 
+### `sensor.set_unit_of_measurement`: Set unit of measurement
+
+Sets the unit one or more sensors are shown in, the way the entity settings do. Set it to null to go back to the unit Home Assistant picks.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The sensor entity/entities to change.
+- `unit_of_measurement` (required, text): The unit to show, like kW or °F. Only a unit Home Assistant converts this sensor to. Null goes back to the unit Home Assistant picks. Example: `kW`.
+
+Documentation: https://spook.boo/sensor#set-unit-of-measurement
+
+## siren
+
+### `siren.turn_off_for`: Turn off for
+
+Turns sirens off for a while, and turns them back on when the time is up.
+
+Target: `siren` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/siren#turn-off-for
+
+### `siren.turn_on_for`: Turn on for
+
+Turns sirens on for a while, and turns them back off when the time is up.
+
+Target: `siren` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/siren#turn-on-for
+
 ## spook
 
 ### `spook.boo`: Boo!
@@ -1476,6 +3171,118 @@ Data:
 - `timeout` (optional, duration): How long to wait before giving up. Waits indefinitely when left out. Example: `00:05:00`.
 
 Documentation: https://spook.boo/other-features#wait-for-a-condition
+
+## statistics
+
+### `statistics.set_sampling`: Set sampling
+
+Changes which samples statistics helpers keep, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The statistics helpers to change, made in the UI. Example: `sensor.bathroom_humidity_average`.
+- `sampling_size` (optional, number): The most samples the helper keeps. Use null in YAML to clear it, so only the maximum age counts. Example: `20`.
+- `max_age` (optional, duration): How old a sample may get before the helper drops it. Use null in YAML to clear it, so only the sampling size counts. Example: `00:05:00`.
+- `keep_last_sample` (optional, boolean): Keep the last sample past the maximum age, so the helper always has one. Takes a maximum age. Example: `true`.
+- `percentile` (optional, number, 1 to 99): The percentile the helper works out, when that is what it measures. Example: `90`.
+
+Documentation: https://spook.boo/statistics#set-sampling
+
+## switch
+
+### `switch.turn_off_for`: Turn off for
+
+Turns switches off for a while, and turns them back on when the time is up.
+
+Target: `switch` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay off. They come back on by themselves when this is up, a restart of Home Assistant in between included. Example: `00:30:00`.
+
+Documentation: https://spook.boo/switch#turn-off-for
+
+### `switch.turn_on_for`: Turn on for
+
+Turns switches on for a while, and turns them back off when the time is up.
+
+Target: `switch` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How long they stay on. They go back off by themselves when this is up, a restart of Home Assistant in between included. Example: `00:15:00`.
+
+Documentation: https://spook.boo/switch#turn-on-for
+
+## system_log
+
+### `system_log.list`: List errors and warnings
+
+Lists the errors and warnings of the logs page, the most recent first, with the integration each is about, how often it happened and when.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `level` (optional, list, each one of `critical`, `error`, `warning`): Only list the entries of these levels.
+- `integration` (optional, text, one or a list): Only list the entries about these integrations, by domain. Example: `hue`.
+- `limit` (optional, number): At most this many entries, the most recent ones. Leave it empty for all of them. Example: `10`.
+
+Documentation: https://spook.boo/system-log#list-errors-and-warnings
+
+## tag
+
+### `tag.create`: Create a tag
+
+Creates a new tag, the same as adding one on the Tags page. Returns the entity ID of the new tag, and its tag ID.
+
+Response: on request.
+
+Data:
+
+- `name` (required, text): The name of the new tag.
+- `tag_id` (optional, text): The ID of the tag, the one a phone reads from it. If not provided, one is made up.
+- `description` (optional, text): What the tag is for, or where it is.
+
+Documentation: https://spook.boo/tag#create-a-tag
+
+### `tag.delete`: Delete a tag
+
+Deletes tags, with their entities, the same as deleting them on the Tags page.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The tag(s) to delete.
+
+Documentation: https://spook.boo/tag#delete-a-tag
+
+### `tag.update`: Update a tag
+
+Changes the name or description of tags, the same as editing them on the Tags page, and the change stays. What you leave out keeps what it has. The entity ID and the tag ID stay the same.
+
+Target: `tag` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the tag. The entity ID stays the same.
+- `description` (optional, text): What the tag is for, or where it is. Use null in YAML to empty it.
+
+Documentation: https://spook.boo/tag#update-a-tag
+
+## threshold
+
+### `threshold.set_limits`: Set limits
+
+Changes the lower limit, upper limit or hysteresis of threshold helpers, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The threshold helpers to change, made in the UI. Example: `binary_sensor.bathroom_humid`.
+- `lower` (optional, number): The new lower limit. Use null in YAML to clear it, so the helper has only an upper limit. Example: `40`.
+- `upper` (optional, number): The new upper limit. Use null in YAML to clear it, so the helper has only a lower limit. Example: `70`.
+- `hysteresis` (optional, number): How far past a limit the source has to go before the helper turns on or off. Example: `2`.
+
+Documentation: https://spook.boo/threshold#set-limits
 
 ## timer
 
@@ -1517,7 +3324,84 @@ Data:
 
 Documentation: https://spook.boo/timer#set-duration
 
+### `timer.set_remaining`: Set remaining time
+
+Sets how long a running or paused timer has left: exactly, at least, or at most. A paused timer stays paused.
+
+Target: `timer` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `remaining` (required, duration): How long the timer has left, at least one second. Longer than the timer's duration makes the duration grow along. Example: `00:05:00`.
+- `mode` (optional, one of `exact`, `at_least`, `at_most`): Exactly this, at least this (only ever adds time), or at most this (only ever takes time off). Default: `exact`.
+
+Documentation: https://spook.boo/timer#set-remaining-time
+
+### `timer.update`: Update a timer
+
+Changes the settings of timers made in the UI, the same as editing them, and the change stays. What you leave out keeps what it has. The entity ID stays the same. A running timer keeps running.
+
+Target: `timer` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `name` (optional, text): The new name of the timer. The entity ID stays the same.
+- `duration` (optional, duration): How long the timer runs when it is started.
+- `restore` (optional, boolean): Restore the state of the timer when Home Assistant starts, so a running timer keeps running across a restart.
+- `icon` (optional, icon): The new icon of the timer.
+
+Documentation: https://spook.boo/timer#update-a-timer
+
+## tod
+
+### `tod.set_times`: Set times
+
+Changes when Times of the Day helpers turn on and off, like their options dialog does. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The Times of the Day helpers to change, made in the UI. Example: `binary_sensor.quiet_hours`.
+- `after` (optional, time): The time the helper turns on. A time later than the off time spans midnight. Example: `22:00:00`.
+- `before` (optional, time): The time the helper turns off. A time earlier than the on time is on the next day. Example: `07:00:00`.
+
+Documentation: https://spook.boo/tod#set-times
+
 ## todo
+
+### `todo.add_items`: Add items
+
+Adds many items to to-do lists at once, in the order given, optionally skipping what is already on the list.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `items` (required, text, one or a list): The titles of the items to add, in the order they go on the list. Example: `['Flour', 'Eggs', 'Milk']`.
+- `due_date` (optional, date): The date every one of these items is due. Example: `2026-12-24`.
+- `due_datetime` (optional, datetime): The date and time every one of these items is due. Example: `2026-12-24 18:00:00`.
+- `description` (optional, text): A description that goes with every one of these items. Example: `For the pancakes`.
+- `skip_existing` (optional, boolean): Leave out an item the list already has as not completed, compared without capitals and surrounding spaces. An item given twice is added once. Default: `false`.
+
+Documentation: https://spook.boo/todo#add-items
+
+### `todo.copy_items`: Copy items
+
+Copies items from to-do lists to another to-do list, as items still to do.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `to` (required, entity): The to-do list the copies go to. Example: `todo.shopping_list`.
+- `items` (optional, text, one or a list): The titles or uids of the items to copy. Leave this out to copy every item. Example: `['Toothbrush', 'Passport']`.
+- `status` (optional, list, each one of `needs_action`, `completed`): Only copy items with this status. Leave this out to copy them all. Example: `['needs_action']`.
+- `skip_existing` (optional, boolean): Leave out an item the other list already has as not completed, compared without capitals and surrounding spaces. Default: `false`.
+
+Documentation: https://spook.boo/todo#copy-items
 
 ### `todo.move_item`: Move item
 
@@ -1532,6 +3416,134 @@ Data:
 - `position` (optional, one of `top`, `bottom`): Move it to the top or the bottom of the list. Give this or an item to put it after.
 
 Documentation: https://spook.boo/todo#move-item
+
+### `todo.move_items`: Move items
+
+Moves items from to-do lists to another to-do list, as items still to do.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `to` (required, entity): The to-do list the items go to. Example: `todo.tomorrow`.
+- `items` (optional, text, one or a list): The titles or uids of the items to move. Leave this out to move every item. Example: `['Call the plumber']`.
+- `status` (optional, list, each one of `needs_action`, `completed`): Only move items with this status. Leave this out to move them all. Example: `['needs_action']`.
+- `skip_existing` (optional, boolean): Do not add an item the other list already has as not completed, compared without capitals and surrounding spaces. It still leaves the list it came from. Default: `false`.
+
+Documentation: https://spook.boo/todo#move-items
+
+### `todo.set_items_status`: Set items status
+
+Marks many items in to-do lists as completed, or as needing action again, at once.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `items` (optional, text, one or a list): The titles or uids of the items. Leave this out for every item on the list. Example: `['Toothbrush', 'Passport']`.
+- `status` (required, one of `needs_action`, `completed`): The status the items get. Example: `needs_action`.
+
+Documentation: https://spook.boo/todo#set-items-status
+
+### `todo.shift_due`: Shift due
+
+Moves when items in to-do lists are due, later or earlier, by the same amount of time.
+
+Response: on request.
+
+Target: `todo` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `duration` (required, duration): How much later they are due, or earlier when negative. An item due on a date without a time moves by whole days only. Example: `{'days': 7}`.
+- `items` (optional, text, one or a list): The titles or uids of the items. Leave this out for every item that has a due. Example: `['Clean the gutters']`.
+- `status` (optional, list, each one of `needs_action`, `completed`): Only move the due of items with this status. Not completed when left out, so what is done keeps its date. Default: `['needs_action']`.
+
+Documentation: https://spook.boo/todo#shift-due
+
+## trend
+
+### `trend.set_sampling`: Set sampling
+
+Changes how trend helpers decide, like their options dialog does: how steep the trend has to be, over how long and over how many samples. What you leave out stays as it is. Each helper that changes reloads.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The trend helpers to change, made in the UI. Example: `binary_sensor.living_room_warming_up`.
+- `min_gradient` (optional, number): How steep the trend has to be before the helper turns on, in units of the source per second. Negative for a falling trend. Example: `0.0005`.
+- `sample_duration` (optional, number): How long a sample counts, in seconds. 0 keeps samples until there are more than the maximum. Example: `1800`.
+- `max_samples` (optional, number): The most samples the helper keeps. The oldest goes when a new one comes in. Example: `30`.
+- `min_samples` (optional, number): The least samples the helper needs before it decides. No more than the maximum. Example: `5`.
+
+Documentation: https://spook.boo/trend#set-sampling
+
+## update
+
+### `update.get_release_notes`: Get release notes
+
+Gets the release notes of updates, the ones the update dialog shows, with the installed and latest version, the summary and the link.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `update` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/update#get-release-notes
+
+### `update.install_all`: Install all updates
+
+Installs every update in the target that has one, one at a time. What is up to date, skipped, busy or cannot be installed is left alone, and one that fails does not stop the rest. The updates of Home Assistant itself, its operating system and the Supervisor are left out: they restart halfway.
+
+Response: on request.
+
+Target: `update` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `backup` (optional, boolean): Make a backup before each install, for the updates that can. The others install without one. Default: `false`.
+
+Documentation: https://spook.boo/update#install-all-updates
+
+## vacuum
+
+### `vacuum.get_segments`: Get segments
+
+Gets the rooms a vacuum can clean, as its own map has them, with the areas each one is set up to stand for.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `vacuum` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/vacuum#get-segments
+
+### `vacuum.next_fan_speed`: Next fan speed
+
+Steps a vacuum on to its next fan speed, round to the first after the last.
+
+Target: `vacuum` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a vacuum at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own. Example: `["quiet", "balanced", "turbo"]`.
+
+Documentation: https://spook.boo/vacuum#next-and-previous-fan-speed
+
+### `vacuum.previous_fan_speed`: Previous fan speed
+
+Steps a vacuum back to its previous fan speed, round to the last before the first.
+
+Target: `vacuum` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a vacuum at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own. Example: `["quiet", "balanced", "turbo"]`.
+
+Documentation: https://spook.boo/vacuum#next-and-previous-fan-speed
 
 ## valve
 
@@ -1585,6 +3597,49 @@ Data:
 
 Documentation: https://spook.boo/water-heater#increase-temperature
 
+### `water_heater.next_operation_mode`: Next operation mode
+
+Steps a water heater on to its next operation mode, round to the first after the last.
+
+Target: `water_heater` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the first after the last. Turned off, a water heater at the last stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, heat_pump and performance. Leave it out to step through all of the water heater's own. Example: `["eco", "heat_pump", "performance"]`.
+
+Documentation: https://spook.boo/water-heater#next-and-previous-operation-mode
+
+### `water_heater.previous_operation_mode`: Previous operation mode
+
+Steps a water heater back to its previous operation mode, round to the last before the first.
+
+Target: `water_heater` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `cycle` (optional, boolean): Go round to the last before the first. Turned off, a water heater at the first stays there. Default: `true`.
+- `options` (optional, text, one or a list): Only step through these, in this order, like eco, heat_pump and performance. Leave it out to step through all of the water heater's own. Example: `["eco", "heat_pump", "performance"]`.
+
+Documentation: https://spook.boo/water-heater#next-and-previous-operation-mode
+
+## weather
+
+### `weather.set_units`: Set units
+
+Sets the units one or more weather entities are shown in, the way the entity settings do. Leave a unit out to keep it, set it to null to go back to the unit Home Assistant picks.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The weather entity/entities to change.
+- `temperature_unit` (optional, one of `°C`, `°F`): The temperature unit to show. Null goes back to the unit Home Assistant picks. Example: `°F`.
+- `pressure_unit` (optional, one of `hPa`, `inHg`, `kPa`, `mbar`, `mmHg`): The pressure unit to show. Null goes back to the unit Home Assistant picks. Example: `inHg`.
+- `wind_speed_unit` (optional, one of `Beaufort`, `ft/s`, `km/h`, `kn`, `m/s`, `mph`): The wind speed unit to show. Null goes back to the unit Home Assistant picks. Example: `mph`.
+- `visibility_unit` (optional, one of `km`, `mi`): The visibility unit to show. Null goes back to the unit Home Assistant picks. Example: `mi`.
+- `precipitation_unit` (optional, one of `in`, `mm`): The precipitation unit to show. Null goes back to the unit Home Assistant picks. Example: `in`.
+
+Documentation: https://spook.boo/weather#set-units
+
 ## zone
 
 ### `zone.create`: Create a zone
@@ -1627,3 +3682,43 @@ Data:
 - `passive` (optional, boolean): A passive zone is only there for automations: it is not shown on the map, and does not change where people and device trackers are.
 
 Documentation: https://spook.boo/zone#update-a-zone
+
+## zwave_js
+
+### `zwave_js.rebuild_node_routes`: Rebuild device routes
+
+Rebuilds the routes of Z-Wave devices, one device at a time, the way Rebuild routes on a device page does. One that fails does not stop the rest.
+
+Response: on request.
+
+Data:
+
+- `area_id` (optional, area, one or a list): The Z-Wave devices in these areas. Example: `living_room`.
+- `device_id` (optional, device, one or a list): The Z-Wave devices. Example: `8f4219cfa57e23f6f669c4616c2205e2`.
+- `entity_id` (optional, entity, one or a list): The Z-Wave devices of these entities. Example: `sensor.living_room_temperature`.
+
+Documentation: https://spook.boo/z-wave#rebuild-device-routes
+
+### `zwave_js.rebuild_routes`: Rebuild network routes
+
+Starts rebuilding the routes of every device in a Z-Wave network, the way Rebuild on the Z-Wave settings page does. It does not wait for the rebuild to finish, which takes minutes to hours.
+
+Data:
+
+- `config_entry_id` (optional, config_entry): The Z-Wave network to rebuild. Without one, every Z-Wave network that is loaded.
+
+Documentation: https://spook.boo/z-wave#rebuild-network-routes
+
+### `zwave_js.reinterview_node`: Re-interview devices
+
+Asks Z-Wave devices to be interviewed again, one device at a time, the way Re-interview on a device page does. It does not wait for the interviews to finish.
+
+Response: on request.
+
+Data:
+
+- `area_id` (optional, area, one or a list): The Z-Wave devices in these areas. Example: `living_room`.
+- `device_id` (optional, device, one or a list): The Z-Wave devices. Example: `8f4219cfa57e23f6f669c4616c2205e2`.
+- `entity_id` (optional, entity, one or a list): The Z-Wave devices of these entities. Example: `sensor.living_room_temperature`.
+
+Documentation: https://spook.boo/z-wave#re-interview-devices

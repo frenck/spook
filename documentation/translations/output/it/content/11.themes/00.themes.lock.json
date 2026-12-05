@@ -1,0 +1,118 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/00.themes.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/00.themes.md",
+  "language": "it",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c6957eaab9c342bd",
+      "source": "a45e0f8d1254ea88",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "95897c6a14cb53ab",
+      "source": "bb8c309ec932243a",
+      "glossary": {
+        "sidebar": "barra laterale"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "picking-a-theme",
+      "hash": "b4f894718c9fd83b",
+      "source": "f6c3022548a5bad7",
+      "glossary": {
+        "Theme": "Tema",
+        "Theme mode": "Modalità tema",
+        "Auto": "Auto",
+        "Light": "Chiaro",
+        "Dark": "Scuro",
+        "Dark theme override": "Sovrascrittura del tema scuro",
+        "action": "azione",
+        "dashboard": "plancia",
+        "device": "dispositivo",
+        "integration": "integrazione",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "sidebar": "barra laterale",
+        "known limitations": "limiti noti",
+        "list": "lista",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "spook-theme",
+      "hash": "4f2c6c0480008718",
+      "source": "9df3c444556a0a97",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "for-your-eyes-and-your-screen",
+      "hash": "09e4650851550191",
+      "source": "cc2e8cea7de99e2b",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "classics",
+      "hash": "59ff5e713ce804b6",
+      "source": "816c8afca017cc52",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "neon",
+      "hash": "2b9a418f45b6775c",
+      "source": "3734dc1b6649724e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "retro",
+      "hash": "1832dfd1000964d3",
+      "source": "22f893a094d41df6",
+      "glossary": {
+        "blueprint": "progetto"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "4010cea9aa2dcc7d",
+      "source": "db6faed64a96017f",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "seasons",
+      "hash": "0a33d05180f4d23f",
+      "source": "0644f8008a12b984",
+      "glossary": {
+        "automation": "automazione"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "special-days",
+      "hash": "ef6b8e0310656d82",
+      "source": "a5a2b37fa4b0b17c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    }
+  ]
+}

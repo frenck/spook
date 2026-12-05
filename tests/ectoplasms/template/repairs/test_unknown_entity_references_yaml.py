@@ -355,6 +355,37 @@ async def test_attribute_called_entity_id_is_not_an_action(
     assert _issue(issue_registry, "sensor.pointer") is None
 
 
+async def test_attributes_shaped_like_a_state_condition_are_read(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test attributes called `condition` and `state` are rendered, and read.
+
+    Shaped like a state condition, whose `state` Home Assistant never
+    renders. Here they are only attributes, named as the user likes, and
+    every one of them is a template it renders.
+    """
+    await _setup(
+        hass,
+        {
+            "sensor": {
+                "name": "Shape",
+                "state": "1",
+                "attributes": {
+                    "condition": "state",
+                    "state": "{{ states('sensor.ghost') ~ states('nodot') }}",
+                },
+            }
+        },
+    )
+
+    await SpookRepair(hass).async_inspect()
+
+    assert _entities(issue_registry, "sensor.shape") == (
+        "- `sensor.ghost`\n- `nodot` (not an entity ID)"
+    )
+
+
 async def test_one_issue_per_entity_with_only_its_own_findings(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
@@ -541,14 +572,14 @@ async def test_yaml_configurations_are_read_without_remembering(
         {"sensor": {"name": "Haunted", "state": "{{ states('sensor.ghost') }}"}},
     )
     remembering: list[bool] = []
-    original = unknown_entity_references.async_extract_entities_from_config
+    original = unknown_entity_references.async_entity_ids_in_configuration
 
     async def _reading(*args: Any, **kwargs: Any) -> set[str]:
         remembering.append(configuration_cache._REMEMBERING.get())
         return await original(*args, **kwargs)
 
     monkeypatch.setattr(
-        unknown_entity_references, "async_extract_entities_from_config", _reading
+        unknown_entity_references, "async_entity_ids_in_configuration", _reading
     )
 
     await SpookRepair(hass).async_inspect()

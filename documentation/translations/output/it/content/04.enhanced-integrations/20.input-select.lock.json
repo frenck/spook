@@ -5,46 +5,47 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "98200e538bba2a81",
-      "source": "fe4a2ba405564943",
+      "hash": "931b8353fca4fca0",
+      "source": "42e168e8feac4987",
       "glossary": {
         "action": "azione",
         "helper": "aiutante",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "91fc81750c1c1037",
-      "source": "c89a989020522630",
+      "hash": "a909c1172103ee4c",
+      "source": "2e147ab7760f4790",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
         "condition": "condizione",
         "helper": "aiutante",
         "integration": "integrazione",
+        "restart": "riavviare",
         "trigger": "attivazione",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "cd1c0e2f2240b0e4",
-      "source": "5a1d8d541b3ac839",
+      "hash": "a88f9c0cc63510ab",
+      "source": "a1f600029a03e2b7",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-select",
-      "hash": "01a97ae473bfec6c",
-      "source": "60ce32d4e1925c8f",
+      "hash": "f6030859bd8eba76",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Create an input select 👻": "Input selezione: Crea un input di selezione 👻",
@@ -87,12 +88,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "7d177371768261a7",
-      "source": "7324349b407e1966",
+      "hash": "507932efad531748",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Input select: Delete an input select 👻": "Input selezione: Elimina un input di selezione 👻",
@@ -131,7 +132,139 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-select",
+      "hash": "5d042ebcf358f072",
+      "source": "8f943fa9606c5d08",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Name": "Nome",
+        "Options": "Opzioni",
+        "Initial option": "Opzione iniziale",
+        "Icon": "Icona",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "helper": "aiutante",
+        "icon": "icona",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "made in the UI": "creato nell'interfaccia",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-options",
+      "hash": "a72356c4f1df35f2",
+      "source": "3071cdf73fdf3a00",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Options": "Opzioni",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "made in the UI": "creato nell'interfaccia",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-options",
+      "hash": "a744af7bf11bccf3",
+      "source": "edfdee5695c685b9",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Options": "Opzioni",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "helper": "aiutante",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "made in the UI": "creato nell'interfaccia",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "select-random-option",
@@ -272,17 +405,18 @@
     },
     {
       "id": "use-cases",
-      "hash": "2620c76bb463a2e6",
-      "source": "5c59df5a3620ca22",
+      "hash": "4c9ef82701e2ec19",
+      "source": "4f85aab87ee016a3",
       "glossary": {
         "automation": "automazione",
         "helper": "aiutante",
+        "restart": "riavviare",
         "scene": "scena",
         "script": "script",
         "use cases": "casi d'uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

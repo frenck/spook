@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>electric car, v2g, v2h, vehicle to grid, bidirectional</keywords>
+    <next-to>car-electric, ev-station, home-export-outline</next-to>
+  </metadata>
+  <path d="M17.92 3L20 9V11.5H18C18 10.67 17.33 10 16.5 10C15.67 10 15 10.67 15 11.5Q12 11.5 12 14.5V16H5V17C5 17.55 4.55 18 4 18H3C2.45 18 2 17.55 2 17V9L4.08 3C4.29 2.42 4.84 2 5.5 2H16.5C17.16 2 17.72 2.42 17.92 3ZM4 8H18L16.5 3.5H5.5ZM17 22.5V18.5H14L18 13.5L22 18.5H19V22.5ZM2.5 20.75H5.5V19.25L10 21.5H7V23ZM5.5 13C6.33 13 7 12.33 7 11.5C7 10.67 6.33 10 5.5 10C4.67 10 4 10.67 4 11.5C4 12.33 4.67 13 5.5 13Z"/>
+</svg>

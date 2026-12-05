@@ -1,0 +1,94 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/69.weather.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/69.weather.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "3a89d81e5e3edefa",
+      "source": "f84eafb93c3e972e",
+      "glossary": {
+        "action": "アクション",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "0980de1d0b856e8b",
+      "source": "01a3658fcc6d8bf0",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "script": "スクリプト"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "031bf8672c2a0768",
+      "source": "f15fe0f6bbc86df9",
+      "glossary": {
+        "action": "アクション",
+        "integration": "統合"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-units",
+      "hash": "3248872c21ff7309",
+      "source": "d74c79a363e59bb0",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Entity": "エンティティ",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "c65d6951d479925e",
+      "source": "44b7781a2f5d279f",
+      "glossary": {
+        "action": "アクション",
+        "entity": "エンティティ",
+        "use cases": "使用例"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

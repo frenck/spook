@@ -5,16 +5,17 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d3d0d9ee6cb46e6d",
-      "source": "2fcc9262fc71298c",
+      "hash": "2ec056cf3cd9be76",
+      "source": "917dbf6d2b7c5037",
       "glossary": {
         "action": "アクション",
         "issue": "問題",
         "repair": "修復",
+        "snooze": "スヌーズ",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
@@ -103,14 +104,14 @@
     },
     {
       "id": "actions",
-      "hash": "e6b63d73f16d6fd3",
-      "source": "d2dd50a2ec9951a9",
+      "hash": "c291102c39e9537e",
+      "source": "616d1b777487f601",
       "glossary": {
         "action": "アクション",
         "repair": "修復"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-issue",
@@ -302,6 +303,57 @@
       "date": "2026-11-25"
     },
     {
+      "id": "snooze-issue",
+      "hash": "670c974e9408a6b0",
+      "source": "2e4e58b46a3a210c",
+      "glossary": {
+        "Repairs: List issues 👻": "Repairs: 問題を一覧表示 👻",
+        "Add action": "アクションを追加",
+        "Domain": "ドメイン",
+        "Issue ID": "問題 ID",
+        "Duration": "期間",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "Ignore": "無視",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "integration": "統合",
+        "issue": "問題",
+        "label": "ラベル",
+        "repair": "修復",
+        "repairs dashboard": "修復ページ",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "snooze": "スヌーズ",
+        "user": "ユーザー",
+        "zone": "ゾーン",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "no targets": "対象なし",
+        "string": "文字列",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "unignore-all-issues",
       "hash": "c8b302d28fb48d45",
       "source": "b7c2c0316c026170",
@@ -350,17 +402,18 @@
     },
     {
       "id": "use-cases",
-      "hash": "67e4f193cb851541",
-      "source": "b198df650cc0ff75",
+      "hash": "bca0ce0745169d30",
+      "source": "be5592f5e5848954",
       "glossary": {
         "dashboard": "ダッシュボード",
         "device": "デバイス",
         "issue": "問題",
         "repair": "修復",
+        "snooze": "スヌーズ",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

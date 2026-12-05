@@ -1,0 +1,120 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/00.themes.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/00.themes.md",
+  "language": "ja",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c6957eaab9c342bd",
+      "source": "a45e0f8d1254ea88",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "535bf01038f8057f",
+      "source": "bb8c309ec932243a",
+      "glossary": {
+        "sidebar": "サイドバー"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "picking-a-theme",
+      "hash": "947b8649d38d013e",
+      "source": "f6c3022548a5bad7",
+      "glossary": {
+        "Theme": "テーマ",
+        "Theme mode": "テーマモード",
+        "Auto": "自動",
+        "Light": "ライト",
+        "Dark": "ダーク",
+        "Dark theme override": "ダークテーマのオーバーライド",
+        "action": "アクション",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "integration": "統合",
+        "label": "ラベル",
+        "restart": "再起動",
+        "sidebar": "サイドバー",
+        "known limitations": "既知の制限",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "spook-theme",
+      "hash": "4f2c6c0480008718",
+      "source": "9df3c444556a0a97",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "for-your-eyes-and-your-screen",
+      "hash": "09e4650851550191",
+      "source": "cc2e8cea7de99e2b",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "classics",
+      "hash": "6d29ba1336021f91",
+      "source": "816c8afca017cc52",
+      "glossary": {
+        "person": "人"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "neon",
+      "hash": "2b9a418f45b6775c",
+      "source": "3734dc1b6649724e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "retro",
+      "hash": "cc89aa90671036af",
+      "source": "22f893a094d41df6",
+      "glossary": {
+        "blueprint": "ブループリント"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "4010cea9aa2dcc7d",
+      "source": "db6faed64a96017f",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "seasons",
+      "hash": "5bcfcff1918b1d65",
+      "source": "0644f8008a12b984",
+      "glossary": {
+        "automation": "オートメーション"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "special-days",
+      "hash": "ef6b8e0310656d82",
+      "source": "a5a2b37fa4b0b17c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    }
+  ]
+}

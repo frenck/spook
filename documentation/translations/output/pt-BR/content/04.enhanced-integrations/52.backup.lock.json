@@ -1,0 +1,134 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/52.backup.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/52.backup.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "2a8cb5ed047970cb",
+      "source": "52ab6c8bd7c645a0",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "4f377c0dc56e9e68",
+      "source": "25c0746731121042",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "integration": "integração",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "a9ff9f64130bcc50",
+      "source": "29357ee65d6ce060",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-backups",
+      "hash": "9e2abc84bdeed7b3",
+      "source": "c7a70552cab8b501",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "delete-backups",
+      "hash": "d846bde65ac50931",
+      "source": "f367942d62ed9f86",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "purge-backups",
+      "hash": "afb1a6841acee6ef",
+      "source": "7248e5da8088a82a",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "create-manual-backup",
+      "hash": "46dd363d36d95f49",
+      "source": "b2062530e4231eea",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

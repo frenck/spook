@@ -9,18 +9,23 @@ from homeassistant.components.script import DOMAIN as SCRIPT_DOMAIN
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     CONF_ENABLED,
+    CONF_SERVICE_TEMPLATE,
     EVENT_SERVICE_REGISTERED,
     EVENT_SERVICE_REMOVED,
 )
-from homeassistant.core import callback
-from homeassistant.helpers import config_validation as cv
+from homeassistant.core import callback, valid_entity_id
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.service import async_get_all_descriptions
+from homeassistant.helpers.template import Template
 
-from .configuration_cache import owned_readings
-from .const import LOGGER
+from .configuration_cache import forget_reader, owned_readings, read_once
 from .entity_filtering import (
+    ENTITY_ID_PATTERN,
     NEVER_AN_ENTITY_PREFIXES,
+    async_drop_existing_action_names,
     async_get_all_services,
+    async_is_ignored_entity_id,
     is_not_an_entity_id,
     split_comma_separated_entity_ids,
 )
@@ -34,16 +39,17 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_extraction import (
-    ENTITY_ID_PATTERN,
-    async_extract_entities_from_template_string,
-    async_filter_known_entity_ids_with_templates,
-    extract_not_entity_ids_from_template,
+from .removal_evidence import is_registry_id_shaped
+from .template_reading import (
+    TEMPLATE_ENTITY_DATA_KEYS,
+    async_entity_ids_in_configuration,
     is_template_string,
+    not_entity_ids_in_configuration,
+    without_values_compared_as_text,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Awaitable, Callable, Mapping
+    from collections.abc import Awaitable, Callable, Iterable, Mapping
 
     from homeassistant.core import Event, HomeAssistant
 
@@ -151,6 +157,13 @@ async def async_extract_entities_from_action_config(
         await _extract_entities_from_target(hass, config, known_services, shadowed)
     )
 
+    # `scene.apply` and `scene.create` name the entities they set by the keys
+    # of `entities`.
+    # Below a key that holds values, an action is only data, whatever its
+    # shape.
+    if not _in_values:
+        entities.update(_scene_state_entities(service, config))
+
     # Extract entities from service data
     entities.update(
         await _extract_entities_from_service_data(
@@ -253,11 +266,24 @@ async def _extract_entities_from_target(
 def _get_action_service(
     config: dict[str, Any], *, is_payload: bool = False
 ) -> str | None:
-    """Return the action's service name, ignoring a payload ``service`` field."""
+    """Return the action's service name, ignoring a payload ``service`` field.
+
+    The old `service_template` names an action too. Home Assistant takes a
+    plain action name in it, and calls it exactly like `action`. A real
+    template there is whatever it renders to, so that one names nothing.
+    """
     if is_payload:
         return None
+
     service = config.get("service", config.get("action"))
-    return service if isinstance(service, str) else None
+    if isinstance(service, str):
+        return service
+
+    service_template = config.get(CONF_SERVICE_TEMPLATE)
+    if isinstance(service_template, str) and not is_template_string(service_template):
+        return service_template
+
+    return None
 
 
 def _should_skip_service_data_value(
@@ -291,11 +317,17 @@ _FREE_TEXT_FIELDS: dict[str, frozenset[str]] = {
 }
 
 
+def _is_text_field(service: str | None, key: str) -> bool:
+    """Return whether this data field holds words, whatever is written in it."""
+    return service is not None and key in _FREE_TEXT_FIELDS.get(
+        service.split(".", 1)[0], ()
+    )
+
+
 def _is_plain_text(service: str | None, key: str, value: Any) -> bool:
     """Return whether this data value is plain text, not something to resolve."""
     return (
-        service is not None
-        and key in _FREE_TEXT_FIELDS.get(service.split(".", 1)[0], ())
+        _is_text_field(service, key)
         and isinstance(value, str)
         and not is_template_string(value)
     )
@@ -308,10 +340,14 @@ async def _extract_entities_from_service_data(
     service: str | None,
     shadowed: frozenset[str],
 ) -> set[str]:
-    """Extract entities from service data."""
+    """Extract entities from service data.
+
+    Under `data`, and under `data_template`, the old name Home Assistant
+    still takes and merges into the data.
+    """
     entities = set()
-    if "data" in config:
-        data_value = config["data"]
+    for data_key in sorted(_ACTION_DATA_KEYS & config.keys()):
+        data_value = config[data_key]
         if isinstance(data_value, str):
             # data field is a template string itself
             entities.update(
@@ -328,7 +364,11 @@ async def _extract_entities_from_service_data(
                     continue
                 entities.update(
                     await async_extract_entities_from_value(
-                        hass, value, known_services=known_services, shadowed=shadowed
+                        hass,
+                        value,
+                        known_services=known_services,
+                        shadowed=shadowed,
+                        written_is_reference=not _is_text_field(service, key),
                     )
                 )
 
@@ -340,6 +380,36 @@ async def _extract_entities_from_service_data(
         )
 
     return entities
+
+
+# The actions that take the states to set as `entities`, keyed by entity ID:
+# `scene.apply` sets them right away, `scene.create` keeps them in a scene
+# made on the fly. Home Assistant takes each key as an entity ID, and skips
+# one that does not exist with only a warning in the log.
+_SCENE_STATE_ACTIONS = frozenset({"scene.apply", "scene.create"})
+
+
+def _scene_state_entities(service: str | None, config: dict[str, Any]) -> set[str]:
+    """Return the entities a scene action sets a state for.
+
+    Only the keys written out. A key that is a template is not rendered,
+    and another action is free to key an `entities` of its own by anything.
+    Home Assistant merges `data_template` over `data`, so only the
+    `entities` it ends up with counts.
+    """
+    if service is None or service.lower() not in _SCENE_STATE_ACTIONS:
+        return set()
+
+    states = _config_entry_data(config, "entities")
+    if not isinstance(states, dict):
+        return set()
+
+    # Home Assistant lower cases each key before it checks it.
+    return {
+        entity_id
+        for key in states
+        if isinstance(key, str) and valid_entity_id(entity_id := key.lower())
+    }
 
 
 async def _extract_entities_from_script_variables(
@@ -428,31 +498,35 @@ async def async_extract_entities_from_value(
     *,
     known_services: set[str] | None = None,
     shadowed: frozenset[str] = frozenset(),
+    written_is_reference: bool = True,
 ) -> set[str]:
     """Extract entity IDs from a configuration value.
 
     See `async_extract_entities_from_action_config` for what
     ``known_services`` and ``shadowed`` are and why passing them in matters.
+
+    A template that is the whole value writes out the value itself, so its
+    output names an entity the same way the value written out plainly
+    would: `sensor: "{{ 'sensor.x' }}"` is `sensor: sensor.x`. Not in a
+    field that holds words for people (``written_is_reference`` false):
+    there what it writes is text, and only what it looks up counts.
     """
     entities = set()
 
     if isinstance(value, str):
-        # Check if it's a template string using util.is_template_string
         if is_template_string(value):
-            # Process as template to extract entity references
             if known_services is None:
                 known_services = async_get_all_services(hass)
-            try:
-                template_entities = await async_extract_entities_from_template_string(
-                    hass, value, known_services, shadowed
-                )
-                entities.update(template_entities)
-            # pylint: disable-next=broad-exception-caught
-            except Exception as exc:  # noqa: BLE001 - Keep broad for unexpected template issues
-                LOGGER.debug(
-                    "Failed to extract entities from template: %s, error: %s",
-                    value,
-                    exc,
+
+            # Put together for this one reading, so it is not remembered:
+            # a new one every round would pile up with the automation.
+            with read_once():
+                entities.update(
+                    await async_entity_ids_in_configuration(
+                        {ATTR_ENTITY_ID: value} if written_is_reference else value,
+                        shadowed,
+                        known_services=known_services,
+                    )
                 )
         elif not value.startswith(NEVER_AN_ENTITY_PREFIXES) and _ENTITY_ID_RE.match(
             value
@@ -465,7 +539,11 @@ async def async_extract_entities_from_value(
         for item in value:
             entities.update(
                 await async_extract_entities_from_value(
-                    hass, item, known_services=known_services, shadowed=shadowed
+                    hass,
+                    item,
+                    known_services=known_services,
+                    shadowed=shadowed,
+                    written_is_reference=written_is_reference,
                 )
             )
     elif (
@@ -568,7 +646,7 @@ def _collect_not_entity_ids(
     if isinstance(config, str):
         # Asked first, so plain text does not push templates out of the cache.
         if is_template_string(config):
-            found.update(extract_not_entity_ids_from_template(config, shadowed))
+            found.update(not_entity_ids_in_configuration(config, shadowed))
         return
 
     if isinstance(config, list):
@@ -582,14 +660,24 @@ def _collect_not_entity_ids(
     # Below a key that holds values, nothing is an action, whatever its shape.
     if not in_values:
         found.update(_not_entity_ids_in_data(hass, config))
+        # Never rendered, so no template, whatever it looks like.
+        config = without_values_compared_as_text(config)
 
     # Somebody's own event is whatever the sender puts there.
     payload_keys = event_payload_keys_to_leave_alone(config)
     for key, value in config.items():
         if key in payload_keys:
             continue
+        # A template entity's attributes are values too, whatever they are
+        # called, also all the way down.
         _collect_not_entity_ids(
-            hass, value, shadowed, found, in_values=in_values or key in VALUE_KEYS
+            hass,
+            value,
+            shadowed,
+            found,
+            in_values=in_values
+            or key in VALUE_KEYS
+            or key in TEMPLATE_ENTITY_DATA_KEYS,
         )
 
 
@@ -614,6 +702,121 @@ def extract_not_entity_ids_from_config(hass: HomeAssistant, config: Any) -> set[
         found,
     )
     return found
+
+
+def _collect_target_registry_ids(
+    config: Any, found: set[str], *, in_values: bool = False
+) -> None:
+    """Collect the entity registry IDs the targets of actions name."""
+    if isinstance(config, list):
+        for item in config:
+            _collect_target_registry_ids(item, found, in_values=in_values)
+        return
+
+    if not isinstance(config, dict):
+        return
+
+    # Below a key that holds values, nothing is an action, whatever its shape.
+    target = config.get("target")
+    # A templated `service_template` counts too: whichever action it renders
+    # to, the target is handed over the same.
+    is_action = _get_action_service(config) is not None or isinstance(
+        config.get(CONF_SERVICE_TEMPLATE), str
+    )
+    if not in_values and is_action and isinstance(target, dict):
+        value = target.get(ATTR_ENTITY_ID)
+        for item in value if isinstance(value, list) else [value]:
+            # A template is the template reader's to read: its commas, and
+            # its comments, are no list of IDs.
+            if not isinstance(item, str) or is_template_string(item):
+                continue
+            found.update(
+                entity_id
+                for entity_id in split_comma_separated_entity_ids(item)
+                if is_registry_id_shaped(entity_id)
+            )
+
+    payload_keys = event_payload_keys_to_leave_alone(config)
+    for key, value in config.items():
+        if key in payload_keys:
+            continue
+        _collect_target_registry_ids(
+            value, found, in_values=in_values or key in VALUE_KEYS
+        )
+
+
+def unknown_registry_ids_in_targets(hass: HomeAssistant, config: Any) -> set[str]:
+    """Return the entity registry IDs in the targets of actions that lead nowhere.
+
+    Home Assistant takes one in place of an entity ID in a target, and only
+    looks it up when the step runs: the automation loads, and the step fails
+    every time. Only there. A trigger and a condition look it up when they
+    load and say so themselves, the `entity_id` on the step or in the data
+    takes no registry ID at all, and the one of a device action belongs to
+    the device it names.
+    """
+    found: set[str] = set()
+    _collect_target_registry_ids(
+        without_never_rendered(without_disabled_steps(config)), found
+    )
+
+    registry = er.async_get(hass)
+    return {
+        registry_id
+        for registry_id in found
+        if registry.entities.get_entry(registry_id) is None
+    }
+
+
+async def async_unknown_entity_ids(
+    hass: HomeAssistant,
+    entity_ids: Iterable[Any],
+    *,
+    known_entity_ids: set[str],
+    known_services: set[str],
+    shadowed: frozenset[str] = frozenset(),
+) -> set[str]:
+    """Return which of what an automation or script names as an entity does not exist.
+
+    Home Assistant's own list can hold a template where an entity ID goes.
+    What it names is read like any template there, its output an entity ID
+    too. Text with commas is a list, like Home Assistant takes it. Never
+    reported: an existing action, the domains Spook leaves alone (unless the
+    entity is gone on record), and what is no entity ID at all, which
+    `extract_not_entity_ids_from_config` says apart.
+
+    ``shadowed`` holds the names the configuration gives its templates, as
+    `reference_extraction.names_given_to_templates` finds them.
+    """
+    candidates: set[str] = set()
+    for value in entity_ids:
+        text = value.template if isinstance(value, Template) else value
+        if not isinstance(text, str):
+            continue
+
+        if is_template_string(text):
+            # Read as the `entity_id` it was found under. Put together for
+            # this one reading, so it is not remembered with the automation.
+            with read_once():
+                candidates |= await async_entity_ids_in_configuration(
+                    {ATTR_ENTITY_ID: text}, shadowed, known_services=known_services
+                )
+            continue
+
+        candidates.update(
+            entity_id
+            for entity_id in split_comma_separated_entity_ids(text)
+            if not entity_id.startswith(NEVER_AN_ENTITY_PREFIXES)
+        )
+
+    unknown = {
+        entity_id
+        for entity_id in candidates
+        if entity_id not in known_entity_ids
+        and valid_entity_id(entity_id)
+        and not async_is_ignored_entity_id(hass, entity_id)
+    }
+    return async_drop_existing_action_names(hass, unknown)
 
 
 async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-many-arguments
@@ -656,9 +859,9 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
             named | mentioned_only_in_disabled_steps(raw_config)
         ) - still_named
 
-    unknown = await async_filter_known_entity_ids_with_templates(
+    unknown = await async_unknown_entity_ids(
         hass,
-        entity_ids=entity_ids,
+        entity_ids,
         known_entity_ids=known_entity_ids,
         known_services=known_services,
         shadowed=shadowed,
@@ -668,6 +871,7 @@ async def async_unknown_entities_named(  # noqa: PLR0913 # pylint: disable=too-m
     # nothing, whatever exists. Listed with the rest, said apart.
     if isinstance(raw_config, dict):
         unknown |= extract_not_entity_ids_from_config(hass, raw_config)
+        unknown |= unknown_registry_ids_in_targets(hass, raw_config)
 
     return unknown
 
@@ -681,8 +885,31 @@ _CONFIG_ENTRY_SELECTOR = "config_entry"
 type ConfigEntryFields = dict[str, dict[str, str | None]]
 
 
-class ActionDescriptionsUnavailableError(Exception):
-    """What the actions take could not be read, so nothing can be judged."""
+class ActionDescriptionsUnavailableError(HomeAssistantError):
+    """What the actions take could not be read, so nothing can be judged.
+
+    A Home Assistant error, as it is Home Assistant that could not read them,
+    most likely over what one integration says about its actions. A repair
+    that gives up its round on this logs it as that, not as Spook failing.
+    """
+
+
+async def _async_get_all_descriptions(
+    hass: HomeAssistant,
+) -> dict[str, dict[str, Any]]:
+    """Return what every action says about itself.
+
+    Home Assistant reads every services.yaml for this, and checks what each
+    one filters on by importing that integration. Whatever goes wrong in
+    there is raised as one error the callers can tell apart. Never an empty
+    answer: that reads as "no action takes anything", and a repair would
+    clean up every issue it raised before.
+    """
+    try:
+        return await async_get_all_descriptions(hass)
+    except Exception as exc:
+        message = f"Failed to read what the actions take: {exc!r}"
+        raise ActionDescriptionsUnavailableError(message) from exc
 
 
 def _collect_config_entry_fields(fields: Any, found: dict[str, str | None]) -> None:
@@ -721,16 +948,7 @@ async def async_get_config_entry_fields(hass: HomeAssistant) -> ConfigEntryField
     A script's fields are left out. The selector there only tells the editor
     what to offer, and the script takes whatever it is handed.
     """
-    # Home Assistant reads every services.yaml for this, and checks what each
-    # one filters on by importing that integration. Whatever goes wrong in
-    # there is raised as one error the callers can tell apart. Never an empty
-    # answer: that reads as "no action takes a config entry", and the repair
-    # would clean up every issue it raised before.
-    try:
-        descriptions = await async_get_all_descriptions(hass)
-    except Exception as exc:
-        message = "Failed to read what the actions take"
-        raise ActionDescriptionsUnavailableError(message) from exc
+    descriptions = await _async_get_all_descriptions(hass)
 
     fields: ConfigEntryFields = {}
     for domain, services in descriptions.items():
@@ -828,6 +1046,234 @@ def unknown_config_entries(
     return unknown
 
 
+# What each entity action acts on: the domains of the entities it takes.
+type EntityActionDomains = dict[str, frozenset[str]]
+
+# An old-style group hands an action its members, so `light.turn_on` on
+# `group.kitchen` turns on the lights in it.
+_GROUP_DOMAIN = "group"
+
+# A target can leave entities out again, in a block of its own.
+_EXCLUDE = "exclude"
+
+# Stands in for an exclude block that is only known when the step runs.
+_UNKNOWN = object()
+
+
+def _target_entity_domains(description: Mapping[str, Any]) -> frozenset[str]:
+    """Return the domains an action's description holds its target entities to.
+
+    Nothing, unless every entity filter it has names a domain. One without
+    a domain takes an entity of any kind.
+    """
+    target = description.get("target")
+    if not isinstance(target, dict) or not (entity := target.get("entity")):
+        return frozenset()
+
+    domains: set[str] = set()
+    for entity_filter in entity if isinstance(entity, list) else [entity]:
+        if not isinstance(entity_filter, dict) or "domain" not in entity_filter:
+            return frozenset()
+
+        domain = entity_filter["domain"]
+        domains.update(domain if isinstance(domain, list) else [domain])
+
+    return frozenset(domains)
+
+
+async def async_get_entity_action_domains(hass: HomeAssistant) -> EntityActionDomains:
+    """Return the actions that only act on entities of their own kind.
+
+    Read from what each action says about itself. Those that take entities
+    of their own domain are the actions of an entity component, like
+    `light.turn_on` or `input_number.set_value`. Home Assistant hands those
+    only the entities of that component, and quietly drops the rest.
+
+    An action of an integration that names another domain, like
+    `hue.activate_scene` taking scenes, is left out. Some of those handle
+    what they are given themselves, and take more than they say. So is an
+    action without a domain in its filter, like `homeassistant.turn_on`.
+    """
+    descriptions = await _async_get_all_descriptions(hass)
+
+    actions: EntityActionDomains = {}
+    for domain, services in descriptions.items():
+        for service, description in services.items():
+            domains = _target_entity_domains(description)
+            if domain in domains:
+                actions[f"{domain}.{service}"] = domains
+
+    return actions
+
+
+def _entity_ids_handed_over(config: dict[str, Any]) -> Any:
+    """Return the `entity_id` an action is handed, wherever it is written.
+
+    On the step itself it goes over the target, and the target over the
+    data, like Home Assistant puts them together.
+    """
+    if ATTR_ENTITY_ID in config:
+        return config[ATTR_ENTITY_ID]
+
+    target = config.get("target")
+    if isinstance(target, dict) and ATTR_ENTITY_ID in target:
+        return target[ATTR_ENTITY_ID]
+
+    return _data_entity_id(config)
+
+
+def _exclude_block(config: dict[str, Any]) -> Any:
+    """Return the exclude block Home Assistant goes by, if that is known now.
+
+    The target is laid over the data, and `data_template` over `data`, so
+    the first block found wins, whole. A target or data that is a template
+    as a whole can hold one of its own, only known when it runs.
+    """
+    target = config.get("target")
+    if isinstance(target, str):
+        return _UNKNOWN
+    if isinstance(target, dict) and _EXCLUDE in target:
+        return target[_EXCLUDE]
+
+    for key in _DATA_KEYS_LAST_FIRST:
+        data = config.get(key)
+        if isinstance(data, str):
+            return _UNKNOWN
+        if isinstance(data, dict) and _EXCLUDE in data:
+            return data[_EXCLUDE]
+
+    return None
+
+
+def _excluded_entity_ids(config: dict[str, Any]) -> set[str] | None:
+    """Return the entity IDs a step leaves out of its target, if that is known.
+
+    Home Assistant takes those out before it looks for the entities to act
+    on. Left out by area, device, floor, label, group or template, which
+    entities go is only known when it runs, so then nothing is known.
+    """
+    exclude = _exclude_block(config)
+    if exclude is None:
+        return set()
+    if not isinstance(exclude, dict) or set(exclude) - {ATTR_ENTITY_ID}:
+        return None
+
+    excluded: set[str] = set()
+    value = exclude.get(ATTR_ENTITY_ID)
+    for item in value if isinstance(value, list) else [value]:
+        if not isinstance(item, str):
+            continue
+        if is_template_string(item):
+            return None
+
+        for entity_id in split_comma_separated_entity_ids(item):
+            lower_cased = entity_id.lower()
+            # A group leaves out its members, whatever those are right now.
+            if lower_cased.partition(".")[0] == _GROUP_DOMAIN:
+                return None
+            excluded.add(lower_cased)
+
+    return excluded
+
+
+def _wrong_domain_entity_ids(value: Any, domains: frozenset[str]) -> set[str]:
+    """Return the entity IDs written out in ``value`` of none of these domains.
+
+    A template is whatever it renders to. Text with commas is a list, like
+    Home Assistant takes it. What is no entity ID, like `all`, is not judged.
+    """
+    found: set[str] = set()
+    for item in value if isinstance(value, list) else [value]:
+        if not isinstance(item, str) or is_template_string(item):
+            continue
+
+        for entity_id in split_comma_separated_entity_ids(item):
+            lower_cased = entity_id.lower()
+            if not valid_entity_id(lower_cased):
+                continue
+
+            domain = lower_cased.partition(".")[0]
+            if domain != _GROUP_DOMAIN and domain not in domains:
+                found.add(entity_id)
+
+    return found
+
+
+def _collect_wrong_domain_targets(
+    config: Any,
+    actions: EntityActionDomains,
+    found: set[tuple[str, str]],
+    *,
+    in_values: bool = False,
+) -> None:
+    """Collect the entities the actions in a configuration cannot act on."""
+    if isinstance(config, list):
+        for item in config:
+            _collect_wrong_domain_targets(item, actions, found, in_values=in_values)
+        return
+
+    if not isinstance(config, dict):
+        return
+
+    # Below a key that holds values, nothing is an action, whatever its shape.
+    if (
+        not in_values
+        and (action := _get_action_service(config)) is not None
+        and (domains := actions.get(action.lower())) is not None
+        and (excluded := _excluded_entity_ids(config)) is not None
+    ):
+        found.update(
+            (entity_id, action.lower())
+            for entity_id in _wrong_domain_entity_ids(
+                _entity_ids_handed_over(config), domains
+            )
+            if entity_id.lower() not in excluded
+        )
+
+    for key, value in config.items():
+        _collect_wrong_domain_targets(
+            value, actions, found, in_values=in_values or key in VALUE_KEYS
+        )
+
+
+def extract_wrong_domain_targets_from_config(
+    config: Any, actions: EntityActionDomains
+) -> set[tuple[str, str]]:
+    """Return the entities an automation or script hands actions that skip them.
+
+    Each with the action it is handed to. Only entity IDs written out: an
+    area, a device, a floor or a label picks the entities of the action's
+    own kind on purpose. Disabled steps do nothing, and text that is only
+    shown is never run, so neither is read.
+
+    Whether the entity exists does not matter. It is of the wrong kind
+    either way, and the unknown entity repair says when it does not exist.
+    """
+    found: set[tuple[str, str]] = set()
+    _collect_wrong_domain_targets(
+        without_never_rendered(without_disabled_steps(config)), actions, found
+    )
+    return found
+
+
+def format_wrong_domain_targets(
+    found: Iterable[tuple[str, str]], actions: EntityActionDomains
+) -> str:
+    """Return the markdown list of entities handed to an action that skips them.
+
+    Each with the action, and the kind of entities that one does act on.
+    That says what to use instead: the action of the entity's own kind.
+    """
+    lines = []
+    for entity_id, action in sorted(found):
+        kinds = " or ".join(f"`{domain}`" for domain in sorted(actions[action]))
+        lines.append(
+            f"- `{entity_id}`, handed to `{action}`, "
+            f"which only acts on {kinds} entities"
+        )
+    return "\n".join(lines)
+
+
 type NamedReader = Callable[[dict[str, Any], frozenset[str]], Awaitable[set[str]]]
 
 
@@ -844,7 +1290,8 @@ class RememberedNames:
     different at the start of a round. #2005.
 
     Kept with the automation or script being read, see `reading_for`, so it
-    goes when Home Assistant drops that one. Keyed by the configuration
+    goes when Home Assistant drops that one, or when this stops following
+    the actions, whichever comes first. Keyed by the configuration
     itself, which is kept along so no other can take its key, and by the
     names it gives its templates. Without an automation or script to keep it
     with, like for a draft, nothing is kept.
@@ -858,9 +1305,19 @@ class RememberedNames:
         # earlier one is read again, and takes the place of the old one.
         self._actions_seen = object()
 
+        # Set once stopped. A round can be halfway through the automations
+        # when its repair goes, and what it reads after that is kept nowhere.
+        self._stopped = False
+
     @callback
     def async_follow_actions(self, hass: HomeAssistant) -> Callable[[], None]:
-        """Forget everything whenever an action comes or goes."""
+        """Forget everything whenever an action comes or goes, and once stopped.
+
+        Stopped is when the repair it belongs to goes. The automations and
+        scripts stay, and so would everything read for them, under a reader
+        no one asks again.
+        """
+        self._stopped = False
 
         @callback
         def _forget(_: Event) -> None:
@@ -876,6 +1333,9 @@ class RememberedNames:
             for stop in stops:
                 stop()
 
+            self._stopped = True
+            forget_reader(self)
+
         return _stop
 
     def start_round(self, known_services: set[str]) -> None:
@@ -888,7 +1348,7 @@ class RememberedNames:
         self, config: dict[str, Any], shadowed: frozenset[str], read: NamedReader
     ) -> set[str]:
         """Return what ``read`` finds in ``config``, read once."""
-        if (readings := owned_readings(self)) is None:
+        if self._stopped or (readings := owned_readings(self)) is None:
             return await read(config, shadowed)
 
         key = (id(config), shadowed)

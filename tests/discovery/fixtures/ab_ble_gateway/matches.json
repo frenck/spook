@@ -1,0 +1,14 @@
+[
+  {
+    "about": "An AB BLE Gateway V4. The TXT keys are the ones config_flow.py reads, hw and mac from the /info answer quoted in config_flow.py:160-161; instance name, host name and address are made up",
+    "type": "_xbg._tcp.local.",
+    "name": "XBG-8E518C._xbg._tcp.local.",
+    "hostname": "xbg-8e518c.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {
+      "hw": "4.0",
+      "mac": "C45BBE8E518C"
+    }
+  }
+]

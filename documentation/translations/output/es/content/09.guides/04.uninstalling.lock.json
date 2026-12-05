@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "ad6128e8b253634e",
-      "source": "ea5132a8d6637fe3",
+      "hash": "7a3d591756d87ff0",
+      "source": "28ef7a60f8166f22",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -23,38 +23,43 @@
         "integration entry": "entrada de integración"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "9dd1bf51d77efedd",
-      "source": "abd698e6a1e83727",
+      "hash": "7246f38621cf75b4",
+      "source": "3c18256735d35623",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
         "Helpers": "Ayudantes",
         "action": "acción",
+        "attribute": "atributo",
         "automation": "automatización",
         "blueprint": "plano",
         "condition": "condición",
         "dashboard": "panel de control",
         "device": "dispositivo",
         "helper": "ayudante",
+        "icon": "icono",
         "script": "script",
+        "snooze": "posponer",
         "state": "estado",
         "trigger": "disparador",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "remove-spook",
-      "hash": "504b5c370af33d0c",
-      "source": "83c05426bd139ec0",
-      "glossary": {},
-      "model": "manual",
-      "date": "2026-11-25"
+      "hash": "8eb194b5dc976018",
+      "source": "eac2d7aeef9d4871",
+      "glossary": {
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "id-1-remove-the-helpers",
@@ -73,8 +78,8 @@
     },
     {
       "id": "id-2-remove-the-integration",
-      "hash": "814c66c9e3c3116d",
-      "source": "c88e49099e34854b",
+      "hash": "82e921ef94334e8d",
+      "source": "640216e121550854",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
@@ -82,10 +87,11 @@
         "action": "acción",
         "device": "dispositivo",
         "integration": "integración",
-        "integration entry": "entrada de integración"
+        "integration entry": "entrada de integración",
+        "repair": "reparación"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "id-3-remove-the-files",
@@ -116,42 +122,50 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "1996a53688d8ff15",
-      "source": "3cf941060ae06233",
+      "hash": "d47c0132b5f7360e",
+      "source": "6bb11d0172d1416e",
       "glossary": {
         "action": "acción",
         "condition": "condición",
         "dashboard": "panel de control",
         "device": "dispositivo",
         "helper": "ayudante",
+        "icon": "icono",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
-        "restart": "reiniciar",
+        "sidebar": "panel lateral",
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-stays",
-      "hash": "7ac30857948ff3db",
-      "source": "37704d26f6f15e19",
+      "hash": "636fc8c93f921d78",
+      "source": "61f8e681e9897fff",
       "glossary": {
+        "Settings": "Configuración",
+        "Areas, labels & zones": "Áreas, etiquetas y zonas",
         "action": "acción",
         "area": "área",
         "automation": "automatización",
         "dashboard": "panel de control",
         "device": "dispositivo",
+        "label": "etiqueta",
         "repair": "reparación",
-        "script": "script"
+        "scene": "escena",
+        "script": "script",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-breaks",
-      "hash": "6e2bc7159e3cc01c",
-      "source": "05e831f887eb74f5",
+      "hash": "00c7be1573e99d28",
+      "source": "539368079f1e44fc",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -159,12 +173,12 @@
         "dashboard": "panel de control",
         "entity": "entidad",
         "helper": "ayudante",
+        "icon": "icono",
         "script": "script",
-        "snooze": "posponer",
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

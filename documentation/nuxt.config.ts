@@ -1,5 +1,6 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { parse as parseYaml } from "yaml";
 import {
   DEFAULT_LANGUAGE,
   INDEX_TRANSLATIONS,
@@ -13,6 +14,24 @@ import { SITE_URL } from "./shared/utils/site";
 const MINIMUM_HOME_ASSISTANT = JSON.parse(
   readFileSync(new URL("../hacs.json", import.meta.url), "utf-8"),
 ).homeassistant.replace(/\.0$/, "");
+
+// Whether the blog has an article yet. `llms.txt` lists the articles under a
+// heading of their own, and a heading with nothing under it says nothing.
+// Read from the front matter only: a release post may well show
+// `kind: article` in an example further down.
+const BLOG = new URL("./content/blog/", import.meta.url);
+const HAS_ARTICLES =
+  existsSync(BLOG) &&
+  readdirSync(BLOG)
+    .filter((name) => name.endsWith(".md"))
+    .some((name) => {
+      const text = readFileSync(new URL(name, BLOG), "utf-8");
+      const frontMatter = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1];
+
+      return (
+        frontMatter !== undefined && parseYaml(frontMatter)?.kind === "article"
+      );
+    });
 
 // The site's own words (menus, buttons, notices). English is written by
 // hand; the others are translated from it by the pipeline, and may not be
@@ -107,10 +126,10 @@ export default defineNuxtConfig({
     asyncContext: true,
   },
 
-  // The CSS goes in a file of its own, not into every page. With the font
-  // rules for Chinese and Japanese it is over 600 KB, and inlined it made each
-  // of the 800 pages that much bigger: the built site came close to the 1 GB
-  // GitHub Pages allows. As a file, a browser fetches it once and caches it.
+  // The CSS goes in a file of its own, not into every page. It is close to
+  // 300 KB, and inlined it made every page that much bigger: the built site
+  // came close to the 1 GB GitHub Pages allows. As a file, a browser fetches
+  // it once and caches it.
   features: {
     inlineStyles: false,
   },
@@ -204,6 +223,19 @@ export default defineNuxtConfig({
           { field: "stem", operator: "LIKE", value: "%.about-the-project/%" },
         ],
       },
+      // Articles only. Release posts and announcements are news that goes
+      // stale; the docs say what Spook does today.
+      ...(HAS_ARTICLES
+        ? [
+            {
+              title: "Blog",
+              contentCollection: "blog",
+              contentFilters: [
+                { field: "kind", operator: "=", value: "article" },
+              ],
+            },
+          ]
+        : []),
       {
         title: "Legal",
         contentCollection: "docs",
@@ -257,8 +289,8 @@ export default defineNuxtConfig({
       // The last resort on a Chinese page without a Chinese font, and the
       // font of the Chinese share cards. Google serves it in slices of a few
       // hundred characters each, so a page or a card only gets the slices
-      // with its own characters, never the whole font. Nothing on a page in
-      // another language asks for it.
+      // with its own characters, never the whole font. Its rules are in a
+      // stylesheet that only Chinese pages load: `modules/cjk-fonts.ts`.
       { name: "Noto Sans SC", weights: [400, 500, 700], global: true },
       // Japanese, see `app/assets/css/japanese.css`, the same way. After the
       // Chinese one on purpose: a card takes kanji from the first font that
@@ -281,7 +313,17 @@ export default defineNuxtConfig({
     prerender: {
       // The old addresses too: the site is static files, so a redirect only
       // exists when a page for it is written.
-      routes: ["/", "/api/stats", "/api/releases", "/features", "/faq"],
+      // The feeds of the blog too: pages point at them from the head, and
+      // the crawler only follows links in the page.
+      routes: [
+        "/",
+        "/api/stats",
+        "/api/releases",
+        "/features",
+        "/faq",
+        "/blog/feed.xml",
+        "/blog/atom.xml",
+      ],
       crawlLinks: true,
       // A page that fails to render should fail the build, not quietly go
       // missing until somebody follows a link to it.

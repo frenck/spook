@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>damper, air damper, klep, luftklappe, vent, duct, hvac, cover, closed, off</keywords>
+    <next-to>valve, valve-closed, valve-open</next-to>
+  </metadata>
+  <path d="M11 12.89L3.11 5H2V3.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L19.11 21H2V19H11V16.94C10.55 16.62 10.25 16.09 10.25 15.5C10.25 14.91 10.55 14.38 11 14.06ZM8.2 5L6.2 3H22V5H13V7.06C13.45 7.38 13.75 7.91 13.75 8.5C13.75 9.05 13.49 9.56 13.08 9.88L10.62 7.42C10.73 7.28 10.86 7.16 11 7.06V5ZM17.11 19L13.74 15.63C13.7 16.17 13.42 16.64 13 16.94V19H17.11Z"/>
+</svg>

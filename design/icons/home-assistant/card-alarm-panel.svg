@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>alarm panel card, keypad, card, dashboard</keywords>
+    <next-to>card-outline, card-text-outline, shield</next-to>
+  </metadata>
+  <path d="M20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20ZM4 6V18H20V6ZM12 7L16.5 8.6V11.6C16.5 14 14.6 16.2 12 17C9.4 16.2 7.5 14 7.5 11.6V8.6Z"/>
+</svg>

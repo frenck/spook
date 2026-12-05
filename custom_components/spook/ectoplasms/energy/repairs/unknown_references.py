@@ -12,10 +12,12 @@ from ....const import LOGGER
 from ....energy_preferences import (
     SIGNAL_ENERGY_SETTINGS_SAVED,
     async_follow_energy_settings,
+    async_has_energy_settings,
     async_unknown_energy_entities,
 )
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....recorder_questions import RecorderDidNotAnswer
+from ....repairs import AbstractSpookRepair, CouldNotLook
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -64,6 +66,7 @@ class SpookRepair(AbstractSpookRepair):
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
         if "energy" not in self.hass.config.components:
+            self.async_found_nothing_to_look_at()
             return  # Energy dashboard is not set up.
 
         LOGGER.debug("Spook is inspecting: %s", self.repair)
@@ -72,9 +75,19 @@ class SpookRepair(AbstractSpookRepair):
         # load after Spook, and this is where it is known to be there.
         await async_follow_energy_settings(self.hass)
 
-        self.possible_issue_ids.add(self.repair)
+        # Looked at all the same: a recorder that is migrating still keeps
+        # what is up, the same as it does with energy settings.
+        if not await async_has_energy_settings(self.hass):
+            self.async_found_nothing_to_look_at()
 
-        if unknown := await async_unknown_energy_entities(self.hass):
+        try:
+            unknown = await async_unknown_energy_entities(self.hass)
+        except RecorderDidNotAnswer as reason:
+            # Without the statistics, an imported source looks unknown. What
+            # is up stays up rather than getting judged on half the answer.
+            raise CouldNotLook(str(reason)) from reason
+
+        if unknown:
             entities = await async_describe_unknown_entities(self.hass, sorted(unknown))
             self.async_create_issue(
                 issue_id=self.repair,

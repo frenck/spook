@@ -1,0 +1,175 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/09.guides/05.remove-unavailable-entities.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/09.guides/05.remove-unavailable-entities.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "316d05737c0860d8",
+      "source": "32c6f80992838f4d",
+      "glossary": {
+        "device": "Gerät",
+        "integration": "Integration"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "652134f4b460edb0",
+      "source": "9c4d3b631546982b",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "action": "Aktion",
+        "automation": "Automation",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "integration": "Integration",
+        "repair": "Reparatur",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "unavailable-or-no-longer-provided",
+      "hash": "420ac1200ea19ba0",
+      "source": "b0db8d47bc2fa11b",
+      "glossary": {
+        "device": "Gerät",
+        "entity": "Entität",
+        "integration": "Integration",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "find-unavailable-entities",
+      "hash": "e73d25b688b10112",
+      "source": "649c5eafa47b5ea6",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "Enabled": "Aktiviert",
+        "Template": "Template",
+        "device": "Gerät",
+        "entity": "Entität",
+        "integration": "Integration",
+        "state": "Zustand",
+        "template": "Template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-entities-that-are-no-longer-provided",
+      "hash": "c2bf6bfe316e7094",
+      "source": "d56428059833c031",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "device": "Gerät",
+        "helper": "Helfer",
+        "integration": "Integration"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-a-custom-integration-you-removed",
+      "hash": "865c768a4e3bd020",
+      "source": "93cc20c65d1b58a6",
+      "glossary": {
+        "custom integration": "benutzerdefinierte Integration",
+        "integration": "Integration",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "delete-all-unavailable-entities-at-once",
+      "hash": "1d4945faa0e734dd",
+      "source": "21bb87a67104f040",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "action": "Aktion",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "integration": "Integration",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-the-entity-is-still-provided",
+      "hash": "f85544d632459f8d",
+      "source": "065d943ae84e45ce",
+      "glossary": {
+        "Delete": "Löschen",
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "action": "Aktion",
+        "automation": "Automation",
+        "device": "Gerät",
+        "entity": "Entität",
+        "integration": "Integration",
+        "integration entry": "Integrationseintrag"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "check-what-still-used-them",
+      "hash": "b1ed871df55decdc",
+      "source": "a26715a1526bbdd9",
+      "glossary": {
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "repair": "Reparatur",
+        "repairs dashboard": "Reparaturen-Dashboard",
+        "scene": "Szene",
+        "script": "Skript"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "clear-their-history",
+      "hash": "017d12aac03d5272",
+      "source": "c6bec2791096b4f3",
+      "glossary": {
+        "action": "Aktion",
+        "entity": "Entität",
+        "integration": "Integration",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "know-when-something-drops-off",
+      "hash": "6b8ebfb1e3307189",
+      "source": "1e632dbf8a4f02f9",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

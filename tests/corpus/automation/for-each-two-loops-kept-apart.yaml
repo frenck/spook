@@ -1,0 +1,32 @@
+source: https://github.com/jfmcarreira/home-assistant-config/blob/aecf578099ac5426135c7ba3745be87454ca640d/automations.yaml
+note: >-
+  Two loops in one automation: notify actions in the first, lights in the
+  second. Each repeat.item is its own loop's item. Following repeat like a
+  variable of the whole automation hands the notify actions to the second
+  loop's entity_id.
+expect:
+  entities:
+    find: [light.kitchen, light.hallway]
+    not_find: [notify.mobile_app_phone_one, notify.mobile_app_phone_two]
+---
+alias: Bedtime
+triggers:
+  - trigger: time
+    at: "23:30:00"
+actions:
+  - repeat:
+      for_each:
+        - notify.mobile_app_phone_one
+        - notify.mobile_app_phone_two
+      sequence:
+        - action: "{{ repeat.item }}"
+          data:
+            message: Lights go off.
+  - repeat:
+      for_each:
+        - light.kitchen
+        - light.hallway
+      sequence:
+        - action: light.turn_off
+          target:
+            entity_id: "{{ repeat.item }}"

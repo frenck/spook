@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>blinds, venetian blind, jaloezie, alert, fault</keywords>
+    <next-to>blinds-horizontal, blinds-horizontal-closed, window-shutter-alert</next-to>
+  </metadata>
+  <path d="M3 3H18V19H20V21H1V19H3ZM16 19V13H14V14.81C14.45 15.13 14.75 15.66 14.75 16.25C14.75 17.22 13.97 18 13 18C12.03 18 11.25 17.22 11.25 16.25C11.25 15.66 11.55 15.13 12 14.81V13H5V19ZM5 5V7H12V5ZM5 9V11H12V9ZM20 7H22V13H20ZM14 5V7H16V5ZM14 9V11H16V9ZM20 15H22V17H20Z"/>
+</svg>

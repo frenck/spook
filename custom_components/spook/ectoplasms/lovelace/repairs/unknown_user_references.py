@@ -9,10 +9,11 @@ from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....repairs import AbstractSpookRepair
 from ....user_references import async_get_user_ids, extract_user_ids_from_view
-from ..dashboards import async_dashboard_configs
+from ..dashboards import async_dashboard_configs, has_views_shown
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -42,6 +43,9 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_config_entry_changed = True
     automatically_clean_up_issues = True
+    # By the URL path every issue is filed under. Home Assistant never
+    # changes that of a dashboard, so the exclusion stays with it.
+    excluded_by_label = "dashboard"
 
     _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
 
@@ -56,14 +60,22 @@ class SpookRepair(AbstractSpookRepair):
 
         known_user_ids = await async_get_user_ids(self.hass)
 
+        # Whether any dashboard had anything of its own to read.
+        anything_to_look_at = False
+        unreadable: set[str] = set()
+
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
-            self.possible_issue_ids.add(url_path)
             if config is None:
                 continue
 
-            users = self.__async_extract_users(config)
+            # Views left stored next to a strategy are never read.
+            if has_views_shown(config):
+                anything_to_look_at = True
+
+            with reading_dashboard(dashboard):
+                users = self.__async_extract_users(config)
             if not (unknown_users := set(users) - known_user_ids):
                 continue
 
@@ -84,6 +96,9 @@ class SpookRepair(AbstractSpookRepair):
                     "edit": f"/{url_path}/{first_view_path}?edit=1",
                 },
             )
+
+        if not anything_to_look_at and not unreadable:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_users(self, config: Any) -> dict[str, int | str]:

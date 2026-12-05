@@ -24,45 +24,14 @@ from ....reference_extraction import (
     names_given_to_templates,
     without_never_rendered,
 )
-from ....repairs import AbstractSpookEntityComponentUnknownReferencesRepair
-from ....template_extraction import (
-    async_extract_entities_from_config,
+from ....repairs import (
+    LOOK_AT_LEAST_DAILY,
+    AbstractSpookEntityComponentUnknownReferencesRepair,
 )
+from ....template_reading import async_entity_ids_in_configuration
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-
-
-async def extract_template_entities_from_script_entity(
-    hass: HomeAssistant,
-    entity: Any,
-    known_services: set[str] | None = None,
-) -> set[str]:
-    """Extract entities from script configuration using Template analysis.
-
-    This function finds template strings in script configuration and creates
-    Template objects to extract entity references using Template.async_render_to_info().
-    This provides more comprehensive entity detection than regex-based parsing alone.
-
-    ``known_services`` is built once per inspection and handed down, because
-    building it flattens every service Home Assistant has and every script
-    with a template in it needs the same answer.
-
-    Read from the configuration as written, like the automation repair does.
-    The script helper underneath keeps no configuration of its own, so this
-    used to find nothing at all.
-    """
-    if not (config := getattr(entity, "raw_config", None)):
-        return set()
-
-    # A description, a name or a field example is shown, never rendered: an
-    # entity in an example template there is not one the script uses.
-    return await async_extract_entities_from_config(
-        hass,
-        without_never_rendered(config),
-        known_services,
-        names_given_to_templates(config),
-    )
 
 
 class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
@@ -81,6 +50,7 @@ class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
         EVENT_SERVICE_REMOVED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = True
     inspect_on_entity_added_or_removed = True
 
@@ -143,11 +113,10 @@ class SpookRepair(AbstractSpookEntityComponentUnknownReferencesRepair):
             known_services=self._known_services,
             shadowed=shadowed,
         )
-        named |= await async_extract_entities_from_config(
-            self.hass,
+        named |= await async_entity_ids_in_configuration(
             without_never_rendered(config),
-            self._known_services,
             shadowed,
+            known_services=self._known_services,
         )
         return named
 

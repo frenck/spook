@@ -1,0 +1,41 @@
+source: https://www.home-assistant.io/docs/scripts/conditions/#not-condition
+note: >-
+  A `not` condition around state conditions, written out and as the
+  shorthand, with an `or` in between. A `not` holds when none of its
+  conditions do, so every state under it is held to not be what it names:
+  a guard against `unavailable` and `unknown`, not a wait for them. A second
+  `not` turns it back.
+expect:
+  states:
+    find:
+      - media_player.living_room: unavailable (not one of "unavailable", "unknown")
+      - media_player.living_room: unknown (not one of "unavailable", "unknown")
+      - binary_sensor.front_door: on (not one of "on")
+      - input_boolean.guest_mode: "on"
+---
+alias: Announce the doorbell when the speaker is there
+triggers:
+  - trigger: state
+    entity_id: event.doorbell
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: media_player.living_room
+        state: [unavailable, unknown]
+  - not:
+      - or:
+          - condition: state
+            entity_id: binary_sensor.front_door
+            state: "on"
+          - not:
+              - condition: state
+                entity_id: input_boolean.guest_mode
+                state: "on"
+actions:
+  - action: tts.speak
+    target:
+      entity_id: tts.home_assistant_cloud
+    data:
+      media_player_entity_id: media_player.living_room
+      message: Someone is at the door.

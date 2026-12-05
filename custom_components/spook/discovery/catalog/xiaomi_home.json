@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "xiaomi_home",
+  "repository": "XiaoMi/ha_xiaomi_home",
+  "name": "Xiaomi Home",
+  "device": "Xiaomi central hub gateway",
+  "reviewed": {
+    "ref": "v0.5.0",
+    "manifest_sha256": "27608262dd2d45a141ffae11fd791f835b49a1dfadde443cd1d57ff96c71d8b2",
+    "config_flow_sha256": "682c506ac066a7463a175fb85007ad108bba7e9440d24e8f40f9dd18d23c4c03",
+    "other_files_sha256": {
+      "miot/miot_mdns.py": "c7d2f22c811ad7350c55b1d5e7c29b45d8c68021908e69f878e5bd94dd7dc7f8"
+    },
+    "date": "2026-12-01",
+    "by": "frenck",
+    "evidence": "manifest.json:29-31 announces only _miot-central._tcp. The flow has no discovery step of its own: Home Assistant's default one sets no unique ID from the device and opens the user step, config_flow.py:191-235, which goes on to the EULA and the Xiaomi account login. The announcement itself is read later, by the integration's own browser for the same type, miot/miot_mdns.py:71 and 98-128"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": { "type": "_miot-central._tcp.local." },
+      "class": "a",
+      "evidence": "A service type of its own, announced by Xiaomi's central hub gateway, the hub function a Xiaomi router can run too: xiaomi-gateway-hub1-4388._miot-central._tcp.local. on XiaoQiang.local. port 18883 (XiaoMi/ha_xiaomi_home issue 1194, a debug log). No integration of Home Assistant takes this type"
+    }
+  ]
+}

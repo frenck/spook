@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>garage door, double garage, two car garage, alert, obstacle, fault</keywords>
+    <next-to>garage-alert-variant, garage-variant, alert</next-to>
+  </metadata>
+  <path d="M18 9V20H16V11H11V20H9V11H4V20H2V9L10 5.8ZM20 10H22V15H20ZM5 12H8V14H5ZM12 12H15V14H12ZM5 15H8V17H5ZM12 15H15V17H12ZM5 18H8V20H5ZM12 18H15V20H12ZM20 17H22V19H20Z"/>
+</svg>

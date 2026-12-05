@@ -1,0 +1,165 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, override
+
+import probatio
+
+from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.helpers.llm import ToolResult
+
+from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
+from ....xray import (
+    KIND_HUB,
+    STATE_DEVICE_UNAVAILABLE,
+    async_get_xray,
+    async_overview,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import LLMContext
+    from homeassistant.util.json import JsonObjectType
+
+_NEXT = (
+    "Use spook__list_devices_and_entities with an area to see what is in it, "
+    "and spook__search to find one thing by name."
+)
+
+
+def _area_row(
+    area: dict[str, Any], devices: dict[str, dict[str, Any]]
+) -> JsonObjectType:
+    """Return an area the way a model reads it: how full, and what is wrong.
+
+    A plug the router sees too is two devices, and one thing.
+    """
+    row: JsonObjectType = {
+        "id": area["id"],
+        "name": area["name"],
+        "devices": len(area["devices"]),
+        "things": len(
+            {
+                devices[device_id]["twin_of"] or device_id
+                for device_id in area["devices"]
+            }
+        ),
+    }
+    if unavailable := [
+        devices[device_id]["name"]
+        for device_id in area["devices"]
+        if devices[device_id]["state"] == STATE_DEVICE_UNAVAILABLE
+    ]:
+        row["unavailable"] = unavailable
+    return row
+
+
+# A tool does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookTool(AbstractSpookTool):
+    """Show how the home hangs together, the way X-ray in Spook's panel does."""
+
+    domain = DOMAIN
+    name = "spook__xray_overview"
+    title = "X-ray of the home"
+    description = (
+        "Show how the home is laid out: the floors, the areas on each with "
+        "how many devices they hold and which of those are unavailable, the "
+        "hubs other devices connect through (like a Zigbee coordinator or a "
+        "bridge) with how many do, and the devices in no area yet. Devices "
+        "that are one physical thing seen by several integrations, like a "
+        "plug that the router also sees, count once in `things`, and as "
+        "many times as they are seen in `devices`. Use it to "
+        "answer questions about the home as a whole, like 'which rooms have "
+        "the most devices', 'what is not in a room yet' or 'what hangs on "
+        "the Zigbee stick', before looking at one area or device."
+    )
+    annotations = READ_ONLY
+    parameters = probatio.Schema(
+        {
+            probatio.Optional(
+                "limit",
+                description=(
+                    "Maximum number of devices to name in no area, and of "
+                    f"hubs (default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
+                ),
+                default=DEFAULT_LIMIT,
+            ): probatio.All(probatio.Coerce(int), probatio.Range(min=1, max=MAX_LIMIT)),
+        }
+    )
+
+    @override
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
+    ) -> ToolResult:
+        """Read the home in X-ray, and say it the short way."""
+        limit: int = args["limit"]
+        model = await async_get_xray(hass).async_index()
+        overview = async_overview(hass, model)
+        devices = {row["id"]: row for row in overview["devices"]}
+        areas = {area["id"]: area for area in overview["areas"]}
+
+        floors = [
+            {
+                "id": floor["id"],
+                "name": floor["name"],
+                "level": floor["level"],
+                "areas": [
+                    _area_row(areas[area_id], devices) for area_id in floor["areas"]
+                ],
+            }
+            for floor in overview["floors"]
+        ]
+        without_floor = [
+            _area_row(area, devices)
+            for area in overview["areas"]
+            if area["floor"] is None
+        ]
+
+        hubs = sorted(
+            (row for row in devices.values() if row["kind"] == KIND_HUB),
+            key=lambda row: -len(model.devices[row["id"]].behind),
+        )
+        same_things = {
+            frozenset((row["id"], *row["same_as"]))
+            for row in devices.values()
+            if row["same_as"]
+        }
+
+        data: JsonObjectType = {
+            "floors": floors,
+            "areas_without_floor": without_floor,
+            "hubs": {
+                "total": len(hubs),
+                "items": [
+                    {
+                        "id": row["id"],
+                        "name": row["name"],
+                        "integration": row["integration"],
+                        "integration_name": row["integration_name"],
+                        "area": model.devices[row["id"]].area_id,
+                        "connected": len(model.devices[row["id"]].behind),
+                    }
+                    for row in hubs[:limit]
+                ],
+            },
+            "no_area": {
+                "total": len(overview["no_room"]),
+                "items": [
+                    {
+                        "id": device_id,
+                        "name": devices[device_id]["name"],
+                        "integration": devices[device_id]["integration"],
+                        "integration_name": devices[device_id]["integration_name"],
+                    }
+                    for device_id in overview["no_room"][:limit]
+                ],
+            },
+            "counts": {
+                **overview["counts"],
+                "things_seen_by_several_integrations": len(same_things),
+            },
+            "hint": _NEXT,
+        }
+        return ToolResult(data=data)

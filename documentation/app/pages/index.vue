@@ -161,7 +161,7 @@ const repairs = [
 
 const actions = [
   "homeassistant.disable_device",
-  "homeassistant.delete_all_orphaned_entities",
+  "homeassistant.list_devices_and_entities",
   "homeassistant.ignore_all_discovered",
   "automation.snooze",
   "light.set_brightness",

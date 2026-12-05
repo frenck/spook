@@ -1,0 +1,15 @@
+[
+  {
+    "about": "Something else on the same type with another model; made up",
+    "type": "_upgrait-hc._tcp.local.",
+    "name": "UPGRAIT Gateway 1000000068971dd7._upgrait-hc._tcp.local.",
+    "hostname": "uhc-1000000068971dd7.local.",
+    "ip_address": "192.168.1.63",
+    "port": 8001,
+    "properties": {
+      "vendor": "UPGRAIT GmbH",
+      "model": "Gateway",
+      "version": "1609"
+    }
+  }
+]

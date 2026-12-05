@@ -1,0 +1,49 @@
+# An idea for a house, read by Spook's spook__list_ideas and
+# spook__start_idea tools. house_ideas.py says what each key means.
+title: Hear when the washing machine is done
+summary: >-
+  A notification once a washing machine, dryer or dishwasher has finished:
+  its power use was up for a while, then dropped and stayed low.
+kind: automation
+spook:
+  - spook.sequence
+why_spook: >-
+  Spook's "triggers in order" trigger only fires on low power after high
+  power, so a machine that sits idle never reports itself done.
+needs:
+  appliance:
+    what: a power sensor in watts on a washing machine, dryer or dishwasher
+    domain: sensor
+    device_class: [power]
+    unit: [W]
+    guess:
+      as: your washing machine, dryer or dishwasher
+      words:
+        - washing machine
+        - washer
+        - dryer
+        - tumble
+        - dishwasher
+        - wasmachine
+        - droger
+        - vaatwasser
+draft:
+  alias: ${appliance.name} is done
+  description: Says so when ${appliance.name} has finished a run.
+  triggers:
+    - trigger: spook.sequence
+      options:
+        steps:
+          - trigger: numeric_state
+            entity_id: ${appliance}
+            above: 10
+            for: "00:02:00"
+          - trigger: numeric_state
+            entity_id: ${appliance}
+            below: 5
+            for: "00:05:00"
+  actions:
+    - action: ${notify}
+      data:
+        title: Done
+        message: ${appliance.name} is done.

@@ -1,0 +1,14 @@
+source: tests/ectoplasms/lovelace/repairs/test_unknown_entity_references.py::test_what_a_markdown_card_does_not_look_up_whole_is_not_reported
+note: >-
+  A markdown card handing its template its own `entity` through `config`,
+  the card's configuration. The key is read like on any other card; the
+  name in the template is filled in by the card, and is no reference.
+expect:
+  entities:
+    find: [sensor.outdoor_humidity]
+    not_find: [config.entity]
+---
+type: markdown
+entity: sensor.outdoor_humidity
+content: >-
+  Humidity: {{ states(config.entity) }}%

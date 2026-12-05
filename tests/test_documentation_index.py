@@ -26,6 +26,8 @@ AT_LEAST_THIS_MANY = 50
 
 ACTIONS = page("actions").read_text()
 
+_CODE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
+
 # Every entry is a name in backticks followed by the deep link that offers it.
 _LISTED = re.compile(
     r"^`([a-z_]+\.[a-z_]+)`, \[Try this action\]\((?P<link>[^)]+)\)"
@@ -97,11 +99,59 @@ def test_no_action_is_claimed_by_two_entries() -> None:
     assert not twice, f"listed under more than one heading: {twice}"
 
 
+def _section(doc: str) -> str:
+    """Return the text under the heading a documentation link points at.
+
+    Up to the next heading of the same level or higher, so a section with
+    headings of its own keeps them.
+    """
+    slug, _, wanted = doc.partition("#")
+    if (path := page(slug.strip("/"))) is None:
+        return ""
+
+    text = path.read_text()
+    found = headings(text)
+
+    # A `##` in a code block is no heading, and `headings` skips it too.
+    # Blanked rather than cut, so the places found are places in the text.
+    blanked = _CODE.sub(lambda block: " " * len(block.group()), text)
+    starts = [
+        match.start() for match in re.finditer(r"^#{2,6} .+$", blanked, re.MULTILINE)
+    ]
+    for index, (level, _, slug_found) in enumerate(found):
+        if slug_found != wanted:
+            continue
+        end = next(
+            (
+                starts[later]
+                for later in range(index + 1, len(found))
+                if found[later][0] <= level
+            ),
+            len(text),
+        )
+        return text[starts[index] : end]
+    return ""
+
+
 def test_no_documentation_link_is_shared_by_two_entries() -> None:
-    """The other half of the same copy: the name fixed, the link left behind."""
-    docs = [m["doc"] for m in _LISTED.finditer(ACTIONS) if m["doc"]]
-    twice = sorted(link for link, count in Counter(docs).items() if count > 1)
-    assert not twice, f"documentation link used by more than one entry: {twice}"
+    """The other half of the same copy: the name fixed, the link left behind.
+
+    A pair documented in one section, like next and previous, shares its
+    link on purpose. That section names both actions; a copied link does
+    not name the action it was copied to.
+    """
+    sharing: dict[str, list[str]] = {}
+    for match in _LISTED.finditer(ACTIONS):
+        if match["doc"]:
+            sharing.setdefault(match["doc"], []).append(match[1])
+
+    copied = sorted(
+        link
+        for link, actions in sharing.items()
+        if len(actions) > 1
+        and not all(f"`{action}`" in _section(link) for action in actions)
+    )
+    assert not copied, f"documentation link used by more than one entry: {copied}"
 
 
 def test_every_documentation_link_points_at_a_page_that_exists() -> None:

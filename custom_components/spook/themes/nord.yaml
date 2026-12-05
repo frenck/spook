@@ -1,0 +1,256 @@
+# Nord, the arctic, north-bluish colours by Sven Greb: the dark blue-grays
+# of Polar Night, the whites of Snow Storm, the blues of Frost and the
+# colours of Aurora. https://www.nordtheme.com, MIT licence, Copyright (c)
+# 2016-present Sven Greb.
+#
+# Its backgrounds are Nord's own, and every colour keeps Nord's hue. Where
+# one falls short of level AA, 4.5:1 or more, it moves along that hue until
+# it reads: darker on Snow Storm in light mode, lighter on the fields of
+# dark mode. The red moves most: a hovered field in dark mode is nord2,
+# and Nord's red is only 2.1:1 on it. Grayed-out text is exempt. The gray
+# button of dark mode is the one compromise, see there.
+Nord 👻:
+  # Frost, from dark to light: nord10, nord9 and nord8 at steps 50, 60 and
+  # 70, and the steps of the frontend around them. Step 40 is links and
+  # small text in light mode.
+  ha-color-primary-05: "#011631"
+  ha-color-primary-10: "#022247"
+  ha-color-primary-20: "#14355a"
+  ha-color-primary-30: "#294a71"
+  ha-color-primary-40: "#3e6088"
+  ha-color-primary-50: "#5e81ac"
+  ha-color-primary-60: "#81a1c1"
+  ha-color-primary-70: "#88c0d0"
+  ha-color-primary-80: "#b7ceea"
+  ha-color-primary-90: "#dbe9f9"
+  ha-color-primary-95: "#edf5fe"
+
+  # Polar Night and Snow Storm. In dark mode, cards are nord0 on a page a
+  # shade darker, fields are nord1. In light mode, cards are nord6 on a
+  # nord5 page.
+  ha-color-neutral-05: "#232935"
+  ha-color-neutral-10: "#2e3440"
+  ha-color-neutral-20: "#3b4252"
+  ha-color-neutral-30: "#434c5e"
+  ha-color-neutral-40: "#4c566a"
+  ha-color-neutral-50: "#666f82"
+  ha-color-neutral-60: "#8891a1"
+  ha-color-neutral-70: "#aeb5c3"
+  ha-color-neutral-80: "#d8dee9"
+  ha-color-neutral-90: "#e5e9f0"
+  ha-color-neutral-95: "#eceff4"
+
+  # Red, nord11, for danger and errors.
+  ha-color-red-05: "#36000b"
+  ha-color-red-10: "#4c0214"
+  ha-color-red-20: "#680f22"
+  ha-color-red-30: "#812936"
+  ha-color-red-40: "#9a404a"
+  ha-color-red-50: "#bf616a"
+  ha-color-red-60: "#d97981"
+  ha-color-red-70: "#f7939b"
+  ha-color-red-80: "#fabcbf"
+  ha-color-red-90: "#ffe0e1"
+  ha-color-red-95: "#fff1f1"
+
+  # Yellow, nord13, for warnings: the colour Nord gives them. The frontend
+  # calls this scale orange.
+  ha-color-orange-05: "#1f1500"
+  ha-color-orange-10: "#2e2000"
+  ha-color-orange-20: "#443101"
+  ha-color-orange-30: "#5e4403"
+  ha-color-orange-40: "#765916"
+  ha-color-orange-50: "#8f7232"
+  ha-color-orange-60: "#b09152"
+  ha-color-orange-70: "#cbac6c"
+  ha-color-orange-80: "#ebcb8b"
+  ha-color-orange-90: "#f2e6d1"
+  ha-color-orange-95: "#f9f3e7"
+
+  # Frost's nord7, for success. Nord gives success its green, nord14, but
+  # made readable that green gets too close to the yellow of warnings.
+  # The frontend calls this scale green.
+  ha-color-green-05: "#001a19"
+  ha-color-green-10: "#012727"
+  ha-color-green-20: "#0c3a3a"
+  ha-color-green-30: "#244f4e"
+  ha-color-green-40: "#3a6564"
+  ha-color-green-50: "#527e7d"
+  ha-color-green-60: "#719d9c"
+  ha-color-green-70: "#8fbcbb"
+  ha-color-green-80: "#b6d1d0"
+  ha-color-green-90: "#dbebea"
+  ha-color-green-95: "#edf6f5"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#9c424d"
+
+      # Cards in Snow Storm, not in white.
+      ha-color-surface-default: "#eceff4"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on Snow Storm and on their own tint. The text of the
+      # tinted buttons too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#3e6088"
+      ha-color-on-primary-normal: "#294a71"
+      ha-color-on-neutral-quiet: "#4c566a"
+      ha-color-on-neutral-normal: "#434c5e"
+
+      # The gray border of a field, dark enough to find it by on Snow Storm.
+      ha-color-border-neutral-normal: "#7c8595"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#9a404a"
+      ha-color-fill-danger-loud-hover: "#812936"
+      ha-color-fill-danger-loud-active: "#9a404a"
+      ha-color-on-danger-quiet: "#9a404a"
+      ha-color-on-danger-normal: "#812936"
+
+      # Warning and success, one step darker for the same reasons: white
+      # on their buttons, and their text on its own tint.
+      ha-color-fill-warning-loud-resting: "#765916"
+      ha-color-fill-warning-loud-hover: "#5e4403"
+      ha-color-fill-warning-loud-active: "#765916"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-on-warning-quiet: "#765916"
+      ha-color-on-warning-normal: "#5e4403"
+      ha-color-on-success-quiet: "#3a6564"
+      ha-color-on-success-normal: "#244f4e"
+
+      # Frost for links, the accent and the focus ring, dark enough to
+      # carry white text, like the count next to Settings in the sidebar.
+      primary-color: "#3e6088"
+      accent-color: "#3e6088"
+      ha-color-focus: "#3e6088"
+      primary-background-color: "#e5e9f0"
+      secondary-background-color: "#d8dee9"
+      card-background-color: "#eceff4"
+      clear-background-color: "#eceff4"
+      ha-card-border-color: "#d8dee9"
+      lovelace-background: "#e5e9f0"
+
+      ha-color-text-primary: "#2e3440"
+      ha-color-text-secondary: "#4c566a"
+      primary-text-color: "#2e3440"
+      secondary-text-color: "#4c566a"
+      disabled-text-color: "#8891a1"
+      state-icon-color: "#4c566a"
+
+      error-color: "#9c424d"
+      warning-color: "#785b18"
+      success-color: "#3c6766"
+      info-color: "#40618b"
+
+      # YAML and templates, in Nord's colours for code. All of them: the
+      # frontend's own for light mode are made for white.
+      codemirror-property: "#2f6775"
+      codemirror-variable: "#3c6766"
+      codemirror-def: "#2f6775"
+      codemirror-keyword: "#446280"
+      codemirror-string: "#4f6738"
+      codemirror-string-2: "#4f6738"
+      codemirror-string2: "#4f6738"
+      codemirror-number: "#775571"
+      codemirror-atom: "#446280"
+      codemirror-builtin: "#3c6766"
+      codemirror-type: "#3c6766"
+      codemirror-qualifier: "#3c6766"
+      codemirror-variable-2: "#785b18"
+      codemirror-variable-3: "#3c6766"
+      codemirror-tag: "#446280"
+      codemirror-meta: "#904d37"
+      codemirror-attribute: "#3c6766"
+      codemirror-operator: "#446280"
+      codemirror-comment: "#4c566a"
+
+    dark:
+      # Frost's nord8, Nord's main accent, for links, buttons and the focus
+      # ring, with dark text on it.
+      ha-color-primary-60: "#8cc5d5"
+      ha-color-fill-primary-loud-resting: "#8cc5d5"
+      ha-color-fill-primary-loud-hover: "#9ed8e8"
+      ha-color-fill-primary-loud-active: "#88c0d0"
+      ha-color-on-primary-loud: "#2e3440"
+      ha-color-border-primary-loud: "#8cc5d5"
+      ha-color-focus: "#8cc5d5"
+
+      # Gray buttons keep white text, at 4.5:1. On nord0, no gray carries
+      # that and also stands out 3:1 from the card: this one does 2.7:1.
+      # Its label says what it is, so the text wins.
+      ha-color-fill-neutral-loud-resting: "#6b768b"
+      ha-color-fill-neutral-loud-hover: "#6b768b"
+      ha-color-fill-neutral-loud-active: "#6b768b"
+
+      ha-color-on-neutral-normal: "#b5bcc9"
+
+      # The gray border of a field, light enough to find it by on nord0.
+      ha-color-border-neutral-normal: "#919bac"
+
+      # Danger, warning and success the same way as Frost: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#ffa3a9"
+      ha-color-fill-danger-loud-hover: "#febfc2"
+      ha-color-fill-danger-loud-active: "#ffa3a9"
+      ha-color-on-danger-loud: "#2e3440"
+      ha-color-on-danger-normal: "#ffa3a9"
+      ha-color-border-danger-normal: "#ffa3a9"
+      ha-color-border-danger-loud: "#ffa3a9"
+      ha-color-fill-warning-loud-resting: "#ebcb8b"
+      ha-color-fill-warning-loud-hover: "#fad999"
+      ha-color-fill-warning-loud-active: "#ebcb8b"
+      ha-color-on-warning-loud: "#2e3440"
+      ha-color-on-warning-normal: "#ebcb8b"
+      ha-color-border-warning-normal: "#ebcb8b"
+      ha-color-border-warning-loud: "#ebcb8b"
+      ha-color-fill-success-loud-resting: "#97c5c3"
+      ha-color-fill-success-loud-hover: "#a9d8d5"
+      ha-color-fill-success-loud-active: "#97c5c3"
+      ha-color-on-success-loud: "#2e3440"
+      ha-color-on-success-normal: "#97c5c3"
+      ha-color-border-success-loud: "#97c5c3"
+
+      primary-color: "#8cc5d5"
+      accent-color: "#8cc5d5"
+      text-primary-color: "#2e3440"
+      primary-background-color: "#232935"
+      secondary-background-color: "#3b4252"
+      card-background-color: "#2e3440"
+      clear-background-color: "#232935"
+      ha-card-border-color: "#3b4252"
+      lovelace-background: "#232935"
+
+      ha-color-text-primary: "#eceff4"
+      ha-color-text-secondary: "#b5bcc9"
+      primary-text-color: "#eceff4"
+      secondary-text-color: "#b5bcc9"
+      disabled-text-color: "#666f82"
+      state-icon-color: "#b5bcc9"
+
+      error-color: "#ffa3a9"
+      warning-color: "#ebcb8b"
+      success-color: "#97c5c3"
+      info-color: "#99bfed"
+
+      codemirror-property: "#88c0d0"
+      codemirror-variable: "#8fbcbb"
+      codemirror-def: "#88c0d0"
+      codemirror-keyword: "#96b7d7"
+      codemirror-string: "#a3be8c"
+      codemirror-string-2: "#a3be8c"
+      codemirror-string2: "#a3be8c"
+      codemirror-number: "#cfa7c7"
+      codemirror-atom: "#96b7d7"
+      codemirror-builtin: "#8fbcbb"
+      codemirror-type: "#8fbcbb"
+      codemirror-qualifier: "#8fbcbb"
+      codemirror-variable-2: "#ebcb8b"
+      codemirror-variable-3: "#8fbcbb"
+      codemirror-tag: "#96b7d7"
+      codemirror-meta: "#eca189"
+      codemirror-attribute: "#8fbcbb"
+      codemirror-operator: "#96b7d7"
+      codemirror-comment: "#b5bcc9"

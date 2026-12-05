@@ -1,0 +1,92 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/55.persistent-notification.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/55.persistent-notification.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "690fa49b7c2d3314",
+      "source": "8dcdd54928c9b9d6",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "intro",
+      "hash": "4fc0b63736581a2d",
+      "source": "fe41d90f472a7e57",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "integration": "integración",
+        "sidebar": "panel lateral",
+        "state": "estado",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "actions",
+      "hash": "1ca29546a7bdf773",
+      "source": "9cc359f1a24e0f9b",
+      "glossary": {
+        "action": "acción",
+        "integration": "integración"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-notifications",
+      "hash": "d2a7b04634dc3198",
+      "source": "438cac2e9bcda394",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Response variable": "Variable de respuesta",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Description": "Descripción",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "sidebar": "panel lateral",
+        "state": "estado",
+        "template": "plantilla",
+        "trigger": "disparador",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no targets": "sin objetivos",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "list": "lista",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    }
+  ]
+}

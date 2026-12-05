@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Barista advertising its service; the name is made up",
+    "protocol": "bluetooth",
+    "name": "Barista",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["c08b0100-6407-4a30-8aab-ccbbae8b7a4a"]
+  }
+]

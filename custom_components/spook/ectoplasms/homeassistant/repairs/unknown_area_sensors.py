@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 
 from ....const import LOGGER
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 # The area settings that name a sensor.
 AREA_SENSOR_FIELDS = ("temperature_entity_id", "humidity_entity_id")
@@ -36,11 +35,16 @@ class SpookRepair(AbstractSpookRepair):
     domain = "homeassistant"
     repair = "unknown_area_sensors"
     inspect_events = {
-        EVENT_HOMEASSISTANT_STARTED,
         ar.EVENT_AREA_REGISTRY_UPDATED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
+    # Home Assistant only takes a sensor for an area, so only a sensor
+    # coming or going changes the answer. One without a unique ID arrives as
+    # a state, without the entity registry hearing.
+    inspect_on_entity_added_or_removed = "sensor"
     automatically_clean_up_issues = True
+    excluded_by_label = "area"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
@@ -48,11 +52,16 @@ class SpookRepair(AbstractSpookRepair):
 
         known_entity_ids = async_get_all_entity_ids(self.hass)
 
+        # Whether any area names a sensor at all. Most homes never set one,
+        # and those have nothing here to pass.
+        anything_to_look_at = False
+
         # Taken as a snapshot: describing what is missing can hand the event
         # loop a turn, and a change to the live collection during it ends the
         # inspection in a `RuntimeError`. #1558.
         for area in list(ar.async_get(self.hass).async_list_areas()):
-            self.possible_issue_ids.add(area.id)
+            if any(getattr(area, field) for field in AREA_SENSOR_FIELDS):
+                anything_to_look_at = True
 
             unknown = {
                 field: entity_id
@@ -93,3 +102,6 @@ class SpookRepair(AbstractSpookRepair):
                 },
                 translation_placeholders=placeholders,
             )
+
+        if not anything_to_look_at:
+            self.async_found_nothing_to_look_at()

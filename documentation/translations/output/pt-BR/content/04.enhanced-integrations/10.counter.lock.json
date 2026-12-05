@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ee6936fb51a66bcd",
-      "source": "c519eaeac9c0179f",
+      "hash": "71d53864ec6fefc3",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,35 +14,81 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "998a49bb088cddc9",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "914c8470d1a1e665",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "helper": "helper",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "5fb9256e8bc806d3",
-      "source": "933de5462d51e7ba",
+      "hash": "3e7ae416b849725a",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "2fd4e241afa55288",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Amount": "Quantidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "9edb679d30705edd",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Amount": "Quantidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
-      "hash": "f18a22587a2987bb",
-      "source": "7e007da3c1ed216e",
+      "hash": "86ea674649330542",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "Adicionar ação",
         "Counter: Create a counter 👻": "Contador: Criar um contador 👻",
@@ -67,16 +113,17 @@
         "icon": "ícone",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "d265ab844a4adde7",
-      "source": "acd0552b933fefd1",
+      "hash": "69e1673c000e44b6",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "Adicionar ação",
         "Counter: Delete a counter 👻": "Contador: Excluir um contador 👻",
@@ -93,23 +140,59 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-counter",
+      "hash": "c80b2a6ad9797ea5",
+      "source": "c4477017efa4508f",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Initial value": "Valor inicial",
+        "Minimum": "Mínimo",
+        "Maximum": "Máximo",
+        "Step": "Passo",
+        "Restore": "Restaurar",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "791c9ac1110e3213",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "b9cd3fb3e69600d0",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

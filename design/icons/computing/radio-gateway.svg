@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>coordinator, ethernet, poe, zigbee, gateway, network coordinator, lan coordinator</keywords>
+    <next-to>router-network, router-wireless, zigbee</next-to>
+  </metadata>
+  <path d="M4 11H20C21.1 11 22 11.9 22 13V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V13C2 11.9 2.9 11 4 11ZM14 13V16.5H15.5V17.5H17.5V16.5H19V13ZM4.5 10V4C4.5 3.45 4.95 3 5.5 3C6.05 3 6.5 3.45 6.5 4V10C6.5 10.55 6.05 11 5.5 11C4.95 11 4.5 10.55 4.5 10ZM8.5 15.5C8.5 16.05 8.95 16.5 9.5 16.5C10.05 16.5 10.5 16.05 10.5 15.5C10.5 14.95 10.05 14.5 9.5 14.5C8.95 14.5 8.5 14.95 8.5 15.5ZM5 15.5C5 16.05 5.45 16.5 6 16.5C6.55 16.5 7 16.05 7 15.5C7 14.95 6.55 14.5 6 14.5C5.45 14.5 5 14.95 5 15.5Z"/>
+</svg>

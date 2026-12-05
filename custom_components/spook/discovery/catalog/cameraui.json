@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "cameraui",
+  "repository": "cameraui/homeassistant-integration",
+  "name": "camera.ui",
+  "device": "camera.ui server",
+  "reviewed": {
+    "ref": "v0.6.0",
+    "manifest_sha256": "68ce102abb0812880bad043465b0aa2960af468e631681d795034330d62e762b",
+    "config_flow_sha256": "6f52736c7b511c955c795074071cc7db1d36fd688ae006c8f7de57f183d70aac",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:23-25 announces _camera-ui._tcp. config_flow.py:103-125 takes every announcement of it, uses the TXT id only to recognise a server it already knows (106-120), and asks for the API token in the confirm step (127-147). The camera.ui server announces this type itself (cameraui/camera.ui, server/src/services/mdns/index.ts) with version, id, name and https in its TXT record"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_camera-ui._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:23-25. A type of camera.ui's own: the server advertises it on its own (server/src/services/mdns/index.ts in cameraui/camera.ui), not as a helper for Home Assistant, and the flow asks nothing more of it"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A GBS-8200 with the GBS-Control firmware, named the way gbs-control.ino names it; the address is made up",
+    "type": "_http._tcp.local.",
+    "name": "gbscontrol._http._tcp.local.",
+    "hostname": "gbscontrol.local.",
+    "ip_address": "192.168.1.140",
+    "port": 80,
+    "properties": {}
+  }
+]

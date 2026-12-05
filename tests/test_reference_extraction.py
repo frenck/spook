@@ -6,7 +6,6 @@ from typing import Any
 
 import pytest
 
-from custom_components.spook.template_extraction import extract_device_ids_from_config
 from custom_components.spook.reference_extraction import (
     extract_platform_keys_from_config,
     extract_targets_from_config,
@@ -14,9 +13,11 @@ from custom_components.spook.reference_extraction import (
     numeric_state_threshold_entities,
     numeric_threshold_entities,
     only_in_disabled_steps,
+    state_condition_entities,
     with_blueprint_switches_off,
     without_disabled_steps,
 )
+from custom_components.spook.template_reading import device_ids_in_configuration
 
 
 def test_repeat_nested_targets_are_found() -> None:
@@ -269,14 +270,14 @@ def test_device_ids_extracted_from_template_config() -> None:
         ],
     }
 
-    assert extract_device_ids_from_config(config) == {"abc123device", "def456device"}
+    assert device_ids_in_configuration(config) == {"abc123device", "def456device"}
 
 
 def test_device_extraction_ignores_non_device_templates() -> None:
     """Test templates without device_entities yield no device IDs."""
     config = {"value_template": "{{ states('sensor.x') }}"}
 
-    assert extract_device_ids_from_config(config) == set()
+    assert device_ids_in_configuration(config) == set()
 
 
 def test_a_device_id_that_is_not_a_registry_id_is_not_a_reference() -> None:
@@ -550,3 +551,36 @@ def test_numeric_threshold_entities_with_a_type_that_is_no_text() -> None:
     }
 
     assert numeric_threshold_entities(config) == set()
+
+
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        (
+            {"condition": "state", "state": "input_select.mode"},
+            {"input_select.mode"},
+        ),
+        (
+            {"condition": "state", "state": ["home", "input_number.level"]},
+            {"input_number.level"},
+        ),
+        (
+            {"condition": "state", "attribute": "a", "state": "input_text.wanted"},
+            {"input_text.wanted"},
+        ),
+        # Home Assistant does not lower case it, so this is a state.
+        ({"condition": "state", "state": "input_select.Mode"}, set()),
+        # Only five input domains count.
+        ({"condition": "state", "state": "sensor.mode"}, set()),
+        ({"condition": "state", "state": "input_button.press"}, set()),
+        ({"condition": "state", "state": "{{ states('input_select.mode') }}"}, set()),
+        ({"condition": "state", "state": 5}, set()),
+        # A state trigger takes its states as written.
+        ({"trigger": "state", "to": "input_select.mode"}, set()),
+        ({"platform": "state", "to": "input_select.mode"}, set()),
+        ({"state": "input_select.mode"}, set()),
+    ],
+)
+def test_state_condition_entities(config: dict[str, Any], expected: set[str]) -> None:
+    """Test only an input helper a state condition compares with is read."""
+    assert state_condition_entities(config) == expected

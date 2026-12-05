@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An Artsauna cabin on the HiMaterial CS-128: upstream takes it, Spook leaves the plain SAUNA prefix out (upstream's docs/artsauna-protocol.md)",
+    "protocol": "bluetooth",
+    "name": "SAUNA-OSLO",
+    "address": "AA:BB:CC:B0:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

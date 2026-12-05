@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "letratag",
+  "repository": "renaudallard/homeassistant_letratag",
+  "name": "DYMO LetraTag",
+  "device": "DYMO LetraTag 200B label printer",
+  "reviewed": {
+    "ref": "v0.2.10",
+    "manifest_sha256": "1dbceecb7a7e30f2eb810c7ef19bdec417c96c072e379c55a7d98ec2e5eb5653",
+    "config_flow_sha256": "fe6bfb9690628748db3a62fcb0dfab5bd1ce5d057963d13573ca9968d738dad9",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches the LetraTag's print service. config_flow.py:74-92 takes every one of them by address and shows the confirm form (94-115)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "be3dd650-2b3d-42f1-99c1-f0f749dd0678"
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. The printer's own print service. Independent tools find the printer by it in a scan: geertvb/web-dymo-letratag-200b filters Web Bluetooth on it, ysfchn/dymo-bluetooth documents it"
+    }
+  ]
+}

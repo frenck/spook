@@ -1,0 +1,78 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/69.weather.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/69.weather.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "d47080ed328b31c5",
+      "source": "f84eafb93c3e972e",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "b125bfa67365cdea",
+      "source": "01a3658fcc6d8bf0",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "entity": "entidade",
+        "integration": "integração",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "e90a7adca0ae75a5",
+      "source": "f15fe0f6bbc86df9",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-units",
+      "hash": "5c8e5ff21ac8f126",
+      "source": "d74c79a363e59bb0",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Entity": "Entidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "f9b0f21d58c210ec",
+      "source": "44b7781a2f5d279f",
+      "glossary": {
+        "action": "ação",
+        "entity": "entidade"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

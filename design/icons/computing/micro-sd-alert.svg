@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>sd card, micro sd, corrupt, wearout, alert</keywords>
+    <next-to>micro-sd, sim-alert, database-alert</next-to>
+  </metadata>
+  <path d="M8 2H18C19.1 2 20 2.9 20 4V20C20 21.1 19.1 22 18 22H6C4.9 22 4 21.1 4 20V13L6 11V4C6 2.9 6.9 2 8 2ZM11.5 10.5V16H13.5V10.5ZM9 4V8H11V4ZM12 4V8H14V4ZM15 4V8H17V4ZM11.5 17V19H13.5V17Z"/>
+</svg>

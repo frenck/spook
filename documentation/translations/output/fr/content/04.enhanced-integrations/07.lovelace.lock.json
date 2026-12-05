@@ -5,27 +5,303 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dcee5b5da2e03ced",
-      "source": "d6e1802148a1734d",
+      "hash": "5ea394b29db2d457",
+      "source": "b7b995105b2e69e1",
       "glossary": {
         "action": "action",
         "area": "pièce",
+        "automation": "automatisation",
         "dashboard": "tableau de bord",
-        "icon": "icône"
+        "device": "appareil",
+        "floor": "étage",
+        "icon": "icône",
+        "label": "étiquette",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "cf982c5136d02d56",
-      "source": "f22479c7da53d224",
+      "hash": "4bd9236309d0cfd0",
+      "source": "e5181d7db896b27a",
       "glossary": {
+        "action": "action",
+        "automation": "automatisation",
         "dashboard": "tableau de bord",
+        "script": "script",
         "state": "état"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "3d45e09ac425e817",
+      "source": "59d4fd8a14c92e70",
+      "glossary": {
+        "Settings": "Paramètres",
+        "Dashboards": "Tableaux de bord",
+        "action": "action",
+        "dashboard": "tableau de bord"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-configuration",
+      "hash": "7e5c0fe0c4f451b6",
+      "source": "5a50c1193a766e25",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "label": "étiquette",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "save-configuration",
+      "hash": "0d06c8e8974ce6ff",
+      "source": "f0cdac1120c40490",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Configuration": "Configuration",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "label": "étiquette",
+        "repair": "correction",
+        "restart": "redémarrer",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "create-a-dashboard",
+      "hash": "56eb6d8759a8167d",
+      "source": "d6ad5e972e56dfe1",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Title": "Titre",
+        "Icon": "Icône",
+        "Configuration": "Configuration",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "entity": "entité",
+        "helper": "entrée",
+        "icon": "icône",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "sidebar": "barre latérale",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-dashboard",
+      "hash": "4610f34fa1abb99f",
+      "source": "28baa4d86cb4442e",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-a-resource",
+      "hash": "c640b63a3359a977",
+      "source": "568082dbc9af434c",
+      "glossary": {
+        "Resources": "Ressources",
+        "Settings": "Paramètres",
+        "Dashboards": "Tableaux de bord",
+        "Add action": "Ajouter une action",
+        "URL": "URL",
+        "Type": "Type",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "label": "étiquette",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-a-resource",
+      "hash": "8a40f9da07511cc6",
+      "source": "92a29eb9bd9a08e4",
+      "glossary": {
+        "Resources": "Ressources",
+        "Settings": "Paramètres",
+        "Dashboards": "Tableaux de bord",
+        "Add action": "Ajouter une action",
+        "URL": "URL",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "label": "étiquette",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -42,8 +318,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "16ca2cb1dda7e767",
-      "source": "7c2725b0d5b65e0e",
+      "hash": "87ffd83a0c3d71dd",
+      "source": "89786b47b50b1543",
       "glossary": {
         "Save": "Enregistrer",
         "automation": "automatisation",
@@ -56,16 +332,15 @@
         "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
-        "known limitations": "limites connues",
-        "number": "nombre"
+        "known limitations": "limites connues"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "46db9c48a0e40279",
-      "source": "63c37ee9830cb4a0",
+      "hash": "fb9e89fef45411b7",
+      "source": "0739079a01138ada",
       "glossary": {
         "Save": "Enregistrer",
         "action": "action",
@@ -79,12 +354,80 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "bda5fbdbf31f43b0",
+      "source": "fbe297436ad6bef6",
+      "glossary": {
+        "Save": "Enregistrer",
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "integration": "intégration",
+        "integration entry": "entrée d'intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "template": "modèle",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "27800f2e76503602",
+      "source": "1577c0e2d114e3a9",
+      "glossary": {
+        "Save": "Enregistrer",
+        "action": "action",
+        "area": "pièce",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "floor": "étage",
+        "label": "étiquette",
+        "repair": "correction",
+        "template": "modèle",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "9c14426810cb6057",
+      "source": "090b74a35d5b3c94",
+      "glossary": {
+        "Save": "Enregistrer",
+        "action": "action",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "device": "appareil",
+        "label": "étiquette",
+        "repair": "correction",
+        "template": "modèle",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "08c9cee0d7f2c107",
-      "source": "b7052112b1797649",
+      "hash": "88aae6edeb0523c4",
+      "source": "1fe1913cfcb85bef",
       "glossary": {
         "Save": "Enregistrer",
         "attribute": "attribut",
@@ -95,16 +438,17 @@
         "label": "étiquette",
         "repair": "correction",
         "state": "état",
+        "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "a2391dc0e74214da",
-      "source": "a3af8c70eb585406",
+      "hash": "82c47148b03b509e",
+      "source": "89ad221c19085471",
       "glossary": {
         "Save": "Enregistrer",
         "attribute": "attribut",
@@ -121,15 +465,16 @@
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "known limitations": "limites connues",
+        "list": "liste",
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-actions",
-      "hash": "c47503cc1ecf472f",
-      "source": "c88b3f0332201693",
+      "hash": "5c800866b3e2e5fa",
+      "source": "cbe1c5a9ffce2b5c",
       "glossary": {
         "Save": "Enregistrer",
         "action": "action",
@@ -145,7 +490,7 @@
         "known limitations": "limites connues"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-views",
@@ -169,8 +514,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "dede713cdfe2efa3",
-      "source": "8ab97f2621bdb7ba",
+      "hash": "4e7043feafac706c",
+      "source": "66abd725571328ca",
       "glossary": {
         "Save": "Enregistrer",
         "Settings": "Paramètres",
@@ -188,8 +533,8 @@
         "known limitations": "limites connues",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "removed-users",
@@ -250,8 +595,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "7186015a61dc62a1",
-      "source": "0288a5728c8a5ac5",
+      "hash": "ea1bb0f4ed7ae0ba",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Supprimer les copies superflues, garder la plus récente",
         "Let me fix it myself": "Laissez-moi le corriger",
@@ -268,25 +613,32 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "0e5774dd3a265e5d",
-      "source": "72fffd7d4a29767a",
+      "hash": "1fc120e13cdc3add",
+      "source": "9d30511c63b7b11f",
       "glossary": {
+        "attribute": "attribut",
+        "automation": "automatisation",
         "dashboard": "tableau de bord",
+        "device": "appareil",
+        "entity": "entité",
+        "helper": "entrée",
         "integration": "intégration",
         "label": "étiquette",
         "logs": "journaux",
         "repair": "correction",
+        "script": "script",
+        "state": "état",
         "template": "modèle",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie",
         "known limitations": "limites connues"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-27"
     }
   ]
 }

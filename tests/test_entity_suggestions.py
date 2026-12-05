@@ -3,14 +3,19 @@
 # pylint: disable=wrong-import-order
 from __future__ import annotations
 
+import difflib
+
 from typing import TYPE_CHECKING
 
 from homeassistant.const import EVENT_COMPONENT_LOADED
 
 from custom_components.spook import entity_filtering, entity_suggestions
 from custom_components.spook.entity_suggestions import async_describe_unknown_entities
+from tests.repair_helpers import async_delete_entity, async_forget_deleted_entities
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import entity_registry as er
     import pytest
@@ -111,6 +116,71 @@ async def test_rename_suggestion_stays_within_the_domain(hass: HomeAssistant) ->
     assert await async_describe_unknown_entities(
         hass, ["sensor.living_room_motion"]
     ) == ("- `sensor.living_room_motion`")
+
+
+async def test_rename_suggestion_compares_the_names_not_the_domain(
+    hass: HomeAssistant,
+) -> None:
+    """Test another thing of the same kind is not suggested for the shared domain.
+
+    Every candidate shares the domain. Compared along with the name, it put
+    the back door at 0.81 from the front door and the bathroom at 0.81 from
+    the bedroom, past the cutoff, for two different things each.
+    """
+    hass.states.async_set("binary_sensor.front_door", "off")
+    hass.states.async_set("light.bathroom", "off")
+
+    assert (
+        await async_describe_unknown_entities(
+            hass, ["binary_sensor.back_door", "light.bedroom"]
+        )
+        == "- `binary_sensor.back_door`\n- `light.bedroom`"
+    )
+
+
+async def test_an_unknown_entity_explained_as_data(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Test the data agrees with the sentence: deleted, or a candidate with why."""
+    hass.states.async_set("sensor.living_room_temperature", "21")
+    entry = entity_registry.async_get_or_create("sensor", "hue", "abc")
+    entity_registry.async_remove(entry.entity_id)
+    await entity_suggestions.async_warm_rename_suggestions(
+        hass, ["sensor.living_room_temperatur", "sensor.ghost_xyzzy"]
+    )
+
+    explain = entity_suggestions.async_explain_warmed_unknown_entity
+
+    assert explain(hass, "sensor.living_room_temperatur") == {
+        "reference": "sensor.living_room_temperatur",
+        "status": "unknown",
+        "candidates": [
+            {
+                "entity_id": "sensor.living_room_temperature",
+                "reason": "similar_name",
+                "similarity": 0.98,
+            }
+        ],
+    }
+    # Never the entity that references it. #1967.
+    assert (
+        explain(
+            hass,
+            "sensor.living_room_temperatur",
+            referenced_by={"sensor.living_room_temperature"},
+        )["candidates"]
+        == []
+    )
+    assert explain(hass, "sensor.ghost_xyzzy") == {
+        "reference": "sensor.ghost_xyzzy",
+        "status": "unknown",
+        "candidates": [],
+    }
+
+    deleted = explain(hass, entry.entity_id)
+    assert deleted["status"] == "deleted"
+    assert deleted["provided_by"] == "hue"
+    assert deleted["candidates"] == []
 
 
 async def test_rename_suggestion_is_looked_up_once(
@@ -364,3 +434,61 @@ async def test_a_suggestion_follows_a_rename(
         "- `sensor.living_room_temperatur`\n"
         "- `sensor.lounge_temperatur` (did you mean `sensor.lounge_temperature`?)"
     )
+
+
+async def test_a_deleted_registry_id_names_the_entity_it_was(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a registry ID says it was deleted, and what it was while known.
+
+    Nobody recognizes an entity by its registry ID. A fix removes one that
+    leads nowhere, so the description marks it as deleted, the way it marks
+    an entity ID with a record of being deleted.
+    """
+    deleted = async_delete_entity(hass, "sensor.gone")
+
+    remembered = await async_describe_unknown_entities(hass, [deleted.id])
+    async_forget_deleted_entities(hass, freezer)
+    forgotten = await async_describe_unknown_entities(hass, [deleted.id])
+
+    assert remembered.startswith(f"- `{deleted.id}` (deleted on ")
+    assert remembered.endswith(", was `sensor.gone`, provided by `spook_test`)")
+    assert forgotten == f"- `{deleted.id}` (deleted)"
+
+
+async def test_a_forgotten_deleted_entity_gets_its_suggestion_ahead_of_time(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an entity Home Assistant forgot deleting is compared in the thread.
+
+    Home Assistant forgets a deleted entity after a month without telling
+    anybody, so Spook can still remember one. Its description then falls
+    back to a rename suggestion, and that comparison belongs in the thread
+    with the others, not on the event loop.
+    """
+    hass.states.async_set("sensor.temperature", "21")
+    async_delete_entity(hass, "sensor.temperatur")
+    remembered_before = set(entity_filtering.async_get_deleted_entities(hass))
+    async_forget_deleted_entities(hass, freezer)
+
+    await entity_suggestions.async_warm_rename_suggestions(hass, ["sensor.temperatur"])
+
+    assert remembered_before == {"sensor.temperatur"}
+    assert entity_filtering.async_get_rename_suggestion_cache(hass) == {
+        "sensor.temperatur": "sensor.temperature"
+    }
+
+
+def test_similarity_is_the_score_the_suggestion_is_picked_by() -> None:
+    """Test the reported similarity is the one the pick used, in its order.
+
+    SequenceMatcher is not symmetric: the other way round, these two score
+    0.7, and the suggestion was picked at 0.8.
+    """
+    picked_at = difflib.SequenceMatcher(None, "water_diet", "water_time").ratio()
+
+    reported = entity_suggestions.similarity("sensor.water_time", "sensor.water_diet")
+
+    assert reported == round(picked_at, 2)

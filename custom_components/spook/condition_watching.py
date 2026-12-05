@@ -19,6 +19,8 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.template import Template
 
+from .reference_extraction import state_condition_entities
+
 if TYPE_CHECKING:
     from collections.abc import Iterator
     from datetime import datetime
@@ -165,15 +167,15 @@ def _leaf_announces_every_turn(config: ConfigType) -> bool:
 
 
 def _threshold_entities(config: Any) -> Iterator[str]:
-    """Yield the entities a `numeric_state` threshold names.
+    """Yield the entities a `numeric_state` threshold or a `state` names.
 
     Home Assistant leaves these out of `async_extract_entities`, so nothing
     would watch them, and a condition can turn purely because a threshold
     moved.
 
-    Any string here is an entity id. Validation coerces a numeric threshold to
-    a float and refuses anything that is neither, which is measured rather
-    than assumed, so there is nothing left to check for.
+    Any string as a threshold is an entity id. Validation coerces a numeric
+    threshold to a float and refuses anything that is neither, which is
+    measured rather than assumed, so there is nothing left to check for.
     """
     for item in config if isinstance(config, list) else [config]:
         if not isinstance(item, dict) or not isinstance(
@@ -190,6 +192,11 @@ def _threshold_entities(config: Any) -> Iterator[str]:
             value = item.get(bound, options.get(bound))
             if isinstance(value, str):
                 yield value
+
+        # The same trouble on a `state` condition: one wanting an input
+        # helper compares with that helper's state, and Home Assistant leaves
+        # it out too. Read the way the unknown entity repairs read it.
+        yield from state_condition_entities(item)
 
 
 def _announces_every_turn(config: Any) -> bool:

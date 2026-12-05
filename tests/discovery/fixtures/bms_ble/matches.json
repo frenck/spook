@@ -1,0 +1,107 @@
+[
+  {
+    "about": "An ECO-WORTHY 02 battery from aiobmsble 0.33.0's test data (upstream's issue 253)",
+    "protocol": "bluetooth",
+    "name": "ECO-WORTHY 02_50DB",
+    "address": "AA:BB:CC:00:50:DB",
+    "connectable": true,
+    "manufacturer_data": {
+      "47912": "ed0050dc"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "An ECO-WORTHY 0B battery with the fff0 service from aiobmsble 0.33.0's test data (upstream's issue 286)",
+    "protocol": "bluetooth",
+    "name": "ECO-WORTHY 0B_5AD4",
+    "address": "AA:BB:CC:00:5A:D4",
+    "connectable": true,
+    "manufacturer_data": {
+      "57570": "5a783c31"
+    },
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A DCHOUSE battery from aiobmsble 0.33.0's test data (upstream's issue 326)",
+    "protocol": "bluetooth",
+    "name": "DCHOUSE 01_4F9F",
+    "address": "AA:BB:CC:00:4F:9F",
+    "connectable": true,
+    "manufacturer_data": {
+      "57570": "5a72a745"
+    },
+    "service_uuids": ["0000fff0-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A Super B Epsilon V2 battery from aiobmsble 0.33.0's test data (upstream's issue 546)",
+    "protocol": "bluetooth",
+    "name": "Epsilon 150 - 202019586",
+    "address": "48:23:35:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "20670": "457073696c6f6e205632"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A Renogy battery from aiobmsble 0.33.0's test data (upstream's issue 390)",
+    "protocol": "bluetooth",
+    "name": "RNGRBP1228000830",
+    "address": "AA:BB:CC:00:08:30",
+    "connectable": true,
+    "manufacturer_data": {
+      "57676": "7457947b"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A Renogy Core battery from aiobmsble 0.33.0's test data (upstream's issue 596)",
+    "protocol": "bluetooth",
+    "name": "RNGC122BAT28000194",
+    "address": "AA:BB:CC:00:01:94",
+    "connectable": true,
+    "manufacturer_data": {
+      "57676": "74683692"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A Dometic battery from aiobmsble 0.33.0's test data (upstream's issue 564)",
+    "protocol": "bluetooth",
+    "name": "KAA_500219_TLB150",
+    "address": "48:02:AF:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "2117": "1485"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A JBD BMS from aiobmsble 0.33.0's test data (upstream's issue 309)",
+    "protocol": "bluetooth",
+    "name": "JBD-SP16S020-L8S",
+    "address": "AA:BB:CC:00:03:09",
+    "connectable": true,
+    "manufacturer_data": {
+      "13880": "13014e9a"
+    },
+    "service_uuids": [
+      "00001800-0000-1000-8000-00805f9b34fb",
+      "00001801-0000-1000-8000-00805f9b34fb",
+      "0000180a-0000-1000-8000-00805f9b34fb",
+      "0000ff00-0000-1000-8000-00805f9b34fb",
+      "00010203-0405-0607-0809-0a0b0c0d1912"
+    ]
+  },
+  {
+    "about": "A 123\\SmartBMS from aiobmsble 0.33.0's test data (upstream's issue 542)",
+    "protocol": "bluetooth",
+    "name": "123\\SmartBMS",
+    "address": "E8:A2:C9:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "2330": "00060d02"
+    },
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  }
+]

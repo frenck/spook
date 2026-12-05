@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The same device on the generic web type, not its own; made up",
+    "type": "_http._tcp.local.",
+    "name": "Ravlight-1234._http._tcp.local.",
+    "hostname": "Ravlight-1234.local.",
+    "ip_address": "192.168.1.74",
+    "port": 80,
+    "properties": {}
+  }
+]

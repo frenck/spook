@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>access point, ceiling, wifi, ap, wireless, wlan</keywords>
+    <next-to>access-point, access-point-network, router-wireless</next-to>
+  </metadata>
+  <path d="M2 2H22V4H18V6C18 7.66 16.66 9 15 9H9C7.34 9 6 7.66 6 6V4H2ZM17.3 16.48C15.76 17.44 13.95 18 12 18C10.05 18 8.24 17.44 6.7 16.48L7.76 14.79C8.99 15.56 10.44 16 12 16C13.56 16 15.01 15.56 16.24 14.79ZM15.54 12.21C14.58 13.02 13.35 13.5 12 13.5C10.65 13.5 9.42 13.02 8.46 12.21L9.75 10.68C10.36 11.19 11.14 11.5 12 11.5C12.86 11.5 13.64 11.19 14.25 10.68Z"/>
+</svg>

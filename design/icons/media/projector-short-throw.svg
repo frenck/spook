@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>projector, beamer, ultra short throw, laser tv, ust</keywords>
+    <next-to>projector, projector-screen, television</next-to>
+  </metadata>
+  <path d="M3 2H21C21.55 2 22 2.45 22 3V11C22 11.55 21.55 12 21 12H3C2.45 12 2 11.55 2 11V3C2 2.45 2.45 2 3 2ZM4 4V10H20V4ZM4.5 17H19.5C20.33 17 21 17.67 21 18.5V20.5C21 21.33 20.33 22 19.5 22H4.5C3.67 22 3 21.33 3 20.5V18.5C3 17.67 3.67 17 4.5 17ZM11 13.5H13L19 16H5ZM6 19V20H10V19Z"/>
+</svg>

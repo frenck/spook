@@ -1,0 +1,21 @@
+source: https://github.com/basty85/smarthome-docker/blob/77112342d888a2a7c3840e788ae9923a35b3dd89/homeassistant/config/packages/covers/cover_schedule.yaml
+note: >-
+  repeat.item handed to a step variable first, and the variable used as the
+  target. Common in real configurations. A variable whose template is
+  repeat.item and nothing else holds the items of its loop, in that loop.
+expect:
+  entities:
+    find: [cover.office_blind, cover.bedroom_blind]
+---
+alias: Close the blinds
+sequence:
+  - repeat:
+      for_each:
+        - cover.office_blind
+        - cover.bedroom_blind
+      sequence:
+        - variables:
+            blind: "{{ repeat.item }}"
+        - action: cover.close_cover
+          target:
+            entity_id: "{{ blind }}"

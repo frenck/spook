@@ -5,35 +5,37 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "86b7b2ac32e381ee",
-      "source": "4fb4fb11723de416",
+      "hash": "4f0d06a67d067a05",
+      "source": "be8563534f15cf3f",
       "glossary": {
-        "action": "actie"
+        "action": "actie",
+        "restart": "herstarten"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "f8d18bd59073fb7f",
-      "source": "d947b279a6930c2a",
+      "hash": "a987a021cd302fc6",
+      "source": "116bb6cf1f20d753",
       "glossary": {
         "condition": "voorwaarde",
         "integration": "integratie",
+        "restart": "herstarten",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "c87f250115c91829",
-      "source": "a70709c54b22e3f1",
+      "hash": "f215456496058ce0",
+      "source": "4156b1f41b44d7ac",
       "glossary": {
         "action": "actie"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "increase-temperature",
@@ -62,8 +64,8 @@
     },
     {
       "id": "decrease-temperature",
-      "hash": "5b002cfd42c2d9ca",
-      "source": "a57961ead2e330fb",
+      "hash": "095da30f9c6d44c4",
+      "source": "3e99bad91cbcffaa",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Climate: Decrease temperature 👻": "Klimaat: Temperatuur verlagen 👻",
@@ -81,7 +83,253 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "increase-humidity",
+      "hash": "02457e2de881a1d1",
+      "source": "a7f563c9e1fa5f6c",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Step": "Stap",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-humidity",
+      "hash": "9a0d2a868e05da07",
+      "source": "79c17d9ad14a42ca",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Step": "Stap",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-hvac-mode-for",
+      "hash": "120fa0d397da435e",
+      "source": "197078263db9d296",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "8f669e2a01955540",
+      "source": "f7d3fc1fbcbe9ebf",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "199e04819e111b15",
+      "source": "651385aa3d335192",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-preset-mode",
+      "hash": "80b6477a05ae68be",
+      "source": "b0c3a86ce1e8ed9b",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-hvac-mode",
+      "hash": "091e299ef7dd9ed9",
+      "source": "1034b51725e4a9c8",
+      "glossary": {
+        "Options": "Opties",
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-fan-mode",
+      "hash": "cbae52060f9ed9cc",
+      "source": "3f0ec1ce5bd44dea",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-swing-mode",
+      "hash": "014490c1cc0b98e1",
+      "source": "a3c96216acc8c77a",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-horizontal-swing-mode",
+      "hash": "f3b4259359735a1a",
+      "source": "837d3a73dfd1b64d",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Cycle": "Cyclisch",
+        "Options": "Opties",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     }
   ]
 }

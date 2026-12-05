@@ -5,20 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "38dd071ee80abd92",
-      "source": "6226c457b8732d1e",
+      "hash": "358455e02f764c2a",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "acción",
         "helper": "ayudante",
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "772a6d62e20740ed",
-      "source": "b79eda09f8b2b434",
+      "hash": "4fdb7556a4d9483c",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -30,23 +30,23 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "189e48d024f6a607",
-      "source": "f2c38ceb1f056de9",
+      "hash": "e2ba895d7776f170",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "acción",
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
-      "hash": "15af3728e33cd352",
-      "source": "78d17081e58bb613",
+      "hash": "8a57582d64f67f6c",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "Añadir acción",
         "Input number: Create an input number 👻": "Entrada numérica: Crear una entrada numérica 👻",
@@ -92,12 +92,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "0a0add93bb566a20",
-      "source": "b31132fd5e376e2c",
+      "hash": "521dda84b1eae7e6",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "Añadir acción",
         "Input number: Delete an input number 👻": "Entrada numérica: Eliminar una entrada numérica 👻",
@@ -135,7 +135,57 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "044b735a34e3c4f7",
+      "source": "c452ba9d07fdeeec",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Name": "Nombre",
+        "Minimum": "Mínimo",
+        "Maximum": "Máximo",
+        "Step size": "Tamaño de paso",
+        "Display mode": "Modo de visualización",
+        "Icon": "Icono",
+        "Unit of measurement": "Unidad de medida",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "float": "decimal",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -277,8 +327,8 @@
     },
     {
       "id": "set-range",
-      "hash": "e0850f95f0b73f37",
-      "source": "fee19e84b42417b7",
+      "hash": "206a2663b13e0195",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "Añadir acción",
         "Input number: Set range 👻": "Entrada numérica: Establecer el rango 👻",
@@ -297,7 +347,6 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
-        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -316,12 +365,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "789f2a6f89123820",
-      "source": "5ea8298990cc24c0",
+      "hash": "36c8e86a08424643",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -332,7 +381,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

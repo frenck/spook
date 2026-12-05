@@ -66,24 +66,29 @@
     },
     {
       "id": "repairs",
-      "hash": "528237c68c493415",
-      "source": "344a0f6d513c0ad1",
+      "hash": "f094359f825f7655",
+      "source": "c691fb640438c57f",
       "glossary": {
+        "Settings": "設定",
         "area": "エリア",
         "blueprint": "ブループリント",
+        "custom integration": "カスタム統合",
         "dashboard": "ダッシュボード",
         "floor": "フロア",
+        "integration": "統合",
+        "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
-        "repairs dashboard": "修復ページ"
+        "repairs dashboard": "修復ページ",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "c7a5c9b4d915ed5b",
-      "source": "19ba3f07eebf293c",
+      "hash": "c61b377c7c3fa6ec",
+      "source": "16294dc34a33da50",
       "glossary": {
         "Clear the setting": "設定をクリアする",
         "Let me fix it myself": "自分で直す",
@@ -91,13 +96,15 @@
         "area": "エリア",
         "entity": "エンティティ",
         "entity ID": "エンティティ ID",
+        "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
+        "state": "状態",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-27"
     },
     {
       "id": "unknown-customized-entities",
@@ -119,43 +126,113 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "1b5c9f70f6e3c558",
-      "source": "11dc74235e07f9be",
+      "hash": "8477263298ef1185",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "このヘルパーを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep it, stop telling me": "残しておく、もう知らせないで",
+        "cover": "カバー",
         "entity": "エンティティ",
         "helper": "ヘルパー",
+        "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
+        "state": "状態",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "09f5f15a054bb274",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "restart": "再起動",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "08e445cd1a34d3af",
-      "source": "11c49e8fdadc6998",
+      "hash": "551b00fbd5f18684",
+      "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove these members": "これらのメンバーを削除する",
+        "Remove the deleted members": "これらのメンバーを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep them, stop telling me": "残しておく、もう知らせないで",
+        "entity": "エンティティ",
         "helper": "ヘルパー",
+        "integration": "統合",
         "label": "ラベル",
         "repair": "修復",
+        "state": "状態",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "cea0ecebc9c1f2b2",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "設定",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "template": "テンプレート",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "52199f5db9409690",
+      "source": "e587f4124452e336",
+      "glossary": {
+        "Settings": "設定",
+        "Devices & services": "デバイスとサービス",
+        "Delete": "削除",
+        "cover": "カバー",
+        "custom integration": "カスタム統合",
+        "dashboard": "ダッシュボード",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "integration": "統合",
+        "integration entry": "統合エントリ",
+        "label": "ラベル",
+        "logs": "ログ",
+        "repair": "修復",
+        "repairs dashboard": "修復ページ",
+        "restart": "再起動",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法",
+        "list": "リスト"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "3d2f2f0f1028718d",
-      "source": "4526c7a38e9a9912",
+      "hash": "d38c1ddc20889106",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "エリア",
         "entity": "エンティティ",
@@ -171,13 +248,13 @@
         "known limitations": "既知の制限",
         "list": "リスト"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",
-      "hash": "ad59ab67f08fb673",
-      "source": "6447e37649959ea8",
+      "hash": "43bd857cc59ced96",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "この空のエリアを削除する",
         "Let me fix it myself": "自分で直す",
@@ -185,57 +262,61 @@
         "action": "アクション",
         "area": "エリア",
         "automation": "オートメーション",
+        "condition": "条件",
+        "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "entity": "エンティティ",
+        "helper": "ヘルパー",
         "label": "ラベル",
         "repair": "修復",
         "script": "スクリプト",
+        "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "26c3f5493c6f9483",
-      "source": "1dc8dffbc38858a2",
+      "hash": "b1e90310dca96156",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "この空のフロアを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep it, stop telling me": "残しておく、もう知らせないで",
         "area": "エリア",
-        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
         "floor": "フロア",
         "label": "ラベル",
         "repair": "修復",
-        "script": "スクリプト",
+        "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "d0f913be6c285f2a",
-      "source": "b56369896b90e4ff",
+      "hash": "bbc8d7a8e4f03f8c",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "この未使用のラベルを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep it, stop telling me": "残しておく、もう知らせないで",
         "area": "エリア",
-        "automation": "オートメーション",
         "device": "デバイス",
         "entity": "エンティティ",
         "label": "ラベル",
         "repair": "修復",
-        "script": "スクリプト",
+        "template": "テンプレート",
         "how to fix it": "直し方",
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",
@@ -255,6 +336,28 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "48119de79f8680a3",
+      "source": "67b92ab2bb408678",
+      "glossary": {
+        "Let me do it myself": "自分でやる",
+        "Keep it, stop telling me": "残しておく、もう知らせないで",
+        "Settings": "設定",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "custom integration": "カスタム統合",
+        "integration": "統合",
+        "label": "ラベル",
+        "repair": "修復",
+        "restart": "再起動",
+        "trigger": "トリガー",
+        "how to fix it": "直し方",
+        "how Spook checks this": "Spookのチェック方法"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

@@ -8,14 +8,19 @@ from datetime import timedelta
 from pathlib import Path
 from textwrap import dedent
 from types import SimpleNamespace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock
 import json
 import logging
 import sys
 
 import pytest
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    MockUser,
+    async_capture_events,
+    async_fire_time_changed,
+)
 
 from homeassistant.config_entries import (
     SOURCE_USER,
@@ -23,6 +28,7 @@ from homeassistant.config_entries import (
     ConfigEntryState,
 )
 from homeassistant.const import (
+    EVENT_HOMEASSISTANT_FINAL_WRITE,
     EVENT_HOMEASSISTANT_START,
     EVENT_HOMEASSISTANT_STARTED,
     RESTART_EXIT_CODE,
@@ -30,19 +36,57 @@ from homeassistant.const import (
 from homeassistant.components.automation import EVENT_AUTOMATION_TRIGGERED
 from homeassistant.core import Context, CoreState
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import entity_registry as er, issue_registry as ir, llm
+from homeassistant.helpers.llm import LLMContext
+from homeassistant.util import dt as dt_util
 from homeassistant.loader import (
     IntegrationNotFound,
     async_get_custom_components,
     async_get_integration,
 )
+from homeassistant.setup import async_setup_component
 
 import custom_components
 from custom_components import spook
 from custom_components.spook.automation_runs import async_get_automation_runs
-from custom_components.spook.const import DOMAIN
+from custom_components.spook.const import DOMAIN, LLM_API_ID
+from custom_components.spook.device_availability import DATA_DEVICE_AVAILABILITY
+from custom_components.spook.ectoplasms.light.fading import DATA_LIGHT_FADES
+from custom_components.spook.ectoplasms.script.services import (
+    cancel_scheduled_run,
+    list_scheduled_runs,
+    run_at,
+    run_in,
+)
+from custom_components.spook.ectoplasms.media_player.fading import (
+    DATA_VOLUME_FADES,
+)
+from custom_components.spook.dismissals import (
+    DATA_DISMISSALS,
+    STORAGE_KEY as DISMISSALS_KEY,
+    async_get_dismissals,
+)
+from custom_components.spook.entity_renames import (
+    DATA_ENTITY_RENAMES,
+    STORAGE_KEY as RENAMES_KEY,
+    async_get_entity_renames,
+)
+from custom_components.spook.happiness.gathering import DATA_HAPPINESS
+from custom_components.spook.happiness.lasts import STORAGE_KEY as LASTS_KEY
+from custom_components.spook.repairs import RepairSetupState
 from custom_components.spook.run_history import async_get_run_history
-from custom_components.spook.timed_states import DATA_TIMED_STATES
+from custom_components.spook.scheduled_runs import (
+    STORAGE_KEY as SCHEDULED_RUNS_KEY,
+    async_get_scheduled_runs,
+)
+from custom_components.spook.timed_states import (
+    DATA_TIMED_STATES,
+    STORAGE_KEY as TIMED_STATES_KEY,
+)
+from custom_components.spook.xray_unreachable import (
+    DATA_XRAY_UNREACHABLE,
+    STORAGE_KEY as XRAY_UNREACHABLE_KEY,
+)
 from custom_components.spook.integration_linking import (
     link_sub_integrations,
     unlink_sub_integrations,
@@ -75,6 +119,11 @@ class _NoopSpookServiceManager:
 class _NoopSpookRepairManager:
     """No-op repair manager for setup lifecycle tests."""
 
+    # What Spook's happiness reads of a repair manager: no rules at all.
+    setup_state = RepairSetupState.SET_UP
+    repairs: frozenset[Any] = frozenset()
+    rules: dict[str, Any] = {}
+
     def __init__(self, hass: HomeAssistant) -> None:
         """Initialize the no-op repair manager."""
         self.hass = hass
@@ -84,6 +133,9 @@ class _NoopSpookRepairManager:
 
     async def async_on_unload(self) -> None:
         """Unload no repairs."""
+
+    def async_note_the_unload(self) -> None:
+        """Note an unload, with no rules to stop switching."""
 
 
 class _RegisterCheckingServiceManager:
@@ -96,11 +148,36 @@ class _RegisterCheckingServiceManager:
         self.hass = hass
 
     async def async_setup(self) -> None:
-        """Record whether the timed-state register was already there."""
-        type(self).had_the_register = DATA_TIMED_STATES in self.hass.data
+        """Record whether the timed-state register and the fades were there."""
+        type(self).had_the_register = all(
+            key in self.hass.data
+            for key in (DATA_TIMED_STATES, DATA_LIGHT_FADES, DATA_VOLUME_FADES)
+        )
 
     def async_on_unload(self) -> None:
         """Unload no services."""
+
+
+class _ScriptActionsServiceManager:
+    """Service manager that sets up the actions that schedule script runs."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the service manager."""
+        self.hass = hass
+        self.services = [
+            module.SpookService(hass)
+            for module in (run_in, run_at, cancel_scheduled_run, list_scheduled_runs)
+        ]
+
+    async def async_setup(self) -> None:
+        """Set up the four actions."""
+        for service in self.services:
+            assert service.async_register()
+
+    def async_on_unload(self) -> None:
+        """Take the four actions away again."""
+        for service in self.services:
+            service.async_unregister()
 
 
 class _FailingSpookServiceManager:
@@ -125,6 +202,11 @@ class _FailingSpookServiceManager:
 class _RecordingSpookRepairManager:
     """Repair manager that records whether it was set up."""
 
+    # What Spook's happiness reads of a repair manager: no rules at all.
+    setup_state = RepairSetupState.SET_UP
+    repairs: frozenset[Any] = frozenset()
+    rules: dict[str, Any] = {}
+
     setups = 0
     spread: list[bool] = []
 
@@ -139,6 +221,9 @@ class _RecordingSpookRepairManager:
 
     async def async_on_unload(self) -> None:
         """Unload no repairs."""
+
+    def async_note_the_unload(self) -> None:
+        """Note an unload, with no rules to stop switching."""
 
 
 def _sub_integration_names() -> set[str]:
@@ -326,6 +411,8 @@ async def test_setup_entry_has_the_register_before_the_actions(
     await hass.async_block_till_done()
 
     assert DATA_TIMED_STATES not in hass.data, "the register outlived the entry"
+    assert DATA_LIGHT_FADES not in hass.data, "the fades outlived the entry"
+    assert DATA_VOLUME_FADES not in hass.data, "the volume fades outlived the entry"
 
 
 async def test_setup_entry_starts_and_stops_the_run_history(
@@ -374,6 +461,68 @@ async def test_setup_entry_starts_and_stops_the_run_history(
     assert history.async_runs_within("automation.nightly", timedelta(hours=1)) == 0, (
         "carried on listening after unloading"
     )
+
+
+async def test_setup_entry_offers_the_tools_while_loaded(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the tools come with Spook, go when it unloads, and return on a reload.
+
+    A tool of an unloaded Spook would hand an assistant repairs nobody
+    keeps an eye on anymore.
+    """
+
+    async def async_forward_no_platforms(
+        _hass: HomeAssistant,
+        _entry: ConfigEntry,
+    ) -> None:
+        """Forward no ectoplasm setup during the lifecycle smoke test."""
+
+    monkeypatch.setattr(spook, "PLATFORMS", [])
+    monkeypatch.setattr(spook, "link_sub_integrations", _link_sub_integrations_noop)
+    monkeypatch.setattr(spook, "async_forward_setup_entry", async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", _NoopSpookServiceManager)
+    monkeypatch.setattr(spook, "SpookRepairManager", _NoopSpookRepairManager)
+
+    # Set up alongside Spook as its dependencies, which these tests skip.
+    hass.config.components.update({"homeassistant", "repairs"})
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+
+    async def _offered() -> set[str]:
+        """Return the names of the tools Spook's API hands out right now."""
+        if LLM_API_ID not in {api.id for api in llm.async_get_apis(hass)}:
+            return set()
+
+        llm_context = LLMContext(
+            platform="test",
+            context=Context(user_id=hass_admin_user.id),
+            language="en",
+            assistant=None,
+            device_id=None,
+        )
+        api = await llm.async_get_api(hass, LLM_API_ID, llm_context)
+        return {tool.name for tool in api.tools}
+
+    assert not await _offered()
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "spook__list_ghosts" in await _offered()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert not await _offered()
+
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "spook__list_ghosts" in await _offered()
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()
 
 
 async def test_unload_after_start_does_not_remove_fired_one_time_listeners(
@@ -435,16 +584,17 @@ def test_link_sub_integrations_creates_links_idempotently_and_unlinks(
         assert not (tmp_path / "custom_components" / name).exists()
 
 
-async def test_remove_entry_unlinks_sub_integrations(tmp_path: Path) -> None:
+async def test_remove_entry_unlinks_sub_integrations(
+    hass: HomeAssistant,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Test removing Spook unlinks the sub-integrations."""
-    fake_hass = SimpleNamespace(
-        config=SimpleNamespace(config_dir=tmp_path),
-        async_add_executor_job=AsyncMock(side_effect=lambda func, *args: func(*args)),
-    )
+    monkeypatch.setattr(hass.config, "config_dir", str(tmp_path))
     _create_sub_integration_sources(tmp_path)
-    assert link_sub_integrations(fake_hass)
+    assert link_sub_integrations(hass)
 
-    await spook.async_remove_entry(fake_hass, MockConfigEntry(domain=DOMAIN, data={}))
+    await spook.async_remove_entry(hass, MockConfigEntry(domain=DOMAIN, data={}))
 
     for name in _sub_integration_names():
         assert not (tmp_path / "custom_components" / name).exists()
@@ -665,6 +815,10 @@ async def test_setup_entry_restarts_for_helpers_left_without_their_link(
         assert issue is not None
         assert issue.severity is ir.IssueSeverity.WARNING
         assert issue.translation_key == "restart_required"
+        # Set up in a home that runs, it waits for the home to settle. That
+        # wait would outlive the test.
+        hass.data[DATA_DEVICE_AVAILABILITY].async_stop()
+        hass.data[DATA_XRAY_UNREACHABLE].async_stop()
         await original_async_stop()
         return
 
@@ -721,8 +875,16 @@ async def test_setup_entry_does_not_restart_for_helpers_not_waiting(
     # The helper only pretends to be loaded. Left that way, the hass fixture
     # unloads it after the stop below, and importing its code for that fails
     # on a stopped Home Assistant. Whether it gets that far depends on the
-    # tests that ran before in the same process.
+    # tests that ran before in the same process. Spook's happiness follows
+    # every entry state, and Spook is never unloaded here, so it is stopped
+    # first: what the change would schedule would outlive the test. The same
+    # for what follows which devices dropped off, and since when they are
+    # not reachable.
+    hass.data[DATA_HAPPINESS].async_stop()
+    hass.data[DATA_DEVICE_AVAILABILITY].async_stop()
+    hass.data[DATA_XRAY_UNREACHABLE].async_stop()
     helper.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
     monkeypatch.setattr(hass, "state", CoreState.running)
     await original_async_stop()
 
@@ -863,3 +1025,281 @@ async def test_repairs_still_starting_when_spook_unloads_are_torn_down(
     await hass.async_block_till_done()
 
     assert torn_down == [True]
+
+
+@pytest.fixture(name="spook_without_the_rest")
+def fixture_spook_without_the_rest(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Set Spook up with its stores, and without platforms, actions or repairs."""
+
+    async def async_forward_no_platforms(
+        _hass: HomeAssistant,
+        _entry: ConfigEntry,
+    ) -> None:
+        """Forward no ectoplasm setup."""
+
+    monkeypatch.setattr(spook, "PLATFORMS", [])
+    monkeypatch.setattr(spook, "link_sub_integrations", _link_sub_integrations_noop)
+    monkeypatch.setattr(spook, "unlink_sub_integrations", lambda _hass: None)
+    monkeypatch.setattr(spook, "async_forward_setup_entry", async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", _NoopSpookServiceManager)
+    monkeypatch.setattr(spook, "SpookRepairManager", _NoopSpookRepairManager)
+
+
+async def _rename_and_ignore(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry, name: str
+) -> None:
+    """Rename an entity and ignore a finding, so both stores have a save waiting."""
+    entity_id = entity_registry.async_get_or_create(
+        "light", "hue", name, suggested_object_id=name
+    ).entity_id
+    entity_registry.async_update_entity(entity_id, new_entity_id=f"{entity_id}_new")
+    async_get_dismissals(hass).async_dismiss("mock_repair", "script.x", {entity_id})
+    await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("spook_without_the_rest")
+async def test_spook_writes_down_renames_and_ignores(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test the config entry is what sets the rename log and the dismissals up."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    await _rename_and_ignore(hass, entity_registry, "a")
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+
+    assert set(hass_storage[RENAMES_KEY]["data"]) == {"light.a"}
+    assert hass_storage[DISMISSALS_KEY]["data"] == {
+        "mock_repair": {"script.x": ["light.a"]}
+    }
+
+
+@pytest.mark.usefixtures("spook_without_the_rest")
+async def test_removing_spook_removes_what_it_wrote_down(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test removing Spook takes its renames and dismissals with it.
+
+    For good: a save still waiting, or the final write on the way down, does
+    not put them back. Spook added again in the same run starts from nothing.
+    """
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # On disk, and another save on its way.
+    await _rename_and_ignore(hass, entity_registry, "a")
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=1))
+    await hass.async_block_till_done()
+    assert RENAMES_KEY in hass_storage
+    assert DISMISSALS_KEY in hass_storage
+    await _rename_and_ignore(hass, entity_registry, "b")
+
+    # An issue of Spook that somebody ignored, and one that is not Spook's.
+    for domain in (DOMAIN, "light"):
+        ir.async_create_issue(
+            hass,
+            domain,
+            "mock_repair_ignored",
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="mock_repair",
+        )
+        ir.async_ignore_issue(hass, domain, "mock_repair_ignored", ignore=True)
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert RENAMES_KEY not in hass_storage
+    assert DISMISSALS_KEY not in hass_storage
+    assert DATA_ENTITY_RENAMES not in hass.data
+    assert DATA_DISMISSALS not in hass.data
+
+    # Its issues are gone with it, and the ignore each one held. Left in the
+    # registry, Spook added again would find the ignore and keep it.
+    issue_registry = ir.async_get(hass)
+    assert not [domain for domain, _ in issue_registry.issues if domain == DOMAIN]
+    assert issue_registry.async_get_issue("light", "mock_repair_ignored")
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=1))
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+
+    assert RENAMES_KEY not in hass_storage
+    assert DISMISSALS_KEY not in hass_storage
+
+    # Added again, from nothing, and writing to a store of its own.
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert async_get_entity_renames(hass).async_renamed_to("light.a") is None
+    assert async_get_dismissals(hass).async_dismissed("mock_repair", "script.x") == (
+        set()
+    )
+
+    await _rename_and_ignore(hass, entity_registry, "c")
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+
+    assert set(hass_storage[RENAMES_KEY]["data"]) == {"light.c"}
+    assert hass_storage[DISMISSALS_KEY]["data"] == {
+        "mock_repair": {"script.x": ["light.c"]}
+    }
+
+
+@pytest.mark.usefixtures("spook_without_the_rest")
+async def test_removing_spook_that_never_loaded_removes_what_it_wrote_down(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+) -> None:
+    """Test the files go too when Spook was not set up in this run.
+
+    Like Spook disabled before the restart, and removed after. Held
+    automations stay: that is somebody's snooze, not Spook's memory.
+    """
+    for key, data in (
+        (RENAMES_KEY, {"light.a": {"entity_id": "light.b"}}),
+        (DISMISSALS_KEY, {"mock_repair": {"script.x": ["light.a"]}}),
+        ("spook.kept_statistics", {"statistic_ids": ["sensor.ghost"]}),
+        (TIMED_STATES_KEY, {"automation.a": {"until": "2026-12-01", "state": "off"}}),
+        (LASTS_KEY, {"integration_retrying": {"01J000": "2026-11-29T10:00:00+00:00"}}),
+        (
+            XRAY_UNREACHABLE_KEY,
+            {"devices": {"01J000": {"at": "2026-11-29T10:00:00+00:00", "exact": True}}},
+        ),
+    ):
+        hass_storage[key] = {"version": 1, "key": key, "data": data}
+
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title="Your homie",
+        data={},
+        disabled_by=ConfigEntryDisabler.USER,
+    )
+    entry.add_to_hass(hass)
+
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert RENAMES_KEY not in hass_storage
+    assert DISMISSALS_KEY not in hass_storage
+    assert "spook.kept_statistics" not in hass_storage
+    assert LASTS_KEY not in hass_storage
+    assert XRAY_UNREACHABLE_KEY not in hass_storage
+    assert TIMED_STATES_KEY in hass_storage
+
+
+@pytest.mark.usefixtures("spook_without_the_rest")
+@pytest.mark.parametrize(
+    "stored",
+    [
+        ["automation.a"],
+        {"automation.a": "2026-12-01T00:00:00+00:00"},
+        {"automation.a": {"until": "2026-02-30T00:00:00+00:00", "state": "off"}},
+        {"automation.a": {"until": "2099-12-01T00:00:00", "state": "off"}},
+        {5: {"until": "2026-12-01T00:00:00+00:00", "state": "off"}},
+    ],
+)
+async def test_damaged_timed_states_do_not_stop_spook_setting_up(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    stored: Any,
+) -> None:
+    """Test a damaged file of held automations leaves the rest of Spook alone.
+
+    It is read at setup, so anything in it that raised took all of Spook down.
+    """
+    # Held off and still there, so a record gets as far as its time.
+    hass.states.async_set("automation.a", "off")
+    hass_storage[TIMED_STATES_KEY] = {
+        "version": 1,
+        "key": TIMED_STATES_KEY,
+        "data": stored,
+    }
+    hass.set_state(CoreState.running)
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert entry.state is ConfigEntryState.LOADED
+    assert DATA_TIMED_STATES in hass.data
+
+
+@pytest.mark.usefixtures("spook_without_the_rest")
+async def test_a_reload_starts_missed_runs_once_the_actions_are_there(
+    hass: HomeAssistant,
+    hass_storage: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a missed run can call Spook's actions, also on a reload of Spook.
+
+    A reminder that schedules its next one calls `script.run_in`. Started
+    before Spook set its actions up again, that call fails, and the reminder
+    is gone for good.
+    """
+    monkeypatch.setattr(spook, "SpookServiceManager", _ScriptActionsServiceManager)
+    hass.set_state(CoreState.running)
+    # Dependencies are skipped here, and a script keeps its trace there.
+    for component in ("homeassistant", "trace"):
+        assert await async_setup_component(hass, component, {})
+    assert await async_setup_component(
+        hass,
+        "script",
+        {
+            "script": {
+                "reminder": {
+                    "sequence": [
+                        {"event": "spook_test_reminded"},
+                        {
+                            "action": "script.run_in",
+                            "target": {"entity_id": "script.reminder"},
+                            "data": {"duration": "01:00:00"},
+                        },
+                    ]
+                }
+            }
+        },
+    )
+    reminded = async_capture_events(hass, "spook_test_reminded")
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    # Missed while Spook was not loaded, the way a reload finds it.
+    now = dt_util.utcnow()
+    hass_storage[SCHEDULED_RUNS_KEY] = {
+        "version": 1,
+        "key": SCHEDULED_RUNS_KEY,
+        "data": {
+            "script.reminder": {
+                "at": (now - timedelta(minutes=5)).isoformat(),
+                "variables": {},
+                "user_id": None,
+                "skip_if_missed": False,
+            }
+        },
+    }
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert len(reminded) == 1
+    next_run = async_get_scheduled_runs(hass).async_runs()["script.reminder"]
+    assert next_run.at > now
+
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    await hass.async_block_till_done()

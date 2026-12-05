@@ -5,15 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "083a26b895e386dd",
-      "source": "69492ef5eb92d922",
+      "hash": "f97e0903add81a43",
+      "source": "95b19e79c692be2a",
       "glossary": {
         "dashboard": "dashboard",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

@@ -1,0 +1,26 @@
+[
+  {
+    "about": "An HCS701B: name HG, then device ID, flags, home ID and the temperature and humidity records as upstream's PROTOCOL.md lays them out; the IDs and readings are made up",
+    "protocol": "bluetooth",
+    "name": "HG",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": [],
+    "service_data": {
+      "01469191-0000-1000-8000-00805f9b34fb": "7856341215efbeadde85d502882d"
+    }
+  },
+  {
+    "about": "A BaldrTherm 327 the same way; the IDs and readings are made up",
+    "protocol": "bluetooth",
+    "name": "HG",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": [],
+    "service_data": {
+      "01479191-0000-1000-8000-00805f9b34fb": "2143658715efbeadde85c8028830"
+    }
+  }
+]

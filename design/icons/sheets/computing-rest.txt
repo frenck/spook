@@ -1,0 +1,9 @@
+build-plate
+resin-vat
+wash-and-cure-station
+filament-dryer-clock
+printer-3d-bed-alert
+printer-3d-bed-level
+printer-3d-bed-thermometer
+printer-3d-enclosure-fan
+printer-3d-enclosure-thermometer

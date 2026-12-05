@@ -1,4 +1,4 @@
-"""Spook - Your homie. Unknown entities in the energy settings, and taking them out.
+"""Spook - Your homie. What the energy settings name that is gone, and taking it out.
 
 Home Assistant does not check what is written into the energy settings. A
 battery without the meter for what goes in, or a grid connection with nothing
@@ -13,9 +13,12 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.energy.validate import async_validate
+from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
 
+from .recorder_questions import RecorderDidNotAnswer
 from .statistics_sources import async_known_to_home_assistant
 
 if TYPE_CHECKING:
@@ -46,13 +49,25 @@ _CLEARABLE = (
     "entity_energy_price_export",
 )
 # Settings that can be left out altogether.
-_OPTIONAL = ("stat_rate", "stat_soc", "included_in_stat")
+_OPTIONAL = ("stat_rate", "stat_soc", "entity_capacity", "included_in_stat")
 # What a grid connection holds for each way the energy goes, in the unified
 # form. Without its meter, the price of that way means nothing either.
 _GRID_IMPORT = ("stat_energy_from", "stat_cost", "entity_energy_price")
 _GRID_IMPORT_NUMBER = "number_energy_price"
 _GRID_EXPORT = ("stat_energy_to", "stat_compensation", "entity_energy_price_export")
 _GRID_EXPORT_NUMBER = "number_energy_price_export"
+# What a battery measured per direction holds for each way the energy goes,
+# seen from the battery: the meter, and the power sensor in `power_config`
+# that goes with it. Home Assistant 2026.12 and later; before that a battery
+# is only ever measured in total, and none of these are in the settings.
+_BATTERY_CHARGING = (
+    ("stat_energy_from_grid", "stat_rate_from_grid"),
+    ("stat_energy_from_solar", "stat_rate_from_solar"),
+)
+_BATTERY_DISCHARGING = (
+    ("stat_energy_to_home", "stat_rate_to_home"),
+    ("stat_energy_to_grid", "stat_rate_to_grid"),
+)
 
 
 def _entity_settings_in(value: Any) -> set[str]:
@@ -101,6 +116,28 @@ async def async_follow_energy_settings(hass: HomeAssistant) -> None:
     hass.data[DATA_FOLLOWING_ENERGY_SETTINGS] = True
 
 
+async def async_has_energy_settings(hass: HomeAssistant) -> bool:
+    """Return whether the energy settings hold a source or a device at all.
+
+    Home Assistant has none until somebody saves the energy settings once,
+    and has nothing to validate then.
+    """
+    preferences = (await async_get_manager(hass)).data
+    if preferences is None:
+        return False
+
+    return any(
+        preferences.get(part)
+        for part in (
+            "energy_sources",
+            "device_consumption",
+            "device_consumption_water",
+            # Gas devices only exist from Home Assistant 2026.12.
+            "device_consumption_gas",
+        )
+    )
+
+
 async def _async_entity_settings(hass: HomeAssistant) -> set[str]:
     """Return the energy settings that name an entity, not a statistic.
 
@@ -113,13 +150,26 @@ async def _async_entity_settings(hass: HomeAssistant) -> set[str]:
 
 
 async def async_unknown_energy_entities(hass: HomeAssistant) -> set[str]:
-    """Return what the energy settings name that Home Assistant does not know."""
+    """Return what the energy settings name that Home Assistant does not know.
+
+    Raises `RecorderDidNotAnswer` when the recorder does not answer in time,
+    or is migrating its database and was not asked at all.
+    """
+    if async_migration_in_progress(hass):
+        # Home Assistant's validation asks the recorder by itself, and there
+        # is no time limit to put on that from here. Asked now, it can wait
+        # for the whole migration, and the other repairs with it.
+        msg = "The recorder is migrating its database"
+        raise RecorderDidNotAnswer(msg)
+
     validation = await async_validate(hass)
     unknown: set[str] = set()
     for issues_group in (
         validation.energy_sources,
         validation.device_consumption,
         validation.device_consumption_water,
+        # Gas devices only exist from Home Assistant 2026.12.
+        getattr(validation, "device_consumption_gas", []),
     ):
         for issues in issues_group:
             if (issue := issues.issues.get(_MISSING_ISSUE_TYPE)) is not None:
@@ -216,6 +266,46 @@ def _unified_grid(source: dict[str, Any], unknown: set[str]) -> dict[str, Any] |
     return source
 
 
+def _battery(source: dict[str, Any], unknown: set[str]) -> dict[str, Any] | None:
+    """Return a battery without what is unknown, or None to drop it.
+
+    Measured in total, a battery missing either of its two meters is no
+    battery the dashboard can draw. Measured per direction, it needs at least
+    one way in and one way out, and Home Assistant turns away a power sensor
+    for a way that has no meter.
+    """
+    if any(
+        source.get(meter) in unknown for meter in ("stat_energy_from", "stat_energy_to")
+    ):
+        return None
+
+    directions = (*_BATTERY_CHARGING, *_BATTERY_DISCHARGING)
+    measured_per_direction = any(meter in source for meter, _power in directions)
+
+    power_config = source.get("power_config") or {}
+    for meter, power in directions:
+        if source.get(meter) in unknown:
+            del source[meter]
+            power_config.pop(power, None)
+        if power_config.get(power) in unknown:
+            del power_config[power]
+
+    if measured_per_direction and not (
+        any(meter in source for meter, _power in _BATTERY_CHARGING)
+        and any(meter in source for meter, _power in _BATTERY_DISCHARGING)
+    ):
+        return None
+
+    # With every way gone from it, the power config is empty, and an empty one
+    # is no power setting. The rate worked out of it goes along.
+    if "power_config" in source and not power_config:
+        del source["power_config"]
+        source.pop("stat_rate", None)
+
+    _without_unknown(source, unknown)
+    return source
+
+
 def _source(source: dict[str, Any], unknown: set[str]) -> dict[str, Any] | None:
     """Return an energy source without what is unknown, or None to drop it."""
     if source.get("type") == "grid":
@@ -223,8 +313,10 @@ def _source(source: dict[str, Any], unknown: set[str]) -> dict[str, Any] | None:
             return _legacy_grid(source, unknown)
         return _unified_grid(source, unknown)
 
-    # Solar, battery, gas and water cannot do without their meters. A battery
-    # missing either of its two is no battery the dashboard can draw.
+    if source.get("type") == "battery":
+        return _battery(source, unknown)
+
+    # Solar, gas and water cannot do without their meters.
     if any(
         source.get(meter) in unknown for meter in ("stat_energy_from", "stat_energy_to")
     ):
@@ -254,6 +346,27 @@ def _devices(devices: list[dict[str, Any]], unknown: set[str]) -> list[dict[str,
     return kept
 
 
+def devices_without(
+    devices: list[dict[str, Any]], removed: set[str]
+) -> list[dict[str, Any]]:
+    """Return a list of devices without these, the way the energy settings do it.
+
+    Taking a device off its settings page leaves the devices that were part
+    of it on, and they stop saying so. Nothing else of them changes: a power
+    sensor that happens to be the energy sensor of a device that goes, is
+    still there. Not like taking out what is unknown, which is gone from
+    every setting. The list passed in is left alone.
+    """
+    kept = []
+    for device in copy.deepcopy(devices):
+        if device.get("stat_consumption") in removed:
+            continue
+        if device.get("included_in_stat") in removed:
+            del device["included_in_stat"]
+        kept.append(device)
+    return kept
+
+
 def energy_preferences_without(
     preferences: Mapping[str, Any],
     unknown: set[str],
@@ -272,8 +385,72 @@ def energy_preferences_without(
         )
         cleaned["energy_sources"] = [source for source in sources if source]
 
-    for key in ("device_consumption", "device_consumption_water"):
+    for key in (
+        "device_consumption",
+        "device_consumption_water",
+        "device_consumption_gas",
+    ):
         if key in preferences:
             cleaned[key] = _devices(copy.deepcopy(preferences[key]), unknown)
 
     return cleaned
+
+
+def _solar_forecasts_of(source: Mapping[str, Any]) -> list[str]:
+    """Return the solar forecasts a source names, or none if it is no solar source."""
+    if source.get("type") != "solar":
+        return []
+    return list(source.get("config_entry_solar_forecast") or [])
+
+
+def solar_forecasts(preferences: Mapping[str, Any]) -> set[str]:
+    """Return the config entries the solar sources take their forecast from."""
+    return {
+        entry_id
+        for source in preferences.get("energy_sources") or []
+        for entry_id in _solar_forecasts_of(source)
+    }
+
+
+@callback
+def async_unknown_solar_forecasts(
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+) -> set[str]:
+    """Return the solar forecasts the energy settings name that have no entry.
+
+    Every config entry is there from before any integration sets up, whether
+    it loaded, failed, is disabled or ignored. Its ID is made by Home
+    Assistant and never handed out again. So one that is not there was
+    removed, and is not coming back.
+    """
+    return {
+        entry_id
+        for entry_id in solar_forecasts(preferences)
+        if hass.config_entries.async_get_entry(entry_id) is None
+    }
+
+
+def energy_preferences_without_solar_forecasts(
+    preferences: Mapping[str, Any],
+    entry_ids: set[str],
+) -> dict[str, Any]:
+    """Return the energy sources, without these solar forecasts.
+
+    Ready to hand to the energy manager as an update. A solar source left
+    with no forecast says `None`, the way the energy settings write it.
+    The settings passed in are left alone.
+    """
+    sources = copy.deepcopy(list(preferences.get("energy_sources") or []))
+    for source in sources:
+        if not _solar_forecasts_of(source):
+            continue
+
+        kept = [
+            entry_id
+            for entry_id in source["config_entry_solar_forecast"]
+            if entry_id not in entry_ids
+        ]
+        source["config_entry_solar_forecast"] = kept or None
+
+    return {"energy_sources": sources}

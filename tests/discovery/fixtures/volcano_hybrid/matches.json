@@ -1,0 +1,31 @@
+[
+  {
+    "about": "A Volcano Hybrid, named as upstream's VOLCANO_BLE_SPEC.md names it; the data bytes are made up",
+    "protocol": "bluetooth",
+    "name": "S&B VOLCANO H 123456",
+    "address": "AA:BB:CC:90:00:01",
+    "connectable": true,
+    "manufacturer_data": {
+      "1736": "00"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "A Venty with its service, the serial made up (upstream's VENTY_BLE_SPEC.md)",
+    "protocol": "bluetooth",
+    "name": "S&B VY1A2B3C",
+    "address": "AA:BB:CC:90:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00000000-5354-4f52-5a26-4249434b454c"]
+  },
+  {
+    "about": "A Veazy with its service, the serial made up (upstream's VENTY_BLE_SPEC.md)",
+    "protocol": "bluetooth",
+    "name": "S&B VZ1A2B3C",
+    "address": "AA:BB:CC:90:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00000000-5354-4f52-5a26-4249434b454c"]
+  }
+]

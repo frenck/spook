@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fuel cell, hydrogen, h2, brandstofcel, waterstof, brennstoffzelle, wasserstoff, off, disabled</keywords>
+    <next-to>fuel-cell, battery-off</next-to>
+  </metadata>
+  <path d="M3.25 5.14L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L19.47 21.36C19.1 21.75 18.58 22 18 22H17C15.9 22 15 21.1 15 20V19H9V20C9 21.1 8.1 22 7 22H6C4.9 22 4 21.1 4 20V19C2.9 19 2 18.1 2 17V7C2 6.16 2.52 5.44 3.25 5.14ZM16 3H18V5H20C21.1 5 22 5.9 22 7H13V5H16ZM13 9H22V11H14.2L13 9.8ZM7 8.89L6.37 8.26L4 13H6V17L9 11H7V8.89ZM18.2 15L16.2 13H22V15ZM13 14.89L11 12.89V17H15.11L13.11 15H13ZM11 7.8L8.2 5H11Z"/>
+</svg>

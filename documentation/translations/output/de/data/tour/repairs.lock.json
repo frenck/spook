@@ -13,6 +13,16 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "menu.title": {
+      "hash": "627be9469ac7b758",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    "menu.description": {
+      "hash": "74fbe688812a9501",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
     "hero.headline": {
       "hash": "59ea27a78740955e",
       "model": "manual-pilot",

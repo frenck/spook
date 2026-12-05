@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>light tube, rgb tube, gradient tube, stick, off</keywords>
+    <next-to>lightbulb-fluorescent-tube-outline, led-strip-variant-off, lightbulb-off</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L14.5 16.39V19H15V21C15 21.55 14.55 22 14 22H10C9.45 22 9 21.55 9 21V19H9.5V11.39ZM10 2H14C14.55 2 15 2.45 15 3V5H14.5V11.3L12.2 9H13V6.5H11V7.8L9.5 6.3V5H9V3C9 2.45 9.45 2 10 2ZM11 16V17.5H13V16ZM11 13V15H13V14.89L11.11 13Z"/>
+</svg>

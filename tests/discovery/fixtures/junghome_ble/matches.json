@@ -1,0 +1,16 @@
+[
+  {
+    "about": "A JUNG HOME Gateway, as upstream's tests/test_config_flow.py gives its announcement's shape (synthetic serial and MAC there); address made up",
+    "type": "_junghome._tcp.local.",
+    "name": "Jung Home Gateway - junghome-0022d1000001._junghome._tcp.local.",
+    "hostname": "junghome-0022d1000001.local.",
+    "ip_address": "192.168.1.75",
+    "port": 443,
+    "properties": {
+      "version": "2.1.3 Release (2840)",
+      "serial": "00000000a1b2c3d4",
+      "mac": "00:22:d1:00:00:01",
+      "manufacturer": "JUNG"
+    }
+  }
+]

@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "49cd7d178994bd9f",
-      "source": "83cc650f7e75f40e",
+      "hash": "f05a6ffe2d471ec1",
+      "source": "0fd21457a39a1b30",
       "glossary": {
         "action": "action",
         "device": "appareil"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "2e7667d424d2ad48",
-      "source": "95990e131e14122d",
+      "hash": "cd4fc004b6852473",
+      "source": "e6dd8ead7315fb71",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
@@ -27,17 +27,17 @@
         "user": "utilisateur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "e743fbb1bd0c56ca",
-      "source": "bc268b8dec90236b",
+      "hash": "c34db67653d81545",
+      "source": "eda8c7a063b37a8c",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-a-device-tracker",
@@ -122,24 +122,158 @@
       "date": "2026-11-25"
     },
     {
+      "id": "create-a-person",
+      "hash": "f43dba85f5d3ff7b",
+      "source": "2ab20826aa54a53b",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Name": "Nom",
+        "User ID": "ID de l'utilisateur",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "label": "étiquette",
+        "logs": "journaux",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "number": "nombre",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-person",
+      "hash": "9c85395379e19992",
+      "source": "40bbf2a04cacb04d",
+      "glossary": {
+        "Users": "Utilisateurs",
+        "Add action": "Ajouter une action",
+        "Entity ID": "ID d'entité",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "label": "étiquette",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "no targets": "pas de cibles",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-person",
+      "hash": "3b2b75081e8488c1",
+      "source": "5de33a718d0248d3",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Name": "Nom",
+        "User ID": "ID de l'utilisateur",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "repairs",
-      "hash": "d8504acedf9c115a",
-      "source": "a3f17ec787a0303d",
+      "hash": "db2a58abea03cf6b",
+      "source": "255e97737016a6a7",
       "glossary": {
         "dashboard": "tableau de bord",
         "device": "appareil",
+        "label": "étiquette",
         "repair": "correction",
         "repairs dashboard": "page des corrections"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-device-trackers",
-      "hash": "aa0f0f736755c1aa",
-      "source": "0f8d2369eead45a0",
+      "hash": "8ed0f4dd3f4eb194",
+      "source": "b8e53c8f0de6e4c8",
       "glossary": {
-        "Remove these device trackers": "Retirer ces dispositifs de suivi",
+        "Remove the deleted device trackers": "Retirer ces dispositifs de suivi",
         "Let me fix it myself": "Laissez-moi le corriger",
         "Keep them, stop telling me": "Gardez-les et arrêtez de me le demander",
         "device": "appareil",
@@ -152,18 +286,20 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-28"
     },
     {
       "id": "use-cases",
-      "hash": "300a2d4e5cf9f1c8",
-      "source": "f3a5dca341347a82",
+      "hash": "8fb4f8e6e34b80b2",
+      "source": "d3ad8da6952521e2",
       "glossary": {
         "device": "appareil",
+        "script": "script",
+        "user": "utilisateur",
         "use cases": "cas d'usage"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

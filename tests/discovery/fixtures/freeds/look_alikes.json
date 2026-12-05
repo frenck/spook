@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A FreeDS web interface on _http._tcp: another service type, the integration does not listen for it",
+    "type": "_http._tcp.local.",
+    "name": "freeds-1a2b3c._http._tcp.local.",
+    "hostname": "freeds-1a2b3c.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {}
+  }
+]

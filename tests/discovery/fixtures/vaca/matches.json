@@ -1,0 +1,17 @@
+[
+  {
+    "about": "The companion app on a tablet, as its Zeroconf.kt announces it",
+    "type": "_vaca._tcp.local.",
+    "name": "vaca-0123456789ab._vaca._tcp.local.",
+    "hostname": "android-tablet.local.",
+    "ip_address": "192.168.1.42",
+    "port": 10800,
+    "properties": {
+      "friendly_name": "Kitchen tablet",
+      "version": "0.14.1",
+      "platform": "ANDROID",
+      "board": "Lenovo Tab M10",
+      "network": "wifi"
+    }
+  }
+]

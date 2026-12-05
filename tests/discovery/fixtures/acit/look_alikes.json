@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The same board on the generic web type, not its own; made up",
+    "type": "_http._tcp.local.",
+    "name": "acit-thermacec-a1b2c3d4e5f6._http._tcp.local.",
+    "hostname": "acit-thermacec-a1b2c3d4e5f6.local.",
+    "ip_address": "192.168.1.71",
+    "port": 80,
+    "properties": {}
+  }
+]

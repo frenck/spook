@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "cd56c44a800e5d51",
-      "source": "ebac1ea2e87b94ee",
+      "hash": "26745f53a9bd7743",
+      "source": "b3a619603c5868e6",
       "glossary": {
         "action": "Aktion",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "5cf29d5c265ca61e",
-      "source": "71fe9f9ff2dfa87c",
+      "hash": "571a25cce2931df9",
+      "source": "59d7f7c1ca2fb495",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -28,12 +28,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "027392b8fee02515",
-      "source": "d721eaf5580171b9",
+      "hash": "95f0c116ce752454",
+      "source": "9db0ac2c7de84661",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -42,12 +42,12 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-an-integration",
-      "hash": "331971c10a777bcf",
-      "source": "3bec61591d688b8b",
+      "hash": "f1ca48ad7eeeadcf",
+      "source": "37e6c291a6de2393",
       "glossary": {
         "Settings": "Einstellungen",
         "Add action": "Aktion hinzufügen",
@@ -67,8 +67,8 @@
         "label": "Label",
         "script": "Skript"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-integration",
@@ -145,8 +145,8 @@
     },
     {
       "id": "ignore-all-discovered-devices-services",
-      "hash": "d776a45ce935c031",
-      "source": "50bc805c2d017647",
+      "hash": "610af29684844729",
+      "source": "d6650b068f51a14c",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
@@ -165,8 +165,65 @@
         "label": "Label",
         "script": "Skript"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "list-integrations",
+      "hash": "4fd8515bbece4479",
+      "source": "edf225a537e745e4",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Devices & services": "Geräte & Dienste",
+        "Add action": "Aktion hinzufügen",
+        "Integration": "Integration",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "restart": "neu starten",
+        "script": "Skript",
+        "state": "Zustand",
+        "template": "Template",
+        "user": "Benutzer"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "update-an-integration",
+      "hash": "17744f9f75c396a3",
+      "source": "505e7afaffab7abc",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Integration entry": "Integrationseintrag",
+        "Name": "Name",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "integration": "Integration",
+        "integration entry": "Integrationseintrag",
+        "label": "Label",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

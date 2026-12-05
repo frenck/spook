@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "57cfea924b46efe7",
-      "source": "c519eaeac9c0179f",
+      "hash": "09e6305908864d8a",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -14,35 +14,109 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "c1b669a7986afbfc",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "a440e66fb07d1ae8",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "helper": "ヘルパー",
-        "script": "スクリプト"
+        "script": "スクリプト",
+        "template": "テンプレート"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "08c08d9afa45fe3e",
-      "source": "933de5462d51e7ba",
+      "hash": "2504e9b5f0614de0",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "2d63fd9990b7df5d",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Amount": "量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "no response": "レスポンスなし",
+        "integer": "整数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "3e0cb532f689ade9",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Amount": "量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "label": "ラベル",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "no response": "レスポンスなし",
+        "integer": "整数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
-      "hash": "bd9fed8c50b75685",
-      "source": "7e007da3c1ed216e",
+      "hash": "95858be9dc534da6",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "アクションを追加",
         "Counter: Create a counter 👻": "カウンター: カウンターを作成 👻",
@@ -87,12 +161,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "522e76023c5e9b2f",
-      "source": "acd0552b933fefd1",
+      "hash": "9e91145b109b5e10",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "アクションを追加",
         "Counter: Delete a counter 👻": "カウンター: カウンターを削除 👻",
@@ -130,19 +204,69 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-counter",
+      "hash": "476f5dfbb6deb662",
+      "source": "c4477017efa4508f",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Initial value": "初期値",
+        "Minimum": "最小値",
+        "Maximum": "最大値",
+        "Step": "ステップ",
+        "Restore": "復元",
+        "Icon": "アイコン",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "integer": "整数",
+        "boolean": "ブール値",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "b47b10472b29a869",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "34b7c9be9729fd6b",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "ヘルパー",
         "script": "スクリプト",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

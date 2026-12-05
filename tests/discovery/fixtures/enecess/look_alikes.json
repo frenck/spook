@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The ecoMain prefix in capitals: Home Assistant's matcher takes it, upstream wants enecess-main- as written",
+    "type": "_http._tcp.local.",
+    "name": "ENECESS-MAIN-EM2400123._http._tcp.local.",
+    "hostname": "enecess-main-em2400123.local.",
+    "ip_address": "192.168.1.51",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "The ecoMain prefix with no serial after it: upstream turns it away",
+    "type": "_http._tcp.local.",
+    "name": "enecess-main-._http._tcp.local.",
+    "hostname": "enecess.local.",
+    "ip_address": "192.168.1.52",
+    "port": 80,
+    "properties": {}
+  }
+]

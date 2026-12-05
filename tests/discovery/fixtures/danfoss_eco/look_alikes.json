@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The address part without a name after it, which upstream's pattern turns away; made up",
+    "protocol": "bluetooth",
+    "name": "0;0:04:2F:06:25:A6",
+    "address": "00:04:2F:06:25:A6",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "The same shape with another maker's address; made up",
+    "protocol": "bluetooth",
+    "name": "0;0:1A:22:06:25:A6;eTRV",
+    "address": "00:1A:22:06:25:A6",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

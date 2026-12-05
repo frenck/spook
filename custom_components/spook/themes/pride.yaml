@@ -1,0 +1,274 @@
+# Pride: the rainbow, joyful and proud, and behind the dashboard, a street
+# on Pride: a rainbow over the rooftops, bunting across the sky, flags on
+# the roofs, and confetti. For Pride month, or any day. Its colours are its
+# own, not taken from another theme.
+#
+# Violet leads: buttons and links, the one colour of the rainbow that
+# never stands for a state. Magenta is the second: the accent and the focus
+# ring. The cards glow violet. Errors are red; warnings amber, to stay
+# apart from the red; success green, and information blue. The rest of
+# the rainbow lives in the pictures. Light mode is the day of the parade;
+# dark mode the night after, with the windows lit.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Pride 👻:
+  # Violet, and the steps of the frontend around it. Step 40 is links and
+  # small text in light mode.
+  ha-color-primary-05: "#200d31"
+  ha-color-primary-10: "#2f1646"
+  ha-color-primary-20: "#452365"
+  ha-color-primary-30: "#5f3288"
+  ha-color-primary-40: "#791eba"
+  ha-color-primary-50: "#9955d8"
+  ha-color-primary-60: "#ba75fe"
+  ha-color-primary-70: "#ca9cfe"
+  ha-color-primary-80: "#dcc0ff"
+  ha-color-primary-90: "#efe3ff"
+  ha-color-primary-95: "#f7f1ff"
+
+  # Grays with a touch of the violet.
+  ha-color-neutral-05: "#130d1d"
+  ha-color-neutral-10: "#1e1729"
+  ha-color-neutral-20: "#2b2537"
+  ha-color-neutral-30: "#352e41"
+  ha-color-neutral-40: "#5c5768"
+  ha-color-neutral-50: "#736d7f"
+  ha-color-neutral-60: "#8d869a"
+  ha-color-neutral-70: "#b5b1be"
+  ha-color-neutral-80: "#d5d2de"
+  ha-color-neutral-90: "#eeedf3"
+  ha-color-neutral-95: "#f9f6fd"
+
+  # Red: danger and errors.
+  ha-color-red-05: "#380003"
+  ha-color-red-10: "#4c0207"
+  ha-color-red-20: "#6d060f"
+  ha-color-red-30: "#950316"
+  ha-color-red-40: "#c30e22"
+  ha-color-red-50: "#e22a33"
+  ha-color-red-60: "#fd605c"
+  ha-color-red-70: "#fe928a"
+  ha-color-red-80: "#febcb5"
+  ha-color-red-90: "#ffe1de"
+  ha-color-red-95: "#fef1f0"
+
+  # Amber, for warnings. The frontend calls this scale orange; amber keeps
+  # it apart from the red of errors.
+  ha-color-orange-05: "#201400"
+  ha-color-orange-10: "#301f02"
+  ha-color-orange-20: "#472f02"
+  ha-color-orange-30: "#614304"
+  ha-color-orange-40: "#815a0e"
+  ha-color-orange-50: "#9c6e0e"
+  ha-color-orange-60: "#c38b1b"
+  ha-color-orange-70: "#e5a421"
+  ha-color-orange-80: "#f2c67f"
+  ha-color-orange-90: "#ffe4bc"
+  ha-color-orange-95: "#fff3e0"
+
+  # Green, for success.
+  ha-color-green-05: "#011a07"
+  ha-color-green-10: "#02280e"
+  ha-color-green-20: "#043c19"
+  ha-color-green-30: "#095425"
+  ha-color-green-40: "#0e7034"
+  ha-color-green-50: "#168741"
+  ha-color-green-60: "#2eab58"
+  ha-color-green-70: "#4fc571"
+  ha-color-green-80: "#9adba7"
+  ha-color-green-90: "#cbf0d1"
+  ha-color-green-95: "#e4f9e7"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#c30e22"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#791eba"
+      ha-color-on-primary-normal: "#5f3288"
+      ha-color-on-neutral-quiet: "#5c5768"
+      ha-color-on-neutral-normal: "#494455"
+      ha-color-on-danger-quiet: "#c30e22"
+      ha-color-on-danger-normal: "#950316"
+      ha-color-on-warning-quiet: "#815a0e"
+      ha-color-on-warning-normal: "#614304"
+      ha-color-on-success-quiet: "#0e7034"
+      ha-color-on-success-normal: "#095425"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#8d869a"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#c30e22"
+      ha-color-fill-danger-loud-hover: "#950316"
+      ha-color-fill-danger-loud-active: "#c30e22"
+      ha-color-fill-warning-loud-resting: "#815a0e"
+      ha-color-fill-warning-loud-hover: "#614304"
+      ha-color-fill-warning-loud-active: "#815a0e"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#0e7034"
+      ha-color-fill-success-loud-hover: "#095425"
+      ha-color-fill-success-loud-active: "#0e7034"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Violet for links and buttons, magenta for the accent and the focus
+      # ring: both darkened for daylight, with white text on them.
+      primary-color: "#791eba"
+      accent-color: "#a92f7f"
+      ha-color-focus: "#a92f7f"
+      primary-background-color: "#f9f6fd"
+      secondary-background-color: "#eeedf3"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a violet edge, with a violet glow.
+      ha-card-border-color: "#dcc0ff"
+      ha-card-box-shadow: "0 0 18px rgba(153, 85, 216, 0.3)"
+
+      # A street on Pride: a rainbow over the rooftops, bunting across the
+      # sky, flags on the roofs, and confetti, in pale colours, light enough
+      # for the text on the page.
+      lovelace-background: "url('/api/spook/themes/pride-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #f1ecff 0%, #f7f4ff 60%, #fcfbff 100%)"
+
+      # The secondary text and the violet are a shade darker than they
+      # would be: that leaves the rainbow behind them room for colour.
+      ha-color-text-primary: "#2b2537"
+      ha-color-text-secondary: "#555062"
+      primary-text-color: "#2b2537"
+      secondary-text-color: "#555062"
+      disabled-text-color: "#8d869a"
+      state-icon-color: "#555062"
+
+      error-color: "#c30e22"
+      warning-color: "#815a0e"
+      success-color: "#0e7034"
+      info-color: "#186795"
+
+      # YAML and templates in the colours of the rainbow, darkened to read
+      # on white. All of them: the frontend's own for light mode are not
+      # these.
+      codemirror-property: "#a92f7f"
+      codemirror-variable: "#2b2537"
+      codemirror-def: "#a92f7f"
+      codemirror-keyword: "#791eba"
+      codemirror-string: "#815a0e"
+      codemirror-string-2: "#815a0e"
+      codemirror-string2: "#815a0e"
+      codemirror-number: "#c30e22"
+      codemirror-atom: "#186795"
+      codemirror-builtin: "#186795"
+      codemirror-type: "#0e7034"
+      codemirror-qualifier: "#815a0e"
+      codemirror-variable-2: "#186795"
+      codemirror-variable-3: "#0e7034"
+      codemirror-tag: "#791eba"
+      codemirror-meta: "#815a0e"
+      codemirror-attribute: "#a92f7f"
+      codemirror-operator: "#791eba"
+      codemirror-comment: "#186795"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#7e788b"
+
+      # Violet for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#cda2ff"
+      ha-color-fill-primary-loud-resting: "#cda2ff"
+      ha-color-fill-primary-loud-hover: "#d8b7ff"
+      ha-color-fill-primary-loud-active: "#c288ff"
+      ha-color-on-primary-loud: "#1e1729"
+      ha-color-border-primary-loud: "#cda2ff"
+
+      # Magenta for the focus ring.
+      ha-color-focus: "#de62af"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#706a7c"
+      ha-color-fill-neutral-loud-hover: "#736d7f"
+      ha-color-fill-neutral-loud-active: "#706a7c"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#d0a8ff"
+      ha-color-on-neutral-normal: "#b5b1be"
+
+      # Danger, warning and success like the violet: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fd6a64"
+      ha-color-fill-danger-loud-hover: "#ff8d86"
+      ha-color-fill-danger-loud-active: "#fd6a64"
+      ha-color-on-danger-loud: "#1e1729"
+      ha-color-on-danger-normal: "#fe8880"
+      ha-color-border-danger-normal: "#fd6a64"
+      ha-color-border-danger-loud: "#fd6a64"
+      ha-color-fill-warning-loud-resting: "#febc45"
+      ha-color-fill-warning-loud-hover: "#ffd085"
+      ha-color-fill-warning-loud-active: "#febc45"
+      ha-color-on-warning-loud: "#1e1729"
+      ha-color-on-warning-normal: "#febc45"
+      ha-color-border-warning-normal: "#febc45"
+      ha-color-border-warning-loud: "#febc45"
+      ha-color-fill-success-loud-resting: "#44bc68"
+      ha-color-fill-success-loud-hover: "#5ad07a"
+      ha-color-fill-success-loud-active: "#44bc68"
+      ha-color-on-success-loud: "#1e1729"
+      ha-color-on-success-normal: "#44bc68"
+      ha-color-border-success-loud: "#44bc68"
+
+      primary-color: "#cda2ff"
+      # The accent is magenta, like the count next to Settings.
+      accent-color: "#de62af"
+      text-accent-color: "#1e1729"
+      text-primary-color: "#1e1729"
+      primary-background-color: "#130d1d"
+      secondary-background-color: "#2b2537"
+      card-background-color: "#1e1729"
+      clear-background-color: "#130d1d"
+
+      # Cards on a violet edge, with a violet glow.
+      ha-card-border-color: "#7e46b3"
+      ha-card-box-shadow: "0 0 18px rgba(196, 142, 255, 0.22)"
+
+      # The night after the parade: the same street in the dark, the
+      # windows lit, the rainbow deep. Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/pride-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #130d1d 0%, #1a1228 55%, #241836 100%)"
+
+      ha-color-text-primary: "#f5f3f9"
+      ha-color-text-secondary: "#b5b1be"
+      primary-text-color: "#f5f3f9"
+      secondary-text-color: "#b5b1be"
+      disabled-text-color: "#736d7f"
+      state-icon-color: "#b5b1be"
+
+      error-color: "#fd6a64"
+      warning-color: "#febc45"
+      success-color: "#44bc68"
+      info-color: "#52bbfe"
+
+      codemirror-property: "#ef7bc0"
+      codemirror-variable: "#f5f3f9"
+      codemirror-def: "#ef7bc0"
+      codemirror-keyword: "#c288ff"
+      codemirror-string: "#febc45"
+      codemirror-string-2: "#febc45"
+      codemirror-string2: "#febc45"
+      codemirror-number: "#fd7b73"
+      codemirror-atom: "#52bbfe"
+      codemirror-builtin: "#52bbfe"
+      codemirror-type: "#44bc68"
+      codemirror-qualifier: "#febc45"
+      codemirror-variable-2: "#52bbfe"
+      codemirror-variable-3: "#44bc68"
+      codemirror-tag: "#c288ff"
+      codemirror-meta: "#febc45"
+      codemirror-attribute: "#ef7bc0"
+      codemirror-operator: "#c288ff"
+      codemirror-comment: "#52bbfe"

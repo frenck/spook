@@ -9,7 +9,8 @@ back, and get the limits wrong in its own way.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any
+import math
+from typing import TYPE_CHECKING, Any, Protocol
 
 import voluptuous as vol
 
@@ -95,6 +96,63 @@ def _whole_percent(value: Any, *, what: str, least: int) -> int:
         raise vol.Invalid(message)
 
     return int(as_decimal)
+
+
+# What the Home Assistant interface steps a humidity by when a device does
+# not say.
+_DEFAULT_HUMIDITY_STEP = 1
+
+
+class HumidityTarget(Protocol):
+    """What a humidifier and a thermostat that humidifies both have."""
+
+    @property
+    def target_humidity(self) -> float | None:
+        """Return the humidity it aims for."""
+
+    @property
+    def target_humidity_step(self) -> float | None:
+        """Return its own step, if it has one."""
+
+    @property
+    def min_humidity(self) -> float:
+        """Return the lowest humidity it takes."""
+
+    @property
+    def max_humidity(self) -> float:
+        """Return the highest humidity it takes."""
+
+
+def moved_humidity(
+    entity: HumidityTarget, direction: int, step: int | None
+) -> int | None:
+    """Return a target humidity a step up or down, or None for no move.
+
+    For a humidifier and for a thermostat that also humidifies, both of which
+    Home Assistant hands their target as a whole percentage. The step is the
+    one given, or the device's own, or one percent. A step of the device's own
+    that is not whole, like half a percent, would round to a whole step one
+    time and to no step at all the next, so every step is a whole percentage,
+    at least one.
+
+    The limits can be fractions, like 69.5, while the target is sent whole.
+    So the step stays within the whole percentages inside them: rounded
+    after stopping at 69.5, a step would land on 70, past the limit. A
+    target already past a limit is left alone, the same as any setpoint.
+    """
+    if (target := entity.target_humidity) is None:
+        return None
+
+    lowest, highest = entity.min_humidity, entity.max_humidity
+    if not inside(target, lowest, highest):
+        return None
+
+    size = max(round(step or entity.target_humidity_step or _DEFAULT_HUMIDITY_STEP), 1)
+    lowest, highest = math.ceil(lowest), math.floor(highest)
+    start = min(max(round(target), lowest), highest)
+
+    moved = moved_setpoint(start, direction * size, lowest, highest)
+    return None if moved is None else round(moved)
 
 
 def temperature_step(

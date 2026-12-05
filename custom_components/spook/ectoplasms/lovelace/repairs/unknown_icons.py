@@ -6,14 +6,19 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.frontend import EVENT_PANELS_UPDATED
 from homeassistant.components.lovelace import DOMAIN
-from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
+from homeassistant.const import (
+    EVENT_COMPONENT_LOADED,
+    EVENT_LOVELACE_UPDATED,
+)
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_icons_from_dashboard_node
-from ....icon_checking import async_get_mdi_icons, async_suggest
+from ....icon_checking import async_require_mdi_icons, async_suggest
+from ....local_icons import async_follow_local_icons
 from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ..dashboards import async_dashboard_configs, has_views
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -42,6 +47,9 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_config_entry_changed = True
     automatically_clean_up_issues = True
+    # By the URL path every issue is filed under. Home Assistant never
+    # changes that of a dashboard, so the exclusion stays with it.
+    excluded_by_label = "dashboard"
 
     _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
 
@@ -50,29 +58,41 @@ class SpookRepair(AbstractSpookRepair):
         self._dashboards = self.hass.data["lovelace"].dashboards
         await super().async_activate()
 
+        # A `my:` icon is known by its file, and nothing announces
+        # one that came, went or broke.
+        self._event_subs.add(
+            async_follow_local_icons(
+                self.hass, self.inspect_debouncer.async_schedule_call
+            )
+        )
+
     async def async_inspect(self) -> None:
         """Trigger a inspection."""
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
-        icons = await async_get_mdi_icons(self.hass)
+        icons = await async_require_mdi_icons(self.hass)
+
+        # Whether any dashboard had an icon in the sidebar, or views to read.
+        anything_to_look_at = False
+        unreadable: set[str] = set()
 
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
-            self.possible_issue_ids.add(url_path)
-            if icons is None:
-                continue
-
             # The icon in the sidebar is set with the dashboard, not in it.
             sidebar_icon = (dashboard.config or {}).get("icon")
+            if sidebar_icon or has_views(config):
+                anything_to_look_at = True
+
             if icons.unknown_name(sidebar_icon) is None:
                 sidebar_icon = None
 
-            in_views = {
-                icon: view_path
-                for icon, view_path in self.__async_extract_icons(config).items()
-                if icons.unknown_name(icon) is not None
-            }
+            with reading_dashboard(dashboard):
+                in_views = {
+                    icon: view_path
+                    for icon, view_path in self.__async_extract_icons(config).items()
+                    if icons.unknown_name(icon) is not None
+                }
 
             found = list(in_views)
             if sidebar_icon is not None:
@@ -107,6 +127,9 @@ class SpookRepair(AbstractSpookRepair):
                     "version": icons.version,
                 },
             )
+
+        if not anything_to_look_at and not unreadable:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_icons(self, config: Any) -> dict[str, int | str]:

@@ -5,19 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8699f7a7f8d9156c",
-      "source": "ebac1ea2e87b94ee",
+      "hash": "6a93d216550915c7",
+      "source": "b3a619603c5868e6",
       "glossary": {
         "action": "动作",
-        "integration": "集成"
+        "integration": "集成",
+        "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "6f37990cfd1cadd2",
-      "source": "71fe9f9ff2dfa87c",
+      "hash": "dfec9782e260a60b",
+      "source": "59d7f7c1ca2fb495",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -28,12 +29,12 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "actions",
-      "hash": "452d8453bb898301",
-      "source": "d721eaf5580171b9",
+      "hash": "7b9828d2bd652a9b",
+      "source": "9db0ac2c7de84661",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -43,12 +44,12 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "disable-an-integration",
-      "hash": "605aa353f80e01ee",
-      "source": "3bec61591d688b8b",
+      "hash": "172ee0ae15b459af",
+      "source": "37e6c291a6de2393",
       "glossary": {
         "Settings": "设置",
         "Add action": "添加动作",
@@ -85,8 +86,8 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-integration",
@@ -212,8 +213,8 @@
     },
     {
       "id": "ignore-all-discovered-devices-services",
-      "hash": "82d95d0b9c7d2cd2",
-      "source": "50bc805c2d017647",
+      "hash": "fc3ed2ea8bb9238d",
+      "source": "d6650b068f51a14c",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -248,8 +249,101 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "list-integrations",
+      "hash": "98a56575d49c2d05",
+      "source": "edf225a537e745e4",
+      "glossary": {
+        "Settings": "设置",
+        "Devices & services": "设备与服务",
+        "Add action": "添加动作",
+        "Integration": "集成",
+        "Response variable": "响应变量",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "Description": "描述",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "label": "标签",
+        "logs": "日志",
+        "restart": "重启",
+        "script": "脚本",
+        "state": "状态",
+        "template": "模板",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "string": "字符串",
+        "list of strings": "字符串列表",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "update-an-integration",
+      "hash": "365f7ee55d1206aa",
+      "source": "505e7afaffab7abc",
+      "glossary": {
+        "Add action": "添加动作",
+        "Integration entry": "集成条目",
+        "Name": "名称",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "integration entry": "集成条目",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

@@ -1,0 +1,20 @@
+source: https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/strategies/entities/entities-section-strategy.ts
+note: >-
+  A section run by the entities strategy, showing what a target resolves to,
+  less what its exclude resolves to. Both are resolved like a target, so a
+  device in either is a device the section asks for. The entities card says
+  type entities too, and takes no target: only a strategy is read this way.
+expect:
+  devices:
+    find:
+      - 1b2c3d4e5f60718293a4b5c6d7e8f90a
+      - 2c3d4e5f60718293a4b5c6d7e8f90a1b
+---
+type: sections
+sections:
+  - strategy:
+      type: entities
+      target:
+        device_id: 1b2c3d4e5f60718293a4b5c6d7e8f90a
+        exclude:
+          device_id: [2c3d4e5f60718293a4b5c6d7e8f90a1b]

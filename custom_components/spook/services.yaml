@@ -56,6 +56,75 @@ automation_turn_on_for:
       selector:
         duration:
 
+automation_run:
+  name: Run 👻
+  description: >-
+    Runs an automation as if one of its own triggers fired, so `trigger.id`
+    and the rest of the trigger variable are there for its conditions and
+    actions.
+  target:
+    entity:
+      domain: automation
+  fields:
+    trigger:
+      name: Trigger
+      description: >-
+        The trigger ID of the trigger to run the automation by. A trigger
+        without an ID has its position as ID, counting from 0. Leave it out
+        for an automation with only one trigger.
+      example: door_opened
+      selector:
+        text:
+    trigger_data:
+      name: Trigger data
+      description: >-
+        Extra data for the trigger variable, like `to_state` or `entity_id`,
+        to stand in for what the real trigger would have handed the run.
+      example: '{"to_state": {"state": "on"}}'
+      selector:
+        object:
+    variables:
+      name: Variables
+      description: Extra variables for the run.
+      example: '{"reason": "testing"}'
+      selector:
+        object:
+    skip_condition:
+      name: Skip conditions
+      description: >-
+        Runs the actions without checking the conditions of the automation
+        first.
+      default: false
+      selector:
+        boolean:
+
+automation_get_traces:
+  name: Get traces 👻
+  description: >-
+    Returns a summary of the last runs of an automation: when, the trigger
+    that started it, how it ended, the error if any, and the last step
+    reached. From the traces Home Assistant keeps, the newest first.
+  target:
+    entity:
+      domain: automation
+  fields:
+    limit:
+      name: Limit
+      description: How many runs to return at most, the newest first.
+      example: 3
+      selector:
+        number:
+          min: 1
+          mode: box
+    only_failed:
+      name: Only failed runs
+      description: >-
+        Only returns the runs that ended in an error, a stop with an error
+        included.
+      default: false
+      selector:
+        boolean:
+
 light_set_brightness:
   name: Set brightness 👻
   description: >-
@@ -204,6 +273,68 @@ light_set_color_temperature:
           max: 300
           unit_of_measurement: seconds
 
+light_increase_color_temperature:
+  name: Increase color temperature 👻
+  description: >-
+    Makes the white of the lights that are already on a step cooler, each
+    from its own color temperature and within its own range.
+  target:
+    entity:
+      domain: light
+  fields:
+    step_kelvin:
+      name: Step
+      description: How many kelvin cooler to go.
+      required: true
+      example: 500
+      default: 500
+      selector:
+        number:
+          min: 50
+          max: 4500
+          step: 50
+          unit_of_measurement: K
+    transition:
+      name: Transition
+      description: How long the change should take.
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: seconds
+
+light_decrease_color_temperature:
+  name: Decrease color temperature 👻
+  description: >-
+    Makes the white of the lights that are already on a step warmer, each
+    from its own color temperature and within its own range.
+  target:
+    entity:
+      domain: light
+  fields:
+    step_kelvin:
+      name: Step
+      description: How many kelvin warmer to go.
+      required: true
+      example: 500
+      default: 500
+      selector:
+        number:
+          min: 50
+          max: 4500
+          step: 50
+          unit_of_measurement: K
+    transition:
+      name: Transition
+      description: How long the change should take.
+      example: 2
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: seconds
+
 light_set_effect:
   name: Set effect 👻
   description: >-
@@ -220,6 +351,165 @@ light_set_effect:
       example: Colorloop
       selector:
         text:
+
+light_next_effect:
+  name: Next effect 👻
+  description: >-
+    Steps the lights that are already on to their next effect, round to the first after the last.
+  target:
+    entity:
+      domain: light
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Colorloop", "Rainbow", "Fireworks"]'
+      selector:
+        text:
+          multiple: true
+
+light_previous_effect:
+  name: Previous effect 👻
+  description: >-
+    Steps the lights that are already on back to their previous effect, round to the last before the first.
+  target:
+    entity:
+      domain: light
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Colorloop", "Rainbow", "Fireworks"]'
+      selector:
+        text:
+          multiple: true
+
+light_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns lights on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: light
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+light_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns lights off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: light
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+light_fade:
+  name: Fade 👻
+  description: >-
+    Fades lights from where they are to a brightness or color temperature,
+    in steps, over minutes or hours. Somebody else changing a light stops its
+    fade.
+  target:
+    entity:
+      domain: light
+  fields:
+    duration:
+      name: Duration
+      description: How long the fade takes.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+    brightness_pct:
+      name: Brightness
+      description: The brightness to end at. 0 ends with the lights off.
+      example: 100
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    color_temp_kelvin:
+      name: Color temperature
+      description: The color temperature to end at.
+      example: 4000
+      selector:
+        color_temp:
+          unit: kelvin
+          min: 2000
+          max: 6500
+    interval:
+      name: Interval
+      description: The shortest time between two steps.
+      example: 5
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 3600
+          unit_of_measurement: seconds
+
+light_stop_fade:
+  name: Stop fade 👻
+  description: >-
+    Stops the fades running on lights, leaving each where it is.
+  target:
+    entity:
+      domain: light
+
+calendar_find_events:
+  name: Find events 👻
+  description: >-
+    Finds events in calendars, by text in their title, description or place,
+    and hands them back with the uid that update event and delete event take.
+  target:
+    entity:
+      domain: calendar
+  fields:
+    search:
+      required: false
+      example: bins
+      selector:
+        text:
+    start_date_time:
+      required: false
+      example: "2026-10-04 08:00:00"
+      selector:
+        datetime:
+    end_date_time:
+      required: false
+      example: "2026-10-11 08:00:00"
+      selector:
+        datetime:
+    duration:
+      required: false
+      selector:
+        duration:
 
 calendar_delete_event:
   name: Delete event 👻
@@ -238,6 +528,10 @@ calendar_delete_event:
       selector:
         text:
     uid:
+      required: false
+      selector:
+        text:
+    recurrence_id:
       required: false
       selector:
         text:
@@ -278,6 +572,10 @@ calendar_update_event:
       selector:
         text:
     uid:
+      required: false
+      selector:
+        text:
+    recurrence_id:
       required: false
       selector:
         text:
@@ -364,6 +662,515 @@ climate_decrease_temperature:
           max: 10
           step: 0.1
           mode: box
+
+climate_increase_humidity:
+  name: Increase humidity 👻
+  description: >-
+    Turns a thermostat's target humidity up a step.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.TARGET_HUMIDITY
+  fields:
+    step:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
+climate_decrease_humidity:
+  name: Decrease humidity 👻
+  description: >-
+    Turns a thermostat's target humidity down a step.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.TARGET_HUMIDITY
+  fields:
+    step:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
+climate_set_hvac_mode_for:
+  name: Set HVAC mode for 👻
+  description: >-
+    Puts thermostats in a mode for a while, and back in the mode each had
+    when the time is up. It survives a restart of Home Assistant, so "heat for
+    eight hours" does not quietly become forever.
+  target:
+    entity:
+      domain: climate
+  fields:
+    hvac_mode:
+      name: HVAC mode
+      description: The mode they are in for a while.
+      required: true
+      example: heat
+      selector:
+        state:
+          hide_states:
+            - unavailable
+            - unknown
+    duration:
+      name: Duration
+      description: How long they stay in that mode.
+      required: true
+      example: "08:00:00"
+      selector:
+        duration:
+
+climate_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns thermostats on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: climate
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "01:00:00"
+      selector:
+        duration:
+
+climate_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns thermostats off for a while, and back in the mode each had when the
+    time is up. It survives a restart of Home Assistant, so "half an hour"
+    does not quietly become forever.
+  target:
+    entity:
+      domain: climate
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+climate_next_hvac_mode:
+  name: Next HVAC mode 👻
+  description: >-
+    Steps a thermostat on to its next HVAC mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["heat", "cool"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_hvac_mode:
+  name: Previous HVAC mode 👻
+  description: >-
+    Steps a thermostat back to its previous HVAC mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["heat", "cool"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_preset_mode:
+  name: Next preset mode 👻
+  description: >-
+    Steps a thermostat on to its next preset mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "comfort", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_preset_mode:
+  name: Previous preset mode 👻
+  description: >-
+    Steps a thermostat back to its previous preset mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "comfort", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_fan_mode:
+  name: Next fan mode 👻
+  description: >-
+    Steps a thermostat on to its next fan mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.FAN_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["low", "medium", "high"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_fan_mode:
+  name: Previous fan mode 👻
+  description: >-
+    Steps a thermostat back to its previous fan mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.FAN_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["low", "medium", "high"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_swing_mode:
+  name: Next swing mode 👻
+  description: >-
+    Steps a thermostat on to its next swing mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_swing_mode:
+  name: Previous swing mode 👻
+  description: >-
+    Steps a thermostat back to its previous swing mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
+climate_next_swing_horizontal_mode:
+  name: Next horizontal swing mode 👻
+  description: >-
+    Steps a thermostat on to its next horizontal swing mode, round to the first after the last.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_HORIZONTAL_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
+climate_previous_swing_horizontal_mode:
+  name: Previous horizontal swing mode 👻
+  description: >-
+    Steps a thermostat back to its previous horizontal swing mode, round to the last before the first.
+  target:
+    entity:
+      domain: climate
+      supported_features:
+        - climate.ClimateEntityFeature.SWING_HORIZONTAL_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["off", "on"]'
+      selector:
+        text:
+          multiple: true
+
+fan_next_preset_mode:
+  name: Next preset mode 👻
+  description: >-
+    Steps a fan on to its next preset mode, round to the first after the last.
+  target:
+    entity:
+      domain: fan
+      supported_features:
+        - fan.FanEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["sleep", "natural", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
+fan_previous_preset_mode:
+  name: Previous preset mode 👻
+  description: >-
+    Steps a fan back to its previous preset mode, round to the last before the first.
+  target:
+    entity:
+      domain: fan
+      supported_features:
+        - fan.FanEntityFeature.PRESET_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["sleep", "natural", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
+humidifier_next_mode:
+  name: Next mode 👻
+  description: >-
+    Steps a humidifier on to its next mode, round to the first after the last.
+  target:
+    entity:
+      domain: humidifier
+      supported_features:
+        - humidifier.HumidifierEntityFeature.MODES
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["normal", "eco", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+humidifier_previous_mode:
+  name: Previous mode 👻
+  description: >-
+    Steps a humidifier back to its previous mode, round to the last before the first.
+  target:
+    entity:
+      domain: humidifier
+      supported_features:
+        - humidifier.HumidifierEntityFeature.MODES
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["normal", "eco", "boost"]'
+      selector:
+        text:
+          multiple: true
+
+water_heater_next_operation_mode:
+  name: Next operation mode 👻
+  description: >-
+    Steps a water heater on to its next operation mode, round to the first after the last.
+  target:
+    entity:
+      domain: water_heater
+      supported_features:
+        - water_heater.WaterHeaterEntityFeature.OPERATION_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "heat_pump", "performance"]'
+      selector:
+        text:
+          multiple: true
+
+water_heater_previous_operation_mode:
+  name: Previous operation mode 👻
+  description: >-
+    Steps a water heater back to its previous operation mode, round to the last before the first.
+  target:
+    entity:
+      domain: water_heater
+      supported_features:
+        - water_heater.WaterHeaterEntityFeature.OPERATION_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["eco", "heat_pump", "performance"]'
+      selector:
+        text:
+          multiple: true
+
+vacuum_next_fan_speed:
+  name: Next fan speed 👻
+  description: >-
+    Steps a vacuum on to its next fan speed, round to the first after the last.
+  target:
+    entity:
+      domain: vacuum
+      supported_features:
+        - vacuum.VacuumEntityFeature.FAN_SPEED
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["quiet", "balanced", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
+vacuum_previous_fan_speed:
+  name: Previous fan speed 👻
+  description: >-
+    Steps a vacuum back to its previous fan speed, round to the last before the first.
+  target:
+    entity:
+      domain: vacuum
+      supported_features:
+        - vacuum.VacuumEntityFeature.FAN_SPEED
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["quiet", "balanced", "turbo"]'
+      selector:
+        text:
+          multiple: true
+
+vacuum_get_segments:
+  name: Get segments 👻
+  description: >-
+    Gets the rooms a vacuum can clean, as its own map has them, with the areas
+    each one is set up to stand for.
+  target:
+    entity:
+      domain: vacuum
+      supported_features:
+        - vacuum.VacuumEntityFeature.CLEAN_AREA
 
 homeassistant_create_area:
   name: Create an area 👻
@@ -870,6 +1677,75 @@ homeassistant_set_entity_icon:
       required: true
       selector:
         icon:
+
+homeassistant_set_entity_device_class:
+  name: Set what an entity is shown as 👻
+  description: >-
+    Sets what binary sensors, covers or switches are shown as, like Show as
+    in their settings. Set it to null to go back to what the integration
+    says.
+  fields:
+    entity_id:
+      name: Entity
+      description: The binary sensors, covers or switches to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain:
+            - binary_sensor
+            - cover
+            - switch
+    device_class:
+      name: Show as
+      description: >-
+        The device class to show them as, like outlet or garage_door. Null goes
+        back to what the integration says.
+      required: true
+      selector:
+        select:
+          translation_key: entity_device_class
+          mode: dropdown
+          options:
+            - awning
+            - battery
+            - battery_charging
+            - blind
+            - carbon_monoxide
+            - cold
+            - connectivity
+            - curtain
+            - damper
+            - door
+            - garage
+            - garage_door
+            - gas
+            - gate
+            - glass_break
+            - heat
+            - light
+            - lock
+            - moisture
+            - motion
+            - moving
+            - occupancy
+            - opening
+            - outlet
+            - plug
+            - power
+            - presence
+            - problem
+            - running
+            - safety
+            - shade
+            - shutter
+            - smoke
+            - sound
+            - switch
+            - tamper
+            - update
+            - vibration
+            - window
 
 homeassistant_add_alias_to_entity:
   name: Add an alias to an entity 👻
@@ -1663,6 +2539,77 @@ homeassistant_list_orphaned_database_entities:
   description: >-
     Lists all orphaned database entities unclaimed by any integration.
 
+homeassistant_list_devices_and_entities:
+  name: List devices and entities 👻
+  description: >-
+    Lists every device and every entity, with its name, area, floor,
+    integration, labels and whether it is disabled. Entities come with their
+    state.
+
+homeassistant_search_entities:
+  name: Search entities 👻
+  description: >-
+    Lists the entities that match everything you search by, like every
+    battery sensor in the attic. Hidden, config and diagnostic entities
+    included. The response goes straight into the target of another action.
+  fields:
+    area_id:
+      name: Area
+      description: >-
+        In one of these areas. An entity without an area of its own is in the
+        area of its device.
+      required: false
+      selector:
+        area:
+          multiple: true
+    floor_id:
+      name: Floor
+      description: In an area on one of these floors.
+      required: false
+      selector:
+        floor:
+          multiple: true
+    label_id:
+      name: Label
+      description: >-
+        With one of these labels, on the entity itself, on its device, or on
+        its area.
+      required: false
+      selector:
+        label:
+          multiple: true
+    device_id:
+      name: Device
+      description: Belonging to one of these devices.
+      required: false
+      selector:
+        device:
+          multiple: true
+    domain:
+      name: Domain
+      description: Of one of these domains, the part of the entity ID before the dot.
+      required: false
+      example: sensor
+      selector:
+        text:
+          multiple: true
+    device_class:
+      name: Device class
+      description: With one of these device classes.
+      required: false
+      example: battery
+      selector:
+        text:
+          multiple: true
+    integration:
+      name: Integration
+      description: Provided by one of these integrations.
+      required: false
+      example: zha
+      selector:
+        text:
+          multiple: true
+
 homeassistant_restart:
   name: Restart 👻
   description: Restarts Home Assistant.
@@ -1684,6 +2631,990 @@ homeassistant_restart:
       required: false
       selector:
         boolean:
+
+homeassistant_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns on lights, switches, fans and anything else that is on or off,
+    for a while, and turns them back off when the time is up. It survives a
+    restart of Home Assistant, so "fifteen minutes" does not quietly become forever.
+  target:
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+homeassistant_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns off lights, switches, fans and anything else that is on or off,
+    for a while, and turns them back on when the time is up. It survives a
+    restart of Home Assistant, so "half an hour" does not quietly become forever.
+  target:
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+homeassistant_set_time_zone:
+  name: Set time zone 👻
+  description: >-
+    Changes the time zone of Home Assistant, the same as changing it in the
+    settings. For a home that moves, like a camper or a boat.
+  fields:
+    time_zone:
+      name: Time zone
+      description: >-
+        The time zone to change to, by its name in the time zone database,
+        like Europe/Amsterdam.
+      required: true
+      example: "Europe/Amsterdam"
+      selector:
+        text:
+
+homeassistant_list_config_entries:
+  name: List integrations 👻
+  description: >-
+    Lists the integration entries, the ones on the integrations dashboard,
+    with their state, like loaded or waiting to retry. Never their passwords,
+    tokens or other settings.
+  fields:
+    domain:
+      name: Integration
+      description: Only list the entries of these integrations, by domain.
+      required: false
+      example: hue
+      selector:
+        text:
+          multiple: true
+    state:
+      name: State
+      description: Only list the entries in one of these states.
+      required: false
+      selector:
+        select:
+          multiple: true
+          translation_key: config_entry_state
+          options:
+            - loaded
+            - setup_error
+            - migration_error
+            - setup_retry
+            - not_loaded
+            - failed_unload
+            - setup_in_progress
+            - unload_in_progress
+
+homeassistant_update_config_entry:
+  name: Update an integration 👻
+  description: >-
+    Renames an integration entry, or changes whether the new entities it
+    finds are added as disabled. Only what you fill in changes.
+  fields:
+    config_entry_id:
+      name: Integration entry
+      description: The integration entry to update.
+      required: true
+      selector:
+        config_entry:
+    title:
+      name: Name
+      description: The new name of the integration entry.
+      required: false
+      example: "Living room bridge"
+      selector:
+        text:
+    disable_new_entities:
+      name: Disable new entities
+      description: >-
+        Turn on to add the entities the integration finds from now on as
+        disabled. Turn off to add them enabled again.
+      required: false
+      selector:
+        boolean:
+
+homeassistant_get_entity_registry_entry:
+  name: Get an entity's settings 👻
+  description: >-
+    Gets the registry entry of an entity: its unique ID, integration,
+    device, area, labels, and the name and icon set for it. Disabled
+    entities too.
+  fields:
+    entity_id:
+      name: Entity
+      description: The entity to get the registry entry of.
+      required: true
+      selector:
+        entity:
+
+homeassistant_list_users:
+  name: List users 👻
+  description: >-
+    Lists the users who can log in to Home Assistant, by name: whether they
+    are an administrator, active, or can only log in from the home network.
+  fields:
+    include_system_generated:
+      name: Include system users
+      description: >-
+        Also list the users Home Assistant made for itself, like the one of
+        the Supervisor.
+      required: false
+      default: false
+      selector:
+        boolean:
+
+homeassistant_list_sessions:
+  name: List sessions 👻
+  description: >-
+    Lists where every user is signed in: their sessions in browsers and
+    apps, and their long-lived access tokens, with when and from where each
+    was last used. Never the tokens themselves.
+  fields:
+    user_id:
+      name: User ID
+      description: Only the sessions of these users. Leave empty for everybody.
+      required: false
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+
+homeassistant_sign_out_session:
+  name: Sign out a session 👻
+  description: >-
+    Signs out a session, or removes a long-lived access token, by the ID
+    List sessions gives.
+  fields:
+    session_id:
+      name: Session ID
+      description: The IDs of the sessions or long-lived access tokens.
+      required: true
+      example: 9c4b0c2e3a1d4f5e8b7a6c5d4e3f2a1b
+      selector:
+        text:
+          multiple: true
+
+homeassistant_sign_out_user:
+  name: Sign out a user 👻
+  description: >-
+    Signs a user out everywhere: every browser and app they are signed in
+    on.
+  fields:
+    user_id:
+      name: User ID
+      description: The IDs of the users to sign out.
+      required: true
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+    include_long_lived_tokens:
+      name: Include long-lived access tokens
+      description: >-
+        Also remove their long-lived access tokens. Whatever uses one stops
+        working, and the token does not come back.
+      required: false
+      default: false
+      selector:
+        boolean:
+
+homeassistant_update_user:
+  name: Update a user 👻
+  description: >-
+    Changes what the users dialog changes: a user's name, whether they are
+    an administrator, and whether they can only sign in from the home
+    network.
+  fields:
+    user_id:
+      name: User ID
+      description: The IDs of the users to change.
+      required: true
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+    name:
+      name: Name
+      description: Their new name. Their person keeps its own.
+      required: false
+      example: Guest room
+      selector:
+        text:
+    administrator:
+      name: Administrator
+      description: >-
+        Whether they are an administrator. The owner always is.
+      required: false
+      selector:
+        boolean:
+    local_only:
+      name: Local access only
+      description: >-
+        Whether they can only sign in from the home network.
+      required: false
+      selector:
+        boolean:
+
+homeassistant_set_user_language:
+  name: Set a user's language 👻
+  description: >-
+    Sets the language a user sees Home Assistant in, the one they pick on
+    their profile. A dashboard they have open switches right away.
+  fields:
+    user_id:
+      name: User ID
+      description: The IDs of the users to set the language of.
+      required: true
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+          multiple: true
+    language:
+      name: Language
+      description: The language to show Home Assistant in.
+      required: true
+      example: fr
+      selector:
+        language:
+          native_name: true
+
+http_list_bans:
+  name: List IP bans 👻
+  description: >-
+    Lists the IP addresses Home Assistant has banned after too many failed
+    logins, with when each was banned. Oldest ban first.
+
+http_unban_ip:
+  name: Unban IP address 👻
+  description: >-
+    Lifts the ban on IP addresses Home Assistant banned after too many failed
+    logins. Right away, without a restart, and it stays lifted after one.
+  fields:
+    ip_address:
+      name: IP address
+      description: >-
+        The IP addresses to unban. An address that is not banned is skipped;
+        the response says which ones were unbanned.
+      required: true
+      example: "203.0.113.7"
+      selector:
+        text:
+          multiple: true
+
+backup_list:
+  name: List backups 👻
+  description: >-
+    Lists every backup, newest first, the way the backup page shows them:
+    where each is stored, whether it is encrypted, whether it was made
+    automatically, and what it holds.
+
+backup_delete:
+  name: Delete backups 👻
+  description: >-
+    Deletes backups from every location they are stored in, like the delete
+    on the backup page. A backup that does not exist is skipped.
+  fields:
+    backup_id:
+      name: Backup ID
+      description: >-
+        The IDs of the backups to delete. The List backups action gives
+        them.
+      required: true
+      example: "a1b2c3d4"
+      selector:
+        text:
+          multiple: true
+
+backup_purge:
+  name: Purge backups 👻
+  description: >-
+    Deletes old backups by a rule: keep a number of the newest, delete the
+    ones older than a while, or both. Give Keep, Older than, or both. Unlike
+    the backup settings, it deletes backups made by hand too.
+  fields:
+    keep:
+      name: Keep
+      description: >-
+        How many of the newest backups to keep, whatever their age. Left
+        out, the newest one stays.
+      example: 5
+      selector:
+        number:
+          min: 1
+          mode: box
+    older_than:
+      name: Older than
+      description: >-
+        Only delete backups older than this. The newest backup always stays,
+        however old. With Keep too, a backup is only deleted when it is both
+        older than this and not one of the newest to keep.
+      selector:
+        duration:
+          enable_day: true
+    automatic:
+      name: Automatic backups
+      description: >-
+        On: only the backups made with the automatic backup settings. Off:
+        only the ones made otherwise, like by hand. Leave it out for all
+        backups.
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      description: >-
+        Decide what to delete, but delete nothing. The response says what
+        would have been deleted.
+      default: false
+      selector:
+        boolean:
+
+backup_create_manual:
+  name: Create manual backup 👻
+  description: >-
+    Makes a backup with what you choose in it and where it goes, what the
+    backup page calls a manual backup. Waits until the backup is done.
+  fields:
+    name:
+      name: Name
+      description: >-
+        The name of the backup. Leave it out for the name Home Assistant
+        gives it.
+      example: "Before the big update"
+      selector:
+        text:
+    locations:
+      name: Locations
+      description: >-
+        Where to store the backup, by the ID of each location, like
+        backup.local or cloud.cloud. Leave it out for the locations of the
+        automatic backup settings, or this machine if those are not set up.
+      example: "backup.local"
+      selector:
+        text:
+          multiple: true
+    include_database:
+      name: Include database
+      description: The history of Home Assistant, its database.
+      default: true
+      selector:
+        boolean:
+    include_all_apps:
+      name: Include all apps
+      description: >-
+        Every app installed. Only with a Supervisor, like on Home Assistant
+        Operating System.
+      default: false
+      selector:
+        boolean:
+    include_apps:
+      name: Include apps
+      description: >-
+        The apps to include, by their slug, like core_mosquitto. Only with a
+        Supervisor.
+      example: "core_mosquitto"
+      selector:
+        text:
+          multiple: true
+    include_folders:
+      name: Include folders
+      description: The folders to include. Only with a Supervisor.
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Share
+              value: share
+            - label: Local apps
+              value: addons/local
+            - label: SSL
+              value: ssl
+            - label: Media
+              value: media
+    encrypted:
+      name: Encrypted
+      description: >-
+        Encrypt the backup with the encryption key of the automatic backup
+        settings, as the backup page does. Left out, it is encrypted when there
+        is a key, and not when there is none yet. On, it refuses without a
+        key. A location set to store backups unencrypted gets its copy
+        unencrypted.
+      selector:
+        boolean:
+
+update_install_all:
+  name: Install all updates 👻
+  description: >-
+    Installs every update in the target that has one, one at a time. What is
+    up to date, skipped, busy or cannot be installed is left alone, and one
+    that fails does not stop the rest. The updates of Home Assistant itself, its operating
+    system and the Supervisor are left out: they restart halfway.
+  target:
+    entity:
+      domain: update
+  fields:
+    backup:
+      name: Backup
+      description: >-
+        Make a backup before each install, for the updates that can. The
+        others install without one.
+      default: false
+      selector:
+        boolean:
+
+update_get_release_notes:
+  name: Get release notes 👻
+  description: >-
+    Gets the release notes of updates, the ones the update dialog shows,
+    with the installed and latest version, the summary and the link.
+  target:
+    entity:
+      domain: update
+
+media_source_list_media:
+  name: List media 👻
+  description: >-
+    Lists the media files in a folder of My media, the local media of Home
+    Assistant, oldest first: with their size, when they last changed, and
+    what kind of media they are.
+  fields:
+    media_content_id:
+      name: Folder
+      description: >-
+        The folder to list, by its media source ID. Leave it out for the
+        top of My media.
+      example: "media-source://media_source/local/snapshots"
+      selector:
+        text:
+    recursive:
+      name: Recursive
+      description: >-
+        Also list the files in the folders inside it, all the way down.
+      default: false
+      selector:
+        boolean:
+    older_than:
+      name: Older than
+      description: >-
+        Only list the files that last changed longer ago than this.
+      selector:
+        duration:
+          enable_day: true
+
+media_source_delete_media:
+  name: Delete media 👻
+  description: >-
+    Deletes files from My media, the local media of Home Assistant, like
+    the delete in the media browser. A file that is not there is skipped.
+  fields:
+    media_content_id:
+      name: File
+      description: >-
+        The files to delete, by their media source ID. The List media action
+        gives them.
+      required: true
+      example: "media-source://media_source/local/snapshots/front_door.jpg"
+      selector:
+        text:
+          multiple: true
+
+file_list:
+  name: List files 👻
+  description: >-
+    Lists the files in a folder Home Assistant is allowed to use, oldest
+    first: with their path, their size, and when they last changed.
+  fields:
+    path:
+      name: Folder
+      description: >-
+        The full path of the folder to list. It has to be in one of the
+        folders under allowlist_external_dirs in your configuration.
+      required: true
+      example: "/share/nvr-exports"
+      selector:
+        text:
+    recursive:
+      name: Recursive
+      description: >-
+        Also list the files in the folders inside it, all the way down.
+      default: false
+      selector:
+        boolean:
+    pattern:
+      name: Pattern
+      description: >-
+        Only list the files whose name fits this pattern, like *.mp4. Upper
+        and lower case are the same.
+      example: "*.mp4"
+      selector:
+        text:
+    older_than:
+      name: Older than
+      description: >-
+        Only list the files that last changed longer ago than this.
+      selector:
+        duration:
+          enable_day: true
+
+file_delete:
+  name: Delete files 👻
+  description: >-
+    Deletes files from a folder Home Assistant is allowed to use. Never a
+    folder. A file that is not there is skipped.
+  fields:
+    path:
+      name: File
+      description: >-
+        The full paths of the files to delete. The List files action gives
+        them.
+      required: true
+      example: "/share/nvr-exports/front_door.mp4"
+      selector:
+        text:
+          multiple: true
+
+energy_add_device:
+  name: Add an individual device 👻
+  description: >-
+    Puts devices on the energy dashboard, under Individual electrical devices,
+    the same as adding one in the energy settings. Everything else on it stays
+    as it is. A device on it already stays where it is, and gets what you give
+    for it. Asked again, nothing changes.
+  fields:
+    stat_consumption:
+      name: Device energy consumption
+      description: >-
+        The energy sensors of the devices, or the statistic IDs of energy
+        statistics that have no sensor.
+      required: true
+      example: sensor.washing_machine_energy
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: sensor
+              device_class: energy
+    name:
+      name: Display name
+      description: >-
+        The name the energy dashboard shows, for one device. Empty, or null in
+        YAML, for the name of the sensor.
+      required: false
+      example: Washing machine
+      selector:
+        text:
+    stat_rate:
+      name: Device power consumption
+      description: >-
+        The sensor that measures the power of the device, for one device. Left
+        out when a device is added, an energy sensor made from a power sensor
+        brings that one along. Null in YAML for none.
+      required: false
+      example: sensor.washing_machine_power
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: power
+    included_in_stat:
+      name: Upstream device
+      description: >-
+        The individual device these are part of, which counts their energy
+        already, like a heat pump's own meter inside the main meter of the
+        house. It has to be on the energy dashboard as an individual device.
+        Null in YAML for none.
+      required: false
+      example: sensor.heat_pump_energy
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: energy
+
+energy_remove_device:
+  name: Remove an individual device 👻
+  description: >-
+    Takes devices off the energy dashboard, from Individual electrical
+    devices, the same as deleting one in the energy settings. Their statistics
+    stay. Devices that were part of one stay on, and stop saying so. A device
+    that is not on it is no change.
+  fields:
+    stat_consumption:
+      name: Device energy consumption
+      description: >-
+        The energy sensors of the devices, or the statistic IDs they are on the
+        energy dashboard by.
+      required: true
+      example: sensor.old_fridge_energy
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: sensor
+              device_class: energy
+
+frontend_update_panel:
+  name: Update panel 👻
+  description: >-
+    Changes a panel of the sidebar for everybody: its name, its icon, whether
+    it shows in the sidebar, and whether only administrators have it in their
+    sidebar. Give at least one of those, the rest stays as it is. The same as
+    editing it under Settings > Dashboards, from an automation.
+  fields:
+    url_path:
+      name: Panel
+      description: >-
+        The panels to change, by the path after the address of Home Assistant,
+        like energy, logbook or dashboard-halloween.
+      required: true
+      example: dashboard-halloween
+      selector:
+        text:
+          multiple: true
+    title:
+      name: Title
+      description: >-
+        The name it shows in the sidebar. Empty, or null in YAML, for the name
+        it comes with.
+      required: false
+      example: Halloween
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: >-
+        The icon it shows in the sidebar. Empty, or null in YAML, for the icon
+        it comes with.
+      required: false
+      example: mdi:halloween
+      selector:
+        icon:
+    show_in_sidebar:
+      name: Show in sidebar
+      description: >-
+        Whether it shows in the sidebar. Hidden, its page still opens by its
+        address. Null in YAML for what it comes with.
+      required: false
+      selector:
+        boolean:
+    require_admin:
+      name: Administrators only
+      description: >-
+        Whether only administrators have it in their sidebar. It protects
+        nothing: for everybody else Home Assistant only leaves it out of the
+        sidebar, and what is on it can still be read. Null in YAML for what it
+        comes with.
+      required: false
+      selector:
+        boolean:
+
+lovelace_get_config:
+  name: Get configuration 👻
+  description: >-
+    Hands back the configuration of a dashboard, the same as its raw
+    configuration editor shows it. For a dashboard made in the UI or one read
+    from YAML. A dashboard nobody took control of yet has none: Home Assistant
+    makes it up each time it opens.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboard, by its URL path: what follows the address of Home
+        Assistant when it is open, like dashboard-kitchen. Leave it out for
+        the Overview.
+      required: false
+      example: dashboard-kitchen
+      selector:
+        text:
+
+lovelace_save_config:
+  name: Save configuration 👻
+  description: >-
+    Replaces the configuration of a dashboard made in the UI, the same as
+    saving its raw configuration editor, and hands back the one it replaced,
+    to put back later. Every open dashboard loads the new one. A dashboard
+    read from YAML is refused.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboard, by its URL path: what follows the address of Home
+        Assistant when it is open, like dashboard-christmas. Leave it out for
+        the Overview.
+      required: false
+      example: dashboard-christmas
+      selector:
+        text:
+    config:
+      name: Configuration
+      description: >-
+        The whole configuration of the dashboard, the same as the raw
+        configuration editor holds it: its views in a list, or a strategy.
+        Null in YAML for none: Home Assistant makes it up as it opens again.
+      required: true
+      example: '{"title": "Christmas", "views": [{"title": "Home", "cards": []}]}'
+      selector:
+        object:
+
+lovelace_create_dashboard:
+  name: Create a dashboard 👻
+  description: >-
+    Makes a new dashboard, the same as adding one under Settings > Dashboards,
+    and hands it back. With a configuration, it holds that right away. Without
+    one, Home Assistant makes one up each time it opens, until somebody takes
+    control of it. One that is there already is no change, so asked again,
+    nothing changes.
+  fields:
+    url_path:
+      name: URL path
+      description: >-
+        Where it opens, after the address of Home Assistant: letters, digits,
+        underscores and hyphens, with a hyphen in between, like
+        dashboard-guest. One that a page of Home Assistant or a dashboard
+        read from YAML has already is refused.
+      required: true
+      example: dashboard-guest
+      selector:
+        text:
+    title:
+      name: Title
+      description: The name it shows in the sidebar.
+      required: true
+      example: Guest
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The icon it shows in the sidebar. Empty for none.
+      required: false
+      example: mdi:account-star
+      selector:
+        icon:
+    show_in_sidebar:
+      name: Show in sidebar
+      description: >-
+        Whether it shows in the sidebar. Hidden, it still opens by its address.
+      required: false
+      default: true
+      selector:
+        boolean:
+    require_admin:
+      name: Administrators only
+      description: Whether only administrators can open it.
+      required: false
+      default: false
+      selector:
+        boolean:
+    config:
+      name: Configuration
+      description: >-
+        The configuration to save into it right away, the same as the raw
+        configuration editor holds it: its views in a list, or a strategy.
+      required: false
+      example: '{"views": [{"title": "Welcome", "cards": []}]}'
+      selector:
+        object:
+
+lovelace_delete_dashboard:
+  name: Delete a dashboard 👻
+  description: >-
+    Deletes dashboards made in the UI, the same as deleting one under
+    Settings > Dashboards, and hands back what it deleted, configuration and
+    all, to make it again. All of them, or none: the Overview and dashboards
+    read from YAML are refused. One that is not there is no change, so asked
+    again, nothing changes.
+  fields:
+    url_path:
+      name: Dashboard
+      description: >-
+        The dashboards, by their URL path: what follows the address of Home
+        Assistant when one is open, like dashboard-guest.
+      required: true
+      example: dashboard-guest
+      selector:
+        text:
+          multiple: true
+
+lovelace_add_resource:
+  name: Add a resource 👻
+  description: >-
+    Adds files to the dashboard resources, the same as adding one on the
+    Resources page under Settings > Dashboards: the file of a custom card, or a
+    stylesheet. One listed already with the same type is no change; listed
+    with another type, it gets the type given. So asked again, nothing
+    changes. Resources set in YAML are refused.
+  fields:
+    url:
+      name: URL
+      description: >-
+        The URLs of the files: a path on this Home Assistant, like
+        /local/my-card.js, or an http or https address.
+      required: true
+      example: /local/my-card.js
+      selector:
+        text:
+          multiple: true
+    resource_type:
+      name: Type
+      description: >-
+        How a dashboard loads them. Nearly every custom card is a JavaScript
+        module.
+      required: false
+      default: module
+      selector:
+        select:
+          translation_key: lovelace_resource_type
+          options:
+            - module
+            - js
+            - css
+
+lovelace_remove_resource:
+  name: Remove a resource 👻
+  description: >-
+    Removes files from the dashboard resources, the same as deleting one on the
+    Resources page under Settings > Dashboards. One that is not listed is no
+    change, so asked again, nothing changes. Resources set in YAML are refused.
+  fields:
+    url:
+      name: URL
+      description: >-
+        The URLs of the files, exactly as the Resources page lists them.
+      required: true
+      example: /local/my-card.js
+      selector:
+        text:
+          multiple: true
+
+persistent_notification_list:
+  name: List notifications 👻
+  description: >-
+    Lists the persistent notifications, oldest first: the ones under
+    Notifications in the sidebar, with their ID, title, message and when they
+    were created.
+
+logbook_get_events:
+  name: Get logbook entries 👻
+  description: >-
+    Gets what the logbook shows for entities in a stretch of time, newest
+    first, with who or what caused each entry.
+  fields:
+    entity_id:
+      required: true
+      example: lock.front_door
+      selector:
+        entity:
+          multiple: true
+    start_date_time:
+      required: false
+      example: "2026-10-04 08:00:00"
+      selector:
+        datetime:
+    end_date_time:
+      required: false
+      example: "2026-10-04 20:00:00"
+      selector:
+        datetime:
+    duration:
+      required: false
+      selector:
+        duration:
+    limit:
+      required: false
+      default: 100
+      selector:
+        number:
+          min: 1
+          max: 1000
+          mode: box
+
+logger_set_integration_level:
+  name: Set integration log level 👻
+  description: >-
+    Sets how much an integration logs, like Enable debug logging on its
+    integration page does. Set it back to Default to stop.
+  fields:
+    integration:
+      name: Integration
+      description: The integration to set the log level of, by domain.
+      required: true
+      example: hue
+      selector:
+        text:
+    level:
+      name: Log level
+      description: >-
+        How much the integration logs. Default stops the level set here: the
+        integration follows the level above it again.
+      required: false
+      default: debug
+      selector:
+        select:
+          translation_key: logger_level
+          options:
+            - debug
+            - info
+            - warning
+            - error
+            - critical
+            - notset
+    persistence:
+      name: Keep
+      description: How long the level stays.
+      required: false
+      default: once
+      selector:
+        select:
+          translation_key: logger_persistence
+          options:
+            - none
+            - once
+            - permanent
+
+system_log_list:
+  name: List errors and warnings 👻
+  description: >-
+    Lists the errors and warnings of the logs page, the most recent first,
+    with the integration each is about, how often it happened and when.
+  fields:
+    level:
+      name: Log level
+      description: Only list the entries of these levels.
+      required: false
+      selector:
+        select:
+          multiple: true
+          translation_key: system_log_level
+          options:
+            - critical
+            - error
+            - warning
+    integration:
+      name: Integration
+      description: Only list the entries about these integrations, by domain.
+      required: false
+      example: hue
+      selector:
+        text:
+          multiple: true
+    limit:
+      name: Limit
+      description: >-
+        At most this many entries, the most recent ones. Leave it empty for all
+        of them.
+      required: false
+      example: 10
+      selector:
+        number:
+          min: 1
+          mode: box
 
 recorder_import_statistics:
   name: Import statistics 👻
@@ -1738,6 +3669,171 @@ recorder_import_statistics:
       required: true
       selector:
         object:
+
+scene_snapshot:
+  name: Snapshot 👻
+  description: >-
+    Records how entities are right now, their state and attributes, under an
+    ID, to put them back later with Restore. Spook stores it, so it survives
+    a restart of Home Assistant.
+  target:
+  fields:
+    snapshot_id:
+      name: Snapshot ID
+      description: >-
+        The ID to store the snapshot under. A snapshot already stored under
+        this ID is replaced.
+      required: true
+      example: living_room
+      selector:
+        text:
+
+scene_restore:
+  name: Restore 👻
+  description: >-
+    Puts back every entity a snapshot recorded, the way it was. The snapshot
+    stays stored, to put back again.
+  fields:
+    snapshot_id:
+      name: Snapshot ID
+      description: The ID the snapshot was stored under.
+      required: true
+      example: living_room
+      selector:
+        text:
+    transition:
+      name: Transition
+      description: >-
+        How long the lights take to get back to how they were, in seconds.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 300
+          unit_of_measurement: seconds
+
+scene_forget:
+  name: Forget 👻
+  description: >-
+    Removes a snapshot stored with Snapshot. The entities in it stay the way
+    they are now.
+  fields:
+    snapshot_id:
+      name: Snapshot ID
+      description: The ID the snapshot was stored under.
+      required: true
+      example: living_room
+      selector:
+        text:
+
+script_run_in:
+  name: Run in 👻
+  description: >-
+    Starts a script once, after a while. Spook writes the run down, so it
+    survives a restart of Home Assistant. A script that already has a run
+    scheduled gets this one instead.
+  target:
+    entity:
+      domain: script
+  fields:
+    duration:
+      name: Duration
+      description: How long from now to start the script.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+    variables:
+      name: Variables
+      description: Variables to hand the script when it starts.
+      example: '{"message": "The dryer is done"}'
+      selector:
+        object:
+    skip_if_missed:
+      name: Skip if missed
+      description: >-
+        Drops the run when Home Assistant was not running at its time, rather
+        than starting the script once Home Assistant is back.
+      default: false
+      selector:
+        boolean:
+
+script_run_at:
+  name: Run at 👻
+  description: >-
+    Starts a script once, at a time. Spook writes the run down, so it
+    survives a restart of Home Assistant. A script that already has a run
+    scheduled gets this one instead.
+  target:
+    entity:
+      domain: script
+  fields:
+    at:
+      name: At
+      description: >-
+        When to start the script. A time without a time zone is in the time
+        zone of Home Assistant.
+      required: true
+      example: "2026-12-24 18:00:00"
+      selector:
+        datetime:
+    variables:
+      name: Variables
+      description: Variables to hand the script when it starts.
+      example: '{"message": "Dinner is ready"}'
+      selector:
+        object:
+    skip_if_missed:
+      name: Skip if missed
+      description: >-
+        Drops the run when Home Assistant was not running at its time, rather
+        than starting the script once Home Assistant is back.
+      default: false
+      selector:
+        boolean:
+
+script_cancel_scheduled_run:
+  name: Cancel scheduled run 👻
+  description: >-
+    Drops the run Run in or Run at scheduled for a script. A script without
+    one is left alone.
+  target:
+    entity:
+      domain: script
+
+script_list_scheduled_runs:
+  name: List scheduled runs 👻
+  description: >-
+    Lists the script runs Run in and Run at scheduled: when each starts, the
+    variables it hands the script, and the user who scheduled it. First run
+    first.
+
+script_get_traces:
+  name: Get traces 👻
+  description: >-
+    Returns a summary of the last runs of a script: when, how it ended, the
+    error if any, and the last step reached. From the traces Home Assistant
+    keeps, the newest first.
+  target:
+    entity:
+      domain: script
+  fields:
+    limit:
+      name: Limit
+      description: How many runs to return at most, the newest first.
+      example: 3
+      selector:
+        number:
+          min: 1
+          mode: box
+    only_failed:
+      name: Only failed runs
+      description: >-
+        Only returns the runs that ended in an error, a stop with an error
+        included.
+      default: false
+      selector:
+        boolean:
 
 select_random:
   name: Select random option 👻
@@ -1815,6 +3911,85 @@ input_select_delete:
           multiple: true
           filter:
             - domain: input_select
+
+input_select_update:
+  name: Update an input select 👻
+  description: >-
+    Changes the settings of input selects made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_select
+  fields:
+    name:
+      name: Name
+      description: The new name of the input select. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    options:
+      name: Options
+      description: >-
+        All options to choose from, in order. Each option can only be in it
+        once. To add or remove a few, use the add options and remove options
+        actions instead.
+      required: false
+      selector:
+        text:
+          multiple: true
+    initial:
+      name: Initial option
+      description: >-
+        The option it starts on when Home Assistant starts, which has to be one
+        of the options.
+      required: false
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The new icon of the input select.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:form-dropdown
+
+input_select_add_options:
+  name: Add options 👻
+  description: >-
+    Adds options to input selects made in the UI, at the end, and they stay.
+    An option already there is left where it is.
+  target:
+    entity:
+      domain: input_select
+  fields:
+    options:
+      name: Options
+      description: The options to add, in the order they should come.
+      required: true
+      example: Guest room
+      selector:
+        text:
+          multiple: true
+
+input_select_remove_options:
+  name: Remove options 👻
+  description: >-
+    Removes options from input selects made in the UI, and they stay removed.
+    An option that is not there is skipped. An input select keeps one option
+    at least.
+  target:
+    entity:
+      domain: input_select
+  fields:
+    options:
+      name: Options
+      description: The options to remove.
+      required: true
+      example: Guest room
+      selector:
+        text:
+          multiple: true
 
 input_select_random:
   name: Select random option 👻
@@ -1912,6 +4087,30 @@ number_min:
   target:
     entity:
       domain: number
+
+number_set_unit_of_measurement:
+  name: Set unit of measurement 👻
+  description: >-
+    Sets the unit one or more numbers are shown in, the way the entity
+    settings do. Set it to null to go back to the unit Home Assistant picks.
+  fields:
+    entity_id:
+      name: Entity
+      description: The number entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: number
+    unit_of_measurement:
+      name: Unit of measurement
+      description: >-
+        The unit to show, like kW or °F. Only a unit Home Assistant converts
+        this number to. Null goes back to the unit Home Assistant picks.
+      required: true
+      example: kW
+      selector:
+        text:
 
 input_number_decrement:
   name: Decrease value 👻
@@ -2019,6 +4218,40 @@ input_number_set_range:
           mode: box
           step: any
 
+counter_decrement:
+  name: Decrement counter 👻
+  description: >-
+    Counts a counter down by its step, or by the amount you give.
+  target:
+    entity:
+      domain: counter
+  fields:
+    amount:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          step: 1
+          mode: box
+
+counter_increment:
+  name: Increment counter 👻
+  description: >-
+    Counts a counter up by its step, or by the amount you give.
+  target:
+    entity:
+      domain: counter
+  fields:
+    amount:
+      required: false
+      example: 5
+      selector:
+        number:
+          min: 1
+          step: 1
+          mode: box
+
 counter_create:
   name: Create a counter 👻
   description: >-
@@ -2104,6 +4337,67 @@ counter_delete:
           filter:
             - domain: counter
 
+counter_update:
+  name: Update a counter 👻
+  description: >-
+    Changes the settings of counters made in the UI, the same as editing them,
+    and the change stays. What you leave out keeps what it has. The entity ID
+    stays the same.
+  target:
+    entity:
+      domain: counter
+  fields:
+    name:
+      name: Name
+      description: The new name of the counter. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    initial:
+      name: Initial value
+      description: The value the counter starts at, and goes back to on a reset.
+      required: false
+      selector:
+        number:
+          mode: box
+    minimum:
+      name: Minimum
+      description: The lowest value the counter can go down to.
+      required: false
+      selector:
+        number:
+          mode: box
+    maximum:
+      name: Maximum
+      description: The highest value the counter can go up to.
+      required: false
+      selector:
+        number:
+          mode: box
+    step:
+      name: Step
+      description: How much the counter goes up or down by each time.
+      required: false
+      selector:
+        number:
+          min: 1
+          mode: box
+    restore:
+      name: Restore
+      description: >-
+        Restore the value of the counter when Home Assistant starts, rather than
+        starting over at the initial value.
+      required: false
+      selector:
+        boolean:
+    icon:
+      name: Icon
+      description: The new icon of the counter.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:counter
+
 input_boolean_create:
   name: Create an input boolean 👻
   description: >-
@@ -2156,6 +4450,72 @@ input_boolean_delete:
           multiple: true
           filter:
             - domain: input_boolean
+
+input_boolean_update:
+  name: Update an input boolean 👻
+  description: >-
+    Changes the settings of input booleans made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_boolean
+  fields:
+    name:
+      name: Name
+      description: The new name of the input boolean. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    initial:
+      name: Initial value
+      description: The value it starts with when Home Assistant starts.
+      required: false
+      selector:
+        boolean:
+    icon:
+      name: Icon
+      description: The new icon of the input boolean.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:toggle-switch-outline
+
+input_boolean_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns input booleans on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: input_boolean
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+input_boolean_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns input booleans off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: input_boolean
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
 
 input_text_create:
   name: Create an input text 👻
@@ -2254,6 +4614,77 @@ input_text_delete:
           filter:
             - domain: input_text
 
+input_text_update:
+  name: Update an input text 👻
+  description: >-
+    Changes the settings of input texts made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_text
+  fields:
+    name:
+      name: Name
+      description: The new name of the input text. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    initial:
+      name: Initial value
+      description: The text it starts with when Home Assistant starts.
+      required: false
+      selector:
+        text:
+    min:
+      name: Minimum length
+      description: The shortest the text can be.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 255
+          mode: box
+    max:
+      name: Maximum length
+      description: The longest the text can be.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 255
+          mode: box
+    pattern:
+      name: Pattern
+      description: A regular expression the text has to match.
+      required: false
+      selector:
+        text:
+    mode:
+      name: Mode
+      description: Show the text as is, or hide it like a password.
+      required: false
+      selector:
+        select:
+          options:
+            - label: Text
+              value: text
+            - label: Password
+              value: password
+    icon:
+      name: Icon
+      description: The new icon of the input text.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:form-textbox
+    unit_of_measurement:
+      name: Unit of measurement
+      description: The unit to show next to the text.
+      required: false
+      selector:
+        text:
+
 input_button_create:
   name: Create an input button 👻
   description: >-
@@ -2298,6 +4729,30 @@ input_button_delete:
           multiple: true
           filter:
             - domain: input_button
+
+input_button_update:
+  name: Update an input button 👻
+  description: >-
+    Changes the settings of input buttons made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_button
+  fields:
+    name:
+      name: Name
+      description: The new name of the input button. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The new icon of the input button.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:gesture-tap-button
 
 input_datetime_create:
   name: Create an input datetime 👻
@@ -2366,6 +4821,53 @@ input_datetime_delete:
           multiple: true
           filter:
             - domain: input_datetime
+
+input_datetime_update:
+  name: Update an input datetime 👻
+  description: >-
+    Changes the settings of input datetimes made in the UI, the same as
+    editing them, and the change stays. What you leave out keeps what it has.
+    The entity ID stays the same.
+  target:
+    entity:
+      domain: input_datetime
+  fields:
+    name:
+      name: Name
+      description: >-
+        The new name of the input datetime. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    has_date:
+      name: Has a date
+      description: >-
+        Whether it holds a date. At least one of date and time has to be on.
+      required: false
+      selector:
+        boolean:
+    has_time:
+      name: Has a time
+      description: >-
+        Whether it holds a time. At least one of date and time has to be on.
+      required: false
+      selector:
+        boolean:
+    initial:
+      name: Initial value
+      description: >-
+        The date and/or time it starts with, like 2026-12-31, 08:30:00, or
+        2026-12-31 08:30:00.
+      required: false
+      selector:
+        text:
+    icon:
+      name: Icon
+      description: The new icon of the input datetime.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:calendar-clock
 
 input_number_create:
   name: Create an input number 👻
@@ -2465,6 +4967,73 @@ input_number_delete:
           multiple: true
           filter:
             - domain: input_number
+
+input_number_update:
+  name: Update an input number 👻
+  description: >-
+    Changes the settings of input numbers made in the UI, the same as editing
+    them, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: input_number
+  fields:
+    name:
+      name: Name
+      description: The new name of the input number. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    min:
+      name: Minimum
+      description: The minimum value of the input number.
+      required: false
+      selector:
+        number:
+          mode: box
+          step: any
+    max:
+      name: Maximum
+      description: The maximum value of the input number.
+      required: false
+      selector:
+        number:
+          mode: box
+          step: any
+    step:
+      name: Step size
+      description: The step size of the input number.
+      required: false
+      selector:
+        number:
+          min: 0.000000001
+          mode: box
+          step: any
+    mode:
+      name: Display mode
+      description: >-
+        The display mode of the input number, which can be either a slider or
+        an input box.
+      required: false
+      selector:
+        select:
+          options:
+            - label: Slider
+              value: slider
+            - label: Input field
+              value: box
+    icon:
+      name: Icon
+      description: The new icon of the input number.
+      required: false
+      selector:
+        icon:
+    unit_of_measurement:
+      name: Unit of measurement
+      description: The unit of measurement of the input number.
+      required: false
+      selector:
+        text:
 
 schedule_create:
   name: Create a schedule 👻
@@ -2654,6 +5223,115 @@ person_remove_device_tracker:
           filter:
             - domain: device_tracker
 
+person_create:
+  name: Create a person 👻
+  description: >-
+    Creates a new person, the same as adding one on the People page. Returns
+    the entity ID of the new person.
+  fields:
+    name:
+      name: Name
+      description: The name of the new person.
+      required: true
+      selector:
+        text:
+    person_id:
+      name: Person entity ID
+      description: >-
+        The entity ID for the new person. The person. prefix is added
+        automatically. If not provided, the entity ID will be generated based
+        on the name.
+      required: false
+      selector:
+        text:
+    user_id:
+      name: User ID
+      description: >-
+        The ID of the user to link the person to, so they can log in as that
+        person. A user is linked to one person only.
+      required: false
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+    device_trackers:
+      name: Device trackers
+      description: The device trackers that say where the person is.
+      required: false
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: device_tracker
+    picture:
+      name: Picture
+      description: The URL of a picture of the person.
+      required: false
+      example: /local/people/frenck.jpg
+      selector:
+        text:
+
+person_delete:
+  name: Delete a person 👻
+  description: >-
+    Deletes persons made in the UI or with the create a person action. The
+    user a person is linked to stays. Persons set up in YAML cannot be deleted
+    by Spook.
+  fields:
+    entity_id:
+      name: Entity ID
+      description: The person(s) to delete.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: person
+
+person_update:
+  name: Update a person 👻
+  description: >-
+    Changes persons made in the UI, the same as editing them on the People
+    page, and the change stays. What you leave out keeps what it has. The
+    entity ID stays the same.
+  target:
+    entity:
+      domain: person
+  fields:
+    name:
+      name: Name
+      description: The new name of the person. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    user_id:
+      name: User ID
+      description: >-
+        The ID of the user to link the person to. A user is linked to one
+        person only. Use null in YAML to unlink the user.
+      required: false
+      example: bf1f3b59c7a842c8a9de3e1c12345678
+      selector:
+        text:
+    device_trackers:
+      name: Device trackers
+      description: >-
+        The device trackers that say where the person is. These replace the
+        ones the person has.
+      required: false
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: device_tracker
+    picture:
+      name: Picture
+      description: >-
+        The URL of a picture of the person. Use null in YAML to take it away.
+      required: false
+      example: /local/people/frenck.jpg
+      selector:
+        text:
+
 repairs_create:
   name: Create issue 👻
   description: >-
@@ -2779,6 +5457,48 @@ repairs_remove:
       selector:
         text:
 
+repairs_snooze:
+  name: Snooze issue 👻
+  description: >-
+    Ignores an issue for a while, and brings it back when the time is up. Give
+    how long, or until when, one of them. It survives a restart of Home
+    Assistant, so a snooze does not quietly become an ignore for good.
+  fields:
+    domain:
+      name: Domain
+      description: >-
+        The integration that raised the issue. The List issues action gives
+        it.
+      required: true
+      example: hue
+      selector:
+        text:
+    issue_id:
+      name: Issue ID
+      description: >-
+        The ID of the issue. The List issues action gives it.
+      required: true
+      example: deprecated_bridge
+      selector:
+        text:
+    duration:
+      name: Duration
+      description: >-
+        How long the issue stays ignored. Give this or Until, not both.
+      required: false
+      example: "336:00:00"
+      selector:
+        duration:
+          enable_day: true
+    until:
+      name: Until
+      description: >-
+        When the issue comes back. Give this or Duration, not both.
+      required: false
+      example: "2027-01-15 09:00:00"
+      selector:
+        datetime:
+
 repairs_unignore_all:
   name: Unignore all issues 👻
   description: >-
@@ -2816,6 +5536,209 @@ sensor_set_display_precision:
           min: 0
           max: 100
           mode: box
+
+sensor_set_unit_of_measurement:
+  name: Set unit of measurement 👻
+  description: >-
+    Sets the unit one or more sensors are shown in, the way the entity
+    settings do. Set it to null to go back to the unit Home Assistant picks.
+  fields:
+    entity_id:
+      name: Entity
+      description: The sensor entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: sensor
+    unit_of_measurement:
+      name: Unit of measurement
+      description: >-
+        The unit to show, like kW or °F. Only a unit Home Assistant converts
+        this sensor to. Null goes back to the unit Home Assistant picks.
+      required: true
+      example: kW
+      selector:
+        text:
+
+weather_set_units:
+  name: Set units 👻
+  description: >-
+    Sets the units one or more weather entities are shown in, the way the
+    entity settings do. Leave a unit out to keep it, set it to null to go back
+    to the unit Home Assistant picks.
+  fields:
+    entity_id:
+      name: Entity
+      description: The weather entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: weather
+    temperature_unit:
+      name: Temperature unit
+      description: The temperature unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "°F"
+      selector:
+        select:
+          options:
+            - "°C"
+            - "°F"
+    pressure_unit:
+      name: Pressure unit
+      description: The pressure unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "inHg"
+      selector:
+        select:
+          options:
+            - "hPa"
+            - "inHg"
+            - "kPa"
+            - "mbar"
+            - "mmHg"
+    wind_speed_unit:
+      name: Wind speed unit
+      description: The wind speed unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "mph"
+      selector:
+        select:
+          options:
+            - "Beaufort"
+            - "ft/s"
+            - "km/h"
+            - "kn"
+            - "m/s"
+            - "mph"
+    visibility_unit:
+      name: Visibility unit
+      description: The visibility unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "mi"
+      selector:
+        select:
+          options:
+            - "km"
+            - "mi"
+    precipitation_unit:
+      name: Precipitation unit
+      description: The precipitation unit to show. Null goes back to the unit Home Assistant picks.
+      required: false
+      example: "in"
+      selector:
+        select:
+          options:
+            - "in"
+            - "mm"
+
+lock_set_default_code:
+  name: Set default code 👻
+  description: >-
+    Sets the code one or more locks use when an action is called without
+    one, like Default code in their settings. Empty or null takes it away.
+  fields:
+    entity_id:
+      name: Entity
+      description: The lock entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: lock
+    default_code:
+      name: Default code
+      description: >-
+        The code to use when none is given. Empty or null takes it away.
+      required: true
+      selector:
+        text:
+          type: password
+
+alarm_control_panel_set_default_code:
+  name: Set default code 👻
+  description: >-
+    Sets the code one or more alarm control panels use when an action is called without
+    one, like Default code in their settings. Empty or null takes it away.
+  fields:
+    entity_id:
+      name: Entity
+      description: The alarm control panel entity/entities to change.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          domain: alarm_control_panel
+    default_code:
+      name: Default code
+      description: >-
+        The code to use when none is given. Empty or null takes it away.
+      required: true
+      selector:
+        text:
+          type: password
+
+labs_enable_preview_feature:
+  name: Enable preview feature 👻
+  description: >-
+    Switches a preview feature of Home Assistant Labs on, like its switch
+    on the Labs page. One that is on already is left alone.
+  fields:
+    preview_feature:
+      name: Preview feature
+      description: >-
+        The full name of the preview feature: its integration, a dot, and
+        the feature.
+      required: true
+      example: "frontend.winter_mode"
+      selector:
+        text:
+    create_backup:
+      name: Create backup
+      description: >-
+        Make a backup with the automatic backup settings first. If it
+        fails, the preview feature stays off. Like every automatic backup,
+        it follows those settings, so the oldest automatic backups beyond
+        the number they keep may be deleted.
+      default: false
+      selector:
+        boolean:
+
+labs_disable_preview_feature:
+  name: Disable preview feature 👻
+  description: >-
+    Switches a preview feature of Home Assistant Labs off, like its switch
+    on the Labs page. One that is off already is left alone.
+  fields:
+    preview_feature:
+      name: Preview feature
+      description: >-
+        The full name of the preview feature: its integration, a dot, and
+        the feature.
+      required: true
+      example: "frontend.winter_mode"
+      selector:
+        text:
+
+assist_pipeline_set_preferred:
+  name: Set preferred pipeline 👻
+  description: >-
+    Makes an Assist pipeline the preferred one, like on the voice assistants
+    page. Voice devices left on preferred follow it. One that is preferred
+    already is left alone. The response holds the pipeline that was
+    preferred before, to switch back to.
+  fields:
+    pipeline:
+      name: Pipeline
+      description: >-
+        The pipeline to make preferred: pick it, or give its name as the
+        voice assistants page shows it.
+      required: true
+      example: "Local voice"
+      selector:
+        assist_pipeline:
 
 timer_create:
   name: Create a timer 👻
@@ -2881,6 +5804,44 @@ timer_delete:
           filter:
             - domain: timer
 
+timer_update:
+  name: Update a timer 👻
+  description: >-
+    Changes the settings of timers made in the UI, the same as editing them,
+    and the change stays. What you leave out keeps what it has. The entity ID
+    stays the same. A running timer keeps running.
+  target:
+    entity:
+      domain: timer
+  fields:
+    name:
+      name: Name
+      description: The new name of the timer. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    duration:
+      name: Duration
+      description: How long the timer runs when it is started.
+      required: false
+      selector:
+        duration:
+    restore:
+      name: Restore
+      description: >-
+        Restore the state of the timer when Home Assistant starts, so a running
+        timer keeps running across a restart.
+      required: false
+      selector:
+        boolean:
+    icon:
+      name: Icon
+      description: The new icon of the timer.
+      required: false
+      selector:
+        icon:
+          placeholder: mdi:timer-outline
+
 timer_set_duration:
   name: Set duration 👻
   description: >-
@@ -2896,6 +5857,39 @@ timer_set_duration:
       example: "00:01:00, 60"
       selector:
         text:
+
+timer_set_remaining:
+  name: Set remaining time 👻
+  description: >-
+    Sets how long a running or paused timer has left: exactly, at least, or
+    at most. A paused timer stays paused.
+  target:
+    entity:
+      domain: timer
+  fields:
+    remaining:
+      name: Remaining time
+      description: >-
+        How long the timer has left, at least one second. Longer than the
+        timer's duration makes the duration grow along.
+      required: true
+      example: "00:05:00"
+      selector:
+        duration:
+    mode:
+      name: Mode
+      description: >-
+        Exactly this, at least this (only ever adds time), or at most this
+        (only ever takes time off).
+      required: false
+      default: exact
+      selector:
+        select:
+          translation_key: timer_set_remaining_mode
+          options:
+            - exact
+            - at_least
+            - at_most
 
 zone_create:
   name: Create a zone 👻
@@ -3188,6 +6182,42 @@ humidifier_decrease_humidity:
           unit_of_measurement: "%"
           mode: box
 
+humidifier_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns humidifiers on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: humidifier
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+humidifier_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns humidifiers off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: humidifier
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
 cover_increase_position:
   name: Increase position 👻
   description: >-
@@ -3218,6 +6248,48 @@ cover_decrease_position:
       domain: cover
       supported_features:
         - cover.CoverEntityFeature.SET_POSITION
+  fields:
+    step:
+      required: false
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
+cover_increase_tilt_position:
+  name: Increase tilt position 👻
+  description: >-
+    Turns a cover's slats a step up.
+  target:
+    entity:
+      domain: cover
+      supported_features:
+        - cover.CoverEntityFeature.SET_TILT_POSITION
+  fields:
+    step:
+      required: false
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: "%"
+          mode: box
+
+cover_decrease_tilt_position:
+  name: Decrease tilt position 👻
+  description: >-
+    Turns a cover's slats a step down.
+  target:
+    entity:
+      domain: cover
+      supported_features:
+        - cover.CoverEntityFeature.SET_TILT_POSITION
   fields:
     step:
       required: false
@@ -3314,6 +6386,646 @@ media_player_decrease_volume:
           unit_of_measurement: "%"
           mode: box
 
+media_player_seek_forward:
+  name: Seek forward 👻
+  description: >-
+    Skips a media player forward by the number of seconds you give, stopping
+    at the end when the player knows how long it is.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SEEK
+  fields:
+    seconds:
+      required: true
+      example: 30
+      selector:
+        number:
+          min: 0.5
+          max: 86400
+          step: 0.5
+          unit_of_measurement: seconds
+          mode: box
+
+media_player_seek_backward:
+  name: Seek backward 👻
+  description: >-
+    Skips a media player back by the number of seconds you give, stopping at
+    the start.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SEEK
+  fields:
+    seconds:
+      required: true
+      example: 10
+      selector:
+        number:
+          min: 0.5
+          max: 86400
+          step: 0.5
+          unit_of_measurement: seconds
+          mode: box
+
+media_player_fade_volume:
+  name: Fade volume 👻
+  description: >-
+    Fades the volume of media players from where it is to a level, in steps,
+    over minutes or hours. Somebody else changing the volume stops its fade.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.VOLUME_SET
+  fields:
+    volume_level:
+      name: Volume
+      description: The volume to end at.
+      required: true
+      example: 0.3
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.01
+          mode: slider
+    duration:
+      name: Duration
+      description: How long the fade takes.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+    interval:
+      name: Interval
+      description: The shortest time between two steps.
+      example: 1
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 3600
+          unit_of_measurement: seconds
+
+media_player_stop_fade_volume:
+  name: Stop fade volume 👻
+  description: >-
+    Stops the volume fades running on media players, leaving each where it is.
+  target:
+    entity:
+      domain: media_player
+
+media_player_announce:
+  name: Announce 👻
+  description: >-
+    Plays a chime or a spoken message on media players at a volume of its own,
+    and puts each player's volume back once it is done.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.PLAY_MEDIA
+  fields:
+    media:
+      name: Media
+      description: What to play.
+      required: true
+      example: '{"media_content_id": "media-source://media_source/local/doorbell.mp3", "media_content_type": "audio/mpeg"}'
+      selector:
+        media:
+    volume:
+      name: Volume
+      description: The volume to play it at.
+      example: 0.6
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.01
+          mode: slider
+    timeout:
+      name: Timeout
+      description: How long to wait for a player to say it is done.
+      example: 30
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: seconds
+
+media_player_next_source:
+  name: Next source 👻
+  description: >-
+    Steps a media player on to its next source, round to the first after the last.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOURCE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["TV", "Spotify", "Turntable"]'
+      selector:
+        text:
+          multiple: true
+
+media_player_previous_source:
+  name: Previous source 👻
+  description: >-
+    Steps a media player back to its previous source, round to the last before the first.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOURCE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["TV", "Spotify", "Turntable"]'
+      selector:
+        text:
+          multiple: true
+
+media_player_next_sound_mode:
+  name: Next sound mode 👻
+  description: >-
+    Steps a media player on to its next sound mode, round to the first after the last.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOUND_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Standard", "Movie", "Music"]'
+      selector:
+        text:
+          multiple: true
+
+media_player_previous_sound_mode:
+  name: Previous sound mode 👻
+  description: >-
+    Steps a media player back to its previous sound mode, round to the last before the first.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.SELECT_SOUND_MODE
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Standard", "Movie", "Music"]'
+      selector:
+        text:
+          multiple: true
+
+media_player_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns media players on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: media_player
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+media_player_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns media players off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: media_player
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+mobile_app_ask:
+  name: Ask 👻
+  description: >-
+    Sends a notification with buttons to phones with the Home Assistant
+    companion app, waits for somebody to tap one, and answers with what they
+    tapped. The run waits until then, or until the time is up.
+  fields:
+    device_id:
+      name: Devices
+      description: >-
+        The phones to ask. The first answer counts, and the question is taken
+        away from the others.
+      required: true
+      selector:
+        device:
+          multiple: true
+          filter:
+            integration: mobile_app
+    title:
+      name: Title
+      description: The title of the notification.
+      example: Garage
+      selector:
+        text:
+    message:
+      name: Message
+      description: The question.
+      required: true
+      example: The garage door is still open. Close it?
+      selector:
+        text:
+    answers:
+      name: Answers
+      description: >-
+        The buttons to choose from, one to three. Android shows three at most.
+      required: true
+      example: '["Close it", "Leave it"]'
+      selector:
+        text:
+          multiple: true
+    timeout:
+      name: Timeout
+      description: >-
+        How long to wait for an answer. Up to a day.
+      default:
+        hours: 0
+        minutes: 10
+        seconds: 0
+      selector:
+        duration:
+    data:
+      name: Data
+      description: >-
+        Extra notification data for the app, like `priority`, `ttl`, `channel`,
+        `image` or `push`. Spook sets `actions` and `tag` itself.
+      example: '{"priority": "high", "ttl": 0}'
+      selector:
+        object:
+
+mqtt_clear_retained:
+  name: Clear retained messages 👻
+  description: >-
+    Finds the topics on the MQTT broker that hold a retained message under a
+    topic filter, clears them, and checks they are gone. Retained messages
+    stay behind when a device or integration is removed, and MQTT discovery
+    brings its devices back. Clearing a discovery topic removes what it set
+    up from Home Assistant. Home Assistant's own birth and will topics are
+    never cleared.
+  fields:
+    topic:
+      name: Topic filter
+      description: >-
+        The topics to clear, as MQTT topic filters with + and # as
+        wildcards, like zigbee2mqtt/old_sensor/#. Refused: a filter of only
+        wildcards, like #, one that covers all of MQTT discovery, like
+        homeassistant/#, and the broker's own topics, starting with $.
+      required: true
+      example: "zigbee2mqtt/old_sensor/#"
+      selector:
+        text:
+          multiple: true
+    wait:
+      name: Wait
+      description: >-
+        How long to listen for retained messages, after the broker confirmed
+        the subscription. The broker sends them all right away, so the
+        default of 2 seconds is plenty, unless it is slow or far away. At
+        most 30 seconds.
+      default:
+        hours: 0
+        minutes: 0
+        seconds: 2
+      selector:
+        duration:
+    dry_run:
+      name: Dry run
+      description: >-
+        Find the retained messages, but clear nothing. The response says
+        which topics would have been cleared.
+      default: false
+      selector:
+        boolean:
+
+fan_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns fans on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: fan
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+fan_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns fans off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: fan
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+remote_next_activity:
+  name: Next activity 👻
+  description: >-
+    Starts the next activity of a remote, round to the first after the last.
+  target:
+    entity:
+      domain: remote
+      supported_features:
+        - remote.RemoteEntityFeature.ACTIVITY
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Watch TV", "Listen to music", "Play a game"]'
+      selector:
+        text:
+          multiple: true
+
+remote_previous_activity:
+  name: Previous activity 👻
+  description: >-
+    Starts the previous activity of a remote, round to the last before the first.
+  target:
+    entity:
+      domain: remote
+      supported_features:
+        - remote.RemoteEntityFeature.ACTIVITY
+  fields:
+    cycle:
+      required: false
+      default: true
+      selector:
+        boolean:
+    options:
+      required: false
+      example: '["Watch TV", "Listen to music", "Play a game"]'
+      selector:
+        text:
+          multiple: true
+
+remote_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns remotes on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: remote
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+remote_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns remotes off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: remote
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+siren_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns sirens on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: siren
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+siren_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns sirens off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: siren
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+switch_turn_on_for:
+  name: Turn on for 👻
+  description: >-
+    Turns switches on for a while, and turns them back off when the time is
+    up. It survives a restart of Home Assistant, so "fifteen minutes" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: switch
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay on.
+      required: true
+      example: "00:15:00"
+      selector:
+        duration:
+
+switch_turn_off_for:
+  name: Turn off for 👻
+  description: >-
+    Turns switches off for a while, and turns them back on when the time is
+    up. It survives a restart of Home Assistant, so "half an hour" does not
+    quietly become forever.
+  target:
+    entity:
+      domain: switch
+  fields:
+    duration:
+      name: Duration
+      description: How long they stay off.
+      required: true
+      example: "00:30:00"
+      selector:
+        duration:
+
+todo_add_items:
+  name: Add items 👻
+  description: >-
+    Adds many items to to-do lists at once, in the order given, optionally
+    skipping what is already on the list.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.CREATE_TODO_ITEM
+  fields:
+    items:
+      required: true
+      example:
+        - Flour
+        - Eggs
+        - Milk
+      selector:
+        text:
+          multiple: true
+    due_date:
+      required: false
+      filter:
+        supported_features:
+          - todo.TodoListEntityFeature.SET_DUE_DATE_ON_ITEM
+      example: "2026-12-24"
+      selector:
+        date:
+    due_datetime:
+      required: false
+      filter:
+        supported_features:
+          - todo.TodoListEntityFeature.SET_DUE_DATETIME_ON_ITEM
+      example: "2026-12-24 18:00:00"
+      selector:
+        datetime:
+    description:
+      required: false
+      filter:
+        supported_features:
+          - todo.TodoListEntityFeature.SET_DESCRIPTION_ON_ITEM
+      example: For the pancakes
+      selector:
+        text:
+          multiline: true
+    skip_existing:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+todo_copy_items:
+  name: Copy items 👻
+  description: >-
+    Copies items from to-do lists to another to-do list, as items still to
+    do.
+  target:
+    entity:
+      domain: todo
+  fields:
+    to:
+      required: true
+      example: todo.shopping_list
+      selector:
+        entity:
+          filter:
+            - domain: todo
+              supported_features:
+                - todo.TodoListEntityFeature.CREATE_TODO_ITEM
+    items:
+      required: false
+      example:
+        - Toothbrush
+        - Passport
+      selector:
+        text:
+          multiple: true
+    status:
+      required: false
+      example:
+        - needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          multiple: true
+          options:
+            - needs_action
+            - completed
+    skip_existing:
+      required: false
+      default: false
+      selector:
+        boolean:
+
 todo_move_item:
   name: Move item 👻
   description: >-
@@ -3343,3 +7055,717 @@ todo_move_item:
           options:
             - top
             - bottom
+
+todo_move_items:
+  name: Move items 👻
+  description: >-
+    Moves items from to-do lists to another to-do list, as items still to
+    do.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.DELETE_TODO_ITEM
+  fields:
+    to:
+      required: true
+      example: todo.tomorrow
+      selector:
+        entity:
+          filter:
+            - domain: todo
+              supported_features:
+                - todo.TodoListEntityFeature.CREATE_TODO_ITEM
+    items:
+      required: false
+      example:
+        - Call the plumber
+      selector:
+        text:
+          multiple: true
+    status:
+      required: false
+      example:
+        - needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          multiple: true
+          options:
+            - needs_action
+            - completed
+    skip_existing:
+      required: false
+      default: false
+      selector:
+        boolean:
+
+todo_set_items_status:
+  name: Set items status 👻
+  description: >-
+    Marks many items in to-do lists as completed, or as needing action
+    again, at once.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.UPDATE_TODO_ITEM
+  fields:
+    items:
+      required: false
+      example:
+        - Toothbrush
+        - Passport
+      selector:
+        text:
+          multiple: true
+    status:
+      required: true
+      example: needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          options:
+            - needs_action
+            - completed
+
+todo_shift_due:
+  name: Shift due 👻
+  description: >-
+    Moves when items in to-do lists are due, later or earlier, by the same
+    amount of time.
+  target:
+    entity:
+      domain: todo
+      supported_features:
+        - todo.TodoListEntityFeature.UPDATE_TODO_ITEM
+  fields:
+    duration:
+      required: true
+      example:
+        days: 7
+      selector:
+        duration:
+          enable_day: true
+          allow_negative: true
+    items:
+      required: false
+      example:
+        - Clean the gutters
+      selector:
+        text:
+          multiple: true
+    status:
+      required: false
+      default:
+        - needs_action
+      selector:
+        select:
+          translation_key: todo_item_status
+          multiple: true
+          options:
+            - needs_action
+            - completed
+
+zwave_js_rebuild_node_routes:
+  name: Rebuild device routes 👻
+  description: >-
+    Rebuilds the routes of Z-Wave devices, one device at a time, the way
+    Rebuild routes on a device page does. One that fails does not stop the
+    rest.
+  fields:
+    area_id:
+      name: Areas
+      description: The Z-Wave devices in these areas.
+      example: living_room
+      selector:
+        area:
+          device:
+            - integration: zwave_js
+          multiple: true
+    device_id:
+      name: Devices
+      description: The Z-Wave devices.
+      example: "8f4219cfa57e23f6f669c4616c2205e2"
+      selector:
+        device:
+          filter:
+            - integration: zwave_js
+          multiple: true
+    entity_id:
+      name: Entities
+      description: The Z-Wave devices of these entities.
+      example: sensor.living_room_temperature
+      selector:
+        entity:
+          filter:
+            - integration: zwave_js
+          multiple: true
+
+zwave_js_rebuild_routes:
+  name: Rebuild network routes 👻
+  description: >-
+    Starts rebuilding the routes of every device in a Z-Wave network, the way
+    Rebuild on the Z-Wave settings page does. It does not wait for the rebuild
+    to finish, which takes minutes to hours.
+  fields:
+    config_entry_id:
+      name: Network
+      description: >-
+        The Z-Wave network to rebuild. Without one, every Z-Wave network that
+        is loaded.
+      selector:
+        config_entry:
+          integration: zwave_js
+
+zwave_js_reinterview_node:
+  name: Re-interview devices 👻
+  description: >-
+    Asks Z-Wave devices to be interviewed again, one device at a time, the
+    way Re-interview on a device page does. It does not wait for the
+    interviews to finish.
+  fields:
+    area_id:
+      name: Areas
+      description: The Z-Wave devices in these areas.
+      example: living_room
+      selector:
+        area:
+          device:
+            - integration: zwave_js
+          multiple: true
+    device_id:
+      name: Devices
+      description: The Z-Wave devices.
+      example: "8f4219cfa57e23f6f669c4616c2205e2"
+      selector:
+        device:
+          filter:
+            - integration: zwave_js
+          multiple: true
+    entity_id:
+      name: Entities
+      description: The Z-Wave devices of these entities.
+      example: sensor.living_room_temperature
+      selector:
+        entity:
+          filter:
+            - integration: zwave_js
+          multiple: true
+
+threshold_set_limits:
+  name: Set limits 👻
+  description: >-
+    Changes the lower limit, upper limit or hysteresis of threshold helpers,
+    like their options dialog does. What you leave out stays as it is. Each
+    helper that changes reloads.
+  fields:
+    entity_id:
+      name: Threshold helpers
+      description: The threshold helpers to change, made in the UI.
+      required: true
+      example: binary_sensor.bathroom_humid
+      selector:
+        entity:
+          filter:
+            - integration: threshold
+              domain: binary_sensor
+          multiple: true
+    lower:
+      name: Lower limit
+      description: >-
+        The new lower limit. Use null in YAML to clear it, so the helper has
+        only an upper limit.
+      example: 40
+      selector:
+        number:
+          mode: box
+          step: any
+    upper:
+      name: Upper limit
+      description: >-
+        The new upper limit. Use null in YAML to clear it, so the helper has
+        only a lower limit.
+      example: 70
+      selector:
+        number:
+          mode: box
+          step: any
+    hysteresis:
+      name: Hysteresis
+      description: >-
+        How far past a limit the source has to go before the helper turns
+        on or off.
+      example: 2
+      selector:
+        number:
+          mode: box
+          step: any
+
+tod_set_times:
+  name: Set times 👻
+  description: >-
+    Changes when Times of the Day helpers turn on and off, like their options
+    dialog does. What you leave out stays as it is. Each helper that changes
+    reloads.
+  fields:
+    entity_id:
+      name: Times of the Day helpers
+      description: The Times of the Day helpers to change, made in the UI.
+      required: true
+      example: binary_sensor.quiet_hours
+      selector:
+        entity:
+          filter:
+            - integration: tod
+              domain: binary_sensor
+          multiple: true
+    after:
+      name: On after
+      description: >-
+        The time the helper turns on. A time later than the off time spans
+        midnight.
+      example: "22:00:00"
+      selector:
+        time:
+    before:
+      name: Off before
+      description: >-
+        The time the helper turns off. A time earlier than the on time is on
+        the next day.
+      example: "07:00:00"
+      selector:
+        time:
+
+generic_thermostat_set_preset_temperature:
+  name: Set preset temperature 👻
+  description: >-
+    Changes the temperature of one preset of generic thermostat helpers, like
+    their options dialog does. The rest of their settings stay as they are.
+    Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Generic thermostats
+      description: The generic thermostat helpers to change, made in the UI.
+      required: true
+      example: climate.living_room
+      selector:
+        entity:
+          filter:
+            - integration: generic_thermostat
+              domain: climate
+          multiple: true
+    preset:
+      name: Preset
+      description: The preset to change the temperature of.
+      required: true
+      example: away
+      selector:
+        select:
+          translation_key: generic_thermostat_preset
+          options:
+            - away
+            - comfort
+            - eco
+            - home
+            - sleep
+            - activity
+    temperature:
+      name: Temperature
+      description: >-
+        The new temperature of the preset. Use null in YAML to remove the
+        preset from the thermostat.
+      required: true
+      example: 16
+      selector:
+        number:
+          mode: box
+          step: 0.1
+
+generic_hygrostat_set_tolerances:
+  name: Set tolerances 👻
+  description: >-
+    Changes the dry and wet tolerance of generic hygrostat helpers, like their
+    options dialog does. What you leave out stays as it is. Each helper that
+    changes reloads.
+  fields:
+    entity_id:
+      name: Generic hygrostats
+      description: The generic hygrostat helpers to change, made in the UI.
+      required: true
+      example: humidifier.bedroom
+      selector:
+        entity:
+          filter:
+            - integration: generic_hygrostat
+              domain: humidifier
+          multiple: true
+    dry_tolerance:
+      name: Dry tolerance
+      description: >-
+        How far below the target the humidity may drop before the humidifier
+        turns on, or the dehumidifier turns off.
+      example: 3
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          mode: box
+          unit_of_measurement: "%"
+    wet_tolerance:
+      name: Wet tolerance
+      description: >-
+        How far above the target the humidity may rise before the
+        dehumidifier turns on, or the humidifier turns off.
+      example: 3
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.5
+          mode: box
+          unit_of_measurement: "%"
+
+trend_set_sampling:
+  name: Set sampling 👻
+  description: >-
+    Changes how trend helpers decide, like their options dialog does: how
+    steep the trend has to be, over how long and over how many samples. What
+    you leave out stays as it is. Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Trend helpers
+      description: The trend helpers to change, made in the UI.
+      required: true
+      example: binary_sensor.living_room_warming_up
+      selector:
+        entity:
+          filter:
+            - integration: trend
+              domain: binary_sensor
+          multiple: true
+    min_gradient:
+      name: Minimum gradient
+      description: >-
+        How steep the trend has to be before the helper turns on, in units of
+        the source per second. Negative for a falling trend.
+      example: 0.0005
+      selector:
+        number:
+          mode: box
+          step: any
+    sample_duration:
+      name: Sample duration
+      description: >-
+        How long a sample counts, in seconds. 0 keeps samples until there are
+        more than the maximum.
+      example: 1800
+      selector:
+        number:
+          min: 0
+          step: 1
+          mode: box
+          unit_of_measurement: seconds
+    max_samples:
+      name: Maximum samples
+      description: >-
+        The most samples the helper keeps. The oldest goes when a new one
+        comes in.
+      example: 30
+      selector:
+        number:
+          min: 2
+          step: 1
+          mode: box
+    min_samples:
+      name: Minimum samples
+      description: >-
+        The least samples the helper needs before it decides. No more than the
+        maximum.
+      example: 5
+      selector:
+        number:
+          min: 2
+          step: 1
+          mode: box
+
+statistics_set_sampling:
+  name: Set sampling 👻
+  description: >-
+    Changes which samples statistics helpers keep, like their options dialog
+    does. What you leave out stays as it is. Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Statistics helpers
+      description: The statistics helpers to change, made in the UI.
+      required: true
+      example: sensor.bathroom_humidity_average
+      selector:
+        entity:
+          filter:
+            - integration: statistics
+              domain: sensor
+          multiple: true
+    sampling_size:
+      name: Sampling size
+      description: >-
+        The most samples the helper keeps. Use null in YAML to clear it, so
+        only the maximum age counts.
+      example: 20
+      selector:
+        number:
+          min: 1
+          step: 1
+          mode: box
+    max_age:
+      name: Maximum age
+      description: >-
+        How old a sample may get before the helper drops it. Use null in YAML
+        to clear it, so only the sampling size counts.
+      example: "00:05:00"
+      selector:
+        duration:
+    keep_last_sample:
+      name: Keep last sample
+      description: >-
+        Keep the last sample past the maximum age, so the helper always has
+        one. Takes a maximum age.
+      example: true
+      selector:
+        boolean:
+    percentile:
+      name: Percentile
+      description: >-
+        The percentile the helper works out, when that is what it measures.
+      example: 90
+      selector:
+        number:
+          min: 1
+          max: 99
+          step: 1
+          mode: box
+
+derivative_set_time_window:
+  name: Set time window 👻
+  description: >-
+    Changes the time window derivative sensors smooth their value over, like
+    their options dialog does. The rest of their settings stay as they are.
+    Each helper that changes reloads.
+  fields:
+    entity_id:
+      name: Derivative sensors
+      description: The derivative sensors to change, made in the UI.
+      required: true
+      example: sensor.house_power_change
+      selector:
+        entity:
+          filter:
+            - integration: derivative
+              domain: sensor
+          multiple: true
+    time_window:
+      name: Time window
+      description: >-
+        The window the sensor averages its value over. 0 for none: every
+        change of the source counts on its own.
+      required: true
+      example: "00:05:00"
+      selector:
+        duration:
+
+history_stats_set_period:
+  name: Set period 👻
+  description: >-
+    Changes the period history stats sensors measure, like their options
+    dialog does: when it starts, when it ends, and how long it lasts. A
+    sensor has exactly two of the three. What you leave out stays as it is.
+    Each sensor that changes reloads.
+  fields:
+    entity_id:
+      name: History stats sensors
+      description: The history stats sensors to change, made in the UI.
+      required: true
+      example: sensor.console_time
+      selector:
+        entity:
+          filter:
+            - integration: history_stats
+              domain: sensor
+          multiple: true
+    start:
+      name: Start
+      description: >-
+        When the period starts, as a template. Your automation renders it
+        before the sensor gets it: wrap a template that has to stay one in
+        raw tags. Use null in YAML to clear it.
+      example: "{% raw %}{{ today_at() }}{% endraw %}"
+      selector:
+        template:
+    end:
+      name: End
+      description: >-
+        When the period ends, as a template. Your automation renders it
+        before the sensor gets it: wrap a template that has to stay one in
+        raw tags. Use null in YAML to clear it.
+      example: "{% raw %}{{ now() }}{% endraw %}"
+      selector:
+        template:
+    duration:
+      name: Duration
+      description: >-
+        How long the period lasts. Use null in YAML to clear it.
+      example: "24:00:00"
+      selector:
+        duration:
+          enable_day: true
+
+filter_set_options:
+  name: Set options 👻
+  description: >-
+    Changes the settings of filter sensors, like their options dialog does.
+    Which settings a filter has depends on its kind. What you leave out
+    stays as it is. Each sensor that changes reloads.
+  fields:
+    entity_id:
+      name: Filter sensors
+      description: The filter sensors to change, made in the UI.
+      required: true
+      example: sensor.kitchen_temperature_filtered
+      selector:
+        entity:
+          filter:
+            - integration: filter
+              domain: sensor
+          multiple: true
+    window_size:
+      name: Window size
+      description: >-
+        How many samples the filter looks at, as a number, for a low-pass,
+        outlier or throttle filter. How long, as a duration like "00:05:00",
+        for a time based moving average or time throttle filter.
+      example: 5
+      selector:
+        object:
+    radius:
+      name: Radius
+      description: >-
+        How far a value of an outlier filter may be from the median of its
+        window before the filter replaces it with that median.
+      example: 2
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    time_constant:
+      name: Time constant
+      description: >-
+        How slowly a low-pass filter follows its source. The higher, the
+        smoother.
+      example: 10
+      selector:
+        number:
+          min: 1
+          mode: box
+          step: 1
+    lower_bound:
+      name: Lower bound
+      description: >-
+        A range filter turns anything below it into this value. No higher
+        than the upper bound. Use null in YAML to clear it.
+      example: 0
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    upper_bound:
+      name: Upper bound
+      description: >-
+        A range filter turns anything above it into this value. Use null in
+        YAML to clear it.
+      example: 100
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: any
+    precision:
+      name: Precision
+      description: The number of decimals the filter rounds its value to.
+      example: 2
+      selector:
+        number:
+          min: 0
+          mode: box
+          step: 1
+
+tag_create:
+  name: Create a tag 👻
+  description: >-
+    Creates a new tag, the same as adding one on the Tags page. Returns the
+    entity ID of the new tag, and its tag ID.
+  fields:
+    name:
+      name: Name
+      description: The name of the new tag.
+      required: true
+      selector:
+        text:
+    tag_id:
+      name: Tag ID
+      description: >-
+        The ID of the tag, the one a phone reads from it. If not provided, one
+        is made up.
+      required: false
+      selector:
+        text:
+    description:
+      name: Description
+      description: What the tag is for, or where it is.
+      required: false
+      selector:
+        text:
+          multiline: true
+
+tag_delete:
+  name: Delete a tag 👻
+  description: >-
+    Deletes tags, with their entities, the same as deleting them on the Tags
+    page.
+  fields:
+    entity_id:
+      name: Entity ID
+      description: The tag(s) to delete.
+      required: true
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: tag
+
+tag_update:
+  name: Update a tag 👻
+  description: >-
+    Changes the name or description of tags, the same as editing them on the
+    Tags page, and the change stays. What you leave out keeps what it has. The
+    entity ID and the tag ID stay the same.
+  target:
+    entity:
+      domain: tag
+  fields:
+    name:
+      name: Name
+      description: The new name of the tag. The entity ID stays the same.
+      required: false
+      selector:
+        text:
+    description:
+      name: Description
+      description: >-
+        What the tag is for, or where it is. Use null in YAML to empty it.
+      required: false
+      selector:
+        text:
+          multiline: true

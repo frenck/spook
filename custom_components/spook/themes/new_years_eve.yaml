@@ -1,0 +1,187 @@
+# New Year's Eve: champagne gold on a midnight blue, with fireworks over
+# the water at midnight. Its colours are its own, not taken from another
+# theme.
+#
+# Champagne gold leads: buttons, links, and the glow around the cards. A
+# rose firework is the second: the accent and the focus ring. Errors are
+# red; warnings are the orange of a sparkler, success mint, and information
+# silver blue. Text is the white of the bubbles.
+#
+# Night only: there is no light mode. The year turns at midnight, so the
+# frontend shows this theme dark, whatever the device prefers.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text.
+New Year's Eve 👻:
+  # Champagne gold, and the steps of the frontend around it.
+  ha-color-primary-05: "#1e1500"
+  ha-color-primary-10: "#2d2100"
+  ha-color-primary-20: "#423201"
+  ha-color-primary-30: "#5c4502"
+  ha-color-primary-40: "#755a01"
+  ha-color-primary-50: "#937106"
+  ha-color-primary-60: "#ba8f02"
+  ha-color-primary-70: "#d5aa35"
+  ha-color-primary-80: "#e3c98d"
+  ha-color-primary-90: "#f5e7c4"
+  ha-color-primary-95: "#fcf3df"
+
+  # Grays in the blue of midnight.
+  ha-color-neutral-05: "#060a1a"
+  ha-color-neutral-10: "#0e1530"
+  ha-color-neutral-20: "#1f2844"
+  ha-color-neutral-30: "#293350"
+  ha-color-neutral-40: "#51596f"
+  ha-color-neutral-50: "#676f87"
+  ha-color-neutral-60: "#8089a1"
+  ha-color-neutral-70: "#aeb3c1"
+  ha-color-neutral-80: "#cdd3e2"
+  ha-color-neutral-90: "#eaeef7"
+  ha-color-neutral-95: "#f5f7ff"
+
+  # Red: danger and errors.
+  ha-color-red-05: "#360103"
+  ha-color-red-10: "#4d0207"
+  ha-color-red-20: "#6f000c"
+  ha-color-red-30: "#950315"
+  ha-color-red-40: "#bc0e20"
+  ha-color-red-50: "#e22a32"
+  ha-color-red-60: "#fd605b"
+  ha-color-red-70: "#fe9188"
+  ha-color-red-80: "#febcb5"
+  ha-color-red-90: "#fee1dd"
+  ha-color-red-95: "#fff1ef"
+
+  # Sparkler orange, for warnings.
+  ha-color-orange-05: "#271000"
+  ha-color-orange-10: "#391a00"
+  ha-color-orange-20: "#532902"
+  ha-color-orange-30: "#713a04"
+  ha-color-orange-40: "#914b05"
+  ha-color-orange-50: "#b4600c"
+  ha-color-orange-60: "#e17a1a"
+  ha-color-orange-70: "#fe963f"
+  ha-color-orange-80: "#ffbe91"
+  ha-color-orange-90: "#ffe2ce"
+  ha-color-orange-95: "#fff2e9"
+
+  # Mint, for success.
+  ha-color-green-05: "#001b0f"
+  ha-color-green-10: "#012919"
+  ha-color-green-20: "#023d27"
+  ha-color-green-30: "#045437"
+  ha-color-green-40: "#036b48"
+  ha-color-green-50: "#0c875c"
+  ha-color-green-60: "#07aa74"
+  ha-color-green-70: "#0ac889"
+  ha-color-green-80: "#8cdcb4"
+  ha-color-green-90: "#c5f2da"
+  ha-color-green-95: "#e0faec"
+
+  modes:
+    dark:
+      # A hovered field, a shade closer to the field at rest than the
+      # frontend's own: every colour of text still reads on it.
+      ha-color-form-background-hover: "#28314e"
+
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#737c94"
+
+      # Champagne gold for buttons, with midnight as text on it. Links a
+      # lighter gold, to read on the fireworks behind them too.
+      ha-color-primary-60: "#ffd56f"
+      ha-color-fill-primary-loud-resting: "#f5c95a"
+      ha-color-fill-primary-loud-hover: "#fed97e"
+      ha-color-fill-primary-loud-active: "#cfa42d"
+      ha-color-on-primary-loud: "#060a1a"
+      ha-color-border-primary-loud: "#f5c95a"
+      ha-color-on-primary-normal: "#e2b645"
+
+      # The rose firework for the focus ring.
+      ha-color-focus: "#ff5fa8"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#636c83"
+      ha-color-fill-neutral-loud-hover: "#676f87"
+      ha-color-fill-neutral-loud-active: "#636c83"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-neutral-normal: "#bec4d2"
+
+      # Danger, warning and success like the gold: a light fill with
+      # midnight as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fd6a63"
+      ha-color-fill-danger-loud-hover: "#fe8e85"
+      ha-color-fill-danger-loud-active: "#fd6a63"
+      ha-color-on-danger-loud: "#060a1a"
+      ha-color-on-danger-normal: "#ff877f"
+      ha-color-border-danger-normal: "#fd6a63"
+      ha-color-border-danger-loud: "#fd6a63"
+      ha-color-fill-warning-loud-resting: "#ff9640"
+      ha-color-fill-warning-loud-hover: "#feb077"
+      ha-color-fill-warning-loud-active: "#ff9640"
+      ha-color-on-warning-loud: "#060a1a"
+      ha-color-on-warning-normal: "#ff9640"
+      ha-color-border-warning-normal: "#ff9640"
+      ha-color-border-warning-loud: "#ff9640"
+      ha-color-fill-success-loud-resting: "#3fe0a0"
+      ha-color-fill-success-loud-hover: "#54f0af"
+      ha-color-fill-success-loud-active: "#3fe0a0"
+      ha-color-on-success-loud: "#060a1a"
+      ha-color-on-success-normal: "#3fe0a0"
+      ha-color-border-success-loud: "#3fe0a0"
+
+      primary-color: "#ffd56f"
+      # The accent is the rose firework, like the count next to Settings.
+      accent-color: "#ff5fa8"
+      text-accent-color: "#060a1a"
+      text-primary-color: "#060a1a"
+      primary-background-color: "#060a1a"
+      secondary-background-color: "#1f2844"
+      card-background-color: "#0e1530"
+      clear-background-color: "#060a1a"
+
+      # Cards with a warm glow of gold, on a dim gold edge.
+      ha-card-border-color: "#5f4801"
+      ha-card-box-shadow: "0 0 20px rgba(245, 201, 90, 0.2)"
+
+      # The scene: fireworks over a city on the water at midnight, a clock
+      # tower striking twelve, and the lights mirrored in the water. A
+      # picture Spook serves itself, in colours dark enough for the text on
+      # the page.
+      lovelace-background: "url('/api/spook/themes/new-years-eve.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #060a1a 0%, #0c1436 50%, #161f4a 100%)"
+
+      ha-color-text-primary: "#f2efe7"
+      ha-color-text-secondary: "#bec4d2"
+      primary-text-color: "#f2efe7"
+      secondary-text-color: "#bec4d2"
+      disabled-text-color: "#676f87"
+      state-icon-color: "#bec4d2"
+
+      error-color: "#fd6a63"
+      warning-color: "#ff9640"
+      success-color: "#3fe0a0"
+      info-color: "#8ec8ff"
+
+      codemirror-property: "#f5c95a"
+      codemirror-variable: "#f2efe7"
+      codemirror-def: "#f5c95a"
+      codemirror-keyword: "#fe72af"
+      codemirror-string: "#3fe0a0"
+      codemirror-string-2: "#3fe0a0"
+      codemirror-string2: "#3fe0a0"
+      codemirror-number: "#ff9640"
+      codemirror-atom: "#fe72af"
+      codemirror-builtin: "#8ec8ff"
+      codemirror-type: "#8ec8ff"
+      codemirror-qualifier: "#ff9640"
+      codemirror-variable-2: "#8ec8ff"
+      codemirror-variable-3: "#3fe0a0"
+      codemirror-tag: "#ff7971"
+      codemirror-meta: "#ff9640"
+      codemirror-attribute: "#f5c95a"
+      codemirror-operator: "#fe72af"
+      codemirror-comment: "#bec4d2"

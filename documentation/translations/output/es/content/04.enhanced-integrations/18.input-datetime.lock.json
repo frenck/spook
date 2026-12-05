@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "e5a0c251f852fadd",
-      "source": "2d9cb02279deaf3e",
+      "hash": "942040d82208b6d2",
+      "source": "5878cf0a59674eac",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -15,12 +15,12 @@
         "datetime": "fecha y hora"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "3834fc82ac7f7296",
-      "source": "4b0d56434b5b3b42",
+      "hash": "003aa54d012d056d",
+      "source": "1334a89e6b50959c",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -32,18 +32,20 @@
         "datetime": "fecha y hora"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "2298ac6321331667",
-      "source": "6b808c121174299f",
+      "hash": "1fa62736371dc807",
+      "source": "6d26092c11789d2d",
       "glossary": {
         "action": "acción",
+        "automation": "automatización",
+        "script": "script",
         "datetime": "fecha y hora"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-datetime",
@@ -137,9 +139,56 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-datetime",
+      "hash": "f851ffb5cd2b0246",
+      "source": "786db0a2752799c5",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Name": "Nombre",
+        "Has a date": "Tiene fecha",
+        "Has a time": "Tiene hora",
+        "Initial value": "Valor inicial",
+        "Icon": "Icono",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "boolean": "booleano",
+        "datetime": "fecha y hora",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "ae758bec3d344e46",
-      "source": "4759c34f27b633d5",
+      "hash": "f4697c7f0ac54c99",
+      "source": "f5d35fed2b0fdb34",
       "glossary": {
         "helper": "ayudante",
         "script": "script",
@@ -147,7 +196,7 @@
         "datetime": "fecha y hora"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

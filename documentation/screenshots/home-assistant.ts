@@ -15,13 +15,16 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 import { areaIds, entityIds, names } from "./names";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-export const CONTAINER = "spook-screenshots";
+// Another name for a second run next to this one, like from another
+// checkout: two runs with one name remove each other's Home Assistant.
+export const CONTAINER = process.env.HA_CONTAINER ?? "spook-screenshots";
 export const IMAGE =
   process.env.HA_IMAGE ?? "ghcr.io/home-assistant/home-assistant:stable";
 export const PORT = Number(process.env.HA_PORT ?? 18123);
@@ -93,7 +96,11 @@ function fillSeed(language: string, options: { asIds: boolean }): void {
 
   for (const file of readdirSync(FILLED_SEED, { recursive: true })) {
     const path = join(FILLED_SEED, String(file));
-    if (statSync(path).isFile()) {
+    // Images stay as they are: read as text, they come out broken. A list of
+    // what to skip, not of what to fill: the files in `.storage` have no
+    // extension at all.
+    const isImage = /^\.(png|jpe?g|webp|gif|ico)$/i.test(extname(path));
+    if (statSync(path).isFile() && !isImage) {
       writeFileSync(path, fill(readFileSync(path, "utf-8"), options));
     }
   }
@@ -443,6 +450,10 @@ const NAMED_IN_THE_REGISTRY = [
   "valve.garden_tap",
   "calendar.family",
   "todo.shopping_list",
+  // What the garage sensors left behind, see seed/custom_components.
+  "binary_sensor.garage_door_contact",
+  "sensor.garage_temperature",
+  "sensor.garage_sensor_battery",
 ];
 
 /**
@@ -593,10 +604,12 @@ async function leaveTraces(
     ],
   });
 
-  for (let copy = 0; copy < 2; copy++) {
+  // Behind two cache busters, so the browser loads the card twice. The
+  // same URL listed twice is loaded once, and Spook leaves that alone.
+  for (const version of [1, 2]) {
     await connection.call("lovelace/resources/create", {
       res_type: "module",
-      url: "/local/ghost-card.js",
+      url: `/local/ghost-card.js?v=${version}`,
     });
   }
 
@@ -701,6 +714,49 @@ async function addSpook(accessToken: string): Promise<void> {
 }
 
 /**
+ * Give the home a browser tab title and icon, the way Spook's panel does:
+ * the icon through Spook's upload, then both in Spook's settings. Here, once,
+ * because a second upload deletes the first icon, also from a shot taking
+ * its picture at that moment.
+ */
+async function setBrowserTab(
+  connection: Awaited<ReturnType<typeof connect>>,
+  accessToken: string,
+  language: string,
+): Promise<void> {
+  // A house on Home Assistant's blue, drawn here rather than kept as a file.
+  const icon = await sharp(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 24 24">
+        <rect width="24" height="24" rx="4" fill="#18bcf2"/>
+        <path transform="translate(3.6 3.6) scale(0.7)" fill="#fff" d="M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z"/>
+      </svg>`,
+    ),
+  )
+    .png()
+    .toBuffer();
+
+  const form = new FormData();
+  form.append("file", new Blob([icon], { type: "image/png" }), "icon.png");
+  const response = await fetch(`${BASE_URL}/api/spook/browser_tab/icon`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(
+      `Browser tab icon: ${response.status} ${await response.text()}`,
+    );
+  }
+  const image = await response.json();
+
+  await connection.call("spook/settings/update", {
+    browser_tab_title: names(language).name("examples.browser_tab"),
+    browser_tab_icon: image.id,
+  });
+}
+
+/**
  * Wait until Spook raised the repairs the seed config is built to cause,
  * so no screenshot is taken of a repairs dashboard that is still filling up.
  */
@@ -774,6 +830,7 @@ export async function setUp(language: string): Promise<void> {
 
   // Last, so Spook finds the home with its names in the language already.
   await addSpook(tokens.access_token);
+  await setBrowserTab(connection, tokens.access_token, language);
   await addTimeInState(connection, tokens.access_token, language);
 
   // One of each ghost hidden in the seed config.
@@ -797,6 +854,7 @@ export async function setUp(language: string): Promise<void> {
     "energy_unknown_references",
     "unknown_icons",
     "unused_blueprints",
+    "unknown_integration_entities",
   ]);
   await waitForBlueprintUpdate(connection);
   await ignoreOthers(connection);

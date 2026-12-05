@@ -513,6 +513,12 @@ class _StateWatcher(StateChangeWatcher):
     def _wanted(self, entity_ids: set[str]) -> set[str]:
         """Return what is left of the target after both filters.
 
+        Picking without a domain keeps to primary entities. Naming a domain
+        asks for every entity of it, like naming entities does: most update
+        entities are configuration entities, so keeping to primary ones there
+        would leave out nearly every firmware update. Entity categories that
+        are asked for by name always apply.
+
         Leaving out is done without the primary entities rule: excluding an
         area should exclude everything in it, the diagnostic entities too.
         Leaving out too much does no harm here, too little does.
@@ -524,7 +530,8 @@ class _StateWatcher(StateChangeWatcher):
             self._hass,
             entity_ids,
             include_entity_categories=(
-                self._picking or settings.include.entity_categories_explicit
+                settings.include.entity_categories_explicit
+                or (self._picking and not settings.include.domains)
             ),
         )
 
@@ -548,7 +555,9 @@ class _StateWatcher(StateChangeWatcher):
         """Return all registered and unregistered entities.
 
         The include and exclude filters in `_wanted()` decide which of these
-        entities are actually watched.
+        entities are actually watched. The entities without a registry entry
+        can only be picked by domain. Those are found when the registry changes,
+        not the moment their first state is written.
         """
         registry = er.async_get(self._hass)
         registered = set(registry.entities.keys())
@@ -859,6 +868,27 @@ class _StateWatcher(StateChangeWatcher):
             waiting.cancel()
         self._waiting.clear()
         self._states.clear()
+
+
+# What `async_watched_entity_ids` reads of an entity registry entry, for the
+# repairs that ask it: a target by area, device or label, hidden and config
+# or diagnostic entities left out, disabled ones too for a device, and the
+# integration, entry and device class filters. Next to the reader, so a new
+# filter comes with its field. The entity ID wakes a repair anyway.
+WATCHED_ENTITY_REGISTRY_FIELDS = frozenset(
+    {
+        "area_id",
+        "config_entry_id",
+        "device_class",
+        "device_id",
+        "disabled_by",
+        "entity_category",
+        "hidden_by",
+        "labels",
+        "original_device_class",
+        "platform",
+    }
+)
 
 
 @callback

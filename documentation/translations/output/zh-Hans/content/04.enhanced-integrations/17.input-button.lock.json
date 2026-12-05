@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a0b267b5b50f909b",
-      "source": "caccc3a039ac2c44",
+      "hash": "68fa4eaf01893c20",
+      "source": "0828b61d9417dbc7",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -14,12 +14,12 @@
         "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "b09b2db621bf0c19",
-      "source": "0a2bc2fe6ef86db2",
+      "hash": "4ac103d1c42850ac",
+      "source": "ad6d3758eb764b22",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -30,17 +30,19 @@
         "trigger": "触发条件"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b1fe0eb5ca168ddc",
-      "source": "2517ec4323ff6656",
+      "hash": "855c29b83311ff54",
+      "source": "13946493f6720ade",
       "glossary": {
-        "action": "动作"
+        "action": "动作",
+        "automation": "自动化",
+        "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-button",
@@ -129,16 +131,62 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "03b59cc43eb80461",
-      "source": "ab5bbd2537fedd8a",
+      "id": "update-an-input-button",
+      "hash": "e60094b91851a946",
+      "source": "dfef32295c861d44",
       "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Icon": "图标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "entity": "实体",
+        "entity ID": "实体标识符",
         "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "86e563797ad361f3",
+      "source": "7b31c1619f19d563",
+      "glossary": {
+        "automation": "自动化",
+        "helper": "辅助元素",
+        "icon": "图标",
         "script": "脚本",
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

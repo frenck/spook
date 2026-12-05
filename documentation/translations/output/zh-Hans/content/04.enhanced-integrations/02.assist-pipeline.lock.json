@@ -5,24 +5,82 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "00ec510668b30267",
-      "source": "221282145e770984",
-      "glossary": {},
+      "hash": "1cc5e23f3cfd5fb3",
+      "source": "f202c9224b8c8016",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "c74d20b7a4bc5637",
-      "source": "f91ccd7e3b280fc0",
+      "hash": "0600f7f0610f7ad6",
+      "source": "2165c2400856a78f",
       "glossary": {
         "Settings": "设置",
         "Voice assistants": "语音助手",
+        "action": "动作",
+        "automation": "自动化",
         "integration": "集成",
+        "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "feddd78fedb0243c",
+      "source": "72fd6392c986ac79",
+      "glossary": {
+        "action": "动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-preferred-pipeline",
+      "hash": "eb3f9f76dfe1da43",
+      "source": "d8d2ff13dc5daf47",
+      "glossary": {
+        "Add action": "添加动作",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "Description": "描述",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "device": "设备",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "user": "用户",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no targets": "无目标",
+        "optional": "可选",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -56,13 +114,13 @@
     },
     {
       "id": "use-cases",
-      "hash": "f410e1596d0c53ed",
-      "source": "ab947f925715c550",
+      "hash": "e22207236dd8ebbd",
+      "source": "d66e3ced9620a939",
       "glossary": {
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

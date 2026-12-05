@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A longer name: the matcher has no wildcard",
+    "protocol": "bluetooth",
+    "name": "Motion Mastery Remote",
+    "address": "AA:BB:CC:50:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A Motionblinds motor: Home Assistant's motionblinds_ble takes MOTION_ names",
+    "protocol": "bluetooth",
+    "name": "MOTION_1A2B",
+    "address": "AA:BB:CC:50:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

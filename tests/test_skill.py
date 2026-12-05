@@ -156,6 +156,21 @@ def test_every_trigger_and_condition_is_in_the_references(kind: str) -> None:
     assert {f"spook.{key}" for key in described} == _headings(f"{kind}.md")
 
 
+def test_every_helper_is_in_the_references() -> None:
+    """Every helper Spook ships has an entry, with its documentation."""
+    helpers = {
+        path.parent.name
+        for path in (SPOOK / "integrations").glob("*/manifest.json")
+        if json.loads(path.read_text(encoding="utf-8")).get("integration_type")
+        == "helper"
+    }
+    text = (REFERENCES / "helpers.md").read_text(encoding="utf-8")
+
+    assert helpers
+    assert helpers == set(re.findall(r"^### `([a-z_]+)`", text, re.MULTILINE))
+    assert text.count("Documentation: https://spook.boo/") == len(helpers)
+
+
 def test_every_repair_is_in_the_references() -> None:
     """Every repair Spook has a translation for has a line."""
     issues = json.loads(
@@ -165,6 +180,46 @@ def test_every_repair_is_in_the_references() -> None:
 
     listed = set(re.findall(r"^- `([a-z_]+)`:", text, re.MULTILINE))
     assert listed == set(issues)
+
+
+def test_every_topic_of_the_guide_is_in_the_references() -> None:
+    """Every topic spook__best_practices serves is a page, linked from the start."""
+    generator = _generator()
+    topics = sorted(path.stem for path in (SPOOK / "guides").glob("*.yaml"))
+    topics.remove("start")
+    start = (REFERENCES / "guide.md").read_text(encoding="utf-8")
+
+    assert topics
+    assert {generator.guide_file(topic) for topic in topics} == {
+        path.name for path in REFERENCES.glob("guide-*.md")
+    }
+    for topic in topics:
+        assert f"]({generator.guide_file(topic)})" in start
+
+
+def test_the_guide_starts_with_idempotent_or_an_event() -> None:
+    """The first thing the start says is the first decision for an automation."""
+    start = (REFERENCES / "guide.md").read_text(encoding="utf-8")
+    first = start.split("## The first decision", 1)[1].split("## ", 1)[0]
+
+    assert "idempotent" in first.lower()
+    assert "event automation" in first
+
+
+def test_a_rule_of_the_linter_is_in_the_guide_under_its_name() -> None:
+    """A line a draft can be checked for says which rule checks it."""
+    text = (REFERENCES / "guide-lights.md").read_text(encoding="utf-8")
+
+    assert "Rule `light_mireds` (removed): `spook__check_draft` finds it." in text
+
+
+def test_an_example_in_the_guide_is_a_block_of_yaml() -> None:
+    """An example stays YAML an agent can copy: fenced, and closed again."""
+    text = (REFERENCES / "guide-idempotent.md").read_text(encoding="utf-8")
+
+    assert text.count("  ```yaml\n") == 1
+    assert text.count("\n  ```\n") == 1
+    assert '\n  alias: "Hallway light"\n' in text
 
 
 def test_action_names_follow_the_domain_they_are_on() -> None:

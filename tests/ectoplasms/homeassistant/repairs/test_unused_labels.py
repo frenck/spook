@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 from datetime import timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.setup import async_setup_component
@@ -20,12 +22,27 @@ from custom_components.spook.ectoplasms.homeassistant.repairs.unused_labels impo
     SpookRepair,
 )
 from custom_components.spook.repairs import UnusedLabelFixFlow, async_create_fix_flow
+import pytest
+from tests.ectoplasms.homeassistant.repairs.tidiness_helpers import (
+    add_template_helper,
+    async_set_up_yaml_template,
+    entities_section,
+    on_a_view,
+    rendered,
+    set_dashboard,
+    shown_where,
+    tapped_to,
+    template_helper_sensor,
+    template_helper_switch,
+    yaml_template_sensor,
+    yaml_template_switch,
+)
+from tests.repair_helpers import wire_fix_flow
 
 if TYPE_CHECKING:
     from freezegun.api import FrozenDateTimeFactory
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
-    import pytest
 
 # Comfortably past the creation grace period.
 _AGED = timedelta(days=2)
@@ -40,9 +57,7 @@ def _flow_for(
     hass: HomeAssistant, label_id: str, label_name: str
 ) -> UnusedLabelFixFlow:
     """Build an unused-label fix flow as the framework would wire it up."""
-    flow = UnusedLabelFixFlow()
-    flow.hass = hass
-    flow.issue_id = _issue_id(label_id)
+    flow = wire_fix_flow(hass, UnusedLabelFixFlow(), _issue_id(label_id))
     flow.data = {"unused_label_id": label_id, "label": label_name}
     return flow
 
@@ -108,6 +123,55 @@ async def test_label_on_area_is_not_reported(
     await SpookRepair(hass).async_inspect()
 
     assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+async def test_label_a_count_helper_selects_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test an unused label a count helper counts is left alone.
+
+    Nothing carries it yet: the count waits for the first window to get it.
+    """
+    label = lr.async_get(hass).async_create("Windows")
+    MockConfigEntry(
+        domain="spook_count", options={"target": {"label_id": [label.label_id]}}
+    ).add_to_hass(hass)
+    freezer.tick(_AGED)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+async def test_a_count_helper_edited_to_select_a_label_clears_it(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test editing a count helper to follow a reported label takes it back."""
+    label = lr.async_get(hass).async_create("Windows")
+    count = MockConfigEntry(domain="spook_count", options={"target": {}})
+    count.add_to_hass(hass)
+    freezer.tick(_AGED)
+
+    repair = SpookRepair(hass)
+    await repair.async_activate()
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id))
+
+    hass.config_entries.async_update_entry(
+        count, options={"target": {"label_id": [label.label_id]}}
+    )
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+    await repair.async_deactivate()
 
 
 async def test_label_used_by_automation_is_not_reported(
@@ -293,3 +357,219 @@ async def test_a_label_put_to_use_since_is_left_alone(
     assert result["reason"] == "changed"
     assert lr.async_get(hass).async_get_label(label.label_id) is not None
     assert registry.async_get(entity.entity_id).labels == {label.label_id}
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        pytest.param(
+            template_helper_sensor("{{ label_entities('christmas') | count }}"),
+            id="template",
+        ),
+        pytest.param(template_helper_switch({"label_id": "christmas"}), id="action"),
+        pytest.param(
+            template_helper_switch({"label_id": "{{ 'christmas' }}"}),
+            id="quoted in a template",
+        ),
+        pytest.param(
+            template_helper_switch({"label_id": "{{ room }}"}, {"room": "christmas"}),
+            id="through a variable",
+        ),
+    ],
+)
+async def test_a_label_a_template_helper_uses_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    options: dict[str, Any],
+) -> None:
+    """Test a label a template helper made in the UI uses is left alone."""
+    label = lr.async_get(hass).async_create("Christmas")
+    freezer.tick(_AGED)
+    add_template_helper(hass, options)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+@pytest.mark.parametrize(
+    "section",
+    [
+        pytest.param(
+            yaml_template_sensor("{{ label_entities('christmas') | count }}"),
+            id="template",
+        ),
+        pytest.param(yaml_template_switch({"label_id": "christmas"}), id="action"),
+        pytest.param(
+            yaml_template_switch({"label_id": "{{ 'christmas' }}"}),
+            id="quoted in a template",
+        ),
+        pytest.param(
+            yaml_template_switch({"label_id": "{{ room }}"}, {"room": "christmas"}),
+            id="through a variable",
+        ),
+    ],
+)
+async def test_a_label_a_yaml_template_entity_uses_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    section: dict[str, Any],
+) -> None:
+    """Test a label a template entity from the `template:` section uses is left alone."""
+    label = lr.async_get(hass).async_create("Christmas")
+    freezer.tick(_AGED)
+    await async_set_up_yaml_template(hass, section)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+@pytest.mark.parametrize(
+    "dashboard",
+    [
+        pytest.param(on_a_view(tapped_to({"label_id": "christmas"})), id="tap action"),
+        pytest.param(
+            entities_section({"label_id": "christmas"}), id="entities section"
+        ),
+        pytest.param(on_a_view(shown_where({"label_id": "christmas"})), id="location"),
+        pytest.param(
+            on_a_view(
+                {"type": "markdown", "content": "{{ label_entities('Christmas') }}"}
+            ),
+            id="markdown",
+        ),
+    ],
+)
+async def test_a_label_a_dashboard_uses_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    dashboard: dict[str, Any],
+) -> None:
+    """Test a label a dashboard targets is left alone."""
+    label = lr.async_get(hass).async_create("Christmas")
+    freezer.tick(_AGED)
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+# A target of the label created as "Party", kept in a card template.
+_PARTY = tapped_to({"label_id": "party"})
+
+
+@pytest.mark.parametrize(
+    ("card", "root"),
+    [
+        (
+            {"type": "custom:button-card", "template": "party_button"},
+            {"button_card_templates": {"party_button": _PARTY}},
+        ),
+        (
+            {"type": "custom:button-card", "template": "filter"},
+            {"button_card_templates": {"filter": _PARTY}},
+        ),
+        (
+            {"type": "custom:decluttering-card", "template": "filter"},
+            {"decluttering_templates": {"filter": {"card": _PARTY}}},
+        ),
+    ],
+)
+async def test_a_label_a_root_card_template_uses_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    card: dict[str, Any],
+    root: dict[str, Any],
+) -> None:
+    """Test a label only a card template at the dashboard root names is left alone.
+
+    The view uses the template by its name only. The target is in the
+    template, kept at the root, and the frontend draws it on the view. Named
+    `filter`, the template is still read: there it is no auto-entities matcher.
+    """
+    label = lr.async_get(hass).async_create("Party")
+    freezer.tick(_AGED)
+    dashboard = on_a_view(card)
+    dashboard.update(root)
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+async def test_a_label_a_decluttering_card_fills_in_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a label a decluttering card fills its template's tap target in with.
+
+    The template targets `[[label]]`, the card on the view says which.
+    """
+    label = lr.async_get(hass).async_create("Party")
+    freezer.tick(_AGED)
+    dashboard = on_a_view(
+        {
+            "type": "custom:decluttering-card",
+            "template": "lights",
+            "variables": [{"label": "party"}],
+        }
+    )
+    dashboard["decluttering_templates"] = {
+        "lights": {"card": tapped_to({"label_id": "[[label]]"})}
+    }
+    set_dashboard(hass, dashboard)
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+async def test_a_label_a_template_names_by_name_is_not_reported(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a label a template looks up by its name is left alone."""
+    label = lr.async_get(hass).async_create("Christmas Lights")
+    freezer.tick(_AGED)
+    template = "{{ label_id('christmas lights') }}"
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "triggers": [],
+                "actions": [{"action": "notify.notify", "data": {"message": template}}],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    # The premise: Home Assistant finds the label by what the template says.
+    assert rendered(hass, template) == label.label_id
+
+    await SpookRepair(hass).async_inspect()
+
+    assert issue_registry.async_get_issue(DOMAIN, _issue_id(label.label_id)) is None
+
+
+async def test_a_label_a_dashboard_started_using_is_kept_by_the_button(
+    hass: HomeAssistant,
+) -> None:
+    """Test the button reads the dashboards again before it deletes."""
+    label = lr.async_get(hass).async_create("Christmas")
+    set_dashboard(hass, on_a_view(tapped_to({"label_id": label.label_id})))
+
+    result = await _flow_for(hass, label.label_id, "Christmas").async_step_remove()
+
+    assert result["type"] == FlowResultType.ABORT
+    assert result["reason"] == "changed"
+    assert lr.async_get(hass).async_get_label(label.label_id) is not None

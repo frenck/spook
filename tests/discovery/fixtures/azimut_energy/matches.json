@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An Azimut battery, as upstream's tests/test_config_flow.py announces it",
+    "type": "_azimut-broker._tcp.local.",
+    "name": "Zephyr Azimut Broker on azen-504589._azimut-broker._tcp.local.",
+    "hostname": "azen-504589.local.",
+    "ip_address": "192.168.1.100",
+    "port": 8883,
+    "properties": {}
+  }
+]

@@ -1,0 +1,30 @@
+source: https://www.home-assistant.io/integrations/scene/#applying-a-scene-without-defining-it
+note: >-
+  scene.apply takes the states to set under `entities`, keyed by entity ID,
+  with a state or a mapping of state and attributes as the value. The keys are
+  the references. A templated key is left alone, and `entities` handed to a
+  script is that script's own business.
+expect:
+  entities:
+    find: [light.living_room, light.ceiling]
+    not_find: [light.reading_lamp]
+---
+alias: Movie time
+triggers:
+  - trigger: state
+    entity_id: media_player.living_room_tv
+    to: playing
+actions:
+  - action: scene.apply
+    data:
+      transition: 2
+      entities:
+        light.living_room:
+          state: "on"
+          brightness: 40
+        light.ceiling: "off"
+        "{{ 'light.' ~ lamp }}": "off"
+  - action: script.remember_lights
+    data:
+      entities:
+        light.reading_lamp: "on"

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>boundary wire, perimeter wire, begrenzingsdraad, begrenzungsdraht, robot mower</keywords>
+    <next-to>robot-mower, grass, fence-electric</next-to>
+  </metadata>
+  <path d="M17.5 19.5H19C19.83 19.5 20.5 18.83 20.5 18V15.5H22V18C22 19.66 20.66 21 19 21H17.5ZM3.5 15.5V18C3.5 18.83 4.17 19.5 5 19.5H6.5V21H5C3.34 21 2 19.66 2 18V15.5ZM22 8H20.5V6C20.5 5.17 19.83 4.5 19 4.5H17.5V3H19C20.66 3 22 4.34 22 6ZM5 3H6.5V4.5H5C4.17 4.5 3.5 5.17 3.5 6V8H2V6C2 4.34 3.34 3 5 3ZM11 16.5C11 13 11.5 10 13 8.5C12.5 11 12.5 13.5 13 16.5ZM7 16.5C7 13.5 8 11.5 9.5 10C9 12 9 14 9.5 16.5ZM14.5 16.5C14.5 14 15.5 12 17 11C16.5 12.5 16.5 14.5 17 16.5ZM3.5 9.5V14H2V9.5ZM22 14H20.5V9.5H22ZM11.25 3V4.5H8V3ZM16 3V4.5H12.75V3ZM8 19.5H11.25V21H8ZM12.75 19.5H16V21H12.75Z"/>
+</svg>

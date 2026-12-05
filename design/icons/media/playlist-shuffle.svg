@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>playlist, queue, shuffle, random</keywords>
+    <next-to>playlist-music, playlist-play, shuffle-variant</next-to>
+  </metadata>
+  <path d="M3 6H14V8H3ZM3 10H14V12H3ZM14.53 22.03L13.47 20.97L18.72 15.72L17.77 14.77L22.5 13L20.73 17.73L19.78 16.78ZM3 14H10V16H3ZM18.21 19.77L19.27 18.71L19.78 19.22L20.73 18.27L22.5 23L17.77 21.23L18.72 20.28ZM13.47 15.03L14.53 13.97L16.79 16.23L15.73 17.29Z"/>
+</svg>

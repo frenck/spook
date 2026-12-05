@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "truenas_link",
+  "repository": "anto294/homeassistant-truenas",
+  "name": "TrueNAS Link",
+  "device": "TrueNAS SCALE system",
+  "reviewed": {
+    "ref": "v2.2.0",
+    "manifest_sha256": "a5c704beff3a8a63edf6bc2f66d0c367b1ea40db804bc41aa902a456b500b665",
+    "config_flow_sha256": "5349f15f6ae5d67ae93e7871ff6421c63a8ab01893bcb79e03b570e1c7fc408a",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:20-25 has one rule, _http._tcp named truenas*. config_flow.py:228-229 aborts unless the address Home Assistant hands over is IPv4. config_flow.py:237-246 takes the system by that address and shows the form, nothing sent to the system before the user confirms (config_flow.py:218-225). Upstream's tests/test_discovery.py announces it as truenas on _http._tcp, host name truenas.local., and its README says discovery is for a host name that starts with truenas"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "truenas*"
+      },
+      "require": [
+        {
+          "check": "address",
+          "value": "ipv4"
+        }
+      ],
+      "class": "b",
+      "evidence": "manifest.json:20-25 with config_flow.py:228-229: the same name upstream listens for, and the IPv4 address its step wants. truenas is iXsystems' product name and the system's default host name; no built-in integration takes the name on _http._tcp"
+    }
+  ]
+}

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "fb27282a9622bf6c",
-      "source": "c202c08d0744b396",
+      "hash": "591a83d92f998132",
+      "source": "e5a7af38432710c0",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "fe6c7a69a9280f9c",
-      "source": "7a369eeaa92297b8",
+      "hash": "f5460baeee84dbca",
+      "source": "662eaf1603f98725",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -30,17 +30,19 @@
         "optional": "facoltativo"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "77177d3a4840e701",
-      "source": "d6bef3be40b741b7",
+      "hash": "b47dad25a940465f",
+      "source": "77a0d747710d537d",
       "glossary": {
-        "action": "azione"
+        "action": "azione",
+        "automation": "automazione",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-text",
@@ -138,16 +140,69 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "1fc06870df8ddc64",
-      "source": "ee89b4aa3cd550d7",
+      "id": "update-an-input-text",
+      "hash": "25e898a6dd96d30d",
+      "source": "0071fc2de85e4a96",
       "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Name": "Nome",
+        "Initial value": "Valore iniziale",
+        "Minimum length": "Lunghezza minima",
+        "Maximum length": "Lunghezza massima",
+        "Pattern": "Pattern",
+        "Mode": "Modalità",
+        "Icon": "Icona",
+        "Unit of measurement": "Unità di misura",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "dashboard": "plancia",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "helper": "aiutante",
+        "icon": "icona",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "made in the UI": "creato nell'interfaccia",
+        "string": "stringa",
+        "integer": "intero",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "65678bf86d28d9fe",
+      "source": "600b243679d4f5f5",
+      "glossary": {
+        "automation": "automazione",
         "helper": "aiutante",
         "script": "script",
         "use cases": "casi d'uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

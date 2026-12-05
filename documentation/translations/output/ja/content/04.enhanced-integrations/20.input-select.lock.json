@@ -5,46 +5,47 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3394959c1b9e736b",
-      "source": "fe4a2ba405564943",
+      "hash": "63221048802922a1",
+      "source": "42e168e8feac4987",
       "glossary": {
         "action": "アクション",
         "helper": "ヘルパー",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "3af4293cc024efdc",
-      "source": "c89a989020522630",
+      "hash": "69921bd3aeca5cd1",
+      "source": "2e147ab7760f4790",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
         "condition": "条件",
         "helper": "ヘルパー",
         "integration": "統合",
+        "restart": "再起動",
         "trigger": "トリガー",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "753c4a4573828489",
-      "source": "5a1d8d541b3ac839",
+      "hash": "46eae56c2dc5009e",
+      "source": "a1f600029a03e2b7",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-select",
-      "hash": "4ec6800a2ef41a8a",
-      "source": "60ce32d4e1925c8f",
+      "hash": "26fbcedcd1a0d4ae",
+      "source": "7f141e7bfc34f6ec",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Create an input select 👻": "選択肢入力: 選択肢入力を作成 👻",
@@ -86,12 +87,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-select",
-      "hash": "0f424ef5ba8c1c41",
-      "source": "7324349b407e1966",
+      "hash": "97270cebe5e99e09",
+      "source": "169753f42545fd32",
       "glossary": {
         "Add action": "アクションを追加",
         "Input select: Delete an input select 👻": "選択肢入力: 選択肢入力を削除 👻",
@@ -129,7 +130,136 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-select",
+      "hash": "912903ffad04ec42",
+      "source": "8f943fa9606c5d08",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Options": "オプション",
+        "Initial option": "初期オプション",
+        "Icon": "アイコン",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-options",
+      "hash": "ccb8f56abcf84635",
+      "source": "3071cdf73fdf3a00",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Options": "オプション",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-options",
+      "hash": "ab31155ffda1199e",
+      "source": "edfdee5695c685b9",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Options": "オプション",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "helper": "ヘルパー",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "select-random-option",
@@ -271,18 +401,19 @@
     },
     {
       "id": "use-cases",
-      "hash": "da3856f82619ba81",
-      "source": "5c59df5a3620ca22",
+      "hash": "445e98b6d410cb7c",
+      "source": "4f85aab87ee016a3",
       "glossary": {
         "automation": "オートメーション",
         "helper": "ヘルパー",
         "person": "人",
+        "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

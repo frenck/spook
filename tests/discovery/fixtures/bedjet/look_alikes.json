@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A device on Microchip's RN4870 module named BEDJET, the matcher left out",
+    "protocol": "bluetooth",
+    "name": "BEDJET",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["49535343-fe7d-4ae5-8fa9-9fafd205e455"]
+  },
+  {
+    "about": "A BedJet heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "BEDJET_V3",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["00001000-bed0-0080-aa55-4265644a6574"]
+  }
+]

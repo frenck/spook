@@ -10,8 +10,9 @@ from custom_components.spook.reference_extraction import (
     AttributeValue,
     extract_state_references_from_config,
 )
-from custom_components.spook.template_extraction import (
-    extract_state_pairs_from_template,
+from custom_components.spook.template_reading import (
+    ComparedState,
+    state_pairs_in_template,
 )
 from tests.template_configs import shadowing_configs
 
@@ -31,8 +32,19 @@ def _trigger(**extra: Any) -> dict[str, Any]:
     return {"trigger": "state", "entity_id": "light.kitchen", **extra}
 
 
+def _compared(*states: str, negative: bool = False) -> set[tuple[str, ComparedState]]:
+    """Return states of the kitchen light, named together in one comparison."""
+    listed = frozenset(states)
+    return {
+        ("light.kitchen", ComparedState(state, negative=negative, listed=listed))
+        for state in states
+    }
+
+
 PAIR = {("light.kitchen", "On")}
-ON_AND_DIMMED = {("light.kitchen", "On"), ("light.kitchen", "Dimmed")}
+NOT_ON = _compared("On", negative=True)
+ON_AND_DIMMED = _compared("On", "Dimmed")
+NOT_ON_AND_DIMMED = _compared("On", "Dimmed", negative=True)
 
 
 @pytest.mark.parametrize(
@@ -40,8 +52,6 @@ ON_AND_DIMMED = {("light.kitchen", "On"), ("light.kitchen", "Dimmed")}
     [
         pytest.param({"triggers": [_trigger(to="On")]}, id="to"),
         pytest.param({"triggers": [_trigger(**{"from": "On"})]}, id="from"),
-        pytest.param({"triggers": [_trigger(not_to="On")]}, id="not to"),
-        pytest.param({"triggers": [_trigger(not_from="On")]}, id="not from"),
         pytest.param({"triggers": [_trigger(to=["On"])]}, id="list"),
         pytest.param(
             {
@@ -53,10 +63,6 @@ ON_AND_DIMMED = {("light.kitchen", "On"), ("light.kitchen", "Dimmed")}
         ),
         pytest.param({"conditions": [_condition()]}, id="condition"),
         pytest.param({"conditions": [_condition(state=["On"])]}, id="condition list"),
-        pytest.param(
-            {"conditions": [{"condition": "not", "conditions": [_condition()]}]},
-            id="not",
-        ),
         pytest.param(
             {"actions": [{"choose": [{"conditions": [_condition()], "sequence": []}]}]},
             id="choose",
@@ -112,6 +118,111 @@ def test_state_references_are_found(config: dict[str, Any]) -> None:
     assert extract_state_references_from_config(config).pairs == PAIR
 
 
+@pytest.mark.parametrize(
+    ("config", "expected"),
+    [
+        pytest.param({"triggers": [_trigger(not_to="On")]}, NOT_ON, id="not to"),
+        pytest.param({"triggers": [_trigger(not_from="On")]}, NOT_ON, id="not from"),
+        pytest.param(
+            {"triggers": [_trigger(not_to=["On", "Dimmed"])]},
+            NOT_ON_AND_DIMMED,
+            id="not to a list",
+        ),
+        pytest.param(
+            {"triggers": [_trigger(to=["On", "Dimmed"])]}, ON_AND_DIMMED, id="to a list"
+        ),
+        pytest.param(
+            {"triggers": [_trigger(**{"from": ["On", "Dimmed"]})]},
+            ON_AND_DIMMED,
+            id="from a list",
+        ),
+        pytest.param(
+            {"conditions": [_condition(state=["On", "Dimmed"])]},
+            ON_AND_DIMMED,
+            id="condition list",
+        ),
+        # A `not` holds when none of its conditions do: each state condition
+        # under it, through any `and` and `or`, is held to not be its state.
+        pytest.param(
+            {"conditions": [{"condition": "not", "conditions": [_condition()]}]},
+            NOT_ON,
+            id="not",
+        ),
+        pytest.param(
+            {"conditions": [{"condition": "not", "conditions": _condition()}]},
+            NOT_ON,
+            id="not with one condition",
+        ),
+        pytest.param({"conditions": [{"not": [_condition()]}]}, NOT_ON, id="not:"),
+        pytest.param(
+            {"conditions": [{"not": [_condition(state=["On", "Dimmed"])]}]},
+            NOT_ON_AND_DIMMED,
+            id="not around a list",
+        ),
+        pytest.param(
+            {
+                "conditions": [
+                    {
+                        "condition": "not",
+                        "conditions": [
+                            {"or": [{"and": [_condition()]}]},
+                        ],
+                    }
+                ]
+            },
+            NOT_ON,
+            id="not around or and and",
+        ),
+        pytest.param(
+            {
+                "conditions": [
+                    {"condition": "not", "conditions": [{"not": [_condition()]}]}
+                ]
+            },
+            PAIR,
+            id="not twice",
+        ),
+        pytest.param(
+            {
+                "actions": [
+                    {
+                        "if": [{"not": [_condition()]}],
+                        "then": [{"wait_for_trigger": [_trigger(to="On")]}],
+                    }
+                ]
+            },
+            NOT_ON | PAIR,
+            id="not ends with its conditions",
+        ),
+        # A template under a `not` is taken as it is written.
+        pytest.param(
+            {
+                "conditions": [
+                    {
+                        "not": [
+                            {
+                                "condition": "template",
+                                "value_template": "{{ is_state('light.kitchen', 'On') }}",
+                            }
+                        ]
+                    }
+                ]
+            },
+            PAIR,
+            id="template under a not",
+        ),
+    ],
+)
+def test_state_references_say_how_they_compare(
+    config: dict[str, Any], expected: set[tuple[str, ComparedState]]
+) -> None:
+    """Test a state named as one of a list, or as what it must not be, says so.
+
+    Each key is a comparison of its own.
+    """
+    assert extract_state_references_from_config(config).pairs == expected
+
+
 def test_every_entity_and_state_makes_a_pair() -> None:
     """Test several entities and several states make a pair each."""
     config = {
@@ -124,14 +235,16 @@ def test_every_entity_and_state_makes_a_pair() -> None:
             }
         ]
     }
+    off = ComparedState("Off", negative=False, listed=frozenset({"Off", "off"}))
+    lower_off = ComparedState("off", negative=False, listed=frozenset({"Off", "off"}))
 
     assert extract_state_references_from_config(config).pairs == {
         ("light.kitchen", "On"),
-        ("light.kitchen", "Off"),
-        ("light.kitchen", "off"),
+        ("light.kitchen", off),
+        ("light.kitchen", lower_off),
         ("light.hall", "On"),
-        ("light.hall", "Off"),
-        ("light.hall", "off"),
+        ("light.hall", off),
+        ("light.hall", lower_off),
     }
 
 
@@ -298,7 +411,10 @@ def test_spook_state_trigger_is_handed_back_whole() -> None:
 
     references = extract_state_references_from_config({"triggers": [named, not_text]})
 
-    assert sorted(state for _config, state in references.followed) == ["On", "off"]
+    assert {state for _config, state in references.followed} == {
+        "On",
+        ComparedState("off", negative=True, listed=frozenset({"off"})),
+    }
     assert all(config == named for config, _state in references.followed)
     assert not references.pairs
 
@@ -368,27 +484,32 @@ def test_as_text_tells_values_apart() -> None:
         ("{{ is_state('light.kitchen', 'On') }}", PAIR),
         ('{{ is_state("light.kitchen","On") }}', PAIR),
         ("{% if is_state('light.kitchen', 'On') %}{% endif %}", PAIR),
-        ("{{ not is_state('light.kitchen', 'On') }}", PAIR),
+        ("{{ not is_state('light.kitchen', 'On') }}", NOT_ON),
         # The test form, which is what Home Assistant offers besides the call.
         ("{{ 'light.kitchen' is is_state('On') }}", PAIR),
-        ("{{ 'light.kitchen' is not is_state('On') }}", PAIR),
+        ("{{ 'light.kitchen' is not is_state('On') }}", NOT_ON),
         # A list of states, which core's `is_state` takes as well.
         ("{{ is_state('light.kitchen', ['On', 'Dimmed']) }}", ON_AND_DIMMED),
         ("{{ is_state('light.kitchen', ['On',]) }}", PAIR),
         ("{{ 'light.kitchen' is is_state(['On', 'Dimmed']) }}", ON_AND_DIMMED),
-        ("{{ 'light.kitchen' is not is_state(['On']) }}", PAIR),
+        ("{{ 'light.kitchen' is not is_state(['On']) }}", NOT_ON),
         # Parentheses around one thing only group it.
         ("{{ is_state('light.kitchen', (['On', 'Dimmed'])) }}", ON_AND_DIMMED),
         ("{{ is_state('light.kitchen', ((['On']))) }}", PAIR),
         ("{{ is_state('light.kitchen', ('On')) }}", PAIR),
         ("{{ 'light.kitchen' is is_state((['On', 'Dimmed'])) }}", ON_AND_DIMMED),
         ("{{ 'light.kitchen' is is_state(('On')) }}", PAIR),
-        # Worked out while running, or more than one literal.
+        # Literals joined are the one state they make when it renders.
+        ("{{ is_state('light.kitchen', 'O' ~ 'n') }}", PAIR),
+        ("{{ is_state('light.kitchen', ['O' ~ 'n']) }}", PAIR),
+        ("{{ 'light.kitchen' is is_state('O' ~ 'n') }}", PAIR),
+        # A test takes one argument without parentheses too.
+        ("{{ 'light.kitchen' is is_state ['On'] }}", PAIR),
+        ("{{ 'light.kitchen' is is_state 'On' }}", PAIR),
+        # Worked out while running.
         ("{{ is_state(which, 'On') }}", set()),
         ("{{ is_state('light.kitchen', which) }}", set()),
-        ("{{ is_state('light.kitchen', 'O' ~ 'n') }}", set()),
         ("{{ is_state('light.kitchen', ['On', which]) }}", set()),
-        ("{{ is_state('light.kitchen', ['O' ~ 'n']) }}", set()),
         ("{{ is_state('light.kitchen', []) }}", set()),
         # Core only looks inside a list, so a tuple never matches.
         ("{{ is_state('light.kitchen', ('On', 'Dimmed')) }}", set()),
@@ -405,11 +526,8 @@ def test_as_text_tells_values_apart() -> None:
         ("{{ is_state('light.kitchen', ['On'] | reverse) }}", set()),
         ("{{ is_state('light.kitchen', ['On'].copy()) }}", set()),
         ("{{ 'light.kitchen' is is_state(['On'] + more) }}", set()),
-        ("{{ 'light.kitchen' is is_state ['On'] }}", set()),
         ("{{ -'light.kitchen' is is_state(['On']) }}", set()),
         ("{{ 'light.' 'light.kitchen' is is_state('On') }}", set()),
-        ("{{ 'light.kitchen' is is_state 'On' }}", set()),
-        ("{{ 'light.kitchen' is is_state('O' ~ 'n') }}", set()),
         ("{{ ('light.' ~ room) is is_state('On') }}", set()),
         # A test binds to the literal only, also after `~`.
         ("{{ prefix ~ 'light.kitchen' is is_state('On') }}", PAIR),
@@ -440,26 +558,26 @@ def test_state_pairs_in_templates(
     template: str, expected: set[tuple[str, str]]
 ) -> None:
     """Test only literal `is_state` pairs are read from a template."""
-    assert extract_state_pairs_from_template(template) == expected
+    assert state_pairs_in_template(template) == expected
 
 
 @pytest.mark.parametrize(
     ("template", "expected"),
     [
         ("{{ states('light.kitchen') == 'On' }}", PAIR),
-        ("{{ states('light.kitchen') != 'On' }}", PAIR),
+        ("{{ states('light.kitchen') != 'On' }}", NOT_ON),
         ("{{ 'On' == states('light.kitchen') }}", PAIR),
-        ("{{ 'On' != states('light.kitchen') }}", PAIR),
+        ("{{ 'On' != states('light.kitchen') }}", NOT_ON),
         ("{{ states.light.kitchen.state == 'On' }}", PAIR),
-        ("{{ 'On' != states.light.kitchen.state }}", PAIR),
+        ("{{ 'On' != states.light.kitchen.state }}", NOT_ON),
         ("{{ states('light.kitchen') in ['On', 'Dimmed'] }}", ON_AND_DIMMED),
-        ("{{ states('light.kitchen') not in ('On', 'Dimmed',) }}", ON_AND_DIMMED),
+        ("{{ states('light.kitchen') not in ('On', 'Dimmed',) }}", NOT_ON_AND_DIMMED),
         ("{{ states.light.kitchen.state in ('On',) }}", PAIR),
         # Around it: what is looser than a comparison, or opens and closes.
         ("{% if states('light.kitchen') == 'On' %}{% endif %}", PAIR),
         ("{% if x %}{% elif states('light.kitchen') == 'On' %}{% endif %}", PAIR),
         ("{% set on = states('light.kitchen') == 'On' %}", PAIR),
-        ("{{ not states('light.kitchen') == 'On' }}", PAIR),
+        ("{{ not states('light.kitchen') == 'On' }}", NOT_ON),
         ("{{ a and states('light.kitchen') == 'On' or b }}", PAIR),
         ("{{ 1 if states('light.kitchen') == 'On' else 2 }}", PAIR),
         ("{{ (states('light.kitchen') == 'On') }}", PAIR),
@@ -476,8 +594,6 @@ def test_state_pairs_in_templates(
         ("{{ states.light.kitchen.state_with_unit == 'On' }}", set()),
         ("{{ 'pre' ~ states('light.kitchen') == 'preOn' }}", set()),
         ("{{ states('light.kitchen') ~ 'x' == 'Onx' }}", set()),
-        ("{{ states('light.kitchen') == 'O' ~ 'n' }}", set()),
-        ("{{ 'O' ~ 'On' == states('light.kitchen') }}", set()),
         ("{{ states('light.kitchen') + 'x' == 'Onx' }}", set()),
         ("{{ - states('light.kitchen') == 'On' }}", set()),
         ("{{ states('light.kitchen') == 'On'.upper() }}", set()),
@@ -490,11 +606,15 @@ def test_state_pairs_in_templates(
         ("{{ 'x' is states.light.kitchen.state == 'On' }}", set()),
         ("{{ 'x' is not states.light.kitchen.state == 'On' }}", set()),
         ("{{ x is defined and states.light.kitchen.state == 'On' }}", PAIR),
-        # Chained, or another comparison right next to it.
-        ("{{ states('light.kitchen') == 'On' == x }}", set()),
-        ("{{ x == 'On' == states('light.kitchen') }}", set()),
-        ("{{ 1 < states('light.kitchen') == 'On' }}", set()),
-        ("{{ x in states('light.kitchen') == 'On' }}", set()),
+        # Literals joined are the one state they make. `~` binds tighter
+        # than `==`, so what is held is all of what it joins.
+        ("{{ states('light.kitchen') == 'O' ~ 'n' }}", PAIR),
+        ("{{ 'O' ~ 'On' == states('light.kitchen') }}", {("light.kitchen", "OOn")}),
+        # Chained: Python holds each side to the one next to it.
+        ("{{ states('light.kitchen') == 'On' == x }}", PAIR),
+        ("{{ x == 'On' == states('light.kitchen') }}", PAIR),
+        ("{{ 1 < states('light.kitchen') == 'On' }}", PAIR),
+        ("{{ x in states('light.kitchen') == 'On' }}", PAIR),
         # Not a literal, or not only literals.
         ("{{ states('light.kitchen') == which }}", set()),
         ("{{ states('light.kitchen') in ['On', which] }}", set()),
@@ -526,7 +646,82 @@ def test_state_comparisons_in_templates(
     template: str, expected: set[tuple[str, str]]
 ) -> None:
     """Test a state compared to literals is read only when nothing else takes part."""
-    assert extract_state_pairs_from_template(template) == expected
+    assert state_pairs_in_template(template) == expected
+
+
+@pytest.mark.parametrize(
+    ("template", "expected"),
+    [
+        # A `not` right before it, or before parentheses around just it.
+        ("{{ not (states('light.kitchen') == 'On') }}", NOT_ON),
+        ("{{ not 'On' == states('light.kitchen') }}", NOT_ON),
+        ("{{ not (is_state('light.kitchen', 'On')) }}", NOT_ON),
+        ("{{ not 'light.kitchen' is is_state('On') }}", NOT_ON),
+        ("{% if not is_state('light.kitchen', 'On') %}{% endif %}", NOT_ON),
+        # Twice turned around is back where it started.
+        ("{{ not states('light.kitchen') != 'On' }}", PAIR),
+        ("{{ not 'light.kitchen' is not is_state('On') }}", PAIR),
+        # A `not` that belongs to something else.
+        ("{{ not x or states('light.kitchen') == 'On' }}", PAIR),
+        ("{{ iif(states('light.kitchen') == 'On', 1, 2) }}", PAIR),
+        # Further away, through `and`, `or` and the branches of a ternary,
+        # the way `not (a and b)` is `not a or not b`.
+        ("{{ not (x and states('light.kitchen') == 'On') }}", NOT_ON),
+        ("{{ not (states('light.kitchen') == 'On' and x) }}", NOT_ON),
+        ("{{ not (true and states('light.kitchen') == 'On') }}", NOT_ON),
+        ("{{ not (x or (y and is_state('light.kitchen', 'On'))) }}", NOT_ON),
+        (
+            "{{ not (x or states('light.kitchen') in ['On', 'Dimmed']) }}",
+            NOT_ON_AND_DIMMED,
+        ),
+        (
+            "{% if not (x and states('light.kitchen') == 'On') %}{% endif %}",
+            NOT_ON,
+        ),
+        ("{{ not (is_state('light.kitchen', 'On') if x else y) }}", NOT_ON),
+        ("{{ not (y if x else is_state('light.kitchen', 'On')) }}", NOT_ON),
+        # Not the test of a ternary: that only picks a branch.
+        ("{{ not (x if is_state('light.kitchen', 'On') else y) }}", PAIR),
+        # A second `not` inside turns it back.
+        ("{{ not (x and not is_state('light.kitchen', 'On')) }}", PAIR),
+        ("{{ not (x and states('light.kitchen') != 'On') }}", PAIR),
+        # So does holding all of it to `false`, and holding it to `false`
+        # once more turns it around again.
+        ("{{ (is_state('light.kitchen', 'On') and x) == false }}", NOT_ON),
+        ("{{ not ((is_state('light.kitchen', 'On') and x) == false) }}", PAIR),
+        ("{{ (not (is_state('light.kitchen', 'On') and x)) == false }}", PAIR),
+        # The side Jinja never gets to is not read at all.
+        ("{{ not (false and is_state('light.kitchen', 'On')) }}", set()),
+        # Turned around once more, by a second `not` or by what it is then
+        # compared with: taken as it is written too.
+        ("{{ not not is_state('light.kitchen', 'On') }}", PAIR),
+        ("{{ not is_state('light.kitchen', 'On') == false }}", PAIR),
+        ("{{ not (states('light.kitchen') == 'On') is false }}", PAIR),
+        ("{{ not is_state('light.kitchen', 'On') in [false] }}", PAIR),
+        ("{{ not is_state('light.kitchen', 'On') not in [true] }}", PAIR),
+        # Parentheses around all of it do not hide a second turn.
+        ("{{ (not is_state('light.kitchen', 'On')) == false }}", PAIR),
+        ("{{ not (not is_state('light.kitchen', 'On')) }}", PAIR),
+        ("{{ ((not is_state('light.kitchen', 'On'))) is false }}", PAIR),
+        ("{{ not ((not is_state('light.kitchen', 'On'))) }}", PAIR),
+        # And they do not make a guard any less of one.
+        ("{{ not ((is_state('light.kitchen', 'On'))) }}", NOT_ON),
+        ("{{ not ((states('light.kitchen') == 'On')) }}", NOT_ON),
+        ("{{ (not is_state('light.kitchen', 'On')) }}", NOT_ON),
+        ("{{ x and (not is_state('light.kitchen', 'On')) }}", NOT_ON),
+        ("{{ iif(not is_state('light.kitchen', 'On'), 1, 2) }}", NOT_ON),
+        # Parentheses that belong to a call are no parentheses around it.
+        ("{{ not foo(is_state('light.kitchen', 'On')) }}", PAIR),
+        # A comma left behind the states does not move where the call ends.
+        ("{{ not is_state('light.kitchen', 'On',) }}", NOT_ON),
+        ("{{ not (is_state('light.kitchen', 'On',) and x) }}", NOT_ON),
+    ],
+)
+def test_a_not_next_to_a_comparison_turns_it_around(
+    template: str, expected: set[tuple[str, str | ComparedState]]
+) -> None:
+    """Test a `not` makes a comparison negative, and a second one turns it back."""
+    assert state_pairs_in_template(template) == expected
 
 
 def test_own_is_state_leaves_comparisons_alone() -> None:
@@ -535,14 +730,14 @@ def test_own_is_state_leaves_comparisons_alone() -> None:
     And the other way around: one bad name does not hide the other.
     """
     assert (
-        extract_state_pairs_from_template(
+        state_pairs_in_template(
             "{% macro is_state(a, b) %}{% endmacro %}"
             "{{ is_state('light.kitchen', 'Off') or states('light.kitchen') == 'On' }}"
         )
         == PAIR
     )
     assert (
-        extract_state_pairs_from_template(
+        state_pairs_in_template(
             "{% set states = {} %}{{ is_state('light.kitchen', 'On') }}"
         )
         == PAIR
@@ -616,11 +811,11 @@ def test_a_value_compared_as_text_is_written_down_apart() -> None:
     Each can have another best guess, and which one the issue shows must not
     depend on the order a set happens to give.
     """
-    # pylint: disable-next=import-outside-toplevel,protected-access
-    from custom_components.spook.repairs import _finding_reference  # noqa: PLC0415
+    # pylint: disable-next=import-outside-toplevel
+    from custom_components.spook.repairs import finding_reference  # noqa: PLC0415
 
-    core = _finding_reference("climate.hall", AttributeValue("hvac_action", "TRUE"))
-    spook = _finding_reference(
+    core = finding_reference("climate.hall", AttributeValue("hvac_action", "TRUE"))
+    spook = finding_reference(
         "climate.hall", AttributeValue("hvac_action", "TRUE", as_text=True)
     )
 

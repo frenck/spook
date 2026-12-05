@@ -1,0 +1,17 @@
+[
+  {
+    "about": "A MoreLinks ML gateway, its TXT record as upstream's tests/test_config_flow.py announces it; the instance name and address are made up",
+    "type": "_ml-gwconnect._tcp.local.",
+    "name": "Morelinks._ml-gwconnect._tcp.local.",
+    "hostname": "Morelinks.local.",
+    "ip_address": "192.168.1.68",
+    "port": 10009,
+    "properties": {
+      "md": "1",
+      "id": "HTG0M0000J0L00EQ",
+      "pv": "1",
+      "sv": "4.1.6-18",
+      "hv": ""
+    }
+  }
+]

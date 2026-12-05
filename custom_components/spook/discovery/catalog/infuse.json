@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "infuse",
+  "repository": "Manantra/ha-infuse",
+  "name": "Infuse Now Playing",
+  "device": "Infuse player with its Now Playing API on",
+  "reviewed": {
+    "ref": "v0.2.15",
+    "manifest_sha256": "83ded36edf38f7231781b054950d5a59f76ae9701cb7343085dcc350dd002b9b",
+    "config_flow_sha256": "7e763643b6ae6cf2bb7f1f575c22c06a0f83e514c9aac98d559cc8fe0570be5f",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:22-24 announces _infuse-np._tcp. config_flow.py:98-125 takes every announcement of it and only checks the API once the person confirms (127 onwards). Firecore's Infuse 8.5.9 and later announces this type, on a dynamic port, when Now Playing API is switched on (upstream docs/troubleshooting.md); upstream's tests/test_discovery.py uses Apple TV Infuse Player as the instance name"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_infuse-np._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:22-24. A type of Infuse's own, announced by Firecore's app, not by anything the integration's author ships. Home Assistant's apple_tv finds the Apple TV the app runs on, not the app's Now Playing API"
+    }
+  ]
+}

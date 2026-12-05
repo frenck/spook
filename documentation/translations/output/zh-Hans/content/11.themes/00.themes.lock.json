@@ -1,0 +1,118 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/00.themes.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/00.themes.md",
+  "language": "zh-Hans",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "c6957eaab9c342bd",
+      "source": "a45e0f8d1254ea88",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "3ba469969fde503c",
+      "source": "bb8c309ec932243a",
+      "glossary": {
+        "sidebar": "侧边栏"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "picking-a-theme",
+      "hash": "c0f782600a027fc4",
+      "source": "f6c3022548a5bad7",
+      "glossary": {
+        "Theme": "主题",
+        "Theme mode": "主题模式",
+        "Auto": "自动",
+        "Light": "浅色",
+        "Dark": "深色",
+        "Dark theme override": "深色主题覆盖",
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "integration": "集成",
+        "label": "标签",
+        "restart": "重启",
+        "sidebar": "侧边栏",
+        "known limitations": "已知限制",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "spook-theme",
+      "hash": "4f2c6c0480008718",
+      "source": "9df3c444556a0a97",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "for-your-eyes-and-your-screen",
+      "hash": "09e4650851550191",
+      "source": "cc2e8cea7de99e2b",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "classics",
+      "hash": "59ff5e713ce804b6",
+      "source": "816c8afca017cc52",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "neon",
+      "hash": "2b9a418f45b6775c",
+      "source": "3734dc1b6649724e",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "retro",
+      "hash": "0f48a512fc14479a",
+      "source": "22f893a094d41df6",
+      "glossary": {
+        "blueprint": "蓝图"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "calm",
+      "hash": "4010cea9aa2dcc7d",
+      "source": "db6faed64a96017f",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "seasons",
+      "hash": "283279783c12cdce",
+      "source": "0644f8008a12b984",
+      "glossary": {
+        "automation": "自动化"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "special-days",
+      "hash": "ef6b8e0310656d82",
+      "source": "a5a2b37fa4b0b17c",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>fire extinguisher, inspected, ok</keywords>
+    <next-to>fire-extinguisher, bell-check, fire-alert</next-to>
+  </metadata>
+  <path d="M8.5 7H9.75L10 5H8.25L4 7.5V9H2V6.5L8 3H10V2H12V3H14L15 2.5V5.5L14 5H12L12.25 7H13.5C14.33 7 15 7.67 15 8.5V15.35Q14.87 15.46 14.75 15.59L13.59 16.75Q12.23 18.1 13.53 19.51L15 21.12V22H7V8.5C7 7.67 7.67 7 8.5 7ZM17.75 21.16L15 18.16L16.16 17L17.75 18.59L21.34 15L22.5 16.41Z"/>
+</svg>

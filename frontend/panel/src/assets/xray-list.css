@@ -1,0 +1,275 @@
+/*
+ * X-ray's list, and the switch between the picture and the list. On the
+ * colours of `xray.css`, so both views are the same home in the same light.
+ */
+
+/* Picture or List. */
+.xray-views {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--xray-border);
+  border-radius: 12px;
+  background: var(--xray-panel);
+}
+
+.xray-views a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--xray-muted);
+}
+
+.xray-views a:hover {
+  color: var(--xray-highlighted);
+}
+
+.xray-views a[aria-current="page"] {
+  background: var(--xray-panel-2);
+  color: var(--xray-highlighted);
+  box-shadow: inset 0 0 0 1px var(--xray-border-2);
+}
+
+.xray-views a:focus-visible {
+  outline: 2px solid var(--xray-primary);
+  outline-offset: 1px;
+}
+
+/*
+ * A row. Branches step in by their level; a device sits under the icon of
+ * its area, as it has no arrow of its own.
+ */
+.xray-item {
+  outline: none;
+}
+
+.xray-row {
+  --step: 14px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-height: 40px;
+  margin-inline-start: calc((var(--level) - 1) * var(--step));
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms;
+}
+
+.xray-item:is([data-kind="device"], [data-kind="more"]) > .xray-row {
+  margin-inline-start: calc((var(--level) - 2) * var(--step) + 30px);
+  min-height: 36px;
+  padding-block: 4px;
+}
+
+.xray-row:hover {
+  background: color-mix(in oklab, var(--xray-text) 5%, transparent);
+}
+
+.xray-item:focus-visible > .xray-row {
+  box-shadow: 0 0 0 2px var(--xray-primary);
+  background: color-mix(in oklab, var(--xray-primary) 7%, transparent);
+}
+
+/* A floor, and the branches beside floors: a card of their own. */
+.xray-item[data-level="1"]:not([data-kind="device"], [data-kind="area"])
+  > .xray-row {
+  min-height: 52px;
+  margin-top: 10px;
+  background: var(--xray-panel);
+  border: 1px solid var(--xray-border);
+}
+
+.xray-item[data-level="1"]:first-child > .xray-row {
+  margin-top: 0;
+}
+
+.xray-item[data-level="1"]:not([data-kind="device"], [data-kind="area"])
+  > .xray-row
+  .xray-row-name {
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  letter-spacing: -0.01em;
+}
+
+.xray-chevron {
+  display: flex;
+  justify-content: center;
+  width: 18px;
+  flex: none;
+  color: var(--xray-dimmed);
+}
+
+.xray-row-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--xray-panel-2);
+  color: var(--xray-muted);
+  font-size: 16px;
+}
+
+.xray-row-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  flex: none;
+}
+
+.xray-row-dot .xray-square {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.xray-row-dot .xray-square[data-mark="hub"] {
+  border-radius: 50%;
+}
+
+/* One thing seen twice: a second square peeks out behind the first. */
+.xray-row-dot[data-twin]::before {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  transform: translate(3px, -3px);
+  box-shadow: inset 0 0 0 1.5px var(--xray-border-2);
+}
+
+.xray-row-words {
+  display: contents;
+}
+
+.xray-row-name {
+  min-width: 0;
+  font-weight: 650;
+  color: var(--xray-highlighted);
+}
+
+.xray-item:is([data-kind="device"], [data-kind="more"])
+  > .xray-row
+  .xray-row-name {
+  font-weight: 600;
+  color: var(--xray-text);
+}
+
+.xray-row-sentence {
+  order: 3;
+  flex-basis: 100%;
+  padding-inline-start: 22px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--xray-muted);
+}
+
+/* On a phone, a floor and an area say it with their badges alone. */
+.xray-item:not([data-kind="device"]) > .xray-row .xray-row-sentence {
+  display: none;
+}
+
+.xray-row-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+
+.xray-row-count {
+  min-width: 1.5em;
+  text-align: end;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--xray-text);
+}
+
+/* What a row needs a look for: an icon and a word or a number. */
+.xray-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  border: 1px solid var(--xray-border);
+  background: var(--xray-panel-2);
+  color: var(--xray-muted);
+}
+
+.xray-tag[data-tone="bad"] {
+  color: var(--xray-bad);
+  background: color-mix(in oklab, var(--xray-bad) 12%, transparent);
+  border-color: color-mix(in oklab, var(--xray-bad) 50%, transparent);
+}
+
+.xray-tag[data-tone="warn"] {
+  color: var(--xray-warn);
+  background: color-mix(in oklab, var(--xray-warn) 12%, transparent);
+  border-color: color-mix(in oklab, var(--xray-warn) 50%, transparent);
+}
+
+.xray-tag[data-tone="hub"] {
+  color: var(--xray-primary);
+  background: color-mix(in oklab, var(--xray-primary) 12%, transparent);
+  border-color: color-mix(in oklab, var(--xray-primary) 40%, transparent);
+}
+
+@media (min-width: 640px) {
+  .xray-row {
+    --step: 28px;
+    flex-wrap: nowrap;
+    column-gap: 10px;
+    padding-inline: 12px;
+    font-size: 13.5px;
+  }
+
+  .xray-item:is([data-kind="device"], [data-kind="more"]) > .xray-row {
+    margin-inline-start: calc((var(--level) - 2) * var(--step) + 34px);
+  }
+
+  .xray-row-name {
+    white-space: nowrap;
+  }
+
+  .xray-row-sentence,
+  .xray-item:not([data-kind="device"]) > .xray-row .xray-row-sentence {
+    display: block;
+    order: 0;
+    flex-basis: auto;
+    min-width: 0;
+    padding-inline-start: 0;
+    font-size: 12.5px;
+  }
+
+  .xray-row-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xray-row {
+    transition: none;
+  }
+}

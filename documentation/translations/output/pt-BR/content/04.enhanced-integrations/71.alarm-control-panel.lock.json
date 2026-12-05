@@ -1,0 +1,81 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/71.alarm-control-panel.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/71.alarm-control-panel.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "02562a7cd1892f42",
+      "source": "4a6c38336bf76dc2",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "a7d21f0056acfd69",
+      "source": "3dedb69af9514c84",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "integration": "integração",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "835bc84a8804ad4d",
+      "source": "490ff3eebbffcb47",
+      "glossary": {
+        "action": "ação",
+        "integration": "integração"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-default-code",
+      "hash": "16e0d52f0499c532",
+      "source": "e401ab135a8a626f",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Entity": "Entidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "logs": "logs",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "9dd72a20477684db",
+      "source": "cd2db2a25eff2646",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

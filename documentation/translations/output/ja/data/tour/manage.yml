@@ -7,10 +7,15 @@ order: 3
 title: SpookがHome Assistantに追加するものすべて
 description: Spookは、すでに使っているHome Assistantの場所にアクション、ヘルパー、センサーを追加します。ゴーストで検索すれば、全部見えます。
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 道具箱
+  description: 👻と入力すると、Spookが追加するものがすべて見えます。
+
 hero:
   headline: 道具箱のその他 🧰
   title: 👻と入力。全部見えます。
-  description: Spookは{actions}個のアクション、3つのヘルパー、そして家の中のあらゆるものを数えるセンサーを追加します。覚えるリストはありません。アクションやヘルパーを追加するときにゴーストで検索すれば、Spookが持ってくるものだけが出てきます。どの言語でも使えます。
+  description: Spookは{actions}個のアクション、7つのヘルパー、そして家の中のあらゆるものを数えるセンサーを追加します。覚えるリストはありません。アクションやヘルパーを追加するときにゴーストで検索すれば、Spookが持ってくるものだけが出てきます。どの言語でも使えます。
   screenshot: actions-ghost-search
   alt: Home Assistantの「アクションを追加」ダイアログ。ゴーストの絵文字で検索し、スヌーズ、温度を上げる、位置を上げるなどのSpookのアクションが一覧になっています。
 
@@ -46,6 +51,12 @@ sections:
       - title: 状態の継続時間
         description: ドアがいつから閉まっているか。「最終変更」と違って、再起動してもやり直しになりません。
         icon: i-mdi-timer-sand
+      - title: 属性をセンサーに
+        description: サーモスタットの設定温度を属性から取り出し、長期統計付きのセンサーにします。
+        icon: i-mdi-format-list-bulleted-type
+      - title: 定期タスク
+        description: フィルターを90日ごとに交換。期限、次の期限、そして終わったら押すボタン。
+        icon: i-mdi-calendar-refresh
 
 more:
   title: 道具箱を掘り下げる
@@ -59,7 +70,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: ヘルパー
-      description: 反転、キャリブレーション、状態の継続時間の説明。
+      description: 反転、キャリブレーション、読み取り専用コピー、状態の継続時間、属性をセンサーに、定期タスクの説明。
       icon: i-mdi-tools
       to: /helpers
     - title: 統合

@@ -43,6 +43,42 @@ export function websiteNode(language: string): StructuredNode {
   };
 }
 
+/** Who wrote a post on the blog, by the name its front matter uses. */
+function authorNode(author: string): StructuredNode {
+  return author === "frenck"
+    ? { "@id": FRENCK_ID }
+    : { "@type": "Person", name: author };
+}
+
+/** A post on the blog, in English or in the language it was translated to. */
+export function blogPostingNode(post: {
+  url: string;
+  language: string;
+  title: string;
+  description: string;
+  date: string;
+  updated?: string;
+  authors: string[];
+  image?: string;
+}): StructuredNode {
+  return {
+    "@type": "BlogPosting",
+    "@id": `${post.url}#article`,
+    headline: post.title,
+    description: post.description,
+    url: post.url,
+    mainEntityOfPage: post.url,
+    inLanguage: post.language,
+    datePublished: post.date,
+    dateModified: post.updated ?? post.date,
+    author: post.authors.map(authorNode),
+    publisher: { "@id": FRENCK_ID },
+    isPartOf: { "@id": WEBSITE_ID },
+    about: { "@id": SPOOK_ID },
+    ...(post.image && { image: post.image }),
+  };
+}
+
 /** Plain text for structured data: Markdown links and emphasis taken out. */
 export function plainText(text: string): string {
   return text

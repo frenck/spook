@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>roof window, rain, alert, left open</keywords>
+    <next-to>window-closed, home-roof, window-shutter-alert</next-to>
+  </metadata>
+  <path d="M8 2H19L12 22H1ZM7.2 10L3.7 20H10.7L14.2 10ZM9.3 4L7.9 8H14.9L16.3 4ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

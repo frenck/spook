@@ -1,0 +1,63 @@
+# Home Assistant Colour Blind Red-Green: Home Assistant's own look, without
+# red against green.
+#
+# For protanopia and deuteranopia, where red and green look alike. Danger
+# and errors turn vermillion, success turns a bluish green, and warnings
+# turn amber. The bluish green is the one a simulation of both keeps
+# furthest from the blue of information and from the vermillion of danger.
+#
+# Each new colour has exactly the lightness of the one it replaces, so
+# every contrast stays what it was; only the hue moves.
+Home Assistant Colour Blind Red-Green 👻:
+  # Danger and errors: vermillion, on the scale the red was on.
+  ha-color-red-05: "#1e0e03"
+  ha-color-red-10: "#301807"
+  ha-color-red-20: "#4f290f"
+  ha-color-red-30: "#6f360f"
+  ha-color-red-40: "#963e04"
+  ha-color-red-50: "#b75c1f"
+  ha-color-red-60: "#ed701d"
+  ha-color-red-70: "#fc9450"
+  ha-color-red-80: "#ffbb8e"
+  ha-color-red-90: "#ffdfca"
+  ha-color-red-95: "#fff0e7"
+
+  # Success: a bluish green.
+  ha-color-green-05: "#031612"
+  ha-color-green-10: "#05221e"
+  ha-color-green-20: "#0a3931"
+  ha-color-green-30: "#0a4f43"
+  ha-color-green-40: "#036554"
+  ha-color-green-50: "#00866f"
+  ha-color-green-60: "#00a88c"
+  ha-color-green-70: "#31c3aa"
+  ha-color-green-80: "#71dbca"
+  ha-color-green-90: "#baf1e7"
+  ha-color-green-95: "#e0f8f4"
+
+  # Warning: amber.
+  ha-color-orange-05: "#191100"
+  ha-color-orange-10: "#271c00"
+  ha-color-orange-20: "#432f00"
+  ha-color-orange-30: "#5c4000"
+  ha-color-orange-40: "#765200"
+  ha-color-orange-50: "#9b6c00"
+  ha-color-orange-60: "#c48a00"
+  ha-color-orange-70: "#e7a200"
+  ha-color-orange-80: "#ffbf28"
+  ha-color-orange-90: "#ffe3a0"
+  ha-color-orange-95: "#fff2d2"
+
+  # States that were red or green, like a lock that is open or locked, and
+  # the colours of errors, warnings and success.
+  red-color: "#dc5f0c"
+  green-color: "#2bad98"
+  light-green-color: "#32c8af"
+  error-color: "#be6122"
+  warning-color: "#f4ab00"
+  success-color: "#289f8b"
+
+  # Both modes, on Home Assistant's own light and dark.
+  modes:
+    light: {}
+    dark: {}

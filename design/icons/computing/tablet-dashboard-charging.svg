@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>wall tablet, dashboard, charging, battery</keywords>
+    <next-to>tablet-dashboard, cellphone-charging, battery-charging</next-to>
+  </metadata>
+  <path d="M3 4H21C22.1 4 23 4.9 23 6V18C23 19.1 22.1 20 21 20H3C1.9 20 1 19.1 1 18V6C1 4.9 1.9 4 3 4ZM5 6V18H19V6ZM7 8H13V13H7ZM7 14H13V16H7ZM16.8 8L16.4 11.2H18.4L15.2 16L15.6 12.8H13.6Z"/>
+</svg>

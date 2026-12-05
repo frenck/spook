@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Link Plus hub, its name and TXT id as upstream's config_flow.py describes them",
+    "type": "_lightwave._tcp.local.",
+    "name": "Lightwave Link Plus 310BD2._lightwave._tcp.local.",
+    "hostname": "lightwave.local.",
+    "ip_address": "192.168.1.100",
+    "port": 80,
+    "properties": {
+      "id": "BC310BD2"
+    }
+  }
+]

@@ -19,10 +19,7 @@ from .reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from .template_extraction import (
-    extract_template_strings_from_config,
-    extract_user_ids_from_template,
-)
+from .template_reading import user_ids_in_configuration
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -145,8 +142,13 @@ def extract_user_ids_from_dashboard_node(node: Any) -> set[str]:
     return found
 
 
+@per_dashboard_node
 def extract_user_ids_from_view(view: Any) -> set[str]:
-    """Return the user IDs named anywhere in a view, its own `visible` too."""
+    """Return the user IDs named anywhere in a view, its own `visible` too.
+
+    Remembered apart from `extract_user_ids_from_dashboard_node`: the same
+    view read as any other part of a dashboard leaves its `visible` out.
+    """
     found: set[str] = set()
     _walk(view, found, is_view=True)
     return found
@@ -201,7 +203,6 @@ def extract_user_ids_from_config(config: Any) -> set[str]:
 
     found: set[str] = set()
     _add_event_trigger_users(running, found)
-    for template in extract_template_strings_from_config(running):
-        found.update(extract_user_ids_from_template(template, shadowed))
+    found.update(user_ids_in_configuration(running, shadowed))
 
     return {value for value in found if is_user_id_shaped(value)}

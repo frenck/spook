@@ -1,0 +1,79 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/70.lock.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/70.lock.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "1b11acc6cd2005ef",
+      "source": "d05f0f4f2769c3ed",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "4356831529d29576",
+      "source": "1e1ec8ae518ede8e",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "integration": "integratie",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "b795da9bbed75226",
+      "source": "54141adb2f50e5f0",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-default-code",
+      "hash": "8746a3286189f82a",
+      "source": "d9f624fb1a6a6700",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "label": "label",
+        "logs": "logboeken",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "e5d8147b09e56242",
+      "source": "1a246d00b8faa142",
+      "glossary": {
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

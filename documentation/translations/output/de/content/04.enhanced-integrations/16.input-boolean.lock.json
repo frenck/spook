@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3d4944ec2c99ca74",
-      "source": "f2502ef89cdafcfa",
+      "hash": "e19bca5c9b657574",
+      "source": "078a78028e2dffeb",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,12 +14,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "21576491059f6f84",
-      "source": "7223843f7c43b55c",
+      "hash": "dce34b56ea62a640",
+      "source": "8ce2f4371fcc5f5c",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -31,22 +31,22 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "28ba42ed796da0e9",
-      "source": "6fbf57ab0d3babea",
+      "hash": "ef5744239bbf6c18",
+      "source": "3db18690dbd7a98a",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "fb881fbb2ab09aa8",
-      "source": "a4f1fd02469c1216",
+      "hash": "22c71ea1e456acbe",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input boolean: Create an input boolean 👻": "Boolesche Eingabe: Schalter-Helfer anlegen 👻",
@@ -69,12 +69,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "7d25c159b5c8bb89",
-      "source": "10f448373f41db35",
+      "hash": "0075597f714d8573",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Input boolean: Delete an input boolean 👻": "Boolesche Eingabe: Schalter-Helfer löschen 👻",
@@ -93,18 +93,98 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
-      "id": "use-cases",
-      "hash": "16abce41fd72a398",
-      "source": "06da78e35d12b180",
+      "id": "update-an-input-boolean",
+      "hash": "64ab055c4b38523b",
+      "source": "a88aac4edd33d6ed",
       "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Name": "Name",
+        "Initial value": "Startwert",
+        "Icon": "Symbol",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
         "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "restart": "neu starten",
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "6c5e43b9e8b73940",
+      "source": "d31fdc62bc4baa75",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "16c871197a38710e",
+      "source": "d69dd0bc48c933cf",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "device": "Gerät",
+        "floor": "Etage",
+        "label": "Label",
+        "restart": "neu starten",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "use-cases",
+      "hash": "eaa2ff7a4e32d73f",
+      "source": "6e7e38edd7c4ab95",
+      "glossary": {
+        "automation": "Automation",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "script": "Skript"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     }
   ]
 }

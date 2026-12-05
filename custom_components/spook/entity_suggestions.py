@@ -2,27 +2,35 @@
 
 Turns a flat list of unknown entity IDs into a bulleted description that,
 where possible, explains why an entity is unknown: it was deleted (with
-when and by which integration), or a similarly named entity exists that
-was likely the intended target. Purely cosmetic; it never changes which
-entities are reported.
+when and by which integration), it was renamed (to what, and when), or a
+similarly named entity exists that was likely the intended target. Purely
+cosmetic; it never changes which entities are reported.
 """
 
 from __future__ import annotations
 
 import difflib
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.core import callback
+from homeassistant.helpers import entity_registry as er
 
 from .entity_filtering import (
     async_get_all_entity_ids_by_domain,
-    async_get_deleted_entities,
     async_get_rename_suggestion_cache,
+    is_not_an_entity_id,
+)
+from .entity_renames import async_get_entity_renames
+from .removal_evidence import (
+    async_deleted_entry,
+    async_removed_on_purpose,
+    is_registry_id_shaped,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable
 
     from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import entity_registry as er
 
 # Only suggest a rename when the names are quite close, to avoid pointing
 # at an unrelated entity.
@@ -71,7 +79,6 @@ def async_describe_warmed_unknown_entities(
     `async_warm_rename_suggestions`. Anything it missed is compared right
     here on the event loop, which is the stall the warming exists to avoid.
     """
-    deleted_by_entity_id = async_get_deleted_entities(hass)
     known_by_domain = async_get_all_entity_ids_by_domain(hass)
     suggestions = async_get_rename_suggestion_cache(hass)
     # Parenthesized, like the deleted-on and did-you-mean details below.
@@ -80,8 +87,8 @@ def async_describe_warmed_unknown_entities(
     return "\n".join(
         f"- `{entity_id}`"
         + _detail(
+            hass,
             entity_id,
-            deleted_by_entity_id,
             known_by_domain,
             suggestions,
             referenced_by,
@@ -91,17 +98,46 @@ def async_describe_warmed_unknown_entities(
     )
 
 
+@callback
+def async_is_said_to_be_no_entity_id(hass: HomeAssistant, value: str) -> bool:
+    """Return whether an issue lists this as something that is no entity ID.
+
+    An entity registry ID no entry has is an entity reference all the same,
+    only written the other way. It is described with the entities that do not
+    exist, so a deleted one can say what it was. One that resolves is only
+    ever reported where Home Assistant takes no registry ID at all.
+    """
+    if is_registry_id_shaped(value):
+        return er.async_get(hass).entities.get_entry(value) is not None
+    return is_not_an_entity_id(value)
+
+
 def _detail(
+    hass: HomeAssistant,
     entity_id: str,
-    deleted_by_entity_id: dict[str, er.DeletedRegistryEntry],
     known_by_domain: dict[str, list[str]],
     suggestions: dict[str, str | None],
     referenced_by: Collection[str],
 ) -> str:
-    """Return the trailing detail for a single unknown entity ID."""
-    if (deleted := deleted_by_entity_id.get(entity_id)) is not None:
+    """Return the trailing detail for a single unknown entity ID.
+
+    Saying "deleted" is what a fix flow promises to act on, so it says so
+    exactly when there is proof of it, asked the way the fix asks.
+    """
+    if is_registry_id_shaped(entity_id):
+        return _registry_id_detail(hass, entity_id)
+
+    if (deleted := async_deleted_entry(hass, entity_id)) is not None:
         when = deleted.modified_at.date().isoformat()
         return f" (deleted on {when}, was provided by `{deleted.platform}`)"
+
+    # Spook saw this one being renamed, which beats any guess at what it
+    # was meant to be.
+    if (
+        rename := async_get_entity_renames(hass).async_renamed_to(entity_id)
+    ) is not None:
+        when = rename.renamed_at.date().isoformat()
+        return f" (renamed to `{rename.entity_id}` on {when})"
 
     # The suggestion is shared by every repair, so it is only here, where it
     # is known who references the entity, that pointing at itself shows.
@@ -110,6 +146,105 @@ def _detail(
         return ""
 
     return f" (did you mean `{match}`?)"
+
+
+def _registry_id_detail(hass: HomeAssistant, registry_id: str) -> str:
+    """Return the trailing detail for an entity registry ID that is unknown.
+
+    Nobody recognizes an entity by its registry ID, so the entity ID it was
+    is named as well, while Home Assistant still remembers it.
+    """
+    if (deleted := async_deleted_entry(hass, registry_id)) is not None:
+        when = deleted.modified_at.date().isoformat()
+        return (
+            f" (deleted on {when}, was `{deleted.entity_id}`, "
+            f"provided by `{deleted.platform}`)"
+        )
+
+    if async_removed_on_purpose(hass, [registry_id]):
+        return " (deleted)"
+
+    return ""
+
+
+def async_explain_warmed_unknown_entity(
+    hass: HomeAssistant,
+    entity_id: str,
+    *,
+    referenced_by: Collection[str] = (),
+) -> dict[str, Any]:
+    """Return what is known of one unknown entity ID, as data.
+
+    The same findings `_detail` writes into a sentence, for a reader that
+    is not a person: whether it was deleted or renamed, and what it was
+    likely meant to be, with why. Its suggestion should be warmed already,
+    like for the sentence.
+    """
+    explained: dict[str, Any] = {"reference": entity_id}
+
+    if async_is_said_to_be_no_entity_id(hass, entity_id):
+        explained["status"] = "not_an_entity_id"
+        return explained
+
+    if is_registry_id_shaped(entity_id):
+        if (deleted := async_deleted_entry(hass, entity_id)) is not None:
+            explained.update(
+                status="deleted",
+                deleted_on=deleted.modified_at.date().isoformat(),
+                was=deleted.entity_id,
+                provided_by=deleted.platform,
+            )
+        elif async_removed_on_purpose(hass, [entity_id]):
+            explained["status"] = "deleted"
+        else:
+            explained["status"] = "unknown"
+        explained["candidates"] = []
+        return explained
+
+    if (deleted := async_deleted_entry(hass, entity_id)) is not None:
+        explained.update(
+            status="deleted",
+            deleted_on=deleted.modified_at.date().isoformat(),
+            provided_by=deleted.platform,
+            candidates=[],
+        )
+        return explained
+
+    if (
+        rename := async_get_entity_renames(hass).async_renamed_to(entity_id)
+    ) is not None:
+        explained.update(
+            status="renamed",
+            candidates=[
+                {
+                    "entity_id": rename.entity_id,
+                    "reason": "renamed",
+                    "renamed_on": rename.renamed_at.date().isoformat(),
+                }
+            ],
+        )
+        return explained
+
+    explained["status"] = "unknown"
+    match = _rename_suggestion(
+        entity_id,
+        async_get_all_entity_ids_by_domain(hass),
+        async_get_rename_suggestion_cache(hass),
+    )
+    if match is None or match in referenced_by:
+        explained["candidates"] = []
+        return explained
+
+    explained["candidates"] = [
+        {
+            "entity_id": match,
+            "reason": (
+                "same_id_other_case" if match == entity_id.lower() else "similar_name"
+            ),
+            "similarity": similarity(entity_id, match),
+        }
+    ]
+    return explained
 
 
 def _rename_suggestion(
@@ -145,13 +280,34 @@ def _closest_known_entity_id(
     if lower_cased != entity_id and lower_cased in known:
         return lower_cased
 
+    # Compared without the domain. Every candidate shares it, and comparing
+    # it as well gave each one a head start: `binary_sensor.front_door`
+    # came out at 0.81 against `binary_sensor.back_door`, past the cutoff,
+    # for two different doors.
+    domain = lower_cased.partition(".")[0]
+    object_id = entity_id.partition(".")[2]
     matches = difflib.get_close_matches(
-        entity_id,
-        known,
+        object_id,
+        [known_id.partition(".")[2] for known_id in known],
         n=1,
         cutoff=_RENAME_SIMILARITY_CUTOFF,
     )
-    return matches[0] if matches else None
+    return f"{domain}.{matches[0]}" if matches else None
+
+
+def similarity(entity_id: str, suggestion: str) -> float:
+    """Return how alike two entity IDs of a domain are, from 0 to 1.
+
+    The same measure the suggestion is picked by, rounded for a reader.
+    SequenceMatcher is not symmetric: `get_close_matches` compares each
+    candidate against the missing one, so this does too.
+    """
+    return round(
+        difflib.SequenceMatcher(
+            None, suggestion.partition(".")[2], entity_id.partition(".")[2]
+        ).ratio(),
+        2,
+    )
 
 
 def _work_out_suggestions(
@@ -183,15 +339,21 @@ async def async_warm_rename_suggestions(
     worked out where it always was, on the event loop. Which is the one
     outcome worth avoiding, so nothing here returns without filling the cache.
     """
-    deleted_by_entity_id = async_get_deleted_entities(hass)
     suggestions = async_get_rename_suggestion_cache(hass)
 
-    # Deleted entities never reach the comparison: Spook has something better
-    # to say about those, and says it instead.
+    # Deleted and renamed entities never reach the comparison: Spook has
+    # something better to say about those, and says it instead. Asked the way
+    # the description asks, so that the two agree on which ones those are: one
+    # Home Assistant has forgotten deleting gets a suggestion, and needs it
+    # worked out here.
+    renames = async_get_entity_renames(hass)
     missing = [
         entity_id
         for entity_id in entity_ids
-        if entity_id not in suggestions and entity_id not in deleted_by_entity_id
+        if entity_id not in suggestions
+        and not is_registry_id_shaped(entity_id)
+        and async_deleted_entry(hass, entity_id) is None
+        and renames.async_renamed_to(entity_id) is None
     ]
     if not missing:
         return

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>folding door, bifold, vouwwand, closed</keywords>
+    <next-to>door-closed, door-sliding, blinds-vertical</next-to>
+  </metadata>
+  <path d="M2 19H3V5C3 3.9 3.9 3 5 3H19C20.1 3 21 3.9 21 5V19H22V21H2ZM19 19V5H15.33V19H19ZM8.67 19V5H5V19H8.67ZM13.83 19V5H10.17V19H13.83Z"/>
+</svg>

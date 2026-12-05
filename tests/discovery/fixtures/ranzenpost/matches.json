@@ -1,0 +1,28 @@
+[
+  {
+    "about": "The Ranzenpost (IServ) app, added from its own repository",
+    "protocol": "apps",
+    "service": "ranzenpost",
+    "slug": "75fd3202_ranzenpost",
+    "name": "Ranzenpost (IServ)",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "host": "75fd3202-ranzenpost",
+      "port": 8099,
+      "token": "a-token"
+    }
+  },
+  {
+    "protocol": "apps",
+    "service": "ranzenpost",
+    "slug": "local_ranzenpost",
+    "name": "Ranzenpost (IServ)",
+    "uuid": "5c3e1a7f9b2d4e8a8f61c0d2b4a6e913",
+    "config": {
+      "host": "75fd3202-ranzenpost",
+      "port": 8099,
+      "token": "a-token"
+    },
+    "about": "The same app, copied in by hand"
+  }
+]

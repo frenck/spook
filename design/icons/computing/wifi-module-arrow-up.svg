@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>esp32, ota, firmware, update</keywords>
+    <next-to>wifi-arrow-up, developer-board, memory-arrow-down</next-to>
+  </metadata>
+  <path d="M6 2H18C18.83 2 19.5 2.67 19.5 3.5V12.17L19.41 12.09Q18.71 11.38 18 11.38Q17.85 11.38 17.7 11.41V3.8H6.3V20.2H15V22H6C5.17 22 4.5 21.33 4.5 20.5V3.5C4.5 2.67 5.17 2 6 2ZM8 11H16C16.28 11 16.5 11.22 16.5 11.5V12.17L12.59 16.09Q12 16.67 12 17.5Q12 19.5 14 19.5H8C7.72 19.5 7.5 19.28 7.5 19V11.5C7.5 11.22 7.72 11 8 11ZM7.3 9.5V4.9H11.37V7.7H12.63V4.9H16.7V9.5H15.3V6.3H14.03V9.1H9.97V6.3H8.7V9.5ZM17 22V17.5H14L18 13.5L22 17.5H19V22Z"/>
+</svg>

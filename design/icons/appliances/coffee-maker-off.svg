@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>coffee maker, coffee machine, espresso, kitchen, off</keywords>
+    <next-to>coffee-maker, coffee-off, kettle-off</next-to>
+  </metadata>
+  <path d="M4 5.89L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L20 21.89V22H6C4.9 22 4 21.1 4 20ZM18 6C18 6.55 17.55 7 17 7H10.2L8 4.8V4H7.2L5.32 2.12C5.53 2.04 5.76 2 6 2H20V4H18ZM9.11 11L6 7.89V20H10.03C8.81 19.09 8 17.64 8 16V11H9.11ZM14.2 11H18V14.8ZM13 8C13.55 8 14 8.45 14 9C14 9.49 13.65 9.9 13.18 9.98L12.02 8.82C12.1 8.35 12.51 8 13 8ZM18.11 20L17.04 18.93C16.74 19.34 16.38 19.7 15.97 20H18.11Z"/>
+</svg>

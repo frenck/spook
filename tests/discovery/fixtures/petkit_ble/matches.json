@@ -1,0 +1,38 @@
+[
+  {
+    "about": "A fountain advertising its model, as const.py:21 describes it",
+    "protocol": "bluetooth",
+    "name": "Petkit_W4X",
+    "address": "A4:C1:38:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A fountain advertising its model, as const.py:21 describes it",
+    "protocol": "bluetooth",
+    "name": "Petkit_W5C",
+    "address": "A4:C1:38:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A fountain advertising its model, as const.py:21 describes it",
+    "protocol": "bluetooth",
+    "name": "Petkit_CTW2_100",
+    "address": "A4:C1:38:00:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A fountain advertising its model, as const.py:21 describes it",
+    "protocol": "bluetooth",
+    "name": "Petkit_CTW3_100",
+    "address": "A4:C1:38:00:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

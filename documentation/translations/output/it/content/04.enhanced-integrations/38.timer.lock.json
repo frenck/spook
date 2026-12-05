@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ece671e75e0bea1a",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "3cc2c234febce9a3",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f172567b266c59c4",
-      "source": "51e0c09893147eb0",
+      "hash": "9a46392146114d57",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "azione",
         "automation": "automazione",
@@ -27,17 +27,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "78930b5b50d98c75",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "c33ccf5b6fa44722",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -132,6 +132,54 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "36519d5a2ae29efe",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Name": "Nome",
+        "Duration": "Durata",
+        "Restore": "Ripristina",
+        "Icon": "Icona",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "entity": "entità",
+        "entity ID": "ID entità",
+        "helper": "aiutante",
+        "icon": "icona",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "made in the UI": "creato nell'interfaccia",
+        "string": "stringa",
+        "boolean": "booleano",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "28b2f978d43ab356",
       "source": "4ee0679030720850",
@@ -172,9 +220,53 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "21eae519feb04c72",
+      "source": "fddb4c336e359ca1",
+      "glossary": {
+        "Add action": "Aggiungi azione",
+        "Targets": "Destinatari",
+        "Mode": "Modalità",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "area": "area",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "condition": "condizione",
+        "device": "dispositivo",
+        "floor": "piano",
+        "label": "etichetta",
+        "restart": "riavviare",
+        "script": "script",
+        "template": "modello",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example actions in YAML": "esempi di azioni in YAML",
+        "action properties": "proprietà dell'azione",
+        "action data parameters": "parametri dei dati dell'azione",
+        "default / example": "predefinito / esempio",
+        "action name": "nome dell'azione",
+        "action targets": "destinatari dell'azione",
+        "action response": "risposta dell'azione",
+        "spook's influence": "influenza di Spook",
+        "tools": "strumenti",
+        "no response": "nessuna risposta",
+        "newly added action": "nuova azione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "try this action": "prova questa azione"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "04dac493562bb83d",
-      "source": "05296846e851cdd2",
+      "hash": "50b9aab559bc67e7",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "azione",
         "helper": "aiutante",
@@ -182,7 +274,7 @@
         "use cases": "casi d'uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -15,8 +15,8 @@
     },
     {
       "id": "intro",
-      "hash": "0703380c5e37765a",
-      "source": "b332de73b99d2503",
+      "hash": "033c163f8f11cf80",
+      "source": "b2d6f5dd7cadd692",
       "glossary": {
         "Add condition": "Añadir condición",
         "automation": "automatización",
@@ -25,7 +25,7 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "triggered-by-a-user",
@@ -49,6 +49,14 @@
       },
       "model": "manual",
       "date": "2026-11-25"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "0ac6281cdd10d4f0",
+      "source": "064fbedc77941b1d",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f43a054e812344a2",
-      "source": "51d8c9478e482e7b",
+      "hash": "366e0bf8ac3bb484",
+      "source": "2f827315f974bf0c",
       "glossary": {
         "action": "ação"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "6273537bc4c6d6c9",
-      "source": "8b54b85f9c1d8267",
+      "hash": "95a318476d32a2d4",
+      "source": "9f5d7b0ea6b9fbf3",
       "glossary": {
         "action": "ação",
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "actions",
-      "hash": "0f14eecc29696d8b",
-      "source": "6478f1a9c84e7fda",
+      "hash": "7f39162b2d587d68",
+      "source": "2ae336e7877e86e1",
       "glossary": {
         "action": "ação"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "set-brightness",
@@ -160,9 +160,57 @@
       "date": "2026-11-26"
     },
     {
+      "id": "increase-color-temperature",
+      "hash": "fdb1c5073d50f014",
+      "source": "bd8042e4f5374c08",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Step": "Passo",
+        "Transition": "Transição",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "decrease-color-temperature",
+      "hash": "febaf0a45e2903b4",
+      "source": "309056dcf21a62ee",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Step": "Passo",
+        "Transition": "Transição",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
       "id": "set-effect",
-      "hash": "74bc61800acdb26a",
-      "source": "6c539ad29ad73a46",
+      "hash": "5ceb992275550668",
+      "source": "b78e0693e297e3f3",
       "glossary": {
         "Add action": "Adicionar ação",
         "Light: Set effect 👻": "Luz: Definir o efeito 👻",
@@ -182,7 +230,135 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "next-and-previous-effect",
+      "hash": "ab9744d3a1bf3395",
+      "source": "8a9355b401b892dc",
+      "glossary": {
+        "Options": "Opções",
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Cycle": "Cíclico",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "e26b7548af9c21d5",
+      "source": "3e3172b45570d5c6",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "41c4bb9b788202b9",
+      "source": "9dc80b7c1a80981b",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "fade",
+      "hash": "9be2697a32ddb30e",
+      "source": "89798e9b94815320",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Brightness": "Brilho",
+        "Color temperature": "Temperatura da cor",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "stop-fade",
+      "hash": "1305225026294090",
+      "source": "f527f16c3ac4e8bb",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "action": "ação",
+        "area": "área",
+        "automation": "automação",
+        "label": "etiqueta",
+        "script": "script",
+        "snooze": "adiar",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     }
   ]
 }

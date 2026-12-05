@@ -1,0 +1,16 @@
+[
+  {
+    "about": "A BK215 battery, as upstream's tests/test_config_flow.py mimics the announcement it observed",
+    "type": "_http._tcp.local.",
+    "name": "hp-bk215-001._http._tcp.local.",
+    "hostname": "hp-bk215-001.local.",
+    "ip_address": "192.168.1.130",
+    "port": 80,
+    "properties": {
+      "id": "HP-BK215-001",
+      "port": "8000",
+      "fw_ver": "1.2.3",
+      "model": "BK215"
+    }
+  }
+]

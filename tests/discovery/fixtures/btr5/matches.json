@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A BTR5 as upstream's README and tests show it",
+    "protocol": "bluetooth",
+    "name": "FiiO BTR5",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

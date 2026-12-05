@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "41cd2442f9f33253",
-      "source": "bc779e482b62634b",
+      "hash": "79005434ed422892",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "acción",
         "condition": "condición",
@@ -27,7 +27,7 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -328,8 +328,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "c891f1f29563212a",
-      "source": "c798b51a6f8bce1a",
+      "hash": "27db0d8d406b6468",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -364,7 +364,7 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
@@ -652,8 +652,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "e884b599d3bc50d6",
-      "source": "866a5e56881d8fca",
+      "hash": "ef3dd2f4a290f15c",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -702,7 +702,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -730,6 +730,41 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-signed-in",
+      "hash": "53ec96700d2eea39",
+      "source": "d654229687fc88f9",
+      "glossary": {
+        "When": "Cuando",
+        "Add trigger": "Añadir disparador",
+        "People": "Personas",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "label": "etiqueta",
+        "script": "script",
+        "trigger": "disparador",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example triggers in yaml": "ejemplos de disparadores en YAML",
+        "trigger properties": "propiedades del disparador",
+        "trigger options": "opciones del disparador",
+        "default / example": "predeterminado / ejemplo",
+        "trigger name": "nombre del disparador",
+        "spook's influence": "influencia de Spook",
+        "newly added trigger": "disparador nuevo",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "all-of-these-happened",
@@ -812,8 +847,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "79d5678068871365",
-      "source": "8adbd6b409afb132",
+      "hash": "1e01b981809e1971",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -849,12 +884,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "25c6abdf95469fc1",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "a0c62565b8c578f6",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -887,12 +922,12 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "f546fd4a03f464fb",
-      "source": "864d0b78f09b0013",
+      "hash": "3478b4be800768c1",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -925,7 +960,7 @@
         "string": "cadena"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",
@@ -970,8 +1005,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "01af0f0ed6a4a843",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "ad8d06d6c5594456",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -987,6 +1022,7 @@
         "condition": "condición",
         "cover": "persiana",
         "entity": "entidad",
+        "helper": "ayudante",
         "label": "etiqueta",
         "script": "script",
         "state": "estado",
@@ -1006,7 +1042,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",
@@ -1094,6 +1130,40 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "c38941788aac7afd",
+      "source": "6dd96bb7425e9628",
+      "glossary": {
+        "And if": "Y si",
+        "Add condition": "Añadir condición",
+        "People": "Personas",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "label": "etiqueta",
+        "user": "usuario",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example conditions in yaml": "ejemplos de condiciones en YAML",
+        "condition properties": "propiedades de la condición",
+        "condition options": "opciones de la condición",
+        "default / example": "predeterminado / ejemplo",
+        "condition name": "nombre de la condición",
+        "spook's influence": "influencia de Spook",
+        "newly added condition": "condición nueva",
+        "string": "cadena",
+        "list of strings": "lista de cadenas",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

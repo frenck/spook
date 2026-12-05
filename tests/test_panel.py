@@ -1,0 +1,486 @@
+"""Tests for Spook's panel and X-ray's item in the sidebar.
+
+The panel is there whenever Spook is and a build of it exists. X-ray's item
+follows its setting on top of that.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
+
+from homeassistant.components import frontend
+from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.core import CoreState
+from homeassistant.setup import async_setup_component
+
+from custom_components import spook
+from custom_components.spook import panel, static_files
+from custom_components.spook.const import DOMAIN
+from custom_components.spook.settings import (
+    XRAY_IN_SIDEBAR,
+    async_get_settings,
+    async_setup_settings,
+)
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from pytest_homeassistant.typing import WebSocketGenerator
+
+    from homeassistant.config_entries import ConfigEntry
+    from homeassistant.core import HomeAssistant
+
+PANEL_ENTRY = f"{static_files.STATIC_URL}/panel/spook-panel.js"
+
+
+class _NoServices:
+    """Service manager that sets up no actions."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the service manager."""
+        self.hass = hass
+
+    async def async_setup(self) -> None:
+        """Set up no services."""
+
+    def async_on_unload(self) -> None:
+        """Unload no services."""
+
+
+class _NoRepairs:
+    """Repair manager that sets up no repairs."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the repair manager."""
+        self.hass = hass
+
+    async def async_setup(self, *, spread_first_inspections: bool = False) -> None:
+        """Set up no repairs."""
+
+    async def async_on_unload(self) -> None:
+        """Unload no repairs."""
+
+    def async_note_the_unload(self) -> None:
+        """Note an unload, with no rules to stop switching."""
+
+
+def _build(static_path: Path, content: str = "// Boo!\n") -> None:
+    """Put the panel where a build puts it."""
+    (static_path / "panel").mkdir(parents=True, exist_ok=True)
+    (static_path / "panel" / "spook-panel.js").write_text(content)
+    (static_path / "panel" / "spook-panel.css").write_text("/* Boo! */\n")
+
+
+@pytest.fixture(name="static_path")
+def fixture_static_path() -> Path:
+    """Return where Spook looks for its built files in this test, not built yet.
+
+    Not the checkout's: `no_built_frontends` in the conftest points it at a
+    directory of the test's own.
+    """
+    return static_files.STATIC_PATH
+
+
+@pytest.fixture(name="set_up_spook")
+async def fixture_set_up_spook(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    skip_dependency_setup: None,
+) -> MockConfigEntry:
+    """Have Spook ready to set up, with the frontend, and little else.
+
+    The repairs, actions and platforms stay out: setting them up takes long,
+    and the panel does not care whether they are there.
+    """
+    _ = skip_dependency_setup
+
+    # With dependencies skipped, these would not be there. The frontend's
+    # files are not installed for the tests, so it gets an empty development
+    # checkout. Panels do not care either way.
+    assert await async_setup_component(hass, "http", {})
+    (tmp_path / "frontend" / "hass_frontend").mkdir(parents=True)
+    assert await async_setup_component(
+        hass, "frontend", {"frontend": {"development_repo": str(tmp_path / "frontend")}}
+    )
+
+    async def _async_forward_no_platforms(
+        _hass: HomeAssistant, _entry: ConfigEntry
+    ) -> None:
+        """Forward no ectoplasm setup."""
+
+    monkeypatch.setattr(spook, "PLATFORMS", [])
+    monkeypatch.setattr(spook, "link_sub_integrations", lambda _hass: set())
+    monkeypatch.setattr(spook, "async_forward_setup_entry", _async_forward_no_platforms)
+    monkeypatch.setattr(spook, "SpookServiceManager", _NoServices)
+    monkeypatch.setattr(spook, "SpookRepairManager", _NoRepairs)
+    hass.set_state(CoreState.running)
+
+    entry = MockConfigEntry(domain=DOMAIN, title="Your homie", data={})
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def _set_up(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Set Spook up, and wait for it to be done."""
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+
+def _spook_panel(hass: HomeAssistant) -> Any:
+    """Return the panel at /spook, or None."""
+    return hass.data.get(DATA_PANELS, {}).get(panel.PANEL_URL_PATH)
+
+
+async def test_the_panel_is_there_with_a_build(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the panel is there when there is a build, without a switch.
+
+    In an iframe, behind the gear on Spook's card, for administrators, and
+    not in the sidebar.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    registered = _spook_panel(hass)
+    assert registered is not None
+    assert registered.require_admin is True
+    assert registered.config_panel_domain == DOMAIN
+    assert registered.sidebar_title is None
+    assert registered.sidebar_icon is None
+
+    config = registered.config["_panel_custom"]
+    assert config["name"] == "spook-panel"
+    assert config["embed_iframe"] is True
+    assert config["module_url"].startswith(f"{PANEL_ENTRY}?v=")
+
+
+async def test_no_panel_without_a_build(
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a checkout nobody built shows no panel, and says why at debug."""
+    with caplog.at_level(logging.DEBUG, logger="custom_components.spook"):
+        await _set_up(hass, set_up_spook)
+
+    assert _spook_panel(hass) is None
+    assert any(
+        record.levelno == logging.DEBUG and "not built" in record.getMessage()
+        for record in caplog.records
+    )
+
+
+async def test_an_unload_removes_the_panel(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test unloading Spook takes the panel away."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    assert _spook_panel(hass) is not None
+
+    assert await hass.config_entries.async_unload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+    assert _spook_panel(hass) is None
+
+
+async def test_taking_the_panel_away_twice_is_fine(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test what takes the panel away can be called again without a complaint."""
+    _ = set_up_spook
+
+    # Set up on its own, to hold what takes it away: Spook is not loaded, so
+    # the version comes from here.
+    # pylint: disable-next=too-few-public-methods
+    class _Released:
+        version = "4.0.0"
+
+    monkeypatch.setattr(
+        panel, "async_get_loaded_integration", lambda _hass, _domain: _Released
+    )
+    _build(static_path)
+    remove = await panel.async_setup_panel(hass)
+    assert _spook_panel(hass) is not None
+
+    remove()
+    remove()
+
+    assert _spook_panel(hass) is None
+
+
+async def test_an_unload_without_a_build_has_nothing_to_remove(
+    hass: HomeAssistant,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test unloading a Spook that showed no panel does not trip over it."""
+    await _set_up(hass, set_up_spook)
+
+    assert await hass.config_entries.async_unload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
+    assert _spook_panel(hass) is None
+
+
+async def test_a_reload_keeps_one_panel(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a reload of Spook puts the panel back, without a conflict."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    assert await hass.config_entries.async_reload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
+    assert _spook_panel(hass) is not None
+
+
+async def test_only_administrators_get_the_panel(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the frontend hands the panel to administrators only."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id({"type": "get_panels"})
+    assert panel.PANEL_URL_PATH in (await admin.receive_json())["result"]
+
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    await user.send_json_auto_id({"type": "get_panels"})
+    assert panel.PANEL_URL_PATH not in (await user.receive_json())["result"]
+
+
+async def test_a_checkout_busts_the_cache_by_content(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a checkout, version 0.0.0, puts a hash of the build in the URL.
+
+    The files are cached for a month, and a checkout's version never
+    changes. So a new build has to make a new URL, or the browser keeps the
+    old one.
+    """
+    _build(static_path, "// Boo!\n")
+    await _set_up(hass, set_up_spook)
+    first = _spook_panel(hass).config["_panel_custom"]["module_url"]
+
+    _build(static_path, "// Boo! Again.\n")
+    assert await hass.config_entries.async_reload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+    second = _spook_panel(hass).config["_panel_custom"]["module_url"]
+
+    assert first != second
+    assert "0.0.0" not in first
+
+
+async def test_a_release_busts_the_cache_by_version(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a release puts its version in the URL, which a release changes."""
+
+    # pylint: disable-next=too-few-public-methods
+    class _Released:
+        version = "4.0.0"
+
+    monkeypatch.setattr(
+        panel, "async_get_loaded_integration", lambda _hass, _domain: _Released
+    )
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    assert (
+        _spook_panel(hass).config["_panel_custom"]["module_url"]
+        == f"{PANEL_ENTRY}?v=4.0.0"
+    )
+
+
+def _xray_item(hass: HomeAssistant) -> Any:
+    """Return X-ray's item in the sidebar, at /xray, or None."""
+    return hass.data.get(DATA_PANELS, {}).get(panel.XRAY_URL_PATH)
+
+
+async def _set_xray_in_sidebar(hass: HomeAssistant, *, shown: bool) -> None:
+    """Flip the setting, the way the websocket command does, and wait."""
+    async_get_settings(hass).async_set_switches({XRAY_IN_SIDEBAR: shown})
+    await hass.async_block_till_done()
+
+
+async def test_xray_is_in_the_sidebar_by_default(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test X-ray gets an item of its own in the sidebar, without a switch flipped.
+
+    The same build as Spook's panel, told to show X-ray alone, for
+    administrators. An item in the sidebar, not a config panel.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    item = _xray_item(hass)
+    assert item is not None
+    assert item.sidebar_title == "X-ray"
+    assert item.sidebar_icon == "spook:xray"
+    assert item.require_admin is True
+    assert item.config_panel_domain is None
+    assert item.config["page"] == "xray"
+
+    config = item.config["_panel_custom"]
+    assert config["name"] == "spook-panel"
+    assert config["embed_iframe"] is True
+    assert (
+        config["module_url"] == _spook_panel(hass).config["_panel_custom"]["module_url"]
+    )
+
+
+async def test_the_setting_takes_xray_out_of_the_sidebar_and_back(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the setting is followed both ways while Home Assistant runs.
+
+    Spook's panel stays all along: X-ray is still a tab in it.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    await _set_xray_in_sidebar(hass, shown=False)
+    assert _xray_item(hass) is None
+    assert _spook_panel(hass) is not None
+
+    await _set_xray_in_sidebar(hass, shown=True)
+    assert _xray_item(hass) is not None
+
+
+async def test_xray_stays_out_of_the_sidebar_when_switched_off_before(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a setting switched off in an earlier run keeps the item away."""
+    _build(static_path)
+    await async_setup_settings(hass)
+    async_get_settings(hass).async_set_switches({XRAY_IN_SIDEBAR: False})
+
+    await _set_up(hass, set_up_spook)
+
+    assert _spook_panel(hass) is not None
+    assert _xray_item(hass) is None
+
+
+async def test_flipping_the_setting_twice_in_a_row_registers_once(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test two changes before either was handled leave one item, no error.
+
+    The premise: Home Assistant refuses a second panel at the same address.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    with pytest.raises(ValueError, match="Overwriting panel"):
+        frontend.async_register_built_in_panel(
+            hass, "custom", frontend_url_path=panel.XRAY_URL_PATH
+        )
+
+    settings = async_get_settings(hass)
+    settings.async_set_switches({XRAY_IN_SIDEBAR: False})
+    settings.async_set_switches({XRAY_IN_SIDEBAR: True})
+    settings.async_set_switches({XRAY_IN_SIDEBAR: False})
+    settings.async_set_switches({XRAY_IN_SIDEBAR: True})
+    await hass.async_block_till_done()
+
+    assert _xray_item(hass) is not None
+
+
+async def test_an_unload_takes_xray_out_of_the_sidebar(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test unloading Spook takes the item away, and a change after it is no door."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    assert _xray_item(hass) is not None
+
+    assert await hass.config_entries.async_unload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+    assert _xray_item(hass) is None
+
+    # The settings outlive the unload. Flipping them now brings nothing back.
+    await _set_xray_in_sidebar(hass, shown=False)
+    await _set_xray_in_sidebar(hass, shown=True)
+    assert _xray_item(hass) is None
+
+
+async def test_a_reload_keeps_one_xray_item(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a reload of Spook puts the item back, without a conflict."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    assert await hass.config_entries.async_reload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
+    assert _xray_item(hass) is not None
+
+
+async def test_no_xray_item_without_a_build(
+    hass: HomeAssistant,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a checkout nobody built has no X-ray in the sidebar either."""
+    await _set_up(hass, set_up_spook)
+
+    assert _xray_item(hass) is None
+
+
+async def test_only_administrators_get_xray_in_the_sidebar(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the frontend hands the item to administrators only, with its title."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id({"type": "get_panels"})
+    panels = (await admin.receive_json())["result"]
+    assert panels[panel.XRAY_URL_PATH]["title"] == "X-ray"
+    assert panels[panel.XRAY_URL_PATH]["icon"] == "spook:xray"
+
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    await user.send_json_auto_id({"type": "get_panels"})
+    assert panel.XRAY_URL_PATH not in (await user.receive_json())["result"]

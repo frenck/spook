@@ -1,0 +1,96 @@
+title: Targets, areas, floors and labels
+summary: >-
+  How to say what an action, trigger or condition is about: entities, areas,
+  floors and labels, what a target skips, and exclude.
+docs:
+  - https://www.home-assistant.io/docs/automation/targets/
+tools:
+  - spook__search
+  - spook__list_devices_and_entities
+  - spook__check_draft
+see_also:
+  - actions
+  - triggers
+  - naming
+lines:
+  - write: >-
+      Target an area, a floor or a label when the wish is "everything of this
+      kind here": all lights in the kitchen, every cover upstairs.
+    not: >-
+      A list of entities that happens to be every light in the room. And a
+      template that lists the entities of an area as a target.
+    why: >-
+      A target follows the home. A new lamp in the kitchen joins without an
+      edit, and a lamp that moved leaves.
+    docs: https://www.home-assistant.io/docs/automation/targets/#types-of-targets
+    kind: actions
+    example: |
+      - alias: "Every light downstairs off, but not the aquarium"
+        action: light.turn_off
+        target:
+          floor_id: ground_floor
+          exclude:
+            entity_id: light.aquarium
+  - write: >-
+      Write IDs, in lowercase, not names: area_id: living_room, not "Living
+      room". Look them up with spook__search.
+    why: >-
+      A target matches IDs. A name that is no ID matches nothing, and the
+      action then does nothing.
+    docs: https://www.home-assistant.io/docs/automation/targets/#targets-in-yaml
+  - write: >-
+      Know what an area, floor or label target leaves out: hidden entities,
+      and configuration and diagnostic entities. Only entities that fit the
+      action, trigger or condition count. Two exceptions: a label on the
+      entity itself brings a configuration or diagnostic entity in, and the
+      battery triggers and conditions include them.
+    not: >-
+      Expecting light.turn_off on an area to turn off a switch that powers a
+      lamp.
+    why: >-
+      A target on an area is "the lights in it" for a light action. An old
+      group entity is not opened up into its members either. Many devices
+      show their battery as a diagnostic entity, which is why the battery
+      ones look there.
+    docs: https://www.home-assistant.io/docs/automation/targets/#entities-that-are-not-part-of-a-target
+  - write: >-
+      Use exclude for "all but this one", next to what to include.
+    not: >-
+      A list of every entity but one. And exclude on its own.
+    why: >-
+      The list goes stale with the next new device. exclude takes the same
+      keys as a target, and needs something to take from.
+    since: "2026.11"
+    docs: https://www.home-assistant.io/docs/automation/targets/#excluding-targets
+  - write: >-
+      Check that a target matches something. spook__check_draft reports
+      areas, floors and labels that do not exist.
+    why: >-
+      An action whose target matches nothing is skipped without an error.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#action-ran-without-an-error-but-its-area-floor-or-label-target-has-no-matching-devices
+  - write: >-
+      Use a label for a set that is no room: holiday lights, everything that
+      goes off at night, the plugs that may be switched for cheap power.
+    not: >-
+      A group helper only to have something to target.
+    why: >-
+      A label is put on an entity, a device or an area from its own
+      settings, and every target that names the label follows. A group is the
+      better tool when the set needs a state of its own.
+    docs: https://www.home-assistant.io/docs/organizing/
+  - write: >-
+      In an action, entity_id: all and none are allowed, and a template may
+      fill a target. In a trigger or a condition, neither is.
+    why: >-
+      An action is rendered when it runs. A trigger is set up beforehand,
+      with a fixed target.
+    docs: https://www.home-assistant.io/docs/automation/targets/#targeting-all-entities-or-no-entities-in-yaml
+  - write: >-
+      Write several entities as a list, one per line, and a single one as a
+      plain value.
+    not: >-
+      A comma separated text of entity IDs.
+    why: >-
+      Home Assistant still reads the comma form for actions, and nothing else
+      does.
+    docs: https://www.home-assistant.io/docs/automation/action/#action-targets

@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "welock_ble",
+  "repository": "Ebenhoeh80/welock-bluetooth",
+  "name": "WeLock Smart Lock BLE",
+  "device": "WeLock smart lock",
+  "reviewed": {
+    "ref": "v3.0.2",
+    "manifest_sha256": "a8230da9205b1c42859be8a91363296cc9434ae343d40331411dbf79641ded4f",
+    "config_flow_sha256": "c74a3e88998c393cf9925984479895e9eca26dba704e06a318a570135ac06784",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-9 matches a connectable name starting with WeLock. config_flow.py:116-125 takes it by address and shows the WeLock account form (128-157); the cloud is only asked after the person fills it in, and a lock not in their account is turned away then (149-152)"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "WeLock*",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. The maker's own brand name at the start. No matcher of Home Assistant's own takes it"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 4 480 480" role="img" aria-label="Spook: Yes">
+<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.9 -0.43 0.43 0.9 -103 72.66)"></ellipse>
+<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.9 0.43 -0.43 0.9 152.96 -147.28)"></ellipse>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd"></path>
+<path d="M183 182Q201.5 156 220 182" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M283 182Q301.5 156 320 182" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M213 238H290A38.5 42 0 0 1 213 238Z" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M231.84 274.11A22 22 0 0 1 271.15 274.12A38.5 42 0 0 1 231.84 274.11Z" fill="#ec1b24" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<circle cx="416" cy="96" r="74" fill="#10b981"></circle>
+<path d="M380 98L406 124L452 72" fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"></path>
+</svg>

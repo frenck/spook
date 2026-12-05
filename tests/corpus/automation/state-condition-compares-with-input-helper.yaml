@@ -1,0 +1,42 @@
+source: https://www.home-assistant.io/docs/scripts/conditions/#state-condition
+note: >-
+  A state condition whose state is an input helper compares with that
+  helper's state, alone or in a list. The helper is an entity, not a state.
+  A state trigger's `to:` shaped like one is a state as written.
+expect:
+  entities:
+    find:
+      - select.heating_mode
+      - input_select.wanted_heating_mode
+      - input_text.holiday_mode
+    not_find:
+      - input_select.trigger_mode
+  states:
+    find:
+      - select.heating_mode: input_select.trigger_mode
+    not_find:
+      - select.heating_mode: input_select.wanted_heating_mode
+      - select.heating_mode: input_text.holiday_mode
+---
+alias: Heating follows the wanted mode
+triggers:
+  - trigger: state
+    entity_id: select.heating_mode
+    to: input_select.trigger_mode
+conditions:
+  - condition: state
+    entity_id: select.heating_mode
+    state: input_select.wanted_heating_mode
+actions:
+  - if:
+      - condition: state
+        entity_id: select.heating_mode
+        state:
+          - "off"
+          - input_text.holiday_mode
+    then:
+      - action: select.select_option
+        target:
+          entity_id: select.heating_mode
+        data:
+          option: eco

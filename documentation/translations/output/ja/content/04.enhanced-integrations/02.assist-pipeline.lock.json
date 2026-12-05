@@ -5,24 +5,83 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "00ec510668b30267",
-      "source": "221282145e770984",
-      "glossary": {},
+      "hash": "a683b2a4d2298441",
+      "source": "f202c9224b8c8016",
+      "glossary": {
+        "action": "アクション",
+        "automation": "オートメーション"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "7fd12e5cc2736626",
-      "source": "f91ccd7e3b280fc0",
+      "hash": "cca3b5376c86aca6",
+      "source": "2165c2400856a78f",
       "glossary": {
         "Settings": "設定",
         "Voice assistants": "音声アシスタント",
+        "action": "アクション",
+        "automation": "オートメーション",
         "integration": "統合",
+        "tools": "ツール",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "ca5a271c778acf7f",
+      "source": "72fd6392c986ac79",
+      "glossary": {
+        "action": "アクション"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-preferred-pipeline",
+      "hash": "1307ab7d43908ee3",
+      "source": "d8d2ff13dc5daf47",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "Description": "説明",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "label": "ラベル",
+        "person": "人",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no targets": "対象なし",
+        "optional": "任意",
+        "string": "文字列",
+        "boolean": "ブール値",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -56,13 +115,13 @@
     },
     {
       "id": "use-cases",
-      "hash": "b35008fca1fa1c71",
-      "source": "ab947f925715c550",
+      "hash": "f101290e62ef464c",
+      "source": "d66e3ced9620a939",
       "glossary": {
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -5,37 +5,236 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "033240495391c33f",
-      "source": "a186f5fc9d567f52",
+      "hash": "a1885a976520af3a",
+      "source": "4852ad48d0e4cbf5",
       "glossary": {
         "action": "action",
         "device": "appareil",
         "entity": "entité",
+        "restart": "redémarrer",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "13de33b2d706f909",
-      "source": "c95dc7873579e146",
+      "hash": "72efaaa9c4ef2b6d",
+      "source": "f3aded3eca3ed224",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
         "dashboard": "tableau de bord",
         "issue": "problème",
         "repair": "correction",
+        "restart": "redémarrer",
         "script": "script",
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "a9a2535c9936b6dc",
+      "source": "7ecc796d156ee246",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "restart": "redémarrer",
+        "script": "script",
+        "template": "modèle",
+        "user": "utilisateur",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-in",
+      "hash": "85271f2181196b6d",
+      "source": "030660f8fcca6fec",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Duration": "Durée",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "label": "étiquette",
+        "logs": "journaux",
+        "restart": "redémarrer",
+        "script": "script",
+        "template": "modèle",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "list": "liste",
+        "number": "nombre",
+        "mapping": "dictionnaire",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "run-at",
+      "hash": "29b1aeec42b686de",
+      "source": "d11d5d3961dc8a0a",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "helper": "entrée",
+        "label": "étiquette",
+        "script": "script",
+        "template": "modèle",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "string": "chaîne",
+        "boolean": "booléen",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "cancel-scheduled-run",
+      "hash": "f3a8d835f5223610",
+      "source": "72197e840744c086",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Save": "Enregistrer",
+        "action": "action",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-scheduled-runs",
+      "hash": "d803cb18202e9f3a",
+      "source": "80dae6bb0882a6a1",
+      "glossary": {
+        "Add action": "Ajouter une action",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "action": "action",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-traces",
+      "hash": "1a72beb2e36426e7",
+      "source": "2e31224269bdef31",
+      "glossary": {
+        "Limit": "Limite",
+        "Add action": "Ajouter une action",
+        "Targets": "Cibles",
+        "Response variable": "Variable de réponse",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "state": "état",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "integer": "entier",
+        "boolean": "booléen",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",
-      "hash": "8f3f69f31f1b191b",
-      "source": "238d7a5b8cb4f6d9",
+      "hash": "3b10d31934782105",
+      "source": "1c1eb190de1804cd",
       "glossary": {
         "area": "pièce",
         "dashboard": "tableau de bord",
@@ -48,7 +247,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-areas",
@@ -94,8 +293,8 @@
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "e68c04a065648d0a",
-      "source": "1dbdb11142d34aec",
+      "hash": "beb1c40519d44460",
+      "source": "b6fbf8275026a38b",
       "glossary": {
         "action": "action",
         "attribute": "attribut",
@@ -119,7 +318,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-devices",
@@ -142,6 +341,25 @@
       "date": "2026-11-25"
     },
     {
+      "id": "split-devices",
+      "hash": "3981eaf2cc04b4fe",
+      "source": "c7694902f342ea10",
+      "glossary": {
+        "action": "action",
+        "condition": "condition",
+        "device": "appareil",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
       "id": "unknown-referenced-integration-entries",
       "hash": "5353c8470f22e189",
       "source": "06fc19893331578f",
@@ -162,26 +380,31 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "336dd6cbc29c49dc",
-      "source": "1525b70bd94cbec5",
+      "hash": "41a50c51d7e1f0bc",
+      "source": "8a0cfcc1dd8c0e93",
       "glossary": {
+        "action": "action",
         "automation": "automatisation",
+        "condition": "condition",
         "entity": "entité",
         "entity ID": "ID d'entité",
+        "helper": "entrée",
         "label": "étiquette",
         "repair": "correction",
         "script": "script",
+        "state": "état",
         "template": "modèle",
+        "trigger": "déclencheur",
         "how to fix it": "comment le régler",
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "89a26c88fb35ec58",
-      "source": "8efb129ad2e0df26",
+      "hash": "72e3ff31a8d941cf",
+      "source": "52add5cd700c0b7f",
       "glossary": {
         "action": "action",
         "integration": "intégration",
@@ -192,12 +415,12 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "db61e8f4cc339182",
-      "source": "00fb50b7f41b8752",
+      "hash": "93952db9bf0f7e56",
+      "source": "faf85b53374f71aa",
       "glossary": {
         "action": "action",
         "area": "pièce",
@@ -212,8 +435,8 @@
         "known limitations": "limites connues",
         "list": "liste"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-floors",
@@ -287,8 +510,8 @@
     },
     {
       "id": "templates-that-can-never-pass",
-      "hash": "7c3c03450365068c",
-      "source": "3de48595e096da8e",
+      "hash": "65fd5bb25fcf925f",
+      "source": "27137e54a1f42a89",
       "glossary": {
         "automation": "automatisation",
         "condition": "condition",
@@ -302,7 +525,116 @@
         "how Spook checks this": "comment Spook le vérifie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-template-functions",
+      "hash": "77d3db2f6cd944cd",
+      "source": "d038f26633c11257",
+      "glossary": {
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "custom integration": "intégration personnalisée",
+        "integration": "intégration",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "functions-limited-templates-cannot-use",
+      "hash": "ce1c4c1d44d7e097",
+      "source": "bb19053a7f91aed7",
+      "glossary": {
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-used-as-numbers",
+      "hash": "d73c8876eb094b50",
+      "source": "871e6a6cb73308ce",
+      "glossary": {
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "entity": "entité",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "states-compared-with-numbers",
+      "hash": "2a48f2efb388d633",
+      "source": "122198eb8bf8586f",
+      "glossary": {
+        "blueprint": "blueprint",
+        "condition": "condition",
+        "entity": "entité",
+        "label": "étiquette",
+        "repair": "correction",
+        "script": "script",
+        "state": "état",
+        "template": "modèle",
+        "trigger": "déclencheur",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie",
+        "list": "liste",
+        "number": "nombre"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "wrong-kind-of-entity",
+      "hash": "65cf612572ae3c65",
+      "source": "029287cdbdb40b48",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "blueprint": "blueprint",
+        "device": "appareil",
+        "entity": "entité",
+        "entity ID": "ID d'entité",
+        "floor": "étage",
+        "integration": "intégration",
+        "label": "étiquette",
+        "logs": "journaux",
+        "repair": "correction",
+        "scene": "scène",
+        "script": "script",
+        "template": "modèle",
+        "how to fix it": "comment le régler",
+        "how Spook checks this": "comment Spook le vérifie"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "removed-users",

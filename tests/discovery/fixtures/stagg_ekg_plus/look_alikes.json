@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A speaker with the standard 0x1820 service, the case upstream's left out rule would take",
+    "protocol": "bluetooth",
+    "name": "Some Speaker",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["00001820-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A kettle heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "FELLOW46B9",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

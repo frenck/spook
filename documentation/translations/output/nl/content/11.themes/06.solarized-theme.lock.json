@@ -1,0 +1,26 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/06.solarized-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/06.solarized-theme.md",
+  "language": "nl",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "ff30429bcfd4e26b",
+      "source": "56c5b001497728d8",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "ca2d4578b28023a4",
+      "source": "d8acf78748380031",
+      "glossary": {
+        "dashboard": "dashboard",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

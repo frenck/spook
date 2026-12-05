@@ -1,0 +1,13 @@
+source: https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/strategies/device/device-section-strategy.ts
+note: >-
+  A section run by the device strategy, showing the entities of one device by
+  its ID. A device it does not find leaves the section saying so.
+expect:
+  devices:
+    find: [5f60718293a4b5c6d7e8f90a1b2c3d4e]
+---
+type: sections
+sections:
+  - strategy:
+      type: device
+      device_id: 5f60718293a4b5c6d7e8f90a1b2c3d4e

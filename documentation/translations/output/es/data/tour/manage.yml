@@ -7,10 +7,15 @@ order: 3
 title: Todo lo que Spook añade a tu Home Assistant
 description: Spook añade acciones, ayudantes y sensores en los sitios de Home Assistant que ya usas. Busca el fantasma y lo ves todo.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Caja de herramientas
+  description: Escribe 👻 y verás todo lo que añade Spook.
+
 hero:
   headline: El resto de la caja de herramientas 🧰
   title: Escribe 👻. Lo verás todo.
-  description: Spook añade {actions} acciones, tres ayudantes y un sensor para todo lo que hay en tu casa. Sin lista que memorizar. Busca el fantasma cuando añadas una acción o un ayudante, y te sale justo lo que trae Spook. Y funciona en todos los idiomas.
+  description: Spook añade {actions} acciones, siete ayudantes y un sensor para todo lo que hay en tu casa. Sin lista que memorizar. Busca el fantasma cuando añadas una acción o un ayudante, y te sale justo lo que trae Spook. Y funciona en todos los idiomas.
   screenshot: actions-ghost-search
   alt: El cuadro de diálogo Añadir acción de Home Assistant, con la búsqueda del emoji del fantasma, que lista acciones de Spook como Posponer, Subir la temperatura y Aumentar la posición.
 
@@ -46,6 +51,12 @@ sections:
       - title: Tiempo en estado
         description: Desde cuándo está cerrada la puerta. A diferencia de "último cambio", un reinicio no lo pone a cero.
         icon: i-mdi-timer-sand
+      - title: Atributo como sensor
+        description: La temperatura objetivo de un termostato, fuera de sus atributos y dentro de un sensor con estadísticas a largo plazo.
+        icon: i-mdi-format-list-bulleted-type
+      - title: Tarea recurrente
+        description: Cambia el filtro cada 90 días. Pendiente, próxima vez, y un botón para pulsar cuando esté hecho.
+        icon: i-mdi-calendar-refresh
 
 more:
   title: Explora la caja de herramientas
@@ -59,7 +70,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Ayudantes
-      description: Invertir, calibración y tiempo en estado, explicados.
+      description: Invertir, calibración, copia de solo lectura, tiempo en estado, atributo como sensor y tarea recurrente, explicados.
       icon: i-mdi-tools
       to: /helpers
     - title: Las integraciones

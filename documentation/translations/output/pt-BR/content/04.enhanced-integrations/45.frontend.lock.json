@@ -1,0 +1,72 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/45.frontend.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/45.frontend.md",
+  "language": "pt-BR",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "a9c01a1e4c386a8a",
+      "source": "8da8a62b8b82b864",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "556664068ee7b20b",
+      "source": "d310799271a7e592",
+      "glossary": {
+        "action": "ação",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "sidebar": "barra lateral"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "903c7363af39a0a7",
+      "source": "20c0dc24df924e20",
+      "glossary": {
+        "action": "ação"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-panel",
+      "hash": "270fff9719404963",
+      "source": "bbfc298139c87d20",
+      "glossary": {
+        "Settings": "Configurações",
+        "Dashboards": "Dashboards",
+        "Energy": "Energia",
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "script": "script",
+        "sidebar": "barra lateral",
+        "user": "usuário",
+        "by hand": "à mão",
+        "list of strings": "lista de textos",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

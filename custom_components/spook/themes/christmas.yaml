@@ -1,0 +1,269 @@
+# Christmas: pine green and gold on a snowy winter night, and behind the
+# dashboard, Santa in his sleigh, his reindeer pulling it across the moon.
+# Its colours are its own, not taken from another theme.
+#
+# Pine green leads: buttons and links. Gold is the second, like the star
+# on top of the tree: the accent, the focus ring, and the string lights
+# around the cards. Errors are Christmas red; warnings tangerine, success
+# teal, to stay apart from the pine. Light mode is a snowy day: the same
+# scene in the snow, pine and gold darkened until they read.
+#
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text, also over every colour of the scenes.
+Christmas 👻:
+  # Pine green, and the steps of the frontend around it. Step 40 is links
+  # and small text in light mode.
+  ha-color-primary-05: "#001b0a"
+  ha-color-primary-10: "#012913"
+  ha-color-primary-20: "#003d1e"
+  ha-color-primary-30: "#00542b"
+  ha-color-primary-40: "#096c3b"
+  ha-color-primary-50: "#05884a"
+  ha-color-primary-60: "#14ab60"
+  ha-color-primary-70: "#3ac778"
+  ha-color-primary-80: "#94dcab"
+  ha-color-primary-90: "#c9f1d4"
+  ha-color-primary-95: "#e2fae9"
+
+  # Grays in the blue of a winter night.
+  ha-color-neutral-05: "#081220"
+  ha-color-neutral-10: "#0d1a2b"
+  ha-color-neutral-20: "#1a2839"
+  ha-color-neutral-30: "#233244"
+  ha-color-neutral-40: "#515a66"
+  ha-color-neutral-50: "#67717d"
+  ha-color-neutral-60: "#808a97"
+  ha-color-neutral-70: "#adb4bc"
+  ha-color-neutral-80: "#cdd4dc"
+  ha-color-neutral-90: "#eaeef2"
+  ha-color-neutral-95: "#f4f8fc"
+
+  # Christmas red: danger and errors.
+  ha-color-red-05: "#360104"
+  ha-color-red-10: "#4d0108"
+  ha-color-red-20: "#6e0310"
+  ha-color-red-30: "#94061a"
+  ha-color-red-40: "#bd0823"
+  ha-color-red-50: "#db363c"
+  ha-color-red-60: "#fe5f5d"
+  ha-color-red-70: "#ff9089"
+  ha-color-red-80: "#ffbbb6"
+  ha-color-red-90: "#ffe1de"
+  ha-color-red-95: "#fff1ef"
+
+  # Tangerine, for warnings. The frontend calls this scale orange.
+  ha-color-orange-05: "#261101"
+  ha-color-orange-10: "#371c00"
+  ha-color-orange-20: "#502b01"
+  ha-color-orange-30: "#6d3d03"
+  ha-color-orange-40: "#8b4f03"
+  ha-color-orange-50: "#ad6409"
+  ha-color-orange-60: "#db7f08"
+  ha-color-orange-70: "#f89937"
+  ha-color-orange-80: "#fac18e"
+  ha-color-orange-90: "#ffe3cb"
+  ha-color-orange-95: "#fff2e7"
+
+  # Teal, for success.
+  ha-color-green-05: "#001a17"
+  ha-color-green-10: "#012824"
+  ha-color-green-20: "#013b36"
+  ha-color-green-30: "#04524c"
+  ha-color-green-40: "#046962"
+  ha-color-green-50: "#0b847b"
+  ha-color-green-60: "#0aa79b"
+  ha-color-green-70: "#21c4b7"
+  ha-color-green-80: "#8fd9d0"
+  ha-color-green-90: "#c6f0ea"
+  ha-color-green-95: "#e1f9f5"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#bd0823"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#096c3b"
+      ha-color-on-primary-normal: "#00542b"
+      ha-color-on-neutral-quiet: "#515a66"
+      ha-color-on-neutral-normal: "#3e4652"
+      ha-color-on-danger-quiet: "#bd0823"
+      ha-color-on-danger-normal: "#94061a"
+      ha-color-on-warning-quiet: "#8b4f03"
+      ha-color-on-warning-normal: "#6d3d03"
+      ha-color-on-success-quiet: "#046962"
+      ha-color-on-success-normal: "#04524c"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#808a97"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#bd0823"
+      ha-color-fill-danger-loud-hover: "#94061a"
+      ha-color-fill-danger-loud-active: "#bd0823"
+      ha-color-fill-warning-loud-resting: "#8b4f03"
+      ha-color-fill-warning-loud-hover: "#6d3d03"
+      ha-color-fill-warning-loud-active: "#8b4f03"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#046962"
+      ha-color-fill-success-loud-hover: "#04524c"
+      ha-color-fill-success-loud-active: "#046962"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Pine for links and buttons, gold for the accent and the focus ring:
+      # both darkened for daylight, with white text on them.
+      primary-color: "#096c3b"
+      accent-color: "#745a01"
+      ha-color-focus: "#745a01"
+      primary-background-color: "#f4f8fc"
+      secondary-background-color: "#eaeef2"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards on a gold edge, lit warm, like string lights in the snow.
+      ha-card-border-color: "#e5c985"
+      ha-card-box-shadow: "0 0 18px rgba(255, 207, 74, 0.3)"
+
+      # A snowy day: the sleigh in the sky, a tree, a snowman, and a little
+      # house on the far hill, in the pale colours of snow, light enough
+      # for the text on the page.
+      lovelace-background: "url('/api/spook/themes/christmas-day.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #e9f1fa 0%, #f3f7fc 60%, #fbfdff 100%)"
+
+      ha-color-text-primary: "#1a2839"
+      ha-color-text-secondary: "#59626f"
+      primary-text-color: "#1a2839"
+      secondary-text-color: "#59626f"
+      disabled-text-color: "#808a97"
+      state-icon-color: "#59626f"
+
+      error-color: "#bd0823"
+      warning-color: "#8b4f03"
+      success-color: "#046962"
+      info-color: "#745a01"
+
+      # YAML and templates in the colours of Christmas, darkened to read on
+      # white. All of them: the frontend's own for light mode are not these.
+      codemirror-property: "#745a01"
+      codemirror-variable: "#1a2839"
+      codemirror-def: "#745a01"
+      codemirror-keyword: "#096c3b"
+      codemirror-string: "#8b4f03"
+      codemirror-string-2: "#8b4f03"
+      codemirror-string2: "#8b4f03"
+      codemirror-number: "#bd0823"
+      codemirror-atom: "#3a6182"
+      codemirror-builtin: "#3a6182"
+      codemirror-type: "#046962"
+      codemirror-qualifier: "#8b4f03"
+      codemirror-variable-2: "#3a6182"
+      codemirror-variable-3: "#046962"
+      codemirror-tag: "#096c3b"
+      codemirror-meta: "#8b4f03"
+      codemirror-attribute: "#745a01"
+      codemirror-operator: "#096c3b"
+      codemirror-comment: "#3a6182"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#717c88"
+
+      # Pine green for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#2fbf71"
+      ha-color-fill-primary-loud-resting: "#2fbf71"
+      ha-color-fill-primary-loud-hover: "#48d282"
+      ha-color-fill-primary-loud-active: "#2fbf71"
+      ha-color-on-primary-loud: "#0d1a2b"
+      ha-color-border-primary-loud: "#2fbf71"
+
+      # Gold for the focus ring.
+      ha-color-focus: "#ffcf4a"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#646d7a"
+      ha-color-fill-neutral-loud-hover: "#67717d"
+      ha-color-fill-neutral-loud-active: "#646d7a"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#31c172"
+      ha-color-on-neutral-normal: "#8fb8de"
+
+      # Danger, warning and success like the pine: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fe6966"
+      ha-color-fill-danger-loud-hover: "#fd8f88"
+      ha-color-fill-danger-loud-active: "#fe6966"
+      ha-color-on-danger-loud: "#0d1a2b"
+      ha-color-on-danger-normal: "#fd8882"
+      ha-color-border-danger-normal: "#fe6966"
+      ha-color-border-danger-loud: "#fe6966"
+      ha-color-fill-warning-loud-resting: "#ffa040"
+      ha-color-fill-warning-loud-hover: "#ffb879"
+      ha-color-fill-warning-loud-active: "#ffa040"
+      ha-color-on-warning-loud: "#0d1a2b"
+      ha-color-on-warning-normal: "#ffa040"
+      ha-color-border-warning-normal: "#ffa040"
+      ha-color-border-warning-loud: "#ffa040"
+      ha-color-fill-success-loud-resting: "#3fd5c8"
+      ha-color-fill-success-loud-hover: "#54e5d7"
+      ha-color-fill-success-loud-active: "#3fd5c8"
+      ha-color-on-success-loud: "#0d1a2b"
+      ha-color-on-success-normal: "#3fd5c8"
+      ha-color-border-success-loud: "#3fd5c8"
+
+      primary-color: "#2fbf71"
+      # The accent is gold, like the count next to Settings.
+      accent-color: "#ffcf4a"
+      text-accent-color: "#0d1a2b"
+      text-primary-color: "#0d1a2b"
+      primary-background-color: "#081220"
+      secondary-background-color: "#1a2839"
+      card-background-color: "#0d1a2b"
+      clear-background-color: "#081220"
+
+      # Cards on a gold edge, glowing warm, like string lights.
+      ha-card-border-color: "#795e02"
+      ha-card-box-shadow: "0 0 18px rgba(255, 207, 74, 0.22)"
+
+      # A snowy night: the sleigh crossing the moon, falling snow, the tree
+      # with its lights, a snowman, and a little house on the far hill with
+      # its lights on. Dark enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/christmas-night.svg') center bottom / cover no-repeat fixed, linear-gradient(180deg, #081220 0%, #0d1a2b 55%, #13233a 100%)"
+
+      ha-color-text-primary: "#f0f4f8"
+      ha-color-text-secondary: "#8fb8de"
+      primary-text-color: "#f0f4f8"
+      secondary-text-color: "#8fb8de"
+      disabled-text-color: "#67717d"
+      state-icon-color: "#8fb8de"
+
+      error-color: "#fe6966"
+      warning-color: "#ffa040"
+      success-color: "#3fd5c8"
+      info-color: "#ffcf4a"
+
+      codemirror-property: "#ffcf4a"
+      codemirror-variable: "#f0f4f8"
+      codemirror-def: "#ffcf4a"
+      codemirror-keyword: "#2fbf71"
+      codemirror-string: "#ffa040"
+      codemirror-string-2: "#ffa040"
+      codemirror-string2: "#ffa040"
+      codemirror-number: "#fe7974"
+      codemirror-atom: "#8fb8de"
+      codemirror-builtin: "#8fb8de"
+      codemirror-type: "#3fd5c8"
+      codemirror-qualifier: "#ffa040"
+      codemirror-variable-2: "#8fb8de"
+      codemirror-variable-3: "#3fd5c8"
+      codemirror-tag: "#2fbf71"
+      codemirror-meta: "#ffa040"
+      codemirror-attribute: "#ffcf4a"
+      codemirror-operator: "#2fbf71"
+      codemirror-comment: "#8fb8de"

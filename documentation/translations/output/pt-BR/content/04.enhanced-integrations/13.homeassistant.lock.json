@@ -64,24 +64,28 @@
     },
     {
       "id": "repairs",
-      "hash": "0a92a0f0f4f7ecbb",
-      "source": "344a0f6d513c0ad1",
+      "hash": "98e746b622aa74eb",
+      "source": "c691fb640438c57f",
       "glossary": {
+        "Settings": "Configurações",
         "area": "área",
         "blueprint": "blueprint",
+        "custom integration": "integração personalizada",
         "dashboard": "dashboard",
         "floor": "andar",
+        "integration": "integração",
+        "issue": "problema",
         "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
-      "hash": "599bab10843f4e20",
-      "source": "19ba3f07eebf293c",
+      "hash": "bc5ccf107166697b",
+      "source": "16294dc34a33da50",
       "glossary": {
         "Clear the setting": "Limpar a configuração",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -89,11 +93,13 @@
         "area": "área",
         "entity": "entidade",
         "entity ID": "ID da entidade",
+        "integration": "integração",
         "label": "etiqueta",
-        "repair": "reparo"
+        "repair": "reparo",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-27"
     },
     {
       "id": "unknown-customized-entities",
@@ -113,39 +119,102 @@
     },
     {
       "id": "unknown-helper-sources",
-      "hash": "bf7eebe4fd6ce2e2",
-      "source": "11dc74235e07f9be",
+      "hash": "9e4d648534affbd4",
+      "source": "ae89b2af74be1cf0",
       "glossary": {
         "Remove this helper": "Remover este auxiliar",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "cover": "cobertura",
         "entity": "entidade",
         "helper": "helper",
+        "integration": "integração",
         "label": "etiqueta",
-        "repair": "reparo"
+        "repair": "reparo",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-yaml-helper-sources",
+      "hash": "8f3258d4501c6568",
+      "source": "14e424c7f4de435a",
+      "glossary": {
+        "entity": "entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-min-max-helper-members",
-      "hash": "0983e75fbdda8d67",
-      "source": "11c49e8fdadc6998",
+      "hash": "f28f7be7e68d2cb6",
+      "source": "8cb69605c35beee5",
       "glossary": {
-        "Remove these members": "Remover estes membros",
+        "Remove the deleted members": "Remover estes membros",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep them, stop telling me": "Mantê-las e não me avisar mais",
+        "entity": "entidade",
         "helper": "helper",
+        "integration": "integração",
         "label": "etiqueta",
-        "repair": "reparo"
+        "repair": "reparo",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-entities-in-integration-options",
+      "hash": "c948c75a14ad7ea2",
+      "source": "a1c729123eeedcc9",
+      "glossary": {
+        "Configure": "Configurar",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "entities-of-an-unknown-integration",
+      "hash": "a1c413d0ffceeee0",
+      "source": "e587f4124452e336",
+      "glossary": {
+        "Settings": "Configurações",
+        "Devices & services": "Dispositivos e serviços",
+        "Delete": "Excluir",
+        "cover": "cobertura",
+        "custom integration": "integração personalizada",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "integration": "integração",
+        "integration entry": "entrada da integração",
+        "label": "etiqueta",
+        "logs": "logs",
+        "repair": "reparo",
+        "repairs dashboard": "página de reparos",
+        "restart": "reiniciar"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-icons",
-      "hash": "0e7d53601c3c05d2",
-      "source": "4526c7a38e9a9912",
+      "hash": "aff43bd11a1e1856",
+      "source": "d039eada69cadde8",
       "glossary": {
         "area": "área",
         "entity": "entidade",
@@ -156,13 +225,13 @@
         "label": "etiqueta",
         "repair": "reparo"
       },
-      "model": "manual",
-      "date": "2026-11-26"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "empty-areas",
-      "hash": "ea6dfacac9500938",
-      "source": "6447e37649959ea8",
+      "hash": "b34609b3b9118a52",
+      "source": "6bfa37fd3a8b4817",
       "glossary": {
         "Remove this empty area": "Remover esta área vazia",
         "Let me fix it myself": "Eu mesmo resolvo",
@@ -170,50 +239,54 @@
         "action": "ação",
         "area": "área",
         "automation": "automação",
+        "condition": "condição",
+        "dashboard": "dashboard",
         "device": "dispositivo",
+        "entity": "entidade",
+        "helper": "helper",
         "label": "etiqueta",
         "repair": "reparo",
-        "script": "script"
+        "script": "script",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "empty-floors",
-      "hash": "77235cd936defa0a",
-      "source": "1dc8dffbc38858a2",
+      "hash": "58e00d58733bbf59",
+      "source": "61acf7f97685263d",
       "glossary": {
         "Remove this empty floor": "Remover este andar vazio",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
         "area": "área",
-        "automation": "automação",
+        "dashboard": "dashboard",
         "floor": "andar",
         "label": "etiqueta",
         "repair": "reparo",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-labels",
-      "hash": "ed907abf465a3f1f",
-      "source": "b56369896b90e4ff",
+      "hash": "dd58235bf6423ca8",
+      "source": "dbe4982453f9c784",
       "glossary": {
         "Remove this unused label": "Remover esta etiqueta sem uso",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Keep it, stop telling me": "Mantê-la e não me avisar mais",
         "area": "área",
-        "automation": "automação",
         "device": "dispositivo",
         "entity": "entidade",
         "label": "etiqueta",
         "repair": "reparo",
-        "script": "script"
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "unused-blueprints",
@@ -231,6 +304,27 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "unused-custom-integrations",
+      "hash": "03593e0ae1c36157",
+      "source": "67b92ab2bb408678",
+      "glossary": {
+        "Let me do it myself": "Eu mesmo faço",
+        "Keep it, stop telling me": "Mantê-la e não me avisar mais",
+        "Settings": "Configurações",
+        "automation": "automação",
+        "condition": "condição",
+        "custom integration": "integração personalizada",
+        "integration": "integração",
+        "label": "etiqueta",
+        "repair": "reparo",
+        "restart": "reiniciar",
+        "trigger": "gatilho",
+        "by hand": "à mão"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

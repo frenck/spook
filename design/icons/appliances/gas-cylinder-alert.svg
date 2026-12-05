@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>gas cylinder, empty, propane, butane, gas bottle, gasfles, gasflasche</keywords>
+    <next-to>gas-cylinder, propane-tank, alert</next-to>
+  </metadata>
+  <path d="M14 9V20C14 21.1 13.1 22 12 22H8C6.9 22 6 21.1 6 20V9C6 7.14 7.27 5.57 9 5.13V4H7V2H13V4H11V5.13C12.73 5.57 14 7.14 14 9ZM17 7H19V13H17ZM17 15H19V17H17Z"/>
+</svg>

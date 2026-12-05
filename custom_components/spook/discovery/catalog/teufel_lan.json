@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "teufel_lan",
+  "repository": "Albatros2/ha-teufel-motiv",
+  "name": "Teufel Motiv Home LAN HA-Integration",
+  "device": "Teufel streaming speaker",
+  "reviewed": {
+    "ref": "v2026.10.25",
+    "manifest_sha256": "6e1f3f405e6641b264309d692191e188eb58b113ef0c566f0493fb6831079ee2",
+    "config_flow_sha256": "54b2595432d4d77b8b98f755b90f132668c35ccf5b1c3c17915f478a6f1aaf25",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:12-21 matches _teufelstreaming._tcp and _sues800device._tcp, both with name *. config_flow.py:255-291 takes every announcement with a host and shows the confirm card without asking the speaker anything. The README names _teufelstreaming._tcp as how its Teufel speakers are found"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_teufelstreaming._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:13-16. A service type of Teufel's own; the manifest's name * takes every name, so leaving it out matches the same. Home Assistant has no matcher for this type"
+    }
+  ],
+  "left_out": [
+    "zeroconf: manifest.json:17-20 matches _sues800device._tcp with any name. Matcher not exact: the type is StreamUnlimited's SUE800 streaming module, also inside Naim, Hegel and T+A devices, and the flow takes every one of them."
+  ]
+}

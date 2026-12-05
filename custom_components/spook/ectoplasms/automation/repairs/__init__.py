@@ -5,14 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.components import automation
-from homeassistant.const import EVENT_STATE_CHANGED, STATE_OFF, STATE_ON
-from homeassistant.core import callback
 
 from ....repairs import AbstractSpookEntityComponentUnknownReferencesRepair
+from ....state_change_wakes import async_listen_automation_turned_on_or_off
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from homeassistant.core import Event
 
 
@@ -47,24 +44,9 @@ class AbstractSpookAutomationReferencesRepair(
         """
         await super().async_activate()
 
-        @callback
-        def _turned_on_or_off(event_data: Mapping[str, Any]) -> bool:
-            """Return whether an automation went from off to on, or back."""
-            if not event_data["entity_id"].startswith(f"{automation.DOMAIN}."):
-                return False
-            if (old := event_data["old_state"]) is None or (
-                new := event_data["new_state"]
-            ) is None:
-                return False
-            # Every run updates an automation's attributes, and those are not
-            # a reason to look; only the switch between on and off is.
-            return {old.state, new.state} == {STATE_ON, STATE_OFF}
-
         async def _look_again(_: Event) -> None:
             await self.inspect_debouncer.async_call()
 
         self._event_subs.add(
-            self.hass.bus.async_listen(
-                EVENT_STATE_CHANGED, _look_again, event_filter=_turned_on_or_off
-            )
+            async_listen_automation_turned_on_or_off(self.hass, _look_again)
         )

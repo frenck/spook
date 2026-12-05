@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A lamp stuck in its bootloader after a failed update: only the Nordic update service (upstream's README); the name is Nordic's default",
+    "protocol": "bluetooth",
+    "name": "DfuTarg",
+    "address": "AA:BB:CC:50:00:04",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["0000fe59-0000-1000-8000-00805f9b34fb"]
+  },
+  {
+    "about": "A Model F heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "LRBTLAMP",
+    "address": "AA:BB:CC:50:00:05",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

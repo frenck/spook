@@ -9,9 +9,7 @@ import pytest
 from custom_components.spook.reference_extraction import (
     extract_attribute_references_from_config,
 )
-from custom_components.spook.template_extraction import (
-    extract_attribute_pairs_from_template,
-)
+from custom_components.spook.template_reading import attribute_pairs_in_template
 from tests.template_configs import shadowing_configs
 
 
@@ -357,10 +355,11 @@ def test_spook_state_trigger_is_handed_back_whole() -> None:
         ("{{ 'light.kitchen' | is_state_attr('brightness', 255) }}", set()),
         ("{{ 'light.kitchen' is state_attr('brightness') }}", set()),
         ("{{ 'light.kitchen' is state_attr('light.hall', 'x') }}", set()),
-        # Nor a piece of the entity or the attribute, or a signed literal.
+        # Nor a piece of the entity, or a signed literal.
         ("{{ 'light.' 'light.kitchen' is is_state_attr('brightness', 1) }}", set()),
         ("{{ -'light.kitchen' is is_state_attr('brightness', 1) }}", set()),
-        ("{{ 'light.kitchen' is is_state_attr('bright' ~ 'ness', 1) }}", set()),
+        # Literals joined are the one attribute they make when it renders.
+        ("{{ 'light.kitchen' is is_state_attr('bright' ~ 'ness', 1) }}", PAIR),
         ("{{ states.light.kitchen.attributes.brightness }}", PAIR),
         ("{{ states.light.kitchen.attributes['brightness'] }}", PAIR),
         ("{{ states.light.kitchen.attributes.get('brightness', 0) }}", PAIR),
@@ -388,10 +387,19 @@ def test_spook_state_trigger_is_handed_back_whole() -> None:
         ("state_attr('light.kitchen', 'brightness') {{ 1 }}", set()),
         # Inside a block works as well as inside a variable.
         ("{% if is_state_attr('light.kitchen', 'brightness', 1) %}{% endif %}", PAIR),
-        # Built from pieces is not one literal.
-        ("{{ state_attr('light.kitchen', 'color_' ~ 'temp_kelvin') }}", set()),
-        ("{{ states.light.kitchen.attributes.get('color_' ~ 'temp') }}", set()),
-        ("{{ states.light.kitchen.attributes['color_' ~ 'temp'] }}", set()),
+        # Built from literals, it is what they make.
+        (
+            "{{ state_attr('light.kitchen', 'color_' ~ 'temp_kelvin') }}",
+            {("light.kitchen", "color_temp_kelvin")},
+        ),
+        (
+            "{{ states.light.kitchen.attributes.get('color_' ~ 'temp') }}",
+            {("light.kitchen", "color_temp")},
+        ),
+        (
+            "{{ states.light.kitchen.attributes['color_' ~ 'temp'] }}",
+            {("light.kitchen", "color_temp")},
+        ),
         # A method on the attributes, not called, is still the method.
         (
             (
@@ -443,12 +451,13 @@ def test_spook_state_trigger_is_handed_back_whole() -> None:
             ),
             PAIR,
         ),
+        # But the default of a macro nobody calls is never worked out.
         (
             (
                 "{% macro level(of=state_attr('light.kitchen', 'brightness')) %}"
                 "{% endmacro %}"
             ),
-            PAIR,
+            set(),
         ),
     ],
 )
@@ -456,7 +465,7 @@ def test_attribute_pairs_in_templates(
     template: str, expected: set[tuple[str, str]]
 ) -> None:
     """Test only literal pairs are read from a template."""
-    assert extract_attribute_pairs_from_template(template) == expected
+    assert attribute_pairs_in_template(template) == expected
 
 
 @pytest.mark.parametrize(

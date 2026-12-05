@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ram, memory, low memory, alert</keywords>
+    <next-to>memory, memory-arrow-down, alert</next-to>
+  </metadata>
+  <path d="M21 11H19V13H21V15H19V17C19 18.1 18.1 19 17 19H15V21H13V19H11V21H9V19H7C5.9 19 5 18.1 5 17V15H3V13H5V11H3V9H5V7C5 5.89 5.89 5 7 5H9V3H11V5H13V3H15V5H17C18.1 5 19 5.89 19 7V9H21ZM17 17V7H7V17ZM11 8.5H13V12.7H11ZM11 13.9H13V15.5H11Z"/>
+</svg>

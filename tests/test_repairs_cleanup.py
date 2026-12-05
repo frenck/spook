@@ -7,12 +7,15 @@ from __future__ import annotations
 import asyncio
 
 from datetime import timedelta
+import logging
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
+import pytest
 from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
+    get_scheduled_timer_handles,
 )
 
 from homeassistant.config_entries import (
@@ -21,10 +24,12 @@ from homeassistant.config_entries import (
     ConfigEntryDisabler,
     ConfigEntryState,
 )
+from homeassistant.core import HassJob, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook import repairs
 from custom_components.spook.const import DOMAIN
@@ -33,7 +38,6 @@ from custom_components.spook.repairs import (
     AbstractSpookRepair,
     AbstractSpookRepairBase,
 )
-import pytest
 
 EXPECTED_UNSUBSCRIBE_COUNT = 4
 EXPECTED_INTERVAL_INSPECTIONS = 2
@@ -43,6 +47,10 @@ EXPECTED_SUBENTRY_INSPECTIONS = 4
 EXPECTED_RENAMED_INSPECTIONS = 5
 EXPECTED_DISABLED_INSPECTIONS = 6
 EXPECTED_LOOKED_AGAIN_INSPECTIONS = 2
+ROUNDS_UP_TO_THE_FAILURE = 2
+ROUNDS_UP_TO_THE_LOOK_ONCE_MORE = 3
+ROUNDS_UP_TO_THE_NEXT_FAILURE = 4
+ROUNDS_UP_TO_THE_NEXT_LOOK_ONCE_MORE = 5
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -225,7 +233,8 @@ async def test_config_entry_update_without_changes_skips_inspection(
     await _flush_debouncer(hass, freezer)
     assert repair.inspections == 1
 
-    # The first UPDATED gets a look: what it holds may really have changed.
+    # The first UPDATED of an entry the repair has not seen before gets a
+    # look: what it holds may really have changed.
     async_dispatcher_send(
         hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, entry
     )
@@ -372,7 +381,8 @@ async def test_config_entry_loading_or_unloading_gets_a_look(
         )
         await _flush_debouncer(hass, freezer)
 
-    # The first UPDATED gets a look, whatever it says.
+    # The first UPDATED of an entry the repair has not seen before gets a
+    # look, whatever it says.
     await _state_changes_to(ConfigEntryState.SETUP_IN_PROGRESS)
     assert repair.inspections == EXPECTED_UNCHANGED_INSPECTIONS
 
@@ -395,6 +405,48 @@ async def test_config_entry_loading_or_unloading_gets_a_look(
 
     await _state_changes_to(ConfigEntryState.NOT_LOADED)
     assert repair.inspections == EXPECTED_RENAMED_INSPECTIONS
+
+    await repair.async_deactivate()
+
+
+@pytest.mark.parametrize(
+    "gave_up", [ConfigEntryState.SETUP_ERROR, ConfigEntryState.MIGRATION_ERROR]
+)
+async def test_config_entry_giving_up_on_retrying_gets_a_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    gave_up: ConfigEntryState,
+) -> None:
+    """An entry that stops retrying is a reason to look, one more attempt is not.
+
+    An action of an integration Home Assistant still tries to set up is not
+    reported, one of an integration that gave up is. Giving up brings nothing
+    else that would have a repair look: no action goes, none comes.
+    """
+    entry = MockConfigEntry(domain="mock", entry_id="0123456789abcdef0123456789abcdef")
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
+    repair = MockRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    async def _state_changes_to(state: ConfigEntryState) -> None:
+        entry.mock_state(hass, state)
+        async_dispatcher_send(
+            hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, entry
+        )
+        await _flush_debouncer(hass, freezer)
+
+    # Attempt after attempt changes nothing.
+    await _state_changes_to(ConfigEntryState.SETUP_IN_PROGRESS)
+    await _state_changes_to(ConfigEntryState.SETUP_RETRY)
+    await _state_changes_to(ConfigEntryState.SETUP_IN_PROGRESS)
+    assert repair.inspections == 1
+
+    # Giving up does.
+    await _state_changes_to(gave_up)
+    assert repair.inspections == EXPECTED_LOOKED_AGAIN_INSPECTIONS
 
     await repair.async_deactivate()
 
@@ -611,6 +663,690 @@ async def test_config_entry_update_retries_after_failed_inspection(
     await repair.async_deactivate()
 
 
+class MockReadingRepair(AbstractSpookRepair):
+    """Mock repair that writes down the options each look read."""
+
+    domain = "mock"
+    repair = "mock_repair"
+    inspect_config_entry_changed = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the repair."""
+        super().__init__(hass)
+        self.options_read: list[dict[str, Any]] = []
+
+    async def async_inspect(self) -> None:
+        """Inspect the repair."""
+        self.options_read.extend(
+            dict(entry.options) for entry in self.hass.config_entries.async_entries()
+        )
+
+
+async def test_first_token_refresh_after_starting_to_listen_brings_no_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The first UPDATED of an entry is held against what it was at the start.
+
+    Nothing was there to hold it against, so the first UPDATED of every entry
+    after a start was a change, whatever it was about. Every integration
+    refreshing a token within the first hour sent every repair listening
+    through a full look, once per entry, on every start.
+    """
+    entry = MockConfigEntry(domain="mock", data={"token": "old"})
+    entry.add_to_hass(hass)
+
+    repair = MockReadingRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert len(repair.options_read) == 1
+
+    hass.config_entries.async_update_entry(entry, data={"token": "refreshed"})
+    await _flush_debouncer(hass, freezer)
+    assert len(repair.options_read) == 1
+
+    await repair.async_deactivate()
+
+
+async def test_first_real_change_after_starting_to_listen_still_brings_a_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Held against what it was is not the same as skipped.
+
+    Options, a rename, loading and disabling of an entry that was there all
+    along each change what a repair reads, and each one gets its look.
+    """
+    entry = MockConfigEntry(domain="mock", data={"token": "old"})
+    entry.add_to_hass(hass)
+
+    repair = MockReadingRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    looks = len(repair.options_read)
+
+    @callback
+    def _disable() -> None:
+        entry.disabled_by = ConfigEntryDisabler.USER
+        async_dispatcher_send(
+            hass, SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange.UPDATED, entry
+        )
+
+    for change in (
+        lambda: hass.config_entries.async_update_entry(entry, options={"new": True}),
+        lambda: hass.config_entries.async_update_entry(entry, title="Renamed"),
+        lambda: entry.mock_state(hass, ConfigEntryState.LOADED),
+        _disable,
+    ):
+        change()
+        await _flush_debouncer(hass, freezer)
+
+        looks += 1
+        assert len(repair.options_read) == looks
+
+    await repair.async_deactivate()
+
+
+async def test_a_change_during_the_first_inspection_delay_is_not_lost(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A change made while the repair waits for its first look is kept.
+
+    The look it asks for is ignored until then, but the first look reads the
+    change, and the fingerprint holds the change as well. So changing it back
+    afterwards is a change too, and not held against the start.
+    """
+    entry = MockConfigEntry(domain="mock", options={"key": "start"})
+    entry.add_to_hass(hass)
+
+    repair = MockReadingRepair(hass)
+    repair.first_inspection_delay = timedelta(minutes=10)
+    await repair.async_activate()
+
+    hass.config_entries.async_update_entry(entry, options={"key": "during"})
+    await _flush_debouncer(hass, freezer)
+    assert not repair.options_read
+
+    freezer.tick(timedelta(minutes=10))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    await _flush_debouncer(hass, freezer)
+    assert repair.options_read == [{"key": "during"}]
+
+    hass.config_entries.async_update_entry(entry, options={"key": "start"})
+    await _flush_debouncer(hass, freezer)
+    assert repair.options_read == [{"key": "during"}, {"key": "start"}]
+
+    await repair.async_deactivate()
+
+
+class MockOneDomainRepair(MockRepair):
+    """Mock repair listening to the entries of one domain."""
+
+    inspect_config_entry_changed = "mock"
+
+
+async def test_a_one_domain_repair_holds_only_its_own_entries(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Only the entries of the domain a repair listens to are written down."""
+    mine = MockConfigEntry(domain="mock", data={"token": "old"})
+    mine.add_to_hass(hass)
+    other = MockConfigEntry(domain="other", data={"token": "old"})
+    other.add_to_hass(hass)
+
+    repair = MockOneDomainRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert set(repair._config_entry_fingerprints) == {mine.entry_id}
+    assert repair.inspections == 1
+
+    # A token refresh of its own entry is held against the start, and a
+    # change of another domain is no business of this repair at all.
+    hass.config_entries.async_update_entry(mine, data={"token": "refreshed"})
+    hass.config_entries.async_update_entry(other, options={"new": True})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    await repair.async_deactivate()
+
+
+class MockTwoDomainRepair(MockRepair):
+    """Mock repair listening to the entries of two domains."""
+
+    inspect_config_entry_changed = frozenset({"mock", "also"})
+
+
+async def test_a_repair_can_listen_to_several_domains(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """The entries of every domain a repair names bring a look, no others."""
+    mine = MockConfigEntry(domain="mock", options={"a": 1})
+    mine.add_to_hass(hass)
+    also = MockConfigEntry(domain="also", options={"b": 1})
+    also.add_to_hass(hass)
+    other = MockConfigEntry(domain="other", options={"c": 1})
+    other.add_to_hass(hass)
+
+    repair = MockTwoDomainRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert set(repair._config_entry_fingerprints) == {mine.entry_id, also.entry_id}
+    assert repair.inspections == 1
+
+    hass.config_entries.async_update_entry(other, options={"c": 2})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    hass.config_entries.async_update_entry(also, options={"b": 2})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == EXPECTED_LOOKED_AGAIN_INSPECTIONS
+
+    await repair.async_deactivate()
+
+
+async def test_a_failed_first_look_lets_the_next_update_look_again(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """What was written down at the start goes with a look that failed.
+
+    Whatever the entries are, the failed look did not read them, so even a
+    token refresh is a reason to look again.
+    """
+    entry = MockConfigEntry(domain="mock", data={"token": "old"})
+    entry.add_to_hass(hass)
+
+    repair = MockFailingRepair(hass)
+    repair.raise_on_inspect = True
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    repair.raise_on_inspect = False
+    hass.config_entries.async_update_entry(entry, data={"token": "refreshed"})
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == EXPECTED_LOOKED_AGAIN_INSPECTIONS
+
+    await repair.async_deactivate()
+
+
+class MockStumblingRepair(AbstractSpookRepair):
+    """Mock repair that nothing asks to look, whose next looks can fail."""
+
+    domain = "mock"
+    repair = "mock_repair"
+    automatically_clean_up_issues = True
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        """Initialize the repair."""
+        super().__init__(hass)
+        self.inspections = 0
+        self.failures_to_come = 0
+        self.fails_with: type[Exception] = RuntimeError
+        self.current_issue_ids = {"one"}
+        self.finds_nothing_to_look_at = False
+
+    async def async_inspect(self) -> None:
+        """Inspect the repair, failing if told to."""
+        self.inspections += 1
+        if self.finds_nothing_to_look_at:
+            self.async_found_nothing_to_look_at()
+
+        if self.failures_to_come:
+            self.failures_to_come -= 1
+            msg = "Inspection went bump in the night"
+            raise self.fails_with(msg)
+
+        for issue_id in self.current_issue_ids:
+            self.async_create_issue(issue_id=issue_id)
+
+
+async def _async_activate_and_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> MockStumblingRepair:
+    """Activate a stumbling repair, and let its first look find issue one."""
+    repair = MockStumblingRepair(hass)
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == 1
+
+    return repair
+
+
+async def _async_a_round_that_fails(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    repair: MockStumblingRepair,
+    *,
+    failures: int = 1,
+) -> None:
+    """Ask for one look, and have it, and the ones after, fail."""
+    repair.failures_to_come = failures
+    repair.inspect_debouncer.async_schedule_call()
+    await _flush_debouncer(hass, freezer)
+
+
+def _timers_calling_back_into(
+    hass: HomeAssistant, repair: AbstractSpookRepair
+) -> list[asyncio.TimerHandle]:
+    """Return the timers still to go off that call one of a repair's methods."""
+    return [
+        handle
+        for handle in get_scheduled_timer_handles(hass.loop)
+        if not handle.cancelled()
+        and handle._args
+        and isinstance(job := handle._args[-1], HassJob)
+        and getattr(job.target, "__self__", None) is repair
+    ]
+
+
+async def _async_move_on(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    duration: timedelta,
+) -> None:
+    """Let time pass, and every look that comes due on the way run."""
+    freezer.tick(duration)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    await _flush_debouncer(hass, freezer)
+
+
+async def test_a_failed_round_is_followed_by_one_more_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a round that fails looks once more, and that look puts it right.
+
+    Nothing else asked for a look, and for a repair that looks daily nothing
+    does for a day. The issue that went stale meanwhile stayed up all along.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    # Put right, but the round that would have seen it fails.
+    repair.current_issue_ids = set()
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.inspections == ROUNDS_UP_TO_THE_FAILURE
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    # Not before the time is up.
+    await _async_move_on(
+        hass, freezer, repairs.LOOK_ONCE_MORE_AFTER - timedelta(seconds=15)
+    )
+    assert repair.inspections == ROUNDS_UP_TO_THE_FAILURE
+
+    await _async_move_on(hass, freezer, timedelta(seconds=15))
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one") is None
+
+    # Once, and that is it.
+    await _async_move_on(hass, freezer, timedelta(hours=1))
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+
+    await repair.async_deactivate()
+
+
+async def test_a_look_once_more_that_fails_as_well_is_the_last(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a failed look once more does not start a loop of looks."""
+    repair = await _async_activate_and_look(hass, freezer)
+
+    await _async_a_round_that_fails(hass, freezer, repair, failures=5)
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+
+    for _ in range(10):
+        await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+    assert "does not try again until something asks for a look" in caplog.text
+
+    await repair.async_deactivate()
+
+
+async def test_a_round_that_lands_gives_the_next_failure_its_look_again(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the one look once more is per failure, not once a lifetime."""
+    repair = await _async_activate_and_look(hass, freezer)
+
+    await _async_a_round_that_fails(hass, freezer, repair)
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+
+    # Days later, it fails again, and looks once more again.
+    await _async_move_on(hass, freezer, timedelta(days=2))
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.inspections == ROUNDS_UP_TO_THE_NEXT_FAILURE
+
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_NEXT_LOOK_ONCE_MORE
+
+    await repair.async_deactivate()
+
+
+async def test_a_look_asked_for_meanwhile_is_the_look_once_more(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a look something else asks for before the time is up counts.
+
+    It looks the way it always does, and the one waiting is called off: one
+    look after a failure, whoever asked for it.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    await _async_a_round_that_fails(hass, freezer, repair)
+
+    repair.inspect_debouncer.async_schedule_call()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+
+    await repair.async_deactivate()
+
+
+async def test_deactivating_calls_off_the_look_once_more(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a repair deactivated after a failed round does not look again."""
+    repair = await _async_activate_and_look(hass, freezer)
+    await _async_a_round_that_fails(hass, freezer, repair)
+
+    await repair.async_deactivate()
+
+    # Called off, not left to find a debouncer that is shut down.
+    assert not _timers_calling_back_into(hass, repair)
+
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_FAILURE
+
+
+async def test_a_round_failing_after_deactivating_does_not_look_once_more(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a round that outlives its repair, and fails, leaves no timer."""
+    halfway = asyncio.Event()
+    carry_on = asyncio.Event()
+
+    class _SlowStumblingRepair(MockStumblingRepair):
+        async def async_inspect(self) -> None:
+            halfway.set()
+            await carry_on.wait()
+            await super().async_inspect()
+
+    repair = _SlowStumblingRepair(hass)
+    repair.failures_to_come = 1
+    await repair.async_activate()
+
+    freezer.tick(timedelta(seconds=5))
+    async_fire_time_changed(hass)
+    await halfway.wait()
+    await repair.async_deactivate()
+    carry_on.set()
+    await hass.async_block_till_done()
+
+    assert repair.inspections == 1
+    assert not _timers_calling_back_into(hass, repair)
+
+
+async def test_a_failed_round_names_the_repair(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test the log says which repair failed, and where to report it."""
+    repair = await _async_activate_and_look(hass, freezer)
+    caplog.clear()
+
+    await _async_a_round_that_fails(hass, freezer, repair)
+
+    (record,) = [record for record in caplog.records if record.levelno >= logging.ERROR]
+    assert record.name == "custom_components.spook"
+    assert "Spook repair mock.mock_repair failed" in record.getMessage()
+    assert "looks once more" in record.getMessage()
+    assert "https://github.com/frenck/spook/issues" in record.getMessage()
+    assert record.exc_info
+    assert "Inspection went bump in the night" in caplog.text
+
+    await repair.async_deactivate()
+
+
+async def test_a_round_home_assistant_could_not_do_is_not_reported_as_broken(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a Home Assistant error is a warning, and still looked at once more.
+
+    YAML that does not read is for its owner to fix, not something to report
+    to Spook. The look once more is there all the same: fixed a minute later,
+    it is seen a minute later.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    repair.fails_with = HomeAssistantError
+    caplog.clear()
+
+    await _async_a_round_that_fails(hass, freezer, repair)
+
+    (record,) = [
+        record
+        for record in caplog.records
+        if record.name == "custom_components.spook"
+        and record.levelno >= logging.WARNING
+    ]
+    assert record.levelno == logging.WARNING
+    assert record.getMessage() == (
+        "Spook repair mock.mock_repair could not look and looks once more in "
+        "60 seconds: Inspection went bump in the night"
+    )
+    assert not record.exc_info
+
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+
+    await repair.async_deactivate()
+
+
+async def test_a_round_that_could_not_look_keeps_what_it_reported(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a repair that cannot judge anything is no repair that found it fine.
+
+    Put right or not, it cannot tell, so what it reported stays up. Said at
+    debug and no louder: some of these last as long as the installation does.
+    And no look once more, which would only find the same.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+    caplog.clear()
+    caplog.set_level(logging.DEBUG, logger="custom_components.spook")
+
+    repair.current_issue_ids = set()
+    repair.fails_with = repairs.CouldNotLook
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.inspections == ROUNDS_UP_TO_THE_FAILURE
+
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    (record,) = [
+        record
+        for record in caplog.records
+        if record.name == "custom_components.spook"
+        and "could not look" in record.getMessage()
+    ]
+    assert record.levelno == logging.DEBUG
+    assert record.getMessage() == (
+        "Spook repair mock.mock_repair could not look, and keeps what it "
+        "reported before: Inspection went bump in the night"
+    )
+    assert not [
+        record
+        for record in caplog.records
+        if record.name == "custom_components.spook"
+        and record.levelno >= logging.WARNING
+    ]
+
+    assert not _timers_calling_back_into(hass, repair)
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_FAILURE
+
+    # The next look that can judge cleans up as usual.
+    repair.inspect_debouncer.async_schedule_call()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one") is None
+
+    await repair.async_deactivate()
+
+
+async def test_a_round_that_could_not_look_is_the_look_once_more(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a round that could not look, after one that failed, calls it off.
+
+    It is the look the failure was waiting for, whoever asked for it. It did
+    not land either, so a failure after it is the last word until a look
+    does: no loop of looks once more.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert _timers_calling_back_into(hass, repair)
+
+    repair.fails_with = repairs.CouldNotLook
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+    assert not _timers_calling_back_into(hass, repair)
+
+    repair.fails_with = RuntimeError
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.inspections == ROUNDS_UP_TO_THE_NEXT_FAILURE
+    assert not _timers_calling_back_into(hass, repair)
+
+    await _async_move_on(hass, freezer, repairs.LOOK_ONCE_MORE_AFTER)
+    assert repair.inspections == ROUNDS_UP_TO_THE_NEXT_FAILURE
+
+    await repair.async_deactivate()
+
+
+async def test_how_each_look_went_is_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the last look is written down, for the diagnostics download.
+
+    When it finished, and how it went. For a failure the type of the error
+    and not its message, which can name an entity or a path.
+    """
+    repair = MockStumblingRepair(hass)
+    assert repair.last_look is None
+
+    await repair.async_activate()
+    await _flush_debouncer(hass, freezer)
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.FINE
+    )
+
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.FAILED, "RuntimeError"
+    )
+
+    repair.fails_with = repairs.CouldNotLook
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(),
+        repairs.LookOutcome.COULD_NOT_LOOK,
+        "Inspection went bump in the night",
+    )
+
+    await repair.async_deactivate()
+
+
+async def test_a_look_with_nothing_to_look_at_is_written_down(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a repair that says it had nothing to inspect is noted as such.
+
+    Only for that look: the next one that does not say so is fine again.
+    And the look ends as any look that went fine does, so what an earlier
+    look reported is cleaned up the same.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    repair.current_issue_ids = set()
+    repair.finds_nothing_to_look_at = True
+    repair.inspect_debouncer.async_schedule_call()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == ROUNDS_UP_TO_THE_FAILURE
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.NOTHING_TO_LOOK_AT
+    )
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one") is None
+
+    repair.finds_nothing_to_look_at = False
+    repair.inspect_debouncer.async_schedule_call()
+    await _flush_debouncer(hass, freezer)
+    assert repair.inspections == ROUNDS_UP_TO_THE_LOOK_ONCE_MORE
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.FINE
+    )
+
+    await repair.async_deactivate()
+
+
+async def test_a_look_that_fails_after_nothing_to_look_at_is_no_look(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test how a look that raised went wins over it having nothing to look at.
+
+    It failed, or could not look, and keeps what it reported before.
+    """
+    repair = await _async_activate_and_look(hass, freezer)
+    repair.current_issue_ids = set()
+    repair.finds_nothing_to_look_at = True
+
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(), repairs.LookOutcome.FAILED, "RuntimeError"
+    )
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    repair.fails_with = repairs.CouldNotLook
+    await _async_a_round_that_fails(hass, freezer, repair)
+    assert repair.last_look == repairs.LastLook(
+        dt_util.utcnow(),
+        repairs.LookOutcome.COULD_NOT_LOOK,
+        "Inspection went bump in the night",
+    )
+    assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
+
+    await repair.async_deactivate()
+
+
 async def test_unloading_leaves_the_issue_registry_alone(
     hass: HomeAssistant,
 ) -> None:
@@ -785,9 +1521,9 @@ async def test_cleanup_survives_failing_inspection(
     await repair._async_inspect_with_cleanup()
     assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
 
+    # Logged by the repair itself, so it no longer raises.
     repair.raise_on_inspect = True
-    with pytest.raises(HomeAssistantError):
-        await repair._async_inspect_with_cleanup()
+    await repair._async_inspect_with_cleanup()
 
     assert issue_registry.async_get_issue(DOMAIN, "mock_repair_one")
     assert repair.issue_ids == {"one"}
@@ -949,6 +1685,44 @@ async def test_findings_in_a_different_order_are_the_same_findings(
     await repair._async_inspect_with_cleanup()
 
     assert _the_one_issue(issue_registry).issue_id == first
+
+
+async def test_findings_from_before_a_restart_are_cleaned_up_from_the_registry(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test an issue keyed to its findings goes without `possible_issue_ids`.
+
+    Its ID is the owner with a fingerprint on the end, so the bare owner a
+    repair used to put in `possible_issue_ids` never named it. A repair
+    starting after a restart remembers nothing of its own, and what the
+    earlier one left is found in the issue registry: gone when the finding
+    is, and replaced when it changed.
+    """
+    before_the_restart = MockFindingsRepair(hass)
+    before_the_restart.findings = {"light.ghost"}
+    await before_the_restart._async_inspect_with_cleanup()
+    left_behind = _the_one_issue(issue_registry).issue_id
+
+    changed = MockFindingsRepair(hass)
+    changed.findings = {"light.another_ghost"}
+    await changed._async_inspect_with_cleanup()
+
+    assert not changed.possible_issue_ids
+    assert _the_one_issue(issue_registry).issue_id != left_behind
+    left_behind = _the_one_issue(issue_registry).issue_id
+
+    gone = MockFindingsRepair(hass)
+    gone.findings = set()
+    await gone._async_inspect_with_cleanup()
+
+    assert not gone.possible_issue_ids
+    assert issue_registry.async_get_issue(DOMAIN, left_behind) is None
+    assert not [
+        entry
+        for (domain, _issue_id), entry in issue_registry.issues.items()
+        if domain == DOMAIN
+    ]
 
 
 class MockComponentRepair(AbstractSpookEntityComponentUnknownReferencesRepair):

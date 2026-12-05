@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "syncleo",
+  "repository": "DeKaN/ha-syncleo",
+  "name": "Syncleo (Rusclimate/Polaris) WiFi (UDP)",
+  "device": "Rusclimate or Polaris appliance on Syncleo",
+  "reviewed": {
+    "ref": "0.7.0",
+    "manifest_sha256": "31e6c525450427781450d88c873e1f1afc5826eedc2d101c56cdfc907b8d7347",
+    "config_flow_sha256": "ff365a886285d3114618961ae6d3fead9311eb2d0a96b9c3d87e3709bb6dae37",
+    "other_files_sha256": {
+      "const.py": "e66f79661f4bb59527c0eb1150a314cc7a5d230a664d67632828e7a170598d0e",
+      "broadcaster.py": "0db685897ed29be240f1c416d174e3ac99275323e27b88f8e2e9077aa812c8d4"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:20 announces _syncleo._udp, the type of the Syncleo IoT platform that Rusclimate (Electrolux, Ballu, Zanussi, Royal Thermo, Shuft) and Polaris appliances use; the integration speaks that platform's protocol for all of them (supported_models.md). config_flow.py:54-133 aborts without a TXT macaddr (59-66, const.py:198) and shows the confirm form for the rest (133); the share URL is asked for there"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_syncleo._udp.local.",
+        "properties": {
+          "macaddr": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:20. config_flow.py:59-66 needs a macaddr that is not empty (the key in const.py:198), so the matcher does too. The integration's own virtual sensor copies what a real device sends (broadcaster.py:44-52); that one only exists where the integration is set up already"
+    }
+  ]
+}

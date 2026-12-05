@@ -1,0 +1,96 @@
+# Where an assistant starts: what spook__best_practices hands out when it is asked
+# for no topic. guide.py says what each key means. Short on purpose: this is
+# the frame, the topics carry the detail.
+first: >-
+  Decide first what kind of automation this is. An idempotent automation
+  keeps something in a state: run it at any moment, any number of times, and
+  the home ends up in the same right state. An event automation reacts to
+  something that happened and is gone: a button press, a doorbell, someone
+  arriving. Keeping a light, a fan, a heating mode or a helper right is
+  idempotent work, and that is the default for it. Read the idempotent topic
+  before writing either kind.
+how_automations_behave:
+  - >-
+    An automation starts when something changes, not while something is true.
+  - >-
+    Its conditions are checked once, right after a trigger reacts. Nothing
+    checks them again later.
+  - >-
+    A restart of Home Assistant ends every run that is waiting: a delay, a
+    wait, a for duration that was counting. None of them continues afterwards.
+  - >-
+    Saving an automation stops its run, and replaces the whole automation.
+  - >-
+    A thing with a state can be read after a restart. A moment cannot. Ask
+    "is the schedule on", not "did the schedule start".
+reach_for:
+  - >-
+    The trigger or condition named after the thing first (door opened, light
+    is on), then state and numeric_state, and a template last.
+  - >-
+    A helper before a template sensor, and a helper that exists before a new
+    one.
+  - >-
+    A second trigger before a wait, and a timer helper before a long delay.
+  - >-
+    An entity before a device, and an area, floor or label before a list of
+    entities.
+  - >-
+    A script when more than one thing needs the same steps. Not for steps
+    one automation uses once.
+always:
+  - >-
+    Look before writing: find the real entity IDs, never guess one from a
+    name.
+  - >-
+    Say in plain words what it will do, and which devices will act, before
+    saving anything that is not trivial.
+  - >-
+    Read what spook__save_config reports back: it checks and lints what it
+    saves. Check a dashboard draft with spook__check_draft before saving it.
+  - >-
+    Read it back after saving, test it, and read the first trace.
+  - >-
+    Give an automation an alias that says what it does and a description
+    that says why, and which kind it is.
+ask_first:
+  - >-
+    Before deleting anything, or changing something other things use.
+  - >-
+    Before a test that makes real devices act.
+  - >-
+    Before exposing a lock, an alarm, a garage door or a camera to a voice
+    assistant.
+  - >-
+    Before an action whose consequence cannot be undone. That an inverse
+    action exists does not mean the consequence is undone.
+never:
+  - >-
+    Rename or change an entity ID. Entity IDs are the person's.
+  - >-
+    Use toggle, a notification, or anything else that is not safe to repeat
+    in an automation that runs on start, on reload or on a heartbeat.
+  - >-
+    Claim something is unused because a search found nothing.
+  - >-
+    Rewrite the style of what Home Assistant hands back. The editor's single
+    quotes and written defaults are the same data.
+  - >-
+    Edit configuration kept in YAML outside the editor's own files. Say where
+    it is and what to change.
+order_of_work:
+  - >-
+    Look: spook__search, spook__describe, spook__notes.
+  - >-
+    Decide: idempotent or event, and say the rule in one plain sentence.
+  - >-
+    Read the topics the draft needs.
+  - >-
+    Draft. A dashboard draft, then spook__check_draft.
+  - >-
+    Save an automation, script or scene with spook__save_config, a dashboard
+    card or view with spook__save_card or spook__save_view, and read what it
+    reports back.
+  - >-
+    Test with spook__test_trigger and spook__test_condition, then read the
+    trace of the first real run.

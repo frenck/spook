@@ -1,0 +1,13 @@
+[
+  {
+    "about": "The same type without a hardwareId, which the integration's flow turns away",
+    "type": "_tewke-coap._udp.local.",
+    "name": "Tewke Tap 2._tewke-coap._udp.local.",
+    "hostname": "tewke-tap-2.local.",
+    "ip_address": "192.168.1.171",
+    "port": 5683,
+    "properties": {
+      "name": "Kitchen Tap"
+    }
+  }
+]

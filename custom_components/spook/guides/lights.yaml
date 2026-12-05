@@ -1,0 +1,47 @@
+title: Lights
+summary: >-
+  How a light is told what to do today: colour temperature in kelvin,
+  turn_on on a light that is already on, and why toggle is rarely right.
+docs:
+  - https://www.home-assistant.io/actions/light.turn_on/
+tools:
+  - spook__search_catalog
+  - spook__check_draft
+see_also:
+  - actions
+  - scenes
+  - targets
+lines:
+  - write: >-
+      Set a colour temperature with color_temp_kelvin, in kelvin: 2700 for
+      warm, 4000 for neutral.
+    why: >-
+      Kelvin is the one unit lights take. The rule below has what was
+      removed.
+    since: "2026.3"
+    docs: https://www.home-assistant.io/actions/light.turn_on/
+  - write: >-
+      Call light.turn_on with brightness or colour to change a light that is
+      on. There is no need to check first, or to turn it off in between.
+    why: >-
+      On a light that is already on, turn_on changes what you give it and
+      does not flash off first.
+    docs: https://www.home-assistant.io/actions/light.turn_on/#good-to-know
+  - write: >-
+      Say the state you want: turn_on or turn_off. Use toggle only for a
+      button a person presses.
+    not: >-
+      light.toggle in an automation that knows what it wants. And toggle on
+      a group to turn it all one way.
+    why: >-
+      Toggle flips whatever is there, so run twice it undoes itself. On a
+      group each light flips its own state, and a half lit room becomes the
+      other half.
+    docs: https://www.home-assistant.io/actions/light.toggle/#good-to-know
+  - write: >-
+      Target the lights of a room by its area, and use a scene when a room
+      has a look worth naming.
+    why: >-
+      An area follows the room when a lamp is added. A scene keeps a look
+      under one name, and skips a light that is already right.
+    docs: https://www.home-assistant.io/docs/automation/targets/#types-of-targets

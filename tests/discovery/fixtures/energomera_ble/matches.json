@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A CE308 as config_flow.py:49 shows its name; the serial is made up",
+    "protocol": "bluetooth",
+    "name": "CE308 #012345678    ",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A CE208 the same way; the serial is made up",
+    "protocol": "bluetooth",
+    "name": "CE208 #087654321    ",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

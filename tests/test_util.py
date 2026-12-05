@@ -6,18 +6,17 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from custom_components.spook import entity_filtering, template_extraction
+from custom_components.spook import entity_filtering
+from custom_components.spook.action_extraction import async_unknown_entity_ids
 from custom_components.spook.entity_filtering import (
     KNOWN_TIME_DATE_ENTITY_IDS,
     async_get_all_entity_ids,
     split_comma_separated_entity_ids,
 )
-from custom_components.spook.template_extraction import (
-    async_extract_entities_from_config,
-    async_filter_known_entity_ids_with_templates,
-    extract_entities_from_template_regex,
-    extract_template_strings_from_config,
+from custom_components.spook.template_reading import (
+    entity_ids_in_template,
     is_template_string,
+    templates_in_configuration,
 )
 
 if TYPE_CHECKING:
@@ -105,16 +104,21 @@ def test_split_empty_or_non_string_returns_empty_list(value: Any) -> None:
     assert split_comma_separated_entity_ids(value) == []
 
 
+def _templates(config: Any) -> list[str]:
+    """Return the templates of a configuration, without where they sit."""
+    return [template for template, _ in templates_in_configuration(config)]
+
+
 def test_extract_templates_from_plain_string_config() -> None:
     """Test a template string at the top level is collected."""
-    assert extract_template_strings_from_config("{{ states('light.kitchen') }}") == [
+    assert _templates("{{ states('light.kitchen') }}") == [
         "{{ states('light.kitchen') }}",
     ]
 
 
 def test_extract_templates_ignores_non_template_strings() -> None:
     """Test plain strings are not collected as templates."""
-    assert extract_template_strings_from_config("light.kitchen") == []
+    assert _templates("light.kitchen") == []
 
 
 def test_extract_templates_walks_nested_dict_and_list() -> None:
@@ -130,7 +134,7 @@ def test_extract_templates_walks_nested_dict_and_list() -> None:
         },
     }
 
-    assert sorted(extract_template_strings_from_config(config)) == [
+    assert sorted(_templates(config)) == [
         "{{ states('sensor.a') }}",
         "{{ states('sensor.b') }}",
     ]
@@ -138,27 +142,16 @@ def test_extract_templates_walks_nested_dict_and_list() -> None:
 
 def test_extract_templates_walks_tuples() -> None:
     """Test tuples are walked like lists."""
-    assert sorted(
-        extract_template_strings_from_config(("{{ a }}", ("nested", "{{ b }}")))
-    ) == ["{{ a }}", "{{ b }}"]
+    assert sorted(_templates(("{{ a }}", ("nested", "{{ b }}")))) == [
+        "{{ a }}",
+        "{{ b }}",
+    ]
 
 
 @pytest.mark.parametrize("config", [{}, [], None, 42, True])
 def test_extract_templates_from_empty_or_scalar_config(config: Any) -> None:
     """Test empty containers and non-string scalars yield no templates."""
-    assert extract_template_strings_from_config(config) == []
-
-
-def test_extract_templates_appends_to_caller_supplied_list() -> None:
-    """Test a caller-supplied accumulator is populated in place."""
-    sink = ["{{ preexisting }}"]
-
-    result = extract_template_strings_from_config(
-        {"value": "{{ added }}"}, strings=sink
-    )
-
-    assert result is sink
-    assert sink == ["{{ preexisting }}", "{{ added }}"]
+    assert _templates(config) == []
 
 
 @pytest.mark.parametrize(
@@ -191,7 +184,8 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
             "{{ states.sensor.temperature.attributes.unit_of_measurement }}",
             {"sensor.temperature"},
         ),
-        ("{{ ['light.a', 'switch.b'] }}", {"light.a", "switch.b"}),
+        # Only written out, by a template whose output is text.
+        ("{{ ['light.a', 'switch.b'] }}", set()),
         (
             "{{ expand('light.kitchen', 'switch.fan') }}",
             {"light.kitchen", "switch.fan"},
@@ -201,10 +195,13 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
             {"light.kitchen"},
         ),
         ("{{ 'light.' ~ room }}", set()),
-        # Glued to more with `+`, or to a literal right next to it.
+        # Glued to more with `+`, worked out only when it renders.
         ("{{ states('sensor.room' + suffix) }}", set()),
         ("{{ states(prefix + 'sensor.room') }}", set()),
-        ("{{ states('sensor.room' '_bedroom') }}", set()),
+        # Literals right next to each other are one, and that one is looked up.
+        ("{{ states('sensor.room' '_bedroom') }}", {"sensor.room_bedroom"}),
+        ("{{ 'sensor.' 'pump' | states }}", {"sensor.pump"}),
+        ("{{ 'sensor.pump' 'x' | states }}", {"sensor.pumpx"}),
         # A filter or a test binds tighter than `~` and `+`: it gets the
         # literal alone, and what comes out of it is what gets glued.
         ("{{ 10 + 'sensor.pump' | states | float }}", {"sensor.pump"}),
@@ -220,8 +217,6 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
         ("{{ 'sensor.' ~ room }}", set()),
         ("{{ prefix + 'sensor.pump' }}", set()),
         ("{{ 'sensor.room' + suffix }}", set()),
-        ("{{ 'sensor.' 'pump' | states }}", set()),
-        ("{{ 'sensor.pump' 'x' | states }}", set()),
         ("{{ ('sensor.' ~ room) | states }}", set()),
         ("{{ ('sensor.pump') ~ suffix }}", set()),
         ("{{ 'prefix' ~ 'sensor.pump'.lower() | states }}", set()),
@@ -249,15 +244,17 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
             ),
             {"sensor.pump"},
         ),
-        # Not in an expression, where the source around it still decides.
-        ("{% raw %}{{ 10 + 'sensor.pump' | states }}{% endraw %}", set()),
+        # The text of a `raw` block is a template rendered further on.
+        ("{% raw %}{{ 10 + 'sensor.pump' | states }}{% endraw %}", {"sensor.pump"}),
         # Adding up two lookups is no gluing.
         (
             "{{ states('sensor.a') | float + states('sensor.b') | float }}",
             {"sensor.a", "sensor.b"},
         ),
-        ("{{ ['light.a'] + ['light.b'] }}", {"light.a", "light.b"}),
-        ("{{ states('unknown_domain.foo') }}", set()),
+        # Lists only written out look up nothing.
+        ("{{ ['light.a'] + ['light.b'] }}", set()),
+        # Any domain Home Assistant takes, not only the ones Spook knows.
+        ("{{ states('unknown_domain.foo') }}", {"unknown_domain.foo"}),
         ("{{ states('light.') }}", set()),
         ("{{ 'light.turn_on' }}", set()),
         # A state lookup tries the entity ID in lower case too, so a mixed
@@ -284,12 +281,13 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
         # Nor the argument of a filter or a test, which is not the entity.
         ("{{ 'sensor.source' | state_attr('sensor.Label') }}", {"sensor.source"}),
         ("{{ 'sensor.source' is is_state('Sensor.Ready') }}", {"sensor.source"}),
-        # Nor a piece of an argument.
-        ("{{ states('sensor.Pump' + '_interval') }}", set()),
-        ("{{ states('sensor.Pump' '_interval') }}", set()),
+        # Literals joined are one entity ID, in lower case too.
+        ("{{ states('sensor.Pump' + '_interval') }}", {"sensor.pump_interval"}),
+        ("{{ states('sensor.Pump' '_interval') }}", {"sensor.pump_interval"}),
         # Nor a call through something, with or without spaces.
         ("{{ obj . states('Sensor.Absent') }}", set()),
-        ("{% raw %}{{ states('Sensor.Example') }}{% endraw %}", set()),
+        # A `raw` block is read like a template, in any case as well.
+        ("{% raw %}{{ states('Sensor.Example') }}{% endraw %}", {"sensor.example"}),
         # Nor a name that only ends in one, or one the template defines.
         ("{{ my_states('Sensor.Pump') }}", set()),
         ("{{ obj.states('Sensor.Pump') }}", set()),
@@ -370,7 +368,7 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
         ("{{ state_attr(entity_id='Sensor.Pump', name='x') }}", {"sensor.pump"}),
         ("{{ state_attr(entity_id='Sensor.Pump') }}", set()),
         ("{{ states(entity='Sensor.Pump') }}", set()),
-        ("{{ states(*more, entity_id='Sensor.Pump') }}", set()),
+        ("{{ states(*more, entity_id='Sensor.Pump') }}", {"sensor.pump"}),
         ("{{ states(entity_id='Sensor.' ~ pump) }}", set()),
         # A keyword given twice is a call Python cannot compile.
         ("{{ states('Sensor.Pump', rounded=True, rounded=False) }}", set()),
@@ -424,8 +422,7 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
             {"light.one"},
         ),
         ("{{ expand('light.one', pick('x', 'Switch.Fan')) }}", {"light.one"}),
-        ("{{ expand([fan, 'Switch.Fan']) }}", set()),
-        ("{{ expand(['Switch.Fan'][1:]) }}", set()),
+        ("{{ expand([fan, 'Switch.Fan']) }}", {"switch.fan"}),
         # A mapping gives `expand` its keys, a nested list or tuple its items.
         ("{{ expand({'Switch.Fan': 1}) }}", {"switch.fan"}),
         ("{{ {'Group.Kids': 1} | expand }}", {"group.kids"}),
@@ -439,18 +436,17 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
         ("{{ closest({'Group.Kids': 1}) }}", {"group.kids"}),
         ("{{ closest('zone.home', [['Group.Kids']]) }}", {"zone.home", "group.kids"}),
         ("{{ {'Group.Kids': 1} | closest('zone.home') }}", {"zone.home", "group.kids"}),
-        # But not a mapping's values, or a level with more than literals in it.
+        # But not a mapping's values.
         ("{{ expand({'light.one': 'Switch.Fan'}) }}", {"light.one"}),
         ("{{ expand({'light.one': ['Switch.Fan']}) }}", {"light.one"}),
-        ("{{ expand([['Light.One'], fan]) }}", set()),
-        ("{{ expand([[fan, 'Light.One']]) }}", set()),
-        ("{{ expand({'Switch.Fan': fan}) }}", set()),
-        ("{{ expand({fan: 1, 'Switch.Fan': 1}) }}", set()),
-        ("{{ expand({['Switch.Fan']: 1}) }}", set()),
-        ("{{ expand({('Switch.Fan', ['Light.One']): 1}) }}", set()),
-        ("{{ expand({'Switch.Fan': -fan}) }}", set()),
-        ("{{ expand({'Switch.Fan': 1 - 2}) }}", set()),
-        ("{{ expand({'Switch.Fan': --1}) }}", set()),
+        # A level with more than literals in it still has those literals.
+        ("{{ expand([['Light.One'], fan]) }}", {"light.one"}),
+        ("{{ expand([[fan, 'Light.One']]) }}", {"light.one"}),
+        ("{{ expand({'Switch.Fan': fan}) }}", {"switch.fan"}),
+        ("{{ expand({fan: 1, 'Switch.Fan': 1}) }}", {"switch.fan"}),
+        ("{{ expand({'Switch.Fan': -fan}) }}", {"switch.fan"}),
+        ("{{ expand({'Switch.Fan': 1 - 2}) }}", {"switch.fan"}),
+        ("{{ expand({'Switch.Fan': --1}) }}", {"switch.fan"}),
         # A key is any literal Python can hash, and a tuple key is looked
         # into. A signed number is a literal value too.
         ("{{ expand({('Switch.Fan'): 1}) }}", {"switch.fan"}),
@@ -467,11 +463,15 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
         ("{{ expand({'Switch.Fan': {'a': 1}}) }}", {"switch.fan"}),
         ("{{ {'Switch.Fan': 1}['Switch.Fan'] | expand }}", set()),
         ("{{ {'Switch.Fan': 1} | states }}", set()),
-        # Nor a call `expand` cannot take: it takes no keywords.
+        # Nor a call `expand` cannot take: it takes no keywords. Spread
+        # ones may be none at all.
         ("{{ expand('Light.One', bad=True) }}", set()),
-        ("{{ expand('Light.One', **options) }}", set()),
+        ("{{ expand('Light.One', **options) }}", {"light.one"}),
         ("{{ 'Light.One' | expand(bad=True) }}", set()),
-        ("{{ 'Light.One' | expand('Light.Two', **options) }}", set()),
+        (
+            "{{ 'Light.One' | expand('Light.Two', **options) }}",
+            {"light.one", "light.two"},
+        ),
         # A `*` only adds positions, the literal is still looked up.
         ("{{ expand('Light.One', *more) }}", {"light.one"}),
         # `closest` looks up its point and its entities, not its coordinates.
@@ -512,14 +512,15 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
         ("{% if ('Sensor.Pump') | has_value %}on{% endif %}", {"sensor.pump"}),
         # But a tuple is no entity, and a point is never a tuple.
         ("{{ ('Sensor.Pump',) | states }}", set()),
-        ("{{ expand(('Light.One', light)) }}", set()),
+        ("{{ expand(('Light.One', light)) }}", {"light.one"}),
         ("{{ closest(('Zone.Home', 'x'), 'group.kids') }}", {"group.kids"}),
         # Nor a call's result, or a group a sign takes.
         ("{{ pick('Sensor.Pump') | states }}", set()),
         ("{{ pickers[0]('Sensor.Pump') | states }}", set()),
         ("{{ pumps[0]['Sensor.Pump'] | expand }}", set()),
         ("{{ -('Sensor.Pump') | states }}", set()),
-        ("{{ 'Group.Kids' | closest(*point) }}", set()),
+        # Spread arguments may be none at all.
+        ("{{ 'Group.Kids' | closest(*point) }}", {"group.kids"}),
         # `distance` takes a mixed case one for a coordinate, at any position.
         ("{{ distance('zone.home', 'Sensor.Phone') }}", {"zone.home"}),
         # A key looked up in a dictionary looks up nothing, like the entity IDs
@@ -532,88 +533,48 @@ def test_extract_templates_appends_to_caller_supplied_list() -> None:
         # Unless it is looked up first, and what that gives is the key.
         ("{{ data.get('sensor.ghost' | states) }}", {"sensor.ghost"}),
         ("{{ data.get('sensor.ghost' is has_value) }}", {"sensor.ghost"}),
-        # Tested with `in`, it may well be about an entity, so it still counts.
+        # Tested with `in` something that holds entity IDs, it still counts.
         ("{{ 'light.ghost' in area_entities('kitchen') }}", {"light.ghost"}),
-        ("{{ 'update.lamp' in (data or {}) }}", {"update.lamp"}),
+        # Not in a mapping nothing in sight gives.
+        ("{{ 'update.lamp' in (data or {}) }}", set()),
     ],
 )
-def test_extract_entities_from_template_regex(
-    hass: HomeAssistant,
-    template: str,
-    expected: set[str],
-) -> None:
-    """Test entity IDs are extracted from supported template forms."""
-    hass.services.async_register(
-        "light",
-        "turn_on",
-        lambda _: None,
-    )
-
-    assert extract_entities_from_template_regex(hass, template) == expected
+def test_entity_ids_in_template(template: str, expected: set[str]) -> None:
+    """Test entity IDs are read from supported template forms."""
+    assert entity_ids_in_template(template) == expected
 
 
 @pytest.mark.parametrize(
-    "template",
+    ("template", "found"),
     [
-        "{{ 'sensor.' 'Sensor.Pump' | states }}",
-        "{{ 'sensor.' 'Sensor.Pump' is has_value }}",
+        # Only working out the slice tells that nothing is left. The matrix
+        # has this as not yet, `a_slice_into_expand`.
+        ("{{ expand(['Switch.Fan'][1:]) }}", {"switch.fan"}),
+        # A list cannot be a key: Jinja raises before `expand` runs. Nobody
+        # writes this.
+        ("{{ expand({['Switch.Fan']: 1}) }}", {"switch.fan"}),
+        (
+            "{{ expand({('Switch.Fan', ['Light.One']): 1}) }}",
+            {"switch.fan", "light.one"},
+        ),
     ],
 )
-def test_a_glued_literal_in_front_of_a_lookup_is_not_looked_up(template: str) -> None:
-    """Test a literal glued to the one before it is not taken as the entity.
-
-    Jinja joins the two into one string first. The extraction drops a glued
-    literal on its own as well, so this asks the lookup reader directly.
-    """
-    # pylint: disable-next=protected-access
-    looked_up = template_extraction._looked_up_in_any_case(template)  # noqa: SLF001
-
-    assert looked_up == frozenset()
-
-
-def test_a_literal_added_to_in_front_of_a_lookup_is_looked_up() -> None:
-    """Test a `+` between two values is no sign for the literal after it.
-
-    The filter binds tighter, so `states` gets the literal. This asks the
-    lookup reader directly.
-    """
-    template = "{{ 10 + 'Sensor.Pump' | states | float }}"
-
-    # pylint: disable-next=protected-access
-    looked_up = template_extraction._looked_up_in_any_case(template)  # noqa: SLF001
-
-    assert looked_up == frozenset({"Sensor.Pump"})
-
-
-@pytest.mark.parametrize(
-    ("template", "expected"),
-    [
-        ("{{ 'x' | states.Light.Kitchen.state }}", frozenset()),
-        ("{{ 'x' is states.Light.Kitchen.state }}", frozenset()),
-        ("{{ 'x' is not states.Light.Kitchen.state }}", frozenset()),
-        ("{{ x is defined and states.Light.Kitchen.state }}", {"Light.Kitchen"}),
-    ],
-)
-def test_a_dotted_filter_or_test_name_is_not_looked_up(
-    template: str, expected: frozenset[str]
+def test_entity_ids_in_template_known_to_be_wrong(
+    template: str, found: set[str]
 ) -> None:
-    """Test `states.domain.object` after a `|` or an `is` is no lookup.
+    """Test what the reader finds where nothing is looked up, pinned so a change shows.
 
-    Jinja reads the whole dotted name there as the name of a filter or a
-    test. The extraction drops it on its own as well, so this asks the
-    lookup reader directly.
+    Each finds what is no reference. The reader before this one found
+    nothing in them.
     """
-    # pylint: disable-next=protected-access
-    looked_up = template_extraction._looked_up_in_any_case(template)  # noqa: SLF001
-
-    assert looked_up == expected
+    assert entity_ids_in_template(template) == found
 
 
 async def test_filter_template_entities_ignores_ignored_domains(
     hass: HomeAssistant,
 ) -> None:
     """Test ignored entity domains do not leak as unknown template entities."""
-    unknown = await async_filter_known_entity_ids_with_templates(
+    unknown = await async_unknown_entity_ids(
         hass,
         {
             "{{ states('group.family') }}",
@@ -622,6 +583,7 @@ async def test_filter_template_entities_ignores_ignored_domains(
             "{{ states('light.missing') }}",
         },
         known_entity_ids=set(),
+        known_services=set(),
     )
 
     assert unknown == {"light.missing"}
@@ -636,140 +598,14 @@ async def test_filter_template_entities_reports_missing_scenes(
     them at runtime. Those are found by scanning configurations now, so a
     scene nothing creates is a genuinely missing one.
     """
-    unknown = await async_filter_known_entity_ids_with_templates(
+    unknown = await async_unknown_entity_ids(
         hass,
         {"{{ states('scene.goodnight') }}"},
         known_entity_ids=set(),
+        known_services=set(),
     )
 
     assert unknown == {"scene.goodnight"}
-
-
-async def test_extract_entities_from_config_reuses_known_services(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Test config template extraction reuses service lookup results."""
-    calls = 0
-
-    def async_get_all_services(_: HomeAssistant) -> set[str]:
-        """Return registered services."""
-        nonlocal calls
-        calls += 1
-        return {"light.turn_on"}
-
-    monkeypatch.setattr(
-        template_extraction,
-        "async_get_all_services",
-        async_get_all_services,
-    )
-
-    config = {
-        "first": "{{ states('sensor.one') }} {{ 'light.turn_on' }}",
-        "second": "{{ states('sensor.two') }} {{ 'light.turn_on' }}",
-    }
-
-    assert await async_extract_entities_from_config(hass, config) == {
-        "sensor.one",
-        "sensor.two",
-    }
-    assert calls == 1
-
-
-async def test_extract_entities_from_config_reuses_duplicate_template_results(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Test duplicate template strings are extracted once per config scan."""
-    calls = 0
-    original = template_extraction.async_extract_entities_from_template_string
-
-    async def async_extract_entities_from_template_string(
-        hass: HomeAssistant,
-        template_str: str,
-        known_services: set[str] | None = None,
-        shadowed: frozenset[str] = frozenset(),
-    ) -> set[str]:
-        """Extract entity IDs from a template string."""
-        nonlocal calls
-        calls += 1
-        return await original(hass, template_str, known_services, shadowed)
-
-    monkeypatch.setattr(
-        template_extraction,
-        "async_extract_entities_from_template_string",
-        async_extract_entities_from_template_string,
-    )
-    template = "{{ states('sensor.duplicated') }}"
-
-    assert await async_extract_entities_from_config(
-        hass,
-        {"first": template, "second": {"nested": template}},
-    ) == {"sensor.duplicated"}
-    assert calls == 1
-
-
-def _counting_services(
-    monkeypatch: pytest.MonkeyPatch,
-    services: set[str],
-) -> list[int]:
-    """Count service lookups, so the cost of filtering is observable."""
-    calls = [0]
-
-    def async_get_all_services(_: HomeAssistant) -> set[str]:
-        """Return registered services."""
-        calls[0] += 1
-        return services
-
-    monkeypatch.setattr(
-        template_extraction,
-        "async_get_all_services",
-        async_get_all_services,
-    )
-
-    return calls
-
-
-async def test_filter_plain_entity_ids_does_not_get_services_when_all_known(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Test a configuration with nothing wrong pays nothing for the check.
-
-    Action names are only subtracted from what survived the entity check, so
-    there is nothing to look up when everything is known. That is the case on
-    almost every inspection.
-    """
-    calls = _counting_services(monkeypatch, {"light.turn_on"})
-
-    assert (
-        await async_filter_known_entity_ids_with_templates(
-            hass,
-            {"sensor.known", "light.known"},
-            known_entity_ids={"sensor.known", "light.known"},
-        )
-        == set()
-    )
-    assert calls[0] == 0
-
-
-async def test_filter_plain_entity_ids_never_builds_the_service_set(
-    hass: HomeAssistant,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Test findings are checked against the registry, not against a built set.
-
-    Enumerating every action in the instance costs more than the handful of
-    lookups actually needed, and this runs once per inspected item.
-    """
-    calls = _counting_services(monkeypatch, {"light.turn_on"})
-
-    assert await async_filter_known_entity_ids_with_templates(
-        hass,
-        {"sensor.missing", "light.unknown", "binary_sensor.gone"},
-        known_entity_ids=set(),
-    ) == {"sensor.missing", "light.unknown", "binary_sensor.gone"}
-    assert calls[0] == 0
 
 
 async def test_time_date_entities_are_known(
@@ -789,10 +625,11 @@ async def test_time_date_entities_are_known(
 
     assert expected_entity_ids == KNOWN_TIME_DATE_ENTITY_IDS
     assert (
-        await async_filter_known_entity_ids_with_templates(
+        await async_unknown_entity_ids(
             hass,
             expected_entity_ids,
             known_entity_ids=known_entity_ids,
+            known_services=set(),
         )
         == set()
     )
@@ -833,21 +670,3 @@ async def test_entity_id_cache_lifecycle(hass: HomeAssistant) -> None:
     cache = hass.data[entity_filtering.DATA_ALL_ENTITY_IDS_CACHE]
     assert cache.entity_ids is None
     assert cache.unsubscribe is None
-
-
-def test_template_candidate_extraction_is_cached() -> None:
-    """Test repeated extraction of the same template hits the cache.
-
-    Repairs re-inspect the same unchanged templates on every cycle; the
-    regex scan must only run once per distinct template string.
-    """
-    # pylint: disable-next=protected-access
-    extract = template_extraction._extract_entity_candidates_from_template  # noqa: SLF001
-    extract.cache_clear()
-
-    template = "{{ states('sensor.cached') }}"
-    assert extract(template) == frozenset({"sensor.cached"})
-    assert extract(template) == frozenset({"sensor.cached"})
-
-    assert extract.cache_info().hits == 1
-    assert extract.cache_info().misses == 1

@@ -2,16 +2,17 @@ source: https://community.home-assistant.io/t/need-help-with-calling-input-selec
 note: >-
   A variables mapping from input_select options to scene IDs, indexed by
   trigger.to_state.state. Keys include None, which YAML loads as the string
-  here because it is not lowercase null.
-out_of_scope: >-
-  Variables and for_each items are values somebody hands over. A literal
-  under a reference key like entity_id is read; a plain string under a key
-  of somebody's own is data until a template uses it, and Spook does not
-  follow that use.
+  here because it is not lowercase null. The template writes one member of
+  the mapping out under entity_id, so each scene in it is a target (plan
+  5.4, ruling 4: plain variables are followed into lookups).
 expect:
   entities:
-    find: [input_select.holiday]
-    not_find: [scene.driveway_christmas]
+    find:
+      - input_select.holiday
+      - scene.driveway_christmas
+      - scene.driveway_halloween
+      - scene.driveway_new_year
+      - scene.driveway_plain
 ---
 alias: Holiday selector sets the scene
 description: ""

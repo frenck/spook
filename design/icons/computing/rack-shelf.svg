@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>rack, shelf, tray, cantilever, rack shelf, legplank</keywords>
+    <next-to>server, bookshelf, nas</next-to>
+  </metadata>
+  <path d="M3 2C3.55 2 4 2.45 4 3V15H20V3C20 2.45 20.45 2 21 2C21.55 2 22 2.45 22 3V21C22 21.55 21.55 22 21 22C20.45 22 20 21.55 20 21V17H8L4 21C4 21.55 3.55 22 3 22C2.45 22 2 21.55 2 21V3C2 2.45 2.45 2 3 2ZM8 9H14C14.55 9 15 9.45 15 10V12.5C15 13.05 14.55 13.5 14 13.5H8C7.45 13.5 7 13.05 7 12.5V10C7 9.45 7.45 9 8 9Z"/>
+</svg>

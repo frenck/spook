@@ -125,28 +125,26 @@ export default defineAppConfig({
     siteName: "Spook",
   },
 
-  // The areas of the site, shown as tabs in the header, after the tour. Each
-  // takes the content folders that belong to it; the sidebar only shows the
-  // area the current page is in.
+  // The areas of the site. Each takes the content folders that belong to
+  // it; the sidebar only shows the area the current page is in.
   //
-  // Get started and About sit close to the marketing side: short, and read
-  // once. Docs is everything you come back for, behind one tab.
+  // Docs is everything you come back for, behind one link in the header.
+  // About is short and read once: the Tour menu and the footer link to it.
   sections: [
-    {
-      key: "getStarted",
-      label: "Get started",
-      icon: "i-mdi-rocket-launch-outline",
-      folders: ["getting-started", "guides"],
-    },
     {
       key: "docs",
       label: "Docs",
       icon: "i-mdi-book-open-variant",
-      // The integrations come last: it is the long one, and whatever is
-      // below an open group of 45 is a long way down.
+      // Getting started first, where a newcomer looks. The integrations come
+      // last: it is the long one, and whatever is below an open group of 45
+      // is a long way down.
       folders: [
+        "getting-started",
+        "guides",
         "core-extensions",
         "helpers",
+        "dashboards",
+        "themes",
         "features",
         "reference",
         "enhanced-integrations",

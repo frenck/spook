@@ -1,0 +1,56 @@
+title: Blueprints
+summary: >-
+  When a blueprint fits, and the rules for inputs when helping a person
+  write one. Short: Spook cannot save a blueprint.
+docs:
+  - https://www.home-assistant.io/docs/blueprint/schema/
+tools:
+  - spook__find_usages
+see_also:
+  - automations
+  - templates
+lines:
+  - write: >-
+      Reach for a blueprint when the same automation is wanted in several
+      places, with only the entities different: the same motion light in
+      each room.
+    not: >-
+      A blueprint for an automation that exists once.
+    why: >-
+      A blueprint is one automation with holes for inputs. A change to it
+      reaches every automation made from it.
+    docs: https://www.home-assistant.io/docs/automation/which-tool-to-use/#combining-the-tools
+  - write: >-
+      Change an automation made from a blueprint through its inputs. To
+      change what it does, say so: that is the blueprint's file, or a copy
+      of the automation that no longer follows the blueprint.
+    why: >-
+      Such an automation holds only its inputs. Spook's tools leave the
+      blueprint itself to its owner, and Home Assistant refuses to delete a
+      blueprint that is in use.
+    docs: https://www.home-assistant.io/docs/blueprint/schema/#the-blueprint-schema
+  - write: >-
+      To use an input in a template, expose it first: my_input: !input
+      my_input under variables, and then {{ my_input }}. For a template in a
+      trigger, under trigger_variables.
+    not: >-
+      !input inside a template.
+    why: >-
+      An input is a YAML tag, filled in when the file is read. A template
+      only sees variables.
+    docs: https://www.home-assistant.io/docs/blueprint/schema/#blueprint-inputs-in-templates
+  - write: >-
+      Keep the names of inputs unique across sections, and set min_version
+      under homeassistant when the blueprint uses something new, like a
+      trigger named after a thing (2026.7) or exclude in a target (2026.11).
+    why: >-
+      Sections only group inputs for the eye: the names share one space. An
+      older Home Assistant then says it is too old, where it would otherwise
+      fail on a key it does not know.
+    docs: https://www.home-assistant.io/docs/blueprint/schema/#blueprint-input-sections
+  - write: >-
+      Write the body of a blueprint with the names of today: triggers,
+      conditions and actions, trigger: and action:.
+    why: >-
+      A blueprint is copied into many homes and stays there for years.
+    docs: https://www.home-assistant.io/docs/blueprint/schema/

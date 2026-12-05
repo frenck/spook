@@ -1,0 +1,26 @@
+source: https://github.com/mmotrock/ha-secure-alarm/blob/117b23eed09910938564189c04a846ae4be19bae/examples/scripts.yaml
+note: >-
+  for_each over a plain list of entity IDs, each one handed whole to
+  entity_id as repeat.item. The most common shape there is: a typo in the
+  list is a light that never turns on.
+expect:
+  entities:
+    find: [light.kitchen, light.hallway, light.porch]
+  services:
+    find: [light.turn_on]
+---
+alias: Evening lights one by one
+triggers:
+  - trigger: sun
+    event: sunset
+actions:
+  - repeat:
+      for_each:
+        - light.kitchen
+        - light.hallway
+        - light.porch
+      sequence:
+        - action: light.turn_on
+          target:
+            entity_id: "{{ repeat.item }}"
+        - delay: 2

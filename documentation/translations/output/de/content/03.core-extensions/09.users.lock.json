@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "24c0ebc16b8795f3",
-      "source": "e3a244f0c29d66a9",
+      "hash": "2184354abf5f5e4b",
+      "source": "33acdac9dcece282",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -14,27 +14,29 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "99fd19fca3204062",
-      "source": "3ff91c4577eb60f3",
+      "hash": "e5b6e370d2a2da33",
+      "source": "47ee388f46f2e4af",
       "glossary": {
         "Settings": "Einstellungen",
         "People": "Personen",
         "action": "Aktion",
         "automation": "Automation",
+        "condition": "Bedingung",
         "script": "Skript",
+        "trigger": "Auslöser",
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "c3a6340f1e47c8aa",
-      "source": "101b1ace180ebe33",
+      "hash": "7d3ae53e2c1542ee",
+      "source": "afe92753bb250596",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
@@ -42,7 +44,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-a-user",
@@ -99,6 +101,159 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "list-users",
+      "hash": "11e24f5bff0fce28",
+      "source": "29f7837a6e143cad",
+      "glossary": {
+        "Users": "Benutzer",
+        "Settings": "Einstellungen",
+        "People": "Personen",
+        "Add action": "Aktion hinzufügen",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "list-sessions",
+      "hash": "e129facadb4115da",
+      "source": "e374cd740d195afc",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "User ID": "Benutzer-ID",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sign-out-a-session",
+      "hash": "a5feb3b0e905e6ff",
+      "source": "6a60319800c5d482",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sign-out-a-user",
+      "hash": "5f3c728ad61fd7f5",
+      "source": "614467ba9b90ec65",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "User ID": "Benutzer-ID",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "update-a-user",
+      "hash": "8344371012b63872",
+      "source": "b66b2e5d64c3ff5c",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "People": "Personen",
+        "Add action": "Aktion hinzufügen",
+        "User ID": "Benutzer-ID",
+        "Name": "Name",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "set-a-users-language",
+      "hash": "d69645bd2af01d71",
+      "source": "34fa6f879ccb4b06",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "User ID": "Benutzer-ID",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Settings": "Einstellungen",
+        "Automations & scenes": "Automationen & Szenen",
+        "Scripts": "Skripte",
+        "System": "System",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "scene": "Szene",
+        "script": "Skript",
+        "state": "Zustand",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "blueprints-tutorials",

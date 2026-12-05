@@ -17,28 +17,29 @@
     "test:site": "node --disable-warning=ExperimentalWarning --test tests/*.test.ts"
   },
   "dependencies": {
-    "@iconify-json/circle-flags": "1.2.14",
+    "@iconify-json/circle-flags": "1.2.15",
     "@iconify-json/mdi": "1.2.3",
     "@nuxt/content": "3.17.0",
     "@nuxt/image": "2.2.1",
     "@nuxt/ui": "4.13.1",
-    "@nuxtjs/i18n": "10.7.0",
-    "@nuxtjs/sitemap": "9.2.0",
+    "@nuxtjs/i18n": "10.8.0",
+    "@nuxtjs/sitemap": "9.3.0",
     "@takumi-rs/core": "2.22.1",
+    "feed": "6.0.0",
     "minisearch": "7.2.0",
-    "nuxt": "4.7.0",
-    "nuxt-agent-discovery": "0.8.3",
+    "nuxt": "4.7.1",
+    "nuxt-agent-discovery": "0.9.0",
     "nuxt-llms": "0.3.2",
-    "nuxt-og-image": "7.2.1",
+    "nuxt-og-image": "7.3.1",
     "tailwindcss": "4.3.5"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "1.14.0",
-    "@nuxt/fonts": "1.2.1",
-    "@playwright/test": "1.65.1",
+    "@anthropic-ai/sdk": "1.17.0",
+    "@nuxt/fonts": "1.2.2",
+    "@playwright/test": "1.65.2",
     "micromark": "4.0.3",
     "micromark-extension-gfm": "3.0.0",
-    "sharp": "0.35.5",
+    "sharp": "0.35.6",
     "yaml": "2.9.1"
   }
 }

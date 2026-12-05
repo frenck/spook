@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A Plejd device in a mesh, with the service UUID pyplejd lists; name and address made up",
+    "protocol": "bluetooth",
+    "name": "P mesh",
+    "address": "AA:BB:CC:DD:EE:31",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["31ba0001-6085-4726-be45-040c957391b5"]
+  }
+]

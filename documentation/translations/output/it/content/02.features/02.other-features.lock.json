@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "1ced98aaa2ebdbf5",
-      "source": "bc779e482b62634b",
+      "hash": "c2d21214d0777822",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "azione",
         "condition": "condizione",
@@ -27,7 +27,7 @@
         "trigger": "attivazione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -338,8 +338,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "551421de29b9abea",
-      "source": "c798b51a6f8bce1a",
+      "hash": "fc1e57c5a0c0a15a",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -375,7 +375,7 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
@@ -676,8 +676,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "b2815ac65d11e49e",
-      "source": "866a5e56881d8fca",
+      "hash": "b7f8e936f6a5694f",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -728,7 +728,7 @@
         "boolean": "booleano"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -757,6 +757,43 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-signed-in",
+      "hash": "49b9f0cb62338686",
+      "source": "d654229687fc88f9",
+      "glossary": {
+        "When": "Quando",
+        "Add trigger": "Aggiungi attivazione",
+        "People": "Persone",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "action": "azione",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "label": "etichetta",
+        "script": "script",
+        "trigger": "attivazione",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example triggers in YAML": "esempi di attivazioni in YAML",
+        "default / example": "predefinito / esempio",
+        "spook's influence": "influenza di Spook",
+        "trigger properties": "proprietà dell'attivazione",
+        "trigger options": "opzioni dell'attivazione",
+        "trigger name": "nome dell'attivazione",
+        "newly added trigger": "nuova attivazione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "all-of-these-happened",
@@ -841,8 +878,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "9ee2ab4046ab65f4",
-      "source": "8adbd6b409afb132",
+      "hash": "d1dee130fe1dd272",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -880,12 +917,12 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "c9b97bf4d41f4521",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "a0a691a746713304",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -919,12 +956,12 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "adea3ba3c2e4a9fe",
-      "source": "864d0b78f09b0013",
+      "hash": "7e3c32a484e0efc2",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -958,7 +995,7 @@
         "string": "stringa"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",
@@ -1004,8 +1041,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "9c09c7b2accd8cb6",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "4ab815c150aaf9a0",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -1021,6 +1058,7 @@
         "condition": "condizione",
         "cover": "copertura",
         "entity": "entità",
+        "helper": "aiutante",
         "label": "etichetta",
         "script": "script",
         "state": "stato",
@@ -1041,7 +1079,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",
@@ -1132,6 +1170,42 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "46cde214a2d54f81",
+      "source": "6dd96bb7425e9628",
+      "glossary": {
+        "And if": "e se",
+        "Add condition": "Aggiungi condizione",
+        "People": "Persone",
+        "Save": "Salva",
+        "Attribute": "Attributo",
+        "Type": "Tipo",
+        "Required": "Obbligatorio",
+        "attribute": "attributo",
+        "automation": "automazione",
+        "condition": "condizione",
+        "dashboard": "plancia",
+        "label": "etichetta",
+        "user": "utente",
+        "how to use it": "come si usa",
+        "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
+        "example conditions in YAML": "esempi di condizioni in YAML",
+        "default / example": "predefinito / esempio",
+        "spook's influence": "influenza di Spook",
+        "condition properties": "proprietà della condizione",
+        "condition options": "opzioni della condizione",
+        "condition name": "nome della condizione",
+        "newly added condition": "nuova condizione aggiunta",
+        "optional": "facoltativo",
+        "string": "stringa",
+        "list": "lista",
+        "list of strings": "lista di stringhe"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

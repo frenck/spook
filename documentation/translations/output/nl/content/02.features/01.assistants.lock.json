@@ -15,66 +15,308 @@
     },
     {
       "id": "intro",
-      "hash": "f006134cf1c2dc82",
-      "source": "30da068af3e9cc72",
+      "hash": "de097eaaa0fdc1c6",
+      "source": "8966b82cf3afc16a",
       "glossary": {
+        "Assist": "Assist",
         "automation": "automatisering",
         "repair": "reparatie",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "using-them",
-      "hash": "ea0b358468c2cfec",
-      "source": "293a4b1f7990dd6b",
+      "hash": "d2cda15b5d555f7d",
+      "source": "a563e93542766f9d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
         "automation": "automatisering",
+        "issue": "probleem",
+        "repair": "reparatie",
         "user": "gebruiker"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "the-tools",
-      "hash": "81be8a4de4e906b8",
-      "source": "6ca16bd83e2c44f6",
+      "hash": "0295bd43be4ad295",
+      "source": "b8bdaef868873f9f",
       "glossary": {
+        "Tools": "Hulpmiddelen",
+        "Settings": "Instellingen",
+        "Devices & services": "Apparaten en diensten",
+        "Delete": "Verwijderen",
+        "Disable": "Schakel uit",
+        "Ignore": "Negeer",
+        "Discovered": "Ontdekt",
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
+        "blueprint": "blueprint",
         "condition": "voorwaarde",
+        "cover": "bedekking",
         "dashboard": "dashboard",
+        "device": "apparaat",
         "entity": "entiteit",
+        "entity ID": "entiteit-ID",
         "floor": "verdieping",
         "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
         "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
         "scene": "scène",
         "script": "script",
+        "sidebar": "zijbalk",
         "template": "template",
         "trigger": "trigger"
       },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "d6b1fcd6a0b8eb5b",
+      "source": "6bea3ff4d18498ca",
+      "glossary": {
+        "area": "ruimte",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "helper": "helper",
+        "integration": "integratie",
+        "issue": "probleem",
+        "label": "label",
+        "scene": "scène",
+        "script": "script",
+        "trigger": "trigger"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "20e9e03f4ba423d6",
+      "source": "6c9f499c07659d2f",
+      "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "entity": "entiteit",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "scene": "scène",
+        "script": "script",
+        "trigger": "trigger"
+      },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "4d964b81a6143024",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "5e01f4ef925bfb02",
+      "source": "762c6e53147b9c9d",
+      "glossary": {
+        "Settings": "Instellingen",
+        "dashboard": "dashboard",
+        "icon": "icoon",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "11b526171ae5a567",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "dashboard",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "1f1b5b3e1bb7f9e5",
+      "source": "b8503423c9f932d2",
+      "glossary": {
+        "device": "apparaat",
+        "integration": "integratie",
+        "restart": "herstarten"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "apps",
+      "hash": "73bf8d6b6424625e",
+      "source": "388b3ca201a220dc",
+      "glossary": {
+        "action": "actie",
+        "device": "apparaat",
+        "integration": "integratie",
+        "logs": "logboeken",
+        "restart": "herstarten",
+        "sidebar": "zijbalk",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "0935ff592f7bdde4",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "aangepaste integratie",
+        "integration": "integratie",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "7e4ffbb88fdb2d14",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "apparaat",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "f59de475308b9b4d",
+      "source": "de03cabd7bbfa21c",
+      "glossary": {
+        "cover": "bedekking",
+        "device": "apparaat"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "93625ee7964c779a",
+      "source": "4f76ad79f0985cce",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "e246819bfaae147c",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "ruimte"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "c1decd75526c7190",
+      "source": "c5c9a41fbef33461",
+      "glossary": {
+        "Statistics": "Statistieken",
+        "Settings": "Instellingen",
+        "dashboard": "dashboard",
+        "diagnostics": "diagnostische gegevens",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "radios",
+      "hash": "1459623d7d25d889",
+      "source": "2ebb3cb35689040c",
+      "glossary": {
+        "Ping device": "Ping apparaat",
+        "Re-interview device": "Apparaat opnieuw interviewen",
+        "Make preferred network": "Een voorkeursnetwerk maken",
+        "action": "actie",
+        "device": "apparaat",
+        "integration": "integratie",
+        "state": "status"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "b8185100ff2b1628",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "Instellingen",
+        "System": "Systeem"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "41f073fa7904cf76",
-      "source": "dac9df6eb17a112b",
+      "hash": "5b299d7884ab3f1e",
+      "source": "09ea65055ace898b",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",
         "repair": "reparatie",
         "trigger": "trigger"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "repairs",
+      "hash": "7cb6a773727d5944",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "f9174fcd6fb17920",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "probleem",
+        "repair": "reparatie"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     }
   ]
 }

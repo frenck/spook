@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "bindicator",
+  "repository": "CRZTFR/bindicator",
+  "name": "Bindicator",
+  "device": "Bindicator bin reminder lamp",
+  "reviewed": {
+    "ref": "v0.1.7",
+    "manifest_sha256": "ebafd57ce65f93b58eb56215b66f888c3b05eb638299e1e8e2be50c3951e637f",
+    "config_flow_sha256": "0576e18e2ce4a0e5a54e49ec135607fac31aeb87769650ca353c00f4b3d0074a",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:15-19 announces only _bindicator._tcp. config_flow.py:79-109 aborts without a TXT id that is not empty (86-90) and takes the rest; config_flow.py:110-122 shows the confirm form without asking the lamp anything"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_bindicator._tcp.local.",
+        "properties": {
+          "id": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:15-19. config_flow.py:86-90 aborts without a TXT id that is not empty, so the matcher asks for the same. A service type of the Bindicator's own, sent by its firmware v13 and later (upstream's README)"
+    }
+  ]
+}

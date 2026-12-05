@@ -3,16 +3,32 @@
 # pylint: disable=protected-access
 from __future__ import annotations
 
+import asyncio
+from datetime import timedelta
 import re
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import AsyncMock, patch
 
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    MockModule,
+    async_fire_time_changed,
+    mock_integration,
+)
+
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.const import EVENT_STATE_CHANGED
+from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook.const import DOMAIN
+from custom_components.spook.repairs import _INSPECTION_TURN
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
+
+    from homeassistant.components.repairs import RepairsFlow
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers import issue_registry as ir
 
@@ -48,6 +64,20 @@ def async_issue_about(
         raise AssertionError(message)
 
     return found[0]
+
+
+def wire_fix_flow[FlowT: RepairsFlow](
+    hass: HomeAssistant, flow: FlowT, issue_id: str
+) -> FlowT:
+    """Wire a fix flow up for an issue, the way the flow manager does.
+
+    The flow manager hands a flow its issue ID through the context. Setting
+    `issue_id` on the flow directly is deprecated since Home Assistant
+    2026.12, and a test that does so fails on it.
+    """
+    flow.hass = hass
+    flow.context = {"issue_id": issue_id}
+    return flow
 
 
 async def async_count_scheduled_inspections(
@@ -159,3 +189,119 @@ async def async_removed_user_id(hass: HomeAssistant) -> str:
     user = await hass.auth.async_create_user("Casper")
     await hass.auth.async_remove_user(user)
     return user.id
+
+
+def async_add_config_entry(hass: HomeAssistant, domain: str) -> MockConfigEntry:
+    """Add a config entry of an integration that sets up and unloads fine.
+
+    Enough to disable it and enable it again, which reloads it.
+    """
+    mock_integration(
+        hass,
+        MockModule(
+            domain,
+            async_setup_entry=AsyncMock(return_value=True),
+            async_unload_entry=AsyncMock(return_value=True),
+        ),
+    )
+    entry = MockConfigEntry(domain=domain)
+    entry.add_to_hass(hass)
+    return entry
+
+
+async def async_disable_config_entry(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    *,
+    disabled: bool = True,
+) -> None:
+    """Disable a config entry the way the user does, or enable it again."""
+    await hass.config_entries.async_set_disabled_by(
+        entry.entry_id, ConfigEntryDisabler.USER if disabled else None
+    )
+    await hass.async_block_till_done()
+
+
+def async_delete_entity(
+    hass: HomeAssistant, entity_id: str, *, platform: str = "spook_test"
+) -> er.RegistryEntry:
+    """Register an entity, and delete it again the way Home Assistant does.
+
+    Through the entity registry itself, so the record of having deleted it
+    is the one Home Assistant keeps, and not one a test made up. Returns the
+    entry as it was registered, for its entity registry ID.
+    """
+    registry = er.async_get(hass)
+    domain, object_id = entity_id.split(".", 1)
+    entry = registry.async_get_or_create(
+        domain, platform, object_id, suggested_object_id=object_id
+    )
+    assert entry.entity_id == entity_id
+
+    registry.async_remove(entity_id)
+    return entry
+
+
+def async_forget_deleted_entities(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Let Home Assistant forget the entities it deleted, the way it does.
+
+    It keeps a deleted entity nothing owns for 30 days, and purges it on its
+    own daily round after that. That round raises no event.
+    """
+    freezer.tick(timedelta(days=31))
+    er.async_get(hass).async_purge_expired_orphaned_entities()
+
+
+# Comfortably past the three seconds a repair waits before it looks.
+_PAST_THE_WAIT = timedelta(seconds=5)
+
+
+async def async_wait_out_the_repair(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Let the time pass a repair waits before it looks, and the look run.
+
+    Waits for its turn to look, not for Home Assistant to be done: a reload
+    is a task of Home Assistant's, and the slow one below is not done while
+    this waits. A look takes its turn the moment it starts, so having the
+    turn means the look that was due is over, or that none was.
+    """
+    freezer.tick(_PAST_THE_WAIT)
+    async_fire_time_changed(hass)
+    async with hass.data[_INSPECTION_TURN]:
+        pass
+
+
+async def async_reload_slower_than_the_repair_waits(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    configuration: dict[str, Any],
+) -> None:
+    """Reload the one domain in ``configuration``, reading it back slowly.
+
+    A reload reads all the YAML before it changes anything. On a large
+    configuration that takes longer than a repair waits after the reload is
+    called, so the wait runs out here while the YAML is still being read.
+    """
+    (domain,) = configuration
+    reading = asyncio.Event()
+    read = asyncio.Event()
+
+    async def _slow_yaml(_hass: HomeAssistant) -> dict[str, Any]:
+        reading.set()
+        await read.wait()
+        return configuration
+
+    with patch("homeassistant.config.async_hass_config_yaml", _slow_yaml):
+        reload = asyncio.create_task(
+            hass.services.async_call(domain, "reload", blocking=True)
+        )
+        await reading.wait()
+        await async_wait_out_the_repair(hass, freezer)
+
+        read.set()
+        await reload
+
+    await async_wait_out_the_repair(hass, freezer)

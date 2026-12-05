@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "474d5b2c45decf16",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "b74da42c1be83288",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -14,12 +14,12 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "0248a482d72533ba",
-      "source": "51e0c09893147eb0",
+      "hash": "1f95a39f3c9ed5e9",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -27,17 +27,17 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "c36cd32044a34c33",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "583981c3aec7b9bb",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "アクション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -130,6 +130,53 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "c69df3f00c7d5663",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Duration": "期間",
+        "Restore": "復元",
+        "Icon": "アイコン",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "boolean": "ブール値",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "26b543c195e09421",
       "source": "4ee0679030720850",
@@ -169,9 +216,53 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "4eb7d6c571fde333",
+      "source": "fddb4c336e359ca1",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Mode": "モード",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "area": "エリア",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "condition": "条件",
+        "device": "デバイス",
+        "floor": "フロア",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "template": "テンプレート",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "optional": "任意",
+        "string": "文字列",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "6ad5a35b967775ee",
-      "source": "05296846e851cdd2",
+      "hash": "4e7b41f27c12c69a",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "アクション",
         "helper": "ヘルパー",
@@ -179,7 +270,7 @@
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

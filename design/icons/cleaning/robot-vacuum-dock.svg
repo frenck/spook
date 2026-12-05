@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>dock, base station, charging dock, laadstation, robot vacuum, station, cleaning, basisstation</keywords>
+    <next-to>robot-vacuum, robot-vacuum-variant, home-lightning-bolt</next-to>
+  </metadata>
+  <path d="M19 7.5V16.5C19 17.88 17.88 19 16.5 19V16.5C16.5 14.01 14.49 12 12 12C9.51 12 7.5 14.01 7.5 16.5V19C6.12 19 5 17.88 5 16.5V7.5ZM7.5 2H16.5C17.88 2 19 3.12 19 4.5V6H5V4.5C5 3.12 6.12 2 7.5 2ZM4.5 20.25H19.5L21 22H3Z"/>
+</svg>

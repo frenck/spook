@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A controller announcing the IPMI service; name, host and address made up",
+    "type": "_ipmi._tcp.local.",
+    "name": "bmc-rack1._ipmi._tcp.local.",
+    "hostname": "bmc-rack1.local.",
+    "ip_address": "192.168.1.90",
+    "port": 623,
+    "properties": {}
+  }
+]

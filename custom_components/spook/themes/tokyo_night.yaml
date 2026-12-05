@@ -1,0 +1,253 @@
+# Tokyo Night, by enkia: the lights of downtown Tokyo at night, and Tokyo
+# Night Light for the day. https://github.com/tokyo-night/tokyo-night-vscode-theme,
+# MIT licence, Copyright (c) 2018-present Enkia.
+#
+# Its backgrounds, its text and its colours are Tokyo Night's own: the
+# dark ones in dark mode, those of Tokyo Night Light in light mode. They
+# read at level AA, 4.5:1 or more, nearly as they are. Only its comment
+# gray is too faint for text: the secondary text is its foreground
+# instead. Grayed-out text is exempt.
+Tokyo Night 👻:
+  # Blue: Tokyo Night Light's at step 40, Tokyo Night's at 60, and the
+  # steps of the frontend around them. Step 40 is links and small text in
+  # light mode.
+  ha-color-primary-05: "#000854"
+  ha-color-primary-10: "#031963"
+  ha-color-primary-20: "#112e78"
+  ha-color-primary-30: "#234490"
+  ha-color-primary-40: "#2959aa"
+  ha-color-primary-50: "#4f74c4"
+  ha-color-primary-60: "#7aa2f7"
+  ha-color-primary-70: "#89affd"
+  ha-color-primary-80: "#b4ccfe"
+  ha-color-primary-90: "#dce8ff"
+  ha-color-primary-95: "#eef4ff"
+
+  # The blue-grays, from the page of dark mode to the cards of light mode.
+  # In dark mode, cards are Tokyo Night's background on a page a shade
+  # darker, fields are the background of Tokyo Night Storm. In light
+  # mode, the page is Tokyo Night Light's background, the cards lighter.
+  ha-color-neutral-05: "#16161e"
+  ha-color-neutral-10: "#1a1b26"
+  ha-color-neutral-20: "#24283b"
+  ha-color-neutral-30: "#2c3148"
+  ha-color-neutral-40: "#4f577e"
+  ha-color-neutral-50: "#646d97"
+  ha-color-neutral-60: "#868eb6"
+  ha-color-neutral-70: "#a9b1d6"
+  ha-color-neutral-80: "#c0caf5"
+  ha-color-neutral-90: "#e6e7ed"
+  ha-color-neutral-95: "#eeeff3"
+
+  # Red, for danger and errors: Tokyo Night Light's at 40, Tokyo Night's
+  # at 60.
+  ha-color-red-05: "#360010"
+  ha-color-red-10: "#4b0219"
+  ha-color-red-20: "#6d0028"
+  ha-color-red-30: "#8f1039"
+  ha-color-red-40: "#8c4351"
+  ha-color-red-50: "#c74b65"
+  ha-color-red-60: "#f7768e"
+  ha-color-red-70: "#ff8ea1"
+  ha-color-red-80: "#febac2"
+  ha-color-red-90: "#ffe0e3"
+  ha-color-red-95: "#fff1f2"
+
+  # Yellow, for warnings: Tokyo Night's at 70. The frontend calls this
+  # scale orange.
+  ha-color-orange-05: "#221300"
+  ha-color-orange-10: "#311f01"
+  ha-color-orange-20: "#482f02"
+  ha-color-orange-30: "#634204"
+  ha-color-orange-40: "#7f5506"
+  ha-color-orange-50: "#9b6d21"
+  ha-color-orange-60: "#bc8d45"
+  ha-color-orange-70: "#e0af68"
+  ha-color-orange-80: "#e5c79f"
+  ha-color-orange-90: "#f6e5cd"
+  ha-color-orange-95: "#fdf2e5"
+
+  # Green, for success: Tokyo Night Light's at 40, Tokyo Night's at 70.
+  ha-color-green-05: "#0d1a00"
+  ha-color-green-10: "#162701"
+  ha-color-green-20: "#233b00"
+  ha-color-green-30: "#325100"
+  ha-color-green-40: "#385f0d"
+  ha-color-green-50: "#568216"
+  ha-color-green-60: "#75a33e"
+  ha-color-green-70: "#9ece6a"
+  ha-color-green-80: "#b7d59b"
+  ha-color-green-90: "#dcedcc"
+  ha-color-green-95: "#edf7e3"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#8c4351"
+
+      ha-color-surface-default: "#f6f6f9"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#2959aa"
+      ha-color-on-primary-normal: "#234490"
+      ha-color-on-neutral-quiet: "#4f577e"
+      ha-color-on-neutral-normal: "#42496a"
+      ha-color-on-danger-quiet: "#8c4351"
+      ha-color-on-danger-normal: "#8f1039"
+      ha-color-on-warning-quiet: "#7f5506"
+      ha-color-on-warning-normal: "#634204"
+      ha-color-on-success-quiet: "#385f0d"
+      ha-color-on-success-normal: "#325100"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#7981a8"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#8c4351"
+      ha-color-fill-danger-loud-hover: "#8f1039"
+      ha-color-fill-danger-loud-active: "#8c4351"
+
+      # Warning, one step darker: white on its button.
+      ha-color-fill-warning-loud-resting: "#7f5506"
+      ha-color-fill-warning-loud-hover: "#634204"
+      ha-color-fill-warning-loud-active: "#7f5506"
+      ha-color-on-warning-loud: "#ffffff"
+
+      # Tokyo Night Light's blue for links, the accent and the focus ring,
+      # dark enough to carry white text.
+      primary-color: "#2959aa"
+      accent-color: "#2959aa"
+      ha-color-focus: "#2959aa"
+      primary-background-color: "#e6e7ed"
+      secondary-background-color: "#e6e7ed"
+      card-background-color: "#f6f6f9"
+      clear-background-color: "#f6f6f9"
+      ha-card-border-color: "#d4d9f1"
+      lovelace-background: "#e6e7ed"
+
+      ha-color-text-primary: "#343b58"
+      ha-color-text-secondary: "#565f89"
+      primary-text-color: "#343b58"
+      secondary-text-color: "#565f89"
+      disabled-text-color: "#868eb6"
+      state-icon-color: "#565f89"
+
+      error-color: "#8c4351"
+      warning-color: "#8b5b0f"
+      success-color: "#385f0d"
+      info-color: "#0f4b6e"
+
+      # YAML and templates, in Tokyo Night Light's colours for code. All
+      # of them: the frontend's own for light mode are made for white.
+      codemirror-property: "#33635c"
+      codemirror-variable: "#343b58"
+      codemirror-def: "#2959aa"
+      codemirror-keyword: "#5a3e8e"
+      codemirror-string: "#385f0d"
+      codemirror-string-2: "#385f0d"
+      codemirror-string2: "#385f0d"
+      codemirror-number: "#965027"
+      codemirror-atom: "#965027"
+      codemirror-builtin: "#0f4b6e"
+      codemirror-type: "#0f4b6e"
+      codemirror-qualifier: "#8b5b0f"
+      codemirror-variable-2: "#8b5b0f"
+      codemirror-variable-3: "#0f4b6e"
+      codemirror-tag: "#8c4351"
+      codemirror-meta: "#5a3e8e"
+      codemirror-attribute: "#33635c"
+      codemirror-operator: "#0f4b6e"
+      codemirror-comment: "#565f89"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#707aa4"
+
+      # Tokyo Night's blue, for links, buttons and the focus ring, with
+      # dark text on it.
+      ha-color-primary-50: "#638add"
+      ha-color-primary-60: "#7aa2f7"
+      ha-color-fill-primary-loud-resting: "#7aa2f7"
+      ha-color-fill-primary-loud-hover: "#93b6fd"
+      ha-color-fill-primary-loud-active: "#7aa2f7"
+      ha-color-on-primary-loud: "#1a1b26"
+      ha-color-border-primary-loud: "#7aa2f7"
+      ha-color-focus: "#7aa2f7"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#646d97"
+      ha-color-fill-neutral-loud-hover: "#68709a"
+      ha-color-fill-neutral-loud-active: "#646d97"
+
+      ha-color-on-neutral-normal: "#a9b1d6"
+
+      # Danger, warning and success the same way as the blue: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#f7768e"
+      ha-color-fill-danger-loud-hover: "#fe94a4"
+      ha-color-fill-danger-loud-active: "#f7768e"
+      ha-color-on-danger-loud: "#1a1b26"
+      ha-color-on-danger-normal: "#f7768e"
+      ha-color-border-danger-normal: "#f7768e"
+      ha-color-border-danger-loud: "#f7768e"
+      ha-color-fill-warning-loud-resting: "#e0af68"
+      ha-color-fill-warning-loud-hover: "#f1c078"
+      ha-color-fill-warning-loud-active: "#e0af68"
+      ha-color-on-warning-loud: "#1a1b26"
+      ha-color-on-warning-normal: "#e0af68"
+      ha-color-border-warning-normal: "#e0af68"
+      ha-color-border-warning-loud: "#e0af68"
+      ha-color-fill-success-loud-resting: "#9ece6a"
+      ha-color-fill-success-loud-hover: "#adde79"
+      ha-color-fill-success-loud-active: "#9ece6a"
+      ha-color-on-success-loud: "#1a1b26"
+      ha-color-on-success-normal: "#9ece6a"
+      ha-color-border-success-loud: "#9ece6a"
+
+      primary-color: "#7aa2f7"
+      accent-color: "#7aa2f7"
+      text-primary-color: "#1a1b26"
+      primary-background-color: "#16161e"
+      secondary-background-color: "#24283b"
+      card-background-color: "#1a1b26"
+      clear-background-color: "#16161e"
+      ha-card-border-color: "#24283b"
+      lovelace-background: "#16161e"
+
+      ha-color-text-primary: "#c0caf5"
+      ha-color-text-secondary: "#a9b1d6"
+      primary-text-color: "#c0caf5"
+      secondary-text-color: "#a9b1d6"
+      disabled-text-color: "#646d97"
+      state-icon-color: "#a9b1d6"
+
+      error-color: "#f7768e"
+      warning-color: "#e0af68"
+      success-color: "#9ece6a"
+      info-color: "#7dcfff"
+
+      codemirror-property: "#73daca"
+      codemirror-variable: "#c0caf5"
+      codemirror-def: "#7aa2f7"
+      codemirror-keyword: "#bb9af7"
+      codemirror-string: "#9ece6a"
+      codemirror-string-2: "#9ece6a"
+      codemirror-string2: "#9ece6a"
+      codemirror-number: "#ff9e64"
+      codemirror-atom: "#ff9e64"
+      codemirror-builtin: "#7dcfff"
+      codemirror-type: "#7dcfff"
+      codemirror-qualifier: "#e0af68"
+      codemirror-variable-2: "#e0af68"
+      codemirror-variable-3: "#7dcfff"
+      codemirror-tag: "#f7768e"
+      codemirror-meta: "#bb9af7"
+      codemirror-attribute: "#73daca"
+      codemirror-operator: "#7dcfff"
+      codemirror-comment: "#a9b1d6"

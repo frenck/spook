@@ -1,0 +1,132 @@
+"""Spook - Your homie."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, Final, override
+
+import probatio
+
+from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.helpers.llm import ToolResult
+
+from ....idea_catalogue import CREDIT
+from ....llm_tools import READ_ONLY, AbstractSpookTool
+from ....next_steps import GROUPS, async_next_steps
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import LLMContext
+
+# A short queue: three per group, nine in all, is what a person takes in at
+# once. The rest is a next page away.
+_DEFAULT_LIMIT: Final = 3
+_MAX_LIMIT: Final = 20
+
+
+# A tool does one thing, so it has one method to show.
+# pylint: disable-next=too-few-public-methods
+class SpookTool(AbstractSpookTool):
+    """Tell what to do next in this house: fix, maintain, grow."""
+
+    domain = DOMAIN
+    name = "spook__next_steps"
+    title = "Next steps for this house"
+    description = (
+        "A short, ranked queue of what to do next in this house, in three "
+        "groups: fix (something is broken), maintain (something needs "
+        "upkeep) and grow (something the house could do). Gathered from "
+        "Spook's other tools: repairs, failed integrations, unavailable "
+        "entities, broken statistics, the energy dashboard, the Marketplace, "
+        "saved configuration, assistants, updates, backups, low batteries, "
+        "ideas, energy gaps and helper candidates. Each step is one fact, "
+        "how many it covers, and next: the tool to call, with its "
+        "arguments, for the details or to act. Worst first within a group, "
+        "then the biggest. could_not_read lists the sources that could not "
+        "be looked at, skipped those with nothing to look at in this house, "
+        "so an empty group is not taken as all clear. Start "
+        "here for 'what should I do' or 'what needs attention'."
+    )
+    prompt_hint = (
+        "Use spook__next_steps for what to do next in a house: what to fix, "
+        "maintain or add."
+    )
+    annotations = READ_ONLY
+    # Repair titles, integration names and the names of devices can name
+    # the people of the house, and where they are.
+    about_people = True
+    parameters = probatio.Schema(
+        {
+            probatio.Optional(
+                "group",
+                description="Only this group. Leave it out for all three.",
+            ): probatio.In(GROUPS),
+            probatio.Optional(
+                "limit",
+                description=(
+                    "Maximum number of steps per group "
+                    f"(default: {_DEFAULT_LIMIT}, max: {_MAX_LIMIT})."
+                ),
+                default=_DEFAULT_LIMIT,
+            ): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1, max=_MAX_LIMIT)
+            ),
+            probatio.Optional(
+                "offset",
+                description=(
+                    "Skip this many steps of each group first, to read on "
+                    "where the last answer stopped (default: 0)."
+                ),
+                default=0,
+            ): probatio.All(probatio.Coerce(int), probatio.Range(min=0)),
+        }
+    )
+
+    @override
+    async def _async_run(
+        self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
+    ) -> ToolResult:
+        """Read every source at once, and hand out the top of each group."""
+        groups = (args["group"],) if "group" in args else GROUPS
+        offset, limit = args["offset"], args["limit"]
+        found = await async_next_steps(hass, llm_context, groups)
+
+        shown = []
+        totals: dict[str, int] = {}
+        more: list[str] = []
+        for group in groups:
+            in_group = [step for step in found.steps if step.group == group]
+            totals[group] = len(in_group)
+            shown.extend(in_group[offset : offset + limit])
+            if (left := len(in_group) - offset - limit) > 0:
+                more.append(f"{left} more in {group}")
+
+        data: dict[str, Any] = {
+            "steps": [step.as_dict() for step in shown],
+            "totals": totals,
+        }
+
+        if more:
+            data["next"] = (
+                f"{', '.join(more)}. Ask again with that group and offset "
+                f"{offset + limit}."
+            )
+        if found.could_not_read:
+            data["could_not_read"] = found.could_not_read
+        if found.skipped:
+            data["skipped"] = found.skipped
+        if any(step.tool == "spook__list_ideas" for step in shown):
+            data["credit"] = CREDIT
+
+        if not shown:
+            data["hint"] = (
+                f"Offset {offset} is past the end of every group. Ask again "
+                "with a lower offset."
+                if any(totals.values())
+                else "Nothing to do from what Spook could read"
+                + (
+                    ", but some sources could not be read."
+                    if found.could_not_read
+                    else "."
+                )
+            )
+        return ToolResult(data=data)

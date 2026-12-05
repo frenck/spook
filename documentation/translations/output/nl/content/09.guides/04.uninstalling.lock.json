@@ -13,8 +13,8 @@
     },
     {
       "id": "intro",
-      "hash": "6224876c184b2bd0",
-      "source": "ea5132a8d6637fe3",
+      "hash": "c7d2950bc37240f2",
+      "source": "28ef7a60f8166f22",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -23,37 +23,40 @@
         "integration entry": "integratie-instantie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "check-what-you-use-first",
-      "hash": "02c4cb761a2d8713",
-      "source": "abd698e6a1e83727",
+      "hash": "326859c463b5f5db",
+      "source": "3c18256735d35623",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
         "Helpers": "Helpers",
         "action": "actie",
+        "attribute": "attribuut",
         "automation": "automatisering",
         "blueprint": "blueprint",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
         "device": "apparaat",
         "helper": "helper",
+        "icon": "icoon",
         "script": "script",
+        "snooze": "snoozen",
         "state": "status",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "remove-spook",
-      "hash": "504b5c370af33d0c",
-      "source": "83c05426bd139ec0",
+      "hash": "e9f7b8aacf6840ff",
+      "source": "eac2d7aeef9d4871",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "id-1-remove-the-helpers",
@@ -71,8 +74,8 @@
     },
     {
       "id": "id-2-remove-the-integration",
-      "hash": "67547ff5a0704b21",
-      "source": "c88e49099e34854b",
+      "hash": "5de2c5652d061733",
+      "source": "640216e121550854",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -80,10 +83,11 @@
         "action": "actie",
         "device": "apparaat",
         "integration": "integratie",
-        "integration entry": "integratie-instantie"
+        "integration entry": "integratie-instantie",
+        "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "id-3-remove-the-files",
@@ -114,42 +118,50 @@
     },
     {
       "id": "what-goes-with-it",
-      "hash": "06c1e3410933eb69",
-      "source": "3cf941060ae06233",
+      "hash": "b25ca69b8038f01c",
+      "source": "6bb11d0172d1416e",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",
         "dashboard": "dashboard",
         "device": "apparaat",
         "helper": "helper",
+        "icon": "icoon",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
-        "restart": "herstarten",
+        "sidebar": "zijbalk",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-stays",
-      "hash": "2982207e44934381",
-      "source": "37704d26f6f15e19",
+      "hash": "321028739298f723",
+      "source": "61f8e681e9897fff",
       "glossary": {
+        "Settings": "Instellingen",
+        "Areas, labels & zones": "Ruimtes, labels en zones",
         "action": "actie",
         "area": "ruimte",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "device": "apparaat",
+        "label": "label",
         "repair": "reparatie",
-        "script": "script"
+        "scene": "scène",
+        "script": "script",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "what-breaks",
-      "hash": "471e944d0f3f6dc3",
-      "source": "05e831f887eb74f5",
+      "hash": "5c9f8e39c3f34cfc",
+      "source": "539368079f1e44fc",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -157,12 +169,12 @@
         "dashboard": "dashboard",
         "entity": "entiteit",
         "helper": "helper",
+        "icon": "icoon",
         "script": "script",
-        "snooze": "snoozen",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

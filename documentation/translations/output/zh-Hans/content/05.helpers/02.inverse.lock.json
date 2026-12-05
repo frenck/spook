@@ -5,15 +5,15 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "dad5369011b99535",
-      "source": "13d8d3cb28d1b955",
+      "hash": "9d2aa50cf50d2354",
+      "source": "146d08d3695b4994",
       "glossary": {
         "action": "动作",
         "cover": "卷帘",
         "helper": "辅助元素"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "intro",

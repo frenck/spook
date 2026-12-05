@@ -13,6 +13,16 @@
       "model": "manual",
       "date": "2026-11-25"
     },
+    "menu.title": {
+      "hash": "261e8b6bb01b164a",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    "menu.description": {
+      "hash": "4c9c01c4ff2adcc7",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
     "hero.headline": {
       "hash": "e212bd6659011682",
       "model": "manual",

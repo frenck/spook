@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>track light, alert, unavailable, fault, storing</keywords>
+    <next-to>track-light, track-light-off, lightbulb-alert</next-to>
+  </metadata>
+  <path d="M5.46 3.55H11.51V5.07H9.24V8L12.85 8.53L14.25 9.12L11.35 16.11L9.95 15.53L6.19 12.74L2 11L4.03 6.11L7.73 7.64V5.07H5.46ZM20 7H22V13H20ZM20 15H22V17H20ZM15.89 13.07L17.98 13.94L17.41 15.34L15.3 14.47ZM17.42 7.56L18 8.96L16.25 9.68L15.68 8.28ZM13.17 17.12L13.9 18.86L12.5 19.45L11.77 17.7Z"/>
+</svg>

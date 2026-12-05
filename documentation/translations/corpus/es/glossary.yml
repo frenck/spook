@@ -161,3 +161,18 @@ labels:
   System:
     key: ui.panel.config.dashboard.system.main
     reason: The entry under Settings.
+  Auto:
+    translation: Automático
+    reason: The theme mode choice on the profile page (ui.panel.profile.themes.dark_mode). The automatic match came from another screen.
+  Light:
+    translation: Claro
+    reason: The theme mode choice on the profile page (ui.panel.profile.themes.dark_mode). The automatic match came from another screen.
+  Ping device:
+    translation: "Ping al dispositivo"
+    reason: The button on a Matter device page (ui.panel.config.matter.device_actions.ping_device). The automatic match missed it; the string is Home Assistant's own.
+  Re-interview device:
+    translation: "Volver a entrevistar el dispositivo"
+    reason: The button on a Matter device page (ui.panel.config.matter.device_actions.reinterview_device). The automatic match missed it; the string is Home Assistant's own.
+  Make preferred network:
+    translation: "Establecer como red preferida"
+    reason: The button on a Thread network in the Thread settings (ui.panel.config.thread.thread_network_make_preferred). The automatic match missed it; the string is Home Assistant's own.

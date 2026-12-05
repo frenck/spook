@@ -5,9 +5,10 @@ from __future__ import annotations
 from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 
+from ....entity_filtering import async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
 from ....helper_sources import async_unknown_min_max_members
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -24,17 +25,32 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    # Its own entities, which are never suggested for what it lacks.
+    inspect_entity_registry_fields = frozenset({"config_entry_id"})
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "min_max"
+    # A member can be state-only, a YAML sensor without a unique ID, which
+    # arrives long after the helper that reads it, without the entity
+    # registry hearing.
+    inspect_on_entity_added_or_removed = True
     automatically_clean_up_issues = True
+    # By the ID of the config entry every issue is filed under.
+    excluded_by_label = "config_entry"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
-        self.possible_issue_ids.clear()
+        # Worked out once for the round, not once per helper.
+        known_entity_ids = async_get_all_entity_ids(self.hass)
 
-        for entry in self.hass.config_entries.async_entries("min_max"):
-            self.possible_issue_ids.add(entry.entry_id)
+        entries = self.hass.config_entries.async_entries("min_max")
+        if not entries:
+            self.async_found_nothing_to_look_at()
 
-            if not (unknown := async_unknown_min_max_members(self.hass, entry)):
+        for entry in entries:
+            unknown = async_unknown_min_max_members(
+                self.hass, entry, known_entity_ids=known_entity_ids
+            )
+            if not unknown:
                 continue
 
             sources = await async_describe_unknown_entities(

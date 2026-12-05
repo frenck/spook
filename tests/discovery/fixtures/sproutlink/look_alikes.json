@@ -1,0 +1,11 @@
+[
+  {
+    "about": "An announcement without a gateway_id, which the flow turns away",
+    "type": "_sproutlink._tcp.local.",
+    "name": "Sproutlink-4F2B._sproutlink._tcp.local.",
+    "hostname": "sproutlink-4f2b.local.",
+    "ip_address": "192.168.1.91",
+    "port": 1883,
+    "properties": {}
+  }
+]

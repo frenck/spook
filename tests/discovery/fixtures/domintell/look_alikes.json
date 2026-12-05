@@ -1,0 +1,30 @@
+[
+  {
+    "about": "A DNET named in capitals: upstream wants dnet as written",
+    "type": "_domintellmodule._tcp.local.",
+    "name": "DNET02-118._domintellmodule._tcp.local.",
+    "hostname": "dnet02-118.local.",
+    "ip_address": "192.168.1.61",
+    "port": 17481,
+    "properties": {}
+  },
+  {
+    "about": "A DNET that Home Assistant hands over with an IPv6 address: upstream aborts",
+    "type": "_domintellmodule._tcp.local.",
+    "name": "dnet02-119._domintellmodule._tcp.local.",
+    "hostname": "dnet02-119.local.",
+    "ip_address": "fd00::62",
+    "port": 17481,
+    "properties": {},
+    "ip_addresses": ["fd00::62", "fe80::62"]
+  },
+  {
+    "about": "A dgqg master: upstream probes it and aborts when it is linked to a DNET, so Spook leaves masters out",
+    "type": "_domintellmodule._tcp.local.",
+    "name": "dgqg04-462._domintellmodule._tcp.local.",
+    "hostname": "dgqg04-462.local.",
+    "ip_address": "192.168.1.63",
+    "port": 17481,
+    "properties": {}
+  }
+]

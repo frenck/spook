@@ -13,10 +13,11 @@ from homeassistant.const import (
 )
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import extract_themes_from_dashboard_view
-from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ....repairs import AbstractSpookRepair, CouldNotLook
+from ..dashboards import async_dashboard_configs, has_views_shown
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -50,6 +51,9 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_config_entry_changed = True
     automatically_clean_up_issues = True
+    # By the URL path every issue is filed under. Home Assistant never
+    # changes that of a dashboard, so the exclusion stays with it.
+    excluded_by_label = "dashboard"
 
     _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
 
@@ -63,19 +67,29 @@ class SpookRepair(AbstractSpookRepair):
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
         # Without the frontend there is no list of themes to hold anything
-        # against, and nothing that puts one on either. Home Assistant sets it
-        # up before anything else, so this is a guard, not a waiting room.
+        # against. Home Assistant sets it up before anything else, so this is
+        # a guard, not a waiting room. Should it ever be missing, the themes
+        # a dashboard names are no more right than they were.
         if (known_themes := self.hass.data.get(DATA_THEMES)) is None:
-            return
+            msg = "The themes of the frontend could not be read"
+            raise CouldNotLook(msg)
+
+        # Whether any dashboard had anything of its own to read.
+        anything_to_look_at = False
+        unreadable: set[str] = set()
 
         async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
+            self._dashboards, unreadable=unreadable
         ):
-            self.possible_issue_ids.add(url_path)
             if config is None:
                 continue
 
-            themes = self.__async_extract_themes(config)
+            # Views left stored next to a strategy are never read.
+            if has_views_shown(config):
+                anything_to_look_at = True
+
+            with reading_dashboard(dashboard):
+                themes = self.__async_extract_themes(config)
             unknown_themes = {
                 theme
                 for theme in themes
@@ -105,6 +119,9 @@ class SpookRepair(AbstractSpookRepair):
                     "edit": f"/{url_path}/{first_view_path}?edit=1",
                 },
             )
+
+        if not anything_to_look_at and not unreadable:
+            self.async_found_nothing_to_look_at()
 
     @callback
     def __async_extract_themes(self, config: Any) -> dict[str, int | str]:

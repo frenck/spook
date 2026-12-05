@@ -1,0 +1,15 @@
+[
+  {
+    "about": "A RavLight device with the TXT keys config_flow.py reads and the host name the README gives; the values and address are made up",
+    "type": "_ravlight._tcp.local.",
+    "name": "Ravlight-1234._ravlight._tcp.local.",
+    "hostname": "Ravlight-1234.local.",
+    "ip_address": "192.168.1.74",
+    "port": 80,
+    "properties": {
+      "mac": "24:6F:28:12:34:56",
+      "id": "1234",
+      "fixture": "Veyron"
+    }
+  }
+]

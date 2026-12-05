@@ -1,0 +1,11 @@
+[
+  {
+    "about": "Another UUID that starts the same, in the next block; made up",
+    "protocol": "bluetooth",
+    "name": "Fi Series 3",
+    "address": "AA:BB:CC:DD:EE:52",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["57b40002-2528-d6bc-b043-b49af0ec06c1"]
+  }
+]

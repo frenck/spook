@@ -1,0 +1,75 @@
+title: Modes
+summary: >-
+  What happens when a trigger reacts while a run is still going: the four
+  modes, when the choice matters, and max.
+docs:
+  - https://www.home-assistant.io/docs/automation/modes/
+tools:
+  - spook__automation_runs
+  - spook__check_draft
+see_also:
+  - idempotent
+  - waits
+  - scripts
+lines:
+  - write: >-
+      Leave mode out for an automation whose runs take no time. The default,
+      single, fits it.
+    not: >-
+      mode: single written out, or a mode picked "to be safe".
+    why: >-
+      The mode only matters while a run is still going: a delay, a wait, a
+      slow device, a long sequence. With single, a trigger during a run is
+      dropped, with a warning in the log.
+    docs: https://www.home-assistant.io/docs/automation/modes/#the-modes
+  - write: >-
+      Choose restart for a sequence with a wait that new activity should
+      start over.
+    why: >-
+      The running run is stopped, its delay or wait included, and a new one
+      starts. It only restarts when the conditions pass.
+    docs: https://www.home-assistant.io/docs/automation/modes/#the-modes
+  - write: >-
+      Choose queued when every trigger counts and the runs must not overlap:
+      an automation that keeps a state, or a device that takes one command at
+      a time.
+    why: >-
+      A new run waits for the earlier ones, in order, and the last run sees
+      the final state. The queue holds max runs, ten by default with the
+      running one included. A trigger beyond that is dropped.
+    docs: https://www.home-assistant.io/docs/automation/modes/#example-queued-automation
+  - write: >-
+      Choose parallel when each trigger is its own piece of work: a
+      notification per door, a script called for several rooms at once.
+    not: >-
+      parallel for runs that write to the same device or helper.
+    why: >-
+      The runs go side by side and know nothing of each other. Two of them
+      writing to one thing end in whichever came last.
+    docs: https://www.home-assistant.io/docs/automation/modes/#the-modes
+  - write: >-
+      Set max only when ten runs is not the right limit for queued or
+      parallel, and max_exceeded: silent when a dropped run is expected and
+      not worth a warning.
+    why: >-
+      max counts the running run and the waiting ones, ten by default.
+      max_exceeded sets the level of the "already running" line in the log.
+    docs: https://www.home-assistant.io/docs/automation/modes/#setting-the-maximum-number-of-runs
+  - write: >-
+      To throttle, keep single, end the actions with a delay as long as the
+      quiet time, and set max_exceeded: silent.
+    not: >-
+      A template that compares last_triggered with now().
+    why: >-
+      While the run sits in its closing delay, every new trigger is dropped
+      in silence. A restart ends the quiet time early, which for a throttle
+      does no harm.
+    docs: https://www.home-assistant.io/docs/automation/modes/#example-throttled-automation
+  - write: >-
+      Pick the mode of a script that several callers share on purpose.
+    not: >-
+      A shared script left on single without a thought.
+    why: >-
+      The second caller of a single script is skipped with only a warning,
+      and gets an empty answer back.
+    docs: https://www.home-assistant.io/docs/script/#script-modes

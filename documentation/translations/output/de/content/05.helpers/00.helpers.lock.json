@@ -5,33 +5,40 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "47a3e036d108a834",
-      "source": "03e8c2a0a71a2b37",
+      "hash": "15cc796d3e1d1b95",
+      "source": "9178f55f4d6e8482",
       "glossary": {
+        "attribute": "Attribut",
         "entity": "Entität",
         "helper": "Helfer",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "1d4c9abec56e7b7d",
-      "source": "a39f5cea564ebdef",
+      "hash": "6e9229b20393f3be",
+      "source": "968535e40bcd6c50",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
         "Helpers": "Helfer",
         "+ Create helper": "+ Helfer erstellen",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "dashboard": "Dashboard",
         "device": "Gerät",
         "entity": "Entität",
+        "floor": "Etage",
         "helper": "Helfer",
+        "label": "Label",
         "restart": "neu starten",
-        "state": "Zustand"
+        "state": "Zustand",
+        "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     }
   ]
 }

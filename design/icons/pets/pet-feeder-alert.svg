@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>pet feeder, empty, jammed, alert, voerbak</keywords>
+    <next-to>bowl-outline, paw, alert</next-to>
+  </metadata>
+  <path d="M7.17 5.17H13.83C14.75 5.17 15.5 5.92 15.5 6.83V13.5C15.5 14.42 14.75 15.17 13.83 15.17H7.17C6.25 15.17 5.5 14.42 5.5 13.5V6.83C5.5 5.92 6.25 5.17 7.17 5.17ZM18 16C18 18.76 14.64 21 10.5 21C6.36 21 3 18.76 3 16ZM7.17 6.83V13.5H13.83V6.83ZM8 9.33H13V12.67H8ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

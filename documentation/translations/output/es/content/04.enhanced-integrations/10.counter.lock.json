@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "783530b160dbf6a3",
-      "source": "c519eaeac9c0179f",
+      "hash": "be131291f64a9b61",
+      "source": "1cf675617c964daf",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -14,35 +14,109 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "ac1a5b983fa3b08c",
-      "source": "41b5aef4bfbc23f5",
+      "hash": "38531892e2b30708",
+      "source": "81cb9d7edc6ca5b8",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
         "helper": "ayudante",
-        "script": "script"
+        "script": "script",
+        "template": "plantilla"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "c64c88b0084eca99",
-      "source": "933de5462d51e7ba",
+      "hash": "69dd6cfa8f4ef063",
+      "source": "6cc32f7f74e40683",
       "glossary": {
         "action": "acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "increment-counter",
+      "hash": "8a931650da1f9568",
+      "source": "7633a8e63710e63a",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Amount": "Cantidad",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "plantilla",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "integer": "entero",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "decrement-counter",
+      "hash": "77f1ef4d4da528e7",
+      "source": "21df09c14d048f09",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Amount": "Cantidad",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "label": "etiqueta",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "integer": "entero",
+        "number": "número",
+        "try this action": "prueba esta acción"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-counter",
-      "hash": "bb21b133dd55c8a1",
-      "source": "7e007da3c1ed216e",
+      "hash": "5304fde60906d14d",
+      "source": "b5888896f3456c51",
       "glossary": {
         "Add action": "Añadir acción",
         "Counter: Create a counter 👻": "Contador: Crear un contador 👻",
@@ -87,12 +161,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-a-counter",
-      "hash": "0a755ae20caacc01",
-      "source": "acd0552b933fefd1",
+      "hash": "c13c42c547739c19",
+      "source": "9639423e5733db0f",
       "glossary": {
         "Add action": "Añadir acción",
         "Counter: Delete a counter 👻": "Contador: Eliminar un contador 👻",
@@ -129,19 +203,68 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-counter",
+      "hash": "a1c8a3c19a3f740a",
+      "source": "c4477017efa4508f",
+      "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Name": "Nombre",
+        "Initial value": "Valor inicial",
+        "Minimum": "Mínimo",
+        "Maximum": "Máximo",
+        "Step": "Paso",
+        "Restore": "Restaurar",
+        "Icon": "Icono",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "integer": "entero",
+        "boolean": "booleano",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "b8ff1ae51fa27ad2",
-      "source": "8b905fc8bacd2d7b",
+      "hash": "9256a6bc549bb32f",
+      "source": "c6189a821e3fe4ab",
       "glossary": {
         "helper": "ayudante",
         "script": "script",
         "use cases": "casos de uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

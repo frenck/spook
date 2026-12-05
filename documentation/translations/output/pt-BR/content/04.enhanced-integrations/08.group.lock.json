@@ -30,18 +30,21 @@
     },
     {
       "id": "actions",
-      "hash": "e8d781c2188084a3",
-      "source": "d9503b1621a5b107",
+      "hash": "f2c54d07774b6098",
+      "source": "24fbc8f07162950a",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "Helpers": "Helpers",
         "action": "ação",
+        "automation": "automação",
         "device": "dispositivo",
-        "helper": "helper"
+        "helper": "helper",
+        "script": "script",
+        "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-members-to-a-group",
@@ -133,22 +136,23 @@
     },
     {
       "id": "repairs",
-      "hash": "304a1533af99b9a6",
-      "source": "77202f8d1ed61cd8",
+      "hash": "90330473baeda93b",
+      "source": "231ee185e6f2c073",
       "glossary": {
         "dashboard": "dashboard",
+        "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "da8dc68e8e4248ca",
-      "source": "ea5ec54d64609986",
+      "hash": "5309ca560cd7cf1d",
+      "source": "737564e3e46633fd",
       "glossary": {
-        "Remove these members": "Remover estes membros",
+        "Remove the deleted members": "Remover estes membros",
         "Let me fix it myself": "Eu mesmo resolvo",
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -156,12 +160,15 @@
         "Keep them, stop telling me": "Mantê-las e não me avisar mais",
         "device": "dispositivo",
         "entity": "entidade",
+        "entity ID": "ID da entidade",
         "helper": "helper",
+        "integration": "integração",
         "label": "etiqueta",
-        "repair": "reparo"
+        "repair": "reparo",
+        "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     }
   ]
 }

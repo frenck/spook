@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Cala water heater. The type is Cala's; the instance name, device id (shaped like the README's 2507xxa006) and address are made up",
+    "type": "_cala._tcp.local.",
+    "name": "Cala 2507ab0006._cala._tcp.local.",
+    "hostname": "cala-2507ab0006.local.",
+    "ip_address": "192.168.1.120",
+    "port": 80,
+    "properties": {
+      "device_id": "2507ab0006"
+    }
+  }
+]

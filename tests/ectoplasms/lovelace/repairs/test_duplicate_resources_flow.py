@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 from homeassistant.helpers import collection, issue_registry as ir
+import pytest
 
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.repairs import (
@@ -15,6 +16,7 @@ from custom_components.spook.repairs import (
 )
 
 from .test_duplicate_resources import _FakeStorageResources, _key
+from tests.repair_helpers import wire_fix_flow
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -22,9 +24,9 @@ if TYPE_CHECKING:
 
 def _flow(hass: HomeAssistant, key: str) -> DuplicateResourceFixFlow:
     """Return the flow, wired the way the repairs component wires it."""
-    flow = DuplicateResourceFixFlow()
-    flow.hass = hass
-    flow.issue_id = f"lovelace_duplicate_resources_{key}"
+    flow = wire_fix_flow(
+        hass, DuplicateResourceFixFlow(), f"lovelace_duplicate_resources_{key}"
+    )
     flow.data = {"duplicate_resource_url": key, "resource": key.split("|", 1)[-1]}
     return flow
 
@@ -71,6 +73,63 @@ async def test_removing_clears_every_extra_copy(hass: HomeAssistant) -> None:
     await _flow(hass, _key("/local/card.js")).async_step_remove()
 
     assert _urls(resources) == ["/local/card.js?v=3"]
+
+
+async def test_removing_keeps_the_hacs_copy_even_when_it_is_older(
+    hass: HomeAssistant,
+) -> None:
+    """HACS only looks after its own `/hacsfiles/` entry.
+
+    Clear that one and HACS adds it back on its next update, next to the
+    `/local/community/` copy that was kept, and the duplicate is back. So the
+    HACS copy stays, even though it was not the last one added.
+    """
+    resources = _FakeStorageResources(
+        [
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+            "/local/community/button-card/button-card.js?v=3",
+        ]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
+
+    assert _urls(resources) == ["/hacsfiles/button-card/button-card.js?hacstag=1"]
+
+
+async def test_removing_keeps_the_most_recent_of_several_hacs_copies(
+    hass: HomeAssistant,
+) -> None:
+    """Among the HACS copies, the newest is still the one meant."""
+    resources = _FakeStorageResources(
+        [
+            "/hacsfiles/button-card/button-card.js?hacstag=1",
+            "/hacsfiles/button-card/button-card.js?hacstag=2",
+            "/local/community/button-card/button-card.js?v=3",
+        ]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
+
+    assert _urls(resources) == ["/hacsfiles/button-card/button-card.js?hacstag=2"]
+
+
+async def test_removing_copies_all_through_local_community_keeps_the_last(
+    hass: HomeAssistant,
+) -> None:
+    """Without a HACS copy among them, the usual rule applies."""
+    resources = _FakeStorageResources(
+        [
+            "/local/community/button-card/button-card.js?v=1",
+            "/local/community/button-card/button-card.js?v=2",
+        ]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/hacsfiles/button-card/button-card.js")).async_step_remove()
+
+    assert _urls(resources) == ["/local/community/button-card/button-card.js?v=2"]
 
 
 async def test_removing_leaves_other_resources_alone(hass: HomeAssistant) -> None:
@@ -284,4 +343,41 @@ async def test_it_stops_when_somebody_takes_the_kept_copy_away(
 
     # v=1 cleared, v=3 taken by the other client, and v=2 left alone rather
     # than cleared on the strength of a list that no longer described anything.
+    assert _urls(resources) == ["/local/card.js?v=2"]
+
+
+@pytest.mark.parametrize("resource_type", ["module", "css", "js"])
+async def test_removing_leaves_a_repeat_the_repair_no_longer_reports(
+    hass: HomeAssistant,
+    resource_type: str,
+) -> None:
+    """The list can change after the issue was raised.
+
+    What is left here is one URL listed twice, which is loaded once. The
+    repair would not report that, so the flow does not clear it.
+    """
+    resources = _FakeStorageResources(
+        ["/local/card.js?v=2", "/local/card.js?v=2"], resource_type=resource_type
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    result = await _flow(
+        hass, _key("/local/card.js", resource_type)
+    ).async_step_remove()
+
+    assert result["type"] == "create_entry"
+    assert _urls(resources) == ["/local/card.js?v=2", "/local/card.js?v=2"]
+
+
+async def test_removing_clears_exact_repeats_along_with_the_other_version(
+    hass: HomeAssistant,
+) -> None:
+    """A reported group is cleared down to one, repeats included."""
+    resources = _FakeStorageResources(
+        ["/local/card.js?v=1", "/local/card.js?v=1", "/local/card.js?v=2"]
+    )
+    hass.data["lovelace"] = SimpleNamespace(resources=resources)
+
+    await _flow(hass, _key("/local/card.js")).async_step_remove()
+
     assert _urls(resources) == ["/local/card.js?v=2"]

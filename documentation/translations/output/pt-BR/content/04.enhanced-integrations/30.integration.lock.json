@@ -42,8 +42,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "8a4d6c3d9e7371a1",
-      "source": "9eee8837783d2b7e",
+      "hash": "c3ca5878ec55dbdd",
+      "source": "d3d2027ebb72964a",
       "glossary": {
         "Let me fix it myself": "Eu mesmo resolvo",
         "Remove this helper": "Remover este auxiliar",
@@ -54,7 +54,7 @@
         "repair": "reparo"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }

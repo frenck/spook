@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 4 480 480" role="img" aria-label="Spook: Celebrating">
+<ellipse cx="108.4" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.83 -0.55 0.55 0.83 -135.04 58.36)"></ellipse>
+<ellipse cx="400.6" cy="263" rx="43.2" ry="82.6" fill="#24fefd" transform="matrix(0.83 0.55 -0.55 0.83 220.08 -223.31)"></ellipse>
+<path d="M123.6 211.4A130.9 130.9 0 0 1 385.4 211.4V421A32 32 0 0 0 322.05 422H319.35A32 32 0 0 0 255.85 422H253.15A32 32 0 0 0 189.65 422H186.95A32 32 0 0 0 123.6 421Z" fill="#24fefd"></path>
+<path d="M183 182Q201.5 156 220 182" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M283 182Q301.5 156 320 182" fill="none" stroke="#17191b" stroke-width="14" stroke-linecap="round" stroke-linejoin="miter" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M206 232H297A45.5 62 0 0 1 206 232Z" fill="#17191b" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M227.86 284.98A28 28 0 0 1 275.13 284.99A45.5 62 0 0 1 227.86 284.98Z" fill="#ec1b24" transform="matrix(1.42 0 0 1.42 -105.63 -94.5)"></path>
+<path d="M212 108L268 42L306 104Z" fill="#a78bfa"></path>
+<path d="M236 80L284 100M252 60L290 74" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="miter"></path>
+<circle cx="268" cy="42" r="13" fill="#fb9a3c"></circle>
+<rect x="84" y="96" width="16" height="26" rx="4" fill="#a78bfa" transform="matrix(0.91 -0.41 0.41 0.91 -72.76 93.69)"></rect>
+<rect x="402" y="76" width="16" height="26" rx="4" fill="#fb9a3c" transform="matrix(0.87 0.5 -0.5 0.87 198.86 -386.15)"></rect>
+<rect x="430" y="170" width="14" height="24" rx="4" fill="#60a5fa" transform="matrix(0.98 -0.21 0.21 0.98 -56.58 189.67)"></rect>
+<rect x="62" y="176" width="14" height="24" rx="4" fill="#ec1b24" transform="matrix(0.81 0.59 -0.59 0.81 247.36 -9.3)"></rect>
+<circle cx="140" cy="60" r="9" fill="#fb9a3c"></circle>
+<circle cx="376" cy="40" r="8" fill="#ec1b24"></circle>
+<circle cx="58" cy="120" r="7" fill="#60a5fa"></circle>
+<circle cx="456" cy="128" r="8" fill="#a78bfa"></circle>
+</svg>

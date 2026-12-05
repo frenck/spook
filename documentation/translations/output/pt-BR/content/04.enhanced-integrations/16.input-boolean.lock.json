@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "301316ad55c736b7",
-      "source": "f2502ef89cdafcfa",
+      "hash": "ff0bf0c16803f062",
+      "source": "078a78028e2dffeb",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "b93f636fab23fb26",
-      "source": "7223843f7c43b55c",
+      "hash": "efa1d81c2cd2c0fb",
+      "source": "8ce2f4371fcc5f5c",
       "glossary": {
         "action": "ação",
         "automation": "automação",
@@ -31,22 +31,22 @@
         "trigger": "gatilho"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "292b95b27e542d10",
-      "source": "6fbf57ab0d3babea",
+      "hash": "beb4c2b3f50f454b",
+      "source": "3db18690dbd7a98a",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-boolean",
-      "hash": "998178df321a443a",
-      "source": "a4f1fd02469c1216",
+      "hash": "d6fa2d0b431b7289",
+      "source": "648e055e0b28a9b9",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input boolean: Create an input boolean 👻": "Entrada booleana: Criar uma entrada booleana 👻",
@@ -72,12 +72,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-boolean",
-      "hash": "8052b3854db3ff1e",
-      "source": "10f448373f41db35",
+      "hash": "dbf64164b17ad2f2",
+      "source": "2da9edc5f18393c5",
       "glossary": {
         "Add action": "Adicionar ação",
         "Input boolean: Delete an input boolean 👻": "Entrada booleana: Excluir uma entrada booleana 👻",
@@ -94,23 +94,111 @@
         "helper": "helper",
         "label": "etiqueta",
         "script": "script",
+        "by hand": "à mão",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-boolean",
+      "hash": "0025d354304fb9d1",
+      "source": "a88aac4edd33d6ed",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Name": "Nome",
+        "Initial value": "Valor inicial",
+        "Icon": "Ícone",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "helper": "helper",
+        "icon": "ícone",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "turn-on-for",
+      "hash": "f5279dc42ab2f616",
+      "source": "d31fdc62bc4baa75",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "fa308f6c58adb752",
+      "source": "d69dd0bc48c933cf",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "floor": "andar",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "use-cases",
-      "hash": "deb50de18fb98191",
-      "source": "06da78e35d12b180",
+      "hash": "8f86cc1d5819a101",
+      "source": "6e7e38edd7c4ab95",
       "glossary": {
+        "automation": "automação",
         "helper": "helper",
+        "icon": "ícone",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

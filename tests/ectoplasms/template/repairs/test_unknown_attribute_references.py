@@ -27,6 +27,10 @@ from custom_components.spook.ectoplasms.template.repairs import (
 from custom_components.spook.ectoplasms.template.repairs.unknown_attribute_references import (
     SpookRepair,
 )
+from tests.ectoplasms.template.repairs.helpers import (
+    add_sensor_helper,
+    add_switch_helper,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -51,39 +55,6 @@ def auto_enable_custom_integrations(
     _ = recorder_db_url, enable_custom_integrations
 
 
-def _sensor(hass: HomeAssistant, state: str, **extra: Any) -> MockConfigEntry:
-    """Add a template sensor helper, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted",
-        options={
-            "name": "Haunted",
-            "template_type": "sensor",
-            "state": state,
-            **extra,
-        },
-    )
-    entry.add_to_hass(hass)
-    return entry
-
-
-def _switch(hass: HomeAssistant, turn_on: list[dict[str, Any]]) -> MockConfigEntry:
-    """Add a template switch helper with actions, the way the UI stores one."""
-    entry = MockConfigEntry(
-        domain="template",
-        title="Haunted switch",
-        options={
-            "name": "Haunted switch",
-            "template_type": "switch",
-            "value_template": "{{ is_state('light.kitchen', 'on') }}",
-            "turn_on": turn_on,
-            "turn_off": [],
-        },
-    )
-    entry.add_to_hass(hass)
-    return entry
-
-
 def _brightness_condition(attribute: str, **extra: Any) -> dict[str, Any]:
     """Return a state condition on an attribute of the kitchen light."""
     return {
@@ -102,13 +73,22 @@ def _issue(
     return async_issue_about(issue_registry, f"{PREFIX}_{entry.entry_id}")
 
 
+def _attribute_switch(
+    hass: HomeAssistant, turn_on: list[dict[str, Any]]
+) -> MockConfigEntry:
+    """Add a template switch helper whose state reads the kitchen light."""
+    return add_switch_helper(
+        hass, turn_on, value_template="{{ is_state('light.kitchen', 'on') }}"
+    )
+
+
 async def test_case_only_is_reported_without_a_recorder(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
 ) -> None:
     """Test a difference in case alone is reported, recorder or not."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -137,7 +117,7 @@ async def test_names_the_entities_the_helper_registered(
 ) -> None:
     """Test the issue names the helper by what it registered, when it did."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
     entity_registry.async_get_or_create(
         "sensor",
         "template",
@@ -160,7 +140,7 @@ async def test_without_a_recorder_only_case_is_reported(
 ) -> None:
     """Test an attribute nobody can rule out is not reported without history."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -173,7 +153,7 @@ async def test_known_attribute_is_fine(
 ) -> None:
     """Test an attribute the entity has right now is not reported."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'brightness') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -188,7 +168,7 @@ async def test_entity_without_a_state_is_passed_over(
 
     Whether it exists is the unknown entity repair's business.
     """
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -203,7 +183,7 @@ async def test_attribute_never_had_is_reported(
     """Test an attribute the entity never had is reported, from history."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255, "glow": 1})
     await async_wait_recording_done(hass)
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -227,7 +207,7 @@ async def test_an_attribute_coming_back_brings_a_look(
     """
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
     await async_wait_recording_done(hass)
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
     repair = SpookRepair(hass)
     await repair.async_activate()
     await repair.async_inspect()
@@ -263,7 +243,7 @@ async def test_an_attribute_there_only_for_a_moment_still_counts(
     """
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
     await async_wait_recording_done(hass)
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
     repair = SpookRepair(hass)
     await repair.async_activate()
     await repair.async_inspect()
@@ -295,7 +275,7 @@ async def test_attribute_only_in_history_is_fine(
     hass.states.async_set("light.kitchen", "on", {"wobble": 1})
     hass.states.async_set("light.kitchen", "off", {"brightness": 255})
     await async_wait_recording_done(hass)
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -320,7 +300,7 @@ async def test_custom_attribute_present_now_is_fine(
         attribute_checking, "_read_recorded_attribute_keys", _never_seen_it
     )
     hass.states.async_set("light.kitchen", "on", {"wobble": 1})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'wobble') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -417,7 +397,7 @@ async def test_actions_are_read(
 ) -> None:
     """Test the actions of a helper are read like those of a script."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _switch(hass, turn_on)
+    entry = _attribute_switch(hass, turn_on)
 
     await SpookRepair(hass).async_inspect()
 
@@ -442,7 +422,7 @@ async def test_registry_id_in_an_action_is_resolved(
         "light", "demo", "kitchen", suggested_object_id="kitchen"
     )
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _switch(
+    entry = _attribute_switch(
         hass, [_brightness_condition("Brightness", entity_id=registered.id)]
     )
 
@@ -462,7 +442,7 @@ async def test_spook_state_trigger_in_an_action_is_followed(
 ) -> None:
     """Test the entities Spook's own trigger watches are checked."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _switch(
+    entry = _attribute_switch(
         hass,
         [
             {
@@ -524,7 +504,7 @@ async def test_what_cannot_break_anything_is_left_alone(
 ) -> None:
     """Test what does nothing, or is not Home Assistant's lookup, is not read."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _switch(hass, turn_on)
+    entry = _attribute_switch(hass, turn_on)
 
     await SpookRepair(hass).async_inspect()
 
@@ -538,8 +518,8 @@ async def test_one_issue_per_helper(
     """Test each helper gets an issue of its own, with only its own findings."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
     hass.states.async_set("light.hallway", "on", {"color_temp": 300})
-    kitchen = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
-    hallway = _sensor(hass, "{{ state_attr('light.hallway', 'Color_Temp') }}")
+    kitchen = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    hallway = add_sensor_helper(hass, "{{ state_attr('light.hallway', 'Color_Temp') }}")
 
     await SpookRepair(hass).async_inspect()
 
@@ -564,7 +544,7 @@ async def test_findings_are_listed_in_order(
     """Test several findings of one helper are listed by entity, then name."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255, "hs_color": 1})
     hass.states.async_set("light.hallway", "on", {"color_temp": 300})
-    entry = _sensor(
+    entry = add_sensor_helper(
         hass,
         "{{ state_attr('light.kitchen', 'Hs_Color') }}"
         "{{ state_attr('light.kitchen', 'Brightness') }}"
@@ -593,7 +573,7 @@ async def test_fixed_is_cleared(
     again, not taken from the last round.
     """
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
 
     repair = SpookRepair(hass)
     await repair._async_inspect_with_cleanup()
@@ -616,7 +596,7 @@ async def test_removed_helper_is_cleared(
 ) -> None:
     """Test the issue goes with the helper."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
 
     repair = SpookRepair(hass)
     await repair._async_inspect_with_cleanup()
@@ -654,7 +634,7 @@ async def test_helper_changed_while_asking_is_not_reported(
     another round, which looks at the new ones.
     """
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
 
     async def _fixed() -> None:
         hass.config_entries.async_update_entry(
@@ -679,7 +659,7 @@ async def test_helper_removed_while_asking_is_not_reported(
 ) -> None:
     """Test a helper removed while the recorder was asked is not reported."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
 
     async def _removed() -> None:
         await hass.config_entries.async_remove(entry.entry_id)
@@ -700,7 +680,7 @@ async def test_not_before_the_recorder_settles(
     Not even when something that would normally make it look happens.
     """
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
 
     repair = SpookRepair(hass)
     await repair.async_activate()
@@ -743,7 +723,7 @@ async def test_looks_again_when_a_helper_changes(
 ) -> None:
     """Test changing a template helper makes it look again."""
     hass.states.async_set("light.kitchen", "on", {"brightness": 255})
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'brightness') }}")
     repair = await _settled(hass)
     assert _issue(issue_registry, entry) is None
 
@@ -768,7 +748,7 @@ async def test_looks_again_when_an_entity_shows_up(
 
     Until then it has no state, and it is passed over.
     """
-    entry = _sensor(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
+    entry = add_sensor_helper(hass, "{{ state_attr('light.kitchen', 'Brightness') }}")
     repair = await _settled(hass)
     assert _issue(issue_registry, entry) is None
 

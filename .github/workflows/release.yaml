@@ -7,9 +7,47 @@ on:
       - published
 
 jobs:
+  # A job of its own, with nothing but read access. Building runs the code of
+  # every build tool and its dependencies. The job that signs and uploads the
+  # release never does, so none of that code gets near the signing identity
+  # or a token that can write to the repository.
+  frontends:
+    name: Build the frontends
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: ⤵️ Check out code from GitHub
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🏗 Set up Node.js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: "frontend/.nvmrc"
+          # A cache is something another workflow could have filled. What
+          # goes into a release is installed fresh.
+          package-manager-cache: false
+
+      - name: 🚀 Build the frontends
+        working-directory: ./frontend
+        run: |
+          npm ci --ignore-scripts
+          npm run build:release
+
+      - name: ⬆️ Hand the built frontends to the release
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: frontends
+          path: custom_components/spook/static/
+          if-no-files-found: error
+          retention-days: 1
+
   release:
     name: Release the Spook! 👻
     runs-on: ubuntu-latest
+    needs: frontends
     permissions:
       contents: write
       id-token: write
@@ -39,12 +77,46 @@ jobs:
           yq e -P -o=json \
             -i ".version = \"${version}\"" \
             "${{ github.workspace }}/custom_components/spook/integrations/spook_calibration/manifest.json"
+          yq e -P -o=json \
+            -i ".version = \"${version}\"" \
+            "${{ github.workspace }}/custom_components/spook/integrations/spook_read_only/manifest.json"
+          yq e -P -o=json \
+            -i ".version = \"${version}\"" \
+            "${{ github.workspace }}/custom_components/spook/integrations/spook_attribute_as_sensor/manifest.json"
+          yq e -P -o=json \
+            -i ".version = \"${version}\"" \
+            "${{ github.workspace }}/custom_components/spook/integrations/spook_recurring_task/manifest.json"
+          yq e -P -o=json \
+            -i ".version = \"${version}\"" \
+            "${{ github.workspace }}/custom_components/spook/integrations/spook_count/manifest.json"
+
+      # Into custom_components/spook/static, so the zip below has them.
+      - name: ⤵️ Fetch the built frontends
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: frontends
+          path: custom_components/spook/static/
 
       - name: 📦 Created zipped release package
         shell: bash
         run: |
           cd "${{ github.workspace }}/custom_components/spook"
           zip spook.zip -r ./
+
+      # The same check as the frontend workflow makes on every pull request:
+      # what Home Assistant is told to load is in the zip.
+      - name: 🔍 Check the zip has the frontends
+        shell: bash
+        run: |
+          cd "${{ github.workspace }}/custom_components/spook"
+          unzip -Z1 spook.zip > "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/dashboard/spook.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/dashboard/spook.js.br" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/panel/spook-panel.js" "${RUNNER_TEMP}/files.txt"
+          grep --line-regexp "static/panel/spook-panel.css" "${RUNNER_TEMP}/files.txt"
+          # A link to design/icons/keywords: zip follows it, and the icon
+          # search falls back to English without a word when it does not.
+          grep --line-regexp "icon_sets/keywords/nl.json" "${RUNNER_TEMP}/files.txt"
 
       - name: 🔏 Sign release package
         uses: sigstore/gh-action-sigstore-python@v3.5.0
@@ -63,3 +135,21 @@ jobs:
         # Upload this one in the future, currently problematic for HACS
         # https://github.com/frenck/spook/issues/286
         # ${{ github.workspace }}/custom_components/spook/spook.zip.sigstore
+
+  # /whats-new is built from the releases on GitHub, so the site has to be
+  # rebuilt the moment one ships, not with the next push. The site only
+  # deploys from main (a rule of the github-pages environment) and this
+  # workflow runs on the tag, so it starts the documentation workflow on main.
+  website:
+    name: Rebuild the website
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: 🔁 Start the documentation workflow on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh workflow run documentation.yaml
+          --repo "${GITHUB_REPOSITORY}"
+          --ref main

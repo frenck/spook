@@ -1,0 +1,269 @@
+# Synthwave: hot pink and neon cyan on a purple night, the sky running
+# down into a sun that sets behind the dashboard, and cards lit by a neon
+# edge. Its colours are its own, not taken from another theme.
+#
+# Pink leads: buttons, links and the neon on the cards. Cyan is the second
+# neon: the accent, the focus ring, and code. Errors are a red pulled
+# toward orange, to stay apart from the pink; warnings are the yellow of
+# the sun, success mint. Light mode is the sunset itself: a sky going from
+# lilac to peach, deep purple text, the neon darkened until it reads.
+# Every bit of text reads at level AA, 4.5:1 or more, apart from
+# grayed-out text.
+Synthwave 👻:
+  # Hot pink, and the steps of the frontend around it. Step 40 is links
+  # and small text in light mode.
+  ha-color-primary-05: "#33011b"
+  ha-color-primary-10: "#49012a"
+  ha-color-primary-20: "#69033e"
+  ha-color-primary-30: "#8e0555"
+  ha-color-primary-40: "#b5066e"
+  ha-color-primary-50: "#e0108a"
+  ha-color-primary-60: "#fe53a8"
+  ha-color-primary-70: "#ff8abd"
+  ha-color-primary-80: "#feb8d3"
+  ha-color-primary-90: "#ffdfeb"
+  ha-color-primary-95: "#fff0f5"
+
+  # Grays in the purple of the night.
+  ha-color-neutral-05: "#13072a"
+  ha-color-neutral-10: "#1d0b3b"
+  ha-color-neutral-20: "#2d1d4f"
+  ha-color-neutral-30: "#372859"
+  ha-color-neutral-40: "#5c5575"
+  ha-color-neutral-50: "#736b8c"
+  ha-color-neutral-60: "#8c85a7"
+  ha-color-neutral-70: "#b5b1c6"
+  ha-color-neutral-80: "#d5d1e6"
+  ha-color-neutral-90: "#efecf8"
+  ha-color-neutral-95: "#f8f6ff"
+
+  # Red, pulled toward orange: danger and errors.
+  ha-color-red-05: "#310700"
+  ha-color-red-10: "#460e01"
+  ha-color-red-20: "#651802"
+  ha-color-red-30: "#882404"
+  ha-color-red-40: "#ae2f05"
+  ha-color-red-50: "#d73f0c"
+  ha-color-red-60: "#fd6339"
+  ha-color-red-70: "#fe9376"
+  ha-color-red-80: "#ffbcaa"
+  ha-color-red-90: "#ffe1d8"
+  ha-color-red-95: "#fff1ed"
+
+  # The yellow of the sun, for warnings. The frontend calls this scale
+  # orange.
+  ha-color-orange-05: "#1d1600"
+  ha-color-orange-10: "#2b2101"
+  ha-color-orange-20: "#413201"
+  ha-color-orange-30: "#594602"
+  ha-color-orange-40: "#725b02"
+  ha-color-orange-50: "#8f7308"
+  ha-color-orange-60: "#b59106"
+  ha-color-orange-70: "#d4ab05"
+  ha-color-orange-80: "#e3ca7f"
+  ha-color-orange-90: "#f5e7bc"
+  ha-color-orange-95: "#fcf4dc"
+
+  # Mint, for success.
+  ha-color-green-05: "#001b10"
+  ha-color-green-10: "#00291b"
+  ha-color-green-20: "#013c2a"
+  ha-color-green-30: "#02533a"
+  ha-color-green-40: "#006b4c"
+  ha-color-green-50: "#098761"
+  ha-color-green-60: "#02aa7b"
+  ha-color-green-70: "#03c891"
+  ha-color-green-80: "#82deb7"
+  ha-color-green-90: "#c0f3db"
+  ha-color-green-95: "#defaed"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#ae2f05"
+
+      # Quiet buttons and their text, one step darker than the frontend
+      # picks, to read on their own tint. The text of the tinted buttons
+      # too, for when the tint gets darker on hover.
+      ha-color-on-primary-quiet: "#b5066e"
+      ha-color-on-primary-normal: "#8e0555"
+      ha-color-on-neutral-quiet: "#5c5575"
+      ha-color-on-neutral-normal: "#484160"
+      ha-color-on-danger-quiet: "#ae2f05"
+      ha-color-on-danger-normal: "#882404"
+      ha-color-on-warning-quiet: "#725b02"
+      ha-color-on-warning-normal: "#594602"
+      ha-color-on-success-quiet: "#006b4c"
+      ha-color-on-success-normal: "#02533a"
+
+      # The gray border of a field, dark enough to find it by.
+      ha-color-border-neutral-normal: "#8a83a5"
+
+      # Danger, warning and success, one step darker: white text on their
+      # buttons, and the label of a field with an error in this red.
+      ha-color-fill-danger-loud-resting: "#ae2f05"
+      ha-color-fill-danger-loud-hover: "#882404"
+      ha-color-fill-danger-loud-active: "#ae2f05"
+      ha-color-fill-warning-loud-resting: "#725b02"
+      ha-color-fill-warning-loud-hover: "#594602"
+      ha-color-fill-warning-loud-active: "#725b02"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#006b4c"
+      ha-color-fill-success-loud-hover: "#02533a"
+      ha-color-fill-success-loud-active: "#006b4c"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Pink for links and buttons, cyan for the accent and the focus ring:
+      # both darkened for daylight, with white text on them.
+      primary-color: "#b5066e"
+      accent-color: "#066873"
+      ha-color-focus: "#066873"
+      primary-background-color: "#f8f6ff"
+      secondary-background-color: "#efecf8"
+      card-background-color: "#ffffff"
+      clear-background-color: "#ffffff"
+
+      # Cards with a pink edge, softly lit.
+      ha-card-border-color: "#feb8d3"
+      ha-card-box-shadow: "0 0 18px rgba(255, 63, 164, 0.18)"
+
+      # The sunset: lilac high up, peach low down, and in front of it the
+      # scene: a striped sun on the horizon, mountains, palms, and a neon
+      # grid running to the sun, all in pale sunset colours.
+      lovelace-background: "url('/api/spook/themes/synthwave-day.svg') center bottom / cover no-repeat fixed, radial-gradient(45% 35% at 50% 100%, rgba(255, 210, 60, 0.15) 0%, rgba(255, 63, 164, 0.1) 45%, transparent 80%), linear-gradient(180deg, #fbf2ff 0%, #ffeef6 60%, #ffe6e4 100%)"
+
+      ha-color-text-primary: "#2d1d4f"
+      ha-color-text-secondary: "#645d7d"
+      primary-text-color: "#2d1d4f"
+      secondary-text-color: "#645d7d"
+      disabled-text-color: "#8c85a7"
+      state-icon-color: "#645d7d"
+
+      error-color: "#ae2f05"
+      warning-color: "#725b02"
+      success-color: "#006b4c"
+      info-color: "#066873"
+
+      # YAML and templates in neon, darkened to read on white. All of them:
+      # the frontend's own for light mode are not Synthwave.
+      codemirror-property: "#066873"
+      codemirror-variable: "#2d1d4f"
+      codemirror-def: "#066873"
+      codemirror-keyword: "#b5066e"
+      codemirror-string: "#725b02"
+      codemirror-string-2: "#725b02"
+      codemirror-string2: "#725b02"
+      codemirror-number: "#ae2f05"
+      codemirror-atom: "#8826cd"
+      codemirror-builtin: "#8826cd"
+      codemirror-type: "#006b4c"
+      codemirror-qualifier: "#725b02"
+      codemirror-variable-2: "#8826cd"
+      codemirror-variable-3: "#006b4c"
+      codemirror-tag: "#b5066e"
+      codemirror-meta: "#725b02"
+      codemirror-attribute: "#066873"
+      codemirror-operator: "#b5066e"
+      codemirror-comment: "#8826cd"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#7e7697"
+
+      # Hot pink for links and buttons, with the night as text on it.
+      ha-color-primary-60: "#fd7ab5"
+      ha-color-fill-primary-loud-resting: "#fd7ab5"
+      ha-color-fill-primary-loud-hover: "#fe9ac4"
+      ha-color-fill-primary-loud-active: "#ff3fa4"
+      ha-color-on-primary-loud: "#1d0b3b"
+      ha-color-border-primary-loud: "#fd7ab5"
+
+      # Neon cyan for the focus ring.
+      ha-color-focus: "#35e8ff"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#6f6889"
+      ha-color-fill-neutral-loud-hover: "#736b8c"
+      ha-color-fill-neutral-loud-active: "#6f6889"
+
+      # The text of tinted buttons, a shade lighter: the tint gets darker
+      # on hover.
+      ha-color-on-primary-normal: "#fd81b8"
+      ha-color-on-neutral-normal: "#ca98fd"
+
+      # Danger, warning and success like the pink: a light fill with the
+      # night as text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#fd6c46"
+      ha-color-fill-danger-loud-hover: "#fe9072"
+      ha-color-fill-danger-loud-active: "#fd6c46"
+      ha-color-on-danger-loud: "#1d0b3b"
+      ha-color-on-danger-normal: "#fe896a"
+      ha-color-border-danger-normal: "#fd6c46"
+      ha-color-border-danger-loud: "#fd6c46"
+      ha-color-fill-warning-loud-resting: "#ffd23c"
+      ha-color-fill-warning-loud-hover: "#ffe390"
+      ha-color-fill-warning-loud-active: "#ffd23c"
+      ha-color-on-warning-loud: "#1d0b3b"
+      ha-color-on-warning-normal: "#ffd23c"
+      ha-color-border-warning-normal: "#ffd23c"
+      ha-color-border-warning-loud: "#ffd23c"
+      ha-color-fill-success-loud-resting: "#3dffbe"
+      ha-color-fill-success-loud-hover: "#aaffd9"
+      ha-color-fill-success-loud-active: "#3dffbe"
+      ha-color-on-success-loud: "#1d0b3b"
+      ha-color-on-success-normal: "#3dffbe"
+      ha-color-border-success-loud: "#3dffbe"
+
+      primary-color: "#fd7ab5"
+      # The accent is the second neon, like the count next to Settings.
+      accent-color: "#35e8ff"
+      text-accent-color: "#1d0b3b"
+      text-primary-color: "#1d0b3b"
+      primary-background-color: "#13072a"
+      secondary-background-color: "#2d1d4f"
+      card-background-color: "#1d0b3b"
+      clear-background-color: "#13072a"
+
+      # Cards with a neon pink edge, glowing.
+      ha-card-border-color: "#bc0572"
+      ha-card-box-shadow: "0 0 18px rgba(255, 63, 164, 0.25)"
+
+      # The night sky, running down into the scene: a striped sun setting
+      # behind the mountains, palms, and a neon grid running to it. Dark
+      # enough for the text on the page.
+      lovelace-background: "url('/api/spook/themes/synthwave-night.svg') center bottom / cover no-repeat fixed, radial-gradient(45% 35% at 50% 100%, rgba(255, 210, 60, 0.12) 0%, rgba(255, 63, 164, 0.12) 45%, transparent 80%), linear-gradient(180deg, #13072a 0%, #1d0b3b 55%, #2f0b40 100%)"
+
+      ha-color-text-primary: "#f5f2fe"
+      ha-color-text-secondary: "#ca98fd"
+      primary-text-color: "#f5f2fe"
+      secondary-text-color: "#ca98fd"
+      disabled-text-color: "#736b8c"
+      state-icon-color: "#ca98fd"
+
+      error-color: "#fd6c46"
+      warning-color: "#ffd23c"
+      success-color: "#3dffbe"
+      info-color: "#35e8ff"
+
+      codemirror-property: "#35e8ff"
+      codemirror-variable: "#f5f2fe"
+      codemirror-def: "#35e8ff"
+      codemirror-keyword: "#fd72b2"
+      codemirror-string: "#ffd23c"
+      codemirror-string-2: "#ffd23c"
+      codemirror-string2: "#ffd23c"
+      codemirror-number: "#ff7b58"
+      codemirror-atom: "#c288fd"
+      codemirror-builtin: "#c288fd"
+      codemirror-type: "#3dffbe"
+      codemirror-qualifier: "#ffd23c"
+      codemirror-variable-2: "#c288fd"
+      codemirror-variable-3: "#3dffbe"
+      codemirror-tag: "#fd72b2"
+      codemirror-meta: "#ffd23c"
+      codemirror-attribute: "#35e8ff"
+      codemirror-operator: "#fd72b2"
+      codemirror-comment: "#c288fd"

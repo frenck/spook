@@ -1,0 +1,36 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "honda_generator",
+  "repository": "ksanislo/honda_generator",
+  "name": "Honda Generator",
+  "device": "Honda inverter generator with Bluetooth",
+  "reviewed": {
+    "ref": "v1.4.3",
+    "manifest_sha256": "6ea0c2621b6da6bbd741cca5731615f4f4f05b7f47ad4b7c549297346284c64f",
+    "config_flow_sha256": "546e7f4ef87af415aefb6063c2b92b98e8e884650fa2fa8689172cd69f479d1d",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-13 matches either of two 128-bit Honda service UUIDs on a connectable device. config_flow.py:183-195 takes every one of them by address and asks for the generator's Bluetooth PIN, without asking the device anything first"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "066b0001-5d90-4939-a7ba-7b9222f53e81",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:5-8. Honda's Remote Control Service, a 128-bit UUID of its own (poll models such as the EU2200i and EU7000is, per upstream's README). No matcher of Home Assistant's own uses it"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "01b60001-875a-4c56-b8bf-5103cafaeec7",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:9-12. Honda's Generator Data Service, a 128-bit UUID of its own (the push model EU3200i, per upstream's README). No matcher of Home Assistant's own uses it"
+    }
+  ]
+}

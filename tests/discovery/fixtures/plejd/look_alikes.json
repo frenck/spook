@@ -1,0 +1,20 @@
+[
+  {
+    "about": "The same device heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "P mesh",
+    "address": "AA:BB:CC:DD:EE:32",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["31ba0001-6085-4726-be45-040c957391b5"]
+  },
+  {
+    "about": "Another of Plejd's UUIDs, a characteristic and not the service the manifest matches",
+    "protocol": "bluetooth",
+    "name": "P mesh",
+    "address": "AA:BB:CC:DD:EE:33",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["31ba0003-6085-4726-be45-040c957391b5"]
+  }
+]

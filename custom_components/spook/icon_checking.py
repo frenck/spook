@@ -8,12 +8,20 @@ The list is read from the frontend Home Assistant has installed, so it is
 always the one the browser gets, at the version it gets. Removed icons stay
 on that list while the frontend still draws them, so being on it is exactly
 being drawn.
+
+A `spook:` icon is drawn by Spook's dashboard bundle, from the names in
+`icon_sets/spook/`, a file a family, generated with the drawings. Only when
+that bundle was built: without it nothing on the page knows the prefix.
+
+A `my:` icon is drawn by that same bundle, from the SVG files in
+`spook/icons/` of the configuration. Judged when the bundle is there and
+that folder exists: without the folder, nobody asked for the set.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import importlib
 import json
 from pathlib import Path
@@ -25,7 +33,10 @@ from homeassistant.util.hass_dict import HassKey
 
 from .attribute_checking import suggest_name
 from .const import LOGGER
+from .dashboard_bundle import async_has_dashboard_bundle
+from .local_icons import LOCAL_ICONS_FOLDER, LOCAL_PREFIX, async_get_local_icons
 from .reference_extraction import VALUE_KEYS
+from .repairs import CouldNotLook
 
 if TYPE_CHECKING:
     import asyncio
@@ -33,10 +44,15 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
 
-# The only prefix judged. The frontend reads `hass`, `hassio` and `hademo`
-# from the same list, but those are older names Spook leaves alone. Every
-# other prefix is a set of icons somebody added, which Spook has no list of.
+# The prefixes judged. The frontend reads `hass`, `hassio` and `hademo` from
+# the same list as `mdi`, but those are older names Spook leaves alone. Every
+# other prefix is a set of icons somebody added, which Spook has no list of,
+# apart from its own.
 MDI_PREFIX: Final = "mdi"
+SPOOK_PREFIX: Final = "spook"
+
+# Spook's own icons, one file a family, written by `design/icons/icons.py`.
+_SPOOK_ICONS: Final = Path(__file__).parent / "icon_sets" / "spook"
 
 # Logos the frontend draws under the MDI prefix from its own code, not from
 # the list. Kept in sync with `CUSTOM_ICONS` in its `ha-icon.ts`.
@@ -66,8 +82,18 @@ class MdiIcons:
     version: str
     names: frozenset[str]
 
-    # Worked out once per name. Looking for the closest of thousands of names
-    # takes a moment, and the same mistake shows up round after round.
+    # The names of the `spook:` icons, or None while nothing draws them: the
+    # prefix is then left alone, like any other set somebody added.
+    spook_names: frozenset[str] | None = None
+
+    # The names of the icons in `spook/icons/`, and those of the files there
+    # that cannot be one. None while nothing draws them, or there is no such
+    # folder: the prefix is then left alone.
+    local_names: frozenset[str] | None = None
+    local_unusable_names: frozenset[str] = frozenset()
+
+    # Worked out once per `mdi:` name. Looking for the closest of thousands
+    # of names takes a moment, and the same mistake shows up round after round.
     suggestions: dict[str, str | None] = field(default_factory=dict, compare=False)
 
     def unknown_name(self, icon: Any) -> str | None:
@@ -86,7 +112,15 @@ class MdiIcons:
         name = rest.split(":", 1)[0]
 
         # Without a name the frontend draws nothing, and does not look.
-        if prefix != MDI_PREFIX or not name:
+        if not name:
+            return None
+
+        # Spook's own sets, while there is a list of them to judge by.
+        known = {SPOOK_PREFIX: self.spook_names, LOCAL_PREFIX: self.local_names}
+        if (names := known.get(prefix)) is not None:
+            return None if name in names else name
+
+        if prefix != MDI_PREFIX:
             return None
 
         if name in self.names or name in _FRONTEND_OWN_ICONS:
@@ -97,12 +131,54 @@ class MdiIcons:
     def describe(self, icon: str) -> str:
         """Return an unknown icon for an issue, with its likely meaning."""
         name = self.unknown_name(icon)
+        if (
+            name is not None
+            and self.spook_names is not None
+            and icon.startswith(f"{SPOOK_PREFIX}:")
+        ):
+            # The issue speaks of Material Design Icons, so say whose it is.
+            # A dozen names: no need to work it out ahead.
+            if (suggestion := suggest_name(name, self.spook_names)) is None:
+                return f"`{icon}` (not one of Spook's icons)"
+            return (
+                f"`{icon}` (not one of Spook's icons, "
+                f"did you mean `{SPOOK_PREFIX}:{suggestion}`?)"
+            )
+
+        if (
+            name is not None
+            and self.local_names is not None
+            and icon.startswith(f"{LOCAL_PREFIX}:")
+        ):
+            return _describe_local(
+                icon, name, self.local_names, self.local_unusable_names
+            )
+
         if name is None or (suggestion := self.suggestions.get(name)) is None:
             return f"`{icon}`"
         return f"`{icon}` (did you mean `{MDI_PREFIX}:{suggestion}`?)"
 
 
-def _frontend_static_folder() -> Path | None:
+def _describe_local(
+    icon: str, name: str, names: frozenset[str], unusable: frozenset[str]
+) -> str:
+    """Return an unknown `my:` icon for an issue, and why."""
+    if name in unusable:
+        return (
+            f"`{icon}` (its file in `{LOCAL_ICONS_FOLDER}` cannot be used, "
+            "Spook raised a repair about it)"
+        )
+
+    # A few hundred names at most: no need to work it out ahead.
+    if (suggestion := suggest_name(name, names)) is None:
+        return f"`{icon}` (there is no `{name}.svg` in `{LOCAL_ICONS_FOLDER}`)"
+    return (
+        f"`{icon}` (there is no `{name}.svg` in `{LOCAL_ICONS_FOLDER}`, "
+        f"did you mean `{LOCAL_PREFIX}:{suggestion}`?)"
+    )
+
+
+def frontend_static_folder() -> Path | None:
     """Return the static folder of the installed frontend, if there is one."""
     try:
         frontend = importlib.import_module("hass_frontend")
@@ -118,7 +194,7 @@ def _load_mdi_icons() -> MdiIcons | None:
     list would turn every icon it misses into a finding. So anything less
     than all of it means nothing is judged.
     """
-    if (static := _frontend_static_folder()) is None:
+    if (static := frontend_static_folder()) is None:
         LOGGER.debug("Spook found no frontend, so icons are not checked")
         return None
 
@@ -141,7 +217,29 @@ def _load_mdi_icons() -> MdiIcons | None:
     if not names:
         return None
 
-    return MdiIcons(version=version, names=frozenset(names))
+    return MdiIcons(
+        version=version, names=frozenset(names), spook_names=_load_spook_icons()
+    )
+
+
+def _load_spook_icons() -> frozenset[str] | None:
+    """Read the names of Spook's own icons, or None if they cannot be read."""
+    # Not one file is as unreadable as a broken one: no name can be told.
+    if not (families := sorted(_SPOOK_ICONS.glob("*.json"))):
+        LOGGER.debug("Spook could not find its own icons, so those are not checked")
+        return None
+    try:
+        # Each a name with its keywords. The notice that it is generated is
+        # no name: a name never starts with an underscore.
+        return frozenset(
+            name
+            for family in families
+            for name in json.loads(family.read_text("utf-8"))
+            if not name.startswith("_")
+        )
+    except OSError, ValueError, TypeError:
+        LOGGER.debug("Spook could not read its own icons, so those are not checked")
+        return None
 
 
 async def async_get_mdi_icons(hass: HomeAssistant) -> MdiIcons | None:
@@ -154,6 +252,46 @@ async def async_get_mdi_icons(hass: HomeAssistant) -> MdiIcons | None:
         loading = hass.async_add_executor_job(_load_mdi_icons)
         hass.data[DATA_MDI_ICONS] = loading
     return await loading
+
+
+async def async_require_mdi_icons(hass: HomeAssistant) -> MdiIcons:
+    """Return the icons the installed frontend draws, for a repair to judge by.
+
+    Without them there is nothing to tell an icon by, while what a repair
+    reported before may well still be wrong. So the round could not look,
+    rather than found nothing. A frontend built for development has no list
+    at all, and never will until it is replaced.
+    """
+    if (icons := await async_get_mdi_icons(hass)) is None:
+        msg = "The icons of the frontend could not be read"
+        raise CouldNotLook(msg)
+
+    # Spook's own icons are drawn by its dashboard bundle. A checkout nobody
+    # built has none, and there the prefix is like any set somebody added.
+    if not await async_has_dashboard_bundle(hass):
+        return replace(icons, spook_names=None)
+
+    # There, but without its names, what a repair reported about them may well
+    # still be wrong: the round could not look, rather than found nothing.
+    if icons.spook_names is None:
+        msg = "The names of Spook's own icons could not be read"
+        raise CouldNotLook(msg)
+
+    # The folder can change at any moment, so it is read for every round.
+    # Only what changed is read again, so that is cheap.
+    try:
+        local = await async_get_local_icons(hass)
+    except OSError as err:
+        msg = f"The icons in {LOCAL_ICONS_FOLDER} could not be read"
+        raise CouldNotLook(msg) from err
+
+    if not local.folder_exists:
+        return icons
+    return replace(
+        icons,
+        local_names=frozenset(local.icons),
+        local_unusable_names=local.unusable_names,
+    )
 
 
 def _suggestions(names: Iterable[str], known: frozenset[str]) -> dict[str, str | None]:
@@ -240,7 +378,8 @@ async def async_suggest(
     names = {
         name
         for icon in found
-        if (name := icons.unknown_name(icon)) is not None
+        if icon.startswith(f"{MDI_PREFIX}:")
+        and (name := icons.unknown_name(icon)) is not None
         and name not in icons.suggestions
     }
     if not names:

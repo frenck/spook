@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1d2f37b6380d7884",
-      "source": "6226c457b8732d1e",
+      "hash": "88de3d4bab6113d2",
+      "source": "12e1622b0087e09b",
       "glossary": {
         "action": "actie",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "867e173127a7ace1",
-      "source": "b79eda09f8b2b434",
+      "hash": "b2e026440cbaed39",
+      "source": "94aca931968a5b89",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -28,22 +28,22 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "5977bb81e2f6f0c0",
-      "source": "f2c38ceb1f056de9",
+      "hash": "5b25fc2b1ea02e2d",
+      "source": "e2a7e009f7453422",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-number",
-      "hash": "754212284854b477",
-      "source": "78d17081e58bb613",
+      "hash": "c056348eb6f7d5c6",
+      "source": "f3485d7a27d1563e",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input number: Create an input number 👻": "Numerieke invoer: Een numerieke invoer aanmaken 👻",
@@ -72,12 +72,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "delete-an-input-number",
-      "hash": "3cf879fe518e418f",
-      "source": "b31132fd5e376e2c",
+      "hash": "926d59a8841162d1",
+      "source": "cbbe9f01203207c2",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input number: Delete an input number 👻": "Numerieke invoer: Een numerieke invoer verwijderen 👻",
@@ -96,7 +96,40 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-an-input-number",
+      "hash": "0f694addfd0e3ae8",
+      "source": "c452ba9d07fdeeec",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Minimum": "Minimum",
+        "Maximum": "Maximum",
+        "Step size": "Stapgrootte",
+        "Display mode": "Weergavemodus",
+        "Icon": "Icoon",
+        "Unit of measurement": "Meeteenheid",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -182,8 +215,8 @@
     },
     {
       "id": "set-range",
-      "hash": "0fce170c7ba42b4f",
-      "source": "fee19e84b42417b7",
+      "hash": "69d3df45fdd7e8f0",
+      "source": "8f2c6fc5cef95621",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Input number: Set range 👻": "Numerieke invoer: Bereik instellen 👻",
@@ -201,16 +234,15 @@
         "helper": "helper",
         "label": "label",
         "restart": "herstarten",
-        "script": "script",
-        "user": "gebruiker"
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "use-cases",
-      "hash": "e9af955a17e67fb6",
-      "source": "5ea8298990cc24c0",
+      "hash": "07b9befeccc3f9c4",
+      "source": "7180175f57a16c9f",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -219,7 +251,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

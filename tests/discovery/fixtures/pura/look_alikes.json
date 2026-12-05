@@ -1,0 +1,20 @@
+[
+  {
+    "about": "A Nordic UART device, the shared serial service many Bluetooth gadgets advertise",
+    "protocol": "bluetooth",
+    "name": "Pura Car",
+    "address": "AA:BB:CC:DD:EE:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["6e400001-b5a3-f393-e0a9-e50e24dcca9e"]
+  },
+  {
+    "about": "A car diffuser heard only by a proxy that cannot connect, which the integration does not listen to",
+    "protocol": "bluetooth",
+    "name": "",
+    "address": "AA:BB:CC:DD:EE:03",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": ["effc7a09-9889-44b0-a80b-1ee079591945"]
+  }
+]

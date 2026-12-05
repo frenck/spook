@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "keba_p40",
+  "repository": "Rschmidt79/home-assistant-keba-p40",
+  "name": "KEBA KeContact P40",
+  "device": "KEBA KeContact P40 wallbox",
+  "reviewed": {
+    "ref": "v0.2.8",
+    "manifest_sha256": "8012eee38a92131ad3bc6145d0277c6ad0a87f8595876268ee0d90ec771471da",
+    "config_flow_sha256": "d92cc2d37d0cc32857282db8aa2813f4108d4c072acb1decdebb608ab5f48d1e",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14-16 has one rule, the service type _rest-P40-keba-wallbox._tcp alone. config_flow.py:118-124 aborts without a port and when the TXT value serialnumber is not digits only, then takes the wallbox by that serial"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_rest-P40-keba-wallbox._tcp.local."
+      },
+      "require": [
+        {
+          "check": "property_shape",
+          "key": "serialnumber",
+          "shape": "digits"
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:122-124: serialnumber has to be one digit or more and nothing else. The port of config_flow.py:119 is always there: Home Assistant only hands over a resolved service, and resolving it reads its port. A service type of the P40's own (upstream's tests/test_config_flow.py announces KeContact P40 with serialnumber 12345678)"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "about": "A KEBA AP 440 controller as upstream's tests/test_config_flow_data.py announces it (serial number and address are its test values)",
+    "type": "_keba-device._tcp.local.",
+    "name": "ap4400._keba-device._tcp.local.",
+    "hostname": "ap4400.local.",
+    "ip_address": "192.168.1.90",
+    "port": 0,
+    "properties": {
+      "devicename": "AP 440/H-A",
+      "serialnumber": "12345678"
+    }
+  }
+]

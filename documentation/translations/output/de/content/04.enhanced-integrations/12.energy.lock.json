@@ -5,50 +5,124 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "044ef0a6d450e9cb",
-      "source": "d780b0fdcb2e6577",
+      "hash": "92368fc077b2d57a",
+      "source": "ab68386f22912a5b",
       "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
         "dashboard": "Dashboard",
+        "device": "Gerät",
         "entity": "Entität",
-        "repair": "Reparatur"
+        "repair": "Reparatur",
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "9181c86c08393a02",
-      "source": "f45b57206d93a1d8",
+      "hash": "6acc89c42a85294c",
+      "source": "d582f680fa3b03dd",
       "glossary": {
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
+        "action": "Aktion",
+        "automation": "Automation",
         "dashboard": "Dashboard",
+        "device": "Gerät",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
-        "repair": "Reparatur"
+        "repair": "Reparatur",
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "386b1d91b63327b5",
+      "source": "abf2e748350a10d4",
+      "glossary": {
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "Energy": "Energie",
+        "action": "Aktion",
+        "dashboard": "Dashboard",
+        "device": "Gerät"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-an-individual-device",
+      "hash": "a23a55d9ceeee688",
+      "source": "03a53909fb2acd3a",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-an-individual-device",
+      "hash": "ceb0eea2839d9779",
+      "source": "099fdff7bfb7fe61",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Settings": "Einstellungen",
+        "Tools": "Werkzeuge",
+        "Statistics": "Statistik",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "label": "Label",
+        "script": "Skript",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
-      "hash": "d1110009f47b7021",
-      "source": "3a8b8a9413900d89",
+      "hash": "d130b4c6b0570485",
+      "source": "9856460d3558430c",
       "glossary": {
         "dashboard": "Dashboard",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "d46e98ef6ed9bd33",
-      "source": "87078a4222f6db33",
+      "hash": "fc07503b62c0038b",
+      "source": "6a21b9b33c201e80",
       "glossary": {
-        "Take these out of the energy configuration": "Aus der Energiekonfiguration nehmen",
+        "Take the deleted ones out of the energy configuration": "Aus der Energiekonfiguration nehmen",
         "Let me do it myself": "Lass es mich selbst machen",
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
@@ -57,25 +131,46 @@
         "dashboard": "Dashboard",
         "device": "Gerät",
         "entity": "Entität",
+        "integration": "Integration",
         "label": "Label",
         "repair": "Reparatur",
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-28"
+    },
+    {
+      "id": "unknown-solar-forecasts",
+      "hash": "9564d32921dc0ad8",
+      "source": "fd9b3f097739542f",
+      "glossary": {
+        "Let me do it myself": "Lass es mich selbst machen",
+        "Settings": "Einstellungen",
+        "Dashboards": "Dashboards",
+        "Energy": "Energie",
+        "Keep them, stop telling me": "Behalten und nicht mehr darauf hinweisen",
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "integration entry": "Integrationseintrag",
+        "label": "Label",
+        "repair": "Reparatur"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
     },
     {
       "id": "use-cases",
-      "hash": "67e2bff7f2e48136",
-      "source": "8ab33d31f781bdc7",
+      "hash": "6e36afac71bafa70",
+      "source": "bd39d9aca523ecf2",
       "glossary": {
         "dashboard": "Dashboard",
         "entity": "Entität",
         "entity ID": "Entitäts-ID",
-        "integration": "Integration"
+        "integration": "Integration",
+        "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

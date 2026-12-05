@@ -1,0 +1,16 @@
+[
+  {
+    "about": "A device from Atrie Technology, whose MA-M block 4C:93:A6:1 shares the first six characters Home Assistant looks at",
+    "protocol": "dhcp",
+    "ip": "192.168.1.161",
+    "hostname": "sensor-1",
+    "macaddress": "4C:93:A6:11:23:45"
+  },
+  {
+    "about": "A device that calls itself vestaboard, without Vestaboard's block",
+    "protocol": "dhcp",
+    "ip": "192.168.1.162",
+    "hostname": "vestaboard",
+    "macaddress": "B8:27:EB:12:34:56"
+  }
+]

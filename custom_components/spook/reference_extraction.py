@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from collections.abc import Container, Mapping
 from dataclasses import dataclass, field
+from datetime import timedelta
+from functools import partial
 import re
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -29,23 +31,28 @@ from homeassistant.const import (
     EVENT_STATE_REPORTED,
     MATCH_ALL,
 )
-from homeassistant.core import callback, valid_entity_id
+from homeassistant.core import HassJob, callback, valid_entity_id
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.event import async_call_later
+from homeassistant.util.hass_dict import HassKey
 
 from .configuration_cache import per_configuration
 from .const import LOGGER
 from .entity_filtering import (
+    KNOWN_DOMAINS,
     async_template_areas_not_found,
     async_template_floors_not_found,
+    async_template_floors_or_areas_not_found,
     async_template_labels_not_found,
 )
-from .template_extraction import (
-    KNOWN_DOMAINS,
-    extract_attribute_pairs_from_template,
-    extract_registry_lookups_from_config,
-    extract_state_pairs_from_template,
-    extract_template_strings_from_config,
+from .template_reading import (
+    ComparedState,
+    attribute_pairs_in_configuration,
+    compared_states,
     is_template_string,
+    registry_lookups_in_configuration,
+    state_pairs_in_configuration,
 )
 
 if TYPE_CHECKING:
@@ -70,7 +77,7 @@ _REFERENCE_KEYS = (
 # ``event_data`` matches event payloads (an ``area_id`` in there filters
 # incoming events); ``variables`` hold user-defined values that only become
 # references where they are used.
-_EXCLUDED_KEYS = frozenset(
+EXCLUDED_KEYS = frozenset(
     {
         "event_data",
         "event_data_template",
@@ -137,6 +144,7 @@ def event_payload_keys_to_leave_alone(config: dict[str, Any]) -> frozenset[str]:
 _LOGBOOK_LOG = "logbook.log"
 
 
+@per_configuration
 def harmless_entity_mentions(config: Any) -> set[str]:
     """Return the entity IDs Home Assistant lists that are no dependency.
 
@@ -153,6 +161,8 @@ def harmless_entity_mentions(config: Any) -> set[str]:
     up as a value somewhere else, like a `scene: scene.movie` step or a
     target, may be a reference only core reads, and stays. Both kinds are
     collected in one go, so one does not count as a use of the other.
+
+    What is handed out is shared: read it, never change it.
     """
     harmless: set[str] = set()
     elsewhere: set[str] = set()
@@ -349,13 +359,41 @@ def numeric_threshold_entities(config: dict[str, Any]) -> set[str]:
     }
 
 
+def state_condition_entities(config: dict[str, Any]) -> set[str]:
+    """Return the input helpers a state condition compares with.
+
+    `state: input_select.mode` compares with that helper's state. Remove it
+    and the condition errors every time, yet it is no `entity_id`, and Home
+    Assistant's own reading does not list it. Only a state condition: a
+    state trigger takes its states as written. Only what Home Assistant's
+    own pattern matches, as written: it does not lower case it first, so
+    anything else is a state like any other.
+
+    This trusts the shape, so a walker only asks it outside `VALUE_KEYS`.
+    """
+    if config.get("condition") != "state":
+        return set()
+
+    wanted = config.get("state")
+    states = wanted if isinstance(wanted, list) else [wanted]
+    return {
+        state
+        for state in states
+        if isinstance(state, str) and cv.INPUT_ENTITY_ID.match(state)
+    }
+
+
 def threshold_entities(config: dict[str, Any]) -> set[str]:
     """Return the entities a trigger or condition compares against.
 
-    Both the classic numeric state one and the new style ones, read the
-    way each of them takes its threshold.
+    The classic numeric state one, the new style ones and the input helper
+    a state condition compares with, read the way each of them takes it.
     """
-    return numeric_state_threshold_entities(config) | numeric_threshold_entities(config)
+    return (
+        numeric_state_threshold_entities(config)
+        | numeric_threshold_entities(config)
+        | state_condition_entities(config)
+    )
 
 
 @dataclass
@@ -433,7 +471,7 @@ def _walk(config: Any, targets: ExtractedTargets) -> None:
         getattr(targets, f"{key}s").update(ids)
 
     for key, value in config.items():
-        if key in _EXCLUDED_KEYS:
+        if key in EXCLUDED_KEYS:
             continue
         _walk(value, targets)
 
@@ -454,7 +492,7 @@ def extract_targets_from_config(config: Any) -> ExtractedTargets:
 # Keys whose value is payload, not steps: service data, variables and event
 # data hold whatever somebody put there, and an `enabled: false` in them is
 # theirs, not a parked step.
-_PAYLOAD_KEYS = _EXCLUDED_KEYS | frozenset({"data", "data_template", "service_data"})
+_PAYLOAD_KEYS = EXCLUDED_KEYS | frozenset({"data", "data_template", "service_data"})
 
 # Keys whose value holds values, never a trigger or a condition: the payloads
 # above, and the items a repeat goes over. A dictionary in there shaped like a
@@ -543,17 +581,45 @@ def with_blueprint_switches_off(config: Any, *, in_payload: bool = False) -> Any
     return copied
 
 
+@per_configuration
+def _blueprint_config_to_judge(config: Any) -> Any:
+    """Return the copy of a blueprint's config to judge, one per config.
+
+    Every reader after this one remembers what it read by the copy it gets.
+    A new copy every round meant a new set of readings every round, kept
+    with the automation until it reloaded. The same copy is found again
+    instead, and goes with the automation, like those readings.
+    """
+    return with_blueprint_switches_off(config)
+
+
 def config_to_judge(entity: Any, config: Any) -> Any:
     """Return the part of an automation or script's config worth judging.
 
     All of it, unless it comes from a blueprint: then what the blueprint
     switches off with a template is left out.
+
+    What is handed out is shared, like the config itself: read it, never
+    change it.
     """
-    if getattr(entity, "referenced_blueprint", None) is None:
+    return blueprint_config_to_judge(
+        config,
+        made_from_blueprint=getattr(entity, "referenced_blueprint", None) is not None,
+    )
+
+
+def blueprint_config_to_judge(config: Any, *, made_from_blueprint: bool) -> Any:
+    """Return the part of a config worth judging, told whether a blueprint made it.
+
+    For what says so itself rather than through `referenced_blueprint`, like
+    a template entity from YAML. Read it, never change it.
+    """
+    if not made_from_blueprint:
         return config
-    return with_blueprint_switches_off(config)
+    return _blueprint_config_to_judge(config)
 
 
+@per_configuration
 def mentioned_only_in_disabled_steps(config: Any) -> set[str]:
     """Return every string ``config`` holds only in disabled steps.
 
@@ -567,12 +633,21 @@ def mentioned_only_in_disabled_steps(config: Any) -> set[str]:
     lowercases one and splits a comma separated list, so a step can name
     ``light.kitchen`` as ``Light.Kitchen, light.hall``. A piece a running step
     holds counts as named, which errs towards reporting.
+
+    Only the answer is remembered, not the strings of both sides: those are
+    every string of the configuration, twice, kept with it to subtract once.
+    What is handed out is shared: read it, never change it.
     """
-    running = _strings_and_pieces(without_disabled_steps(config))
-    return _strings_and_pieces(config) - running
+    running = without_disabled_steps(config)
+
+    # Most configurations have nothing disabled. Then both sides hold the
+    # same strings, and comparing them is cheaper than collecting those.
+    if running == config:
+        return set()
+
+    return _strings_and_pieces(config) - _strings_and_pieces(running)
 
 
-@per_configuration
 def _strings_and_pieces(config: Any) -> set[str]:
     """Return every string in ``config``, and its lowercased comma pieces."""
     strings: set[str] = set()
@@ -605,7 +680,7 @@ def only_in_disabled_steps(config: Any, extract: Callable[[Any], set[str]]) -> s
 # The items a repeat goes over are data, rendered and handed to the steps as
 # `repeat.item`, whatever their keys are called: a `condition` in there is
 # somebody's own field, not a condition.
-_PLATFORM_KEY_EXCLUDED_KEYS = _EXCLUDED_KEYS | frozenset(
+PLATFORM_KEY_EXCLUDED_KEYS = EXCLUDED_KEYS | frozenset(
     {
         "data",
         "data_template",
@@ -652,17 +727,21 @@ def _walk_platform_keys(config: Any, found: ExtractedPlatformKeys) -> None:
                 break
 
     for key, value in config.items():
-        if key in _PLATFORM_KEY_EXCLUDED_KEYS:
+        if key in PLATFORM_KEY_EXCLUDED_KEYS:
             continue
         _walk_platform_keys(value, found)
 
 
+@per_configuration
 def extract_platform_keys_from_config(config: Any) -> ExtractedPlatformKeys:
     """Extract trigger and condition platform keys from a raw config.
 
     Collects the type of every trigger (``platform:``/``trigger:``) and
     condition (``condition:``) used anywhere in the configuration,
     including ``wait_for_trigger`` blocks and nested sequences.
+
+    Several repairs ask this of the same configuration every round, so it is
+    worked out once. What is handed out is shared: read it, never change it.
     """
     found = ExtractedPlatformKeys()
     _walk_platform_keys(config, found)
@@ -734,13 +813,14 @@ class NamedReferences:
     """The attributes, or states, a configuration names, and of which entities."""
 
     # Written out: the entity, or a registry ID, and the attribute or state.
-    # For states, that can also be a value of one of the entity's attributes.
-    pairs: frozenset[tuple[str, str | AttributeValue]]
+    # For states, that can also be a value of one of the entity's attributes,
+    # and a state held to be one of a list, or to not be it, says so.
+    pairs: frozenset[tuple[str, str | ComparedState | AttributeValue]]
     # Spook's own state triggers, and the attribute, state or attribute
     # value each names. Which entities that is depends on the house as it is
     # right now, so it is left to the caller to resolve, the way the trigger
     # does.
-    followed: tuple[tuple[dict[str, Any], str | AttributeValue], ...]
+    followed: tuple[tuple[dict[str, Any], str | ComparedState | AttributeValue], ...]
 
 
 def _attribute_reference(config: dict[str, Any]) -> tuple[Any, Any] | None:
@@ -803,7 +883,7 @@ def _walk_attribute_references(
         followed.append((config, attribute))
 
     for key, value in config.items():
-        if key in _PLATFORM_KEY_EXCLUDED_KEYS:
+        if key in PLATFORM_KEY_EXCLUDED_KEYS:
             continue
         _walk_attribute_references(value, found, followed)
 
@@ -892,12 +972,16 @@ def names_given_to_templates(config: Any) -> frozenset[str]:
     return frozenset(names)
 
 
-# How each kind of template lookup is resolved, the way Home Assistant does,
-# and where the targets of that kind are kept.
+# Which template lookups each kind of reference is read from, and how what
+# they are handed is resolved, the way Home Assistant does. And where the
+# targets of that kind are kept.
 _TEMPLATE_LOOKUPS_NOT_FOUND = {
-    "areas": async_template_areas_not_found,
-    "floors": async_template_floors_not_found,
-    "labels": async_template_labels_not_found,
+    "areas": (("areas", async_template_areas_not_found),),
+    "floors": (
+        ("floors", async_template_floors_not_found),
+        ("floors_or_areas", async_template_floors_or_areas_not_found),
+    ),
+    "labels": (("labels", async_template_labels_not_found),),
 }
 _TARGETS_OF_KIND = {"areas": "area_ids", "floors": "floor_ids", "labels": "label_ids"}
 
@@ -911,17 +995,26 @@ def async_raw_config_references(
     Every target, wherever it nests, like `extract_targets_from_config`.
     And what its templates hand `area_entities`, `floor_areas`,
     `label_entities` and friends, as written, when that finds no area, floor
-    or label the way the lookup resolves it. What does find one is left out:
-    a name is no ID, and would read as unknown. A call by a name the
-    configuration gives its templates, as a variable or a field, is not
-    Home Assistant's lookup.
+    or label the way the lookup resolves it. `labels` counts for the areas,
+    `floor_id` and `floor_name` for the floors: that is what is left of
+    what they take once an entity or device ID is told apart by its shape.
+    What does find one is left out: a name is no ID, and would read as
+    unknown. A call by a name the configuration gives its templates, as a
+    variable or a field, is not Home Assistant's lookup. A name a plain
+    variable gives a value is that value
+    (`template_reading.registry_lookups_in_reading`).
     """
     targets: set[str] = getattr(
         extract_targets_from_config(config), _TARGETS_OF_KIND[kind]
     )
     shadowed = names_given_to_templates(config)
-    return targets | _TEMPLATE_LOOKUPS_NOT_FOUND[kind](
-        hass, extract_registry_lookups_from_config(config, kind, shadowed)
+    return targets.union(
+        *(
+            not_found(
+                hass, registry_lookups_in_configuration(config, lookups, shadowed)
+            )
+            for lookups, not_found in _TEMPLATE_LOOKUPS_NOT_FOUND[kind]
+        )
     )
 
 
@@ -930,9 +1023,11 @@ def extract_attribute_references_from_config(config: Any) -> NamedReferences:
 
     The `attribute:` of every state and numeric state trigger and condition,
     wherever it nests (`and`, `or`, `not`, `choose`, `if`, `repeat`,
-    `wait_for_trigger`, condition steps), and the literal pairs in every
-    template that is rendered. Each entity of a list makes a pair of its own. Spook's own
-    state trigger is handed back as it is, with the attribute it follows.
+    `wait_for_trigger`, condition steps), and the pairs every template that
+    is rendered names, as `template_reading.attribute_pairs_in_reading`
+    reads them: the entity a literal, or a value a plain variable gives.
+    Each entity of a list makes a pair of its own. Spook's own state trigger
+    is handed back as it is, with the attribute it follows.
 
     Disabled steps, triggers and conditions are left out: they do nothing,
     so nothing they name can break anything.
@@ -952,16 +1047,18 @@ def extract_attribute_references_from_config(config: Any) -> NamedReferences:
     followed: list[tuple[dict[str, Any], str]] = []
     _walk_attribute_references(pruned, found, followed)
 
-    for template in extract_template_strings_from_config(
-        without_never_rendered(pruned)
-    ):
-        found.update(extract_attribute_pairs_from_template(template, shadowed))
+    found.update(
+        attribute_pairs_in_configuration(without_never_rendered(pruned), shadowed)
+    )
 
     return NamedReferences(pairs=frozenset(found), followed=tuple(followed))
 
 
 # Where a state trigger, and Spook's own, names the states it waits for.
 _STATE_TRIGGER_KEYS = ("from", "not_from", "to", "not_to")
+
+# The keys of those that name what the state must not be.
+_NEGATIVE_STATE_KEYS = frozenset({"not_from", "not_to"})
 
 
 def _literal_states(value: Any, *, in_condition: bool = False) -> list[str]:
@@ -1002,18 +1099,28 @@ def _literal_attribute_values(
 
 
 def _state_values(
-    config: dict[str, Any], keys: tuple[str, ...], *, in_condition: bool = False
-) -> list[str | AttributeValue]:
+    config: dict[str, Any],
+    keys: tuple[str, ...],
+    *,
+    in_condition: bool = False,
+    negated: bool = False,
+) -> list[str | ComparedState | AttributeValue]:
     """Return what a state trigger or condition waits for under these keys.
 
     States, or with an `attribute:` written out, values of that attribute.
-    One worked out by a template names nothing to check.
+    One worked out by a template names nothing to check. Each key is a
+    comparison of its own: a list under it is one of those states, and
+    `not_from` and `not_to` name what the state must not be. A condition
+    `negated` by a `not` around it turns that around once more.
     """
     if "attribute" not in config:
         return [
             state
             for key in keys
-            for state in _literal_states(config.get(key), in_condition=in_condition)
+            for state in compared_states(
+                _literal_states(config.get(key), in_condition=in_condition),
+                negative=(key in _NEGATIVE_STATE_KEYS) != negated,
+            )
         ]
 
     attribute = config["attribute"]
@@ -1029,12 +1136,16 @@ def _state_values(
 
 
 def _state_reference(
-    config: dict[str, Any],
-) -> tuple[Any, list[str | AttributeValue]] | None:
-    """Return the entity IDs and states a state trigger or condition names."""
+    config: dict[str, Any], *, negated: bool = False
+) -> tuple[Any, list[str | ComparedState | AttributeValue]] | None:
+    """Return the entity IDs and states a state trigger or condition names.
+
+    `negated` says a condition is under an odd number of `not` conditions.
+    No trigger ever is.
+    """
     if config.get("condition") == "state":
         return config.get("entity_id"), _state_values(
-            config, ("state",), in_condition=True
+            config, ("state",), in_condition=True, negated=negated
         )
 
     trigger = config.get("trigger") or config.get("platform")
@@ -1044,7 +1155,9 @@ def _state_reference(
     return None
 
 
-def _followed_states(config: dict[str, Any]) -> list[str | AttributeValue]:
+def _followed_states(
+    config: dict[str, Any],
+) -> list[str | ComparedState | AttributeValue]:
     """Return the states a Spook state trigger names, if it is one.
 
     Following an attribute, its `to` and `from` are that attribute's values.
@@ -1064,7 +1177,10 @@ def _followed_states(config: dict[str, Any]) -> list[str | AttributeValue]:
         return [
             state
             for key in _STATE_TRIGGER_KEYS
-            for state in _literal_states(options.get(key))
+            for state in compared_states(
+                _literal_states(options.get(key)),
+                negative=key in _NEGATIVE_STATE_KEYS,
+            )
         ]
 
     attribute = options["attribute"]
@@ -1077,21 +1193,38 @@ def _followed_states(config: dict[str, Any]) -> list[str | AttributeValue]:
     ]
 
 
+def _negates(config: dict[str, Any], key: str) -> bool:
+    """Return whether what sits under this key of a condition is turned around.
+
+    A `not` condition holds when none of its conditions do. So by De Morgan,
+    each state condition under it, through any `and` and `or`, is held to
+    not be what it names. Written out, or as the shorthand `not:`.
+    """
+    if config.get("condition") == "not":
+        return key == "conditions"
+    return key == "not" and "condition" not in config
+
+
 def _walk_state_references(
     config: Any,
-    found: set[tuple[str, str | AttributeValue]],
-    followed: list[tuple[dict[str, Any], str | AttributeValue]],
+    found: set[tuple[str, str | ComparedState | AttributeValue]],
+    followed: list[tuple[dict[str, Any], str | ComparedState | AttributeValue]],
+    *,
+    negated: bool = False,
 ) -> None:
-    """Recursively collect the states triggers and conditions wait for."""
+    """Recursively collect the states triggers and conditions wait for.
+
+    `negated` says the walk is under an odd number of `not` conditions.
+    """
     if isinstance(config, list):
         for item in config:
-            _walk_state_references(item, found, followed)
+            _walk_state_references(item, found, followed, negated=negated)
         return
 
     if not isinstance(config, dict):
         return
 
-    if (reference := _state_reference(config)) is not None:
+    if (reference := _state_reference(config, negated=negated)) is not None:
         entity_ids, states = reference
         found.update(
             (entity_id, state)
@@ -1102,9 +1235,11 @@ def _walk_state_references(
         followed.extend((config, state) for state in _followed_states(config))
 
     for key, value in config.items():
-        if key in _PLATFORM_KEY_EXCLUDED_KEYS:
+        if key in PLATFORM_KEY_EXCLUDED_KEYS:
             continue
-        _walk_state_references(value, found, followed)
+        _walk_state_references(
+            value, found, followed, negated=negated != _negates(config, key)
+        )
 
 
 def extract_state_references_from_config(config: Any) -> NamedReferences:
@@ -1114,8 +1249,9 @@ def extract_state_references_from_config(config: Any) -> NamedReferences:
     `state` of every state condition, wherever they nest. With an
     `attribute:`, each is a value of that attribute instead. Spook's own
     state trigger is handed back as it is, with each state or attribute
-    value it names. In templates, only a literal `is_state` and a state
-    compared to text.
+    value it names. In templates, the states `is_state` and a comparison
+    with text hold an entity to, as `template_reading.state_pairs_in_reading`
+    reads them.
 
     Disabled steps, triggers and conditions are left out, and an entity can
     be a registry ID, and a call by a name the configuration gives a meaning
@@ -1124,14 +1260,11 @@ def extract_state_references_from_config(config: Any) -> NamedReferences:
     pruned = without_disabled_steps(config)
     shadowed = names_given_to_templates(config)
 
-    found: set[tuple[str, str | AttributeValue]] = set()
-    followed: list[tuple[dict[str, Any], str | AttributeValue]] = []
+    found: set[tuple[str, str | ComparedState | AttributeValue]] = set()
+    followed: list[tuple[dict[str, Any], str | ComparedState | AttributeValue]] = []
     _walk_state_references(pruned, found, followed)
 
-    for template in extract_template_strings_from_config(
-        without_never_rendered(pruned)
-    ):
-        found.update(extract_state_pairs_from_template(template, shadowed))
+    found.update(state_pairs_in_configuration(without_never_rendered(pruned), shadowed))
 
     return NamedReferences(pairs=frozenset(found), followed=tuple(followed))
 
@@ -1170,6 +1303,17 @@ def _collect_every_string(node: Any, found: set[str]) -> None:
             _collect_every_string(item, found)
 
 
+def collect_mentioned_strings(config: Any, found: set[str]) -> None:
+    """Collect every string in ``config`` into ``found``, loosely.
+
+    The same reading `async_collect_mentioned_strings` gives automations and
+    scripts, for anything else that acts on a target: a template helper, a
+    template entity from YAML. A target handed over in a template or through
+    a variable is a target no extraction reports, but its name is in there.
+    """
+    _collect_every_string(config, found)
+
+
 # pylint: disable-next=too-few-public-methods
 class _MentionedStrings(Container[str]):
     """Every string in any automation or script, gathered on the first ask.
@@ -1188,21 +1332,126 @@ class _MentionedStrings(Container[str]):
     def __contains__(self, value: object) -> bool:
         """Return whether ``value`` appears anywhere, walking once if needed."""
         if self._found is None:
-            self._found = _every_string_in_automations_and_scripts(self._hass)
+            self._found = _async_shared_strings_in_automations_and_scripts(self._hass)
         return value in self._found
+
+
+# Something no automation or script holds as its configuration.
+_NOT_READ = object()
+
+# How long the strings of the house are kept after the last ask. What asks
+# looks after the same reload or registry change, a few seconds apart, and
+# then nobody asks for a long time: kept for that time, the strings would
+# only take up memory.
+_KEPT_AFTER_AN_ASK = timedelta(minutes=1)
+
+
+# pylint: disable-next=too-few-public-methods
+class _StringsOfTheHouse:
+    """Every string in the automations and scripts, and whose they were.
+
+    Only of those very automations and scripts, each with the configuration
+    it had then. Home Assistant makes a new automation or script for every
+    one a reload changes, and never changes the configuration of one it
+    handed out. So while every one of them is still there, with the same
+    configuration, and no other one came along, these are still the strings.
+    """
+
+    def __init__(self, read_from: list[Any], found: set[str]) -> None:
+        """Initialize with the strings, and the automations and scripts read."""
+        self.found = found
+        self.let_go: Callable[[], None] | None = None
+        # Each with the configuration it had. Held on to, so no other one can
+        # take the place of one that went, and pass for it. For no longer
+        # than the strings are, see `_KEPT_AFTER_AN_ASK`.
+        self._read = {
+            entity: getattr(entity, "raw_config", None) for entity in read_from
+        }
+
+    def still_holds_for(self, entities: list[Any]) -> bool:
+        """Return whether these are the strings of ``entities``, as they are now.
+
+        As many as were read, each one of them read, with the configuration
+        it has now: then they are the very ones read. One that went leaves
+        fewer, and that is a change too.
+        """
+        return len(entities) == len(self._read) and all(
+            self._read.get(entity, _NOT_READ) is getattr(entity, "raw_config", None)
+            for entity in entities
+        )
+
+
+# The strings of the house, for every repair and fix flow that asks.
+_STRINGS_OF_THE_HOUSE: HassKey[_StringsOfTheHouse] = HassKey(
+    "spook_strings_of_the_house"
+)
+
+
+def _automations_and_scripts(hass: HomeAssistant) -> list[Any]:
+    """Return every automation and script there is."""
+    instances = hass.data.get(DATA_INSTANCES, {})
+    return [
+        entity
+        for domain in _CONFIGURED_DOMAINS
+        if (component := instances.get(domain))
+        for entity in component.entities
+    ]
+
+
+@callback
+def _async_let_go_of_the_strings(hass: HomeAssistant, *_: Any) -> None:
+    """Forget the strings of the house, and the timer that would."""
+    if (known := hass.data.pop(_STRINGS_OF_THE_HOUSE, None)) and known.let_go:
+        known.let_go()
+
+
+@callback
+def _async_shared_strings_in_automations_and_scripts(
+    hass: HomeAssistant,
+) -> set[str]:
+    """Return every string in any automation or script, walked once for all.
+
+    Three repairs ask after the same reload, and the fix flows ask again
+    right before they delete. Each of them walking every automation and
+    script costs as much as the walk itself, every time, for the same
+    strings. So the strings are shared, for as long as they are those of the
+    automations and scripts there are now. One that changed, came or went
+    since makes it walk again, so nobody is ever told something is mentioned
+    nowhere when it is.
+
+    Handed out shared: read it, never change it.
+    """
+    entities = _automations_and_scripts(hass)
+    known = hass.data.get(_STRINGS_OF_THE_HOUSE)
+    if known is None or not known.still_holds_for(entities):
+        _async_let_go_of_the_strings(hass)
+        known = _StringsOfTheHouse(
+            entities, _every_string_in_automations_and_scripts(hass)
+        )
+        hass.data[_STRINGS_OF_THE_HOUSE] = known
+
+    # Kept for whoever asks next, and let go once nobody has for a while.
+    if known.let_go:
+        known.let_go()
+    known.let_go = async_call_later(
+        hass,
+        _KEPT_AFTER_AN_ASK,
+        HassJob(
+            partial(_async_let_go_of_the_strings, hass),
+            # Nothing to let go of once Home Assistant stops.
+            cancel_on_shutdown=True,
+        ),
+    )
+    return known.found
 
 
 def _every_string_in_automations_and_scripts(hass: HomeAssistant) -> set[str]:
     """Return every string in the configuration of any automation or script."""
     found: set[str] = set()
 
-    for domain in _CONFIGURED_DOMAINS:
-        if not (component := hass.data.get(DATA_INSTANCES, {}).get(domain)):
-            continue
-
-        for entity in component.entities:
-            if raw_config := getattr(entity, "raw_config", None):
-                _collect_every_string(raw_config, found)
+    for entity in _automations_and_scripts(hass):
+        if raw_config := getattr(entity, "raw_config", None):
+            _collect_every_string(raw_config, found)
 
     return found
 

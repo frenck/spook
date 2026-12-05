@@ -1,0 +1,139 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/07.about-the-project/09.spook-vs-haghs.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/07.about-the-project/09.spook-vs-haghs.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "9af4793fc7d59d3d",
+      "source": "cacaaa1b80b098fb",
+      "glossary": {},
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "intro",
+      "hash": "9b5d23a7a0b34858",
+      "source": "5fc7e36d8e041e93",
+      "glossary": {
+        "integration": "Integration",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-haghs-does",
+      "hash": "4bd807fe770b0219",
+      "source": "c2f8710d32ae54de",
+      "glossary": {
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "entity": "Entität",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "what-spook-does",
+      "hash": "a9671119d8a43e20",
+      "source": "20f2e3aefe3cfdbb",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "custom integration": "benutzerdefinierte Integration",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spook-and-haghs-compared",
+      "hash": "586dcdee6bc2b9bd",
+      "source": "d71a561d0751113f",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "condition": "Bedingung",
+        "dashboard": "Dashboard",
+        "device": "Gerät",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "trigger": "Auslöser"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-haghs-is-the-better-pick",
+      "hash": "5efb5f5c8ea1d78a",
+      "source": "3ab421537297669c",
+      "glossary": {
+        "device": "Gerät",
+        "entity": "Entität",
+        "integration": "Integration"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "when-spook-is-the-better-pick",
+      "hash": "fbea1f8728c8c94c",
+      "source": "364d76ea1a89942e",
+      "glossary": {
+        "area": "Bereich",
+        "automation": "Automation",
+        "dashboard": "Dashboard",
+        "helper": "Helfer",
+        "label": "Label",
+        "repair": "Reparatur",
+        "script": "Skript",
+        "state": "Zustand"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "running-both",
+      "hash": "05aedb1ae570eec6",
+      "source": "56c7ddc0ec7b3935",
+      "glossary": {
+        "dashboard": "Dashboard",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "repairs dashboard": "Reparaturen-Dashboard"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "sources",
+      "hash": "48426f019d96ce8d",
+      "source": "247489ee37e7c148",
+      "glossary": {
+        "repair": "Reparatur"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
+    }
+  ]
+}

@@ -8,9 +8,10 @@ from homeassistant.const import EVENT_COMPONENT_LOADED
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
-from ....const import DOMAIN, LOGGER
+from ....const import LOGGER
 from ....dismissals import async_get_dismissals
-from ....repairs import AbstractSpookRepair
+from ....recorder_questions import RecorderDidNotAnswer, recorder_can_answer
+from ....repairs import AbstractSpookRepair, CouldNotLook
 from ....statistics_sources import (
     async_settled_orphaned_statistic_ids,
     async_statistics_still_settling,
@@ -50,24 +51,30 @@ class SpookRepair(AbstractSpookRepair):
         if DATA_INSTANCE not in self.hass.data:
             return  # Recorder is not set up.
 
+        if not recorder_can_answer(self.hass):
+            # There, but busy migrating its database. A question asked now
+            # may not be answered until that is done, and holds up the other
+            # repairs while it waits. What is up may well still be true, and
+            # a clean round would take it down.
+            msg = "The recorder is migrating its database"
+            raise CouldNotLook(msg)
+
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
-        self.possible_issue_ids.add(self.repair)
-
-        settled = await async_settled_orphaned_statistic_ids(self.hass)
+        try:
+            settled = await async_settled_orphaned_statistic_ids(self.hass)
+        except RecorderDidNotAnswer as reason:
+            # Not knowing is not the same as nothing being abandoned, and a
+            # clean round would take down what is up.
+            raise CouldNotLook(str(reason)) from reason
 
         if not settled and async_statistics_still_settling(self.hass):
             # Right after a start everything is still being waited on, so
             # nothing is settled yet. That is not the same as everything
             # being fine, and clearing what is up now would only put it back
             # a quarter of an hour later. Leave it until it is known.
-            prefix = f"{self.repair}_"
-            self.issue_ids.update(
-                issue_id.removeprefix(prefix)
-                for domain, issue_id in self.issue_registry.issues
-                if domain == DOMAIN and issue_id.startswith(prefix)
-            )
-            return
+            msg = "The statistics are still settling after a start"
+            raise CouldNotLook(msg)
 
         # Reported apart: what is new on an issue of its own, and what
         # somebody already said to keep on another that is ignored from the

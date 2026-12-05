@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A plain web server on the same module's address",
+    "type": "_http._tcp.local.",
+    "name": "348e89c5a137._http._tcp.local.",
+    "hostname": "348e89c5a137.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {}
+  }
+]

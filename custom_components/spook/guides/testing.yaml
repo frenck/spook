@@ -1,0 +1,107 @@
+title: Testing and traces
+summary: >-
+  The second half of the work, after the save: read it back, test it, say
+  what a test proved, and read the trace of the first real run.
+docs:
+  - https://www.home-assistant.io/docs/automation/testing/
+  - https://www.home-assistant.io/docs/automation/troubleshooting/
+tools:
+  - spook__check_draft
+  - spook__test_trigger
+  - spook__test_condition
+  - spook__dry_run
+  - spook__test_sentence
+  - spook__diagnose_automation
+  - spook__automation_runs
+  - spook__why
+  - spook__why_not
+see_also:
+  - changing
+  - idempotent
+lines:
+  - write: >-
+      Work in this order. Look at what is there. Say in plain words what it
+      will do. Draft. Check the draft. Save. Test. Read the trace of the
+      first run.
+    not: >-
+      Stopping at "saved".
+    why: >-
+      Saved only means Home Assistant could read it. Whether it does what
+      was asked shows when it runs.
+    docs: https://www.home-assistant.io/docs/automation/testing/
+  - write: >-
+      Read what spook__save_config reports back: it checks and lints every
+      draft it saves. Check a dashboard draft with spook__check_draft before
+      saving it.
+    why: >-
+      An entity that does not exist does not fail when the automation runs:
+      the step is skipped, with a warning nobody reads. The check finds it
+      beforehand.
+    docs: https://www.home-assistant.io/docs/automation/building-blocks/#continuing-when-a-step-fails
+  - write: >-
+      Tell the person before a test that real devices will act, and name
+      them.
+    not: >-
+      Setting a state by hand, or firing an event, without saying that every
+      automation that listens for it starts too.
+    why: >-
+      A test is not a rehearsal. The garage door opens.
+    docs: https://www.home-assistant.io/docs/tools/dev-tools/#setting-the-state-of-an-entity
+  - write: >-
+      Test a trigger with spook__test_trigger and a condition with
+      spook__test_condition. Neither runs anything.
+    not: >-
+      Running the actions by hand, or automation.trigger, to test an
+      automation that reads the trigger: a trigger ID, trigger.to_state, a
+      condition: trigger.
+    why: >-
+      A run started by hand has no trigger. Its branches on the trigger do
+      not pass, and its templates that read the trigger fail, so the test
+      shows a problem the real run does not have.
+    docs: https://www.home-assistant.io/docs/automation/testing/#using-a-simulated-trigger-to-test-an-automation
+  - write: >-
+      Say what a test proved, and what it did not. A condition that passes
+      passes now. A trigger that did not fire did not fire in those seconds.
+    not: >-
+      "Tested, works."
+    why: >-
+      The person decides on what you say. A test of one moment is not a
+      promise for tonight.
+    docs: https://www.home-assistant.io/docs/automation/testing/
+  - write: >-
+      For an idempotent automation, test the healing: run it when everything
+      is already right and see that nothing happens. Then set the device it
+      controls wrong, leave the inputs as they are, run it again and see the
+      device put right.
+    not: >-
+      Changing an input for this test. That shows it reacts to a change,
+      which every automation does.
+    why: >-
+      Its promise is that running it at any moment is harmless, and that it
+      ends in the right state from wherever it starts. That is the thing to
+      see once.
+    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#startup-reload-and-restart
+  - write: >-
+      Read a trace from the end: how the run ended first, then the step
+      where it turned. spook__automation_runs shows how the recent runs
+      ended, spook__diagnose_automation gives a verdict on one automation.
+    why: >-
+      "Stopped by a condition" and "finished" are different answers to "why
+      did nothing happen", and the last line says which.
+    docs: https://www.home-assistant.io/docs/automation/testing/
+  - write: >-
+      For an automation that runs often, suggest keeping more traces: trace
+      with stored_traces, in YAML.
+    why: >-
+      Five traces are kept. An automation that looks every five minutes has
+      forgotten the run that mattered within the hour.
+    docs: https://www.home-assistant.io/docs/automation/testing/#changing-the-number-of-stored-traces
+  - write: >-
+      When asked why something happened or did not, use spook__why and
+      spook__why_not, say what the finding rests on, and say when the
+      records do not reach back that far.
+    not: >-
+      A cause that was guessed.
+    why: >-
+      A wrong cause sends the person to fix the wrong thing.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/

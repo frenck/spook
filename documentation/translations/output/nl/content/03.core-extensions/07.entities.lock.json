@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ccb1f57c483aa4e6",
-      "source": "35b736519fcc87f0",
+      "hash": "c227804e12cf5800",
+      "source": "affa848e905d716d",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -15,12 +15,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f94726bbc5129078",
-      "source": "8b608b6163016624",
+      "hash": "97c3a0ebe09554af",
+      "source": "96436559465b4180",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -29,24 +29,25 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "6e0a2566b8ab5336",
-      "source": "141df6b5d97b1095",
+      "hash": "95ab679a702ccc31",
+      "source": "c9f9c19e147c6cb4",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
-        "script": "script"
+        "script": "script",
+        "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "disable-an-entity",
-      "hash": "a0595db3accb0dc2",
-      "source": "4d0f832ef96d3a5c",
+      "hash": "403a8d05eeaa3637",
+      "source": "ae9d746f2effa399",
       "glossary": {
         "Enabled": "Ingeschakeld",
         "Add action": "Actie toevoegen",
@@ -67,8 +68,8 @@
         "script": "script",
         "state": "status"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-03"
     },
     {
       "id": "enable-an-entity",
@@ -229,8 +230,8 @@
     },
     {
       "id": "delete-all-orphaned-entities",
-      "hash": "fdbf49a575d697a9",
-      "source": "b04a6ce27129c5ae",
+      "hash": "e6165d960d370ec9",
+      "source": "4838c8bf07bf6476",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
@@ -238,20 +239,22 @@
         "Home Assistant Core Integration: Delete all orphaned entities 👻": "Home Assistant Core Integration: Alle verweesde entiteiten verwijderen 👻",
         "Save": "Opslaan",
         "action": "actie",
+        "area": "ruimte",
         "device": "apparaat",
         "entity": "entiteit",
         "integration": "integratie",
         "label": "label",
         "restart": "herstarten",
-        "script": "script"
+        "script": "script",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "list-all-orphaned-database-entities",
-      "hash": "75aeb216985dae93",
-      "source": "9a18d054f949584f",
+      "hash": "2ac8ec4cdee734f9",
+      "source": "d45ddcd8dddf5809",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: List all orphaned database entities 👻": "Home Assistant Core Integration: Alle verweesde database-entiteiten tonen 👻",
@@ -261,14 +264,16 @@
         "Type": "Type",
         "action": "actie",
         "attribute": "attribuut",
+        "dashboard": "dashboard",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
         "integration": "integratie",
         "label": "label",
-        "script": "script"
+        "script": "script",
+        "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "rename-an-entity",
@@ -319,6 +324,32 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "set-what-an-entity-is-shown-as",
+      "hash": "091baccb1584ceff",
+      "source": "380a2891acae2bd9",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "cover": "bedekking",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "icon": "icoon",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "add-an-alias-to-an-entity",
@@ -393,6 +424,72 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "search-entities",
+      "hash": "17081cedac7ac681",
+      "source": "97940004e85f0b8f",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Device": "Apparaat",
+        "Domain": "Domein",
+        "Integration": "Integratie",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "blueprint": "blueprint",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "get-an-entitys-settings",
+      "hash": "fe3b453663020cb6",
+      "source": "72cf10f7383174ce",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "icon": "icoon",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "blueprints-tutorials",

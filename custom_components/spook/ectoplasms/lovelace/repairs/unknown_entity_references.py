@@ -2,66 +2,35 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
-from homeassistant.components.lovelace import DOMAIN
 from homeassistant.const import (
     EVENT_COMPONENT_LOADED,
     EVENT_LOVELACE_UPDATED,
     EVENT_SERVICE_REGISTERED,
     EVENT_SERVICE_REMOVED,
 )
-from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 
-from ....const import LOGGER
 from ....dashboard_extraction import (
     extract_entities_from_dashboard_node,
+    extract_markdown_entities_from_dashboard_node,
+    extract_markdown_not_entity_ids_from_dashboard_node,
     extract_not_entity_ids_from_dashboard_node,
+    views_and_strategy,
 )
-from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
+from ....entity_filtering import (
+    async_filter_known_entity_ids,
+    async_get_all_entity_ids,
+    async_miscased_entity_ids,
+    is_not_an_entity_id,
+)
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ....repairs import LOOK_AT_LEAST_DAILY
+from ..references import AbstractSpookLovelaceReferencesRepair
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
-
-    from homeassistant.components.lovelace.dashboard import (
-        LovelaceStorage,
-        LovelaceYAML,
-    )
     from homeassistant.core import HomeAssistant
-
-
-@callback
-def _async_miscased_entity_ids(
-    hass: HomeAssistant, entity_ids: Iterable[str]
-) -> set[str]:
-    """Return the entity IDs written with capitals, exactly as written.
-
-    The frontend looks an entity up exactly as the card names it, and every
-    entity Home Assistant has is lower case. So `light.Kitchen` is never
-    found, not even when `light.kitchen` exists, and the card shows it as
-    unavailable. Reported as written, so the repair shows what was typed.
-
-    Only one that is an entity ID once lower cased counts, and it passes the
-    same checks as any other; anything else was never meant as one.
-    """
-    written_as: dict[str, set[str]] = {}
-    for entity_id in entity_ids:
-        if (lower_cased := entity_id.lower()) != entity_id:
-            written_as.setdefault(lower_cased, set()).add(entity_id)
-
-    # Nothing counts as known here: whether the lower case one exists or
-    # not, the card names something that does not.
-    return {
-        entity_id
-        for lower_cased in async_filter_known_entity_ids(
-            hass, entity_ids=written_as, known_entity_ids=set()
-        )
-        for entity_id in written_as[lower_cased]
-    }
 
 
 async def _async_describe(
@@ -80,6 +49,18 @@ async def _async_describe(
     return "\n".join(line for line in lines if line)
 
 
+def _split_not_entity_ids(references: set[str]) -> tuple[set[str], set[str]]:
+    """Return the unknown entities and what is no entity ID, apart again.
+
+    The two never overlap: what is no entity ID is exactly what is not one
+    once lower cased, and an unknown entity always is one.
+    """
+    not_entity_ids = {
+        reference for reference in references if is_not_an_entity_id(reference)
+    }
+    return references - not_entity_ids, not_entity_ids
+
+
 def _first_view_with(
     config: Any, unknown_entities: set[str], not_entity_ids: set[str]
 ) -> int | str:
@@ -87,26 +68,30 @@ def _first_view_with(
 
     Each view is asked with the walk that reported it: the same malformed
     value may sit on a custom card on an earlier view, which only the entity
-    walk reads, and that view would be the wrong one to open.
+    walk reads, and that view would be the wrong one to open. The markdown
+    card's templates are walks of their own.
     """
     views = config.get("views") if isinstance(config, dict) else None
     for view_index, view in enumerate(views if isinstance(views, list) else []):
         if not isinstance(view, dict):
             continue
 
-        if unknown_entities & extract_entities_from_dashboard_node(
+        named = extract_entities_from_dashboard_node(
             view
-        ) or not_entity_ids & extract_not_entity_ids_from_dashboard_node(view):
+        ) | extract_markdown_entities_from_dashboard_node(view)
+        not_entities = extract_not_entity_ids_from_dashboard_node(
+            view
+        ) | extract_markdown_not_entity_ids_from_dashboard_node(view)
+        if unknown_entities & named or not_entity_ids & not_entities:
             return view.get("path") or view_index
 
     # A strategy dashboard has no views stored; its views open from the first.
     return 0
 
 
-class SpookRepair(AbstractSpookRepair):
+class SpookRepair(AbstractSpookLovelaceReferencesRepair):
     """Spook repair tries to find unknown referenced entity in dashboards."""
 
-    domain = DOMAIN
     repair = "lovelace_unknown_entity_references"
     # A name that is an action is no unknown entity, so an action coming or
     # going changes the answer.
@@ -117,85 +102,61 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_SERVICE_REMOVED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
-    inspect_config_entry_changed = True
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_on_entity_added_or_removed = True
-    automatically_clean_up_issues = True
+    reference_label = "entities"
 
-    _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
+    @override
+    def _extract_references(self, node: Any) -> set[str]:
+        """Return the entities in a view, or in the options of a strategy."""
+        return extract_entities_from_dashboard_node(node)
 
-    async def async_activate(self) -> None:
-        """Handle the activating a repair."""
-        self._dashboards = self.hass.data["lovelace"].dashboards
-        await super().async_activate()
+    @override
+    def _known_references(self) -> set[str]:
+        """Return the entities Home Assistant knows."""
+        return async_get_all_entity_ids(self.hass, include_all_none=True)
 
-    async def async_inspect(self) -> None:
-        """Trigger a inspection."""
-        LOGGER.debug("Spook is inspecting: %s", self.repair)
+    @override
+    def _unknown_references(
+        self, references: set[str], known_references: set[str], config: Any
+    ) -> set[str]:
+        """Return the unknown entities, and what is no entity ID at all.
 
-        known_entity_ids = async_get_all_entity_ids(self.hass, include_all_none=True)
-
-        # Loop over all dashboards and check if there are unknown entities
-        # referenced in the dashboards.
-        async for dashboard, url_path, config in async_dashboard_configs(
-            self._dashboards
-        ):
-            self.possible_issue_ids.add(url_path)
-            if config is None:
-                continue
-
-            extracted_entities = self.__async_extract_entities(config)
-            not_entity_ids = extract_not_entity_ids_from_dashboard_node(config)
-            unknown_entities = async_filter_known_entity_ids(
+        Those the markdown card's templates look up too. A template looks an
+        entity up in any case, so what it names is never miscased: only gone
+        or there.
+        """
+        parts = views_and_strategy(config)
+        template_entities: set[str] = set().union(
+            *map(extract_markdown_entities_from_dashboard_node, parts)
+        )
+        template_not_entity_ids: set[str] = set().union(
+            *map(extract_markdown_not_entity_ids_from_dashboard_node, parts)
+        )
+        return (
+            async_filter_known_entity_ids(
                 self.hass,
-                entity_ids=set(extracted_entities.keys()),
-                known_entity_ids=known_entity_ids,
-            ) | _async_miscased_entity_ids(self.hass, extracted_entities)
-            if unknown_entities or not_entity_ids:
-                first_view_path = _first_view_with(
-                    config, unknown_entities, not_entity_ids
-                )
-                title = "Overview"
-                if dashboard.config:
-                    title = dashboard.config.get("title", url_path)
-                self.async_create_issue(
-                    issue_id=url_path,
-                    references=unknown_entities | not_entity_ids,
-                    translation_placeholders={
-                        "entities": await _async_describe(
-                            self.hass, unknown_entities, not_entity_ids
-                        ),
-                        "dashboard": title,
-                        "edit": f"/{url_path}/{first_view_path}?edit=1",
-                    },
-                )
-                LOGGER.debug(
-                    (
-                        "Spook found unknown entities in dashboard %s "
-                        "and created an issue for it; Entities: %s"
-                    ),
-                    title,
-                    ", ".join(unknown_entities | not_entity_ids),
-                )
+                entity_ids=references | template_entities,
+                known_entity_ids=known_references,
+            )
+            | async_miscased_entity_ids(self.hass, references)
+            | extract_not_entity_ids_from_dashboard_node(config)
+            | template_not_entity_ids
+        )
 
-    @callback
-    def __async_extract_entities(self, config: dict[str, Any]) -> dict[str, int | str]:
-        """Extract entities from a dashboard config, keyed by their view path."""
-        entities: dict[str, int | str] = {}
-        if isinstance(config, dict) and (views := config.get("views")):
-            for view_index, view in enumerate(views):
-                if not isinstance(view, dict):
-                    continue
-                view_path: int | str = view.get("path") or view_index
-                for entity_id in extract_entities_from_dashboard_node(view):
-                    entities.setdefault(entity_id, view_path)
+    @override
+    async def _async_describe(self, unknown_references: set[str]) -> str:
+        """Return the issue's list of entities, saying which are no entity ID."""
+        unknown_entities, not_entity_ids = _split_not_entity_ids(unknown_references)
+        return await _async_describe(self.hass, unknown_entities, not_entity_ids)
 
-        # A dashboard run by a strategy, like the areas dashboard, has no views
-        # stored at all: only the strategy and its options. The views it makes
-        # are opened from the first one.
-        if isinstance(config, dict) and isinstance(
-            strategy := config.get("strategy"), dict
-        ):
-            for entity_id in extract_entities_from_dashboard_node(strategy):
-                entities.setdefault(entity_id, 0)
-
-        return entities
+    @override
+    def _first_view_path(
+        self,
+        config: Any,
+        references_by_view_path: dict[str, int | str],
+        unknown_references: set[str],
+    ) -> int | str:
+        """Return the path of the first view holding something reported."""
+        unknown_entities, not_entity_ids = _split_not_entity_ids(unknown_references)
+        return _first_view_with(config, unknown_entities, not_entity_ids)

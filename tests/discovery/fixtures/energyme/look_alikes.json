@@ -1,0 +1,30 @@
+[
+  {
+    "about": "A Synology NAS on _http._tcp: Home Assistant's synology_dsm takes it",
+    "type": "_http._tcp.local.",
+    "name": "DiskStation._http._tcp.local.",
+    "hostname": "diskstation.local.",
+    "ip_address": "192.168.1.111",
+    "port": 5000,
+    "properties": {
+      "vendor": "Synology",
+      "model": "DS918+",
+      "serial": "1234ABC",
+      "version_major": "7",
+      "version_minor": "2",
+      "version_build": "64570",
+      "admin_port": "5000",
+      "secure_admin_port": "5001",
+      "mac_address": "00:11:32:aa:bb:cc"
+    }
+  },
+  {
+    "about": "An ESP32 web server without a vendor key",
+    "type": "_http._tcp.local.",
+    "name": "esp32-device._http._tcp.local.",
+    "hostname": "esp32-device.local.",
+    "ip_address": "192.168.1.112",
+    "port": 80,
+    "properties": {}
+  }
+]

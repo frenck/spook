@@ -6,14 +6,27 @@ from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant import loader
-from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
+from homeassistant.components.frontend import (
+    DATA_DEFAULT_DARK_THEME,
+    DATA_DEFAULT_THEME,
+    DATA_PANELS,
+    DATA_PANELS_CONFIG,
+    DATA_PANELS_STORE,
+    DATA_THEMES,
+    DATA_THEMES_STORE,
+    DEFAULT_THEME,
+    PANELS_SAVE_DELAY,
+)
+from homeassistant.const import EVENT_PANELS_UPDATED, MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import callback
+from homeassistant.helpers import target as target_helpers
 from homeassistant.helpers.service import _load_services_file
 from homeassistant.util.yaml import load_yaml_dict
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant
-    from homeassistant.helpers import device_registry as dr
+    from homeassistant.components.frontend import Panel
+    from homeassistant.core import HomeAssistant, ServiceCall
+    from homeassistant.helpers import device_registry as dr, issue_registry as ir
     from homeassistant.loader import Integration
 
 # From here, a service description registered in code has its target validated
@@ -156,3 +169,229 @@ def async_clear_custom_components_cache(hass: HomeAssistant) -> None:
         return
 
     hass.data.pop(loader.DATA_CUSTOM_COMPONENTS, None)
+
+
+@callback
+def async_is_issue_hidden(
+    issue_registry: ir.IssueRegistry,
+    issue: ir.IssueEntry,
+) -> bool:
+    """Return if Home Assistant keeps an issue out of sight.
+
+    Home Assistant Core 2026.11 hides the issues of a disabled config entry:
+    the Repairs dashboard and the issue templates leave them out, until the
+    entry is enabled again. Spook shows and counts what that dashboard shows,
+    so it asks Core the same question. Before 2026.11 nothing is hidden.
+    Can be replaced with `issue_registry.async_is_hidden` once Spook requires
+    Core 2026.11 or later.
+    """
+    is_hidden: Callable[[ir.IssueEntry], bool] | None = getattr(
+        issue_registry, "async_is_hidden", None
+    )
+    if is_hidden is None:
+        return False
+
+    return is_hidden(issue)
+
+
+@callback
+def async_extract_excluded_entity_ids(call: ServiceCall) -> set[str]:
+    """Return the entity IDs the exclude block of an action call takes out.
+
+    Home Assistant Core 2026.11 lets a target carry an `exclude` block, and
+    subtracts it from `entity_id: all` with this helper. Before that there is
+    no such block, and the schema refuses one, so nothing is ever excluded.
+    Can be replaced with the target helper once Spook requires Core 2026.11 or
+    later.
+    """
+    extract_excluded: Callable[..., set[str]] | None = getattr(
+        target_helpers, "async_extract_excluded_entity_ids", None
+    )
+    if extract_excluded is None:
+        return set()
+
+    return extract_excluded(call.hass, target_helpers.TargetSelection(call.data))
+
+
+@callback
+def async_get_raw_blueprint_inputs(entity: Any) -> dict[str, Any] | None:
+    """Return the configuration an automation or script was written with.
+
+    That is the `use_blueprint` block with the inputs filled in, from before
+    the blueprint was substituted into it. Home Assistant Core 2026.12 made it
+    public as `raw_blueprint_inputs`, on an entity that loaded and on one that
+    did not. Before that it is private, and not even under one name: a loaded
+    entity keeps it as `_blueprint_inputs`, one that failed to load as
+    `_raw_blueprint_inputs`. Core fills all three from the same validated
+    configuration, so they hold the same thing.
+
+    An entity that has none of them returns None, the same as one that was
+    not made from a blueprint, so a rename upstream reads as "cannot tell"
+    rather than as a guess.
+    Can be replaced with the attribute once Spook requires Core 2026.12 or
+    later.
+    """
+    for name in ("raw_blueprint_inputs", "_blueprint_inputs", "_raw_blueprint_inputs"):
+        if hasattr(entity, name):
+            return cast("dict[str, Any] | None", getattr(entity, name))
+
+    return None
+
+
+# The frontend's themes.
+#
+# Home Assistant has no way for an integration to add a theme: themes come
+# from YAML, into one dict the frontend integration keeps for itself. Spook
+# brings its own themes anyway, by writing into that dict. These functions
+# are the only place Spook touches it, or the defaults next to it, and none
+# of the names they use are in the frontend's `__all__`. The theme tests run
+# a real `frontend.reload_themes` and a real restart, so the daily run
+# against Home Assistant's development branch notices when this moves.
+# Can go once the frontend integration lets an integration register a theme.
+
+# The frontend waits this long before it stores a picked default.
+_THEMES_SAVE_DELAY = 60
+
+
+@callback
+def async_get_themes(hass: HomeAssistant) -> dict[str, Any] | None:
+    """Return the frontend's themes, by name, to read and to add to.
+
+    None when the frontend is not set up, so there is nowhere to add one.
+    The frontend hands this very dict to browsers, so a theme added to it
+    is in the theme picker the next time they ask for the list.
+    """
+    return hass.data.get(DATA_THEMES)
+
+
+@callback
+def async_get_default_themes(hass: HomeAssistant) -> tuple[str, str | None]:
+    """Return the default light and dark theme, as the frontend holds them now.
+
+    The light one is `default` for the frontend's own look. The dark one is
+    None when there is none, and the light one is used in dark mode too.
+    """
+    return (
+        hass.data.get(DATA_DEFAULT_THEME, DEFAULT_THEME),
+        hass.data.get(DATA_DEFAULT_DARK_THEME),
+    )
+
+
+@callback
+def async_set_default_themes(hass: HomeAssistant, light: str, dark: str | None) -> None:
+    """Set the default light and dark theme, in memory only.
+
+    Not stored: what the frontend stored is what somebody picked, and that
+    is exactly what Spook puts back here. Browsers hear of it with the next
+    `themes_updated` event, which is the caller's to fire.
+    """
+    hass.data[DATA_DEFAULT_THEME] = light
+    hass.data[DATA_DEFAULT_DARK_THEME] = dark
+
+
+@callback
+def async_keep_stored_default_themes(
+    hass: HomeAssistant, light: str, dark: str | None
+) -> None:
+    """Have the frontend store these defaults, whatever it holds by then.
+
+    The frontend stores a picked default a minute later, reading the ones it
+    holds in memory when it does. Spook resets those on its way out, and
+    a save still to come would store the reset instead of the pick. This
+    replaces that save with one of the pick. One picked after it replaces
+    this one in turn.
+    """
+    if (store := hass.data.get(DATA_THEMES_STORE)) is None:
+        return
+
+    store.async_delay_save(
+        lambda: {DATA_DEFAULT_THEME: light, DATA_DEFAULT_DARK_THEME: dark},
+        _THEMES_SAVE_DELAY,
+    )
+
+
+async def async_load_stored_default_themes(
+    hass: HomeAssistant,
+) -> tuple[str | None, str | None]:
+    """Return the default light and dark theme the frontend has stored.
+
+    At startup the frontend drops a stored default it does not know yet,
+    in memory, and keeps the stored one as it was. A theme Spook brings is
+    not known yet then, so this is where the pick is still to be found.
+    """
+    if (store := hass.data.get(DATA_THEMES_STORE)) is None:
+        return None, None
+
+    stored = await store.async_load()
+    if not isinstance(stored, dict):
+        return None, None
+
+    return stored.get(DATA_DEFAULT_THEME), stored.get(DATA_DEFAULT_DARK_THEME)
+
+
+# The sidebar's items.
+#
+# Home Assistant changes a sidebar item for everybody with the websocket
+# command `frontend/update_panel`, which its screen for dashboards and
+# Spook's panel use. There is no function behind it for an integration to
+# call, so Spook's tools for assistants read and write what that command
+# does: one dict of changes per panel, kept by the frontend integration.
+# These functions are the only place Spook touches it, and none of the
+# names they use are in the frontend's `__all__`. The sidebar item tests
+# run the real command next to them, so the daily run against Home
+# Assistant's development branch notices when this moves.
+# Can go once the frontend integration has a function for it.
+
+
+@callback
+def async_get_panels(hass: HomeAssistant) -> dict[str, Panel]:
+    """Return the panels Home Assistant has, by their URL path."""
+    return hass.data.get(DATA_PANELS, {})
+
+
+@callback
+def async_get_panel_changes(hass: HomeAssistant, url_path: str) -> dict[str, Any]:
+    """Return what was changed of a panel, like its title, for everybody.
+
+    Empty when nothing was, or the frontend is not set up.
+    """
+    return dict(hass.data.get(DATA_PANELS_CONFIG, {}).get(url_path, {}))
+
+
+@callback
+def async_set_panel_changes(
+    hass: HomeAssistant, url_path: str, changes: Mapping[str, Any]
+) -> bool:
+    """Change a panel for everybody, the way `frontend/update_panel` does.
+
+    A part that is None goes back to what the panel came with, a part left
+    out stays as it is. Every open frontend hears of it, and redraws its
+    sidebar.
+
+    Unlike the command, a change that changes nothing writes nothing and
+    tells nobody: an automation setting the same thing every evening would
+    otherwise redraw every open sidebar every evening. Returns whether it
+    changed anything.
+    """
+    panels_config = hass.data[DATA_PANELS_CONFIG]
+    panel_config = dict(panels_config.get(url_path, {}))
+    for key, value in changes.items():
+        if value is None:
+            panel_config.pop(key, None)
+        else:
+            panel_config[key] = value
+
+    if panel_config == panels_config.get(url_path, {}):
+        return False
+
+    if panel_config:
+        panels_config[url_path] = panel_config
+    else:
+        panels_config.pop(url_path, None)
+
+    hass.data[DATA_PANELS_STORE].async_delay_save(
+        lambda: hass.data[DATA_PANELS_CONFIG], PANELS_SAVE_DELAY
+    )
+    hass.bus.async_fire(EVENT_PANELS_UPDATED)
+
+    return True

@@ -1,0 +1,310 @@
+"""Spook - Your homie. What X-ray's tools share.
+
+A tool answer is read by a model, not drawn. So a device is its ID, its
+name, its integration and its area by name, and nothing else: a model that
+wants more asks for that one device.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.core import callback
+
+from .template_reading import (
+    UNSURE_GOES_THROUGH_MANY,
+    UNSURE_NOT_READ,
+    UNSURE_WORKED_OUT,
+)
+from .thing_tools import NothingFoundError, ThingNotFoundError, async_find_thing
+from .usage_finding import UNSURE_DRAWN_WHEN_OPENED, UNSURE_NOT_LOADED
+from .xray_usage import OFF_DISABLED, OFF_FAILED_TO_LOAD, OFF_SWITCHED_OFF
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.util.json import JsonObjectType
+
+    from .xray import Model
+    from .xray_links.link import Link, Signal
+
+THING_DESCRIPTION = (
+    "The device: its device ID, its name, or the ID of one of its entities."
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Found:
+    """A device X-ray knows, found by what a model asked with."""
+
+    device_id: str
+    #: What was asked for, the way the answer says it.
+    thing: JsonObjectType
+
+
+def device_row(model: Model, device_id: str) -> JsonObjectType:
+    """Return a device the short way."""
+    device = model.devices[device_id]
+    area = model.areas.get(device.area_id) if device.area_id else None
+    return {
+        "id": device.id,
+        "name": device.name,
+        "integration_name": device.integration_name,
+        "area": area.name if area is not None else None,
+    }
+
+
+#: How a tool says a node Home Assistant has no device for, for a model.
+NODE_DESCRIPTION = (
+    "An end of a link with only `node` and `protocol` is a node of that "
+    "network Home Assistant has no device for, by its address in the network, "
+    "with its `name` when the network gives it one."
+)
+
+#: What a model needs to know about how a network knows a route.
+KNOWN_DESCRIPTION = (
+    "`known_from` says how the network knows: `route_table` from the "
+    "device's own routing table, `child` from the parent that names it as "
+    "its child, `hearing` worked out from who hears whom, `tried` a link a "
+    "message was tried over and did not arrive by, with strength `none` "
+    "where it broke. A route worked "
+    "out from hearing is the likely one: say 'probably', like 'probably "
+    "straight to the coordinator'."
+)
+
+#: What a model needs to know about how old a link is.
+MEASURED_DESCRIPTION = (
+    "`heard_by` says which end measured the strength: `to` heard `from`, "
+    "the way a message goes. `from` means only the other way round was "
+    "measured: a hint for this way, not a measurement of it. "
+    "`measured` says when: `at`, and whether that is `exact`. When not "
+    "exact, it was measured at that moment or before: say 'at least' that "
+    "old. `at` null means nobody knows when. A link that rests on more "
+    "than one reading, like a route from one table and its strength from "
+    "another, is as old as the oldest of them. Always tell the age with the "
+    "strength: Zigbee networks read their tables every few hours, and a "
+    "device that sleeps is as old as its last word."
+)
+
+
+def _end_row(
+    model: Model,
+    device_id: str | None,
+    node: str,
+    protocol: str,
+    name: str | None = None,
+) -> JsonObjectType:
+    """Return one end of a link: its device, or the node when there is none.
+
+    A node goes by its name on the network too, when it has one.
+    """
+    if device_id is not None and device_id in model.devices:
+        return device_row(model, device_id)
+    if name is not None:
+        return {"node": node, "name": name, "protocol": protocol}
+    return {"node": node, "protocol": protocol}
+
+
+def link_row(model: Model, link: Link) -> JsonObjectType:
+    """Return a real link the short way, with its two ends named."""
+    return {
+        "from": _end_row(
+            model, link.from_device, link.from_node, link.protocol, link.from_name
+        ),
+        "to": _end_row(
+            model, link.to_device, link.to_node, link.protocol, link.to_name
+        ),
+        "protocol": link.protocol,
+        "uses": link.uses,
+        "known_from": link.known_from,
+        "heard_by": link.heard_by,
+        "strength": link.strength,
+        "value": link.value,
+        "unit": link.unit,
+        "measured": link.measured.as_dict(),
+        "to_home": link.to_home,
+        "sleeps": link.sleeps,
+    }
+
+
+def signal_row(model: Model, signal: Signal) -> JsonObjectType:
+    """Return how well a device's last message arrived, the short way."""
+    return {
+        "device": _end_row(model, signal.device, signal.node, signal.protocol),
+        "protocol": signal.protocol,
+        "strength": signal.strength,
+        "value": signal.value,
+        "unit": signal.unit,
+        "rssi": signal.rssi,
+        "measured": signal.measured.as_dict(),
+    }
+
+
+@callback
+def async_find_device(hass: HomeAssistant, model: Model, reference: str) -> Found | str:
+    """Return the device a reference points at, or why there is none.
+
+    A device by its ID or its name first, then an entity by its ID, which
+    stands for its device. An entity without a device hangs together with
+    nothing.
+    """
+    reference = reference.strip()
+    try:
+        found = async_find_thing(hass, reference, "device")
+    except NothingFoundError:
+        try:
+            found = async_find_thing(hass, reference, "entity")
+        except ThingNotFoundError:
+            return (
+                f"There is no device or entity {reference!r}. Use spook__search "
+                "to find one by name."
+            )
+    except ThingNotFoundError as err:
+        return str(err)
+
+    if found.kind == "device":
+        if found.id not in model.devices:
+            return f"X-ray does not know the device {reference!r} yet. Ask again."
+        return Found(found.id, device_row(model, found.id))
+
+    entity = model.entities.get(found.id)
+    if entity is None or entity.device_id is None:
+        return (
+            f"The entity {found.id} has no device, so it hangs together with "
+            "no other device."
+        )
+    return Found(
+        entity.device_id,
+        {"entity_id": entity.entity_id, "device": device_row(model, entity.device_id)},
+    )
+
+
+# What each reason a place is unsure about says, for a model.
+_UNSURE_SAYS: Final = {
+    UNSURE_NOT_READ: "A template in it could not be read.",
+    UNSURE_WORKED_OUT: (
+        "A template in it works out what it uses only when it runs, so it "
+        "may use more than listed."
+    ),
+    UNSURE_GOES_THROUGH_MANY: (
+        "A template in it goes through many entities at once, like every "
+        "light, so it may use more than listed."
+    ),
+    UNSURE_NOT_LOADED: "Home Assistant could not load it, so nothing of it was read.",
+    UNSURE_DRAWN_WHEN_OPENED: (
+        "A strategy makes its views when it is opened: only the options of "
+        "the strategy were read."
+    ),
+}
+
+# Why a place does nothing right now, for a model.
+_OFF_SAYS: Final = {
+    OFF_SWITCHED_OFF: "switched off",
+    OFF_FAILED_TO_LOAD: "failed to load",
+    OFF_DISABLED: "disabled",
+}
+
+
+def unsure_says(reasons: Iterable[str]) -> list[str]:
+    """Return why a place is unsure, the way a model reads it."""
+    return [_UNSURE_SAYS.get(reason, reason) for reason in reasons]
+
+
+def place_row(kind: str, row: Mapping[str, Any]) -> JsonObjectType:
+    """Return a place from an X-ray answer the short way, leaving out what is empty.
+
+    `names` are the entities it names, and `device` when it names the device
+    itself. `through` the areas, floors and labels it reaches it through,
+    by name. Behind a hub: `behind` as "2 of 5", how many of the things it
+    reaches that way are behind the hub, and `another_network` when all it
+    touches there connects through another network.
+    """
+    short: JsonObjectType = {"kind": kind, "id": row["id"], "name": row["name"]}
+    names: list[str] = list(row["entities"])
+    if row["device"]:
+        names.append("device")
+    if names:
+        short["names"] = names
+    if row["through"]:
+        short["through"] = [f"{way['kind']} {way['name']}" for way in row["through"]]
+    if row.get("devices"):
+        short["devices"] = list(row["devices"])
+    if "behind" in row:
+        short["behind"] = f"{row['behind']} of {row['of']}"
+    if row.get("another_network"):
+        short["another_network"] = True
+    if row["off"] is not None:
+        short["off"] = _OFF_SAYS.get(row["off"], row["off"])
+    if row["blueprint"] is not None:
+        short["blueprint"] = row["blueprint"]
+    if row["unsure"]:
+        short["unsure"] = unsure_says(row["unsure"])
+    return short
+
+
+def place_rows(grouped: Mapping[str, list[dict[str, Any]]]) -> list[JsonObjectType]:
+    """Return the places of an answer, by kind, the short way."""
+    return [place_row(kind, row) for kind, rows in grouped.items() for row in rows]
+
+
+# What is never read for who uses what, like `spook__find_usages` does not.
+_ALWAYS_NOT_READ: Final = (
+    "A device by its ID is only looked for in automations and scripts. "
+    "Template entities from YAML are only read for the areas, floors and "
+    "labels they name."
+)
+
+
+# Why a place is unsure, the short way, next to its name.
+_UNSURE_SHORT: Final = {
+    UNSURE_NOT_READ: "a template could not be read",
+    UNSURE_WORKED_OUT: "works out what it uses when it runs",
+    UNSURE_GOES_THROUGH_MANY: "goes through many entities at once",
+    UNSURE_NOT_LOADED: "could not be loaded",
+    UNSURE_DRAWN_WHEN_OPENED: "drawn when opened",
+}
+
+# How many places that may use more than they name an answer names.
+_UNSURE_PLACES_NAMED: Final = 10
+
+
+def not_read_says(
+    not_read: Mapping[str, Any], *, unsure_places: bool = True
+) -> list[str]:
+    """Return what was not read, the way a model reads it, so nothing passes for unused.
+
+    With `unsure_places`, the places that may use more than they name: an
+    answer about who uses something leaves them out when they do not name it.
+    """
+    said = [_ALWAYS_NOT_READ]
+    if unsure_places and (unsure := not_read["unsure"]):
+        named = "; ".join(
+            f"{place['name']} ({place['kind']}: "
+            f"{', '.join(_UNSURE_SHORT.get(why, why) for why in place['unsure'])})"
+            for place in unsure[:_UNSURE_PLACES_NAMED]
+        )
+        more = len(unsure) - _UNSURE_PLACES_NAMED
+        said.append(
+            "Places X-ray could not read all of, so they may use it too: "
+            f"{named}" + (f"; and {more} more." if more > 0 else ".")
+        )
+    if not_read["dashboards_not_loaded"]:
+        said.append(
+            "Dashboards that would not load: "
+            f"{', '.join(not_read['dashboards_not_loaded'])}."
+        )
+    if not_read["dashboards_drawn_by_home_assistant"]:
+        said.append(
+            "Dashboards Home Assistant draws by itself, with nothing stored to "
+            f"read: {', '.join(not_read['dashboards_drawn_by_home_assistant'])}."
+        )
+    disabled = not_read["disabled"]
+    if disabled.get("automation") or disabled.get("script"):
+        said.append(
+            "Disabled automations and scripts are not loaded, so not read: "
+            f"{disabled.get('automation', 0)} automations, "
+            f"{disabled.get('script', 0)} scripts."
+        )
+    return said

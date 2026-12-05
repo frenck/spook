@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>adjustable bed, electric bed, motorbed, motorized bed, verstelbaar bed, elektrisch bed, bedroom</keywords>
+    <next-to>bed-empty, bed, bed-single</next-to>
+  </metadata>
+  <path d="M3 14H21C21.55 14 22 14.45 22 15C22 15.55 21.55 16 21 16V19H19V16H5V19H3V16C2.45 16 2 15.55 2 15C2 14.45 2.45 14 3 14ZM3 10H8.5V13H3C2.45 13 2 12.55 2 12V11C2 10.45 2.45 10 3 10ZM15.5 10H21C21.55 10 22 10.45 22 11V12C22 12.55 21.55 13 21 13H15.5ZM9.5 10H14.5V13H9.5Z"/>
+</svg>

@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "lego_power",
+  "repository": "ajachierno/Lego-Power",
+  "name": "LEGO Power",
+  "device": "LEGO Powered Up hub",
+  "reviewed": {
+    "ref": "v1.3.1",
+    "manifest_sha256": "416511fadabf6d82bc2999feefc118b62a1c4254570fb516d1812f8a47eec998",
+    "config_flow_sha256": "00330ffd705b06e55cf733076905a48e2361bd7750e0ae17d140be18ab4fcb6d",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4-8 matches the LEGO Wireless Protocol 3.0 hub service. config_flow.py:45-55 takes every match by address and config_flow.py:84-104 shows the naming form, no connection made. The same files are unchanged in V1.3.2"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "00001623-1212-efde-1623-785feabcd123",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4-8. LEGO's own LEGO Wireless Protocol 3.0 documentation names 00001623-1212-efde-1623-785feabcd123 as the service a Powered Up hub advertises; City Hub, Technic Hub and Move Hub (upstream's README). connectable true is Home Assistant's default for a manifest rule without it"
+    }
+  ]
+}

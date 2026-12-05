@@ -20,20 +20,32 @@ from typing import TYPE_CHECKING, Any
 from .configuration_cache import per_dashboard_node
 from .entity_filtering import (
     FILLED_IN_LATER,
+    KNOWN_DOMAINS,
     is_not_an_entity_id,
     split_comma_separated_entity_ids,
 )
 from .reference_extraction import is_pattern_reference
-from .template_extraction import KNOWN_DOMAINS
+from .template_reading import (
+    device_ids_in_reading,
+    entity_ids_in_reading,
+    is_template_string,
+    not_entity_ids_in_reading,
+    read_template,
+    registry_lookups_in_reading,
+    unsure_in_template,
+    whole_literal_lookups,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
+
+    from .template_reading import TemplateReading
 
 # Keys whose value holds one or more entity references, anywhere in a
 # dashboard configuration. Values may be a single entity ID, a
 # comma-separated list, or a list of entity IDs; entity IDs nested inside
 # dicts (like entities-card rows) are reached by the recursion instead.
-_ENTITY_REFERENCE_KEYS = frozenset(
+ENTITY_REFERENCE_KEYS = frozenset(
     {
         "badges",
         "camera_image",
@@ -55,7 +67,7 @@ _ENTITY_REFERENCE_KEYS = frozenset(
 # of it names a particular entity, so reading it as a reference produces
 # repairs about dashboards that work perfectly well. #1514 was `area: KG/*`,
 # meaning every area under KG, reported as an area that had gone missing.
-_MATCHER_KEYS = frozenset({"filter"})
+MATCHER_KEYS = frozenset({"filter"})
 
 # Except for this one. `options` is not a matcher: it is card configuration
 # handed to whatever matched, and it can name entities of its own, a nested
@@ -65,7 +77,7 @@ _MATCHER_KEYS = frozenset({"filter"})
 # It is also where #1468 was found, `entity: this.entity_id` standing for
 # whichever entity matched. That one is turned away at the gate rather than
 # here, by not being an entity anybody could have.
-_NOT_A_MATCHER = "options"
+NOT_A_MATCHER = "options"
 
 
 def _options_within(node: Any) -> Iterator[Any]:
@@ -79,7 +91,7 @@ def _options_within(node: Any) -> Iterator[Any]:
         return
 
     for key, value in node.items():
-        if key == _NOT_A_MATCHER:
+        if key == NOT_A_MATCHER:
             if isinstance(value, (dict, list)):
                 yield value
         else:
@@ -89,7 +101,7 @@ def _options_within(node: Any) -> Iterator[Any]:
 def _worth_descending_into(node: dict[str, Any]) -> Iterator[Any]:
     """Yield the subtrees of a node that can hold references."""
     for key, value in node.items():
-        if key in _MATCHER_KEYS:
+        if key in MATCHER_KEYS:
             yield from _options_within(value)
         elif isinstance(value, (dict, list)):
             yield value
@@ -119,22 +131,61 @@ def _collect_strings(value: Any, entities: set[str]) -> None:
     entities.difference_update(_CARD_PLACEHOLDERS)
 
 
-# Bubble Card names entities under keys of its own. A pop-up can open on an
-# entity's state (`trigger_entity`), and a horizontal buttons stack numbers its
-# buttons, each with an entity and a motion sensor to sort by (`1_entity`,
-# `1_pir_sensor`, and so on). Only read on Bubble Card itself: a key shaped
-# like `1_entity` on some other card is that card's business.
+_CUSTOM_PREFIX = "custom:"
+
+
+def _is_custom(node: dict[str, Any]) -> bool:
+    """Return whether a dashboard node is a custom one."""
+    return isinstance(node_type := node.get("type"), str) and node_type.startswith(
+        _CUSTOM_PREFIX
+    )
+
+
+def _under_a_known_domain(entity_id: str) -> bool:
+    """Return whether an entity ID is under a domain Home Assistant knows.
+
+    Any case: one with capitals is still meant as that entity, and the
+    dashboard repair reports how it is written.
+    """
+    return entity_id.partition(".")[0].lower() in KNOWN_DOMAINS
+
+
+# Custom cards name entities under keys of their own, and nearly all of those
+# end in `_entity`: `co2_entity` and `pm25_entity` on the air quality cards
+# (#2184), `sun_entity` on clock-weather-card, `grid_entity` on the Tesla style
+# solar card, `trigger_entity` and the numbered `1_entity` on Bubble Card.
+#
+# Only on the card itself, never in a dict below it: button-card's `variables`
+# holds whatever somebody named it, and a key in there is no field of the
+# card. And only what is under a domain Home Assistant knows, as a card's own
+# key is less of a promise than `entity` is. Whatever passes still has to be
+# shaped like an entity ID downstream, so a template or a word is let go.
+_CUSTOM_CARD_ENTITY_KEY_SUFFIX = "_entity"
+
+
+def _collect_custom_card(node: dict[str, Any], entities: set[str]) -> None:
+    """Collect the entities a custom card names under keys of its own."""
+    found: set[str] = set()
+    for key, value in node.items():
+        if isinstance(key, str) and key.endswith(_CUSTOM_CARD_ENTITY_KEY_SUFFIX):
+            _collect_strings(value, found)
+
+    entities.update(
+        entity_id for entity_id in found if _under_a_known_domain(entity_id)
+    )
+
+
+# Bubble Card numbers the buttons of a horizontal buttons stack, each with a
+# motion sensor to sort by (`1_pir_sensor`, and so on). Their entities end in
+# `_entity` and are read on any custom card; this one is Bubble Card's alone.
 _BUBBLE_CARD_TYPE = "custom:bubble-card"
-_BUBBLE_CARD_ENTITY_KEYS = frozenset({"trigger_entity"})
-_BUBBLE_CARD_NUMBERED_ENTITY_KEY = re.compile(r"\d+_(?:entity|pir_sensor)")
+_BUBBLE_CARD_NUMBERED_SENSOR_KEY = re.compile(r"\d+_pir_sensor")
 
 
 def _collect_bubble_card(node: dict[str, Any], entities: set[str]) -> None:
-    """Collect the entities Bubble Card names under keys of its own."""
+    """Collect the motion sensors Bubble Card sorts its buttons by."""
     for key, value in node.items():
-        if key in _BUBBLE_CARD_ENTITY_KEYS or (
-            isinstance(key, str) and _BUBBLE_CARD_NUMBERED_ENTITY_KEY.fullmatch(key)
-        ):
+        if isinstance(key, str) and _BUBBLE_CARD_NUMBERED_SENSOR_KEY.fullmatch(key):
             _collect_strings(value, entities)
 
 
@@ -209,11 +260,7 @@ def _walk(node: Any, entities: set[str]) -> None:
         found: set[str] = set()
         _walk_node(filters, found)
         entities.update(
-            entity_id
-            for entity_id in found
-            # Any case: one with capitals is still meant as that entity, and
-            # the dashboard repair reports how it is written.
-            if entity_id.partition(".")[0].lower() in KNOWN_DOMAINS
+            entity_id for entity_id in found if _under_a_known_domain(entity_id)
         )
         node = {
             key: value for key, value in node.items() if key not in _LOGBOOK_FILTER_KEYS
@@ -224,9 +271,12 @@ def _walk(node: Any, entities: set[str]) -> None:
 
 def _walk_node(node: dict[str, Any], entities: set[str]) -> None:
     """Collect entity references from one dashboard node and what it holds."""
-    for key in _ENTITY_REFERENCE_KEYS:
+    for key in ENTITY_REFERENCE_KEYS:
         if key in node:
             _collect_strings(node[key], entities)
+
+    if _is_custom(node):
+        _collect_custom_card(node, entities)
 
     if node.get("type") == _BUBBLE_CARD_TYPE:
         _collect_bubble_card(node, entities)
@@ -318,8 +368,6 @@ _ENTITY_BADGE = "entity"
 # The view types. Anything else handed over on its own is a card.
 _VIEW_TYPES = frozenset({"masonry", "panel", "sections", "sidebar"})
 
-_CUSTOM_PREFIX = "custom:"
-
 
 def _check_value(value: Any, found: set[str]) -> None:
     """Collect a field's value if it is no entity ID."""
@@ -330,13 +378,6 @@ def _check_value(value: Any, found: set[str]) -> None:
         item
         for item in split_comma_separated_entity_ids(value)
         if is_not_an_entity_id(item)
-    )
-
-
-def _is_custom(node: dict[str, Any]) -> bool:
-    """Return whether a dashboard node is a custom one."""
-    return isinstance(node_type := node.get("type"), str) and node_type.startswith(
-        _CUSTOM_PREFIX
     )
 
 
@@ -367,11 +408,7 @@ def _check_logbook_card(card: dict[str, Any], found: set[str]) -> None:
         for entity_id in entity_ids if isinstance(entity_ids, list) else [entity_ids]:
             _check_value(entity_id, candidates)
 
-    found.update(
-        value
-        for value in candidates
-        if value.partition(".")[0].lower() in KNOWN_DOMAINS
-    )
+    found.update(value for value in candidates if _under_a_known_domain(value))
 
 
 def _check_badges(badges: Any, found: set[str]) -> None:
@@ -531,7 +568,7 @@ def _not_entity_ids(node: Any) -> set[str]:
 #
 # The Mushroom template card is the exception that earns its place: its `area`
 # is the card's area, handed to its templates as a real area ID.
-_AREA_TYPES = frozenset({"area", "home-area", "custom:mushroom-template-card"})
+AREA_TYPES = frozenset({"area", "home-area", "custom:mushroom-template-card"})
 
 # `area_id` is a service-call target, and nobody captions with one of those.
 _AREA_ID_KEY = "area_id"
@@ -570,7 +607,7 @@ def _walk_areas(node: Any, areas: set[str]) -> None:
 
     # Checked for a string first: the walk goes into any dict in a dashboard,
     # and a `type` that is a list or a dict cannot be looked up in a set.
-    if isinstance(card_type := node.get("type"), str) and card_type in _AREA_TYPES:
+    if isinstance(card_type := node.get("type"), str) and card_type in AREA_TYPES:
         _collect_plain(node.get("area"), areas)
     _collect_plain(node.get(_AREA_ID_KEY), areas)
 
@@ -592,6 +629,289 @@ def extract_areas_from_dashboard_node(node: Any) -> set[str]:
     areas: set[str] = set()
     _walk_areas(node, areas)
     return areas
+
+
+# The markdown card renders its `content` as a template, through the same
+# websocket command and the same environment as any other template in Home
+# Assistant. It hands the template two names of its own: `config`, the card's
+# own configuration, and `user`, the name of whoever looks at it.
+_MARKDOWN_CARD = "markdown"
+_MARKDOWN_CONTENT = "content"
+_MARKDOWN_VARIABLES = frozenset({"config", "user"})
+
+
+def _walk_cards_of_type(node: Any, card_type: str, cards: list[dict[str, Any]]) -> None:
+    """Recursively collect the cards of one type in a node."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_cards_of_type(item, card_type, cards)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    if node.get("type") == card_type:
+        cards.append(node)
+
+    for child in _worth_descending_into(node):
+        _walk_cards_of_type(child, card_type, cards)
+
+
+def cards_of_type(node: Any, card_type: str) -> list[dict[str, Any]]:
+    """Return the cards of one type in a dashboard node.
+
+    Wherever the card sits: a stack, a conditional card, or a card a custom
+    card holds and hands to the frontend to draw.
+    """
+    cards: list[dict[str, Any]] = []
+    _walk_cards_of_type(node, card_type, cards)
+    return cards
+
+
+@per_dashboard_node
+def read_markdown_card(card: Any) -> TemplateReading | None:
+    """Return what one markdown card's template looks up, read once.
+
+    Only the literals it looks up, typed whole, and the attributes and states
+    it pairs with them (`template_reading.whole_literal_lookups`). Nothing on
+    a dashboard gives the template's names a value, and a value worked out
+    while it renders is not known until then. `None` for anything that is
+    no markdown card with a template.
+
+    Remembered per card: the repairs about entities, areas, attributes and
+    states all read the same one.
+    """
+    if not isinstance(card, dict) or card.get("type") != _MARKDOWN_CARD:
+        return None
+    if not isinstance(content := card.get(_MARKDOWN_CONTENT), str):
+        return None
+    if not is_template_string(content):
+        return None
+
+    return whole_literal_lookups(read_template(content, _MARKDOWN_VARIABLES))
+
+
+@per_dashboard_node
+def read_markdown_templates(node: Any) -> tuple[TemplateReading, ...]:
+    """Return what the markdown cards in a dashboard node look up.
+
+    One reading per card that has a template, see `read_markdown_card`.
+    """
+    return tuple(
+        reading
+        for card in cards_of_type(node, _MARKDOWN_CARD)
+        if (reading := read_markdown_card(card)) is not None
+    )
+
+
+@per_dashboard_node
+def unsure_in_markdown(node: Any) -> frozenset[str]:
+    """Return why part of what the markdown cards in a dashboard node use is not told.
+
+    Their templates read whole, like `states.light | count`, or a lookup of
+    an entity a helper holds: see `template_reading.unsure_in_template`.
+    """
+    return frozenset().union(
+        *(
+            unsure_in_template(card[_MARKDOWN_CONTENT], _MARKDOWN_VARIABLES)
+            for card in cards_of_type(node, _MARKDOWN_CARD)
+            if isinstance(card.get(_MARKDOWN_CONTENT), str)
+            and is_template_string(card[_MARKDOWN_CONTENT])
+        )
+    )
+
+
+@per_dashboard_node
+def extract_markdown_entities_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return the entity IDs the markdown cards in a dashboard node look up.
+
+    Lower cased: the template looks an entity up in any case, unlike the
+    rest of the dashboard.
+    """
+    return frozenset().union(
+        *(entity_ids_in_reading(reading) for reading in read_markdown_templates(node))
+    )
+
+
+@per_dashboard_node
+def extract_markdown_not_entity_ids_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node look up as no entity ID."""
+    return frozenset().union(
+        *(
+            not_entity_ids_in_reading(reading)
+            for reading in read_markdown_templates(node)
+        )
+    )
+
+
+@per_dashboard_node
+def extract_markdown_areas_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand the area lookups.
+
+    As written: an area ID, a name or an alias. A card's own placeholder,
+    like decluttering-card's `[[area]]`, is filled in before the template
+    ever runs, so it is nothing to look up ahead of time.
+    """
+    return frozenset(
+        value
+        for reading in read_markdown_templates(node)
+        for value in registry_lookups_in_reading(reading, "areas")
+        if not any(mark in value for mark in FILLED_IN_LATER)
+    )
+
+
+@per_dashboard_node
+def extract_markdown_registry_lookups_from_dashboard_node(
+    node: Any,
+) -> dict[str, frozenset[str]]:
+    """Return what the markdown cards in a dashboard node hand each registry lookup.
+
+    By kind of lookup: `areas`, `floors`, `floors_or_areas` and `labels`
+    (`template_reading.registry_lookups_in_reading`). As written, without a
+    card's own placeholder, like `extract_markdown_areas_from_dashboard_node`.
+    For what uses an area, floor or label, where a floor lookup handed an
+    area is the area in use too. The unknown area repair reads only what
+    must be an area.
+    """
+    readings = read_markdown_templates(node)
+    return {
+        kind: frozenset(
+            value
+            for reading in readings
+            for value in registry_lookups_in_reading(reading, kind)
+            if not any(mark in value for mark in FILLED_IN_LATER)
+        )
+        for kind in ("areas", "floors", "floors_or_areas", "labels")
+    }
+
+
+@per_dashboard_node
+def extract_markdown_floors_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand the floor lookups.
+
+    Only `floor_areas` and `floor_entities`, which want a floor. As written:
+    a floor ID, a name or an alias. `floor_id` and `floor_name` take an
+    area too, see `extract_markdown_floors_or_areas_from_dashboard_node`.
+    """
+    return extract_markdown_registry_lookups_from_dashboard_node(node)["floors"]
+
+
+@per_dashboard_node
+def extract_markdown_floors_or_areas_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand `floor_id` and `floor_name`.
+
+    As written. They take a floor, or what `area_id` takes: an area name or
+    alias, an entity ID, a device ID. An entity or device ID is told apart
+    by its shape and left out, like it is for an automation.
+    """
+    return extract_markdown_registry_lookups_from_dashboard_node(node)[
+        "floors_or_areas"
+    ]
+
+
+@per_dashboard_node
+def extract_markdown_labels_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return what the markdown cards in a dashboard node hand the label lookups.
+
+    `label_areas`, `label_devices`, `label_entities` and the others that
+    want a label. As written: a label ID or a name.
+    """
+    return extract_markdown_registry_lookups_from_dashboard_node(node)["labels"]
+
+
+@per_dashboard_node
+def extract_markdown_devices_from_dashboard_node(node: Any) -> frozenset[str]:
+    """Return the device IDs the markdown cards in a dashboard node look up.
+
+    Read the way an automation's templates are: as written where a lookup
+    takes a device ID and nothing else, like `device_attr`, and only in the
+    shape of one where it takes more. A card's own placeholder, like
+    decluttering-card's `[[device]]`, is filled in before the template ever
+    runs, so it is nothing to look up ahead of time.
+    """
+    return frozenset(
+        device_id
+        for reading in read_markdown_templates(node)
+        for device_id in device_ids_in_reading(reading)
+        if not any(mark in device_id for mark in FILLED_IN_LATER)
+    )
+
+
+def views_and_strategy(config: Any) -> list[Any]:
+    """Return the parts of a dashboard config the repairs read.
+
+    Its views, and the strategy that makes them. Not the rest of the root:
+    a card kept there for another card to fill in, like decluttering-card's
+    `decluttering_templates`, is only drawn where a view uses it, and is
+    read there.
+    """
+    if not isinstance(config, dict):
+        return []
+
+    views = config.get("views")
+    parts: list[Any] = list(views) if isinstance(views, list) else []
+    if isinstance(strategy := config.get("strategy"), dict):
+        parts.append(strategy)
+    return parts
+
+
+# Like `area_id`, a target: of a tap action, of the entities section strategy,
+# of a location condition. Only ever the ID, never anything a card captions.
+_FLOOR_ID_KEY = "floor_id"
+_LABEL_ID_KEY = "label_id"
+
+
+def _walk_floors(node: Any, floors: set[str]) -> None:
+    """Recursively collect floor references from a configuration node."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_floors(item, floors)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_plain(node.get(_FLOOR_ID_KEY), floors)
+
+    # The areas dashboard strategy orders the floors it shows by their ID.
+    if isinstance(floors_display := node.get("floors_display"), dict):
+        for sub_key in ("hidden", "order"):
+            _collect_plain(floors_display.get(sub_key), floors)
+
+    for child in _worth_descending_into(node):
+        _walk_floors(child, floors)
+
+
+@per_dashboard_node
+def extract_floors_from_dashboard_node(node: Any) -> set[str]:
+    """Return the floor references found anywhere in a dashboard node."""
+    floors: set[str] = set()
+    _walk_floors(node, floors)
+    return floors
+
+
+def _walk_labels(node: Any, labels: set[str]) -> None:
+    """Recursively collect label references from a configuration node."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_labels(item, labels)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_plain(node.get(_LABEL_ID_KEY), labels)
+
+    for child in _worth_descending_into(node):
+        _walk_labels(child, labels)
+
+
+@per_dashboard_node
+def extract_labels_from_dashboard_node(node: Any) -> set[str]:
+    """Return the label references found anywhere in a dashboard node."""
+    labels: set[str] = set()
+    _walk_labels(node, labels)
+    return labels
 
 
 # The two kinds of action that call one. `call-service` is the old name for
@@ -742,6 +1062,215 @@ def extract_actions_from_dashboard_node(node: Any) -> set[str]:
     actions: set[str] = set()
     _walk_actions(node, actions)
     return actions
+
+
+# A target names what something works on: entities, and devices, areas,
+# floors and labels that resolve to entities. The area walk above takes an
+# `area_id` wherever it sits. These walks are stricter, and only read a
+# target where the frontend reads one, on the things it reads one from. A
+# `device_id` anywhere else is somebody else's: a protocol address in the
+# data of an action, an option of a custom card.
+#
+# Written for any key a target holds, as the floors and labels in there are
+# read the same way. An ID that resolves to nothing leaves the target empty
+# without a word: an action that reaches no entity, a logbook that shows
+# nothing.
+_TARGET_KEY = "target"
+_EXCLUDE_KEY = "exclude"
+
+# The logbook card resolves its target to entities and shows what happened to
+# those, less what its `exclude` takes out. Its type is `_LOGBOOK_CARD_TYPE`,
+# further up.
+
+# The location condition of a card's or section's visibility, and of the
+# conditional card. Its target picks zones, `exclude` taking some out again
+# the way it does for a strategy below. Read off the condition itself, so
+# wherever one sits: a `visibility` list, `conditions`, inside `and`, `or`
+# and `not`.
+_CONDITION_KEY = "condition"
+_LOCATION_CONDITION = "location"
+
+# Section strategies. A dict under `strategy` is one, and only that: the
+# entities card says `type: entities` too, and takes no target. The entities
+# section strategy resolves its target to the entities it shows, and its
+# `exclude` like a target, to take those out again.
+_STRATEGY_KEY = "strategy"
+_ENTITIES_SECTION_STRATEGY = "entities"
+
+# And the strategies that show one thing, named by its ID at the top level.
+# The device section strategy looks its `device_id` up as is, so only a
+# single string is one; a device it does not find says so in the section.
+_SINGLE_REFERENCE_STRATEGIES = {"device": "device_id"}
+
+
+def _collect_target(target: Any, key: str, found: set[str], *, exclude: bool) -> None:
+    """Collect the IDs under ``key`` in a target, and its exclude if read."""
+    if not isinstance(target, dict):
+        return
+
+    _collect_plain(target.get(key), found)
+
+    if exclude and isinstance(excluded := target.get(_EXCLUDE_KEY), dict):
+        _collect_plain(excluded.get(key), found)
+
+
+def _collect_strategy_targets(
+    strategy: dict[str, Any], key: str, found: set[str]
+) -> None:
+    """Collect the IDs under ``key`` a section strategy reads."""
+    if not isinstance(strategy_type := strategy.get("type"), str):
+        return
+
+    if strategy_type == _ENTITIES_SECTION_STRATEGY:
+        _collect_target(strategy.get(_TARGET_KEY), key, found, exclude=True)
+    elif _SINGLE_REFERENCE_STRATEGIES.get(strategy_type) == key and isinstance(
+        reference := strategy.get(key), str
+    ):
+        _collect_plain(reference, found)
+
+
+def _collect_button_element_target(
+    node: dict[str, Any], key: str, found: set[str]
+) -> None:
+    """Collect the IDs under ``key`` a picture-elements button performs on.
+
+    Its `target`, handed on whole, `exclude` and all. Without one, the
+    frontend builds a target out of the IDs at the top of its `service_data`,
+    or failing that its `data`, and an `exclude` in there stays behind. A
+    JavaScript `??`, so only a missing or null one falls through.
+    """
+    if (target := node.get(_TARGET_KEY)) is not None:
+        _collect_target(target, key, found, exclude=True)
+        return
+
+    if (payload := node.get("service_data")) is None:
+        payload = node.get("data")
+    _collect_target(payload, key, found, exclude=False)
+
+
+def _logbook_target(node: dict[str, Any]) -> Any:
+    """Return the target a logbook card shows, if it uses it.
+
+    Its older `entities` wins: the frontend never looks at the `target` of a
+    card that has those, and one with an empty list is an error card.
+    """
+    if node.get("entities") not in _JAVASCRIPT_FALSY:
+        return None
+
+    return node.get(_TARGET_KEY)
+
+
+def _collect_node_targets(
+    node: dict[str, Any], key: str, found: set[str], *, browser_only: bool
+) -> None:
+    """Collect the IDs under ``key`` in the targets one node holds itself.
+
+    With ``browser_only``, only the targets the browser resolves on its own,
+    against the registries it holds. See `extract_devices_the_browser_looks_up`.
+    """
+    if not browser_only:
+        _collect_targets_resolved_elsewhere(node, key, found)
+    elif node.get("type") == _LOGBOOK_CARD_TYPE and isinstance(
+        target := _logbook_target(node), dict
+    ):
+        # The logbook card maps the IDs of split devices in its target, but
+        # not in its `exclude`: that one it resolves like the rest.
+        _collect_target(target.get(_EXCLUDE_KEY), key, found, exclude=False)
+
+    if node.get(_CONDITION_KEY) == _LOCATION_CONDITION:
+        _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)
+
+    if isinstance(strategy := node.get(_STRATEGY_KEY), dict):
+        _collect_strategy_targets(strategy, key, found)
+
+
+def _collect_targets_resolved_elsewhere(
+    node: dict[str, Any], key: str, found: set[str]
+) -> None:
+    """Collect the IDs under ``key`` in targets Home Assistant or a card resolves."""
+    # A performed action hands its `target` to Home Assistant, which resolves
+    # it to the entities to act on, and its `exclude` to take some out again.
+    # Its `data` goes to the action as is, and names no target. Read off the
+    # action itself, like the actions above. The call-service row of the
+    # entities card passes its `data` only, so a `target` on one is never used.
+    if (
+        isinstance(action_type := node.get("action"), str)
+        and action_type in _PERFORM_ACTION_TYPES
+    ):
+        _collect_target(node.get(_TARGET_KEY), key, found, exclude=True)
+
+    if isinstance(node_type := node.get("type"), str):
+        if node_type in _BUTTON_ELEMENT_TYPES:
+            _collect_button_element_target(node, key, found)
+        elif node_type == _LOGBOOK_CARD_TYPE:
+            _collect_target(_logbook_target(node), key, found, exclude=True)
+
+
+def _walk_targets(
+    node: Any, key: str, found: set[str], *, browser_only: bool = False
+) -> None:
+    """Recursively collect the IDs under ``key`` in the targets the frontend reads."""
+    if isinstance(node, list):
+        for item in node:
+            _walk_targets(item, key, found, browser_only=browser_only)
+        return
+
+    if not isinstance(node, dict):
+        return
+
+    _collect_node_targets(node, key, found, browser_only=browser_only)
+
+    for child in _worth_descending_into(node):
+        _walk_targets(child, key, found, browser_only=browser_only)
+
+
+@per_dashboard_node
+def extract_devices_from_dashboard_node(node: Any) -> set[str]:
+    """Return the devices targeted anywhere in a dashboard node."""
+    devices: set[str] = set()
+    _walk_targets(node, "device_id", devices)
+    return devices
+
+
+# Home Assistant split devices that belonged to several config entries in
+# 2026.10, and the ID such a device had still resolves to the new ones in an
+# action, until 2027.8. The logbook card looks those up too. The browser does
+# not anywhere else: the entities strategy and the location condition resolve
+# their target against the devices it holds, and the device strategy looks
+# its device up there as is. An old ID finds nothing in those, and the
+# section or the condition comes up empty.
+@per_dashboard_node
+def extract_devices_the_browser_looks_up(node: Any) -> set[str]:
+    """Return the devices a dashboard node has the browser look up itself."""
+    devices: set[str] = set()
+    _walk_targets(node, "device_id", devices, browser_only=True)
+    return devices
+
+
+@per_dashboard_node
+def extract_targeted_floors_from_dashboard_node(node: Any) -> set[str]:
+    """Return the floors targeted anywhere in a dashboard node.
+
+    Only where the frontend reads a target, unlike
+    `extract_floors_from_dashboard_node`, which also takes the floors the
+    areas strategy orders: one it does not find there only moves.
+    """
+    floors: set[str] = set()
+    _walk_targets(node, _FLOOR_ID_KEY, floors)
+    return floors
+
+
+@per_dashboard_node
+def extract_targeted_labels_from_dashboard_node(node: Any) -> set[str]:
+    """Return the labels targeted anywhere in a dashboard node.
+
+    Only where the frontend reads a target, unlike
+    `extract_labels_from_dashboard_node`, which takes a `label_id` wherever
+    it sits, for finding what uses a label.
+    """
+    labels: set[str] = set()
+    _walk_targets(node, _LABEL_ID_KEY, labels)
+    return labels
 
 
 # A navigate action sends the browser to its `navigation_path`. Read off the
@@ -918,7 +1447,7 @@ _SECTIONS_VIEW = "sections"
 _GRID_SECTION = "grid"
 
 
-def _view_type(view: dict[str, Any]) -> Any:
+def view_layout(view: dict[str, Any]) -> Any:
     """Return the layout the frontend picks for a view.
 
     Its `getViewType` asks JavaScript whether each key is set, and to
@@ -1024,7 +1553,7 @@ def extract_themes_from_dashboard_view(view: Any) -> set[str]:
 
     # Each layout only draws its own part of the config. Whatever another
     # layout would use is left lying around and changes nothing.
-    view_type = _view_type(view)
+    view_type = view_layout(view)
     if view_type in _VIEWS_WITH_CARDS:
         _collect_cards_themes(view.get("cards"), themes)
     elif view_type == _PANEL_VIEW and isinstance(cards := view.get("cards"), list):

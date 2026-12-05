@@ -5,28 +5,38 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "d9247fc9705f8278",
-      "source": "469db2196b24427b",
+      "hash": "59ac007e68e3693e",
+      "source": "16e4157f9d218adc",
       "glossary": {
         "action": "Aktion",
+        "area": "Bereich",
         "attribute": "Attribut",
+        "device": "Gerät",
         "entity": "Entität",
+        "floor": "Etage",
         "helper": "Helfer",
+        "label": "Label",
+        "state": "Zustand",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "intro",
-      "hash": "d064f263a92c66e0",
-      "source": "6d4ca756fe7c9819",
+      "hash": "ee46197e3a14c448",
+      "source": "09823aaaf9e79c5d",
       "glossary": {
         "action": "Aktion",
+        "area": "Bereich",
         "attribute": "Attribut",
+        "condition": "Bedingung",
+        "device": "Gerät",
         "entity": "Entität",
+        "floor": "Etage",
         "helper": "Helfer",
         "integration": "Integration",
+        "label": "Label",
         "repair": "Reparatur",
         "script": "Skript",
         "state": "Zustand",
@@ -34,7 +44,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "repairs",
@@ -74,8 +84,8 @@
     },
     {
       "id": "unknown-referenced-actions",
-      "hash": "5afd90e8acf96472",
-      "source": "8cba7291e0d75a31",
+      "hash": "06ddd7bbb682bfb9",
+      "source": "a8958e071963120f",
       "glossary": {
         "action": "Aktion",
         "entity": "Entität",
@@ -89,12 +99,12 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "1bd0560eda5ca4ef",
-      "source": "fa33db4ce22982e7",
+      "hash": "1102dcf76fe6e1f7",
+      "source": "d2f56b9e80b9cc9c",
       "glossary": {
         "action": "Aktion",
         "attribute": "Attribut",
@@ -109,7 +119,145 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-areas",
+      "hash": "44dc12e8812371f1",
+      "source": "2061bcc351553b14",
+      "glossary": {
+        "action": "Aktion",
+        "area": "Bereich",
+        "attribute": "Attribut",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "logs": "Protokolle",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "72db5e650094be5e",
+      "source": "d319423eeb5139b6",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "floor": "Etage",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "ec18b78796333c86",
+      "source": "73b09b81a076dfd2",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "224211fc133e7f29",
+      "source": "ab0fca07f482ce60",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "device": "Gerät",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "logs": "Protokolle",
+        "repair": "Reparatur",
+        "restart": "neu starten",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-states",
+      "hash": "261448fc62e4b43e",
+      "source": "d6ce671bec3d8363",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "templates-that-can-never-pass",
+      "hash": "ffcd8e7b65ac0fd0",
+      "source": "2b624a196f8678e4",
+      "glossary": {
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "blueprint": "Blueprint",
+        "condition": "Bedingung",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "icon": "Symbol",
+        "integration": "Integration",
+        "label": "Label",
+        "repair": "Reparatur",
+        "state": "Zustand",
+        "template": "Template",
+        "trigger": "Auslöser"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     }
   ]
 }

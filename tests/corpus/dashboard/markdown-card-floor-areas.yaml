@@ -1,0 +1,21 @@
+source: https://www.home-assistant.io/docs/configuration/templating/#floors
+note: >-
+  A markdown card listing the areas on a floor, and the floor an area and a
+  light are on. `floor_areas` wants a floor, by its ID, name or alias.
+  `floor_name` takes an area too, by its ID, name or alias, or an entity or
+  device ID, the way automations read it. The house is empty, so `Upstairs`
+  and `Kitchen` find nothing and are reported as written. `light.kitchen` is
+  shaped like an entity ID, so it is the entity's, not the floor's.
+expect:
+  floors:
+    find: [Upstairs, Kitchen]
+    not_find: [light.kitchen]
+---
+type: markdown
+title: Upstairs
+content: >-
+  {% for area in floor_areas('Upstairs') %}
+  - {{ area_name(area) }}
+  {% endfor %}
+  The kitchen is on {{ floor_name('Kitchen') }}.
+  Its light is on {{ floor_name('light.kitchen') }}.

@@ -1,0 +1,13 @@
+[
+  {
+    "about": "A Daikin Smart AC as crossworth/daikin and gabriellasaro/daikin-smart-ac-mac describe it (apn is DaikinKit's example value, address made up)",
+    "type": "_iota._tcp.local.",
+    "name": "Daikin Smart AC._iota._tcp.local.",
+    "hostname": "DAIKINC3B2A1.local.",
+    "ip_address": "192.168.1.70",
+    "port": 80,
+    "properties": {
+      "apn": "DAIKIN:A1B2C3D4E5F6"
+    }
+  }
+]

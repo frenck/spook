@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 
@@ -11,6 +12,7 @@ from homeassistant.components.lovelace.const import MODE_STORAGE
 from homeassistant.const import EVENT_COMPONENT_LOADED, EVENT_LOVELACE_UPDATED
 from homeassistant.core import callback
 
+from ....configuration_cache import reading_dashboard
 from ....const import LOGGER
 from ....dashboard_extraction import (
     TEMPLATE_MARKERS,
@@ -18,7 +20,7 @@ from ....dashboard_extraction import (
     javascript_number,
 )
 from ....repairs import AbstractSpookRepair
-from ..dashboards import async_dashboard_configs
+from ..dashboards import async_dashboard_configs, has_views
 
 if TYPE_CHECKING:
     from homeassistant.components.lovelace.dashboard import (
@@ -130,6 +132,9 @@ class SpookRepair(AbstractSpookRepair):
     }
     inspect_config_entry_changed = True
     automatically_clean_up_issues = True
+    # By the URL path every issue is filed under. Home Assistant never
+    # changes that of a dashboard, so the exclusion stays with it.
+    excluded_by_label = "dashboard"
 
     _dashboards: dict[str | None, LovelaceStorage | LovelaceYAML]
 
@@ -143,21 +148,32 @@ class SpookRepair(AbstractSpookRepair):
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
         # Read all of them first: every dashboard can navigate to every other.
+        unreadable: set[str] = set()
         dashboards = [
             (dashboard, url_path, config)
             async for dashboard, url_path, config in async_dashboard_configs(
-                self._dashboards
+                self._dashboards, unreadable=unreadable
             )
         ]
 
         views_by_dashboard = self.__async_views_by_dashboard(dashboards)
 
+        # Navigation is only ever read from views.
+        if not unreadable and not any(
+            has_views(config) for _dashboard, _url_path, config in dashboards
+        ):
+            self.async_found_nothing_to_look_at()
+
         for dashboard, url_path, config in dashboards:
-            self.possible_issue_ids.add(url_path)
+            # Each dashboard is read in a turn of its own, the way they were
+            # loaded: reading one is CPU-bound, and one can be big.
+            await asyncio.sleep(0)
+
             if config is None:
                 continue
 
-            navigation = self.__async_extract_navigation(config)
+            with reading_dashboard(dashboard):
+                navigation = self.__async_extract_navigation(config)
             unknown_paths = {
                 path
                 for path in navigation

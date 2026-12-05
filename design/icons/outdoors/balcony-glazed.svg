@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>glazed balcony, enclosed balcony, loggia, balkonbeglazing, glass balcony</keywords>
+    <next-to>balcony, window-closed-variant, door-sliding</next-to>
+  </metadata>
+  <path d="M3 14.5H21V22H3ZM13 14H11V4.08C8.16 4.56 6 7.03 6 10V14H4V10C4 5.58 7.58 2 12 2C16.42 2 20 5.58 20 10V14H18V10C18 7.03 15.84 4.56 13 4.08ZM4.5 16V20.5H11.25V16ZM12.75 20.5H19.5V16H12.75ZM14.04 19.62L16.54 16.62L17.46 17.38L14.96 20.38ZM5.54 19.62L8.04 16.62L8.96 17.38L6.46 20.38ZM10 10V12H8V10ZM16 12H14V10H16Z"/>
+</svg>

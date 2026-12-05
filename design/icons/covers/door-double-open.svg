@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>double door, double front door, open</keywords>
+    <next-to>door-open, door-sliding-open, door</next-to>
+  </metadata>
+  <path d="M2 19H3V5C3 3.9 3.9 3 5 3H19C20.1 3 21 3.9 21 5V19H22V21H2ZM18 19L15 17.5V6.5L19 5H5L9 6.5V17.5L6 19ZM7.2 11V13H8.2V11ZM15.8 11V13H16.8V11Z"/>
+</svg>

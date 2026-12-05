@@ -1,0 +1,39 @@
+[
+  {
+    "about": "The same type without deviceId: the integration's handler drops it on the missing key",
+    "type": "_yandexio._tcp.local.",
+    "name": "YandexIOReceiver-L00BN1200A1B2D._yandexio._tcp.local.",
+    "hostname": "yandex-station-3-L00BN1200A1B2D.local.",
+    "ip_address": "192.168.1.71",
+    "port": 1961,
+    "properties": {
+      "platform": "orion",
+      "cluster": "yes"
+    }
+  },
+  {
+    "about": "The same type without platform: the integration's handler drops it on the missing key",
+    "type": "_yandexio._tcp.local.",
+    "name": "YandexIOReceiver-L00BN1200A1B2E._yandexio._tcp.local.",
+    "hostname": "yandex-station-3-L00BN1200A1B2E.local.",
+    "ip_address": "192.168.1.72",
+    "port": 1961,
+    "properties": {
+      "deviceId": "L00BN1200A1B2E",
+      "cluster": "yes"
+    }
+  },
+  {
+    "about": "A Google Nest speaker: another smart speaker, on Google's own type that Home Assistant's cast takes",
+    "type": "_googlecast._tcp.local.",
+    "name": "Google-Nest-Mini-0123456789abcdef0123456789abcdef._googlecast._tcp.local.",
+    "hostname": "0123456789abcdef-0123-4567-89ab-cdef01234567.local.",
+    "ip_address": "192.168.1.73",
+    "port": 8009,
+    "properties": {
+      "id": "0123456789abcdef0123456789abcdef",
+      "md": "Google Nest Mini",
+      "fn": "Kitchen speaker"
+    }
+  }
+]

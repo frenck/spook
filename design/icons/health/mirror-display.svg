@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>smart mirror, magic mirror, display, mirror, dashboard, spiegel</keywords>
+    <next-to>mirror-rectangle, mirror, monitor</next-to>
+  </metadata>
+  <path d="M6 1.5H18C18.55 1.5 19 1.95 19 2.5V21.5C19 22.05 18.55 22.5 18 22.5H6C5.45 22.5 5 22.05 5 21.5V2.5C5 1.95 5.45 1.5 6 1.5ZM7 3.5V20.5H17V3.5ZM9.47 17.27L14.27 12.47L15.33 13.53L10.53 18.33ZM8.5 5H13V7H8.5ZM12.07 18.27L14.87 15.47L15.93 16.53L13.13 19.33ZM8.5 8.3H11.5V9.3H8.5Z"/>
+</svg>

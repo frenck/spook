@@ -1,0 +1,45 @@
+[
+  {
+    "about": "Sonoff's iHost on the same type: upstream skips every name that does not start with ewelink",
+    "type": "_ewelink._tcp.local.",
+    "name": "ihost-1001a2b3c4._ewelink._tcp.local.",
+    "hostname": "ihost-1001a2b3c4.local.",
+    "ip_address": "10.0.0.140",
+    "port": 8081,
+    "properties": {
+      "txtvers": "1",
+      "id": "1001a2b3c4",
+      "type": "ihost",
+      "apivers": "1",
+      "seq": "1"
+    }
+  },
+  {
+    "about": "An eWeLink name without the id key: upstream indexes it and drops the announcement",
+    "type": "_ewelink._tcp.local.",
+    "name": "eWeLink_100149d907._ewelink._tcp.local.",
+    "hostname": "eWeLink_100149d907.local.",
+    "ip_address": "10.0.0.137",
+    "port": 8081,
+    "properties": {
+      "txtvers": "1",
+      "type": "plug",
+      "apivers": "1",
+      "seq": "3"
+    }
+  },
+  {
+    "about": "An eWeLink name without the type key: upstream indexes it and drops the announcement",
+    "type": "_ewelink._tcp.local.",
+    "name": "eWeLink_100149d908._ewelink._tcp.local.",
+    "hostname": "eWeLink_100149d908.local.",
+    "ip_address": "10.0.0.138",
+    "port": 8081,
+    "properties": {
+      "txtvers": "1",
+      "id": "100149d908",
+      "apivers": "1",
+      "seq": "3"
+    }
+  }
+]

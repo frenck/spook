@@ -1,3 +1,4 @@
+# pylint: disable=duplicate-code  # Mirrors unknown_state_references by design.
 """Spook - Your homie."""
 
 from __future__ import annotations
@@ -25,11 +26,15 @@ from ....reference_extraction import (
     extract_attribute_references_from_config,
 )
 from ....repairs import AbstractSpookRepair
-from ...spook.triggers.state_changed import async_watched_entity_ids
+from ...spook.triggers.state_changed import (
+    WATCHED_ENTITY_REGISTRY_FIELDS,
+    async_watched_entity_ids,
+)
 from ..configuration import (
     EVENT_TEMPLATE_RELOADED,
     YamlTemplateEntity,
     async_get_yaml_template_entities,
+    still_named,
 )
 
 if TYPE_CHECKING:
@@ -101,9 +106,21 @@ class SpookRepair(AbstractSpookRepair):
     inspect_config_entry_changed = "template"
     inspect_on_entity_added_or_removed = True
     automatically_clean_up_issues = True
+    # A template from the UI is filed under its config entry, one from YAML
+    # under its entity, and each issue says which. Kept out by either.
+    excluded_by_label = "config_entry"
+    excluded_as_well = frozenset({"entity"})
     first_inspection_delay = timedelta(minutes=10)
     inspect_interval = timedelta(days=1)
     inspect_when_attributes_appear = True
+
+    # What Spook's own trigger reads to know what it watches, whether an
+    # entity is disabled, which takes its state away, and the entities of a
+    # helper, by which the issue says where to find it.
+    inspect_entity_registry_fields = WATCHED_ENTITY_REGISTRY_FIELDS | {
+        "config_entry_id",
+        "disabled_by",
+    }
 
     _named: dict[str, tuple[Mapping[str, Any], NamedReferences]]
     _named_in_yaml: dict[str, tuple[YamlTemplateEntity, NamedReferences]]
@@ -202,17 +219,8 @@ class SpookRepair(AbstractSpookRepair):
                 self._pairs_in(self._references_in_yaml(template_entity)),
             )
 
-        # Whatever is gone is forgotten.
-        self._named = {
-            entry_id: remembered
-            for entry_id, remembered in self._named.items()
-            if entry_id in named
-        }
-        self._named_in_yaml = {
-            entity_id: remembered
-            for entity_id, remembered in self._named_in_yaml.items()
-            if entity_id in named_in_yaml
-        }
+        self._named = still_named(self._named, named)
+        self._named_in_yaml = still_named(self._named_in_yaml, named_in_yaml)
 
         unknown = await async_unknown_attributes(
             self.hass,
@@ -245,6 +253,7 @@ class SpookRepair(AbstractSpookRepair):
 
             self.async_create_issue(
                 issue_id=entry.entry_id,
+                excluded_as="config_entry",
                 references=[
                     _reference(finding.entity_id, finding.attribute)
                     for finding in findings
@@ -275,6 +284,7 @@ class SpookRepair(AbstractSpookRepair):
 
             self.async_create_issue(
                 issue_id=template_entity.entity_id,
+                excluded_as="entity",
                 references=[
                     _reference(finding.entity_id, finding.attribute)
                     for finding in findings

@@ -1,0 +1,270 @@
+# Kanagawa, by rebelot: the colours of Katsushika Hokusai's The Great Wave
+# off Kanagawa. Kanagawa Wave for the night, Kanagawa Lotus for the day.
+# https://github.com/rebelot/kanagawa.nvim, MIT licence, Copyright (c)
+# 2021 Tommaso Laurenzi.
+#
+# Its backgrounds, its text and its colours are Kanagawa's own: those of
+# Wave in dark mode, those of Lotus in light mode. Wave reads at level AA,
+# 4.5:1 or more, nearly as it is: only its violet and red for code are a
+# touch lighter. Lotus is softer: its colours are darkened just enough to
+# read on its paper, and its comment gray is too faint for text, so
+# secondary text is its darker gray instead. Grayed-out text is exempt.
+Kanagawa 👻:
+  # Blue: Lotus's at step 40, Wave's crystal blue at 60, and the steps of
+  # the frontend around them. Step 40 is links and small text in light
+  # mode.
+  ha-color-primary-05: "#01133d"
+  ha-color-primary-10: "#0a204b"
+  ha-color-primary-20: "#1b3360"
+  ha-color-primary-30: "#2e4877"
+  ha-color-primary-40: "#4c6799"
+  ha-color-primary-50: "#6885bf"
+  ha-color-primary-60: "#7e9cd8"
+  ha-color-primary-70: "#91b0ed"
+  ha-color-primary-80: "#b9cdf2"
+  ha-color-primary-90: "#dce8fe"
+  ha-color-primary-95: "#eef4ff"
+
+  # The sumi ink grays of Wave, from the page of dark mode up, and the
+  # paper of Lotus for light mode. In dark mode, cards are Wave's
+  # background on a page a shade darker, fields a shade lighter.
+  ha-color-neutral-05: "#16161d"
+  ha-color-neutral-10: "#1f1f28"
+  ha-color-neutral-20: "#2a2a37"
+  ha-color-neutral-30: "#363646"
+  ha-color-neutral-40: "#54546d"
+  ha-color-neutral-50: "#6d6e88"
+  ha-color-neutral-60: "#898aa5"
+  ha-color-neutral-70: "#c8c093"
+  ha-color-neutral-80: "#dcd7ba"
+  ha-color-neutral-90: "#e5ddb0"
+  ha-color-neutral-95: "#f2ecbc"
+
+  # Red, for danger and errors: Lotus's at 40, Wave's peach red at 60.
+  ha-color-red-05: "#35010a"
+  ha-color-red-10: "#4c0112"
+  ha-color-red-20: "#6d031e"
+  ha-color-red-30: "#93062c"
+  ha-color-red-40: "#bc354a"
+  ha-color-red-50: "#e7464e"
+  ha-color-red-60: "#ff5d62"
+  ha-color-red-70: "#fe8785"
+  ha-color-red-80: "#ffbbb7"
+  ha-color-red-90: "#fee1df"
+  ha-color-red-95: "#fff1f0"
+
+  # Orange, for warnings: Lotus's at 40, Wave's ronin yellow at 60. The
+  # frontend calls this scale orange too.
+  ha-color-orange-05: "#271000"
+  ha-color-orange-10: "#391a00"
+  ha-color-orange-20: "#532902"
+  ha-color-orange-30: "#713a04"
+  ha-color-orange-40: "#9e5409"
+  ha-color-orange-50: "#da7e0f"
+  ha-color-orange-60: "#ff9e3b"
+  ha-color-orange-70: "#ffb776"
+  ha-color-orange-80: "#fbc08d"
+  ha-color-orange-90: "#fee3cc"
+  ha-color-orange-95: "#fff2e7"
+
+  # Green, for success: Lotus's at 40, Wave's spring green at 60.
+  ha-color-green-05: "#0f1a00"
+  ha-color-green-10: "#182701"
+  ha-color-green-20: "#263a02"
+  ha-color-green-30: "#394f13"
+  ha-color-green-40: "#576f35"
+  ha-color-green-50: "#7b9c4e"
+  ha-color-green-60: "#98bb6c"
+  ha-color-green-70: "#a9cd7d"
+  ha-color-green-80: "#bdd3a4"
+  ha-color-green-90: "#deecd0"
+  ha-color-green-95: "#eff6e7"
+
+  modes:
+    light:
+      # The line under a field with an error, in the red of errors:
+      # the frontend's own is too pale to see on this background.
+      ha-color-border-danger-normal: "#bc354a"
+
+      ha-color-surface-default: "#faf6e0"
+
+      # Quiet buttons and their text, two steps darker than the frontend
+      # picks, to read on their own tint, also on hover. The text of the
+      # tinted buttons one step darker.
+      ha-color-on-primary-quiet: "#2e4877"
+      ha-color-on-primary-normal: "#2e4877"
+      ha-color-on-neutral-quiet: "#545464"
+      ha-color-on-neutral-normal: "#43436c"
+      ha-color-on-danger-quiet: "#93062c"
+      ha-color-on-danger-normal: "#93062c"
+      ha-color-on-warning-quiet: "#713a04"
+      ha-color-on-warning-normal: "#713a04"
+      ha-color-on-success-quiet: "#394f13"
+      ha-color-on-success-normal: "#394f13"
+
+      # The gray border of a field and a checkbox, dark enough to find it
+      # by, also on a hovered field.
+      ha-color-border-neutral-normal: "#7f7c6f"
+
+      # A hovered field, just a touch darker than the paper: the frontend's
+      # own hover is a shade too dark for the secondary text and the red
+      # label of a field with an error.
+      ha-color-form-background-hover: "#eee9b9"
+
+      # Danger, one step darker: the label of a field with an error is in
+      # this red too.
+      ha-color-fill-danger-loud-resting: "#bc354a"
+      ha-color-fill-danger-loud-hover: "#93062c"
+      ha-color-fill-danger-loud-active: "#bc354a"
+
+      # Warning and success, one step darker: white on their buttons.
+      ha-color-fill-warning-loud-resting: "#9e5409"
+      ha-color-fill-warning-loud-hover: "#713a04"
+      ha-color-fill-warning-loud-active: "#9e5409"
+      ha-color-on-warning-loud: "#ffffff"
+      ha-color-fill-success-loud-resting: "#576f35"
+      ha-color-fill-success-loud-hover: "#394f13"
+      ha-color-fill-success-loud-active: "#576f35"
+      ha-color-on-success-loud: "#ffffff"
+
+      # Lotus's blue for links, the accent and the focus ring, dark enough
+      # to carry white text.
+      primary-color: "#4c6799"
+      accent-color: "#4c6799"
+      ha-color-focus: "#4c6799"
+      primary-background-color: "#f2ecbc"
+      # The code editor's gutter too: on the paper, so its line numbers in
+      # the secondary text still read.
+      secondary-background-color: "#f2ecbc"
+      card-background-color: "#faf6e0"
+      clear-background-color: "#faf6e0"
+      ha-card-border-color: "#e5ddb0"
+      lovelace-background: "#f2ecbc"
+
+      ha-color-text-primary: "#545464"
+      ha-color-text-secondary: "#6a685b"
+      primary-text-color: "#545464"
+      secondary-text-color: "#6a685b"
+      disabled-text-color: "#989688"
+      state-icon-color: "#6a685b"
+
+      error-color: "#bc354a"
+      warning-color: "#9e5409"
+      success-color: "#576f35"
+      info-color: "#4f6b79"
+
+      # YAML and templates, in Lotus's colours for code. All of them: the
+      # frontend's own for light mode are made for white.
+      codemirror-property: "#6f6837"
+      codemirror-variable: "#545464"
+      codemirror-def: "#4c6799"
+      codemirror-keyword: "#624c83"
+      codemirror-string: "#576f35"
+      codemirror-string-2: "#576f35"
+      codemirror-string2: "#576f35"
+      codemirror-number: "#a14b6a"
+      codemirror-atom: "#9e5409"
+      codemirror-builtin: "#5d57a3"
+      codemirror-type: "#4d6e68"
+      codemirror-qualifier: "#786540"
+      codemirror-variable-2: "#5d57a3"
+      codemirror-variable-3: "#4d6e68"
+      codemirror-tag: "#bc354a"
+      codemirror-meta: "#bc354a"
+      codemirror-attribute: "#6f6837"
+      codemirror-operator: "#786540"
+      codemirror-comment: "#6a685b"
+
+    dark:
+      # The border of a field and of a checkbox, at 3:1 or more on every
+      # background, a hovered field too: the one way to see an empty one.
+      ha-color-border-neutral-normal: "#73758f"
+
+      # Wave's crystal blue, for links, buttons and the focus ring, with
+      # dark text on it.
+      ha-color-primary-50: "#718fca"
+      ha-color-primary-60: "#7e9cd8"
+      ha-color-fill-primary-loud-resting: "#7e9cd8"
+      ha-color-fill-primary-loud-hover: "#91b0ed"
+      ha-color-fill-primary-loud-active: "#7e9cd8"
+      ha-color-on-primary-loud: "#1f1f28"
+      ha-color-border-primary-loud: "#7e9cd8"
+      ha-color-focus: "#7e9cd8"
+
+      # Gray buttons keep white text, on a gray dark enough for it and
+      # light enough to stand out from the card.
+      ha-color-fill-neutral-loud-resting: "#6d6e88"
+      ha-color-fill-neutral-loud-hover: "#70718b"
+      ha-color-fill-neutral-loud-active: "#6d6e88"
+
+      ha-color-on-neutral-normal: "#c8c093"
+
+      # A hovered field, just a touch lighter than at rest: the frontend's
+      # own hover is a shade too light for the red label of a field with
+      # an error.
+      ha-color-form-background-hover: "#2b2c39"
+
+      # Danger, warning and success the same way as the blue: a light fill
+      # with dark text. The label of a field with an error is in this red.
+      ha-color-fill-danger-loud-resting: "#ff5d62"
+      ha-color-fill-danger-loud-hover: "#fe8785"
+      ha-color-fill-danger-loud-active: "#ff5d62"
+      ha-color-on-danger-loud: "#1f1f28"
+      ha-color-on-danger-normal: "#fe8785"
+      ha-color-border-danger-normal: "#ff5d62"
+      ha-color-border-danger-loud: "#ff5d62"
+      ha-color-fill-warning-loud-resting: "#ff9e3b"
+      ha-color-fill-warning-loud-hover: "#ffb776"
+      ha-color-fill-warning-loud-active: "#ff9e3b"
+      ha-color-on-warning-loud: "#1f1f28"
+      ha-color-on-warning-normal: "#ff9e3b"
+      ha-color-border-warning-normal: "#ff9e3b"
+      ha-color-border-warning-loud: "#ff9e3b"
+      ha-color-fill-success-loud-resting: "#98bb6c"
+      ha-color-fill-success-loud-hover: "#a9cd7d"
+      ha-color-fill-success-loud-active: "#98bb6c"
+      ha-color-on-success-loud: "#1f1f28"
+      ha-color-on-success-normal: "#98bb6c"
+      ha-color-border-success-loud: "#98bb6c"
+
+      primary-color: "#7e9cd8"
+      accent-color: "#7e9cd8"
+      text-primary-color: "#1f1f28"
+      primary-background-color: "#16161d"
+      secondary-background-color: "#2a2a37"
+      card-background-color: "#1f1f28"
+      clear-background-color: "#16161d"
+      ha-card-border-color: "#2a2a37"
+      lovelace-background: "#16161d"
+
+      ha-color-text-primary: "#dcd7ba"
+      ha-color-text-secondary: "#c8c093"
+      primary-text-color: "#dcd7ba"
+      secondary-text-color: "#c8c093"
+      disabled-text-color: "#6d6e88"
+      state-icon-color: "#c8c093"
+
+      error-color: "#ff5d62"
+      warning-color: "#ff9e3b"
+      success-color: "#98bb6c"
+      info-color: "#7fb4ca"
+
+      codemirror-property: "#e6c384"
+      codemirror-variable: "#dcd7ba"
+      codemirror-def: "#7e9cd8"
+      codemirror-keyword: "#a38dc7"
+      codemirror-string: "#98bb6c"
+      codemirror-string-2: "#98bb6c"
+      codemirror-string2: "#98bb6c"
+      codemirror-number: "#d27e99"
+      codemirror-atom: "#ffa066"
+      codemirror-builtin: "#b8b4d0"
+      codemirror-type: "#7aa89f"
+      codemirror-qualifier: "#c0a36e"
+      codemirror-variable-2: "#b8b4d0"
+      codemirror-variable-3: "#7aa89f"
+      codemirror-tag: "#ed707d"
+      codemirror-meta: "#ed707d"
+      codemirror-attribute: "#e6c384"
+      codemirror-operator: "#c0a36e"
+      codemirror-comment: "#c8c093"

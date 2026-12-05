@@ -1,0 +1,39 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "triki",
+  "repository": "elenium3/ha-triki",
+  "name": "Żabka Triki",
+  "device": "Żabka Triki game token",
+  "reviewed": {
+    "ref": "v0.3.0",
+    "manifest_sha256": "7d8b54b49550eeaa530421ee7a3c076aa6200f035a8dc6b09da3c733e4df94ad",
+    "config_flow_sha256": "1d8bacf88df9372435ad4b46ab42a48bc6ab225512c9c1327c41ae3da50c67e9",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:7-16 matches connectable Triki and TRIKI names. config_flow.py:84-94 turns away what config_flow.py:66-71 does not accept: a name starting triki in any case, but not its TrikiDfu bootloader. config_flow.py:95-106 shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Triki *",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:8-11. A token advertises Triki <serial> or TRIKI <serial> (Flopsstuff/triki, BLE interface; upstream's tests use Triki 0000). The space keeps the TrikiDfu bootloader out, as config_flow.py:66-71 does"
+    },
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "TRIKI *",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:12-15. The upper case spelling of the same name (Flopsstuff/triki, BLE interface)"
+    }
+  ],
+  "left_out": [
+    "bluetooth: manifest.json:8-15 match Triki* and TRIKI*, which take the TrikiDfu bootloader that config_flow.py:66-71 turns away. Taken as Triki * and TRIKI *, the names a token really advertises."
+  ]
+}

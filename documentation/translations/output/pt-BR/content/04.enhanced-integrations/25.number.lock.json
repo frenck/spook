@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "56f964766fd2a1f2",
-      "source": "f3d9f342008918cc",
+      "hash": "d69c26de4345d015",
+      "source": "9317c6f520988fcb",
       "glossary": {
         "action": "ação",
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "79c84c2488c595c7",
-      "source": "4e5d00da8932cad6",
+      "hash": "6cd5ed0d47f0dde8",
+      "source": "6730f3ed32a2d0e5",
       "glossary": {
         "action": "ação",
         "device": "dispositivo",
@@ -25,17 +25,17 @@
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "b786f133bec0fae0",
-      "source": "de42bdab1ff8cf94",
+      "hash": "af71c7e3efff3053",
+      "source": "7eac276c57aaba84",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -125,9 +125,35 @@
       "date": "2026-11-25"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "5e7616ac68278405",
+      "source": "c2f7df42b70ea3af",
+      "glossary": {
+        "Unit of measurement": "Unidade de medida",
+        "Add action": "Adicionar ação",
+        "Entity": "Entidade",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "dashboard": "dashboard",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "label": "etiqueta",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "dd4258e98a55c9cb",
-      "source": "9eff1ba07dadb37e",
+      "hash": "706e94ac9ab0ba3e",
+      "source": "70887d2e83a930d3",
       "glossary": {
         "action": "ação",
         "entity": "entidade",
@@ -135,7 +161,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

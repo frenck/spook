@@ -1,0 +1,30 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/16.cyberpunk-theme.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/16.cyberpunk-theme.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "abb0573e99392d7d",
+      "source": "05215e12345ced15",
+      "glossary": {
+        "dashboard": "panel de control"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "b9878f572a5d4439",
+      "source": "091128a41e49695c",
+      "glossary": {
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "sidebar": "panel lateral",
+        "template": "plantilla"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

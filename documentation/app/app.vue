@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import chineseFonts from "#build/cjk-fonts/zh-Hans.css?url";
+import japaneseFonts from "#build/cjk-fonts/ja.css?url";
+
 const { seo } = useAppConfig();
 const { language, translated, pagePath } = useSiteLanguage();
 
@@ -31,6 +34,25 @@ useHead({
     "data-translated": available,
   },
   script: [{ innerHTML: TO_OWN_LANGUAGE, tagPosition: "head" }],
+});
+
+// The Chinese and the Japanese web font, only on pages in that language. As
+// a stylesheet of its own, linked here: in the site's stylesheet, every page
+// would load them. See `modules/cjk-fonts.ts`.
+const PAGE_FONTS: Partial<Record<string, string>> = {
+  "zh-Hans": chineseFonts,
+  ja: japaneseFonts,
+};
+const pageFonts = computed(() => PAGE_FONTS[language.value]);
+
+// The key keeps it one link. The browser writes the address in full and the
+// server does not, and without a key the page got the stylesheet twice.
+useHead({
+  link: computed(() =>
+    pageFonts.value
+      ? [{ key: "page-fonts", rel: "stylesheet", href: pageFonts.value }]
+      : [],
+  ),
 });
 
 // Nuxt UI's own words, like "Close" and "Previous", in the same language.
@@ -91,10 +113,28 @@ const alternates = computed(() => {
   ];
 });
 
+// The feeds of the blog, on every page: a feed reader given just
+// `spook.boo` finds them on the home page.
+const feeds = [
+  {
+    rel: "alternate",
+    type: "application/rss+xml",
+    title: "Spook blog (RSS)",
+    href: siteUrl("/blog/feed.xml"),
+  },
+  {
+    rel: "alternate",
+    type: "application/atom+xml",
+    title: "Spook blog (Atom)",
+    href: siteUrl("/blog/atom.xml"),
+  },
+];
+
 useHead({
   link: computed(() => [
     { rel: "canonical", href: canonical.value },
     ...alternates.value,
+    ...feeds,
   ]),
   meta: computed(() =>
     translated.value && !INDEX_TRANSLATIONS

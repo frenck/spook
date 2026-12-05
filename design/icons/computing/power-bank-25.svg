@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>power bank, battery pack, low, 25 percent</keywords>
+    <next-to>battery-20, battery, cellphone-charging</next-to>
+  </metadata>
+  <path d="M4 7H16C17.1 7 18 7.9 18 9V12H18.75V6.5H18.5C18.09 6.5 17.75 6.16 17.75 5.75V2.75C17.75 2.34 18.09 2 18.5 2H20.75C21.16 2 21.5 2.34 21.5 2.75V5.75C21.5 6.16 21.16 6.5 20.75 6.5H20.5V13.75H18V17C18 18.1 17.1 19 16 19H4C2.9 19 2 18.1 2 17V9C2 7.9 2.9 7 4 7ZM4.5 9C4.22 9 4 9.22 4 9.5V16.5C4 16.78 4.22 17 4.5 17H15.5C15.78 17 16 16.78 16 16.5V9.5C16 9.22 15.78 9 15.5 9ZM5.25 10.25H6.75V15.75H5.25Z"/>
+</svg>

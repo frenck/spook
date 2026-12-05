@@ -42,11 +42,14 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_SERVICE_REMOVED,
     }
     automatically_clean_up_issues = True
+    # By the `<name>` in `notify.<name>` every issue is filed under.
+    excluded_by_label = "notify_service"
 
     async def async_inspect(self) -> None:
         """Trigger an inspection."""
         LOGGER.debug("Spook is inspecting: %s", self.repair)
 
+        found_a_group = False
         for services in self.hass.data.get(NOTIFY_SERVICES, {}).values():
             for service in services:
                 # Picked out by type rather than by the key they are stored
@@ -54,12 +57,13 @@ class SpookRepair(AbstractSpookRepair):
                 if not isinstance(service, GroupNotifyPlatform):
                     continue
 
+                found_a_group = True
+
                 # The name the group is called by: `notify.<name>`. Private,
                 # but it is the only thing tying a notify service back to the
                 # action it registered.
                 # pylint: disable-next=protected-access
                 name = service._service_name  # noqa: SLF001
-                self.possible_issue_ids.add(name)
 
                 # A member is a bare action slug, so `phone` in the
                 # configuration means the `notify.phone` action.
@@ -89,3 +93,6 @@ class SpookRepair(AbstractSpookRepair):
                     name,
                     ", ".join(unknown),
                 )
+
+        if not found_a_group:
+            self.async_found_nothing_to_look_at()

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>ethernet, port, error, alert</keywords>
+    <next-to>ethernet, ethernet-off, alert</next-to>
+  </metadata>
+  <path d="M3.9 4.8H16.1C17.15 4.8 18 5.65 18 6.7V18.1C18 19.15 17.15 20 16.1 20H3.9C2.85 20 2 19.15 2 18.1V6.7C2 5.65 2.85 4.8 3.9 4.8ZM6 14.4H7.6V16.8H9.2V14.4H10.8V16.8H12.4V14.4H14V16.8H15.6V9.6H12.4V7.2H7.6V9.6H4.4V16.8H6ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

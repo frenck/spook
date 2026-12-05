@@ -5,19 +5,19 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8f3a44380e3eaf0a",
-      "source": "f3d9f342008918cc",
+      "hash": "b9419f7919657594",
+      "source": "9317c6f520988fcb",
       "glossary": {
         "action": "动作",
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f07def8cecf1faf9",
-      "source": "4e5d00da8932cad6",
+      "hash": "439928e5dae41fbe",
+      "source": "6730f3ed32a2d0e5",
       "glossary": {
         "action": "动作",
         "device": "设备",
@@ -25,17 +25,17 @@
         "integration": "集成"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "29be63b664227b24",
-      "source": "de42bdab1ff8cf94",
+      "hash": "b5d8bc573f1bd1d6",
+      "source": "7eac276c57aaba84",
       "glossary": {
         "action": "动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "decrease-value",
@@ -179,9 +179,50 @@
       "date": "2026-11-25"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "2a52df2442d85df3",
+      "source": "c2f7df42b70ea3af",
+      "glossary": {
+        "Unit of measurement": "测量单位",
+        "Add action": "添加动作",
+        "Entity": "实体",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "device": "设备",
+        "entity": "实体",
+        "label": "标签",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "list": "列表",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "14d58c2504ec4103",
-      "source": "9eff1ba07dadb37e",
+      "hash": "fcbd208db6cd7a99",
+      "source": "70887d2e83a930d3",
       "glossary": {
         "action": "动作",
         "entity": "实体",
@@ -190,7 +231,7 @@
         "use cases": "使用场景"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b8dbf339b50d2226",
-      "source": "c202c08d0744b396",
+      "hash": "1de2b6b3baa645bd",
+      "source": "e5a7af38432710c0",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -14,12 +14,12 @@
         "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "8dca1beb66db1098",
-      "source": "7a369eeaa92297b8",
+      "hash": "da0d706dcb1dbf18",
+      "source": "662eaf1603f98725",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -30,17 +30,19 @@
         "optional": "任意"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "1adb071c296c77db",
-      "source": "d6bef3be40b741b7",
+      "hash": "a2049f966bf96edc",
+      "source": "77a0d747710d537d",
       "glossary": {
-        "action": "アクション"
+        "action": "アクション",
+        "automation": "オートメーション",
+        "script": "スクリプト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-text",
@@ -136,16 +138,68 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "d42ea8bea45c9521",
-      "source": "ee89b4aa3cd550d7",
+      "id": "update-an-input-text",
+      "hash": "0d1fe208bd3e4471",
+      "source": "0071fc2de85e4a96",
       "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "Initial value": "初期値",
+        "Minimum length": "最小文字数",
+        "Maximum length": "最大文字数",
+        "Pattern": "パターン",
+        "Mode": "モード",
+        "Icon": "アイコン",
+        "Unit of measurement": "測定単位",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "dashboard": "ダッシュボード",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "helper": "ヘルパー",
+        "icon": "アイコン",
+        "label": "ラベル",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "integer": "整数",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "24eb40ef4a5abd60",
+      "source": "600b243679d4f5f5",
+      "glossary": {
+        "automation": "オートメーション",
         "helper": "ヘルパー",
         "script": "スクリプト",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

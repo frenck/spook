@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>thermostat, climate, hold, permanent hold, override, pause</keywords>
+    <next-to>thermostat, thermostat-auto, motion-pause</next-to>
+  </metadata>
+  <path d="M12 2C17.5 2 22 6.47 22 12C22 12.68 21.93 13.35 21.8 14H20Q19.41 14 19 14.17Q18.85 14.11 18.69 14.07C18.89 13.42 19 12.72 19 12C19 10.43 18.5 9 17.6 7.81L15.43 10C15.79 10.57 16 11.26 16 12C16 12.75 15.79 13.45 15.44 14.05Q14 14.31 14 16V21.8C13.35 21.93 12.68 22 12 22C6.48 22 2 17.52 2 12C2 6.48 6.48 2 12 2ZM12 5C8.13 5 5 8.13 5 12C5 13.93 5.78 15.68 7.05 16.95L9.17 14.83C8.45 14.1 8 13.1 8 12C8 9.79 9.79 8 12 8C12.74 8 13.43 8.21 14 8.56L16.19 6.4C15 5.5 13.57 5 12 5ZM16 16H18V22H16ZM20 16H22V22H20Z"/>
+</svg>

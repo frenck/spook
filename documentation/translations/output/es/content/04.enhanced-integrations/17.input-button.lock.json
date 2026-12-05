@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "ce65566620dd4de5",
-      "source": "caccc3a039ac2c44",
+      "hash": "d4c44fbd3fb8f970",
+      "source": "0828b61d9417dbc7",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "8a0f0b8315854226",
-      "source": "0a2bc2fe6ef86db2",
+      "hash": "2e9f2f3e8869e7db",
+      "source": "ad6d3758eb764b22",
       "glossary": {
         "action": "acción",
         "automation": "automatización",
@@ -30,17 +30,19 @@
         "trigger": "disparador"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "53e7dfb3f6c6d613",
-      "source": "2517ec4323ff6656",
+      "hash": "bdb1b3412d61d8de",
+      "source": "13946493f6720ade",
       "glossary": {
-        "action": "acción"
+        "action": "acción",
+        "automation": "automatización",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-button",
@@ -128,16 +130,61 @@
       "date": "2026-11-26"
     },
     {
-      "id": "use-cases",
-      "hash": "4680e25b1fc342cd",
-      "source": "ab5bbd2537fedd8a",
+      "id": "update-an-input-button",
+      "hash": "d32479471c39f9df",
+      "source": "dfef32295c861d44",
       "glossary": {
+        "Add action": "Añadir acción",
+        "Targets": "Objetivos",
+        "Name": "Nombre",
+        "Icon": "Icono",
+        "Save": "Guardar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obligatorio",
+        "action": "acción",
+        "attribute": "atributo",
+        "automation": "automatización",
+        "dashboard": "panel de control",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
         "helper": "ayudante",
+        "icon": "icono",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
+        "example actions in yaml": "ejemplos de acciones en YAML",
+        "action properties": "propiedades de la acción",
+        "action data parameters": "parámetros de datos de la acción",
+        "default / example": "predeterminado / ejemplo",
+        "action name": "nombre de la acción",
+        "action targets": "objetivos de la acción",
+        "action response": "respuesta de la acción",
+        "spook's influence": "influencia de Spook",
+        "tools": "herramientas",
+        "no response": "sin respuesta",
+        "newly added action": "acción nueva",
+        "string": "cadena",
+        "try this action": "prueba esta acción"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "34a0855524929c85",
+      "source": "7b31c1619f19d563",
+      "glossary": {
+        "automation": "automatización",
+        "helper": "ayudante",
+        "icon": "icono",
         "script": "script",
         "use cases": "casos de uso"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

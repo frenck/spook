@@ -1,0 +1,26 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "acit",
+  "repository": "jdu-acit/ACIT_HA_Integration",
+  "name": "ACIT",
+  "device": "ACIT ThermACEC board",
+  "reviewed": {
+    "ref": "v1.0.2",
+    "manifest_sha256": "b52f1e0c5d3e9af7b1094ca7843d01a8b8885a9e505c2a0ffded6f7bd259db70",
+    "config_flow_sha256": "8bba461d8832f51e83bcdd866c331d4ec8c313f1ae6fe522fe42681c9da5129a",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:18-20 matches ACIT's own service type, which the maker's README gives with the host name acit-thermacec-<MAC>.local. config_flow.py:132-175 reads the board's MAC and model over JSON-RPC (validate_input, config_flow.py:36-72) and gives up only when it does not answer; it never checks the model (it defaults to ThermACEC), the matcher already says what the board is"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_acit._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:18-20. A service type of ACIT's own (the maker's README); the maker's own integration"
+    }
+  ]
+}

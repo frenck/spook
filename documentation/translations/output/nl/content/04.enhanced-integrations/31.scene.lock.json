@@ -5,40 +5,133 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "183a8f08770aeb00",
-      "source": "4a4f620be50447ae",
+      "hash": "40962ce56853decb",
+      "source": "f2a6a77fe28f0632",
       "glossary": {
+        "action": "actie",
+        "restart": "herstarten",
         "scene": "scène",
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "5e88537f43e0d1ee",
-      "source": "998fdd7874d917f4",
+      "hash": "95a70fb5d0cf8412",
+      "source": "e93503b4a4d81ba7",
       "glossary": {
+        "action": "actie",
+        "area": "ruimte",
         "entity": "entiteit",
         "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "label": "label",
         "repair": "reparatie",
+        "restart": "herstarten",
         "scene": "scène"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "d461180a7aa92644",
+      "source": "50f645b66c071c7e",
+      "glossary": {
+        "action": "actie",
+        "entity": "entiteit",
+        "scene": "scène"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "snapshot",
+      "hash": "06bd3237a219a455",
+      "source": "09ef1b736543b692",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "scene": "scène",
+        "script": "script",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "restore",
+      "hash": "d353063b36bc32ee",
+      "source": "2269a8a32d9f3bc8",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Transition": "Overgang",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "integration": "integratie",
+        "label": "label",
+        "scene": "scène",
+        "script": "script",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "forget",
+      "hash": "71cffe6cffb5ea89",
+      "source": "11a2479e2dfee351",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "repairs",
-      "hash": "aca3da1e5487c8ae",
-      "source": "e381fda38801e0c1",
+      "hash": "d978544552b5bb19",
+      "source": "1ec9dce787c8f253",
       "glossary": {
         "dashboard": "dashboard",
+        "label": "label",
         "repair": "reparatie",
         "repairs dashboard": "reparatiedashboard",
         "scene": "scène"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-entities",

@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "soilx",
+  "repository": "dswihart/ha-soilx",
+  "name": "SoilX Soil Meter",
+  "device": "Mcbazel SoilX soil meter",
+  "reviewed": {
+    "ref": "v0.2.0",
+    "manifest_sha256": "40ea48a001665e5c9fcab31efbe5ff1b004d8c742de8b149b934be99545a27a7",
+    "config_flow_sha256": "c870e35dba91ab1d0b093b12356b904a381e12e0d5c968b570cc580299629d7a",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:4 matches the whole name Soil_Monitoring, connectable. config_flow.py:26-38 takes every one by address and shows the confirm form"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "local_name": "Soil_Monitoring",
+        "connectable": true
+      },
+      "class": "a",
+      "evidence": "manifest.json:4. The whole name, no wildcard: the meter advertises as Soil_Monitoring (upstream's README)"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+[
+  {
+    "about": "Another Microchip UART product without the Sleepytroll name",
+    "protocol": "bluetooth",
+    "name": "BM70-UART",
+    "address": "AA:BB:CC:DD:EE:32",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": ["55535343-fe7d-4ae5-8fa9-9fafd205e455"]
+  },
+  {
+    "about": "A rocker heard by a proxy that cannot connect",
+    "protocol": "bluetooth",
+    "name": "Sleepytroll-1A2C",
+    "address": "AA:BB:CC:DD:EE:33",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

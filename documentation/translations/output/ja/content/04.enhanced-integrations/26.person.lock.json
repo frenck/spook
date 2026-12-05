@@ -5,20 +5,20 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a64b03bfd9442c63",
-      "source": "83cc650f7e75f40e",
+      "hash": "01e3fe87ee722c0a",
+      "source": "0fd21457a39a1b30",
       "glossary": {
         "action": "アクション",
         "device": "デバイス",
         "person": "人"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "30e38ebf910cfc30",
-      "source": "95990e131e14122d",
+      "hash": "c797b4e1fd972eb2",
+      "source": "e6dd8ead7315fb71",
       "glossary": {
         "action": "アクション",
         "automation": "オートメーション",
@@ -29,18 +29,18 @@
         "user": "ユーザー"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "0bec4fd52d2ffd35",
-      "source": "bc268b8dec90236b",
+      "hash": "62075ba5fd0b75f5",
+      "source": "eda8c7a063b37a8c",
       "glossary": {
         "action": "アクション",
         "person": "人"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-a-device-tracker",
@@ -127,25 +127,162 @@
       "date": "2026-11-25"
     },
     {
+      "id": "create-a-person",
+      "hash": "e39935bed7cc6d91",
+      "source": "2ab20826aa54a53b",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Name": "名前",
+        "User ID": "ユーザー ID",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "label": "ラベル",
+        "logs": "ログ",
+        "person": "人",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no targets": "対象なし",
+        "optional": "任意",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-person",
+      "hash": "d523bf87c16b4438",
+      "source": "40bbf2a04cacb04d",
+      "glossary": {
+        "Users": "ユーザー",
+        "Add action": "アクションを追加",
+        "Entity ID": "エンティティ ID",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "label": "ラベル",
+        "person": "人",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "no targets": "対象なし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "update-a-person",
+      "hash": "27f069c26f3579ee",
+      "source": "5de33a718d0248d3",
+      "glossary": {
+        "Add action": "アクションを追加",
+        "Targets": "対象",
+        "Name": "名前",
+        "User ID": "ユーザー ID",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "タイプ",
+        "Required": "必須",
+        "action": "アクション",
+        "attribute": "属性",
+        "automation": "オートメーション",
+        "device": "デバイス",
+        "entity": "エンティティ",
+        "entity ID": "エンティティ ID",
+        "label": "ラベル",
+        "person": "人",
+        "restart": "再起動",
+        "script": "スクリプト",
+        "user": "ユーザー",
+        "how to use it": "使い方",
+        "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
+        "example actions in YAML": "YAMLでのアクションの例",
+        "action properties": "アクションのプロパティ",
+        "action data parameters": "アクションのデータパラメーター",
+        "action name": "アクション名",
+        "action targets": "アクションの対象",
+        "action response": "アクションのレスポンス",
+        "default / example": "デフォルト / 例",
+        "Spook's influence": "Spookの影響",
+        "tools": "ツール",
+        "newly added action": "新しく追加されたアクション",
+        "no response": "レスポンスなし",
+        "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
+        "try this action": "このアクションを試す"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "repairs",
-      "hash": "85f2edbe88f0e7e4",
-      "source": "a3f17ec787a0303d",
+      "hash": "8796e9f272dcb5b0",
+      "source": "255e97737016a6a7",
       "glossary": {
         "dashboard": "ダッシュボード",
         "device": "デバイス",
+        "label": "ラベル",
         "person": "人",
         "repair": "修復",
         "repairs dashboard": "修復ページ"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-device-trackers",
-      "hash": "79a248fbdcc553d3",
-      "source": "0f8d2369eead45a0",
+      "hash": "ef73fd45343dc561",
+      "source": "b8e53c8f0de6e4c8",
       "glossary": {
-        "Remove these device trackers": "これらのデバイストラッカーを削除する",
+        "Remove the deleted device trackers": "これらのデバイストラッカーを削除する",
         "Let me fix it myself": "自分で直す",
         "Keep them, stop telling me": "残しておく、もう知らせないで",
         "device": "デバイス",
@@ -159,19 +296,21 @@
         "how Spook checks this": "Spookのチェック方法"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-11-28"
     },
     {
       "id": "use-cases",
-      "hash": "99a4e9f10af7e809",
-      "source": "f3a5dca341347a82",
+      "hash": "4e8d524965164afd",
+      "source": "d3ad8da6952521e2",
       "glossary": {
         "device": "デバイス",
         "person": "人",
+        "script": "スクリプト",
+        "user": "ユーザー",
         "use cases": "使用例"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

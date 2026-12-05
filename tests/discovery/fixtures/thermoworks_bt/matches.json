@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A BlueDOT, by the name Artisan and pyDE1 look for",
+    "protocol": "bluetooth",
+    "name": "BlueDOT",
+    "address": "AA:BB:CC:DD:EE:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

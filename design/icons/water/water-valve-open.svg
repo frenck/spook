@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>water valve, open, water on</keywords>
+    <next-to>valve-open, faucet, water</next-to>
+  </metadata>
+  <path d="M2 2H4V22H2ZM20 2H22V22H20ZM12 16.1C10.22 16.1 8.78 14.66 8.78 12.88C8.78 10.73 12 7.1 12 7.1C12 7.1 15.22 10.73 15.22 12.88C15.22 14.66 13.78 16.1 12 16.1ZM12 17.1Q12.52 17.1 13 16.99V20H11V16.99Q11.48 17.1 12 17.1ZM11 4H13V6.72Q12.88 6.58 12.75 6.44Q12.71 6.39 12.66 6.35Q12.29 6.02 11.94 6.04Q11.58 6.06 11.25 6.44Q11.12 6.58 11 6.72Z"/>
+</svg>

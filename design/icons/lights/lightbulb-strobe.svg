@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lightbulb, strobe, flash, party, effect</keywords>
+    <next-to>lightbulb-on, flash, lightbulb</next-to>
+  </metadata>
+  <path d="M12 6C15.31 6 18 8.69 18 12C18 14.22 16.79 16.16 15 17.2V19C15 19.55 14.55 20 14 20H10C9.45 20 9 19.55 9 19V17.2C7.21 16.16 6 14.22 6 12C6 8.69 8.69 6 12 6ZM12.83 7.77L9.61 12.55H11.63L10.99 16.05L14.39 11.26H12.37ZM14 21V22C14 22.55 13.55 23 13 23H11C10.45 23 10 22.55 10 22V21ZM16.95 5.63L19.07 3.5L20.5 4.93L18.37 7.05ZM4.92 3.5L7.05 5.64L5.63 7.05L3.5 4.93ZM13 1V4H11V1ZM1 11H4V13H1ZM20 11H23V13H20Z"/>
+</svg>

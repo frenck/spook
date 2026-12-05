@@ -1,0 +1,36 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "daikin_madoka",
+  "repository": "dasimon135/daikin_madoka",
+  "name": "Daikin Madoka",
+  "device": "Daikin Madoka BRC1H thermostat",
+  "reviewed": {
+    "ref": "v3.15.1",
+    "manifest_sha256": "a568f83a414c444417191cf0bf85a6862d67c0201fcb5992bc5ac0bd9cb2a8f8",
+    "config_flow_sha256": "86facbce134670947fe3ec3156853b976a37984f9239e90ea82eda519a4aab96",
+    "other_files_sha256": {
+      "const.py": "9a8034bd70194d0f6a95af4752aac20cdbd498d4d994a0d8888f62ed54362780"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:5-10 matches the Madoka service UUID, connectable. config_flow.py:313-340 aborts on a signal weaker than -90 dBm (const.py:256) and shows the confirm form for the rest"
+  },
+  "rules": [
+    {
+      "protocol": "bluetooth",
+      "match": {
+        "service_uuid": "2141e110-213a-11e6-b67b-9e71128cae77",
+        "connectable": true
+      },
+      "require": [
+        {
+          "check": "rssi_at_least",
+          "value": -90
+        }
+      ],
+      "class": "b",
+      "evidence": "config_flow.py:323-327: a signal under -90 dBm is a neighbour's thermostat to upstream, and it aborts with weak_signal"
+    }
+  ]
+}

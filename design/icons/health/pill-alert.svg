@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>missed dose, medication missed, alert, pill, medicijn, tablet, warning</keywords>
+    <next-to>pill, pill-off, alert-circle</next-to>
+  </metadata>
+  <path d="M3.22 11.29L10.29 4.22C12.39 2.12 15.65 1.91 18 3.56V6.47C17.83 6.17 17.61 5.89 17.36 5.64C15.8 4.07 13.27 4.07 11.71 5.64L4.64 12.71C3.59 13.75 3.24 15.24 3.6 16.57L9.59 10.59L13.83 14.83L17.36 11.29C17.61 11.04 17.83 10.76 18 10.46V13.49L11.71 19.78C9.36 22.12 5.56 22.12 3.22 19.78C0.88 17.43 0.88 13.64 3.22 11.29ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

@@ -5,35 +5,42 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b84277ca38c9baa0",
-      "source": "03e8c2a0a71a2b37",
+      "hash": "33272ce7c9112d4a",
+      "source": "9178f55f4d6e8482",
       "glossary": {
+        "attribute": "属性",
         "entity": "实体",
         "helper": "辅助元素",
         "state": "状态"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "ecd6ddf223af47c7",
-      "source": "a39f5cea564ebdef",
+      "hash": "755e74204ae4890f",
+      "source": "968535e40bcd6c50",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Helpers": "辅助元素",
         "+ Create helper": "+ 创建辅助元素",
+        "area": "区域",
+        "attribute": "属性",
         "cover": "卷帘",
+        "dashboard": "仪表盘",
         "device": "设备",
         "entity": "实体",
+        "floor": "楼层",
         "helper": "辅助元素",
+        "label": "标签",
         "restart": "重启",
         "state": "状态",
+        "template": "模板",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     }
   ]
 }

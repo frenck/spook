@@ -5,35 +5,35 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "a0a2da78f911db11",
-      "source": "4f5a7ec27860a5ee",
+      "hash": "5420395773b7b0dc",
+      "source": "84154e451f1eaede",
       "glossary": {
         "action": "action",
         "integration": "intégration",
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "f6e1eaefcea0ac6d",
-      "source": "2caca31298711372",
+      "hash": "27854fc1c27291a1",
+      "source": "6d3ce5ef68e3db2b",
       "glossary": {
         "integration": "intégration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "606b0ef731e5907d",
-      "source": "450e1189f2e415a3",
+      "hash": "4dac03646de2dda1",
+      "source": "41486ad5c3ee04a5",
       "glossary": {
         "action": "action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "set-display-precision",
@@ -80,9 +80,50 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "c20d1ccd2747193c",
+      "source": "a366be8776186b97",
+      "glossary": {
+        "Unit of measurement": "Unité de mesure",
+        "Add action": "Ajouter une action",
+        "Entity": "Entité",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "device": "appareil",
+        "entity": "entité",
+        "label": "étiquette",
+        "restart": "redémarrer",
+        "script": "script",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example actions in YAML": "exemples d'actions en YAML",
+        "action properties": "propriétés de l'action",
+        "action data parameters": "paramètres de données de l'action",
+        "action name": "nom de l'action",
+        "action targets": "cibles de l'action",
+        "action response": "réponse de l'action",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "tools": "outils",
+        "newly added action": "nouvelle action",
+        "no response": "pas de réponse",
+        "string": "chaîne",
+        "list": "liste",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "8531424c572611e7",
-      "source": "0cc6015adf766043",
+      "hash": "ec8f4125a795535d",
+      "source": "067ce8465874ea07",
       "glossary": {
         "action": "action",
         "integration": "intégration",
@@ -90,7 +131,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

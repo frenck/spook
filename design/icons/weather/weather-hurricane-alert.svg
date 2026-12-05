@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>hurricane warning, cyclone, typhoon, tropical storm, orkaan, alert</keywords>
+    <next-to>weather-hurricane, weather-cloudy-alert, weather-sunny-alert</next-to>
+  </metadata>
+  <path d="M14 6.79C15.86 7.86 17 9.85 17 12C17 22 5 22 5 22C6.25 21.06 7.38 19.95 8.34 18.71C8.38 18.66 8.41 18.61 8.44 18.55C8.69 18.06 8.5 17.46 8 17.21C6.14 16.14 5 14.15 5 12C5 2 17 2 17 2C15.75 2.94 14.62 4.05 13.66 5.29C13.62 5.34 13.59 5.39 13.56 5.45C13.31 5.94 13.5 6.54 14 6.79ZM11 14C12.1 14 13 13.1 13 12C13 10.9 12.1 10 11 10C9.9 10 9 10.9 9 12C9 13.1 9.9 14 11 14ZM20 7H22V13H20ZM20 15H22V17H20Z"/>
+</svg>

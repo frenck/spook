@@ -1,0 +1,42 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "fan": {
+        "default": "mdi:fan-off",
+        "state": {
+          "on": "mdi:fan"
+        }
+      },
+      "humidifier": {
+        "default": "mdi:air-humidifier-off",
+        "state": {
+          "on": "mdi:air-humidifier"
+        }
+      },
+      "input_boolean": {
+        "default": "mdi:toggle-switch-off-outline",
+        "state": {
+          "on": "mdi:toggle-switch-outline"
+        }
+      },
+      "light": {
+        "default": "mdi:lightbulb-off",
+        "state": {
+          "on": "mdi:lightbulb"
+        }
+      },
+      "siren": {
+        "default": "mdi:bullhorn-outline",
+        "state": {
+          "on": "mdi:bullhorn"
+        }
+      },
+      "switch": {
+        "default": "mdi:toggle-switch-variant-off",
+        "state": {
+          "on": "mdi:toggle-switch-variant"
+        }
+      }
+    }
+  }
+}

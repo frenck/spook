@@ -1,0 +1,32 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "kef_connector",
+  "repository": "N0ciple/hass-kef-connector",
+  "name": "KEF Connector",
+  "device": "KEF W2 speaker (LS50 Wireless II, LSX II, LS60)",
+  "reviewed": {
+    "ref": "1.0.1",
+    "manifest_sha256": "38d7fa604b581c404b356af15c623532e0e94c10070b538c4885df6a472bfc76",
+    "config_flow_sha256": "d5623c7d4e266d466797cb1078a56a29f2b943afa620ea5dfa055925e88d7cf2",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:26-28 announces only _kef-info._tcp. config_flow.py:169-195 builds the speaker from the TXT record with pykefcontrol's parse_service_info, which gives up only when there is no address (pykefcontrol 1.0.0, discovery.py). With a mac key it goes straight to the confirm card; without one it asks the speaker for its MAC (184-191) and turns away what does not answer as KEF, so Spook asks for the mac key and never relies on that question"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_kef-info._tcp.local."
+      },
+      "require": [
+        {
+          "check": "property_present",
+          "key": "mac"
+        }
+      ],
+      "class": "b",
+      "evidence": "manifest.json:26-28. config_flow.py:183-191 asks the speaker what it is only when the TXT record has no mac, so Spook requires mac and is never looser. A service type of KEF's own W2 platform; upstream's tests/test_config_flow.py and tests/const.py carry the TXT record of a real LS50 Wireless II (mac, model SP4025, modelName, serialNumber, version)"
+    }
+  ]
+}

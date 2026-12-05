@@ -6,6 +6,7 @@
 # pylint: disable=protected-access,wrong-import-order
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -15,12 +16,13 @@ from pytest_homeassistant.common import async_fire_time_changed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.recorder import DATA_INSTANCE
 
-from custom_components.spook import statistics_sources
+from custom_components.spook import recorder_questions, statistics_sources
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.dismissals import async_setup_dismissals
 from custom_components.spook.ectoplasms.recorder.repairs.orphaned_statistics import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -46,9 +48,9 @@ async def _inspect_until_settled(
     Nothing is reported on a single sighting, so a test that wants to see an
     issue has to give the repair the second look it waits for.
     """
-    await repair.async_inspect()
+    await repair._async_inspect_with_cleanup()
     freezer.tick(_LONG_ENOUGH)
-    await repair.async_inspect()
+    await repair._async_inspect_with_cleanup()
 
 
 def _install_fake_recorder(
@@ -56,7 +58,7 @@ def _install_fake_recorder(
     monkeypatch: pytest.MonkeyPatch,
     validation: dict[str, list[Any]],
     recorded: dict[str, str | None] | None = None,
-) -> None:
+) -> SimpleNamespace:
     """Stand in for the recorder, answering with the given validation.
 
     `recorded` is what the recorder holds by way of metadata for those IDs:
@@ -71,6 +73,8 @@ def _install_fake_recorder(
     `validation` is read on every call rather than copied, so a test that
     needs the answer to change part way through mutates the mapping it
     passed in.
+
+    Not migrating its database, unless a test says so on what this returns.
     """
     names = dict.fromkeys(validation) | (recorded or {})
 
@@ -90,9 +94,13 @@ def _install_fake_recorder(
         """Run it here, the way the recorder would run it over there."""
         return func(*args)
 
-    instance = SimpleNamespace(async_add_executor_job=_async_add_executor_job)
+    instance = SimpleNamespace(
+        async_add_executor_job=_async_add_executor_job,
+        migration_in_progress=False,
+    )
     hass.data[DATA_INSTANCE] = instance
-    monkeypatch.setattr(statistics_sources, "get_instance", lambda _hass: instance)
+    monkeypatch.setattr(recorder_questions, "get_instance", lambda _hass: instance)
+    return instance
 
 
 async def test_orphaned_statistics_create_issue(
@@ -129,7 +137,7 @@ async def test_no_orphans_create_no_issue(
     }
     _install_fake_recorder(hass, monkeypatch, validation)
 
-    await SpookRepair(hass).async_inspect()
+    await SpookRepair(hass)._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
 
@@ -141,7 +149,7 @@ async def test_recorder_not_set_up_is_a_no_op(
     """Test the repair does nothing when the recorder is not set up."""
     hass.data.pop(DATA_INSTANCE, None)
 
-    await SpookRepair(hass).async_inspect()
+    await SpookRepair(hass)._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
 
@@ -198,7 +206,7 @@ async def test_a_registered_entity_without_a_state_is_not_an_orphan(
     validation = {"sensor.resting": [SimpleNamespace(type="no_state")]}
     _install_fake_recorder(hass, monkeypatch, validation)
 
-    await SpookRepair(hass).async_inspect()
+    await SpookRepair(hass)._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
 
@@ -221,7 +229,7 @@ async def test_a_sensor_gone_for_a_moment_is_not_reported(
     _install_fake_recorder(hass, monkeypatch, validation)
     repair = SpookRepair(hass)
 
-    await repair.async_inspect()
+    await repair._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
 
@@ -229,7 +237,7 @@ async def test_a_sensor_gone_for_a_moment_is_not_reported(
     # like from here.
     freezer.tick(timedelta(minutes=1))
     validation.clear()
-    await repair.async_inspect()
+    await repair._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
 
@@ -254,11 +262,11 @@ async def test_a_sensor_that_comes_back_starts_the_wait_over(
     for _ in range(4):
         validation.clear()
         validation.update(gone)
-        await repair.async_inspect()
+        await repair._async_inspect_with_cleanup()
 
         freezer.tick(_LONG_ENOUGH)
         validation.clear()
-        await repair.async_inspect()
+        await repair._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
 
@@ -428,6 +436,13 @@ async def test_keeping_them_survives_a_restart(
     assert issue, "the issue was cleared while everything was still waiting"
     assert issue.dismissed_version is not None
 
+    # Said for what it is: no look that found all was well.
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.COULD_NOT_LOOK
+    assert repair.last_look.detail == (
+        "The statistics are still settling after a start"
+    )
+
     freezer.tick(_LONG_ENOUGH)
     await repair._async_inspect_with_cleanup()
 
@@ -452,3 +467,99 @@ async def test_a_resolved_issue_still_goes_once_nothing_is_waiting(
     await repair._async_inspect_with_cleanup()
 
     assert async_issue_about(issue_registry, _ISSUE_ID) is None
+
+
+async def test_a_recorder_migrating_its_database_is_not_asked(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a recorder busy migrating is left alone, and what is up stays up.
+
+    Asked now, the question may not be answered until the migration is done,
+    and the other repairs wait their turn behind it all that time. Ending
+    the round early would count as a clean one and take down the issue,
+    while the statistics on it may well still be left behind.
+    """
+    validation = {"sensor.ghost": [SimpleNamespace(type="no_state")]}
+    recorder = _install_fake_recorder(hass, monkeypatch, validation)
+    repair = SpookRepair(hass)
+    await _inspect_until_settled(repair, freezer)
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+
+    asked: list[None] = []
+
+    def _validate(_hass: HomeAssistant) -> dict[str, list[Any]]:
+        asked.append(None)
+        return validation
+
+    monkeypatch.setattr(statistics_sources, "validate_statistics", _validate)
+    recorder.migration_in_progress = True
+    validation.clear()
+
+    await repair._async_inspect_with_cleanup()
+
+    assert not asked
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.COULD_NOT_LOOK
+    assert repair.last_look.detail == "The recorder is migrating its database"
+
+    # Done migrating, and the statistics have something behind them again.
+    recorder.migration_in_progress = False
+    await repair._async_inspect_with_cleanup()
+
+    assert asked
+    assert async_issue_about(issue_registry, _ISSUE_ID) is None
+    assert repair.last_look.outcome is LookOutcome.FINE
+
+
+async def test_a_recorder_too_slow_to_answer_could_not_look(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a question the recorder does not answer in time keeps what is up.
+
+    Not knowing is not the same as nothing being left behind, and a clean
+    round would take the issue down. Once the recorder answers again, the
+    statistics are judged as usual.
+    """
+    validation = {"sensor.ghost": [SimpleNamespace(type="no_state")]}
+    recorder = _install_fake_recorder(hass, monkeypatch, validation)
+    repair = SpookRepair(hass)
+    await _inspect_until_settled(repair, freezer)
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+
+    answers_normally = recorder.async_add_executor_job
+    never_answered: asyncio.Future[Any] = hass.loop.create_future()
+    recorder.async_add_executor_job = lambda *_: never_answered
+    validation.clear()
+
+    looking = hass.async_create_task(repair._async_inspect_with_cleanup())
+    for _ in range(10):
+        await asyncio.sleep(0)
+    # Past the limit, not on it: a frozen clock moved exactly to a deadline
+    # does not fire it.
+    freezer.tick(timedelta(seconds=recorder_questions.RECORDER_ANSWERS_WITHIN + 1))
+    await looking
+
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.COULD_NOT_LOOK
+    assert repair.last_look.detail == (
+        "The recorder did not answer within "
+        f"{recorder_questions.RECORDER_ANSWERS_WITHIN} seconds"
+    )
+
+    # The question it gave up on comes back at last, and the next one is
+    # answered in time: the statistics have something behind them again.
+    never_answered.set_result({})
+    await asyncio.sleep(0)
+    recorder.async_add_executor_job = answers_normally
+    await repair._async_inspect_with_cleanup()
+
+    assert async_issue_about(issue_registry, _ISSUE_ID) is None
+    assert repair.last_look.outcome is LookOutcome.FINE

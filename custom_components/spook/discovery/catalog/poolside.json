@@ -1,0 +1,32 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "poolside",
+  "repository": "PoolsideStan/poolside-official-integration",
+  "name": "Poolside",
+  "device": "Poolside Tech Attendant pool controller",
+  "reviewed": {
+    "ref": "v0.1.2",
+    "manifest_sha256": "e686aff57ffa8326480a5fcfad1f4df47d8d66fda6ddfab6c7ee488859bf39e1",
+    "config_flow_sha256": "d375f70325b9c9434a679e15caebfc64f24acfbe12869311ba0e17e47257f5d5",
+    "other_files_sha256": {
+      "const.py": "e3c1eb15a521e6e491dd8834960c4ddf3f34d9afe3ea0dd2fb54be178c9bbada"
+    },
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:13 announces only _poolside._tcp. config_flow.py:138-160 turns away an announcement without a uuid TXT value (142-144, const.py:11), then shows the confirm card; pairing with the controller only starts after the person confirms (162-177)"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_poolside._tcp.local.",
+        "properties": {
+          "uuid": "?*"
+        }
+      },
+      "class": "a",
+      "evidence": "manifest.json:13. A service type of Poolside's own; Home Assistant has no matcher for it. The ?* pattern asks for the non-empty uuid config_flow.py:142-144 requires"
+    }
+  ]
+}

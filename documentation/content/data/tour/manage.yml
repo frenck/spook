@@ -2,10 +2,15 @@ order: 3
 title: Everything Spook adds to your Home Assistant
 description: Spook adds actions, helpers and sensors to the places of Home Assistant you already use. Search for the ghost, and you see all of it.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Toolbox
+  description: Type 👻 and see everything Spook adds.
+
 hero:
   headline: The rest of the toolbox 🧰
   title: Type 👻. See all of it.
-  description: Spook adds {actions} actions, three helpers and a sensor for everything in your home. No list to memorize. Search for the ghost when you add an action or a helper, and you get exactly what Spook brings. It works in every language, too.
+  description: Spook adds {actions} actions, seven helpers and a sensor for everything in your home. No list to memorize. Search for the ghost when you add an action or a helper, and you get exactly what Spook brings. It works in every language, too.
   screenshot: actions-ghost-search
   alt: The Add action dialog of Home Assistant, searched for the ghost emoji, listing Spook's actions like Snooze, Increase temperature and Increase position.
 
@@ -41,6 +46,12 @@ sections:
       - title: Time in state
         description: Since when the door is shut. Unlike "last changed", a restart does not start it over.
         icon: i-mdi-timer-sand
+      - title: Attribute as sensor
+        description: The setpoint of a thermostat, out of its attributes and into a sensor with long-term statistics.
+        icon: i-mdi-format-list-bulleted-type
+      - title: Recurring task
+        description: Change the filter every 90 days. Due, next due, and a button to press when it is done.
+        icon: i-mdi-calendar-refresh
 
 more:
   title: Dig into the toolbox
@@ -54,7 +65,7 @@ more:
       icon: i-mdi-home-edit-outline
       to: /core-extensions
     - title: Helpers
-      description: Inverse, calibration and time in state, explained.
+      description: Inverse, calibration, read-only copy, time in state, attribute as sensor and recurring task, explained.
       icon: i-mdi-tools
       to: /helpers
     - title: The integrations

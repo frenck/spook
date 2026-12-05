@@ -1,0 +1,27 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/11.themes/02.high-contrast-themes.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/11.themes/02.high-contrast-themes.md",
+  "language": "es",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "cbd87b99336b85da",
+      "source": "14d6375f33117ccc",
+      "glossary": {},
+      "model": "manual",
+      "date": "2026-12-01"
+    },
+    {
+      "id": "intro",
+      "hash": "9910446ce4742a06",
+      "source": "8baf2b5e83dc7bc0",
+      "glossary": {
+        "dashboard": "panel de control",
+        "icon": "icono",
+        "template": "plantilla"
+      },
+      "model": "manual",
+      "date": "2026-12-01"
+    }
+  ]
+}

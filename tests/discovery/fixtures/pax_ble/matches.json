@@ -1,0 +1,29 @@
+[
+  {
+    "about": "A fan advertising PAX Calima, as the integration's README names it",
+    "protocol": "bluetooth",
+    "name": "PAX Calima",
+    "address": "58:2B:DB:00:00:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A fan advertising Pax Levante, as the integration's README names it",
+    "protocol": "bluetooth",
+    "name": "Pax Levante",
+    "address": "58:2B:DB:00:00:02",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A fan advertising Vent-Axia Svara, as the integration's README names it",
+    "protocol": "bluetooth",
+    "name": "Vent-Axia Svara",
+    "address": "58:2B:DB:00:00:03",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  }
+]

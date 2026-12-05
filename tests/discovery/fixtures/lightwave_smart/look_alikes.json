@@ -1,0 +1,11 @@
+[
+  {
+    "about": "A web server on the same hub's network named after Lightwave, without its service",
+    "type": "_http._tcp.local.",
+    "name": "lightwave._http._tcp.local.",
+    "hostname": "lightwave.local.",
+    "ip_address": "192.168.1.100",
+    "port": 80,
+    "properties": {}
+  }
+]

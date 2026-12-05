@@ -2,6 +2,11 @@ order: 1
 title: Spook finds what quietly broke
 description: Spook checks your Home Assistant for things that stopped working without telling you, and reports them on your repairs dashboard. Many come with a fix.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Repairs
+  description: Finds what quietly broke.
+
 hero:
   headline: Finds the ghosts 👻
   title: It finds what quietly broke.

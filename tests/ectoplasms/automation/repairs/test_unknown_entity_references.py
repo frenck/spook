@@ -11,6 +11,8 @@ silently.
 # pylint: disable=protected-access,too-few-public-methods,wrong-import-order
 from __future__ import annotations
 
+import logging
+
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 from types import SimpleNamespace
@@ -18,6 +20,8 @@ from unittest.mock import Mock, patch
 
 from homeassistant.const import EVENT_STATE_CHANGED
 from homeassistant.core import ServiceRegistry, State
+from homeassistant.exceptions import ConditionError
+from homeassistant.helpers import condition, config_validation as cv
 from homeassistant.helpers.condition import Condition
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.trigger import Trigger
@@ -40,11 +44,14 @@ from custom_components.spook.ectoplasms.automation.repairs.unknown_entity_refere
     extract_entities_from_trigger_config,
 )
 import pytest
+from tests.repair_helpers import async_issue_about
+import voluptuous as vol
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
 
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers import entity_registry as er, issue_registry as ir
 
 
 class MockAutomationEntity:
@@ -222,6 +229,15 @@ async def test_value_template_ignores_entity_id_suffix_string_match(
         # On the right, `-}}` and `-%}` take the whitespace after them along.
         "{{ 1 -}}  Room{{ trigger.entity_id | replace('sensor.live', '') }}",
         "{% if true -%}  {% endif %}{{ x | replace('sensor.live', '') }}",
+        # A list or a tuple is no pattern: the test raises before it looks
+        # at anything. Matrix rows `select_search_with_a_list_for_a_pattern`
+        # and `select_search_with_a_tuple_for_a_pattern`.
+        "{{ ids | select('search', ['light.kitchen']) | list }}",
+        "{{ ids | select('search', ('a', 'light.kitchen')) | list }}",
+        # What `groups` holds is unknown, so nothing says the literal is
+        # held against entity IDs. Matrix row
+        # `a_name_nothing_gives_containing_a_literal`.
+        "{{ groups | select('contains', 'light.kitchen') | list }}",
     ],
 )
 async def test_value_template_ignores_text_function_arguments(
@@ -260,12 +276,6 @@ async def test_value_template_ignores_text_function_arguments(
             "{{ states.group | selectattr('attributes.entity_id', 'contains',"
             " 'light.kitchen') | list }}"
         ),
-        # A list inside the call is not the needle, even after a text test.
-        "{{ ids | select('search', ['light.kitchen']) | list }}",
-        "{{ ids | select('search', ('a', 'light.kitchen')) | list }}",
-        # Plain select does not say its items are strings, and on a list
-        # `contains` asks about a member.
-        "{{ groups | select('contains', 'light.kitchen') | list }}",
         # As much whitespace stripped by `{{-` as there is between the start
         # of the reference and that of the text after it does not swap them.
         (
@@ -862,6 +872,34 @@ async def test_plural_condition_entity_is_reported_unknown(
     }
 
 
+async def test_an_entity_read_only_in_a_templated_key_of_data_is_reported(
+    hass: HomeAssistant,
+) -> None:
+    """A missing entity a templated key of the data reads is reported.
+
+    Home Assistant renders the keys of data like their values, so the
+    template in the key reads `input_text.light_field` all the same.
+    """
+    entity = MockAutomationEntity(
+        raw_config={
+            "actions": [
+                {
+                    "action": "light.turn_on",
+                    "data": {"{{ states('input_text.light_field') }}": 50},
+                }
+            ],
+        },
+        referenced_entities=set(),
+    )
+    repair = SpookRepair(hass)
+    repair._known_entity_ids = set()
+    repair._known_services = async_get_all_services(hass)
+
+    assert await repair._async_compute_unknown_references(entity) == {
+        "input_text.light_field"
+    }
+
+
 async def test_automation_non_dict_returns_empty(hass: HomeAssistant) -> None:
     """A non-dict argument short-circuits to an empty set."""
     assert await extract_entities_from_automation_config(hass, []) == set()
@@ -1240,6 +1278,52 @@ async def _async_unknown_in_automation(hass: HomeAssistant, config: dict) -> set
     repair = SpookRepair(hass)
     await repair._async_setup_inspection()
     return await repair._async_compute_unknown_references(entity)
+
+
+async def test_what_a_state_trigger_compares_as_text_names_no_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template Home Assistant never renders is not read.
+
+    A state trigger or condition compares its states as text. The `for`
+    next to them, a template condition and the data of an action are
+    rendered, and read.
+    """
+    hass.states.async_set("light.hall", "on")
+    config: dict[str, Any] = {
+        "id": "haunted",
+        "triggers": [
+            {
+                "trigger": "state",
+                "entity_id": "light.hall",
+                "to": "{{ states('sensor.never_rendered') }}",
+                "for": "{{ states('sensor.for') | int }}",
+            }
+        ],
+        "conditions": [
+            {
+                "condition": "state",
+                "entity_id": "light.hall",
+                "state": ["on", "{{ states('sensor.never_rendered_either') }}"],
+            },
+            {
+                "condition": "template",
+                "value_template": "{{ is_state('sensor.condition', 'on') }}",
+            },
+        ],
+        "actions": [
+            {
+                "action": "notify.notify",
+                "data": {"message": "x", "to": "{{ states('sensor.payload') }}"},
+            }
+        ],
+    }
+
+    assert await _async_unknown_in_automation(hass, config) == {
+        "sensor.condition",
+        "sensor.for",
+        "sensor.payload",
+    }
 
 
 async def test_text_that_is_never_rendered_names_no_entity(
@@ -1928,6 +2012,181 @@ async def test_which_threshold_entity_is_used(
     assert await _async_unknown_in_automation(hass, config) == expected
 
 
+async def _async_state_condition(
+    hass: HomeAssistant, **config: Any
+) -> condition.ConditionChecker:
+    """Validate and build a state condition the way an automation does."""
+    validated = await condition.async_validate_condition_config(
+        hass,
+        cv.CONDITION_SCHEMA(
+            {"condition": "state", "entity_id": "select.mode", **config}
+        ),
+    )
+    return await condition.async_from_config(hass, validated)
+
+
+async def test_premise_a_state_naming_an_input_helper_compares_with_its_state(
+    hass: HomeAssistant,
+) -> None:
+    """Test Home Assistant compares with the helper's state, not with its name.
+
+    The premise of reading it as an entity: the condition passes when the
+    states match and fails when they do not, whatever the helper is called.
+    """
+    hass.states.async_set("select.mode", "away")
+    hass.states.async_set("input_select.wanted_mode", "away")
+    checker = await _async_state_condition(hass, state="input_select.wanted_mode")
+
+    assert checker.async_check() is True
+
+    hass.states.async_set("input_select.wanted_mode", "home")
+
+    assert checker.async_check() is False
+
+
+async def test_premise_a_missing_input_helper_state_fails_the_condition(
+    hass: HomeAssistant,
+) -> None:
+    """Test the condition errors every time once that helper is gone.
+
+    With an attribute too: Home Assistant swaps the helper in for the value
+    before it looks at what is compared.
+    """
+    hass.states.async_set("select.mode", "away", {"wanted": "away"})
+
+    for config in (
+        {"state": "input_select.wanted_mode"},
+        {"state": ["home", "input_select.wanted_mode"]},
+        {"attribute": "wanted", "state": "input_select.wanted_mode"},
+    ):
+        checker = await _async_state_condition(hass, **config)
+        with pytest.raises(ConditionError, match="is unavailable"):
+            checker.async_check()
+
+
+async def test_premise_only_an_exact_input_helper_id_is_an_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Test anything else is compared as written, the helper never looked up.
+
+    Home Assistant does not lower case it first, and only five input domains
+    count. Those states are plain text, and the state repair's business.
+    """
+    hass.states.async_set("select.mode", "away")
+
+    for state in ("input_select.Wanted_Mode", "sensor.wanted_mode", "input_x.mode"):
+        checker = await _async_state_condition(hass, state=state)
+        assert checker.async_check() is False, state
+
+
+async def test_premise_an_input_helper_state_with_for_is_refused(
+    hass: HomeAssistant,
+) -> None:
+    """Test Home Assistant refuses it with a `for`, so that one never runs."""
+    with pytest.raises(vol.Invalid, match="referencing an entity"):
+        await _async_state_condition(
+            hass, state="input_select.wanted_mode", **{"for": {"minutes": 5}}
+        )
+
+
+def _state_condition_automation(state: Any) -> dict[str, Any]:
+    """Return an automation with a state condition wanting ``state``."""
+    return {
+        "alias": "Mode follows",
+        "triggers": [_STARTED],
+        "conditions": [
+            {"condition": "state", "entity_id": "select.mode", "state": state}
+        ],
+        "actions": [
+            {
+                "if": [
+                    {
+                        "condition": "or",
+                        "conditions": [
+                            {
+                                "condition": "state",
+                                "entity_id": "select.mode",
+                                "attribute": "wanted",
+                                "state": "input_text.wanted_in_step",
+                            }
+                        ],
+                    }
+                ],
+                "then": [{"delay": 0}],
+            }
+        ],
+    }
+
+
+async def test_a_missing_input_helper_compared_with_is_reported(
+    hass: HomeAssistant,
+) -> None:
+    """Test the input helper a state condition compares with is a reference.
+
+    Home Assistant compares with its state, and with it gone the condition
+    errors every time. Its own reading leaves it out. In a list, or nested
+    in a step and with an attribute, it is read all the same.
+    """
+    hass.states.async_set("select.mode", "away")
+
+    config = _state_condition_automation(["home", "input_boolean.vacation_mode"])
+
+    assert await _async_unknown_in_automation(hass, config) == {
+        "input_boolean.vacation_mode",
+        "input_text.wanted_in_step",
+    }
+
+
+async def test_an_input_helper_compared_with_that_is_there_is_fine(
+    hass: HomeAssistant,
+) -> None:
+    """Test a helper that is there is no finding, and a plain state is none.
+
+    `sensor.wanted_mode` is no input helper, so Home Assistant compares it as
+    text. That is the state repair's to judge, not this one.
+    """
+    hass.states.async_set("select.mode", "away")
+    hass.states.async_set("input_select.wanted_mode", "away")
+    hass.states.async_set("input_text.wanted_in_step", "away")
+
+    for state in ("input_select.wanted_mode", "sensor.wanted_mode"):
+        config = _state_condition_automation(state)
+        assert await _async_unknown_in_automation(hass, config) == set(), state
+
+
+async def test_a_state_trigger_waiting_for_an_input_helper_id_is_no_entity(
+    hass: HomeAssistant,
+) -> None:
+    """Test a state trigger's `to:` is a state as written, never an entity.
+
+    Home Assistant only swaps in a helper on a state condition. Event data
+    shaped like one is still event data.
+    """
+    hass.states.async_set("select.mode", "away")
+    config = {
+        "alias": "Mode",
+        "triggers": [
+            {
+                "trigger": "state",
+                "entity_id": "select.mode",
+                "to": "input_select.wanted_mode",
+            }
+        ],
+        "actions": [
+            {
+                "event": "mode",
+                "event_data": {
+                    "condition": "state",
+                    "entity_id": "select.mode",
+                    "state": "input_select.in_event_data",
+                },
+            }
+        ],
+    }
+
+    assert await _async_unknown_in_automation(hass, config) == set()
+
+
 class _AcmeTrigger(Trigger):
     """A trigger of somebody's own, taking any options it is given."""
 
@@ -2356,3 +2615,211 @@ async def test_an_event_payload_and_a_logbook_entry_do_not_cancel_out(
     await repair._async_setup_inspection()
 
     assert await repair._async_compute_unknown_references(entity) == set()
+
+
+async def test_a_scene_skips_a_state_for_a_missing_entity(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test a scene action handed a state for a missing entity does nothing.
+
+    The premise of reading the keys of `entities` at all. Home Assistant
+    takes the key as an entity ID, raises nothing, changes nothing and only
+    logs it. A scene made on the fly does the same once it is turned on.
+    """
+    assert await async_setup_component(hass, "light", {})
+    assert await async_setup_component(hass, "scene", {})
+    await hass.async_block_till_done()
+    before = hass.states.async_all()
+    caplog.clear()
+    caplog.set_level(logging.WARNING)
+
+    await hass.services.async_call(
+        "scene", "apply", {"entities": {"light.ghost": {"state": "on"}}}, blocking=True
+    )
+    assert "Unable to find entity light.ghost" in caplog.text
+    caplog.clear()
+
+    await hass.services.async_call(
+        "scene",
+        "create",
+        {"scene_id": "haunted", "entities": {"light.ghost": "on"}},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "scene", "turn_on", {"entity_id": "scene.haunted"}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert "Unable to find entity light.ghost" in caplog.text
+
+    assert hass.states.get("light.ghost") is None
+    assert [
+        state for state in hass.states.async_all() if state.entity_id != "scene.haunted"
+    ] == before
+
+
+def _scene_automation(action: str, data_key: str, data: dict[str, Any]) -> dict:
+    """Return an automation calling ``action`` with ``data``."""
+    return {
+        "alias": "Movie night",
+        "triggers": [{"trigger": "homeassistant", "event": "start"}],
+        "actions": [{"action": action, data_key: data}],
+    }
+
+
+@pytest.mark.parametrize("action", ["scene.apply", "scene.create"])
+@pytest.mark.parametrize("data_key", ["data", "data_template"])
+async def test_a_missing_entity_a_scene_action_sets_is_reported(
+    hass: HomeAssistant, action: str, data_key: str
+) -> None:
+    """Test the entities a scene action sets are read from their keys.
+
+    `entities` is keyed by entity ID, and Home Assistant's own list does not
+    read those keys. One that exists is fine.
+    """
+    hass.states.async_set("light.kitchen", "off")
+    states = {"light.kitchen": {"state": "on", "brightness": 80}, "light.ghost": "on"}
+    config = _scene_automation(
+        action, data_key, {"scene_id": "movie", "entities": states}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
+
+
+async def test_a_templated_key_a_scene_action_sets_is_left_alone(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template as a key of `entities` is not read as an entity ID."""
+    config = _scene_automation(
+        "scene.apply", "data", {"entities": {"{{ target_light }}": "on"}}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == set()
+
+
+async def test_entities_keyed_by_entity_id_elsewhere_are_no_entities(
+    hass: HomeAssistant,
+) -> None:
+    """Test only a scene action reads the keys of `entities` as entity IDs.
+
+    Another action, like a script or a custom action without a schema, is
+    free to key a mapping called `entities` by whatever it likes.
+    """
+    config = _scene_automation(
+        "script.dim_lights", "data", {"entities": {"light.ghost": "on"}}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == set()
+
+
+async def test_a_scene_action_stored_as_a_value_sets_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """Test a scene action kept in variables or in a state is only data.
+
+    Below a key that holds values nothing runs, whatever its shape: not a
+    scene action saved in a variable, and not one tucked in the attributes
+    of a state a scene sets.
+    """
+    stored_action = {
+        "action": "scene.apply",
+        "data": {"entities": {"light.ghost": "on"}},
+    }
+    config = {
+        "alias": "Movie night",
+        "triggers": [{"trigger": "homeassistant", "event": "start"}],
+        "variables": {"saved_action": stored_action},
+        "actions": [
+            {
+                "action": "scene.apply",
+                "data": {
+                    "entities": {
+                        "input_text.notes": {"state": "x", "next": stored_action}
+                    }
+                },
+            }
+        ],
+    }
+    hass.states.async_set("input_text.notes", "")
+
+    assert await _async_unknown_in_automation(hass, config) == set()
+
+
+async def test_a_scene_action_reads_the_entities_it_ends_up_with(
+    hass: HomeAssistant,
+) -> None:
+    """Test `data_template` replaces the `entities` of `data`.
+
+    Home Assistant merges `data_template` over `data`, so the mapping in
+    `data` is never used, and what it names does not count.
+    """
+    config = {
+        "alias": "Movie night",
+        "triggers": [{"trigger": "homeassistant", "event": "start"}],
+        "actions": [
+            {
+                "action": "scene.apply",
+                "data": {"entities": {"light.replaced": "on"}},
+                "data_template": {"entities": {"light.ghost": "off"}},
+            }
+        ],
+    }
+
+    assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
+
+
+async def test_a_scene_key_in_capitals_is_read_lower_cased(
+    hass: HomeAssistant,
+) -> None:
+    """Test a scene key is read the way Home Assistant takes it, lower cased."""
+    config = _scene_automation(
+        "scene.apply", "data", {"entities": {"Light.Ghost": {"state": "on"}}}
+    )
+
+    assert await _async_unknown_in_automation(hass, config) == {"light.ghost"}
+
+
+async def test_an_automation_naming_a_deleted_group_raises_an_issue(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a group Home Assistant deleted is reported, one never seen is not.
+
+    Groups are left alone when missing, as `group.set` makes them on the
+    fly. The registry's record of deleting this one says it is not coming.
+    """
+    entry = entity_registry.async_get_or_create(
+        "group", "group", "gone", suggested_object_id="gone"
+    )
+    entity_registry.async_remove(entry.entity_id)
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "haunted",
+                "alias": "Haunted",
+                "triggers": [{"trigger": "event", "event_type": "poke"}],
+                "conditions": [
+                    {
+                        "condition": "state",
+                        "entity_id": ["group.gone", "group.made_at_runtime"],
+                        "state": "on",
+                    }
+                ],
+                "actions": [],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    await SpookRepair(hass)._async_inspect_with_cleanup()
+
+    issue = async_issue_about(
+        issue_registry, "automation_unknown_entity_references_automation.haunted"
+    )
+    assert issue is not None
+    assert issue.translation_placeholders is not None
+    entities = issue.translation_placeholders["entities"]
+    assert entities.startswith("- `group.gone` (deleted on ")
+    assert "group.made_at_runtime" not in entities

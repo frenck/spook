@@ -1,0 +1,934 @@
+"""Spook - Your homie. Remembering what somebody set for Spook."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from datetime import timedelta
+import re
+from typing import TYPE_CHECKING, Any, Final, Literal
+
+from homeassistant.core import callback
+from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+from homeassistant.util.hass_dict import HassKey
+from homeassistant.util.signal_type import SignalType
+
+from .const import DOMAIN, LOGGER
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+STORAGE_KEY = f"{DOMAIN}.settings"
+STORAGE_VERSION = 1
+
+# Switching off a handful of rules in a row is one write rather than a
+# handful, and nothing rides on the file being a few seconds behind.
+_SAVE_DELAY = 5
+
+DATA_SETTINGS: HassKey[Settings] = HassKey("spook_settings")
+
+#: Sent after a rule was switched off or on, with the IDs of the rules that
+#: changed. Not sent for a change that changed nothing.
+SIGNAL_RULES_CHANGED: SignalType[frozenset[str]] = SignalType(f"{DOMAIN}_rules_changed")
+
+#: Sent after Spook remembered another label as its own, with its ID.
+SIGNAL_EXCLUSION_LABEL_CHANGED: SignalType[str] = SignalType(
+    f"{DOMAIN}_exclusion_label_changed"
+)
+
+#: What Spook's own exclusion list holds, each by the ID Home Assistant knows
+#: it by: entities, devices, areas and floors, dashboards by their URL path
+#: (the default one is `lovelace`), and config entries. And each by the ID
+#: the one rule about it files its issue under: a blueprint as
+#: `domain:path`, an Assist pipeline, a label, a notify service by the
+#: `<name>` in `notify.<name>`, a dashboard resource as `type|target`, and
+#: a folder in `www` by its name, `.` for the files straight in it.
+type ExclusionKind = Literal[
+    "entity",
+    "device",
+    "area",
+    "floor",
+    "dashboard",
+    "config_entry",
+    "blueprint",
+    "assist_pipeline",
+    "label",
+    "notify_service",
+    "dashboard_resource",
+    "www_folder",
+]
+
+EXCLUSION_KINDS: Final[tuple[ExclusionKind, ...]] = (
+    "entity",
+    "device",
+    "area",
+    "floor",
+    "dashboard",
+    "config_entry",
+    "blueprint",
+    "assist_pipeline",
+    "label",
+    "notify_service",
+    "dashboard_resource",
+    "www_folder",
+)
+
+#: Sent after something went on or off Spook's own exclusion list, or moved
+#: on it with a rename, with its kind. Not sent for a change that changed
+#: nothing.
+SIGNAL_EXCLUSIONS_CHANGED: SignalType[ExclusionKind] = SignalType(
+    f"{DOMAIN}_exclusions_changed"
+)
+
+#: Sent after one of Spook's own settings changed, like the level a
+#: battery counts as low at, or discovery switched off. Not sent for a change that changed nothing.
+SIGNAL_SETTINGS_CHANGED: SignalType[()] = SignalType(f"{DOMAIN}_settings_changed")
+
+
+@dataclass(frozen=True, slots=True)
+class NumberSetting:
+    """A setting that is a whole number: its default, and what it can be."""
+
+    default: int
+    lowest: int
+    highest: int
+
+
+#: Forever once shipped, each of them: a frontend asks for them by name, and
+#: they are the keys on disk.
+#:
+#: A battery at or below this percentage is low.
+LOW_BATTERY_LEVEL: Final = "low_battery_level"
+#: Days a custom integration nothing uses is left alone after its install.
+UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: Final = "unused_custom_integrations_grace_days"
+#: Days a new area, floor or label, or a blueprint added or edited, is left
+#: alone before the tidiness repairs judge it: time to finish setting it up.
+TIDINESS_GRACE_DAYS: Final = "tidiness_grace_days"
+#: Hours a low battery, an offline Zigbee or Z-Wave device, a waiting restart
+#: or reboot, or an integration that keeps retrying is left alone before it
+#: costs Spook's happiness.
+HAPPINESS_COUNTS_AFTER_HOURS: Final = "happiness_counts_after_hours"
+#: Minutes an integration that failed to set up, or one that keeps retrying,
+#: is left alone before it shows on the failed integrations card. A failed
+#: one costs Spook's happiness after these minutes too.
+FAILED_INTEGRATIONS_AFTER_MINUTES: Final = "failed_integrations_after_minutes"
+#: Days the automatic backup can be later than its schedule before it is
+#: overdue and costs Spook's happiness.
+BACKUP_LATE_DAYS: Final = "backup_late_days"
+
+#: Every setting that is a whole number. Adding one here is all it takes to
+#: store it, read it back, change it over the websocket and send it along.
+NUMBER_SETTINGS: Final[Mapping[str, NumberSetting]] = {
+    # The one number in Core (`components/homekit/const.py:81`), and the one
+    # the frontend's maintenance view uses (`maintenance-view-strategy.ts:41`).
+    # At 0 nothing would ever be low, at 100 everything always is.
+    LOW_BATTERY_LEVEL: NumberSetting(default=20, lowest=1, highest=99),
+    # A week to put a fresh install to use. Up to a year, for who installs
+    # things to set them up some day.
+    UNUSED_CUSTOM_INTEGRATIONS_GRACE_DAYS: NumberSetting(
+        default=7, lowest=1, highest=365
+    ),
+    # A day, so setting something up and filling it in after lunch earns no
+    # repair in between. Up to a month, for who builds the house in stages.
+    # Days, not hours: these repairs look once a day.
+    TIDINESS_GRACE_DAYS: NumberSetting(default=1, lowest=1, highest=30),
+    # A day, so an evening of a low battery or a device that is off is
+    # somebody who has not got to it yet. Up to a week, for a home that is
+    # looked after on the weekend. Hours: the happiness reads every five
+    # minutes.
+    HAPPINESS_COUNTS_AFTER_HOURS: NumberSetting(default=24, lowest=1, highest=168),
+    # A quarter of an hour: Home Assistant waits ten minutes at most between
+    # attempts (`config_entries.py:152`), so by then it tried and failed
+    # several times, and somebody still setting one up had the time. Up to a
+    # day, for a home that does not need to know before tomorrow.
+    FAILED_INTEGRATIONS_AFTER_MINUTES: NumberSetting(
+        default=15, lowest=1, highest=1440
+    ),
+    # A day: a run missed while the home was off is caught up the next day.
+    # Up to a month, for a home that is backed up by hand in between.
+    BACKUP_LATE_DAYS: NumberSetting(default=1, lowest=1, highest=30),
+}
+
+#: A battery at or below this percentage is low, unless somebody set another.
+DEFAULT_LOW_BATTERY_LEVEL: Final = NUMBER_SETTINGS[LOW_BATTERY_LEVEL].default
+
+#: Forever once shipped, like the numbers above.
+#:
+#: Whether Spook listens, on the network, over Bluetooth and to infrared
+#: receivers, for devices that need an integration Home Assistant does not
+#: have set up.
+DISCOVERY: Final = "discovery"
+#: Whether X-ray has an item of its own in Home Assistant's sidebar, for
+#: every administrator. Without it, X-ray is still a tab of Spook's panel.
+XRAY_IN_SIDEBAR: Final = "xray_in_sidebar"
+
+#: Every setting that is a switch, with where it is until somebody flips
+#: it. Adding one here is all it takes to store it, read it back, change it
+#: over the websocket and send it along.
+SWITCH_SETTINGS: Final[Mapping[str, bool]] = {
+    # On: a device that needs a custom integration is only found by who
+    # listens for it. It listens, so somebody can say no.
+    DISCOVERY: True,
+    # On: a way in that nobody sees is a feature nobody finds. Each person
+    # can still hide the item with Home Assistant's own sidebar editing.
+    XRAY_IN_SIDEBAR: True,
+}
+
+#: What a browser tab says in place of "Home Assistant", and the name of
+#: Home Assistant installed as an app. Not set: "Home Assistant".
+BROWSER_TAB_TITLE: Final = "browser_tab_title"
+#: The image a browser tab shows, and the icon of Home Assistant installed
+#: as an app: one uploaded in Spook's panel, by the ID Home Assistant's
+#: image upload keeps it under. Not set: Home Assistant's own.
+BROWSER_TAB_ICON: Final = "browser_tab_icon"
+
+#: Long enough for "Beach house, upstairs tablet", short enough to leave
+#: room for the name of the page in a tab.
+BROWSER_TAB_TITLE_LONGEST: Final = 64
+
+# What Home Assistant's image upload names an image by: 32 hexadecimal
+# characters, from `secrets.token_hex(16)`.
+_IMAGE_ID: Final = re.compile(r"[0-9a-f]{32}")
+
+
+def check_browser_tab_title(title: str) -> str:
+    """Return the title as Spook keeps it, or raise `ValueError` with why not.
+
+    One line of text: it goes into a tab, and into the name of an app.
+    """
+    title = title.strip()
+    if len(title) > BROWSER_TAB_TITLE_LONGEST:
+        msg = f"A title is {BROWSER_TAB_TITLE_LONGEST} characters at most"
+        raise ValueError(msg)
+
+    if not title.isprintable():
+        msg = "A title is one line of plain text"
+        raise ValueError(msg)
+
+    return title
+
+
+def check_browser_tab_icon(image_id: str) -> str:
+    """Return the image ID as Spook keeps it, or raise `ValueError` with why not.
+
+    Only the shape of it. Whether Home Assistant holds that image, and whether
+    it is Spook's, is for who sets it to check: that needs `hass`.
+    """
+    image_id = image_id.strip()
+    if not _IMAGE_ID.fullmatch(image_id):
+        msg = "An icon is an image uploaded in Spook's panel"
+        raise ValueError(msg)
+
+    return image_id
+
+
+#: Every setting that is text, with what makes it one Spook can use. Same as
+#: the numbers: adding one here is all it takes to store it, read it back,
+#: change it over the websocket and send it along. Not set is `None`.
+TEXT_SETTINGS: Final[Mapping[str, Callable[[str], str]]] = {
+    BROWSER_TAB_TITLE: check_browser_tab_title,
+    BROWSER_TAB_ICON: check_browser_tab_icon,
+}
+
+_ENABLED = "enabled"
+_EXCLUSION_LABEL_ID = "exclusion_label_id"
+_EXCLUSIONS = "exclusions"
+_ICON_UPLOADS = "browser_tab_icon_uploads"
+
+
+def _read_rules(stored: object) -> dict[str, dict[str, Any]]:
+    """Return the settings per rule, read back from disk, minus what makes no sense.
+
+    The file can be edited by hand, or come back from an old backup. Whatever
+    is in it, Spook sets up, and a rule it cannot read the setting of is on.
+
+    Rules Spook does not know of are kept. A repair that failed to load this
+    run is not known either, and forgetting it was switched off would bring
+    it back on with the next Spook that loads it fine.
+    """
+    rules = stored.get("rules") if isinstance(stored, Mapping) else None
+    if not isinstance(rules, Mapping):
+        if stored is not None:
+            LOGGER.debug("Spook could not read its settings, starting over")
+        return {}
+
+    read: dict[str, dict[str, Any]] = {}
+    dropped = 0
+    for rule_id, rule in rules.items():
+        if not isinstance(rule_id, str) or not isinstance(rule, Mapping):
+            dropped += 1
+            continue
+
+        # On is what a rule is without a word about it, so only off is kept,
+        # and anything that is not a plain yes or no is no word at all.
+        setting = dict(rule)
+        enabled = setting.pop(_ENABLED, True)
+        if enabled is False:
+            setting[_ENABLED] = False
+        elif enabled is not True:
+            dropped += 1
+
+        if setting:
+            read[rule_id] = setting
+
+    if dropped:
+        LOGGER.debug("Spook dropped %s settings it could not read", dropped)
+
+    return read
+
+
+def _read_exclusion_label_id(stored: object) -> str | None:
+    """Return the ID of Spook's label, read back from disk, if it makes sense.
+
+    A file from before Spook had a label has none, and neither has one that
+    holds anything but a plain string there. Spook then looks for its label
+    again, and finds it by its name if it is still there.
+    """
+    label_id = stored.get(_EXCLUSION_LABEL_ID) if isinstance(stored, Mapping) else None
+    if label_id is not None and not isinstance(label_id, str):
+        LOGGER.debug("Spook could not read the ID of its label, looking again")
+        return None
+
+    return label_id or None
+
+
+def _read_numbers(stored: object) -> dict[str, int]:
+    """Return every setting that is a whole number, read back from disk.
+
+    The default for one without a value, or with one Spook cannot use: a
+    setting is a whole number, and one outside what it can be is no value.
+    """
+    read: dict[str, int] = {}
+    for key, setting in NUMBER_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        if value is None:
+            read[key] = setting.default
+            continue
+
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not setting.lowest <= value <= setting.highest
+        ):
+            LOGGER.debug("Spook could not read its %s, using the default", key)
+            read[key] = setting.default
+            continue
+
+        read[key] = value
+
+    return read
+
+
+def _read_switches(stored: object) -> dict[str, bool]:
+    """Return every setting that is a switch, read back from disk.
+
+    The default for one without a value, or with anything but a yes or a no.
+    """
+    read: dict[str, bool] = {}
+    for key, default in SWITCH_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        if value is None:
+            read[key] = default
+            continue
+
+        if not isinstance(value, bool):
+            LOGGER.debug("Spook could not read its %s, using the default", key)
+            read[key] = default
+            continue
+
+        read[key] = value
+
+    return read
+
+
+def _read_texts(stored: object) -> dict[str, str | None]:
+    """Return every setting that is text, read back from disk.
+
+    Not set for one without a value, or with one Spook would not take from
+    a frontend either.
+    """
+    read: dict[str, str | None] = {}
+    for key, check in TEXT_SETTINGS.items():
+        value = stored.get(key) if isinstance(stored, Mapping) else None
+        read[key] = None
+        if value is None:
+            continue
+
+        if not isinstance(value, str):
+            LOGGER.debug("Spook could not read its %s, leaving it unset", key)
+            continue
+
+        # Nothing but spaces is unset, same as from a frontend: no word about
+        # that. Only text Spook would refuse is one it could not read.
+        try:
+            read[key] = check(value) or None
+        except ValueError:
+            LOGGER.debug("Spook could not read its %s, leaving it unset", key)
+
+    return read
+
+
+def _read_icon_uploads(stored: object) -> set[str]:
+    """Return the IDs of the images Spook uploaded as an icon, read back from disk.
+
+    An ID that is not the shape of one is no ID Spook ever kept, so it is
+    not Spook's to delete either.
+    """
+    uploads = stored.get(_ICON_UPLOADS) if isinstance(stored, Mapping) else None
+    if uploads is None:
+        return set()
+
+    if not isinstance(uploads, list):
+        LOGGER.debug("Spook could not read its uploaded icons, forgetting them")
+        return set()
+
+    read: set[str] = set()
+    dropped = 0
+    for image_id in uploads:
+        if not isinstance(image_id, str) or not _IMAGE_ID.fullmatch(image_id):
+            dropped += 1
+            continue
+
+        read.add(image_id)
+
+    if dropped:
+        LOGGER.debug("Spook dropped %s uploaded icons it could not read", dropped)
+
+    return read
+
+
+def _check_switches(values: Mapping[str, Any]) -> dict[str, bool]:
+    """Return switch settings as Spook stores them, or refuse them all.
+
+    A key Spook does not have raises `ValueError`, anything but a yes or a
+    no raises `TypeError`.
+    """
+    for key, value in values.items():
+        if key not in SWITCH_SETTINGS:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if not isinstance(value, bool):
+            msg = f"{key} is on or off, not {value!r}"
+            raise TypeError(msg)
+
+    return dict(values)
+
+
+def _check_numbers(values: Mapping[str, Any]) -> dict[str, int]:
+    """Return whole number settings as Spook stores them, or refuse them all.
+
+    A key Spook does not have, or a value outside what it can be, raises
+    `ValueError`.
+    """
+    for key, value in values.items():
+        if (setting := NUMBER_SETTINGS.get(key)) is None:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if (
+            not isinstance(value, int)
+            or isinstance(value, bool)
+            or not setting.lowest <= value <= setting.highest
+        ):
+            msg = (
+                f"{key} is a whole number from {setting.lowest} to "
+                f"{setting.highest}, not {value!r}"
+            )
+            raise ValueError(msg)
+
+    return dict(values)
+
+
+def _check_texts(values: Mapping[str, Any]) -> dict[str, str | None]:
+    """Return text settings as Spook stores them, or refuse them all.
+
+    `None` or nothing but spaces is unset. A key Spook does not have, or a
+    value it cannot use, raises `ValueError`. Not text at all is one it
+    cannot use: a caller that passes a list gets the same error as one that
+    passes a title too long.
+    """
+    checked: dict[str, str | None] = {}
+    for key, value in values.items():
+        if (check := TEXT_SETTINGS.get(key)) is None:
+            msg = f"Spook has no setting {key}"
+            raise ValueError(msg)
+
+        if value is None:
+            checked[key] = None
+            continue
+
+        if not isinstance(value, str):
+            # A value it cannot use, same as the others: one error to catch.
+            msg = f"{key} is text, not {value!r}"
+            raise ValueError(msg)  # noqa: TRY004
+
+        checked[key] = check(value) if value.strip() else None
+
+    return checked
+
+
+def _read_exclusions(
+    stored: object,
+) -> tuple[dict[ExclusionKind, set[str]], dict[str, Any]]:
+    """Return Spook's own exclusion list read back from disk, and what it skipped.
+
+    Same as the rules: whatever is in the file, Spook sets up, and an ID it
+    cannot read is not excluded.
+
+    The second half is the kinds Spook does not know of, kept exactly as they
+    are. A later Spook may exclude more kinds of things, and going back to
+    this one for a while should not forget them.
+    """
+    exclusions = stored.get(_EXCLUSIONS) if isinstance(stored, Mapping) else None
+    read: dict[ExclusionKind, set[str]] = {kind: set() for kind in EXCLUSION_KINDS}
+    if exclusions is None:
+        return read, {}
+
+    if not isinstance(exclusions, Mapping):
+        LOGGER.debug("Spook could not read its exclusions, starting over")
+        return read, {}
+
+    unknown = {
+        kind: thing_ids
+        for kind, thing_ids in exclusions.items()
+        if kind not in EXCLUSION_KINDS
+    }
+
+    dropped = 0
+    for kind in EXCLUSION_KINDS:
+        if (thing_ids := exclusions.get(kind)) is None:
+            continue
+
+        if not isinstance(thing_ids, list):
+            dropped += 1
+            continue
+
+        for thing_id in thing_ids:
+            if isinstance(thing_id, str) and thing_id:
+                read[kind].add(thing_id)
+            else:
+                dropped += 1
+
+    if dropped:
+        LOGGER.debug("Spook dropped %s exclusions it could not read", dropped)
+
+    return read, unknown
+
+
+class Settings:  # pylint: disable=too-many-instance-attributes,too-many-public-methods
+    """What somebody set for Spook: its rules, its exclusions, and its label.
+
+    A rule is one repair, named the way the repair names itself. Every rule
+    is on unless somebody switched it off, so only those are written down.
+
+    The exclusions are Spook's own list of what to keep out of its sight,
+    by kind. An ID can be on it before there is anything by that ID, like
+    an entity that is only there sometimes.
+
+    The label is the other way to keep things out of Spook's sight,
+    remembered by its ID. Somebody can rename it, and Spook still knows it.
+    """
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        store: Store[dict[str, Any]] | None = None,
+        stored: dict[str, Any] | None = None,
+    ) -> None:
+        """Hold what was loaded."""
+        self._hass = hass
+        self._store = store
+        self._rules = _read_rules(stored)
+        self._exclusion_label_id = _read_exclusion_label_id(stored)
+        self._exclusions, self._unknown_exclusions = _read_exclusions(stored)
+        self._numbers = _read_numbers(stored)
+        self._switches = _read_switches(stored)
+        self._texts = _read_texts(stored)
+        self._icon_uploads = _read_icon_uploads(stored)
+
+        #: Since when nothing follows renames for the exclusion list: from
+        #: loading it, and again from every time Spook stops following. Only
+        #: a rename from then on is one the list missed.
+        self.exclusions_unfollowed_since = dt_util.utcnow()
+
+    @property
+    def is_written_down(self) -> bool:
+        """Return whether this is the copy that goes to disk."""
+        return self._store is not None
+
+    @property
+    def exclusion_label_id(self) -> str | None:
+        """Return the ID of Spook's label, or `None` before it made one.
+
+        The ID stays when somebody removes the label. Spook made it once,
+        and making it again would undo what they did.
+        """
+        return self._exclusion_label_id
+
+    @callback
+    def async_set_exclusion_label_id(self, label_id: str) -> None:
+        """Remember the ID of Spook's label, and tell who follows it.
+
+        Told, because nothing else says so. Home Assistant announced the
+        label when it was made, before Spook knew its ID to remember, and a
+        label that was already there is not announced at all.
+        """
+        if label_id == self._exclusion_label_id:
+            return
+
+        self._exclusion_label_id = label_id
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_EXCLUSION_LABEL_CHANGED, label_id)
+
+    @callback
+    def excluded(self, kind: ExclusionKind) -> frozenset[str]:
+        """Return the IDs of this kind on Spook's own exclusion list."""
+        return frozenset(self._exclusions[kind])
+
+    @callback
+    def async_add_exclusion(self, kind: ExclusionKind, thing_id: str) -> None:
+        """Put one on Spook's own exclusion list, and tell who follows it.
+
+        One that is on it already is no change, and nobody is told.
+        """
+        if thing_id in self._exclusions[kind]:
+            return
+
+        self._exclusions[kind].add(thing_id)
+        self._async_exclusions_changed(kind)
+
+    @callback
+    def async_remove_exclusion(self, kind: ExclusionKind, thing_id: str) -> None:
+        """Take one off Spook's own exclusion list, and tell who follows it.
+
+        One that is not on it is no change, and nobody is told.
+        """
+        if thing_id not in self._exclusions[kind]:
+            return
+
+        self._exclusions[kind].discard(thing_id)
+        self._async_exclusions_changed(kind)
+
+    @callback
+    def async_rename_excluded_entity(
+        self, old_entity_id: str, new_entity_id: str
+    ) -> None:
+        """Move an excluded entity along to the ID it was renamed to.
+
+        Excluded was the entity, not the name it had. One write and one
+        signal for the move, not one for each half of it.
+        """
+        entity_ids = self._exclusions["entity"]
+        if old_entity_id not in entity_ids:
+            return
+
+        entity_ids.discard(old_entity_id)
+        entity_ids.add(new_entity_id)
+        self._async_exclusions_changed("entity")
+
+    @callback
+    def _async_exclusions_changed(self, kind: ExclusionKind) -> None:
+        """Write the exclusion list down, and tell who follows it."""
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_EXCLUSIONS_CHANGED, kind)
+
+    @property
+    def low_battery_level(self) -> int:
+        """Return the percentage a battery counts as low at, or below."""
+        return self._numbers[LOW_BATTERY_LEVEL]
+
+    @property
+    def happiness_counts_after(self) -> timedelta:
+        """Return how long a finding of a waiting check lasts before it counts."""
+        return timedelta(hours=self._numbers[HAPPINESS_COUNTS_AFTER_HOURS])
+
+    @property
+    def failed_integrations_after(self) -> timedelta:
+        """Return how long an integration in trouble waits before it shows."""
+        return timedelta(minutes=self._numbers[FAILED_INTEGRATIONS_AFTER_MINUTES])
+
+    @property
+    def backup_late(self) -> timedelta:
+        """Return how late the automatic backup can be before it is overdue."""
+        return timedelta(days=self._numbers[BACKUP_LATE_DAYS])
+
+    @callback
+    def number(self, key: str) -> int:
+        """Return a setting that is a whole number, by its key."""
+        return self._numbers[key]
+
+    @callback
+    def async_set_numbers(self, values: Mapping[str, int]) -> None:
+        """Set whole number settings, and tell who follows them.
+
+        The same as `async_set`, with only numbers.
+        """
+        self.async_set(numbers=values)
+
+    @callback
+    def switch(self, key: str) -> bool:
+        """Return a setting that is a switch, by its key: whether it is on."""
+        return self._switches[key]
+
+    @callback
+    def async_set_switches(self, values: Mapping[str, bool]) -> None:
+        """Flip switch settings, and tell who follows them.
+
+        The same as `async_set`, with only switches.
+        """
+        self.async_set(switches=values)
+
+    @callback
+    def text(self, key: str) -> str | None:
+        """Return a setting that is text, by its key, or `None` while unset."""
+        return self._texts[key]
+
+    @callback
+    def async_set_texts(self, values: Mapping[str, str | None]) -> None:
+        """Set text settings, and tell who follows them.
+
+        The same as `async_set`, with only texts.
+        """
+        self.async_set(texts=values)
+
+    @callback
+    def async_set(
+        self,
+        *,
+        numbers: Mapping[str, int] | None = None,
+        switches: Mapping[str, bool] | None = None,
+        texts: Mapping[str, str | None] | None = None,
+    ) -> None:
+        """Set whole number, switch and text settings, and tell who follows them.
+
+        A text of `None` or nothing but spaces unsets it. All of them at once
+        are one write and one signal. A value that already is what it is
+        asked to be is no change, and nobody is told. A key Spook does not
+        have, or a value it cannot use, raises `ValueError`, a switch that
+        gets anything but a yes or a no raises `TypeError`, and nothing
+        changes.
+        """
+        # Checked before anything changes: all of them, or none.
+        checked_numbers = _check_numbers(numbers or {})
+        checked_switches = _check_switches(switches or {})
+        checked_texts = _check_texts(texts or {})
+
+        changed = False
+        for key, number in checked_numbers.items():
+            if self._numbers[key] != number:
+                self._numbers[key] = number
+                changed = True
+
+        for key, flipped in checked_switches.items():
+            if self._switches[key] != flipped:
+                self._switches[key] = flipped
+                changed = True
+
+        for key, text in checked_texts.items():
+            if self._texts[key] != text:
+                self._texts[key] = text
+                changed = True
+
+        if not changed:
+            return
+
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_SETTINGS_CHANGED)
+
+    @property
+    def icon_uploads(self) -> frozenset[str]:
+        """Return the IDs of the images Spook uploaded as an icon.
+
+        Set or not. The only images Spook takes as an icon, and the only
+        ones it ever deletes: an image is Spook's because Spook uploaded it,
+        not because of its name, which anybody can give an image.
+        """
+        return frozenset(self._icon_uploads)
+
+    @callback
+    def async_add_icon_upload(self, image_id: str) -> None:
+        """Remember an image Spook just uploaded as an icon."""
+        if image_id in self._icon_uploads:
+            return
+
+        self._icon_uploads.add(image_id)
+        self._async_schedule_save()
+
+    @callback
+    def async_forget_icon_upload(self, image_id: str) -> None:
+        """Forget an image Spook uploaded as an icon, once it is deleted."""
+        if image_id not in self._icon_uploads:
+            return
+
+        self._icon_uploads.discard(image_id)
+        self._async_schedule_save()
+
+    @callback
+    def is_enabled(self, rule_id: str) -> bool:
+        """Return whether this rule is on."""
+        return self._rules.get(rule_id, {}).get(_ENABLED, True) is not False
+
+    @callback
+    def async_set_rules_enabled(self, enabled: Mapping[str, bool]) -> None:
+        """Switch these rules on or off, and tell who follows them.
+
+        Several at once are one write and one signal. A rule that already is
+        what it is asked to be is no change, and nobody is told about it.
+        """
+        changed: set[str] = set()
+        for rule_id, enable in enabled.items():
+            if self.is_enabled(rule_id) == enable:
+                continue
+
+            changed.add(rule_id)
+            if not enable:
+                self._rules.setdefault(rule_id, {})[_ENABLED] = False
+                continue
+
+            # The rule keeps any other setting it has, if it has any left.
+            setting = self._rules[rule_id]
+            del setting[_ENABLED]
+            if not setting:
+                del self._rules[rule_id]
+
+        if not changed:
+            return
+
+        self._async_schedule_save()
+        async_dispatcher_send(self._hass, SIGNAL_RULES_CHANGED, frozenset(changed))
+
+    async def async_remove(self) -> None:
+        """Remove what is on disk, and never write it again.
+
+        A save still waiting would put the file back, a few seconds later or
+        on the way down. Removing through the same store calls that off.
+        """
+        store, self._store = self._store, None
+        if store is None:
+            return
+
+        # Saving waits for a write that is under way, and leaves none behind.
+        # Not every Home Assistant that Spook runs on waits for one before it
+        # removes the file, and a write landing after would put the file back.
+        await store.async_save(self._data_to_save())
+        await store.async_remove()
+
+    async def async_write_down(self) -> None:
+        """Write it down now, not in a moment, and wait for it to land.
+
+        For a change that something on disk is about to follow, like a
+        deleted icon: Home Assistant stopping in between must not find the
+        settings pointing at what is gone. Takes the place of a save that
+        was waiting.
+        """
+        if self._store is not None:
+            await self._store.async_save(self._data_to_save())
+
+    @callback
+    def _async_schedule_save(self) -> None:
+        """Write it down, soon."""
+        if self._store is not None:
+            self._store.async_delay_save(self._data_to_save, _SAVE_DELAY)
+
+    @callback
+    def _data_to_save(self) -> dict[str, Any]:
+        """Return what goes on disk."""
+        data: dict[str, Any] = {
+            "rules": {rule_id: dict(rule) for rule_id, rule in self._rules.items()}
+        }
+        if self._exclusion_label_id is not None:
+            data[_EXCLUSION_LABEL_ID] = self._exclusion_label_id
+
+        exclusions: dict[str, Any] = {
+            kind: sorted(thing_ids)
+            for kind, thing_ids in self._exclusions.items()
+            if thing_ids
+        }
+        exclusions.update(self._unknown_exclusions)
+        if exclusions:
+            data[_EXCLUSIONS] = exclusions
+
+        # Only once somebody set another: a default written down would stay
+        # put when a later Spook moves the default.
+        for key, setting in NUMBER_SETTINGS.items():
+            if (value := self._numbers[key]) != setting.default:
+                data[key] = value
+
+        for key, default in SWITCH_SETTINGS.items():
+            if (flipped := self._switches[key]) != default:
+                data[key] = flipped
+
+        data.update(
+            {key: value for key, value in self._texts.items() if value is not None}
+        )
+
+        if self._icon_uploads:
+            data[_ICON_UPLOADS] = sorted(self._icon_uploads)
+
+        return data
+
+
+@callback
+def async_get_settings(hass: HomeAssistant) -> Settings:
+    """Return the settings, or the defaults that are never written down.
+
+    The defaults are for a repair manager working without Spook having been
+    set up around it, which is a test and not a house.
+    """
+    if (settings := hass.data.get(DATA_SETTINGS)) is None:
+        settings = hass.data[DATA_SETTINGS] = Settings(hass)
+
+    return settings
+
+
+async def async_setup_settings(hass: HomeAssistant) -> None:
+    """Load what was set before, before any repair is set up.
+
+    A rule that is off is never set up at all, so the repair manager has to
+    know which ones are before it starts.
+
+    Loaded once and then kept, reloads included. Writing is put off for a few
+    seconds, and a reload inside that window that read the disk again would
+    start from before the latest change. Worse, the old and the new copy
+    would each write their own idea of it later, and whichever went last
+    would quietly throw away the other's.
+    """
+    settings = hass.data.get(DATA_SETTINGS)
+    if settings is not None and settings.is_written_down:
+        return
+
+    store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+    hass.data[DATA_SETTINGS] = Settings(hass, store, await store.async_load())
+
+
+async def async_read_settings(hass: HomeAssistant) -> Settings:
+    """Return the settings, read from disk if this run did not load them.
+
+    Like for Spook being removed while it was disabled: what it uploaded is
+    on disk only. Read, not loaded: nothing of it is ever written back.
+    """
+    settings = hass.data.get(DATA_SETTINGS)
+    if settings is not None and settings.is_written_down:
+        return settings
+
+    store: Store[dict[str, Any]] = Store(hass, STORAGE_VERSION, STORAGE_KEY)
+    return Settings(hass, stored=await store.async_load())
+
+
+async def async_remove_settings(hass: HomeAssistant) -> None:
+    """Remove what was set, on disk too, for Spook being removed.
+
+    Out of `hass.data` as well, so Spook added again in the same run starts
+    from nothing rather than from what was kept across reloads.
+    """
+    settings = hass.data.pop(DATA_SETTINGS, None)
+    if settings is not None and settings.is_written_down:
+        await settings.async_remove()
+        return
+
+    # Not loaded in this run, like Spook disabled before the restart. The
+    # file is still there.
+    await Store(hass, STORAGE_VERSION, STORAGE_KEY).async_remove()

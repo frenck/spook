@@ -7,6 +7,11 @@ order: 1
 title: Spook trouve ce qui s'est cassé en silence
 description: Spook cherche dans votre Home Assistant ce qui a cessé de marcher sans vous le dire, et le signale sur votre page des corrections. Beaucoup viennent avec une solution.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Corrections
+  description: Trouve ce qui a cassé en silence.
+
 hero:
   headline: Trouve les fantômes 👻
   title: Il trouve ce qui s'est cassé en silence.

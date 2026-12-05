@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "e903b17866735b55",
-      "source": "bc779e482b62634b",
+      "hash": "6c09368b98aaec8b",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "actie",
         "condition": "voorwaarde",
@@ -27,7 +27,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -246,8 +246,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "486442f6ad6be3a4",
-      "source": "c798b51a6f8bce1a",
+      "hash": "10e44a586e15e260",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -272,7 +272,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
@@ -483,8 +483,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "4a4c7f6a56087414",
-      "source": "866a5e56881d8fca",
+      "hash": "9e7d39d39dd5558d",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -521,7 +521,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -542,6 +542,29 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-signed-in",
+      "hash": "ad9740075a562b5e",
+      "source": "d654229687fc88f9",
+      "glossary": {
+        "When": "Wanneer",
+        "Add trigger": "Trigger toevoegen",
+        "People": "Personen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "label": "label",
+        "script": "script",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "all-of-these-happened",
@@ -600,8 +623,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "73ef23fe8c92c141",
-      "source": "8adbd6b409afb132",
+      "hash": "633092933bda4e31",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -626,12 +649,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "dacb37d203153b00",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "7d2ed7d2c3485f19",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -654,12 +677,12 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "abf353efcbcb1747",
-      "source": "864d0b78f09b0013",
+      "hash": "2c9e479b454497fb",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -682,7 +705,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",
@@ -716,8 +739,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "fe224025795c5624",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "e0dd822f28405520",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -733,6 +756,7 @@
         "condition": "voorwaarde",
         "cover": "bedekking",
         "entity": "entiteit",
+        "helper": "helper",
         "label": "label",
         "script": "script",
         "state": "status",
@@ -741,7 +765,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",
@@ -810,6 +834,28 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "a3385813ffddfb58",
+      "source": "6dd96bb7425e9628",
+      "glossary": {
+        "And if": "En als",
+        "Add condition": "Voorwaarde toevoegen",
+        "People": "Personen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "label": "label",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

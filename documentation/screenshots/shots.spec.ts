@@ -12,7 +12,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { parse } from "yaml";
 import { OWNER, readState } from "./home-assistant";
@@ -43,6 +43,9 @@ interface Shot {
   // A window of another size, for a page that stretches out on a wide
   // screen and would end up with tiny text in a picture on the site.
   viewport?: { width: number; height: number };
+  // A theme to wear instead of Home Assistant's own, by its name in the
+  // theme picker. In light and in dark, like every shot.
+  theme?: string;
 }
 
 // How much of the page around a target stays in the picture, by default.
@@ -84,7 +87,10 @@ function services(): Record<string, any> {
  * naming what it is about finds the one meant.
  */
 function repairTitle(language: string, key: string, subject?: string): string {
-  const title: string = spook(language).issues[key].title;
+  // A repair Weblate has not translated yet shows in English: Home Assistant
+  // falls back to it, so the shot looks for the English title too.
+  const issue = spook(language).issues[key] ?? spook("en").issues[key];
+  const title: string = issue.title;
   return subject
     ? title.replace(/\{[^}]+\}/, subject)
     : title.split("{")[0].trim();
@@ -298,8 +304,9 @@ function repair(
         typeof subject === "function"
           ? subject()
           : subject && names(language).name(subject);
+      // The row is the button: the title inside it does not take a click.
       await page
-        .getByText(repairTitle(language, key, about))
+        .getByRole("button", { name: repairTitle(language, key, about) })
         .first()
         .click();
       await page.getByRole("dialog").waitFor();
@@ -832,6 +839,14 @@ const actions: Shot[] = [
   action("input_text.delete", {
     data: { entity_id: "input_text.welcome_message" },
   }),
+  action("counter.increment", {
+    target: { entity_id: "counter.coffee_cups" },
+    data: { amount: 2 },
+  }),
+  action("counter.decrement", {
+    target: { entity_id: "counter.coffee_cups" },
+    data: { amount: 2 },
+  }),
   action("counter.create", (name) => ({
     data: {
       name: name("examples.new_counter"),
@@ -891,6 +906,14 @@ const actions: Shot[] = [
     target: { entity_id: "light.bedroom_lamp" },
     data: { kelvin: 2700 },
   }),
+  action("light.increase_color_temperature", {
+    target: { entity_id: "light.kitchen_lights" },
+    data: { step_kelvin: 500 },
+  }),
+  action("light.decrease_color_temperature", {
+    target: { entity_id: "light.bedroom_lamp" },
+    data: { step_kelvin: 500 },
+  }),
   action("light.set_effect", {
     target: { entity_id: "light.living_room_lamp" },
     data: { effect: "colorloop" },
@@ -905,6 +928,14 @@ const actions: Shot[] = [
     target: { entity_id: "climate.bedroom_thermostat" },
     data: { step: 0.5 },
   }),
+  action("climate.increase_humidity", {
+    target: { entity_id: "climate.bedroom_thermostat" },
+    data: { step: 5 },
+  }),
+  action("climate.decrease_humidity", {
+    target: { entity_id: "climate.bedroom_thermostat" },
+    data: { step: 5 },
+  }),
   action("water_heater.increase_temperature", {
     target: { entity_id: "water_heater.boiler" },
     data: { step: 5 },
@@ -918,6 +949,14 @@ const actions: Shot[] = [
     data: { step: 10 },
   }),
   action("cover.decrease_position", {
+    target: { entity_id: "cover.living_room_blinds" },
+    data: { step: 10 },
+  }),
+  action("cover.increase_tilt_position", {
+    target: { entity_id: "cover.living_room_blinds" },
+    data: { step: 10 },
+  }),
+  action("cover.decrease_tilt_position", {
     target: { entity_id: "cover.living_room_blinds" },
     data: { step: 10 },
   }),
@@ -1047,6 +1086,11 @@ const repairs: Shot[] = [
   ),
   repair("energy-unknown-references", "energy_unknown_references"),
   repair("unknown-icons", "unknown_icons"),
+  repair(
+    "unknown-integration-entities",
+    "unknown_integration_entities",
+    () => "garage_sensors",
+  ),
   repair(
     "unused-blueprints",
     "unused_blueprints",
@@ -1269,6 +1313,38 @@ const more: Shot[] = [
     viewport: { width: 1000, height: 800 },
   },
   {
+    // The menu of an integration entry, with Disable ringed: how to turn
+    // an integration off by hand. The family calendar, the one entry of
+    // its integration.
+    name: "integration-entry-disable",
+    path: "/config/integrations/integration/local_calendar",
+    async prepare(page) {
+      const entry = page.locator("ha-config-entry-row").first();
+      await entry.waitFor();
+      const menu = entry.locator("ha-dropdown").first();
+      await menu.locator("ha-icon-button[slot=trigger]").click();
+      const disable = menu.locator("ha-dropdown-item[value=disable]");
+      await disable.waitFor();
+      await highlight(disable);
+      await page.waitForTimeout(500);
+    },
+    // The row, and its menu down to the last item.
+    target: (page) => {
+      const entry = page.locator("ha-config-entry-row").first();
+      const items = entry
+        .locator("ha-dropdown")
+        .first()
+        .locator("ha-dropdown-item");
+      return [
+        entry.locator("ha-row-item").first(),
+        items.first(),
+        items.last(),
+      ];
+    },
+    padding: 8,
+    viewport: { width: 1000, height: 800 },
+  },
+  {
     // The repairs list down to Movie night, the one the guides start with,
     // ringed.
     name: "repairs-list-movie-night",
@@ -1296,6 +1372,49 @@ const more: Shot[] = [
     viewport: { width: 760, height: 800 },
   },
   {
+    // The settings of an entity, with the Enabled switch ringed: the way by
+    // hand in the guide to disable an entity.
+    name: "entity-settings-enabled",
+    path: "/config/entities",
+    async prepare(page) {
+      await page.evaluate(() =>
+        document.querySelector("home-assistant")!.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: "sensor.basement_humidity" },
+            bubbles: true,
+            composed: true,
+          }),
+        ),
+      );
+      const dialog = page.locator("ha-more-info-dialog");
+      await dialog.getByRole("dialog").waitFor();
+      const settings = await localize(
+        page,
+        "ui.dialogs.more_info_control.settings",
+      );
+      await dialog.getByRole("button", { name: settings, exact: true }).click();
+      const enabled = dialog
+        .locator("ha-list-item-switch")
+        .filter({
+          hasText: await localize(
+            page,
+            "ui.dialogs.entity_registry.editor.enabled_label",
+          ),
+        })
+        .first();
+      await enabled.waitFor();
+      await highlight(enabled);
+      // The row has no padding of its own: give the ring room around the text.
+      await enabled.evaluate((element) => {
+        element.style.outlineOffset = "8px";
+      });
+      await page.waitForTimeout(800);
+    },
+    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    cutout: true,
+    viewport: { width: 1000, height: 1200 },
+  },
+  {
     // A time in state sensor at work, with what it remembers.
     name: "time-in-state-sensor",
     path: "/config/entities",
@@ -1321,6 +1440,89 @@ const more: Shot[] = [
     cutout: true,
     viewport: { width: 1000, height: 1200 },
   },
+  {
+    // The entities nothing provides anymore, the garage sensors left
+    // behind: filtered on Not provided, all selected, and the menu with
+    // Delete selected open. The steps of the guide, in one picture.
+    name: "entities-not-provided",
+    path: "/config/entities",
+    async prepare(page) {
+      const label = (key: string) =>
+        localize(page, `ui.panel.config.entities.picker.${key}`);
+
+      await page
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.components.subpage-data-table.filters",
+          ),
+        })
+        .first()
+        .click();
+      const states = page.locator("ha-filter-states");
+      await states.locator("ha-expansion-panel").click();
+      // Enabled is ticked by default, and would keep every other entity in.
+      // Exact: in plenty of languages, it is part of the word for disabled.
+      await states
+        .getByRole("option", {
+          name: await label("status.enabled"),
+          exact: true,
+        })
+        .click();
+      await states
+        .getByRole("option", {
+          name: await label("status.not_provided"),
+          exact: true,
+        })
+        .click();
+      // Ticking scrolled the pane: back to the top of the statuses.
+      await states.evaluate((element) => element.scrollIntoView());
+
+      await page
+        .getByRole("button", {
+          name: await localize(
+            page,
+            "ui.components.subpage-data-table.enter_selection_mode",
+          ),
+        })
+        .click();
+      // The box in the header selects every row.
+      await page.locator("ha-data-table ha-checkbox").first().click();
+
+      const menu = page.locator("ha-dropdown[slot=selection-bar]").last();
+      await menu.locator("[slot=trigger]").click();
+      await highlight(menu.locator("ha-dropdown-item[value=delete_selected]"));
+      await page.waitForTimeout(500);
+    },
+    viewport: { width: 1280, height: 900 },
+  },
+  {
+    // An entity nothing provides anymore, opened: what Home Assistant says
+    // about it, word for word what people search for.
+    name: "entity-not-provided",
+    path: "/config/entities",
+    async prepare(page) {
+      await page.evaluate(() =>
+        document.querySelector("home-assistant")!.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: "binary_sensor.garage_door_contact" },
+            bubbles: true,
+            composed: true,
+          }),
+        ),
+      );
+      const dialog = page.locator("ha-more-info-dialog");
+      await dialog.getByRole("dialog").waitFor();
+      await dialog.locator("ha-alert").first().waitFor();
+    },
+    target: (page) => page.locator("ha-more-info-dialog").getByRole("dialog"),
+    // The message and the state under it. Its history is empty: nothing
+    // has provided it since Home Assistant started.
+    until: (page) =>
+      page.locator("ha-more-info-dialog state-card-content").first(),
+    cutout: true,
+    viewport: { width: 1000, height: 1000 },
+  },
 ];
 
 /** The repair about Movie night in the list. */
@@ -1336,6 +1538,11 @@ function movieNightRepair(page: Page, language: string): Locator {
       ),
     })
     .first();
+}
+
+/** What Spook's panel shows: it runs in an iframe of its own. */
+function spookPanel(page: Page) {
+  return page.locator("ha-panel-custom iframe").contentFrame();
 }
 
 const shots: Shot[] = [
@@ -1386,6 +1593,41 @@ const shots: Shot[] = [
     viewport: { width: 960, height: 900 },
   },
   {
+    // The living room TV the home found and nobody set up, under
+    // Discovered, with its Ignore button ringed.
+    name: "integrations-discovered-ignore",
+    path: "/config/integrations/dashboard",
+    async prepare(page) {
+      const card = page.locator("ha-config-flow-card").first();
+      await card.waitFor();
+      const ignore = card.getByRole("button", {
+        name: await localize(
+          page,
+          "ui.panel.config.integrations.ignore.ignore",
+        ),
+        exact: true,
+      });
+      await ignore.waitFor();
+      // The icon of the TV comes from its brand folder, after the card.
+      await card
+        .locator("img")
+        .first()
+        .evaluate(
+          (image: HTMLImageElement) =>
+            image.complete ||
+            new Promise((resolve) => {
+              image.onload = resolve;
+              image.onerror = resolve;
+            }),
+        );
+      await highlight(ignore);
+      await page.waitForTimeout(500);
+    },
+    target: (page) => page.locator("ha-config-flow-card").first(),
+    padding: 16,
+    viewport: { width: 1000, height: 800 },
+  },
+  {
     // Setting up: Spook in the list of integrations to add.
     name: "add-integration-spook",
     path: "/config/integrations/dashboard",
@@ -1414,6 +1656,25 @@ const shots: Shot[] = [
         .getByRole("button")
         .filter({ hasText: "Inverse" }),
     cutout: true,
+  },
+  {
+    // The Browser tab card on the Settings page of Spook's panel, with a
+    // title and an uploaded icon.
+    name: "panel-settings-browser-tab",
+    path: "/spook/settings",
+    prepare: async (page, language) => {
+      const card = spookPanel(page).locator("[data-browser-tab]");
+      await expect(card.locator("input").first()).toHaveValue(
+        names(language).name("examples.browser_tab"),
+      );
+      await card
+        .locator("img")
+        .evaluate((image: HTMLImageElement) => image.decode());
+      // The last card on the page, below the fold of the window.
+      await card.scrollIntoViewIfNeeded();
+    },
+    target: (page) => spookPanel(page).locator("[data-browser-tab]"),
+    padding: 0,
   },
   {
     // The devices Spook adds, as their pages show them.
@@ -1630,7 +1891,247 @@ const shots: Shot[] = [
         .first(),
     cutout: true,
   },
+  {
+    // The Spook theme, on a dashboard and in the automation editor.
+    name: "theme-spook-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook 👻",
+  },
+  {
+    name: "theme-spook-automations",
+    path: "/config/automation/dashboard",
+    theme: "Spook 👻",
+  },
+  {
+    // The high contrast themes, in both looks.
+    name: "theme-spook-high-contrast-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook High Contrast 👻",
+  },
+  {
+    name: "theme-home-assistant-high-contrast-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant High Contrast 👻",
+  },
+  {
+    // The colour blind themes, in both looks.
+    name: "theme-spook-colour-blind-red-green-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook Colour Blind Red-Green 👻",
+  },
+  {
+    name: "theme-home-assistant-colour-blind-red-green-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant Colour Blind Red-Green 👻",
+  },
+  {
+    name: "theme-spook-colour-blind-blue-yellow-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook Colour Blind Blue-Yellow 👻",
+  },
+  {
+    name: "theme-home-assistant-colour-blind-blue-yellow-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant Colour Blind Blue-Yellow 👻",
+  },
+  {
+    // The dimmed themes: dark mode only differs, so the dark shot is the
+    // one that shows them.
+    name: "theme-spook-dimmed-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook Dimmed 👻",
+  },
+  {
+    name: "theme-home-assistant-dimmed-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant Dimmed 👻",
+  },
+  {
+    // The midnight themes: dark mode only differs, so the dark shot is the
+    // one that shows them.
+    name: "theme-spook-midnight-dashboard",
+    path: "/lovelace/0",
+    theme: "Spook Midnight 👻",
+  },
+  {
+    name: "theme-home-assistant-midnight-dashboard",
+    path: "/lovelace/0",
+    theme: "Home Assistant Midnight 👻",
+  },
+  {
+    // The classics.
+    name: "theme-solarized-dashboard",
+    path: "/lovelace/0",
+    theme: "Solarized 👻",
+  },
+  {
+    name: "theme-gruvbox-dashboard",
+    path: "/lovelace/0",
+    theme: "Gruvbox 👻",
+  },
+  {
+    name: "theme-nord-dashboard",
+    path: "/lovelace/0",
+    theme: "Nord 👻",
+  },
+  {
+    name: "theme-tokyo-night-dashboard",
+    path: "/lovelace/0",
+    theme: "Tokyo Night 👻",
+  },
+  {
+    name: "theme-shades-of-purple-dashboard",
+    path: "/lovelace/0",
+    theme: "Shades of Purple 👻",
+  },
+  {
+    name: "theme-kanagawa-dashboard",
+    path: "/lovelace/0",
+    theme: "Kanagawa 👻",
+  },
+  {
+    name: "theme-everforest-dashboard",
+    path: "/lovelace/0",
+    theme: "Everforest 👻",
+  },
+  {
+    name: "theme-ayu-dashboard",
+    path: "/lovelace/0",
+    theme: "Ayu 👻",
+  },
+  {
+    name: "theme-night-owl-dashboard",
+    path: "/lovelace/0",
+    theme: "Night Owl 👻",
+  },
+  {
+    name: "theme-dracula-dashboard",
+    path: "/lovelace/0",
+    theme: "Dracula 👻",
+  },
+  {
+    name: "theme-rose-pine-dashboard",
+    path: "/lovelace/0",
+    theme: "Rosé Pine 👻",
+  },
+  {
+    name: "theme-one-dark-dashboard",
+    path: "/lovelace/0",
+    theme: "One Dark 👻",
+  },
+  {
+    // The neon themes.
+    name: "theme-synthwave-dashboard",
+    path: "/lovelace/0",
+    theme: "Synthwave 👻",
+  },
+  {
+    name: "theme-cyberpunk-dashboard",
+    path: "/lovelace/0",
+    theme: "Cyberpunk 👻",
+  },
+  {
+    // The retro themes.
+    name: "theme-phosphor-dashboard",
+    path: "/lovelace/0",
+    theme: "Phosphor 👻",
+  },
+  {
+    name: "theme-blueprint-dashboard",
+    path: "/lovelace/0",
+    theme: "Blueprint 👻",
+  },
+  {
+    // The calm themes.
+    name: "theme-paper-dashboard",
+    path: "/lovelace/0",
+    theme: "Paper 👻",
+  },
+  {
+    name: "theme-soft-dashboard",
+    path: "/lovelace/0",
+    theme: "Soft 👻",
+  },
+  {
+    // The seasonal themes.
+    name: "theme-halloween-dashboard",
+    path: "/lovelace/0",
+    theme: "Halloween 👻",
+  },
+  {
+    name: "theme-christmas-dashboard",
+    path: "/lovelace/0",
+    theme: "Christmas 👻",
+  },
+  {
+    name: "theme-new-years-eve-dashboard",
+    path: "/lovelace/0",
+    theme: "New Year's Eve 👻",
+  },
+  {
+    name: "theme-easter-dashboard",
+    path: "/lovelace/0",
+    theme: "Easter 👻",
+  },
+  {
+    name: "theme-kings-day-dashboard",
+    path: "/lovelace/0",
+    theme: "King's Day 👻",
+  },
+  {
+    name: "theme-diwali-dashboard",
+    path: "/lovelace/0",
+    theme: "Diwali 👻",
+  },
+  {
+    name: "theme-lunar-new-year-dashboard",
+    path: "/lovelace/0",
+    theme: "Lunar New Year 👻",
+  },
+  {
+    name: "theme-ramadan-and-eid-dashboard",
+    path: "/lovelace/0",
+    theme: "Ramadan and Eid 👻",
+  },
+  {
+    name: "theme-hanukkah-dashboard",
+    path: "/lovelace/0",
+    theme: "Hanukkah 👻",
+  },
+  {
+    name: "theme-valentines-day-dashboard",
+    path: "/lovelace/0",
+    theme: "Valentine's Day 👻",
+  },
+  {
+    name: "theme-wedding-dashboard",
+    path: "/lovelace/0",
+    theme: "Wedding 👻",
+  },
+  {
+    name: "theme-pride-dashboard",
+    path: "/lovelace/0",
+    theme: "Pride 👻",
+  },
+  {
+    name: "theme-birthday-dashboard",
+    path: "/lovelace/0",
+    theme: "Birthday 👻",
+  },
 ];
+
+// Every theme in the template editor too: its page shows the colours it
+// gives code, next to the dashboard. The editor opens on Home Assistant's
+// own example template, with a bit of everything in it.
+shots.push(
+  ...shots
+    .filter((shot) => shot.theme && shot.name.endsWith("-dashboard"))
+    .map((shot) => ({
+      name: shot.name.replace(/-dashboard$/, "-template"),
+      path: "/developer-tools/template",
+      theme: shot.theme,
+    })),
+);
 
 /** The part of the window around a target, to crop the picture to. */
 async function around(
@@ -1731,19 +2232,26 @@ async function open(page: Page, path: string, language: string) {
 test.beforeEach(async ({ context }, testInfo) => {
   const { language, theme } = testInfo.project.metadata;
   const { tokens } = readState();
+  const shot = shots.find((candidate) => candidate.name === testInfo.title);
 
   // What the frontend would have stored after logging in and picking a
-  // theme and a language in the profile.
+  // theme and a language in the profile. One script for all of it: the
+  // order Playwright runs several in is not defined.
   await context.addInitScript(
-    ({ tokens, language, dark }) => {
+    ({ tokens, language, name, dark }) => {
       localStorage.setItem("hassTokens", JSON.stringify(tokens));
       localStorage.setItem(
         "selectedTheme",
-        JSON.stringify({ theme: "default", dark }),
+        JSON.stringify({ theme: name, dark }),
       );
       localStorage.setItem("selectedLanguage", JSON.stringify(language));
     },
-    { tokens, language, dark: theme === "dark" },
+    {
+      tokens,
+      language,
+      name: shot?.theme ?? "default",
+      dark: theme === "dark",
+    },
   );
 });
 
@@ -1756,6 +2264,15 @@ for (const shot of shots) {
     }
     const path = typeof shot.path === "function" ? shot.path() : shot.path;
     await open(page, path, language);
+    if (shot.theme) {
+      // Home Assistant puts the theme on after the page is drawn.
+      await page.waitForFunction(
+        (name) =>
+          (document.querySelector("home-assistant") as any)?.hass?.themes
+            ?.theme === name,
+        shot.theme,
+      );
+    }
     await shot.prepare?.(page, language);
 
     // No hover effect on whatever the mouse last touched, and a moment for

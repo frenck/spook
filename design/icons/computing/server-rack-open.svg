@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>rack, cabinet, open, door, server rack, door open</keywords>
+    <next-to>server, door-open, server-network</next-to>
+  </metadata>
+  <path d="M9.5 2H20.5C21.33 2 22 2.67 22 3.5V19C22 19.65 21.58 20.21 21 20.41V22H19V20.5H11V22H9V20.41C8.42 20.21 8 19.65 8 19V3.5C8 2.67 8.67 2 9.5 2ZM10 4V18.5H20V4ZM6.5 2V22L2 19.5V4.5ZM11.5 9.83H18.5V12.67H11.5ZM11.5 5.5H18.5V8.33H11.5ZM11.5 14.17H18.5V17H11.5ZM13 15.08V16.08H15V15.08ZM13 6.42V7.42H15V6.42ZM13 10.75V11.75H15V10.75Z"/>
+</svg>

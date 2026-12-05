@@ -5,25 +5,63 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5e3c9a68593f9d61",
-      "source": "60ed3cbc874df201",
+      "hash": "91a52c6890fe1337",
+      "source": "35839bf3afe5740c",
       "glossary": {
+        "action": "actie",
         "entity": "entiteit",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "156e6df961b09afe",
-      "source": "874b99f7069d32fa",
+      "hash": "945ee6f42e7a1195",
+      "source": "a1ba88719ad1850b",
       "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
         "entity": "entiteit",
         "helper": "helper"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "696e294b77af2fb6",
+      "source": "2d13e3b40ceb531c",
+      "glossary": {
+        "action": "actie",
+        "integration": "integratie"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-sampling",
+      "hash": "4d4ae0f75d9b230f",
+      "source": "6e5d4909bc91bc04",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "helper": "helper",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "trigger": "trigger",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",
@@ -41,8 +79,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "2beac48741000ab8",
-      "source": "6cd07a4e014ead82",
+      "hash": "2b7a0b682f3f31b2",
+      "source": "660924f4790d972c",
       "glossary": {
         "Helpers": "Helpers",
         "Settings": "Instellingen",
@@ -50,11 +88,12 @@
         "device": "apparaat",
         "entity": "entiteit",
         "helper": "helper",
+        "integration": "integratie",
         "label": "label",
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }

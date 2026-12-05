@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>door, motorized door, door operator, cover, opening, moving</keywords>
+    <next-to>door-open, door-closed, arrow-up-box</next-to>
+  </metadata>
+  <path d="M12 3H19C20.11 3 21 3.89 21 5V13H19V5H12V19H14V21H2V19H3V5H10C10 3.89 10.89 3 12 3ZM16 18L19 15L22 18H20V22H18V18ZM5 11V13H7V11Z"/>
+</svg>

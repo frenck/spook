@@ -1,0 +1,33 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "keba_keenergy",
+  "repository": "superbox-dev/keba_keenergy",
+  "name": "KEBA KeEnergy",
+  "device": "KEBA KeEnergy heat pump controller (AP 440)",
+  "reviewed": {
+    "ref": "v1.12.2",
+    "manifest_sha256": "245cc004f69819ee6302d1f2ef21ad0998ded5cdd238ba5b455dac29a08c8407",
+    "config_flow_sha256": "0edfdd55a37db97862dbb3414de43a74e11808b9477a382365a8799d7faae779",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:14-20 matches _keba-device._tcp with the name ap440*. config_flow.py:239-253 indexes the TXT key serialnumber (244), so an announcement without it never gets a card, then shows the confirm card"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_keba-device._tcp.local.",
+        "name": "ap440*"
+      },
+      "require": [
+        {
+          "check": "property_present",
+          "key": "serialnumber"
+        }
+      ],
+      "class": "b",
+      "evidence": "manifest.json:15-18. config_flow.py:244 indexes serialnumber, so Spook asks for it. Upstream's tests/test_config_flow_data.py announces the controller as ap4400 with devicename AP 440/H-A and a serialnumber. Home Assistant's keba is the KeContact wallbox, a different product without discovery"
+    }
+  ]
+}

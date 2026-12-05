@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>xy, cie, gamut, chromaticity, color space</keywords>
+    <next-to>color-helper, palette, lightbulb</next-to>
+  </metadata>
+  <path d="M5 21C3 16 2.6 9 3.6 5.5C4.5 2.4 7.6 2.4 10.2 4.6C13.5 7.4 18 12 21 15ZM6.4 18.7L17 13.4C15 11.3 11.9 8.2 9.1 5.8C7.7 4.6 6 4.6 5.5 6.2C4.6 9.2 5 14.6 6.4 18.7ZM7.4 16.4L7.6 8.2L14.4 13.6Z"/>
+</svg>

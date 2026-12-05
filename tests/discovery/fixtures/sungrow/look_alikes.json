@@ -1,0 +1,33 @@
+[
+  {
+    "about": "A WiNet-S dongle without an inverter behind it yet: the serial field is empty",
+    "type": "_http._tcp.local.",
+    "name": "WiNet-WebServer._http._tcp.local.",
+    "hostname": "espressif.local.",
+    "ip_address": "192.168.1.81",
+    "port": 80,
+    "properties": {
+      "inverter": "1;9732;;1;516;SG3.6RS;1;1;"
+    }
+  },
+  {
+    "about": "A WiNet-S dongle that says too little to have a serial field",
+    "type": "_http._tcp.local.",
+    "name": "WiNet-WebServer._http._tcp.local.",
+    "hostname": "espressif.local.",
+    "ip_address": "192.168.1.82",
+    "port": 80,
+    "properties": {
+      "inverter": "1;9732"
+    }
+  },
+  {
+    "about": "A WiNet-S dongle without the inverter value at all",
+    "type": "_http._tcp.local.",
+    "name": "WiNet-WebServer._http._tcp.local.",
+    "hostname": "espressif.local.",
+    "ip_address": "192.168.1.83",
+    "port": 80,
+    "properties": {}
+  }
+]

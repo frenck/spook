@@ -22,6 +22,15 @@ if TYPE_CHECKING:
 # genuinely change what comes back.
 _LOCAL_PREFIXES = ("/local/", "/hacsfiles/")
 
+# HACS serves `<config>/www/community` as `/hacsfiles`, and Home Assistant
+# serves `<config>/www` as `/local`. So `/local/community/card/card.js` and
+# `/hacsfiles/card/card.js` are one file on disk, and listing both loads the
+# card twice. Both get the `/hacsfiles/` form in the key: that is the one HACS
+# writes and keeps updating, so most existing keys, and the issue IDs made
+# from them, stay what they were.
+_HACS_PREFIX = "/hacsfiles/"
+_HACS_THROUGH_LOCAL_PREFIX = "/local/community/"
+
 # Separates the resource type from what it points at, in the key that decides
 # whether two resources are the same one.
 _SEPARATOR = "|"
@@ -37,12 +46,20 @@ def _target(url: str) -> str:
 
     For a local file the query string is cache busting, so `card.js?v=1` and
     `card.js?v=2` are one file, and the browser loading both is what breaks
-    the card. For anything else the query can be the difference between two
-    real files, so only an exact repeat counts.
+    the card. So is a fragment, like `card.js#v2`: the server never sees
+    it. For anything else the query can be the difference between two real
+    files, so only an exact repeat counts.
+
+    A card installed by HACS can be reached two ways, so `/local/community/`
+    is spelled as `/hacsfiles/` here to make both land on one key.
     """
-    if is_local(url):
-        return url.split("?", 1)[0]
-    return url
+    if not is_local(url):
+        return url
+
+    path = url.split("#", 1)[0].split("?", 1)[0]
+    if path.startswith(_HACS_THROUGH_LOCAL_PREFIX):
+        return _HACS_PREFIX + path.removeprefix(_HACS_THROUGH_LOCAL_PREFIX)
+    return path
 
 
 def group_key(item: dict) -> str:
@@ -61,27 +78,44 @@ def target_of(key: str) -> str:
     return key.split(_SEPARATOR, 1)[-1]
 
 
+def shown_name(key: str, urls: list[str]) -> str:
+    """Return the name to show for a duplicated resource.
+
+    The key spells a HACS card as `/hacsfiles/`, which may not be how it is
+    listed. When every copy uses one spelling, that spelling is the name, so
+    nobody is sent looking for a URL they never wrote down.
+    """
+    listed = {url.split("?", 1)[0] if is_local(url) else url for url in urls}
+    if len(listed) == 1:
+        return listed.pop()
+
+    return target_of(key)
+
+
 def find_duplicates(items: Iterable[dict]) -> dict[str, list[str]]:
-    """Return every resource listed more than once, by what it points at."""
+    """Return every resource the browser ends up loading twice.
+
+    That takes two different URLs for one file. The same URL listed twice is
+    loaded once, whatever the type. The dashboard skips a `js` or `css` URL it
+    already loaded, the browser runs a `module` once per URL, and a type the
+    dashboard does not know is never loaded at all.
+
+    So only a local file can end up here: behind two cache busters, or listed
+    through both `/hacsfiles/` and `/local/community/`. Anything else is keyed
+    on its exact URL, and an exact repeat of it is untidy, but harmless.
+    """
     seen: dict[str, list[str]] = {}
     for item in items:
         if item.get("url"):
             seen.setdefault(group_key(item), []).append(item["url"])
 
-    return {key: urls for key, urls in seen.items() if len(urls) > 1}
+    return {key: urls for key, urls in seen.items() if len(set(urls)) > 1}
 
 
 def describe(key: str, urls: list[str]) -> str:
     """Return one line naming a duplicated resource."""
-    unique = sorted(set(urls))
-    if len(unique) == 1:
-        # Name it as it appears in the list. For a local resource the target
-        # is the path with the query taken off, so reporting that would send
-        # somebody looking for a URL that is not in there.
-        return f"- `{unique[0]}`, listed {len(urls)} times"
-
-    listed = ", ".join(f"`{url}`" for url in unique)
-    return f"- `{target_of(key)}`, listed {len(urls)} times: {listed}"
+    listed = ", ".join(f"`{url}`" for url in sorted(set(urls)))
+    return f"- `{shown_name(key, urls)}`, listed {len(urls)} times: {listed}"
 
 
 def redundant_item_ids(items: Iterable[dict], key: str) -> list[str]:
@@ -91,9 +125,19 @@ def redundant_item_ids(items: Iterable[dict], key: str) -> list[str]:
     this exists to clean up, a card updated by adding a resource for the new
     version instead of editing the old one, that is the version somebody
     actually meant to end up with.
+
+    Unless one of them is a `/hacsfiles/` copy: then the last of those is
+    kept. HACS only ever maintains its own `/hacsfiles/` entry, and adds it
+    back when it is gone. Clearing it in favour of a `/local/community/` copy
+    brings the duplicate straight back on the next HACS update.
     """
     matching = [item for item in items if item.get("url") and group_key(item) == key]
-    return [item["id"] for item in matching[:-1] if item.get("id")]
+    if not matching:
+        return []
+
+    from_hacs = [item for item in matching if item["url"].startswith(_HACS_PREFIX)]
+    kept = (from_hacs or matching)[-1]
+    return [item["id"] for item in matching if item is not kept and item.get("id")]
 
 
 def is_yaml_managed(resources: object) -> bool:

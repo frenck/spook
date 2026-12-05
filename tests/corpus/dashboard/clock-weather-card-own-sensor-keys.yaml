@@ -1,15 +1,17 @@
 source: https://community.home-assistant.io/t/clock-weather-card-help-with-styling-needed/918616/7
 note: >-
   clock-weather-card names its sun and sensors under keys of its own
-  (sun_entity, temperature_sensor, humidity_sensor). Only `entity` is read.
+  (sun_entity, temperature_sensor, humidity_sensor). `entity` is read, and so
+  is `sun_entity`, as a custom card's own key ending in `_entity`.
 out_of_scope: >-
   Spook reads the keys every card shares (entity, entities, entity_id and
-  friends) and the card shapes it claims, Bubble Card and the Mushroom
-  template card's area. Keys a custom card invents for itself are not read.
+  friends), a custom card's own keys ending in `_entity`, and the card shapes
+  it claims, Bubble Card and the Mushroom template card's area. Other keys a
+  custom card invents for itself, like `temperature_sensor`, are not read.
 expect:
   entities:
-    find: [weather.home]
-    not_find: [sun.sun, sensor.outdoor_temperature, sensor.outdoor_humidity]
+    find: [weather.home, sun.sun]
+    not_find: [sensor.outdoor_temperature, sensor.outdoor_humidity]
 ---
 type: custom:clock-weather-card
 entity: weather.home

@@ -1,0 +1,22 @@
+[
+  {
+    "about": "A generic UPnP basic device on the same network: not an Innoxel controller",
+    "protocol": "ssdp",
+    "ssdp_usn": "uuid:0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0::urn:schemas-upnp-org:device:Basic:1",
+    "ssdp_st": "urn:schemas-upnp-org:device:Basic:1",
+    "ssdp_location": "http://192.168.1.71:49152/description.xml",
+    "ssdp_udn": "uuid:0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0",
+    "ssdp_headers": {
+      "ST": "urn:schemas-upnp-org:device:Basic:1",
+      "USN": "uuid:0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0::urn:schemas-upnp-org:device:Basic:1",
+      "LOCATION": "http://192.168.1.71:49152/description.xml",
+      "_udn": "uuid:0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
+    },
+    "upnp": {
+      "deviceType": "urn:schemas-upnp-org:device:Basic:1",
+      "friendlyName": "Building controller",
+      "manufacturer": "Example Building Systems",
+      "UDN": "uuid:0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0"
+    }
+  }
+]

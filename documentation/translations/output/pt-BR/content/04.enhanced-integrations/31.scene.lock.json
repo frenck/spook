@@ -5,40 +5,139 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "f83690effcdf9117",
-      "source": "4a4f620be50447ae",
+      "hash": "8c04b4fec67e69c1",
+      "source": "f2a6a77fe28f0632",
       "glossary": {
+        "action": "ação",
+        "restart": "reiniciar",
         "scene": "cena",
         "state": "estado"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "intro",
-      "hash": "faea0f383a206e9a",
-      "source": "998fdd7874d917f4",
+      "hash": "cedc33fa048ebd08",
+      "source": "e93503b4a4d81ba7",
       "glossary": {
+        "action": "ação",
+        "area": "área",
         "entity": "entidade",
         "entity ID": "ID da entidade",
+        "floor": "andar",
+        "label": "etiqueta",
         "repair": "reparo",
+        "restart": "reiniciar",
         "scene": "cena"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
+    },
+    {
+      "id": "actions",
+      "hash": "24c3667f9c5f6f39",
+      "source": "50f645b66c071c7e",
+      "glossary": {
+        "action": "ação",
+        "entity": "entidade",
+        "scene": "cena"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "snapshot",
+      "hash": "cc7d3a4dc2842499",
+      "source": "09ef1b736543b692",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "floor": "andar",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "scene": "cena",
+        "script": "script",
+        "state": "estado",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "restore",
+      "hash": "edd17c4a1bd64caf",
+      "source": "2269a8a32d9f3bc8",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Transition": "Transição",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "entity": "entidade",
+        "integration": "integração",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "state": "estado",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "forget",
+      "hash": "10396f830d7e9402",
+      "source": "11a2479e2dfee351",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "label": "etiqueta",
+        "scene": "cena",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
     },
     {
       "id": "repairs",
-      "hash": "045c5afb0da5210e",
-      "source": "e381fda38801e0c1",
+      "hash": "4f91608c0a418946",
+      "source": "1ec9dce787c8f253",
       "glossary": {
         "dashboard": "dashboard",
+        "label": "etiqueta",
         "repair": "reparo",
         "repairs dashboard": "página de reparos",
         "scene": "cena"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-referenced-entities",

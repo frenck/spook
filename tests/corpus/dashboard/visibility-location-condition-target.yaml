@@ -1,0 +1,22 @@
+source: https://github.com/home-assistant/frontend/blob/dev/src/panels/lovelace/common/validate-condition.ts
+note: >-
+  Card shown only while somebody is in the zones of a target. The target picks
+  zones by device among others, and an exclude takes some out again; both are
+  read, nested in an or as well.
+expect:
+  devices:
+    find:
+      - 3d4e5f60718293a4b5c6d7e8f90a1b2c
+      - 4e5f60718293a4b5c6d7e8f90a1b2c3d
+---
+type: tile
+entity: person.anne
+visibility:
+  - condition: or
+    conditions:
+      - condition: location
+        entity: person.anne
+        target:
+          device_id: 3d4e5f60718293a4b5c6d7e8f90a1b2c
+          exclude:
+            device_id: 4e5f60718293a4b5c6d7e8f90a1b2c3d

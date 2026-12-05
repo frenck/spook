@@ -1,0 +1,28 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 2,
+  "domain": "gree_infrared",
+  "name": "Gree Infrared",
+  "device": "Air conditioner (Gree protocol)",
+  "reviewed": {
+    "ref": "2026.12.0",
+    "manifest_sha256": "c5c268875f812c6cfbf1ccb661873418341999725b8d5025deb4480e6ca445cd",
+    "config_flow_sha256": "f84344bd79947c75865793fa82bae9dd32c12b1a9d3195adbed735288ea3fe4f",
+    "other_files_sha256": {
+      "climate.py": "7557a950544b4304b67e67a9e9ebc484e6f0b995ac2d4314e7f02f825d3a7b57"
+    },
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py:96-101 sets up from the user step and aborts without an infrared emitter. climate.py:294 decodes what a receiver hears with GreeAcCommand. Onida Infrared is a virtual integration supported by this one"
+  },
+  "rules": [
+    {
+      "protocol": "infrared",
+      "kind": "F",
+      "match": {
+        "decoders": ["GreeAcCommand"]
+      },
+      "evidence": "GreeAcCommand accepts 40 SmartIR@3dca407 climate files (23 makers: gree 10, tadiran 3, toyotomi 2, junkers 2) and 8 Flipper-IRDB@d126fb1 AC files (gree 3, osaka 1, sharp 1, sinclair 1), 0 outside air conditioners. Rule F, 1 frame. infrared-protocols 10.8.0."
+    }
+  ]
+}

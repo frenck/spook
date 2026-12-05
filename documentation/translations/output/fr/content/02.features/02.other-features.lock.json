@@ -18,8 +18,8 @@
     },
     {
       "id": "intro",
-      "hash": "d5ace0f6952873d8",
-      "source": "bc779e482b62634b",
+      "hash": "681a769b43c25fcf",
+      "source": "3fc8d4f5d3d6ed2d",
       "glossary": {
         "action": "action",
         "condition": "condition",
@@ -27,7 +27,7 @@
         "trigger": "déclencheur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
@@ -336,8 +336,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "de4108458e6b0a2d",
-      "source": "c798b51a6f8bce1a",
+      "hash": "79430a07a02ef7d1",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -373,7 +373,7 @@
         "string": "chaîne"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "integration-added",
@@ -669,8 +669,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "66728e27be93d177",
-      "source": "866a5e56881d8fca",
+      "hash": "3a4522928e0728fb",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -720,7 +720,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -749,6 +749,42 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-signed-in",
+      "hash": "94024b016cff75b1",
+      "source": "d654229687fc88f9",
+      "glossary": {
+        "When": "Quand",
+        "Add trigger": "Ajouter un déclencheur",
+        "People": "Personnes",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "action": "action",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "label": "étiquette",
+        "script": "script",
+        "trigger": "déclencheur",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example triggers in YAML": "exemples de déclencheurs en YAML",
+        "trigger properties": "propriétés du déclencheur",
+        "trigger options": "options du déclencheur",
+        "trigger name": "nom du déclencheur",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "newly added trigger": "nouveau déclencheur",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "all-of-these-happened",
@@ -833,8 +869,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "dda7cfebfc35a0dd",
-      "source": "8adbd6b409afb132",
+      "hash": "735d19a26399c389",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -871,12 +907,12 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "bee669604fbfe3f3",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "1757ff28e7f3a58f",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -910,12 +946,12 @@
         "string": "chaîne"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "231e853a9cb5ee53",
-      "source": "864d0b78f09b0013",
+      "hash": "af73b903a9ea6a33",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -949,7 +985,7 @@
         "string": "chaîne"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",
@@ -995,8 +1031,8 @@
     },
     {
       "id": "condition-turned-true",
-      "hash": "9f96320596120c3e",
-      "source": "c79a0294fdf0f2ed",
+      "hash": "5f53eabaa204aa98",
+      "source": "ecaf6dc45a716353",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -1012,6 +1048,7 @@
         "condition": "condition",
         "cover": "ouverture",
         "entity": "entité",
+        "helper": "entrée",
         "label": "étiquette",
         "script": "script",
         "state": "état",
@@ -1032,7 +1069,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-01"
     },
     {
       "id": "conditions",
@@ -1122,6 +1159,41 @@
       },
       "model": "manual",
       "date": "2026-11-26"
+    },
+    {
+      "id": "somebody-is-signed-in",
+      "hash": "9761f855f5c27a88",
+      "source": "6dd96bb7425e9628",
+      "glossary": {
+        "And if": "Et si",
+        "Add condition": "Ajouter une condition",
+        "People": "Personnes",
+        "Save": "Enregistrer",
+        "Attribute": "Attribut",
+        "Type": "Type",
+        "Required": "Obligatoire",
+        "attribute": "attribut",
+        "automation": "automatisation",
+        "condition": "condition",
+        "dashboard": "tableau de bord",
+        "label": "étiquette",
+        "user": "utilisateur",
+        "how to use it": "comment l'utiliser",
+        "technical details": "détails techniques",
+        "known limitations": "limites connues",
+        "example conditions in YAML": "exemples de conditions en YAML",
+        "condition properties": "propriétés de la condition",
+        "condition options": "options de la condition",
+        "condition name": "nom de la condition",
+        "default / example": "par défaut / exemple",
+        "Spook's influence": "influence de Spook",
+        "newly added condition": "nouvelle condition",
+        "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "cooldown",

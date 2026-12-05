@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 2,
+  "domain": "benq_projector_infrared",
+  "name": "BenQ Projector Infrared",
+  "device": "BenQ projector",
+  "reviewed": {
+    "ref": "2026.12.0",
+    "manifest_sha256": "a77801e2275dab42877d353211e38154520ce19748c8bda8e79c8537093d789f",
+    "config_flow_sha256": "d504dcaeb50571dcfd14ab4e03ee026c6f6527184a66c558ca369d9307c31f40",
+    "other_files_sha256": {
+      "media_player.py": "32f5b51556fcaa10d9c66a4e951c2e91f733e18b32ae4d93c4720870a2a8b604"
+    },
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py:70-75 sets up from the user step and aborts without an infrared emitter. media_player.py:10 sends the codes of BenQProjectorCode, and media_player.py:214-215 takes what a receiver hears with NECCommand on the projector's address, 0x3000"
+  },
+  "rules": [
+    {
+      "protocol": "infrared",
+      "kind": "A",
+      "match": {
+        "decoder": "NECCommand",
+        "address": "0x3000",
+        "codes": ["benq.projector.BenQProjectorCode"]
+      },
+      "commands": 2,
+      "evidence": "NEC 0x3000. Flipper-IRDB@d126fb1: 9 of 9 files benq. Rule A, 2 codes. infrared-protocols 10.8.0."
+    }
+  ]
+}

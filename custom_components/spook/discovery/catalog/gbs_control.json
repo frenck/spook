@@ -1,0 +1,27 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "gbs_control",
+  "repository": "hudsonbrendon/ha-gbs-control",
+  "name": "GBS Control",
+  "device": "GBS-8200 scaler running GBS-Control",
+  "reviewed": {
+    "ref": "v1.0.0",
+    "manifest_sha256": "a6c7960c3f4f696dc3692cd451e227b8b3f8c965e5880d86b7edfa7dd3831151",
+    "config_flow_sha256": "063ed938bd4b0a412270a0bb09f7a2431cf2e81d55fd6b8489dac4592ad05d9f",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:12 announces _http._tcp named gbscontrol. config_flow.py:69-83 takes every announcement that reaches it, keys it on the host name and shows a confirm form; the connection check waits until the person confirms (95-100). The GBS-Control firmware (ramapcsx2/gbs-control, gbs-control.ino) starts mDNS as gbscontrol and adds an _http._tcp service on port 80"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_http._tcp.local.",
+        "name": "gbscontrol*"
+      },
+      "class": "a",
+      "evidence": "manifest.json:12. GBS-Control's gbs-control.ino calls MDNS.begin(\"gbscontrol\") and MDNS.addService(\"http\", \"tcp\", 80), so the instance is named gbscontrol. No built-in integration takes an _http._tcp name starting gbscontrol"
+    }
+  ]
+}

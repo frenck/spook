@@ -1,0 +1,29 @@
+[
+  {
+    "about": "A web server whose name only contains lgw: Home Assistant's *lgw* matches it, upstream turns it away",
+    "type": "_http._tcp.local.",
+    "name": "Openlgw Portal._http._tcp.local.",
+    "hostname": "openlgw.local.",
+    "ip_address": "192.168.1.42",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A web server named mlgw in lower case: upstream wants MLGW, capitals and all",
+    "type": "_http._tcp.local.",
+    "name": "mlgw-proxy._http._tcp.local.",
+    "hostname": "mlgw-proxy.local.",
+    "ip_address": "192.168.1.43",
+    "port": 80,
+    "properties": {}
+  },
+  {
+    "about": "A web server named blgw in lower case: upstream wants BLGW, capitals and all",
+    "type": "_http._tcp.local.",
+    "name": "blgw-backup._http._tcp.local.",
+    "hostname": "nas.local.",
+    "ip_address": "192.168.1.44",
+    "port": 80,
+    "properties": {}
+  }
+]

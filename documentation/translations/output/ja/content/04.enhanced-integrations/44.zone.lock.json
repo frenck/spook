@@ -32,14 +32,16 @@
     },
     {
       "id": "actions",
-      "hash": "3bc5d5d4fb81e277",
-      "source": "ffe2ee49494b50b5",
+      "hash": "c0cacc8d4f2fbe06",
+      "source": "867f237b885c955f",
       "glossary": {
         "action": "アクション",
+        "automation": "オートメーション",
+        "script": "スクリプト",
         "zone": "ゾーン"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-zone",

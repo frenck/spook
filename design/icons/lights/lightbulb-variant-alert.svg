@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>lightbulb variant, alert, unavailable, fault, storing</keywords>
+    <next-to>lightbulb-variant, lightbulb-variant-outline, lightbulb-alert</next-to>
+  </metadata>
+  <path d="M18 9C18 11.38 16.81 13.47 15 14.74V17C15 17.55 14.55 18 14 18H8C7.45 18 7 17.55 7 17V14.74C5.19 13.47 4 11.38 4 9C4 5.13 7.13 2 11 2C14.87 2 18 5.13 18 9ZM13.71 8.29C13.32 7.9 12.68 7.9 12.29 8.29L11 9.59L9.71 8.29C9.32 7.9 8.68 7.9 8.29 8.29C7.9 8.68 7.9 9.32 8.29 9.71L10 11.41V16H12V11.41L13.71 9.71C14.1 9.32 14.1 8.68 13.71 8.29ZM20 7H22V13H20ZM8 20H14V21C14 21.55 13.55 22 13 22H9C8.45 22 8 21.55 8 21ZM20 15H22V17H20Z"/>
+</svg>

@@ -1,0 +1,286 @@
+<script setup lang="ts">
+/**
+ * The picture of the whole home: the house or the one roof, the areas in
+ * it, and what stands beside it. Dragged, zoomed and fitted by hand; it
+ * never moves on its own.
+ *
+ * On top of it, where it does not move along: where you are, zoom, and the
+ * legend.
+ */
+import { computed, useTemplateRef } from "vue";
+import { useHass } from "../../hass";
+import { usePanZoom } from "../../composables/pan-zoom";
+import { useStrings } from "../../composables/strings";
+import type { DrawnArea, Home, Layout, Mark } from "../../xray";
+import SpookGhost from "../SpookGhost.vue";
+import XrayTile from "./XrayTile.vue";
+
+const props = defineProps<{
+  home: Home;
+  layout: Layout;
+  /** What needs a look in an area, in words. */
+  heardOf: (area: DrawnArea) => string[];
+}>();
+const t = useStrings();
+const hass = useHass();
+
+const box = useTemplateRef<HTMLElement>("box");
+const size = computed(() => ({
+  width: props.layout.width,
+  height: props.layout.height,
+}));
+const {
+  transform,
+  gliding,
+  zoomIn,
+  zoomOut,
+  fit,
+  canZoomIn,
+  canZoomOut,
+  handlers,
+  onClickCapture,
+} = usePanZoom(box, size);
+
+// The floor names beside the house are for the eye. A screen reader hears
+// the floor with each area instead, where it means something.
+const floorOf = computed(
+  () =>
+    new Map(
+      props.home.floors.flatMap((floor) =>
+        floor.areas.map((area) => [area.id, floor.name] as const),
+      ),
+    ),
+);
+
+const legend = computed((): { mark: Mark; label: string; text?: string }[] => [
+  { mark: "device", label: t("xray.legend.device") },
+  {
+    mark: "hub",
+    label: t("xray.legend.hub"),
+    text: t("xray.legend.hub_text"),
+  },
+  { mark: "unreachable", label: t("xray.legend.unreachable") },
+  { mark: "low", label: t("xray.legend.low") },
+  { mark: "off", label: t("xray.legend.off") },
+]);
+
+const place = (box: {
+  x: number;
+  y: number;
+  width: number;
+  height?: number;
+}) => ({
+  left: `${box.x}px`,
+  top: `${box.y}px`,
+  width: `${box.width}px`,
+  ...(box.height === undefined ? {} : { height: `${box.height}px` }),
+});
+</script>
+
+<template>
+  <div
+    ref="box"
+    class="xray-canvas relative min-h-90 overflow-hidden select-none"
+    tabindex="0"
+    role="group"
+    :aria-label="t('xray.picture.label')"
+    v-on="handlers"
+    @click.capture="onClickCapture"
+  >
+    <div
+      class="xray-world absolute top-0 left-0"
+      :class="{ gliding }"
+      :style="{
+        width: `${layout.width}px`,
+        height: `${layout.height}px`,
+        transform,
+      }"
+      data-xray-world
+      :data-shape="layout.shape"
+    >
+      <svg
+        class="absolute inset-0"
+        :width="layout.width"
+        :height="layout.height"
+        aria-hidden="true"
+      >
+        <path
+          v-for="(line, index) in layout.lines"
+          :key="index"
+          class="xray-line"
+          :data-kind="line.kind"
+          :d="line.d"
+        />
+      </svg>
+
+      <SpookGhost
+        :light="!hass.themes.darkMode"
+        class="absolute"
+        mood="happy"
+        :size="layout.ghost.size"
+        :style="{ left: `${layout.ghost.x}px`, top: `${layout.ghost.y}px` }"
+      />
+
+      <div
+        v-for="rail in layout.rails"
+        :key="rail.floor.id"
+        class="xray-rail absolute left-0 w-26 -translate-y-1/2 text-right"
+        :style="{ top: `${rail.y}px` }"
+        aria-hidden="true"
+      >
+        {{ rail.floor.name }}
+        <small>{{
+          t("xray.floor_devices", { count: rail.floor.devices })
+        }}</small>
+      </div>
+
+      <div
+        v-for="empty in layout.emptyFloors"
+        :key="empty.floor.id"
+        class="absolute flex items-center justify-center rounded-[14px] border border-dashed border-(--xray-border) text-[12px] text-(--xray-dimmed)"
+        :style="place(empty)"
+      >
+        <span class="sr-only">
+          {{ t("xray.empty_floor_named", { floor: empty.floor.name }) }}
+        </span>
+        <span aria-hidden="true">{{ t("xray.empty_floor") }}</span>
+      </div>
+
+      <XrayTile
+        v-for="tile in layout.tiles"
+        :key="tile.area.id"
+        :tile="tile"
+        :floor="floorOf.get(tile.area.id)"
+        :heard="heardOf(tile.area)"
+      />
+
+      <RouterLink
+        v-if="layout.corner"
+        to="/xray/no-room"
+        class="xray-corner absolute flex flex-col"
+        :style="place(layout.corner)"
+        :aria-label="t('xray.corner.label', { count: home.noRoom.length })"
+        draggable="false"
+        data-xray-corner
+      >
+        <span
+          class="flex h-5 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
+          aria-hidden="true"
+        >
+          <UIcon
+            name="i-mdi-help-circle-outline"
+            class="size-4.5 text-(--xray-muted)"
+          />
+          {{ t("xray.corner.title") }}
+          <span class="xray-count ms-auto">{{ home.noRoom.length }}</span>
+        </span>
+        <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
+          <span
+            v-for="device in home.noRoom"
+            :key="device.id"
+            class="xray-square"
+            :data-mark="device.mark"
+          />
+        </span>
+        <span
+          class="mt-auto flex items-center gap-1 pt-2 text-[12px] font-semibold text-(--xray-primary)"
+          aria-hidden="true"
+        >
+          {{ t("xray.corner.give") }}
+          <UIcon name="i-mdi-chevron-right" class="size-3.5" />
+        </span>
+      </RouterLink>
+
+      <div
+        v-if="layout.looseHead"
+        class="absolute"
+        :style="place(layout.looseHead)"
+        data-xray-loose
+      >
+        <p class="xray-head flex items-center gap-1.5">
+          <UIcon name="i-mdi-help-circle-outline" class="size-3.5" />
+          {{ t("xray.loose.title") }}
+          <small v-if="!layout.looseHead.beside" class="ms-1">
+            {{ t(`xray.loose.${layout.shape}`) }}
+          </small>
+        </p>
+        <p
+          v-if="layout.looseHead.beside"
+          class="mt-1 text-[11px] leading-snug text-(--xray-dimmed)"
+        >
+          {{ t(`xray.loose.${layout.shape}`) }}
+        </p>
+      </div>
+
+      <p
+        v-if="layout.noFloors"
+        class="xray-head absolute"
+        :style="place(layout.noFloors)"
+        data-xray-no-floors
+      >
+        {{ t("xray.no_floors.title") }}
+        <small class="ms-1">{{ t("xray.no_floors.text") }}</small>
+      </p>
+    </div>
+
+    <!-- What floats on the picture: it does not move along. -->
+    <div
+      class="xray-float absolute top-4 left-4 flex h-11 items-center gap-1.5 px-3.5 text-sm font-semibold text-(--xray-highlighted)"
+    >
+      <UIcon name="i-mdi-home-outline" class="size-4 text-(--xray-dimmed)" />
+      {{ t("xray.whole_home") }}
+    </div>
+
+    <div
+      class="xray-float absolute right-4 bottom-4 flex flex-col p-1"
+      @pointerdown.stop
+      @wheel.stop
+    >
+      <UButton
+        icon="i-mdi-plus"
+        color="neutral"
+        variant="ghost"
+        :aria-label="t('xray.picture.zoom_in')"
+        :disabled="!canZoomIn"
+        @click="zoomIn"
+      />
+      <UButton
+        icon="i-mdi-minus"
+        color="neutral"
+        variant="ghost"
+        :aria-label="t('xray.picture.zoom_out')"
+        :disabled="!canZoomOut"
+        @click="zoomOut"
+      />
+      <UButton
+        icon="i-mdi-fit-to-screen-outline"
+        color="neutral"
+        variant="ghost"
+        :aria-label="t('xray.picture.fit')"
+        @click="fit"
+      />
+    </div>
+
+    <ul
+      class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-[11px] sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
+      :aria-label="t('xray.legend.label')"
+      @pointerdown.stop
+      @wheel.stop
+    >
+      <li
+        v-for="item in legend"
+        :key="item.mark"
+        class="flex items-center gap-2"
+      >
+        <span class="xray-square" :data-mark="item.mark" aria-hidden="true" />
+        {{ item.label }}
+        <span
+          v-if="item.text"
+          class="font-normal text-(--xray-dimmed) max-sm:hidden"
+        >
+          {{ item.text }}
+        </span>
+      </li>
+    </ul>
+  </div>
+</template>

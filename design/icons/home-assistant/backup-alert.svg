@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>backup, cloud, failed, error, alert, upload</keywords>
+    <next-to>cloud-upload, backup-restore, cloud-alert</next-to>
+  </metadata>
+  <path d="M9.5 17.3H5.68Q3.74 17.3 2.37 15.97Q1 14.62 1 12.69Q1 11.04 1.99 9.74Q3 8.43 4.61 8.08Q5.15 6.12 6.74 4.92Q8.34 3.7 10.35 3.7Q12.84 3.7 14.57 5.43Q16.3 7.16 16.3 9.65Q17.26 9.76 18 10.27V16.67Q17.07 17.3 15.88 17.3H11.2V11.22L12.56 12.54L13.75 11.35L10.35 7.95L6.95 11.35L8.14 12.54L9.5 11.22ZM20 7H22V13H20ZM20 17V15H22V17Z"/>
+</svg>

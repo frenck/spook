@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "637ad33d472325b4",
-      "source": "2d9cb02279deaf3e",
+      "hash": "be7a1f1e5ad31f1a",
+      "source": "5878cf0a59674eac",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -15,12 +15,12 @@
         "datetime": "日期时间"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "c659b9a628212121",
-      "source": "4b0d56434b5b3b42",
+      "hash": "7560e04415294418",
+      "source": "1334a89e6b50959c",
       "glossary": {
         "action": "动作",
         "automation": "自动化",
@@ -32,18 +32,20 @@
         "datetime": "日期时间"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "6cb89850a160433a",
-      "source": "6b808c121174299f",
+      "hash": "7af732fdcc431f3d",
+      "source": "6d26092c11789d2d",
       "glossary": {
         "action": "动作",
+        "automation": "自动化",
+        "script": "脚本",
         "datetime": "日期时间"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-an-input-datetime",
@@ -138,9 +140,57 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-an-input-datetime",
+      "hash": "3e05a345f6ddd638",
+      "source": "786db0a2752799c5",
+      "glossary": {
+        "Add action": "添加动作",
+        "Targets": "目标",
+        "Name": "名称",
+        "Has a date": "包含日期",
+        "Has a time": "包含时间",
+        "Initial value": "初始值",
+        "Icon": "图标",
+        "Save": "保存",
+        "Attribute": "属性",
+        "Type": "类型",
+        "Required": "必填",
+        "action": "动作",
+        "attribute": "属性",
+        "automation": "自动化",
+        "entity": "实体",
+        "entity ID": "实体标识符",
+        "helper": "辅助元素",
+        "icon": "图标",
+        "label": "标签",
+        "restart": "重启",
+        "script": "脚本",
+        "how to use it": "使用方法",
+        "technical details": "技术细节",
+        "known limitations": "已知限制",
+        "example actions in YAML": "YAML 动作示例",
+        "action properties": "动作属性",
+        "action data parameters": "动作数据参数",
+        "action name": "动作名称",
+        "action targets": "动作目标",
+        "action response": "动作响应",
+        "default / example": "默认值 / 示例",
+        "Spook's influence": "Spook 的作用",
+        "tools": "工具",
+        "newly added action": "新增动作",
+        "no response": "无响应",
+        "string": "字符串",
+        "boolean": "布尔值",
+        "datetime": "日期时间",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "2b3b36235baeda9e",
-      "source": "4759c34f27b633d5",
+      "hash": "dd0a8fb05f90295b",
+      "source": "f5d35fed2b0fdb34",
       "glossary": {
         "helper": "辅助元素",
         "script": "脚本",
@@ -148,7 +198,7 @@
         "datetime": "日期时间"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

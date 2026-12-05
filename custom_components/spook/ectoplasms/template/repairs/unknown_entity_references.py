@@ -27,8 +27,8 @@ from ....reference_extraction import (
     without_disabled_steps,
     without_never_rendered,
 )
-from ....repairs import AbstractSpookRepair
-from ....template_extraction import async_extract_entities_from_config
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
+from ....template_reading import async_entity_ids_in_configuration
 from ...automation.repairs.unknown_entity_references import (
     extract_entities_from_automation_config,
 )
@@ -37,14 +37,15 @@ from ..configuration import (
     YamlTemplateEntity,
     async_get_yaml_template_entities,
     async_is_current,
+    forget_options_of_all_but,
+    options_to_read,
     own_configuration,
 )
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import HomeAssistant
+    from ....exclusions import ExcludedKind
 
 
 class SpookRepair(AbstractSpookRepair):
@@ -65,30 +66,17 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_TEMPLATE_RELOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    # A helper's own entities: never suggested for what it lacks, and how
+    # the issue says where to find it.
+    inspect_entity_registry_fields = frozenset({"config_entry_id"})
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "template"
     inspect_on_reload = "template"
     automatically_clean_up_issues = True
-
-    _options: dict[str, tuple[Mapping[str, Any], dict[str, Any]]]
-
-    def __init__(self, hass: HomeAssistant) -> None:
-        """Initialize the repair."""
-        super().__init__(hass)
-        self._options = {}
-
-    def _options_of(self, entry: ConfigEntry) -> dict[str, Any]:
-        """Return the options of a helper as a mapping to read.
-
-        The same copy every round, a new one only when the helper gets new
-        options. A copy made every round would be a configuration no one asks
-        about again, kept by every reader that remembers what it read.
-        """
-        options = entry.options
-        copied = self._options.get(entry.entry_id)
-        if copied is None or copied[0] is not options:
-            copied = (options, dict(options))
-            self._options[entry.entry_id] = copied
-        return copied[1]
+    # A template from the UI is filed under its config entry, one from YAML
+    # under its entity, and each issue says which. Kept out by either.
+    excluded_by_label = "config_entry"
+    excluded_as_well = frozenset({"entity"})
 
     async def async_activate(self) -> None:
         """Activate the repair."""
@@ -123,19 +111,12 @@ class SpookRepair(AbstractSpookRepair):
         known_services = async_get_all_services(self.hass)
 
         entries = self.hass.config_entries.async_entries(self.domain)
-        # Whatever is gone is forgotten.
-        self._options = {
-            entry.entry_id: self._options[entry.entry_id]
-            for entry in entries
-            if entry.entry_id in self._options
-        }
+        forget_options_of_all_but(entries)
         for entry in entries:
-            self.possible_issue_ids.add(entry.entry_id)
-
-            options = self._options_of(entry)
+            options = options_to_read(entry)
             shadowed = names_given_to_templates(options)
-            referenced = await async_extract_entities_from_config(
-                self.hass, options, known_services, shadowed
+            referenced = await async_entity_ids_in_configuration(
+                options, shadowed, known_services=known_services
             )
 
             # Extracting the actions twice separates references that a step
@@ -155,6 +136,7 @@ class SpookRepair(AbstractSpookRepair):
 
             await self._async_report(
                 issue_id=entry.entry_id,
+                excluded_as="config_entry",
                 config=options,
                 referenced=referenced,
                 active=active,
@@ -190,7 +172,6 @@ class SpookRepair(AbstractSpookRepair):
             # Reading a configuration is CPU-bound, and there can be many
             # template entities: the event loop gets a turn after each.
             await asyncio.sleep(0)
-            self.possible_issue_ids.add(template_entity.entity_id)
 
             config = template_entity.config
             # Read once as it is and once without its disabled steps, for the
@@ -209,6 +190,7 @@ class SpookRepair(AbstractSpookRepair):
 
             await self._async_report(
                 issue_id=template_entity.entity_id,
+                excluded_as="entity",
                 config=config,
                 referenced=referenced,
                 active=active,
@@ -235,8 +217,8 @@ class SpookRepair(AbstractSpookRepair):
         and for a trigger based one the triggers, conditions and actions of
         its section, read the way an automation's are.
         """
-        named = await async_extract_entities_from_config(
-            self.hass, without_never_rendered(config), known_services, shadowed
+        named = await async_entity_ids_in_configuration(
+            without_never_rendered(config), shadowed, known_services=known_services
         )
         # Home Assistant validates every action of a template entity into a
         # list of steps. A mapping is something else, like its attributes,
@@ -258,6 +240,7 @@ class SpookRepair(AbstractSpookRepair):
         self,
         *,
         issue_id: str,
+        excluded_as: ExcludedKind,
         config: dict[str, Any],
         referenced: set[str],
         active: set[str],
@@ -299,6 +282,7 @@ class SpookRepair(AbstractSpookRepair):
 
         self.async_create_issue(
             issue_id=issue_id,
+            excluded_as=excluded_as,
             # Carrying which of them nothing running references any more,
             # because the report says so and that changes when a step is
             # enabled. Left out, a dismissal made while a reference was

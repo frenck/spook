@@ -16,14 +16,22 @@ from homeassistant.components.energy.validate import (
     ValidationIssues,
 )
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.recorder import DATA_INSTANCE
 
-from custom_components.spook import energy_preferences, statistics_sources
+from custom_components.spook import (
+    energy_preferences,
+    recorder_questions,
+    statistics_sources,
+)
 from custom_components.spook.ectoplasms.energy.repairs.unknown_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
+    import asyncio
+
     from freezegun.api import FrozenDateTimeFactory
 
     from homeassistant.core import HomeAssistant
@@ -44,6 +52,17 @@ def _install_validation(
         return result
 
     monkeypatch.setattr(energy_preferences, "async_validate", _async_validate)
+
+
+async def _with_a_source(hass: HomeAssistant) -> None:
+    """Give the energy settings a source, so the repair has something to look at."""
+    manager = await async_get_manager(hass)
+    manager.data = {
+        "energy_sources": [
+            {"type": "gas", "stat_energy_from": "sensor.ghost_meter"},
+        ],
+        "device_consumption": [],
+    }
 
 
 async def test_missing_energy_entity_creates_issue(
@@ -113,6 +132,9 @@ def _install_statistics(
     Standing in for the recorder itself, which a repair test has no business
     starting: what is being pinned is which question gets asked, not how the
     database answers it.
+
+    What goes in under the marker is where the recorder lives, and Spook asks
+    it whether it is migrating before anything else.
     """
     hass_data_marker = "recorder_instance"
 
@@ -125,7 +147,7 @@ def _install_statistics(
         }
 
     monkeypatch.setattr(
-        statistics_sources,
+        recorder_questions,
         "get_instance",
         lambda hass: SimpleNamespace(  # noqa: ARG005
             async_add_executor_job=_async_add_executor_job,
@@ -163,7 +185,7 @@ async def test_a_source_kept_by_statistics_alone_is_not_unknown(
         monkeypatch,
         {"sensor.gas_from_a_service": "Gas, read by a service"},
     )
-    hass.data[marker] = object()
+    hass.data[marker] = SimpleNamespace(migration_in_progress=False)
 
     await SpookRepair(hass).async_inspect()
 
@@ -235,7 +257,7 @@ async def test_a_deleted_entity_is_still_worth_saying(
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(monkeypatch, {"sensor.removed_meter": None})
-    hass.data[marker] = object()
+    hass.data[marker] = SimpleNamespace(migration_in_progress=False)
 
     await SpookRepair(hass).async_inspect()
 
@@ -279,7 +301,7 @@ async def test_statistics_that_carry_a_name_were_put_there_by_something(
     marker = _install_statistics(
         monkeypatch, {"sensor.the_meter": "Gas, from a service"}
     )
-    hass.data[marker] = object()
+    hass.data[marker] = SimpleNamespace(migration_in_progress=False)
 
     await SpookRepair(hass).async_inspect()
 
@@ -329,7 +351,7 @@ async def test_a_price_entity_is_not_let_off_by_statistics(
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(monkeypatch, {"sensor.the_price": "Priced elsewhere"})
-    hass.data[marker] = object()
+    hass.data[marker] = SimpleNamespace(migration_in_progress=False)
 
     await SpookRepair(hass).async_inspect()
 
@@ -374,7 +396,7 @@ async def test_a_price_in_the_older_grid_form_is_not_let_off_either(
 
     _install_validation(hass, monkeypatch, result)
     marker = _install_statistics(monkeypatch, {"sensor.the_price": "Priced elsewhere"})
-    hass.data[marker] = object()
+    hass.data[marker] = SimpleNamespace(migration_in_progress=False)
 
     await SpookRepair(hass).async_inspect()
 
@@ -495,3 +517,176 @@ async def test_following_the_energy_settings_is_tried_again_after_a_failure(
     await energy_preferences.async_follow_energy_settings(hass)
 
     assert len(listening) == 1
+
+
+async def test_a_recorder_too_slow_to_answer_could_not_look(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a recorder that does not answer in time keeps what is up.
+
+    Without the statistics, a source imported by an integration looks
+    unknown. Judged on half the answer, the round would report it, or a
+    clean one would take down what is up.
+    """
+    result = EnergyPreferencesValidation()
+    source_issues = ValidationIssues()
+    source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
+    result.energy_sources.append(source_issues)
+    _install_validation(hass, monkeypatch, result)
+    marker = _install_statistics(monkeypatch, {})
+    hass.data[marker] = SimpleNamespace(migration_in_progress=False)
+
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+
+    never_answered: asyncio.Future[Any] = hass.loop.create_future()
+    monkeypatch.setattr(
+        recorder_questions,
+        "get_instance",
+        lambda _hass: SimpleNamespace(async_add_executor_job=lambda *_: never_answered),
+    )
+    monkeypatch.setattr(recorder_questions, "RECORDER_ANSWERS_WITHIN", 0.01)
+
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.COULD_NOT_LOOK
+
+    never_answered.set_result({})
+
+
+async def test_a_recorder_migrating_its_database_is_not_asked(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a recorder busy migrating is left alone, and what is up stays up.
+
+    Home Assistant's energy validation asks the recorder by itself, with no
+    time limit Spook can put on it. Asked now, it may not be answered until
+    the migration is done, and the other repairs wait their turn behind it
+    all that time. A clean round would take down what is up.
+    """
+    result = EnergyPreferencesValidation()
+    source_issues = ValidationIssues()
+    source_issues.add_issue(hass, "entity_not_defined", "sensor.ghost_meter")
+    result.energy_sources.append(source_issues)
+    _install_validation(hass, monkeypatch, result)
+    await _with_a_source(hass)
+
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+
+    validated: list[None] = []
+
+    async def _async_validate(_hass: HomeAssistant) -> EnergyPreferencesValidation:
+        validated.append(None)
+        return EnergyPreferencesValidation()
+
+    monkeypatch.setattr(energy_preferences, "async_validate", _async_validate)
+    recorder = SimpleNamespace(migration_in_progress=True)
+    hass.data[DATA_INSTANCE] = recorder
+
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert not validated
+    assert async_issue_about(issue_registry, _ISSUE_ID)
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.COULD_NOT_LOOK
+    assert repair.last_look.detail == "The recorder is migrating its database"
+
+    # Done migrating, and the meter is no longer missing.
+    recorder.migration_in_progress = False
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert validated
+    assert async_issue_about(issue_registry, _ISSUE_ID) is None
+    assert repair.last_look.outcome is LookOutcome.FINE
+
+
+@pytest.mark.parametrize(
+    "preferences",
+    [
+        None,
+        {"energy_sources": [], "device_consumption": []},
+        {
+            "energy_sources": [],
+            "device_consumption": [],
+            "device_consumption_water": [],
+        },
+    ],
+    ids=["never saved", "saved empty", "saved empty with water"],
+)
+async def test_energy_settings_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    preferences: dict[str, Any] | None,
+) -> None:
+    """Test energy settings with no source and no device have nothing to judge."""
+    _install_validation(hass, monkeypatch, EnergyPreferencesValidation())
+    (await async_get_manager(hass)).data = preferences  # type: ignore[assignment]
+
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_energy_not_set_up_is_nothing_to_look_at(hass: HomeAssistant) -> None:
+    """Test a home without the energy dashboard has nothing to look at."""
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+@pytest.mark.parametrize(
+    "preferences",
+    [
+        {
+            "energy_sources": [
+                {"type": "gas", "stat_energy_from": "sensor.gas_meter"},
+            ],
+            "device_consumption": [],
+        },
+        {
+            "energy_sources": [],
+            "device_consumption": [{"stat_consumption": "sensor.fridge"}],
+        },
+        {
+            "energy_sources": [],
+            "device_consumption": [],
+            "device_consumption_water": [{"stat_consumption": "sensor.tap"}],
+        },
+    ],
+    ids=["a source", "a device", "a water device"],
+)
+async def test_energy_settings_with_nothing_wrong_are_fine(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    preferences: dict[str, Any],
+) -> None:
+    """Test energy settings with something in them, all of it known, look fine."""
+    _install_validation(hass, monkeypatch, EnergyPreferencesValidation())
+    (await async_get_manager(hass)).data = preferences  # type: ignore[assignment]
+
+    repair = SpookRepair(hass)
+    # pylint: disable-next=protected-access
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert repair.last_look
+    assert repair.last_look.outcome is LookOutcome.FINE

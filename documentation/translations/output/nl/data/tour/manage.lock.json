@@ -13,6 +13,16 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "menu.title": {
+      "hash": "27205000db46b166",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    "menu.description": {
+      "hash": "076d7eb6ec89c9aa",
+      "model": "manual",
+      "date": "2026-12-04"
+    },
     "hero.headline": {
       "hash": "de4cfa82ae288dd6",
       "model": "manual-pilot",
@@ -24,9 +34,9 @@
       "date": "2026-11-25"
     },
     "hero.description": {
-      "hash": "c33cd8eb2243093b",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "6b8a849fd3d1687c",
+      "model": "manual",
+      "date": "2026-12-04"
     },
     "hero.alt": {
       "hash": "4f160a43f264487c",
@@ -133,6 +143,26 @@
       "model": "manual-pilot",
       "date": "2026-11-25"
     },
+    "sections.1.features.3.title": {
+      "hash": "088339c66209ec5e",
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    "sections.1.features.3.description": {
+      "hash": "ef4ce8ba29b9f948",
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    "sections.1.features.4.title": {
+      "hash": "a2fe885d1d9bf60d",
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    "sections.1.features.4.description": {
+      "hash": "9be078c5b4134d82",
+      "model": "manual",
+      "date": "2026-12-02"
+    },
     "more.title": {
       "hash": "de937667d5818b6f",
       "model": "manual-pilot",
@@ -164,9 +194,9 @@
       "date": "2026-11-25"
     },
     "more.links.2.description": {
-      "hash": "f5a5cde0da135497",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "4415dfadc8ece68e",
+      "model": "manual",
+      "date": "2026-12-02"
     },
     "more.links.3.title": {
       "hash": "4ce673e0c685545f",

@@ -5,14 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c736f8d940e107a8",
-      "source": "78f874ef0659a63c",
+      "hash": "3c8276d4aa8427b0",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "ação",
+        "device": "dispositivo",
+        "entity": "entidade",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -24,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "afa255c94f61f765",
-      "source": "15a8df31fc83316a",
+      "hash": "c3ece8701da1c61e",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -59,15 +61,133 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "18e3e3556ed43698",
+      "source": "f78d6f530fc40ec2",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "cover": "cobertura",
+        "device": "dispositivo",
+        "floor": "andar",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "scene": "cena",
+        "script": "script",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "1c8e3eef83cc3636",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "snooze": "adiar",
+        "state": "estado",
+        "by hand": "à mão",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "264b505d31240944",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "condition": "condição",
+        "helper": "helper",
+        "integration": "integração",
+        "label": "etiqueta",
+        "restart": "reiniciar",
+        "script": "script",
+        "template": "template",
+        "trigger": "gatilho",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "bf1f9dac4b1e3aaa",
+      "source": "e0f56d23db030b13",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Description": "Descrição",
+        "action": "ação",
+        "area": "área",
+        "attribute": "atributo",
+        "automation": "automação",
+        "device": "dispositivo",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "floor": "andar",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "state": "estado",
+        "template": "template",
+        "user": "usuário",
+        "search for": "pesquise por"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "94420a97f8292877",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "27c29ed315b8d88c",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "ação",
         "blueprint": "blueprint"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

@@ -1,0 +1,11 @@
+[
+  {
+    "about": "The same type without a TXT mac, which the integration's flow turns away",
+    "type": "_splashme._tcp.local.",
+    "name": "splashme-a0b1c2._splashme._tcp.local.",
+    "hostname": "splashme-a0b1c2.local.",
+    "ip_address": "192.168.1.161",
+    "port": 8080,
+    "properties": {}
+  }
+]

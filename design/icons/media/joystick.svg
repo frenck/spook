@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>joystick, arcade stick, flight stick, stick, arcade</keywords>
+    <next-to>controller-classic, controller, gamepad</next-to>
+  </metadata>
+  <path d="M8.5 6C8.5 4.07 10.07 2.5 12 2.5C13.93 2.5 15.5 4.07 15.5 6C15.5 7.59 14.45 8.92 13 9.36V16H16.75C16.34 16 16 15.66 16 15.25V14.75C16 14.34 16.34 14 16.75 14H18.75C19.16 14 19.5 14.34 19.5 14.75V15.25C19.5 15.66 19.16 16 18.75 16H19.5C20.33 16 21 16.67 21 17.5V19.5C21 20.33 20.33 21 19.5 21H4.5C3.67 21 3 20.33 3 19.5V17.5C3 16.67 3.67 16 4.5 16H11V9.36C9.55 8.92 8.5 7.59 8.5 6Z"/>
+</svg>

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
@@ -18,12 +19,18 @@ from homeassistant.util import dt as dt_util
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_theme_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import CouldNotLook, LookOutcome
+from custom_components.spook.themes import async_setup_themes
 import pytest
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
+    async_last_look_on,
+    stored,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers import issue_registry as ir
 
@@ -665,14 +672,18 @@ async def test_strategies_are_left_alone(
     hass: HomeAssistant,
     issue_registry: ir.IssueRegistry,
 ) -> None:
-    """Test a dashboard, view or section run by a strategy is not judged."""
-    strategy = {"type": "original-states"}
+    """Test a dashboard, view or section run by a strategy is not judged.
 
+    Views left stored next to a strategy are never shown, so a home with
+    only those has nothing to look at.
+    """
+    strategy = {"type": "original-states"}
+    left_behind = {"strategy": strategy, "views": [{"theme": "Gone"}]}
+
+    assert await _async_reported(hass, issue_registry, left_behind) is None
     assert (
-        await _async_reported(
-            hass, issue_registry, {"strategy": strategy, "views": [{"theme": "Gone"}]}
-        )
-        is None
+        await async_last_look_on(SpookRepair(hass), {"lovelace": stored(left_behind)})
+        is LookOutcome.NOTHING_TO_LOOK_AT
     )
     assert (
         await _async_reported(
@@ -756,9 +767,37 @@ async def test_without_the_frontend_nothing_is_judged(
     repair = SpookRepair(hass)
     repair._dashboards = {"lovelace": _dashboard(_with(card))}  # noqa: SLF001
 
-    # Called straight, so a look that trips over the missing list fails here
-    # instead of in the debouncer's log.
-    await repair.async_inspect()
+    # Called straight, so a look that trips over the missing list says so
+    # here, and fails on nothing else.
+    with pytest.raises(CouldNotLook):
+        await repair.async_inspect()
+
+    assert async_issue_about(issue_registry, _ISSUE) is None
+
+
+async def test_without_the_frontend_what_was_reported_stays(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a missing list of themes is no theme that came back.
+
+    The dashboard names the same theme as before. Without the list Spook
+    cannot tell, and taking the issue down would say it is fine.
+    """
+    card = {"type": "entities", "theme": "Gone", "entities": []}
+    repair = SpookRepair(hass)
+    repair._dashboards = {"lovelace": _dashboard(_with(card))}  # noqa: SLF001
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+    assert async_issue_about(issue_registry, _ISSUE)
+
+    themes = hass.data.pop(DATA_THEMES)
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
+
+    assert async_issue_about(issue_registry, _ISSUE)
+
+    # Back, with the theme in it this time, and judged as usual.
+    hass.data[DATA_THEMES] = {**themes, "Gone": {}}
+    await repair._async_inspect_with_cleanup()  # noqa: SLF001
 
     assert async_issue_about(issue_registry, _ISSUE) is None
 
@@ -781,3 +820,72 @@ async def test_a_dashboard_without_a_config_is_skipped(
         {"views": [{"header": [], "sections": ["nope", {"cards": [None]}]}]},
     ):
         assert await _async_reported(hass, issue_registry, config) is None
+
+
+async def test_spook_theme_is_known_right_after_a_reload(
+    hass: HomeAssistant,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test Spook's own theme is never reported, not even right after a reload.
+
+    A reload rebuilds the list of themes from YAML, which Spook's theme is not
+    in. Spook puts it back the moment the reload says it is done, before this
+    repair gets round to looking.
+    """
+    configuration = Path(hass.config.config_dir) / "configuration.yaml"
+    configuration.write_text("frontend:\n  themes: {}\n", encoding="utf-8")
+    stop = await async_setup_themes(hass)
+
+    try:
+        repair = await _async_activate(
+            hass, _with({"type": "entities", "theme": "Spook 👻", "entities": []})
+        )
+        await hass.services.async_call("frontend", "reload_themes", blocking=True)
+        await _async_settle(hass)
+        await repair.async_deactivate()
+    finally:
+        stop()
+        configuration.unlink()
+
+    assert "Spook 👻" not in hass.data[DATA_THEMES]
+    assert async_issue_about(issue_registry, _ISSUE) is None
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
+
+    assert outcome is LookOutcome.FINE

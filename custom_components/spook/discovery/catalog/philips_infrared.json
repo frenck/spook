@@ -1,0 +1,31 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 2,
+  "domain": "philips_infrared",
+  "name": "Philips Infrared",
+  "device": "Philips TV",
+  "reviewed": {
+    "ref": "2026.12.0",
+    "manifest_sha256": "7ff2f81d72a231e40d61cab325e6327948c4dbecf74dc18f9225dda8b1cd7705",
+    "config_flow_sha256": "5db63d5d536434a5df473c2dcc2226b6056defafadf125b76db0187361ecda6a",
+    "other_files_sha256": {
+      "media_player.py": "80dbec4aa979459e1dab6ddefacf1037ed3eabd9dbb0b73b40f57b01deefa544"
+    },
+    "date": "2026-12-03",
+    "by": "frenck",
+    "evidence": "config_flow.py:29-35 sets up from the user step and aborts without an infrared emitter. media_player.py:5 sends the codes of PhilipsTVCode, RC-6 commands on address 0x00"
+  },
+  "rules": [
+    {
+      "protocol": "infrared",
+      "kind": "A",
+      "match": {
+        "decoder": "RC6Command",
+        "address": "0x00",
+        "codes": ["philips.tv.PhilipsTVCode"]
+      },
+      "commands": 3,
+      "evidence": "RC-6 0x0000. Flipper-IRDB@d126fb1: 18 of 21 files philips, 2 universal remotes, 1 other (iiyama 1); SmartIR@3dca407: Philips 3. Rule A, 3 codes. infrared-protocols 10.8.0."
+    }
+  ]
+}

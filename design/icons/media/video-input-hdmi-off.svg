@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>hdmi, video input, hdmi input, source, cec, ingang, eingang, no signal, off, disabled</keywords>
+    <next-to>video-input-hdmi, video-off</next-to>
+  </metadata>
+  <path d="M5.11 7L1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L16.37 18.26L16 19V22H8V19L5 13V7ZM18 7H19V13L18.07 14.87L11.05 7.85Q10.7 7.5 11.05 7.15Q11.2 7 11.41 7H13V5H14V7H16V4H8V4.8L6.24 3.04C6.58 2.42 7.24 2 8 2H16C17.1 2 18 2.9 18 4Z"/>
+</svg>

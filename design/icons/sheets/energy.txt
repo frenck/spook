@@ -1,0 +1,13 @@
+inverter
+meter-water
+power-socket-off
+power-socket-outdoor
+power-socket-outdoor-off
+power-strip
+power-strip-off
+smart-plug
+smart-plug-off
+solar-panel-balcony
+wall-battery
+wall-battery-arrow-down
+wall-battery-arrow-up

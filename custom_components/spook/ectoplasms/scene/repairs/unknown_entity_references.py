@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from ....const import LOGGER
 from ....entity_filtering import async_filter_known_entity_ids, async_get_all_entity_ids
 from ....entity_suggestions import async_describe_unknown_entities
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from homeassistant.components.homeassistant import scene
@@ -35,12 +35,14 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_SERVICE_REMOVED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     # An entity in a scene can be state-only, coming and going without the
     # entity registry hearing. A scene made with `scene.create` comes and
     # goes the same way.
     inspect_on_entity_added_or_removed = True
 
     automatically_clean_up_issues = True
+    excluded_by_label = "entity"
 
     async def async_inspect(self) -> None:
         """Trigger a inspection."""
@@ -48,11 +50,14 @@ class SpookRepair(AbstractSpookRepair):
 
         # Check if Home Assistant scenes are loaded
         if "homeassistant_scene" not in self.hass.data:
+            self.async_found_nothing_to_look_at()
             return
 
         scenes: list[scene.HomeAssistantScene] = self.hass.data[
             "homeassistant_scene"
         ].entities.values()
+        if not scenes:
+            self.async_found_nothing_to_look_at()
 
         known_entity_ids = async_get_all_entity_ids(self.hass)
 
@@ -60,7 +65,6 @@ class SpookRepair(AbstractSpookRepair):
         # loop a turn, and a change to the live collection during it ends the
         # inspection in a `RuntimeError`. #1558.
         for entity in list(scenes):
-            self.possible_issue_ids.add(entity.entity_id)
             if unknown_entities := async_filter_known_entity_ids(
                 self.hass,
                 entity_ids=entity.scene_config.states,

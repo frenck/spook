@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>firewall, protected, ok</keywords>
+    <next-to>wall-fire, wall, shield-check</next-to>
+  </metadata>
+  <path d="M12 4H21V9H12ZM3 16H12V21H3ZM3 4H11V9H3ZM2 10H8V15H2ZM9 10H15V14.53C14.83 14.68 14.68 14.83 14.53 15H9ZM16 10H22V13.8C21.12 13.29 20.09 13 19 13C17.91 13 16.88 13.29 16 13.8ZM17.75 22.16L15 19.16L16.16 18L17.75 19.59L21.34 16L22.5 17.41ZM13 16H13.8C13.29 16.88 13 17.91 13 19C13 19.7 13.12 20.37 13.34 21H13Z"/>
+</svg>

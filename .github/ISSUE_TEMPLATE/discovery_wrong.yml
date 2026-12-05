@@ -1,0 +1,105 @@
+name: Spook suggested an integration for my device and it was wrong
+description: A discovered card from Spook put the wrong integration next to your device, or heard a remote control that is not there.
+labels: ["discovery"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Thanks for telling us! 👻**
+
+        Spook only suggests an integration when it is sure the device is the one that integration is made for. A wrong suggestion breaks that promise, so it gets fixed first: one confirmed wrong suggestion and the rule comes out, questions come after.
+
+        This form is for a suggestion that was wrong: the device is not what the integration is for. Did the integration install fine and then misbehave with the right device? That is for the integration's own issue tracker, linked from the card.
+
+  - type: input
+    id: suggested
+    validations:
+      required: true
+    attributes:
+      label: Which integration did Spook suggest?
+      description: >-
+        The name on the card, as Spook showed it.
+      placeholder: like "Meshtastic"
+
+  - type: textarea
+    id: device
+    validations:
+      required: true
+    attributes:
+      label: What is the device, really?
+      description: >-
+        The make and model, and the firmware version if you know it. A link to the product page helps too.
+      placeholder: like "A Shelly Plus 1PM, firmware 1.4.4"
+
+  - type: dropdown
+    id: protocol
+    validations:
+      required: true
+    attributes:
+      label: How does the device announce itself?
+      description: >-
+        Not sure? Pick that, the announcement below tells us.
+      options:
+        - Zeroconf (mDNS, Bonjour)
+        - SSDP (UPnP)
+        - Bluetooth
+        - DHCP
+        - Infrared (a remote control)
+        - An app
+        - I am not sure
+
+  - type: textarea
+    id: announcement
+    attributes:
+      label: What the device announces
+      description: >-
+        For a device on your network. A remote control? Skip this one, the next one is yours. Home Assistant shows what it hears on the network. Find the device in the [Zeroconf browser](https://my.home-assistant.io/redirect/config_zeroconf/), the [SSDP browser](https://my.home-assistant.io/redirect/config_ssdp/), the [DHCP browser](https://my.home-assistant.io/redirect/config_dhcp/) or the [Bluetooth advertisement monitor](https://my.home-assistant.io/redirect/bluetooth_advertisement_monitor/), open it, and paste its discovery information here. Strip out anything private, like a serial number you would rather keep to yourself; tell us what you replaced.
+      render: plain text
+
+  - type: textarea
+    id: remote
+    attributes:
+      label: Which remote did you press?
+      description: >-
+        For a card about a remote control. The make and model of the remote, the buttons you pressed in the few minutes before the card came up, and the receiver the card says heard it. Spook forgets the buttons it heard, so this is all there is to go on.
+      placeholder: like "The remote of my LG soundbar, model AKB75595301. Volume up, volume down and mute, heard by the living room receiver"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Spook's debug log
+      description: >-
+        On the Spook page under [**Settings** > **Devices & services**](https://my.home-assistant.io/redirect/integration/?domain=spook), turn on debug logging, restart Home Assistant, wait for the card, and turn it off again. Paste the lines that start with "Discovery". For a remote control, they show what Spook could listen for and why it stayed quiet, never a button.
+      render: plain text
+
+  - type: input
+    id: version
+    validations:
+      required: true
+    attributes:
+      label: Spook version
+      description: >-
+        Shown on the Spook page under [**Settings** > **Devices & services**](https://my.home-assistant.io/redirect/integration/?domain=spook).
+
+  - type: input
+    id: homeassistant
+    validations:
+      required: true
+    attributes:
+      label: Home Assistant version
+      description: >-
+        Can be found in [**Settings** > **About**](https://my.home-assistant.io/redirect/info/).
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: >-
+        A screenshot of the card helps, you can paste it right here. 📸
+
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! 🙌
+
+        ../Frenck

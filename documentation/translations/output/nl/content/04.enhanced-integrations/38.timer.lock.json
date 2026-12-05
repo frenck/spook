@@ -5,8 +5,8 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1cab8abeedacf55b",
-      "source": "d5fcb25f8c6aae27",
+      "hash": "fd8adb184ec579dd",
+      "source": "e7db4251244107a7",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -14,12 +14,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "d99015abee8b2f72",
-      "source": "51e0c09893147eb0",
+      "hash": "733b73da864348d4",
+      "source": "167489f064b6856b",
       "glossary": {
         "action": "actie",
         "automation": "automatisering",
@@ -27,17 +27,17 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "29b6c754fc9f3930",
-      "source": "03f0e04a8b0f7f07",
+      "hash": "e16d5c16e6eeac4b",
+      "source": "29cfac1c2769949f",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "create-a-timer",
@@ -94,6 +94,36 @@
       "date": "2026-11-26"
     },
     {
+      "id": "update-a-timer",
+      "hash": "7c369234fdb29126",
+      "source": "6523d02582f83ab3",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Name": "Naam",
+        "Duration": "Duur",
+        "Restore": "Herstellen",
+        "Icon": "Icoon",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "set-duration",
       "hash": "dbca7011aa674ccf",
       "source": "4ee0679030720850",
@@ -117,16 +147,43 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-remaining-time",
+      "hash": "8da51cdbe5a71f06",
+      "source": "fddb4c336e359ca1",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Mode": "Modus",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "use-cases",
-      "hash": "4f519e41cd5acfbb",
-      "source": "05296846e851cdd2",
+      "hash": "683bdae652591996",
+      "source": "8ba669dd04967b6a",
       "glossary": {
         "action": "actie",
         "helper": "helper",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

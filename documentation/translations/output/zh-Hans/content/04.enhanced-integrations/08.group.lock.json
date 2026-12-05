@@ -30,18 +30,20 @@
     },
     {
       "id": "actions",
-      "hash": "874ae73dc477e602",
-      "source": "d9503b1621a5b107",
+      "hash": "4287a5b04954d4b9",
+      "source": "24fbc8f07162950a",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
         "Helpers": "辅助元素",
         "action": "动作",
+        "automation": "自动化",
         "device": "设备",
-        "helper": "辅助元素"
+        "helper": "辅助元素",
+        "script": "脚本"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "add-members-to-a-group",
@@ -181,22 +183,23 @@
     },
     {
       "id": "repairs",
-      "hash": "ef033d4cc22d4cae",
-      "source": "77202f8d1ed61cd8",
+      "hash": "c1838e78b54da7d6",
+      "source": "231ee185e6f2c073",
       "glossary": {
         "dashboard": "仪表盘",
+        "label": "标签",
         "repair": "修复",
         "repairs dashboard": "修复页面"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-29"
     },
     {
       "id": "unknown-source-entity",
-      "hash": "66e71657bab1dbeb",
-      "source": "ea5ec54d64609986",
+      "hash": "2d7bab12bc62e06a",
+      "source": "737564e3e46633fd",
       "glossary": {
-        "Remove these members": "移除这些成员",
+        "Remove the deleted members": "移除这些成员",
         "Let me fix it myself": "让我自己处理",
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -204,15 +207,18 @@
         "Keep them, stop telling me": "保留，不要再提示我",
         "device": "设备",
         "entity": "实体",
+        "entity ID": "实体标识符",
         "helper": "辅助元素",
+        "integration": "集成",
         "label": "标签",
         "repair": "修复",
+        "state": "状态",
         "how to fix it": "怎么修复",
         "how Spook checks this": "Spook 怎么检查",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     }
   ]
 }

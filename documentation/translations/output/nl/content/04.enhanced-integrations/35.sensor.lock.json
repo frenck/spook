@@ -5,34 +5,34 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "b752485eb41790e4",
-      "source": "4f5a7ec27860a5ee",
+      "hash": "16581fe0db33d9c0",
+      "source": "84154e451f1eaede",
       "glossary": {
         "action": "actie",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "2c0bf290adaf4548",
-      "source": "2caca31298711372",
+      "hash": "cf9d1041ea817dec",
+      "source": "6d3ce5ef68e3db2b",
       "glossary": {
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "6c24e36dd70130c5",
-      "source": "450e1189f2e415a3",
+      "hash": "f9705b7e918d0616",
+      "source": "41486ad5c3ee04a5",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "set-display-precision",
@@ -60,15 +60,39 @@
       "date": "2026-11-26"
     },
     {
+      "id": "set-unit-of-measurement",
+      "hash": "89fae2c4a9ba0a06",
+      "source": "a366be8776186b97",
+      "glossary": {
+        "Unit of measurement": "Meeteenheid",
+        "Add action": "Actie toevoegen",
+        "Entity": "Entiteit",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "use-cases",
-      "hash": "131affd7cb13983c",
-      "source": "0cc6015adf766043",
+      "hash": "58b66193c4db6ec1",
+      "source": "067ce8465874ea07",
       "glossary": {
         "action": "actie",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     }
   ]
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>script, finished, done, success</keywords>
+    <next-to>script-text, script-text-play</next-to>
+  </metadata>
+  <path d="M19 2C20.7 2 22 3.3 22 5V6H20V5C20 4.4 19.6 4 19 4C18.4 4 18 4.4 18 5V15.68H18L17.82 15.5Q16.41 14.1 15 15.51L14.5 16H5V5C5 3.3 6.3 2 8 2ZM13.14 18Q13.11 18.71 13.78 19.43L15.98 21.84C15.68 21.94 15.34 22 15 22H5C3.3 22 2 20.7 2 19V18ZM18 21.08L15.25 18.08L16.41 16.92L18 18.5L21.59 14.92L22.75 16.33ZM8 6V8H15V6ZM8 10V12H14V10Z"/>
+</svg>

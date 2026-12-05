@@ -1,3 +1,4 @@
+# pylint: disable=duplicate-code  # Mirrors test_unknown_entity_references by design.
 """Tests for the Lovelace unknown area references repair."""
 
 # pylint: disable=protected-access,wrong-import-order
@@ -6,8 +7,17 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
+from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_area_references import (
     SpookRepair,
+)
+from custom_components.spook.repairs import LookOutcome
+import pytest
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
+    async_last_look_on,
+    stored,
 )
 from tests.repair_helpers import async_issue_about
 
@@ -17,8 +27,8 @@ if TYPE_CHECKING:
 
 
 def _extract(repair: SpookRepair, config: dict[str, Any]) -> dict[str, int | str]:
-    """Call the name-mangled dashboard-level area extractor."""
-    return repair._SpookRepair__async_extract_areas(config)  # noqa: SLF001  # type: ignore[attr-defined]
+    """Return what the dashboard references, keyed by their first view path."""
+    return repair._references_by_view_path(config)  # noqa: SLF001
 
 
 def test_extract_areas_keeps_first_view_path(hass: HomeAssistant) -> None:
@@ -363,3 +373,284 @@ async def test_card_placeholders_are_no_areas(
         )
         is None
     )
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views or the options of a strategy has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_strategy_given_options_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard run by a strategy with options of its own looks fine.
+
+    The repair reads those options, like the areas a strategy shows.
+    """
+    dashboards = {
+        "areas": stored(
+            {"strategy": {"type": "areas", "areas_display": {"hidden": []}}},
+            url_path="areas",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
+
+    assert outcome is LookOutcome.FINE
+
+
+def _markdown(content: str) -> dict[str, Any]:
+    """Return a markdown card with this template."""
+    return {"type": "markdown", "content": content}
+
+
+async def _areas_reported(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry, views: list[dict[str, Any]]
+) -> dict[str, str] | None:
+    """Inspect a dashboard with these views, and return the issue's placeholders."""
+    repair = SpookRepair(hass)
+    repair._dashboards = {"lovelace": _dashboard("lovelace", {"views": views})}  # noqa: SLF001
+
+    await repair.async_inspect()
+
+    issue = async_issue_about(
+        issue_registry, "lovelace_unknown_area_references_lovelace"
+    )
+    return issue.translation_placeholders if issue else None
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ area_entities('living_room') }}",
+        "{{ area_entities('Living Room') }}",
+        "{{ area_entities('living ROOM') }}",
+        "{{ area_devices('Lounge') }}",
+        "{{ area_entities(config.area) }}",
+        "{{ area_entities('Living' ~ ' Room') }}",
+        "No area in sight, Attic or not",
+    ],
+    ids=["id", "name", "name-any-case", "alias", "config", "worked-out", "plain"],
+)
+async def test_an_area_a_markdown_card_finds_is_fine(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+    content: str,
+) -> None:
+    """Test a template finds an area by its ID, name or alias, like Home Assistant.
+
+    And a name the card fills in, or a value worked out, is not judged.
+    """
+    area_registry.async_create("Living Room", aliases={"Lounge"})
+
+    assert (
+        await _areas_reported(hass, issue_registry, [{"cards": [_markdown(content)]}])
+        is None
+    )
+
+
+async def test_a_missing_area_in_a_markdown_card_is_reported_as_written(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a template naming an area nobody has is reported, on its own view."""
+    area_registry.async_create("Living Room")
+
+    placeholders = await _areas_reported(
+        hass,
+        issue_registry,
+        [
+            {
+                "path": "home",
+                "cards": [_markdown("{{ area_entities('Living Room') }}")],
+            },
+            {
+                "path": "upstairs",
+                "cards": [
+                    {
+                        "type": "vertical-stack",
+                        "cards": [_markdown("{{ area_entities('Attic') }}")],
+                    }
+                ],
+            },
+        ],
+    )
+
+    assert placeholders
+    assert placeholders["areas"] == "- `Attic`"
+    assert placeholders["edit"] == "/lovelace/upstairs?edit=1"
+
+
+async def test_the_edit_link_opens_the_first_view_with_any_missing_area(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a template's area on an earlier view wins over a card's on a later one.
+
+    And a name a template finds is still an unknown area ID on an area card.
+    """
+    area_registry.async_create("Living Room")
+
+    placeholders = await _areas_reported(
+        hass,
+        issue_registry,
+        [
+            {"path": "first", "cards": [_markdown("{{ area_entities('Attic') }}")]},
+            {"path": "second", "cards": [{"type": "area", "area": "Living Room"}]},
+        ],
+    )
+
+    assert placeholders
+    assert placeholders["areas"] == "- `Attic`\n- `Living Room`"
+    assert placeholders["edit"] == "/lovelace/first?edit=1"
+
+
+async def test_the_edit_link_skips_a_view_where_the_template_finds_the_area(
+    hass: HomeAssistant,
+    area_registry: ar.AreaRegistry,
+    issue_registry: ir.IssueRegistry,
+) -> None:
+    """Test a name a template finds does not point the edit link at its view.
+
+    `Living Room` is fine in the template on the first view, and unknown as
+    an area ID on the card of the second. That is the view to open.
+    """
+    area_registry.async_create("Living Room")
+
+    placeholders = await _areas_reported(
+        hass,
+        issue_registry,
+        [
+            {
+                "path": "first",
+                "cards": [_markdown("{{ area_entities('Living Room') }}")],
+            },
+            {"path": "second", "cards": [{"type": "area", "area": "Living Room"}]},
+        ],
+    )
+
+    assert placeholders
+    assert placeholders["areas"] == "- `Living Room`"
+    assert placeholders["edit"] == "/lovelace/second?edit=1"
+
+
+async def test_a_markdown_card_outside_the_views_is_not_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a card kept at the root for another card to fill in is not read.
+
+    Like decluttering-card's `decluttering_templates`: only drawn where a
+    view uses it, so there is nothing to open and edit.
+    """
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace",
+            {
+                "decluttering_templates": {
+                    "unused": {"card": _markdown("{{ area_entities('Attic') }}")}
+                },
+                "views": [{"cards": []}],
+            },
+        )
+    }
+
+    await repair.async_inspect()
+
+    assert (
+        async_issue_about(issue_registry, "lovelace_unknown_area_references_lovelace")
+        is None
+    )
+
+
+async def test_a_draft_markdown_card_is_checked_for_areas(
+    hass: HomeAssistant, area_registry: ar.AreaRegistry
+) -> None:
+    """Test a draft markdown card gets the same answer as the repair.
+
+    A template finds an area by its ID, name or alias, so only the one it
+    finds nothing for is reported.
+    """
+    area_registry.async_create("Living Room", aliases={"Lounge"})
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {
+            "type": "vertical-stack",
+            "cards": [
+                _markdown("{{ area_entities('living_room') }}"),
+                _markdown("{{ area_entities('Living Room') }}"),
+                _markdown("{{ area_devices('Lounge') }}"),
+                _markdown("{{ area_entities('Attic') }}"),
+            ],
+        },
+    )
+
+    assert found["areas"] == ["Attic"]
+
+
+@pytest.mark.parametrize(
+    "root",
+    [
+        {"views": [{"path": "home", "cards": []}]},
+        {"strategy": {"type": "original-states"}},
+    ],
+    ids=["views", "strategy"],
+)
+async def test_a_draft_dashboard_reads_only_its_views_for_markdown_areas(
+    hass: HomeAssistant, root: dict[str, Any]
+) -> None:
+    """Test a markdown card kept at the root of a draft dashboard is not judged there.
+
+    Like decluttering-card's `decluttering_templates`: only drawn, and read,
+    where a view uses it. The same card on its own is judged.
+    """
+    template = _markdown("{{ area_entities('Attic') }}")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {"decluttering_templates": {"hall": {"card": template}}, **root},
+    )
+
+    assert "areas" not in found
+    assert (await async_check_draft(hass, "dashboard", template))["areas"] == ["Attic"]

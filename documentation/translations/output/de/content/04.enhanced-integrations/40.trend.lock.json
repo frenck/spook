@@ -5,25 +5,63 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "c27a552fcc83c856",
-      "source": "60ed3cbc874df201",
+      "hash": "92dd05905554aba3",
+      "source": "35839bf3afe5740c",
       "glossary": {
+        "action": "Aktion",
         "entity": "Entität",
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
-      "hash": "4aec06e2cd1d2d3a",
-      "source": "874b99f7069d32fa",
+      "hash": "89791044cbfc624f",
+      "source": "a1ba88719ad1850b",
       "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
         "entity": "Entität",
         "helper": "Helfer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
+    },
+    {
+      "id": "actions",
+      "hash": "0de3f71b890ba61c",
+      "source": "2d13e3b40ceb531c",
+      "glossary": {
+        "action": "Aktion",
+        "integration": "Integration"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "set-sampling",
+      "hash": "c1c2a561492d72f4",
+      "source": "6e5d4909bc91bc04",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "helper": "Helfer",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
     },
     {
       "id": "repairs",
@@ -41,8 +79,8 @@
     },
     {
       "id": "unknown-source-entity",
-      "hash": "993bd153b7b177ff",
-      "source": "6cd07a4e014ead82",
+      "hash": "8985b52a33f1d4a1",
+      "source": "660924f4790d972c",
       "glossary": {
         "Helpers": "Helfer",
         "Settings": "Einstellungen",
@@ -50,11 +88,12 @@
         "device": "Gerät",
         "entity": "Entität",
         "helper": "Helfer",
+        "integration": "Integration",
         "label": "Label",
         "repair": "Reparatur"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     }
   ]
 }

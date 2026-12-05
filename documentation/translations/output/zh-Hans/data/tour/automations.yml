@@ -7,6 +7,11 @@ order: 2
 title: 不用变通办法的自动化
 description: Spook 为 Home Assistant 的自动化编辑器添加触发条件、条件和动作，用在那些你一直靠搭辅助元素来解决的事情上。
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: 自动化
+  description: 为自动化编辑器带来的触发条件、条件和动作。
+
 hero:
   headline: 触发条件、条件和动作 🧰
   title: 自动化，不用变通办法。

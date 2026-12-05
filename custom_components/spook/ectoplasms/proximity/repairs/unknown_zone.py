@@ -9,7 +9,7 @@ from homeassistant.helpers import entity_registry as er
 
 from ....const import LOGGER
 from ....entity_filtering import async_get_all_entity_ids
-from ....repairs import AbstractSpookRepair
+from ....repairs import LOOK_AT_LEAST_DAILY, AbstractSpookRepair
 
 if TYPE_CHECKING:
     from homeassistant.components.proximity.coordinator import (
@@ -26,9 +26,15 @@ class SpookRepair(AbstractSpookRepair):
         EVENT_COMPONENT_LOADED,
         er.EVENT_ENTITY_REGISTRY_UPDATED,
     }
+    inspect_interval = LOOK_AT_LEAST_DAILY
     inspect_config_entry_changed = "proximity"
+    # A zone from YAML has no unique ID: it arrives as a state, without
+    # the entity registry hearing.
+    inspect_on_entity_added_or_removed = "zone"
 
     automatically_clean_up_issues = True
+    # By the ID of the config entry every issue is filed under.
+    excluded_by_label = "config_entry"
 
     async def async_inspect(self) -> None:
         """Trigger a inspection."""
@@ -41,7 +47,6 @@ class SpookRepair(AbstractSpookRepair):
         # integration, and only a loaded entry has one at all.
         for entry in self.hass.config_entries.async_loaded_entries(self.domain):
             coordinator: ProximityDataUpdateCoordinator = entry.runtime_data
-            self.possible_issue_ids.add(entry.entry_id)
             if coordinator.proximity_zone_id not in known_entity_ids:
                 self.async_create_issue(
                     issue_id=entry.entry_id,

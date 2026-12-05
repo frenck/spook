@@ -1,0 +1,417 @@
+<script setup lang="ts">
+/**
+ * Overview: how things are, at a glance. Spook's happiness with the home,
+ * what would cheer him up most, the lenses it is made of, what he noticed,
+ * what Spook found by severity, when it last looked, and which Spook is
+ * running. Once Spook proved itself, and only once, a quiet ask for a star.
+ */
+import { SEVERITIES } from "@spook/shared/repairs";
+import { timeAgo } from "@spook/shared/time";
+import { computed } from "vue";
+import HappinessCheer from "../components/HappinessCheer.vue";
+import HappinessLenses from "../components/HappinessLenses.vue";
+import HappinessNoticed from "../components/HappinessNoticed.vue";
+import PanelCard from "../components/PanelCard.vue";
+import SpookGhost from "../components/SpookGhost.vue";
+import StarAsk from "../components/StarAsk.vue";
+import { useSpookHappiness } from "../composables/happiness";
+import { useSpookIssues } from "../composables/issues";
+import { useSpookRules } from "../composables/rules";
+import { useNow } from "../composables/now";
+import { useSpookInfo } from "../composables/spook-info";
+import { useEntityStrings, useStrings } from "../composables/strings";
+import {
+  checkStrings,
+  counted,
+  applying,
+  faceOf,
+  HAPPINESS_DOCUMENTATION,
+  LOOKING_FACE,
+} from "../happiness";
+import { useHass } from "../hass";
+import { stateOf } from "../mood";
+import {
+  needsAttention,
+  newestLook,
+  notLookedYet,
+  waitsForFirstLook,
+} from "../rule-health";
+
+const hass = useHass();
+const t = useStrings();
+const entity = useEntityStrings();
+const { loaded, problem, counts, ignored } = useSpookIssues();
+const info = useSpookInfo();
+const {
+  loaded: rulesLoaded,
+  problem: rulesProblem,
+  rules,
+  asked,
+  round,
+  inspect,
+} = useSpookRules();
+const { happiness, problem: happinessProblem } = useSpookHappiness();
+const toast = useToast();
+const now = useNow();
+
+// Only for the repairs button: the mood is the happiness's.
+const state = computed(() => stateOf(counts.value));
+const dark = computed(() => hass.value.themes.darkMode);
+const rulesOn = computed(
+  () => rules.value.filter((rule) => rule.enabled).length,
+);
+
+const rulesReady = computed(() => rulesLoaded.value && !rulesProblem.value);
+
+// A rule a look can be asked of, or one that already looks. Without any,
+// every rule is switched off, did not set up, or waits for its first look,
+// and a press would ask nothing.
+const canLook = computed(() =>
+  rules.value.some(
+    (rule) =>
+      rule.state === "set_up" && (rule.looking || !waitsForFirstLook(rule)),
+  ),
+);
+
+// Pressed, or a look of many rules runs: the button waits for it to end.
+// Pressing again would give every rule only one more look after this one,
+// so the button does not offer it.
+const scanning = computed(
+  () => asked.value.size > 0 || round.value !== undefined,
+);
+const progress = computed(() =>
+  round.value
+    ? { done: round.value.done.size, total: round.value.rules.size }
+    : undefined,
+);
+
+// What the hero says: a number, a home where nothing counts, or still
+// getting to know it, like right after a start or while Spook is away.
+const hero = computed(() => {
+  const current = happiness.value;
+  if (!current) {
+    return { kind: "looking" as const };
+  }
+  if (current.number === null) {
+    return { kind: "no_score" as const, happiness: current };
+  }
+  return {
+    kind: "number" as const,
+    happiness: current,
+    number: current.number,
+  };
+});
+
+// A look shows on the ghost: he looks around while it runs.
+const face = computed(() => {
+  if (hero.value.kind === "looking" || scanning.value) {
+    return LOOKING_FACE;
+  }
+  return faceOf(hero.value.happiness.mood);
+});
+
+const moodName = computed(() => {
+  const mood = happiness.value?.mood;
+  return mood ? entity(`sensor.happiness_mood.state.${mood}`) : "";
+});
+
+const capped = computed(() => {
+  const current = happiness.value;
+  const cap = current?.cap;
+  const check = cap ? current.checks[cap.check] : undefined;
+  if (!current || !cap || !check) {
+    return undefined;
+  }
+  return t("happiness.hero.capped", {
+    total: current.total ?? "",
+    number: cap.value,
+    check: t(`${checkStrings(cap.check, check)}.name`) || cap.check,
+  });
+});
+
+// How sure the number is: how many of the checks that apply it rests on,
+// and what was left out of it. Only what there is, so a tidy home reads as
+// one short line. Checks with nothing to look at are not in it: they do not
+// apply, and make the number no less sure.
+const confidence = computed(() => {
+  const current = happiness.value;
+  if (!current) {
+    return [];
+  }
+  const counts = current.counts;
+  return [
+    t("happiness.confidence.based_on", {
+      counted: counted(counts),
+      checks: applying(counts),
+    }),
+    ...(
+      [
+        ["off", counts.checks_off],
+        ["could_not_look", counts.checks_could_not_look],
+        ["findings_ignored", counts.findings_ignored],
+      ] as const
+    )
+      .filter(([, count]) => count > 0)
+      .map(([key, count]) => t(`happiness.confidence.${key}`, { count })),
+  ];
+});
+
+const lastLook = computed(() => {
+  const newest = newestLook(rules.value);
+  return newest
+    ? t("rule_health.scan.last_look", {
+        time: timeAgo(newest, hass.value.language, now.value),
+      })
+    : t("rule_health.scan.no_look_yet");
+});
+const notYet = computed(() => notLookedYet(rules.value));
+const attention = computed(
+  () => rules.value.filter((rule) => needsAttention(rule)).length,
+);
+
+const lookAgain = async () => {
+  try {
+    await inspect();
+  } catch (error) {
+    toast.add({
+      color: "error",
+      icon: "i-mdi-alert-circle-outline",
+      title: t("rule_health.refused"),
+      description: (error as { message?: string } | undefined)?.message,
+    });
+  }
+};
+
+const cells = computed(() => [
+  ...SEVERITIES.map((severity) => ({
+    key: severity,
+    label: t(`overview.found.${severity}`),
+    value: counts.value[severity],
+    color: severity === "warning" ? "text-warning" : "text-error",
+  })),
+  {
+    key: "ignored",
+    label: t("overview.found.ignored"),
+    value: ignored.value.length,
+    color: "text-highlighted",
+  },
+]);
+</script>
+
+<template>
+  <div class="flex flex-col gap-4">
+    <UAlert
+      v-if="problem"
+      color="warning"
+      variant="soft"
+      icon="i-mdi-ghost-off-outline"
+      :title="t(`problems.${problem}`)"
+    />
+
+    <section
+      v-if="loaded && !problem"
+      class="hero relative overflow-hidden rounded-xl border shadow-lg"
+    >
+      <div class="relative flex flex-wrap items-center gap-5 px-6 py-5.5">
+        <SpookGhost :mood="face" :size="64" :light="!dark" class="ghost-glow" />
+        <div class="min-w-55 flex-1" data-happiness>
+          <template v-if="hero.kind === 'number'">
+            <div class="mb-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span
+                class="font-display text-[40px] leading-none font-bold tracking-tight text-highlighted tabular-nums"
+                data-number
+              >
+                {{ hero.number }}
+              </span>
+              <span
+                v-if="moodName"
+                class="font-mono text-xs tracking-wide text-primary"
+                data-mood-name
+              >
+                {{ moodName }}
+              </span>
+            </div>
+            <h2
+              class="mb-1 text-lg font-bold text-highlighted"
+              data-state-title
+            >
+              {{ t("happiness.hero.number", { number: hero.number }) }}
+            </h2>
+            <p class="text-sm/relaxed text-muted">
+              {{ t(`happiness.hero.mood.${hero.happiness.mood}`) }}
+            </p>
+            <p v-if="capped" class="mt-2 text-[13px] text-warning" data-cap>
+              {{ capped }}
+              <a
+                :href="`${HAPPINESS_DOCUMENTATION}#caps`"
+                target="_blank"
+                rel="noreferrer"
+                class="text-primary hover:underline"
+              >
+                {{ t("happiness.hero.learn_more") }}
+              </a>
+            </p>
+          </template>
+          <template v-else-if="hero.kind === 'no_score'">
+            <h2
+              class="mb-1 text-lg font-bold text-highlighted"
+              data-state-title
+            >
+              {{ t("happiness.hero.no_score.title") }}
+            </h2>
+            <p class="text-sm/relaxed text-muted">
+              {{ t("happiness.hero.no_score.text") }}
+            </p>
+          </template>
+          <template v-else>
+            <h2
+              class="mb-1 text-lg font-bold text-highlighted"
+              data-state-title
+            >
+              {{ t("happiness_card.looking") }}
+            </h2>
+            <p class="text-sm/relaxed text-muted">
+              {{
+                happinessProblem
+                  ? t(`happiness.problems.${happinessProblem}`)
+                  : t("happiness.hero.looking")
+              }}
+            </p>
+          </template>
+          <p
+            v-if="confidence.length"
+            class="mt-2 font-mono text-[11px] text-dimmed"
+            data-confidence
+          >
+            {{ confidence.join(" · ") }}
+          </p>
+          <div
+            v-if="progress"
+            class="mt-3 flex max-w-90 items-center gap-3"
+            data-progress
+          >
+            <UProgress
+              :model-value="progress.done"
+              :max="progress.total"
+              size="sm"
+              class="flex-1"
+            />
+            <span
+              class="font-mono text-[11px] whitespace-nowrap text-muted tabular-nums"
+            >
+              {{ t("rule_health.scan.progress", progress) }}
+            </span>
+          </div>
+        </div>
+        <div
+          class="flex flex-col items-end gap-2 max-sm:w-full max-sm:items-start"
+        >
+          <div class="flex flex-wrap gap-2">
+            <UButton
+              v-if="state !== 'clear'"
+              to="/repairs"
+              :color="state === 'error' ? 'error' : 'neutral'"
+              :variant="state === 'error' ? 'solid' : 'outline'"
+              icon="i-mdi-wrench-outline"
+            >
+              {{ t("overview.show_repairs") }}
+            </UButton>
+            <UButton
+              color="primary"
+              icon="i-mdi-ghost-outline"
+              :loading="scanning"
+              loading-icon="i-mdi-loading"
+              :disabled="!rulesReady || !canLook || scanning"
+              data-scan
+              @click="lookAgain"
+            >
+              {{
+                scanning
+                  ? t("rule_health.scan.looking")
+                  : t("rule_health.scan.look_again")
+              }}
+            </UButton>
+          </div>
+          <!-- Each part whole, and the second on a line of its own when a
+               phone has no room for both. -->
+          <span
+            class="flex flex-wrap justify-end gap-x-1 font-mono text-[11px] text-dimmed max-sm:justify-start"
+            data-last-look
+          >
+            <template v-if="rulesReady">
+              <span class="whitespace-nowrap">{{ lastLook }}</span>
+              <span v-if="notYet > 0" class="whitespace-nowrap">
+                · {{ t("rule_health.scan.not_looked_yet", { count: notYet }) }}
+              </span>
+            </template>
+            <span v-else-if="rulesProblem">
+              {{ t(`rule_health.scan.problems.${rulesProblem}`) }}
+            </span>
+          </span>
+          <span
+            v-if="info"
+            class="font-mono text-[11px] whitespace-nowrap text-dimmed"
+            data-version
+          >
+            {{ t("overview.version", { version: info.version }) }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <template v-if="loaded && !problem && happiness">
+      <!-- Only with a number: in a home where nothing counts, nothing
+           could cheer him up either. -->
+      <HappinessCheer v-if="happiness.number !== null" :happiness="happiness" />
+      <HappinessLenses :happiness="happiness" />
+      <HappinessNoticed :happiness="happiness" />
+    </template>
+
+    <PanelCard
+      v-if="loaded && !problem"
+      :title="t('overview.found.title')"
+      icon="i-mdi-ghost-outline"
+    >
+      <div class="grid grid-cols-2 sm:grid-cols-4">
+        <div
+          v-for="cell in cells"
+          :key="cell.key"
+          class="border-muted px-5 py-4 max-sm:nth-[n+3]:border-t max-sm:even:border-s sm:not-first:border-s"
+          :data-count="cell.key"
+        >
+          <div
+            class="font-display text-[26px] leading-none font-bold tracking-tight"
+            :class="cell.value > 0 ? cell.color : 'text-dimmed'"
+          >
+            {{ cell.value }}
+          </div>
+          <div class="mt-1.5 font-mono text-[11px] tracking-wide text-muted">
+            {{ cell.label }}
+          </div>
+        </div>
+      </div>
+      <RouterLink
+        v-if="rulesReady && attention > 0"
+        :to="{ path: '/rules', query: { filter: 'attention' } }"
+        class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-warning transition-colors hover:bg-muted"
+        data-attention
+      >
+        <UIcon name="i-mdi-eye-off-outline" class="size-4" />
+        {{ t("rule_health.attention", { count: attention }) }}
+        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
+      </RouterLink>
+      <RouterLink
+        v-if="rulesReady"
+        to="/rules"
+        class="flex items-center gap-2 border-t border-muted px-5 py-3 text-[13px] text-muted transition-colors hover:bg-muted hover:text-highlighted"
+        data-rules-on
+      >
+        <UIcon name="i-mdi-tune-variant" class="size-4 text-primary" />
+        {{ t("rules_page.summary", { on: rulesOn, total: rules.length }) }}
+        <UIcon name="i-mdi-chevron-right" class="ms-auto size-4" />
+      </RouterLink>
+    </PanelCard>
+
+    <StarAsk v-if="loaded && !problem" />
+  </div>
+</template>

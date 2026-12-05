@@ -1,3 +1,4 @@
+# pylint: disable=duplicate-code  # Mirrors test_unknown_area_references by design.
 """Tests for the Lovelace repair's dashboard-level entity extraction.
 
 The repair maps each referenced entity to the view it appears in, for the
@@ -15,10 +16,18 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.spook.draft_checking import async_check_draft
 from custom_components.spook.ectoplasms.lovelace.repairs.unknown_entity_references import (
     SpookRepair,
 )
+from custom_components.spook.repairs import LookOutcome
 import pytest
+from tests.ectoplasms.lovelace.repairs.dashboard_helpers import (
+    NOTHING_TO_LOOK_AT,
+    ONLY_UNREADABLE,
+    async_last_look_on,
+    stored,
+)
 from tests.repair_helpers import async_issue_about
 
 if TYPE_CHECKING:
@@ -33,8 +42,8 @@ def repair_fixture(hass: HomeAssistant) -> SpookRepair:
 
 
 def _extract(repair: SpookRepair, config: dict[str, Any]) -> dict[str, int | str]:
-    """Call the name-mangled dashboard-level extractor."""
-    return repair._SpookRepair__async_extract_entities(config)  # noqa: SLF001  # type: ignore[attr-defined]
+    """Return what the dashboard references, keyed by their first view path."""
+    return repair._references_by_view_path(config)  # noqa: SLF001
 
 
 def test_dashboard_with_no_views_returns_empty(repair: SpookRepair) -> None:
@@ -1078,3 +1087,308 @@ async def test_an_entity_with_capitals_is_not_reported_twice(
     assert issue["translation_placeholders"]["entities"] == (
         "- `Cover.Bedroom_Blind` (did you mean `cover.bedroom_blind`?)"
     )
+
+
+@pytest.mark.parametrize(
+    "dashboards", NOTHING_TO_LOOK_AT.values(), ids=NOTHING_TO_LOOK_AT.keys()
+)
+async def test_dashboards_without_anything_are_nothing_to_look_at(
+    hass: HomeAssistant, dashboards: dict[str | None, SimpleNamespace]
+) -> None:
+    """Test a home whose dashboards hold no views or the options of a strategy has nothing to judge."""
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.NOTHING_TO_LOOK_AT
+
+
+async def test_a_dashboard_with_nothing_wrong_is_fine(hass: HomeAssistant) -> None:
+    """Test a dashboard with a view, and nothing wrong on it, looks fine."""
+    dashboards = {
+        None: stored(None),
+        "fine": stored(
+            {"views": [{"cards": [{"type": "markdown", "content": "Hi"}]}]},
+            url_path="fine",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_strategy_given_options_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard run by a strategy with options of its own looks fine.
+
+    The repair reads those options, like the areas a strategy shows.
+    """
+    dashboards = {
+        "areas": stored(
+            {"strategy": {"type": "areas", "areas_display": {"hidden": []}}},
+            url_path="areas",
+        ),
+    }
+
+    outcome = await async_last_look_on(SpookRepair(hass), dashboards)
+
+    assert outcome is LookOutcome.FINE
+
+
+async def test_a_dashboard_that_does_not_load_is_something_to_look_at(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dashboard that will not load still counts as one that is there.
+
+    It could not be read, which is no home without a dashboard. The look goes
+    as it did before a rule could say it had nothing to look at.
+    """
+    outcome = await async_last_look_on(SpookRepair(hass), ONLY_UNREADABLE)
+
+    assert outcome is LookOutcome.FINE
+
+
+def _markdown(content: str) -> dict[str, Any]:
+    """Return a markdown card with this template."""
+    return {"type": "markdown", "content": content}
+
+
+async def test_a_missing_entity_in_a_markdown_template_is_reported(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test an entity the markdown card's template looks up, gone, is reported.
+
+    The card renders `unknown` for it, silently.
+    """
+    card = _markdown("Outside: {{ states('sensor.outside_temperature') }}")
+
+    assert await _reported_for_card(repair, monkeypatch, card) == [
+        {"sensor.outside_temperature"}
+    ]
+
+
+async def test_an_existing_entity_in_a_markdown_template_is_fine(
+    hass: HomeAssistant, repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a markdown card looking up an entity that is there is clean."""
+    hass.states.async_set("sensor.outside_temperature", "12")
+    card = _markdown("Outside: {{ states('sensor.outside_temperature') }}")
+
+    assert await _reported_for_card(repair, monkeypatch, card) == []
+
+
+async def test_capitals_in_a_markdown_template_are_fine(
+    hass: HomeAssistant, repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a template naming an entity with capitals is neither miscased nor gone.
+
+    Unlike the rest of the dashboard, a template looks the entity up in any
+    case, and finds it.
+    """
+    hass.states.async_set("sensor.temperature", "21")
+    card = _markdown("{{ states('Sensor.Temperature') }}")
+
+    assert await _reported_for_card(repair, monkeypatch, card) == []
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "{{ states(config.entity) }}",
+        "{{ states('sensor.' ~ 'outside_temperature') }}",
+        "{% raw %}{{ states('sensor.outside_temperature') }}{% endraw %}",
+        "{% from 'macros.jinja' import show %}{{ show('sensor.outside_temperature') }}",
+        "{{ 'sensor.outside_temperature' }}",
+        "The sensor.outside_temperature is plain text",
+    ],
+    ids=["config", "worked-out", "raw", "macro", "written", "plain-text"],
+)
+async def test_what_a_markdown_card_does_not_look_up_whole_is_not_reported(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch, content: str
+) -> None:
+    """Test only a literal looked up whole counts, never an ID worked out."""
+    card = _markdown(content)
+
+    assert await _reported_for_card(repair, monkeypatch, card) == []
+
+
+async def test_no_entity_id_in_a_markdown_template_is_reported(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a template looking up what is no entity ID says so."""
+    card = _markdown("{{ states('cover.blind.current_position') }}")
+
+    issue = await _issue_for_card(repair, monkeypatch, card)
+
+    assert issue["references"] == {"cover.blind.current_position"}
+    assert issue["translation_placeholders"]["entities"] == (
+        "- `cover.blind.current_position` (not an entity ID)"
+    )
+
+
+async def test_the_edit_link_opens_the_view_with_the_markdown_card(
+    repair: SpookRepair, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a markdown card deep in a stack on the second view opens that view."""
+
+    async def _loads(*, force: bool) -> dict[str, Any]:
+        del force
+        return {
+            "views": [
+                {"path": "home", "cards": [_markdown("Nothing to see")]},
+                {
+                    "path": "climate",
+                    "cards": [
+                        {
+                            "type": "vertical-stack",
+                            "cards": [
+                                _markdown("{{ states('sensor.gone') }}"),
+                                _markdown("{{ states('sensor.gone.state') }}"),
+                            ],
+                        }
+                    ],
+                },
+            ]
+        }
+
+    issues: list[dict[str, Any]] = []
+
+    def async_create_issue(**kwargs: Any) -> None:
+        issues.append(kwargs)
+
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": SimpleNamespace(
+            url_path="lovelace", config={"title": "Overview"}, async_load=_loads
+        )
+    }
+    monkeypatch.setattr(repair, "async_create_issue", async_create_issue)
+
+    await repair.async_inspect()
+
+    assert [issue["references"] for issue in issues] == [
+        {"sensor.gone", "sensor.gone.state"}
+    ]
+    assert issues[0]["translation_placeholders"]["edit"] == "/lovelace/climate?edit=1"
+
+
+async def test_a_markdown_card_outside_the_views_is_not_read(
+    hass: HomeAssistant, issue_registry: ir.IssueRegistry
+) -> None:
+    """Test a card kept at the root for another card to fill in is not read.
+
+    Like decluttering-card's `decluttering_templates`: only drawn where a
+    view uses it, so there is nothing to open and edit.
+    """
+    repair = SpookRepair(hass)
+    repair._dashboards = {  # noqa: SLF001
+        "lovelace": _dashboard(
+            "lovelace",
+            {
+                "decluttering_templates": {
+                    "unused": {
+                        "card": _markdown(
+                            "{{ states('sensor.gone') }}"
+                            "{{ states('cover.blind.current_position') }}"
+                        )
+                    }
+                },
+                "views": [{"cards": []}],
+            },
+        )
+    }
+
+    await repair.async_inspect()
+
+    assert (
+        async_issue_about(issue_registry, "lovelace_unknown_entity_references_lovelace")
+        is None
+    )
+
+
+async def test_a_draft_markdown_card_is_checked_for_entities(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft markdown card gets the same answer as the repair."""
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {
+            "type": "vertical-stack",
+            "cards": [
+                _markdown("{{ states('sensor.gone') }}"),
+                _markdown("{{ states('cover.blind.current_position') }}"),
+            ],
+        },
+    )
+
+    assert found["entities"] == ["sensor.gone"]
+    assert found["not_entity_ids"] == ["cover.blind.current_position"]
+
+
+async def test_capitals_in_a_draft_markdown_template_are_fine(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft template naming an entity with capitals is not miscased.
+
+    Only the entity the template cannot find at all is reported, like the
+    repair does.
+    """
+    hass.states.async_set("sensor.temperature", "21")
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        _markdown("{{ states('Sensor.Temperature') }} {{ states('sensor.gone') }}"),
+    )
+
+    assert found["entities"] == ["sensor.gone"]
+
+
+async def test_a_draft_card_with_capitals_is_reported_as_written(
+    hass: HomeAssistant,
+) -> None:
+    """Test a draft card naming an existing entity with capitals is reported.
+
+    The saved dashboard gets a repair for it, so the draft may not pass.
+    """
+    hass.states.async_set("cover.bedroom_blind", "open")
+
+    found = await async_check_draft(
+        hass, "dashboard", {"type": "tile", "entity": "Cover.Bedroom_Blind"}
+    )
+
+    assert found["entities"] == ["Cover.Bedroom_Blind"]
+
+
+@pytest.mark.parametrize(
+    "root",
+    [
+        {"views": [{"path": "home", "cards": []}]},
+        {"strategy": {"type": "original-states"}},
+    ],
+    ids=["views", "strategy"],
+)
+async def test_a_draft_dashboard_reads_only_its_views_for_markdown_entities(
+    hass: HomeAssistant, root: dict[str, Any]
+) -> None:
+    """Test a markdown card kept at the root of a draft dashboard is not judged there.
+
+    Like decluttering-card's `decluttering_templates`: only drawn, and read,
+    where a view uses it. The same card on its own is judged.
+    """
+    template = _markdown(
+        "{{ states('sensor.gone') }}{{ states('cover.blind.current_position') }}"
+    )
+
+    found = await async_check_draft(
+        hass,
+        "dashboard",
+        {"decluttering_templates": {"hall": {"card": template}}, **root},
+    )
+
+    assert "entities" not in found
+    assert "not_entity_ids" not in found
+    assert await async_check_draft(hass, "dashboard", template) == {
+        "entities": ["sensor.gone"],
+        "not_entity_ids": ["cover.blind.current_position"],
+    }

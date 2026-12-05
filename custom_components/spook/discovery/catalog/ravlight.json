@@ -1,0 +1,29 @@
+{
+  "$schema": "../catalog.schema.json",
+  "schema_version": 1,
+  "domain": "ravlight",
+  "repository": "ravlight-ha/ha-ravlight",
+  "name": "RavLight",
+  "device": "RavLight pixel bar, LED controller or winch",
+  "reviewed": {
+    "ref": "v0.2.2",
+    "manifest_sha256": "9f26f264667dccb9e69632eb691eb2830f2e62df9264cd050422da8356b7e5cb",
+    "config_flow_sha256": "a78ec06ffe13006cf6f404e70e5a7f5e3ea4496f6d8b40f3b63bdc5609c27f58",
+    "date": "2026-12-02",
+    "by": "frenck",
+    "evidence": "manifest.json:22-24 matches RavLight's own service type, which firmware newer than 2.23.15 announces (the README). config_flow.py:147-167 reads the device status (_async_read_status, config_flow.py:219-226) for its MAC and labels and gives up only when it does not answer; it never asks what the device is, the matcher already did"
+  },
+  "rules": [
+    {
+      "protocol": "zeroconf",
+      "match": {
+        "type": "_ravlight._tcp.local."
+      },
+      "class": "a",
+      "evidence": "manifest.json:22-24. A service type of RavLight's own; the integration is kept by RavLight's people (ravlight-ha)"
+    }
+  ],
+  "left_out": [
+    "dhcp hostname ravlight-*: a host name alone says nothing about who made the device"
+  ]
+}

@@ -15,63 +15,301 @@
     },
     {
       "id": "intro",
-      "hash": "bbca2de72a288453",
-      "source": "30da068af3e9cc72",
+      "hash": "ba34370475f51106",
+      "source": "8966b82cf3afc16a",
       "glossary": {
+        "Assist": "Assist",
         "automation": "automatización",
         "repair": "reparación",
         "user": "usuario",
         "tools": "herramientas",
         "float": "decimal"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "using-them",
-      "hash": "d0f97a5fdd88786c",
-      "source": "293a4b1f7990dd6b",
+      "hash": "436eb5217822a216",
+      "source": "a563e93542766f9d",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
         "automation": "automatización",
+        "issue": "problema",
+        "repair": "reparación",
         "user": "usuario",
         "tools": "herramientas"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     },
     {
       "id": "the-tools",
-      "hash": "6e0163c9631ed19b",
-      "source": "6ca16bd83e2c44f6",
+      "hash": "093f1ab474a9ba89",
+      "source": "b8bdaef868873f9f",
       "glossary": {
+        "Tools": "Herramientas",
+        "Settings": "Configuración",
+        "Devices & services": "Dispositivos y servicios",
+        "Delete": "Eliminar",
+        "Disable": "Deshabilitar",
+        "Ignore": "Ignorar",
+        "Discovered": "Descubierto",
         "action": "acción",
         "area": "área",
         "automation": "automatización",
+        "blueprint": "plano",
         "condition": "condición",
+        "cover": "persiana",
         "dashboard": "panel de control",
+        "device": "dispositivo",
         "entity": "entidad",
+        "entity ID": "ID de entidad",
         "floor": "planta",
         "helper": "ayudante",
+        "icon": "icono",
+        "integration": "integración",
+        "integration entry": "entrada de integración",
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparación",
         "repairs dashboard": "página de reparaciones",
         "scene": "escena",
         "script": "script",
+        "sidebar": "panel lateral",
         "template": "plantilla",
         "trigger": "disparador",
         "tools": "herramientas",
+        "list": "lista",
+        "number": "número",
+        "frontend": "frontend"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "your-home-at-a-glance",
+      "hash": "f3d47e707a1292b2",
+      "source": "6bea3ff4d18498ca",
+      "glossary": {
+        "area": "área",
+        "automation": "automatización",
+        "condition": "condición",
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "floor": "planta",
+        "helper": "ayudante",
+        "integration": "integración",
+        "issue": "problema",
+        "label": "etiqueta",
+        "scene": "escena",
+        "script": "script",
+        "trigger": "disparador",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "automations-and-scripts",
+      "hash": "a0314b5087074faf",
+      "source": "6c9f499c07659d2f",
+      "glossary": {
+        "action": "acción",
+        "automation": "automatización",
+        "condition": "condición",
+        "entity": "entidad",
+        "repair": "reparación",
+        "restart": "reiniciar",
+        "scene": "escena",
+        "script": "script",
+        "trigger": "disparador",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "helpers",
+      "hash": "922cf5df6ec11004",
+      "source": "73acc12fd381a775",
+      "glossary": {
+        "entity": "entidad",
+        "entity ID": "ID de entidad",
+        "helper": "ayudante",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards",
+      "hash": "cf22840045cd642e",
+      "source": "762c6e53147b9c9d",
+      "glossary": {
+        "Settings": "Configuración",
+        "dashboard": "panel de control",
+        "icon": "icono",
+        "repair": "reparación",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "energy",
+      "hash": "21f80c53438323a3",
+      "source": "1756668e951b8299",
+      "glossary": {
+        "dashboard": "panel de control",
+        "device": "dispositivo",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "updates-and-backups",
+      "hash": "36b2c1ddec77b57f",
+      "source": "b8503423c9f932d2",
+      "glossary": {
+        "device": "dispositivo",
+        "integration": "integración",
+        "restart": "reiniciar",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "apps",
+      "hash": "762012a79fbf30b6",
+      "source": "388b3ca201a220dc",
+      "glossary": {
+        "action": "acción",
+        "device": "dispositivo",
+        "integration": "integración",
+        "logs": "registros",
+        "restart": "reiniciar",
+        "sidebar": "panel lateral",
+        "state": "estado",
+        "tools": "herramientas",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "the-marketplace",
+      "hash": "547f296578e344f8",
+      "source": "cd08338dfedfb8f9",
+      "glossary": {
+        "custom integration": "integración personalizada",
+        "integration": "integración",
+        "template": "plantilla",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "people-users-and-zones",
+      "hash": "3d1d04a8d70c18e2",
+      "source": "baf9e5751277d32a",
+      "glossary": {
+        "device": "dispositivo",
+        "user": "usuario",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "voice",
+      "hash": "b96b07fa2aa4c93b",
+      "source": "de03cabd7bbfa21c",
+      "glossary": {
+        "cover": "persiana",
+        "device": "dispositivo",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "to-do-lists",
+      "hash": "2f3e72c16e111a23",
+      "source": "4f76ad79f0985cce",
+      "glossary": {
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "calendars-and-vacuums",
+      "hash": "24f61da8eb71f831",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "área"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "diagnostics-and-the-database",
+      "hash": "ec8fa8c256dc6ac7",
+      "source": "c5c9a41fbef33461",
+      "glossary": {
+        "Statistics": "Estadísticas",
+        "Settings": "Configuración",
+        "dashboard": "panel de control",
+        "diagnostics": "diagnósticos",
+        "entity": "entidad",
+        "integration": "integración",
+        "state": "estado",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "radios",
+      "hash": "b1dd21c53eb13986",
+      "source": "2ebb3cb35689040c",
+      "glossary": {
+        "Ping device": "Ping al dispositivo",
+        "Re-interview device": "Volver a entrevistar el dispositivo",
+        "Make preferred network": "Establecer como red preferida",
+        "action": "acción",
+        "device": "dispositivo",
+        "integration": "integración",
+        "state": "estado",
+        "list": "lista"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "home-assistant-labs",
+      "hash": "4475cf9081bac259",
+      "source": "1c31169a0dff27f1",
+      "glossary": {
+        "Settings": "Configuración",
+        "System": "Sistema",
+        "list": "lista"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "82e7f123849b6b99",
-      "source": "dac9df6eb17a112b",
+      "hash": "558d33cdc8302039",
+      "source": "09ea65055ace898b",
       "glossary": {
         "action": "acción",
         "condition": "condición",
@@ -79,8 +317,31 @@
         "trigger": "disparador",
         "tools": "herramientas"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "repairs",
+      "hash": "7ef0ae962aefdc6f",
+      "source": "a4f39854c9b4cff2",
+      "glossary": {
+        "repair": "reparación"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
+    },
+    {
+      "id": "spooks-tools-not-selected",
+      "hash": "30a5d86c2134484b",
+      "source": "da0ed9826265f8f1",
+      "glossary": {
+        "Home Assistant": "Home Assistant",
+        "issue": "problema",
+        "repair": "reparación",
+        "tools": "herramientas"
+      },
+      "model": "claude-opus-5-5 (manual)",
+      "date": "2026-12-03"
     }
   ]
 }

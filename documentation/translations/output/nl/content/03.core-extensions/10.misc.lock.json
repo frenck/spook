@@ -5,14 +5,16 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "4c0e6854a5b87dcd",
-      "source": "78f874ef0659a63c",
+      "hash": "786b085b03f7e035",
+      "source": "c1541e241c12bf54",
       "glossary": {
         "action": "actie",
+        "device": "apparaat",
+        "entity": "entiteit",
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "intro",
@@ -24,13 +26,13 @@
     },
     {
       "id": "actions",
-      "hash": "db5b3df564dd57fe",
-      "source": "15a8df31fc83316a",
+      "hash": "3a2a1dbbab5892ef",
+      "source": "0f9a39cf42e234a6",
       "glossary": {
         "action": "actie"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "restart",
@@ -58,15 +60,125 @@
       "date": "2026-11-25"
     },
     {
+      "id": "turn-on-for",
+      "hash": "af91688379436ccb",
+      "source": "f78d6f530fc40ec2",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "cover": "bedekking",
+        "device": "apparaat",
+        "floor": "verdieping",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "scene": "scène",
+        "script": "script"
+      },
+      "model": "manual",
+      "date": "2026-11-29"
+    },
+    {
+      "id": "turn-off-for",
+      "hash": "3b02e3bc1f70a458",
+      "source": "edbbb80aff85d06a",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Targets": "Doelen",
+        "Duration": "Duur",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "snooze": "snoozen",
+        "state": "status"
+      },
+      "model": "manual",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "set-time-zone",
+      "hash": "d5aefd57b77633a7",
+      "source": "89b981a187ee0797",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "helper": "helper",
+        "integration": "integratie",
+        "label": "label",
+        "restart": "herstarten",
+        "script": "script",
+        "template": "template",
+        "trigger": "trigger"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "list-devices-and-entities",
+      "hash": "455af60ec9c25490",
+      "source": "e0f56d23db030b13",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Description": "Omschrijving",
+        "action": "actie",
+        "area": "ruimte",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "entity ID": "entiteit-ID",
+        "floor": "verdieping",
+        "integration": "integratie",
+        "label": "label",
+        "script": "script",
+        "state": "status",
+        "template": "template",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-03"
+    },
+    {
       "id": "blueprints-tutorials",
-      "hash": "22d3ceaa14c7a460",
-      "source": "78cd6dcd77a9adf2",
+      "hash": "6a46025a62f040b1",
+      "source": "90464cd8b17f20d4",
       "glossary": {
         "action": "actie",
         "blueprint": "blueprint"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-11-28"
     },
     {
       "id": "feature-requests-ideas-and-support",

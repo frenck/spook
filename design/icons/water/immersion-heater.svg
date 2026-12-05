@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>immersion heater, immersion, heating element, dompelaar, heizstab</keywords>
+    <next-to>heating-coil, water-boiler, thermometer-water</next-to>
+  </metadata>
+  <path d="M3 4H5.5C6.05 4 6.5 4.45 6.5 5V6H16C19.31 6 22 8.69 22 12C22 15.31 19.31 18 16 18H6.5V19C6.5 19.55 6.05 20 5.5 20H3C2.45 20 2 19.55 2 19V5C2 4.45 2.45 4 3 4ZM8 13V16H16C18.21 16 20 14.21 20 12C20 9.79 18.21 8 16 8H8V11H14C14.55 11 15 11.45 15 12C15 12.55 14.55 13 14 13Z"/>
+</svg>

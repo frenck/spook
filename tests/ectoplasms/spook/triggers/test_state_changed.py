@@ -1156,11 +1156,13 @@ async def test_picking_by_update_domain(
     )
     await _set(hass, update_entity.entity_id, "off")
 
-    # By default (without entity_category option), update_entity with CONFIG category is not picked
-    handed_default, unsub_default = await _attach(hass, NO_TARGET, domain=["update"])
+    # Asking for primary entities only leaves the configuration entity out
+    handed_primary, unsub_primary = await _attach(
+        hass, NO_TARGET, domain=["update"], entity_category=["primary"]
+    )
     await _set(hass, update_entity.entity_id, "on")
-    unsub_default()
-    assert handed_default == []
+    unsub_primary()
+    assert handed_primary == []
 
     # When specifying entity_category: ["config"], it is picked
     await _set(hass, update_entity.entity_id, "off")
@@ -1187,6 +1189,40 @@ async def test_picking_by_domain_finds_entities_without_a_registry_entry(
 
     assert _fired_for(by_domain) == [FRONT]
     assert by_class == []
+
+
+async def test_picking_by_domain_takes_every_entity_of_it(
+    hass: HomeAssistant, entity_registry: er.EntityRegistry
+) -> None:
+    """Naming a domain asks for all of it, configuration entities too.
+
+    Most update entities are configuration entities: the firmware of a
+    device. Keeping to primary entities left them out, and an update coming
+    available never fired (#2042).
+    """
+    supervisor = entity_registry.async_get_or_create("update", "hassio", "core")
+    firmware = entity_registry.async_get_or_create(
+        "update", "zha", "firmware", entity_category=EntityCategory.CONFIG
+    )
+    for entry in (supervisor, firmware):
+        await _set(hass, entry.entity_id, "off", {"latest_version": "1.0"})
+    handed, unsub = await _attach(
+        hass,
+        NO_TARGET,
+        domain=["update"],
+        to=["on"],
+        ignore_unavailable=True,
+        attribute_changes=False,
+        behavior="each",
+        **{"from": ["off"]},
+    )
+
+    # The new version arrives in the same write as the state.
+    for entry in (supervisor, firmware):
+        await _set(hass, entry.entity_id, "on", {"latest_version": "2.0"})
+    unsub()
+
+    assert _fired_for(handed) == [supervisor.entity_id, firmware.entity_id]
 
 
 async def test_a_new_entity_is_picked_up_as_it_arrives(

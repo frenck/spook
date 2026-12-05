@@ -128,10 +128,10 @@ class ColourTemperatureLight(FakeLight):
     _attr_min_color_temp_kelvin = 2202
     _attr_max_color_temp_kelvin = 4000
 
-    def __init__(self, name: str) -> None:
+    def __init__(self, name: str, kelvin: int = 3000, *, on: bool = True) -> None:
         """Initialize the light."""
-        super().__init__(name, 255, on=True)
-        self._attr_color_temp_kelvin = 3000
+        super().__init__(name, 255, on=on)
+        self._attr_color_temp_kelvin = kelvin
         self.calls: list[dict[str, Any]] = []
 
     async def async_turn_on(self, **kwargs: Any) -> None:

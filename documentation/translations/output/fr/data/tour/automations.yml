@@ -7,6 +7,11 @@ order: 2
 title: Des automatisations sans bricolage
 description: Spook ajoute des déclencheurs, des conditions et des actions à l'éditeur d'automatisation de Home Assistant, pour tout ce que vous construisiez à coups d'entrées.
 
+# Its card in the Tour menu of the header: a name, and one short line.
+menu:
+  title: Automatisations
+  description: Déclencheurs, conditions et actions pour l'éditeur d'automatisation.
+
 hero:
   headline: Déclencheurs, conditions et actions 🧰
   title: Des automatisations, sans bricolage.

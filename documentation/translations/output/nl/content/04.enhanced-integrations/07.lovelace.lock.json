@@ -5,27 +5,197 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "8b3f6bebd8173621",
-      "source": "d6e1802148a1734d",
+      "hash": "fac62c3e087062b8",
+      "source": "b7b995105b2e69e1",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
+        "automation": "automatisering",
         "dashboard": "dashboard",
-        "icon": "icoon"
+        "device": "apparaat",
+        "floor": "verdieping",
+        "icon": "icoon",
+        "label": "label",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "136745857a0ba1c0",
-      "source": "f22479c7da53d224",
+      "hash": "b7483d7e24416efe",
+      "source": "e5181d7db896b27a",
       "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
         "dashboard": "dashboard",
+        "script": "script",
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "9c2154afb5dbdd46",
+      "source": "59d4fd8a14c92e70",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-configuration",
+      "hash": "bfb237c10857bebf",
+      "source": "5a50c1193a766e25",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "save-configuration",
+      "hash": "804a8527b2b8c99a",
+      "source": "f0cdac1120c40490",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Configuration": "Configuratie",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "label": "label",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "create-a-dashboard",
+      "hash": "710d073c30f79d31",
+      "source": "d6ad5e972e56dfe1",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Title": "Titel",
+        "Icon": "Icoon",
+        "Configuration": "Configuratie",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-dashboard",
+      "hash": "b0ad4df5d108d102",
+      "source": "28baa4d86cb4442e",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-a-resource",
+      "hash": "8270bbe48b2dd7c2",
+      "source": "568082dbc9af434c",
+      "glossary": {
+        "Resources": "Bronnen",
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Add action": "Actie toevoegen",
+        "URL": "URL",
+        "Type": "Type",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-a-resource",
+      "hash": "69973fd40555e2c3",
+      "source": "92a29eb9bd9a08e4",
+      "glossary": {
+        "Resources": "Bronnen",
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Add action": "Actie toevoegen",
+        "URL": "URL",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
@@ -42,8 +212,8 @@
     },
     {
       "id": "unknown-referenced-entities",
-      "hash": "2594e9d17b3f3d06",
-      "source": "7c2725b0d5b65e0e",
+      "hash": "216a6aec381863dd",
+      "source": "89786b47b50b1543",
       "glossary": {
         "Save": "Opslaan",
         "automation": "automatisering",
@@ -55,13 +225,13 @@
         "repair": "reparatie",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "unknown-referenced-areas",
-      "hash": "e5b7663a7cda5ba2",
-      "source": "63c37ee9830cb4a0",
+      "hash": "1e6fc5e48f66c81f",
+      "source": "0739079a01138ada",
       "glossary": {
         "Save": "Opslaan",
         "action": "actie",
@@ -72,12 +242,71 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
+    },
+    {
+      "id": "unknown-referenced-devices",
+      "hash": "4af2cd7e8800fe2f",
+      "source": "fbe297436ad6bef6",
+      "glossary": {
+        "Save": "Opslaan",
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "integration": "integratie",
+        "integration entry": "integratie-instantie",
+        "label": "label",
+        "repair": "reparatie",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
+    },
+    {
+      "id": "unknown-referenced-floors",
+      "hash": "8fe05b0f75e7e7b9",
+      "source": "1577c0e2d114e3a9",
+      "glossary": {
+        "Save": "Opslaan",
+        "action": "actie",
+        "area": "ruimte",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "floor": "verdieping",
+        "label": "label",
+        "repair": "reparatie",
+        "template": "template"
+      },
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "unknown-referenced-labels",
+      "hash": "70b672fd1ecbba01",
+      "source": "090b74a35d5b3c94",
+      "glossary": {
+        "Save": "Opslaan",
+        "action": "actie",
+        "automation": "automatisering",
+        "condition": "voorwaarde",
+        "dashboard": "dashboard",
+        "device": "apparaat",
+        "label": "label",
+        "repair": "reparatie",
+        "template": "template"
+      },
+      "model": "manual",
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-referenced-attributes",
-      "hash": "21100056050cb11c",
-      "source": "b7052112b1797649",
+      "hash": "300525e917e546b4",
+      "source": "1fe1913cfcb85bef",
       "glossary": {
         "Save": "Opslaan",
         "attribute": "attribuut",
@@ -87,15 +316,16 @@
         "entity": "entiteit",
         "label": "label",
         "repair": "reparatie",
-        "state": "status"
+        "state": "status",
+        "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-01"
     },
     {
       "id": "unknown-referenced-states",
-      "hash": "8eeb526413dcfe9e",
-      "source": "a3af8c70eb585406",
+      "hash": "3e7e2e6d064f2514",
+      "source": "89ad221c19085471",
       "glossary": {
         "Save": "Opslaan",
         "attribute": "attribuut",
@@ -111,12 +341,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-02"
     },
     {
       "id": "unknown-actions",
-      "hash": "60a9bb9d59e29907",
-      "source": "c88b3f0332201693",
+      "hash": "7657ba67b86d95b4",
+      "source": "cbe1c5a9ffce2b5c",
       "glossary": {
         "Save": "Opslaan",
         "action": "actie",
@@ -129,7 +359,7 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-03"
     },
     {
       "id": "unknown-views",
@@ -149,8 +379,8 @@
     },
     {
       "id": "unknown-icons",
-      "hash": "8686532653878056",
-      "source": "8ab97f2621bdb7ba",
+      "hash": "50d3173b13a32aed",
+      "source": "66abd725571328ca",
       "glossary": {
         "Save": "Opslaan",
         "Settings": "Instellingen",
@@ -164,8 +394,8 @@
         "sidebar": "zijbalk",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     },
     {
       "id": "removed-users",
@@ -217,8 +447,8 @@
     },
     {
       "id": "duplicate-dashboard-resources",
-      "hash": "0e85aaa81ca0389f",
-      "source": "0288a5728c8a5ac5",
+      "hash": "b745658b0bc038fb",
+      "source": "0719f38326deb87e",
       "glossary": {
         "Clear the extra copies, keep the most recent": "Ruim de extra kopieën op, behoud de recentste",
         "Let me fix it myself": "Ik los het zelf op",
@@ -231,22 +461,29 @@
         "repair": "reparatie"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-02"
     },
     {
       "id": "public-files-in-the-www-folder",
-      "hash": "da825f6aaedd4ba5",
-      "source": "72fffd7d4a29767a",
+      "hash": "a17a755bee181742",
+      "source": "9d30511c63b7b11f",
       "glossary": {
+        "attribute": "attribuut",
+        "automation": "automatisering",
         "dashboard": "dashboard",
+        "device": "apparaat",
+        "entity": "entiteit",
+        "helper": "helper",
         "integration": "integratie",
         "label": "label",
         "logs": "logboeken",
         "repair": "reparatie",
+        "script": "script",
+        "state": "status",
         "template": "template"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-04"
     }
   ]
 }

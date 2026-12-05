@@ -1,0 +1,42 @@
+[
+  {
+    "about": "A longer name that starts with a model: the integration matches whole names only",
+    "protocol": "bluetooth",
+    "name": "TS30001",
+    "address": "F4:B8:5E:00:01:01",
+    "connectable": true,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "A blind heard by a proxy that cannot connect: the manifest asks for a connectable one",
+    "protocol": "bluetooth",
+    "name": "TS3000",
+    "address": "F4:B8:5E:00:01:02",
+    "connectable": false,
+    "manufacturer_data": {},
+    "service_uuids": []
+  },
+  {
+    "about": "Another device advertising as TS2600 with manufacturer ID 76, as reported in pink88/Tuiss2HA#147: Spook takes no TS2600 by name",
+    "protocol": "bluetooth",
+    "name": "TS2600",
+    "address": "F4:B8:5E:00:01:03",
+    "connectable": true,
+    "manufacturer_data": {
+      "76": "0215"
+    },
+    "service_uuids": []
+  },
+  {
+    "about": "Another device advertising as TS5001 with manufacturer ID 2409, as reported in pink88/Tuiss2HA#147: Spook takes no TS5001 by name",
+    "protocol": "bluetooth",
+    "name": "TS5001",
+    "address": "F4:B8:5E:00:01:04",
+    "connectable": true,
+    "manufacturer_data": {
+      "2409": "00"
+    },
+    "service_uuids": []
+  }
+]

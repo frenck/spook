@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <metadata>
+    <keywords>heat meter, district heating, warmtemeter, wärmemengenzähler, stadsverwarming, off</keywords>
+    <next-to>meter-gas, radiator, thermometer</next-to>
+  </metadata>
+  <path d="M1.11 3L2.39 1.73L22.11 21.46L20.84 22.73L18.88 20.77C18.16 21.53 17.13 22 16 22H8C5.79 22 4 20.21 4 18V8C4 7.38 4.14 6.8 4.39 6.28ZM8 4H9V2H11V4H13V2H15V4H16C18.21 4 20 5.79 20 8V16.8L13.2 10H16V8H11.2L7.27 4.07C7.5 4.02 7.75 4 8 4ZM14.3 16.4C14.3 16.33 14.3 16.25 14.29 16.18L11 12.89V14.33C10.23 14.7 9.7 15.49 9.7 16.4C9.7 17.67 10.73 18.7 12 18.7C13.27 18.7 14.3 17.67 14.3 16.4Z"/>
+</svg>
