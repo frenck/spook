@@ -323,16 +323,35 @@
   /* A long route on a narrow screen scrolls sideways, never squeezes. */
   .xray-route {
     flex-direction: row-reverse;
-    justify-content: flex-end;
     align-items: flex-start;
     overflow-x: auto;
     padding: 6px;
     margin: -6px;
   }
 
+  /*
+   * Home Assistant on the left: the room to spare goes right of the device.
+   * Not by justifying to the end, which in a reversed row puts what does
+   * not fit where it cannot be scrolled to. An auto margin is gone once it
+   * does not fit, and the row scrolls.
+   */
+  .xray-route > :first-child {
+    margin-right: auto;
+  }
+
+  /*
+   * A step gives up room down to its node's longest word and its line,
+   * never less: past that the row scrolls, nothing overlaps.
+   */
   .xray-route-step {
     flex-direction: row-reverse;
     align-items: flex-start;
+    min-width: min-content;
+  }
+
+  .xray-route-step > .xray-focus-node {
+    width: auto;
+    flex: 0 1 128px;
   }
 }
 
