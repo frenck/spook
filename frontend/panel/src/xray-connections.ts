@@ -63,6 +63,11 @@ export interface ConnectedDevice {
   /** For a sensor, what it senses: for its icon. */
   device_class: string | null;
   way: Way;
+  /**
+   * For a part, like one socket of a power strip: the device whose radio
+   * it talks over. Undefined when that is itself.
+   */
+  radio?: string;
   /** For `hub`: the hub it connects through. */
   hub: string | undefined;
   /** Others reach Home Assistant through it: a router, a proxy, a stick. */
@@ -548,6 +553,7 @@ export const readConnections = (
       domain: row?.domain ?? null,
       device_class: row?.device_class ?? null,
       way,
+      radio: radio === device.id ? undefined : radio,
       hub,
       passesOn: passesOn.has(device.id),
       strength,

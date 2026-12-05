@@ -222,7 +222,8 @@ const words = computed((): SideWords | undefined => {
     ...read.homeEnds,
   ]);
   const unknown = [...read.connections.devices.values()].some(
-    (device) => isProtocol(device.way) && !counted.has(device.id),
+    (device) =>
+      isProtocol(device.way) && !counted.has(device.radio ?? device.id),
   );
   // No network here says which way: the ghost says why, once.
   let say = t(

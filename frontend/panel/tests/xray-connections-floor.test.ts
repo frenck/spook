@@ -480,6 +480,15 @@ describe("one floor", () => {
     const [one, other] = picture.lines;
     expect(one!.d).not.toBe(other!.d);
     expect(one!.middle).not.toEqual(other!.middle);
+
+    // Apart in between, but both still end at the devices.
+    const ends = (d: string) => {
+      const numbers = d.match(/-?\d+(\.\d+)?/g)!.map(Number);
+      return [numbers.slice(0, 2), numbers.slice(-2)]
+        .map((point) => point.join(","))
+        .sort();
+    };
+    expect(ends(other!.d)).toEqual(ends(one!.d));
   });
 
   it("puts every count clear of the icons, the names of the rooms and the strips", () => {

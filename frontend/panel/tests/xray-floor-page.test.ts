@@ -299,6 +299,35 @@ describe("one floor", () => {
     expect(side).not.toContain("connections.floor.say_none>");
   });
 
+  it("knows the way of a part by the device it is part of", async () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    const plug = overview.devices.find((each) => each.id === "plug")!;
+    overview.devices.push(
+      device("socket", {
+        name: "Socket",
+        integration: plug.integration,
+        part_of: "plug",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("socket");
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      links: [link("plug", "coordinator", { to_home: true, behind: ["plug"] })],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    // The socket talks over the plug's radio, whose way is known.
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain("connections.floor.say_none>");
+    expect(side).not.toContain("connections.floor.say_unknown>");
+  });
+
   it("names the device here a busy line from upstairs comes in through", async () => {
     const fake = house();
     fake.state.xrayLinks = {

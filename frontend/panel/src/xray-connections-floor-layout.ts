@@ -606,8 +606,16 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
       const pair = [fromId, toId].sort().join(" ");
       const before = pairsDrawn.get(pair) ?? 0;
       pairsDrawn.set(pair, before + 1);
+      if (before === 0) {
+        return path;
+      }
+      // Aside in between, at the device on both ends.
       const aside = before * PAIR_ASIDE;
-      return path.map(([x, y]) => [x + aside, y + aside] as Point);
+      return [
+        path[0]!,
+        ...path.map(([x, y]) => [x + aside, y + aside] as Point),
+        path[path.length - 1]!,
+      ];
     }
     const here = from ?? to;
     const hereId = fromId ?? toId;
