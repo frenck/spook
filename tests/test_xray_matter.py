@@ -345,6 +345,26 @@ async def test_an_end_device_whose_own_table_is_not_read(
     assert not any(link.uses for link in found.links)
 
 
+async def test_a_sleeping_device_without_a_route_still_sleeps(
+    hass: HomeAssistant, links: XrayLinks
+) -> None:
+    """Test a sleeping device heard by two, with no route, is said to sleep."""
+    matter = Matter(hass)
+    matter.add(1, "router", "Kitchen light")
+    matter.add(2, "router", "Hallway plug")
+    matter.add(3, "sleepy_end_device", "Bedroom sensor")
+    matter.hears(KITCHEN_LIGHT, BEDROOM_SENSOR, 2)
+    matter.hears(HALLWAY_PLUG, BEDROOM_SENSOR, 2)
+    await matter.async_load()
+
+    found = await links.async_read()
+
+    heard = [link for link in found.links if link.from_node == BEDROOM_SENSOR]
+    assert len(heard) == 2  # noqa: PLR2004
+    assert not any(link.uses for link in heard)
+    assert all(link.sleeps for link in heard)
+
+
 async def test_a_child_that_names_two(hass: HomeAssistant, links: XrayLinks) -> None:
     """Test a child naming two is probably the child of the one it hears best.
 

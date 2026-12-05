@@ -449,7 +449,6 @@ class MatterLinks(LinkReader):
                         parent,
                         uses=True,
                         known_from=known_from,
-                        sleeps=node.role == _SLEEPY,
                     )
                 continue
 
@@ -497,7 +496,6 @@ class MatterLinks(LinkReader):
         *,
         uses: bool,
         known_from: str,
-        sleeps: bool = False,
     ) -> Link:
         """Return a link, how well by how `to` heard `from`, else the other way."""
         heard_by, way = "to", (to_node, from_node)
@@ -521,7 +519,8 @@ class MatterLinks(LinkReader):
             heard_by=heard_by,
             measured=read.measured(way),
             to_home=to_node in read.home,
-            sleeps=sleeps,
+            # By its role, route or not: one only heard sleeps all the same.
+            sleeps=getattr(read.nodes.get(from_node), "role", None) == _SLEEPY,
             from_name=read.name(from_node),
             to_name=read.name(to_node),
         )
