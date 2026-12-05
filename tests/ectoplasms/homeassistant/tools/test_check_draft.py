@@ -2140,6 +2140,48 @@ async def test_an_android_phone_told_to_alert_once_is_left_alone(
     assert [row["rule"] for row in found] == ["notification_when_reevaluating"]
 
 
+async def test_an_id_made_of_the_time_is_a_new_notification_every_run(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a notification ID or tag made of the time or chance replaces nothing.
+
+    One made of what it is about stays an identity: the same leak, the same
+    notification.
+    """
+    MockConfigEntry(
+        domain="mobile_app", data={"device_name": "Pixel", "os_name": "Android"}
+    ).add_to_hass(hass)
+    new_each_run = [
+        {
+            "action": "persistent_notification.create",
+            "data": {"message": "Water!", "notification_id": "{{ now().timestamp() }}"},
+        },
+        {
+            "action": "persistent_notification.create",
+            "data": {
+                "message": "Water!",
+                "notification_id": "{{ range(99) | random }}",
+            },
+        },
+        {
+            "action": "notify.mobile_app_pixel",
+            "data": {
+                "message": "Water!",
+                "data": {"tag": "leak_{{ utcnow() }}", "alert_once": True},
+            },
+        },
+    ]
+    for step in new_each_run:
+        found = await _lint(call, hass_admin_user, "automation", _repeating(step))
+        assert [row["rule"] for row in found] == ["notification_when_reevaluating"]
+
+    stable = {
+        "action": "persistent_notification.create",
+        "data": {"message": "Water!", "notification_id": "leak_{{ trigger.id }}"},
+    }
+    assert await _lint(call, hass_admin_user, "automation", _repeating(stable)) == []
+
+
 @pytest.mark.parametrize(
     ("domain", "service"),
     [

@@ -157,6 +157,8 @@ class Plan:
     """What the energy dashboard gets, device by device."""
 
     rows: list[Planned]
+    #: The individual devices on the dashboard as the plan was worked out.
+    listed: frozenset[str] = frozenset()
 
     def token(self) -> str:
         """Return the confirm token: the plan, in short."""
@@ -331,17 +333,41 @@ def _resolve(row: Planned, rows: list[Planned]) -> Planned | None:
     )
 
 
-def _check_upstream(rows: list[Planned], preferences: Mapping[str, Any]) -> None:
+def _listed(preferences: Mapping[str, Any]) -> frozenset[str]:
+    """Return the energy sensors on the dashboard as individual devices."""
+    return frozenset(
+        str(device.get("stat_consumption"))
+        for device in preferences.get("device_consumption") or []
+    )
+
+
+def _named_as_listed(row: Planned, rows: list[Planned]) -> None:
+    """Name the upstream device by its energy sensor, when it is on the dashboard.
+
+    Asked for too, its power sensor stands for it, the way it does for a
+    device that goes on with this plan.
+    """
+    listed = next(
+        (
+            other
+            for other in rows
+            if other is not row
+            and other.status == ALREADY
+            and row.included_in in other.own_ids()
+        ),
+        None,
+    )
+    if listed is not None:
+        row.included_in = listed.energy_entity_id
+
+
+def _check_upstream(rows: list[Planned], listed: frozenset[str]) -> None:
     """Take a device off the plan whose upstream device is not there.
 
     The upstream device is on the dashboard as an individual device, or
     goes on with this plan. Not the device itself, and not a device that
     is part of it: that counts its energy over and over.
     """
-    listed = {
-        device.get("stat_consumption")
-        for device in preferences.get("device_consumption") or []
-    }
     for row in rows:
         if row.status not in (WILL_ADD, ALREADY) or row.included_in is None:
             continue
@@ -355,6 +381,7 @@ def _check_upstream(rows: list[Planned], preferences: Mapping[str, Any]) -> None
         if row.included_in in row.own_ids():
             row.skip(f"It cannot be part of itself: included_in is {row.included_in}.")
             continue
+        _named_as_listed(row, rows)
         if row.included_in not in listed and _resolve(row, rows) is None:
             row.skip(
                 f"{row.included_in} is not on the energy dashboard as an "
@@ -382,7 +409,7 @@ def _check_upstream(rows: list[Planned], preferences: Mapping[str, Any]) -> None
         )
 
     # And the ones part of a device that is off the plan now.
-    _orphans(rows)
+    _orphans(rows, listed)
 
 
 def _names(
@@ -413,24 +440,24 @@ def _names(
         taken[row.shows.casefold()] = row.energy_entity_id or row.entity_id
 
 
-async def async_plan(
+def _plan_sensors(
     hass: HomeAssistant,
     entity_ids: Iterable[str],
-    settings: Iterable[Mapping[str, Any]] = (),
-) -> Plan:
-    """Work out what the energy dashboard gets for these sensors. Changes nothing.
+    helpers: Mapping[str, list[str]],
+    preferences: Mapping[str, Any],
+) -> tuple[list[Planned], dict[str, Planned]]:
+    """Plan each sensor asked for, each device once.
 
-    With the energy dashboard's own check of the energy sensors there are,
-    so the plan only holds what it takes.
+    With the sensors taken off for being a device on the plan already, and
+    the one that puts it on instead.
     """
-    helpers = integral_helpers(hass)
-    preferences = await async_preferences(hass)
-
     rows: list[Planned] = []
     seen: set[str] = set()
     # A power sensor and the energy sensor made from it put the same energy
     # sensor on: asked for both, it goes on once.
     going_on: dict[str, Planned] = {}
+    # The same for two energy sensors made from one power sensor.
+    made_from: dict[str, Planned] = {}
     # The sensors taken off for that, and the one that puts it on instead.
     aliases: dict[str, Planned] = {}
     for entity_id in entity_ids:
@@ -450,7 +477,40 @@ async def async_plan(
             )
             aliases[row.entity_id] = first
             continue
+
+        # Two energy sensors made from one power sensor count the same energy.
+        if (
+            row.kind == INTEGRAL
+            and (first := made_from.get(str(row.power_entity_id))) is not None
+        ):
+            row.skip(
+                f"{row.energy_entity_id} is made from {row.power_entity_id}, "
+                f"and so is {first.energy_entity_id}, which goes on for "
+                f"{first.entity_id} already: both would count the same energy. "
+                "Its settings go to that one."
+            )
+            aliases[row.entity_id] = first
+            continue
         going_on[row.energy_entity_id] = row
+        if row.kind == INTEGRAL:
+            made_from[str(row.power_entity_id)] = row
+
+    return rows, aliases
+
+
+async def async_plan(
+    hass: HomeAssistant,
+    entity_ids: Iterable[str],
+    settings: Iterable[Mapping[str, Any]] = (),
+) -> Plan:
+    """Work out what the energy dashboard gets for these sensors. Changes nothing.
+
+    With the energy dashboard's own check of the energy sensors there are,
+    so the plan only holds what it takes.
+    """
+    helpers = integral_helpers(hass)
+    preferences = await async_preferences(hass)
+    rows, aliases = _plan_sensors(hass, entity_ids, helpers, preferences)
 
     existing = [
         str(row.energy_entity_id)
@@ -473,19 +533,28 @@ async def async_plan(
 
     # The recorder was asked in between: read what is on the dashboard again.
     preferences = await async_preferences(hass)
+    listed = _listed(preferences)
     _settings(rows, settings, aliases)
-    _check_upstream(rows, preferences)
+    _check_upstream(rows, listed)
     _names(hass, rows, preferences)
-    return Plan(rows)
+    return Plan(rows, listed)
 
 
-def _orphans(rows: list[Planned]) -> None:
-    """Take devices off whose upstream device did not go on after all."""
+def _orphans(rows: list[Planned], listed: frozenset[str]) -> None:
+    """Take devices off whose upstream device did not go on after all.
+
+    Not when that one is on the dashboard already: asked for and taken off
+    the plan, like when it is unavailable now, it stays there all the same.
+    """
     changed = True
     while changed:
         changed = False
         for row in rows:
-            if row.status != WILL_ADD or row.included_in is None:
+            if (
+                row.status != WILL_ADD
+                or row.included_in is None
+                or row.included_in in listed
+            ):
                 continue
             upstream = next(
                 (other for other in rows if row.included_in in other.own_ids()),
@@ -568,7 +637,7 @@ async def async_carry_out(hass: HomeAssistant, plan: Plan) -> None:
     """
     await _async_make(hass, plan)
     await _async_check_made(hass, plan)
-    _orphans(plan.rows)
+    _orphans(plan.rows, plan.listed)
 
     if not (adding := plan.adding()):
         return

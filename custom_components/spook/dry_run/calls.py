@@ -888,13 +888,18 @@ def _remember_notification(walk: Walk, call: _Call, data: dict[str, Any]) -> Non
     }
 
 
-def _forget_notification(walk: Walk, call: _Call) -> None:
-    """Forget what an earlier step left shown, when this step's is not known."""
+def _remember_unknown_notification(walk: Walk, call: _Call, why: str) -> None:
+    """Remember a persistent notification shown with text that is not known.
+
+    It is shown, whatever it says: a later step that dismisses it takes it
+    away, and one that shows it again cannot tell whether the text is new.
+    """
     if (
         call.domain == "persistent_notification"
+        and call.service == "create"
         and (notification_id := call.data.get("notification_id")) is not None
     ):
-        walk.notifications.pop(notification_text(notification_id), None)
+        walk.notifications[notification_text(notification_id)] = {"unknown": why}
 
 
 def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> None:
@@ -925,7 +930,7 @@ def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> Non
         why = f"it replaces itself, but its data is not known: {call.data_unknown}"
         row["verdict"] = unknown(why)
         walk.unsure.append(why)
-        _forget_notification(walk, call)
+        _remember_unknown_notification(walk, call, why)
     elif every_run(call.domain, call.service):
         row["verdict"] = EVERY_RUN
         if note := alerts_again(call.domain, call.service, data):

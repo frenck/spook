@@ -243,3 +243,35 @@ async def test_a_notification_with_its_id_but_unknown_text_is_not_known(
         {"action": "persistent_notification.create", "data": {"message": message}},
     )
     assert without_id["row"]["verdict"] == "every_run"
+
+
+async def test_a_notification_shown_with_unknown_text_is_shown_for_later_steps(
+    hass: HomeAssistant,
+) -> None:
+    """Test a notification shown with text that is not known is still shown.
+
+    Not shown now, dismissing it later in the run takes away the one the
+    run showed. Shown again with known text, whether that is new is not
+    known.
+    """
+    shown = {
+        "action": "persistent_notification.create",
+        "data": {"message": "{{ trigger.to_state.name }}", "notification_id": "leak"},
+    }
+    answer = await dry_run(
+        hass,
+        automation(
+            shown,
+            {
+                "action": "persistent_notification.dismiss",
+                "data": {"notification_id": "leak"},
+            },
+        ),
+    )
+    assert answer["steps"][1]["verdict"] == {"changes": {"notification": [None, None]}}
+
+    answer = await dry_run(
+        hass,
+        automation(shown, {"action": "persistent_notification.create", "data": _LEAK}),
+    )
+    assert "text that is not known" in answer["steps"][1]["verdict"]["unknown"]

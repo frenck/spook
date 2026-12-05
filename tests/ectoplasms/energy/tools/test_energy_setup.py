@@ -648,6 +648,41 @@ async def test_energy_setup_uses_the_energy_sensor_on_the_dashboard(
     assert before(energy) == preferences
 
 
+async def test_two_energy_sensors_made_from_one_power_sensor_go_on_once(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test two helpers made from one power sensor are one device, not two.
+
+    Their entity IDs differ, the energy they count does not.
+    """
+    washer = hass.states.get("sensor.washing_machine_power")
+    assert washer is not None
+    first = await energy_tools.async_make_integral(hass, washer, "Washer one")
+    # pylint: disable-next=protected-access
+    second = await energy_tools._async_run_integral_flow(  # noqa: SLF001
+        hass, washer, "Washer two"
+    )
+    assert isinstance(first, str)
+    assert isinstance(second, str)
+    preferences = before(energy)
+
+    result = await _setup(call, hass_admin_user, entity_ids=[first, second])
+
+    assert not result.error, result.data
+    added, skipped = _rows(result)
+    assert added["status"] == "added"
+    assert skipped["status"] == "skipped"
+    assert "count the same energy" in skipped["reason"]
+    assert energy.data is not None
+    assert energy.data["device_consumption"] == [
+        *preferences["device_consumption"],
+        {"stat_consumption": first, "stat_rate": "sensor.washing_machine_power"},
+    ]
+
+
 async def test_energy_setup_leaves_a_helper_of_a_device_that_measures_itself(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
@@ -873,6 +908,78 @@ async def test_included_in_a_loop(hass_admin_user: MockUser, call: CallTool) -> 
 
     assert [row["status"] for row in result.data["plan"]] == ["skipped", "skipped"]
     assert all("part of itself" in row["reason"] for row in result.data["plan"])
+
+
+async def test_included_in_the_power_sensor_of_a_device_on_the_dashboard(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the power sensor of a device on the dashboard stands for it too.
+
+    Asked for along, it is on the dashboard already. Its power sensor names
+    it the same way it would name a device that goes on with the plan.
+    """
+    await _setup(call, hass_admin_user, entity_ids=["sensor.washing_machine_power"])
+    washer = _made_from(hass, "sensor.washing_machine_power")
+
+    result = await _setup(
+        call,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power", "sensor.dishwasher_power"],
+        settings=[
+            {
+                "entity_id": "sensor.dishwasher_power",
+                "included_in": "sensor.washing_machine_power",
+            }
+        ],
+    )
+
+    assert not result.error, result.data
+    listed, added = _rows(result)
+    assert listed["status"] == "already_on_dashboard"
+    assert added["status"] == "added"
+    assert added["included_in"] == washer
+    assert energy.data is not None
+    assert energy.data["device_consumption"][-1]["included_in_stat"] == washer
+
+
+async def test_included_in_a_device_on_the_dashboard_that_is_unavailable(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a device on the dashboard is there to be part of, even when off the plan.
+
+    The fridge is unavailable now, so asking for it takes it off the plan.
+    It stays on the dashboard all the same, the way it does when it is not
+    asked for at all.
+    """
+    set_sensor(hass, "fridge_energy", "unavailable", None)
+
+    result = await _setup(
+        call,
+        hass_admin_user,
+        entity_ids=["sensor.fridge_energy", "sensor.dishwasher_power"],
+        settings=[
+            {
+                "entity_id": "sensor.dishwasher_power",
+                "included_in": "sensor.fridge_energy",
+            }
+        ],
+    )
+
+    assert not result.error, result.data
+    fridge, dishwasher = _rows(result)
+    assert fridge["status"] == "skipped"
+    assert dishwasher["status"] == "added"
+    assert energy.data is not None
+    assert (
+        energy.data["device_consumption"][-1]["included_in_stat"]
+        == "sensor.fridge_energy"
+    )
 
 
 @pytest.mark.usefixtures("energy")

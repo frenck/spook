@@ -1165,6 +1165,36 @@ def _only_looks_again(triggers: list[Place]) -> bool:
     )
 
 
+# What makes a template give something else on every run: the time, and
+# chance. A notification ID or tag made with them is a new notification on
+# every run, not one that replaces itself.
+_NEW_EACH_RUN = frozenset(
+    {
+        (FunctionUse.CALLED, "now"),
+        (FunctionUse.CALLED, "utcnow"),
+        (FunctionUse.FILTER, "random"),
+    }
+)
+
+
+def _new_identity_each_run(draft: Draft, data: Any) -> bool:
+    """Return whether a notification's ID or tag is a template that changes every run."""
+    if not isinstance(data, dict):
+        return False
+
+    inner = data.get("data")
+    for identity in (
+        data.get("notification_id"),
+        inner.get("tag") if isinstance(inner, dict) else None,
+    ):
+        if not isinstance(identity, str) or not is_template_string(identity):
+            continue
+        used = functions_used_in_reading(read_template(identity, draft.given))
+        if _NEW_EACH_RUN & used:
+            return True
+    return False
+
+
 def _repeated_on_another_look(
     draft: Draft, *, notifications: bool
 ) -> Iterator[tuple[Place, str]]:
@@ -1191,7 +1221,10 @@ def _repeated_on_another_look(
             continue
         if not not_safe_to_repeat(domain, service):
             continue
-        if repeat_safe(draft.hass, domain, service, place.node.get("data")):
+        data = place.node.get("data")
+        if repeat_safe(
+            draft.hass, domain, service, data
+        ) and not _new_identity_each_run(draft, data):
             continue
         yield place, action
 

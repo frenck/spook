@@ -325,6 +325,12 @@ def _judge_persistent_notification(
             return ALREADY
         return {"changes": {"notification": [before, None]}}
 
+    # An earlier step of the run shows it, with text that is not known.
+    if shown is not None and "unknown" in shown:
+        return unknown(
+            "an earlier step shows it with text that is not known, so whether "
+            f"this text is new is not known either: {shown['unknown']}"
+        )
     if shown is not None and (shown.get("message"), shown.get("title")) == (
         message,
         title,
