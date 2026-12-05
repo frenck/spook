@@ -212,6 +212,11 @@ async def async_serial_ports(
     # pylint: disable-next=import-outside-toplevel
     from homeassistant.components import usb  # noqa: PLC0415
 
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.usb.consumers import (  # noqa: PLC0415
+        UNSCANNABLE_PORT_SCHEMES,
+    )
+
     try:
         ports = await usb.async_scan_serial_ports(hass)
     except OSError as err:
@@ -236,13 +241,15 @@ async def async_serial_ports(
 
     # Set up on a port the scan did not find: unplugged, or plugged into
     # something else. Keyed by the path it was set up with, the case
-    # somebody asks about when a stick stopped working.
+    # somebody asks about when a stick stopped working. A radio on the
+    # network (socket://, esphome:// and the like) is never in a scan:
+    # found while it is set up, as Home Assistant itself has it.
     scanned = {port.device for port in ports}
     rows.extend(
         {
             "by_id_path": path if path.startswith(_BY_ID) else None,
             "device": path,
-            "found": False,
+            "found": path.startswith(UNSCANNABLE_PORT_SCHEMES),
             "vid": None,
             "pid": None,
             "serial_number": None,

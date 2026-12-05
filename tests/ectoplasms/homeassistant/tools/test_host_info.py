@@ -368,6 +368,28 @@ async def test_serial_port_set_up_but_not_plugged_in(
     assert [port["found"] for port in found] == [True, True, True]
 
 
+@pytest.mark.usefixtures("kernel", "serial_ports")
+async def test_network_radio_is_found(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a radio on the network is found while set up, never in a scan."""
+    MockConfigEntry(
+        domain="zha",
+        title="Zigbee",
+        data={"device": {"path": "socket://192.168.1.20:6638"}, "radio_type": "ezsp"},
+    ).add_to_hass(hass)
+
+    result = await call(_NAME, hass_admin_user)
+
+    network = next(
+        port
+        for port in result.data["serial_ports"]
+        if port["device"] == "socket://192.168.1.20:6638"
+    )
+    assert network["found"] is True
+    assert network["by_id_path"] is None
+
+
 @pytest.mark.usefixtures("kernel")
 async def test_serial_scan_fails(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
