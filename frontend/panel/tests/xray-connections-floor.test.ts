@@ -358,6 +358,23 @@ describe("one floor", () => {
     ]);
   });
 
+  it("follows every way of a device, not only the first, to where it comes in", () => {
+    // The lamp on two networks: over Zigbee it stays upstairs, over Z-Wave
+    // it comes in at the hallway plug.
+    const floor = read([
+      link("lamp", "landing_plug", { behind: ["lamp"] }),
+      link("lamp", "hallway_plug", {
+        protocol: "zwave",
+        source: "zwave_js",
+        entry_id: "zwave-entry",
+        behind: ["lamp"],
+      }),
+    ])!;
+    expect(floor.above?.through).toEqual([
+      { id: "hallway_plug", name: "Hallway plug", count: 1 },
+    ]);
+  });
+
   it("keeps a weak hop over a node without a device on every floor that leans on it", () => {
     const floor = read([
       ...LINKS,

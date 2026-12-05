@@ -397,21 +397,42 @@ export const readFloor = (
 
   const nodeAt = (link: XrayRealLink, end: "from" | "to") =>
     `${link.entry_id} ${end === "from" ? link.from_node : link.to_node}`;
-  const entryOf = new Map<string, string>();
-  for (const [device, hops] of hopsOf) {
-    const next = new Map(hops.map((hop) => [nodeAt(hop, "from"), hop]));
-    const reachedNodes = new Set(hops.map((hop) => nodeAt(hop, "to")));
-    // Where its way starts: a hop no other of its hops leads to.
-    let hop = hops.find((each) => !reachedNodes.has(nodeAt(each, "from")));
+  /** The first device here on a way, from the hop it starts with. */
+  const entryOnWay = (
+    start: XrayRealLink,
+    next: Map<string, XrayRealLink>,
+  ): string | undefined => {
     const walked = new Set<XrayRealLink>();
+    let hop: XrayRealLink | undefined = start;
     while (hop !== undefined && !walked.has(hop)) {
       walked.add(hop);
       const to = drawnOf(hop.to);
       if (to !== undefined && here.has(to)) {
-        entryOf.set(device, to);
-        break;
+        return to;
       }
       hop = next.get(nodeAt(hop, "to"));
+    }
+    return undefined;
+  };
+
+  const entryOf = new Map<string, string>();
+  for (const [device, hops] of hopsOf) {
+    const next = new Map(hops.map((hop) => [nodeAt(hop, "from"), hop]));
+    const reachedNodes = new Set(hops.map((hop) => nodeAt(hop, "to")));
+    // Where its ways start: hops no other of its hops leads to. A device
+    // with a twin has a way on each network: the first that comes in here,
+    // in the same order whatever order the links came in.
+    const starts = hops
+      .filter((each) => !reachedNodes.has(nodeAt(each, "from")))
+      .sort((one, other) =>
+        nodeAt(one, "from").localeCompare(nodeAt(other, "from")),
+      );
+    for (const start of starts) {
+      const entry = entryOnWay(start, next);
+      if (entry !== undefined) {
+        entryOf.set(device, entry);
+        break;
+      }
     }
   }
 
