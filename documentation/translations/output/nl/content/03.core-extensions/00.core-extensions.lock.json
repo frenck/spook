@@ -23,8 +23,8 @@
     },
     {
       "id": "intro",
-      "hash": "75c54ee6d9864845",
-      "source": "676b64d23543073c",
+      "hash": "8c43711ddb60a7b7",
+      "source": "cba6af7c2c22241f",
       "glossary": {
         "Settings": "Instellingen",
         "action": "actie",
@@ -41,10 +41,11 @@
         "restart": "herstarten",
         "scene": "scène",
         "script": "script",
+        "state": "status",
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     }
   ]
 }

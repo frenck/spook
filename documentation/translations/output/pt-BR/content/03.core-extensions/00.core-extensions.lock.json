@@ -23,8 +23,8 @@
     },
     {
       "id": "intro",
-      "hash": "3fe74fc328e7e106",
-      "source": "676b64d23543073c",
+      "hash": "17975208fc0eb38d",
+      "source": "cba6af7c2c22241f",
       "glossary": {
         "Settings": "Configurações",
         "action": "ação",
@@ -41,12 +41,13 @@
         "restart": "reiniciar",
         "scene": "cena",
         "script": "script",
+        "state": "estado",
         "user": "usuário",
         "by hand": "à mão",
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     }
   ]
 }
