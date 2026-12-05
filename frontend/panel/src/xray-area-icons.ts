@@ -6,8 +6,12 @@
  * device Spook's own set draws better is one of its icons instead.
  */
 import alarmKeypad from "virtual:spook-icon/alarm-keypad";
+import contactSensor from "virtual:spook-icon/contact-sensor";
+import leakSensor from "virtual:spook-icon/leak-sensor";
 import motorizedValve from "virtual:spook-icon/motorized-valve";
+import presenceSensor from "virtual:spook-icon/presence-sensor";
 import radioGateway from "virtual:spook-icon/radio-gateway";
+import vibrationSensor from "virtual:spook-icon/vibration-sensor";
 import { spookIcon, type Icon } from "./spook-icons";
 import type { GroupKey } from "./xray-area";
 
@@ -47,6 +51,37 @@ const DEVICE_ICONS: Readonly<Record<string, Icon>> = {
   valve: spookIcon("motorized-valve", motorizedValve),
 };
 
+/**
+ * A sensor, by what it senses: a motion sensor and a door contact are both
+ * binary sensors, and look nothing alike.
+ */
+const CONTACT = spookIcon("contact-sensor", contactSensor);
+const PRESENCE = spookIcon("presence-sensor", presenceSensor);
+const SENSING_ICONS: Readonly<Record<string, Readonly<Record<string, Icon>>>> =
+  {
+    binary_sensor: {
+      motion: "i-mdi-motion-sensor",
+      occupancy: PRESENCE,
+      presence: PRESENCE,
+      door: CONTACT,
+      garage_door: CONTACT,
+      opening: CONTACT,
+      window: CONTACT,
+      moisture: spookIcon("leak-sensor", leakSensor),
+      smoke: "i-mdi-smoke-detector",
+      vibration: spookIcon("vibration-sensor", vibrationSensor),
+    },
+    sensor: {
+      temperature: "i-mdi-thermometer",
+      humidity: "i-mdi-water-percent",
+      illuminance: "i-mdi-brightness-5",
+      energy: "i-mdi-meter-electric-outline",
+      power: "i-mdi-meter-electric-outline",
+      gas: "i-mdi-meter-gas-outline",
+      water: "i-mdi-water-outline",
+    },
+  };
+
 /** A device or an entity of a domain without its own icon here. */
 const FALLBACK = "i-mdi-devices";
 
@@ -69,13 +104,19 @@ export const GROUP_ICONS: Readonly<Record<GroupKey, string>> = {
 export const deviceIcon = (device: {
   kind: string;
   domain: string | null;
+  device_class?: string | null;
 }): Icon => {
   if (device.kind === "hub") {
     return HUB;
   }
 
   const domain = device.domain ?? "";
-  return DEVICE_ICONS[domain] ?? DOMAIN_ICONS[domain] ?? FALLBACK;
+  return (
+    SENSING_ICONS[domain]?.[device.device_class ?? ""] ??
+    DEVICE_ICONS[domain] ??
+    DOMAIN_ICONS[domain] ??
+    FALLBACK
+  );
 };
 
 export const entityIcon = (domain: string): string =>

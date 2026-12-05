@@ -839,6 +839,32 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "callback": "https://hub.local/callback#access_token=abc&state=on",
             "defragged": urldefrag("//alice:secret@hub.local/status#top"),
             "defragged_bytes": urldefrag(b"http://alice:secret@hub.local/"),
+            "payload": 'login {"password": "hunter2", "client_secret": "s3", "user": "bob"}',
+            "inline": "headers {'X-Api-Key': 's3cr3t', 'Accept': 'json'}",
+            "pairs": "login password=hunter2 user=admin code_slot=3",
+            "nested": 'login {"config": {"password": "hunter2"}}',
+            "quoted_pair": "login password='open sesame' user=admin",
+            "inside_quotes": 'message="login password=hunter2 user=bob"',
+            "embedded": """login {'payload': '{"password": "hunter2"}'}""",
+            "tuple": "login {'tokens': ('first-secret', 'second-secret')}",
+            "spaced_names": "login {\"API Key\": \"k-1\", 'Access Token': 't-1'}",
+            "encoded_container": "login "
+            + json.dumps({"payload": json.dumps({"credentials": {"pw": "a}b c"}})}),
+            "quote_in_encoded": "login "
+            + json.dumps({"payload": json.dumps({"password": 'open "sesame"'})}),
+            "escaped_spaces": r'login {"payload": "{\"password\": \"open sesame\"}"}',
+            "double_encoded": r'login {"payload": "{\"password\": \"hunter2\"}"}',
+            "nested_login": (
+                'login {"credentials": {"username": "a", "value": "x"}, "user": "bob"}'
+            ),
+            "listed": "keys {'private_keys': ['a', {'b': ']'}], 'n': 2}",
+            "open_mapping": 'login {"credentials": {"username": "a", ',
+            "byte_value": "login {'password': b'open sesame', 'user': 'bob'}",
+            "unclosed_pair": "login password='open sesame\nuser=admin",
+            # An unclosed quote with a long run of backslashes: this used to
+            # backtrack exponentially, and must come back at once.
+            "unclosed": '{"password": "' + "\\\\" * 40,
+            "unclosed_long": '{"password": "' + "\\\\" * 50_000,
         },
     )
 
@@ -860,6 +886,34 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "callback": f"https://hub.local/callback#access_token={REDACTED}&state=on",
         "defragged": f"//{REDACTED}@hub.local/status#top",
         "defragged_bytes": "<bytes of 30>",
+        "payload": (
+            f'login {{"password": "{REDACTED}", "client_secret": "{REDACTED}", '
+            '"user": "bob"}'
+        ),
+        "inline": f"headers {{'X-Api-Key': '{REDACTED}', 'Accept': 'json'}}",
+        "pairs": f"login password={REDACTED} user=admin code_slot=3",
+        "nested": f'login {{"config": {{"password": "{REDACTED}"}}}}',
+        "quoted_pair": f"login password='{REDACTED}' user=admin",
+        "inside_quotes": f'message="login password={REDACTED} user=bob"',
+        "embedded": f"""login {{'payload': '{{"password": "{REDACTED}"}}'}}""",
+        "tuple": f"login {{'tokens': {REDACTED}}}",
+        "spaced_names": f"login {{\"API Key\": \"{REDACTED}\", 'Access Token': '{REDACTED}'}}",
+        "encoded_container": "login "
+        + json.dumps({"payload": json.dumps({"credentials": "@"})}).replace(
+            '\\"@\\"', REDACTED
+        ),
+        "quote_in_encoded": "login "
+        + json.dumps({"payload": json.dumps({"password": REDACTED})}),
+        "escaped_spaces": rf'login {{"payload": "{{\"password\": \"{REDACTED}\"}}"}}',
+        "double_encoded": rf'login {{"payload": "{{\"password\": \"{REDACTED}\"}}"}}',
+        "nested_login": f'login {{"credentials": {REDACTED}, "user": "bob"}}',
+        "listed": f"keys {{'private_keys': {REDACTED}, 'n': 2}}",
+        "open_mapping": f'login {{"credentials": {REDACTED}',
+        "byte_value": f"login {{'password': b'{REDACTED}', 'user': 'bob'}}",
+        "unclosed_pair": f"login password={REDACTED}\nuser=admin",
+        # Without a closing quote, the rest is taken as the value, and goes.
+        "unclosed": f'{{"password": {REDACTED}',
+        "unclosed_long": f'{{"password": {REDACTED}',
     }
 
 

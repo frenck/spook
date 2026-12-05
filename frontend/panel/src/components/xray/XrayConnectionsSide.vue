@@ -15,11 +15,14 @@ import { WAY_ICONS } from "../../xray-connections-icons";
 import { ageSentence, protocolName } from "../../xray-connections-words";
 import { problemSentence } from "../../xray-route-words";
 import SpookGhost from "../SpookGhost.vue";
+import type { SideWords } from "./xray-side-words";
 
 const props = defineProps<{
   connections: Connections;
   /** Beside the list: no networks to pick there. */
   inList?: boolean;
+  /** For part of the home, like a floor: its own words over the rest. */
+  words?: SideWords;
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -75,8 +78,10 @@ const unseen = computed((): Unseen[] => {
   }
   for (const summary of props.connections.protocols) {
     // Only a network that gave readings gives them without routes: one
-    // that could not be read gave nothing, and says so above.
+    // that could not be read gave nothing, and says so above. The ghost
+    // may have said it for all of them already.
     if (
+      props.words?.waysUnsaid ||
       summary.devices === 0 ||
       summary.routes ||
       summary.measured === undefined
@@ -118,10 +123,11 @@ const unseen = computed((): Unseen[] => {
       <h2
         class="font-display text-2xl font-bold tracking-tight text-highlighted"
       >
-        {{ t("xray.connections.side.title") }}
+        {{ words?.title ?? t("xray.connections.side.title") }}
       </h2>
       <p class="mt-1 text-[13.5px] text-muted">
         {{
+          words?.lead ??
           t("xray.connections.side.lead", {
             devices: connections.devices.size,
             networks: connections.protocols.length,
@@ -136,9 +142,10 @@ const unseen = computed((): Unseen[] => {
       <SpookGhost :light="!hass.themes.darkMode" mood="happy" :size="58" />
       <p class="text-[13.5px] leading-snug text-default">
         {{
-          weakDevices > 0
+          words?.say ??
+          (weakDevices > 0
             ? t("xray.connections.side.say_weak", { count: weakDevices })
-            : t("xray.connections.side.say")
+            : t("xray.connections.side.say"))
         }}
       </p>
     </div>

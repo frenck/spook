@@ -1,0 +1,231 @@
+title: Setting up a home
+summary: >-
+  The order to set up or rebuild a home, and why: a backup, the network and
+  the radios, floors and areas, devices in their areas, names, people, and
+  only then automations. Plus when a device needs pairing again, and when
+  it does not.
+docs:
+  - https://www.home-assistant.io/common-tasks/general/backups/
+  - https://www.home-assistant.io/docs/configuration/network/
+  - https://www.home-assistant.io/docs/organizing/
+  - https://www.home-assistant.io/integrations/person/
+tools:
+  - spook__manifest
+  - spook__host_info
+  - spook__system_issues
+  - spook__setup_info
+  - spook__reauth_needed
+  - spook__list_backups
+  - spook__create_backup
+  - spook__zha_network
+  - spook__zwave_network
+  - spook__thread_network
+  - spook__xray_weak_links
+  - spook__xray_impact
+  - spook__find_usages
+  - spook__replace_reference
+  - spook__new_devices_review
+  - spook__organizing_audit
+  - spook__list_people
+  - spook__list_users
+  - spook__access_audit
+  - spook__list_zones
+  - spook__create_zone
+  - spook__event_listen
+  - spook__mqtt_listen
+  - spook__device_automations
+  - spook__debug_start
+  - spook__debug_read
+see_also:
+  - maintenance
+  - devices_and_networks
+  - organizing
+  - naming
+  - automations
+lines:
+  - write: >-
+      Set a home up in this order: a backup, the network and the radios,
+      floors and areas, devices into their areas, their names, the people
+      and how Home Assistant knows where they are. Automations come last.
+      Start with spook__manifest to see how far the house already is.
+    not: >-
+      Automations first, and the house sorted out around them later.
+    why: >-
+      Each step is what the next one stands on. An automation names
+      entities, areas and people. Built on a house that still moves, it
+      breaks each time a device is paired again, moved or renamed.
+    docs: https://www.home-assistant.io/docs/organizing/
+  - write: >-
+      Make a backup before anything else, and have it go somewhere off the
+      machine: a network share or a cloud location. spook__list_backups shows
+      where it went, spook__create_backup makes one once automatic backups
+      are set up. The maintenance topic has the rest.
+    not: >-
+      Starting the work and planning the backup for later.
+    why: >-
+      A backup only on the machine it protects goes with that machine. A
+      ZHA network comes back from a Home Assistant backup, so the backup
+      also saves pairing every Zigbee device again.
+    docs: https://www.home-assistant.io/common-tasks/general/backups/#defining-backup-locations
+  - write: >-
+      Give Home Assistant an address that does not change: a static IP
+      address, or a DHCP reservation in the router. spook__host_info and
+      spook__system_issues tell about the machine and what is wrong with
+      it.
+    why: >-
+      The router may hand out another address, like after a restart.
+      Phones, devices that push to Home Assistant and the person's bookmarks
+      then point at nothing.
+    docs: https://www.home-assistant.io/docs/configuration/network/#setting-a-static-ip-address
+  - write: >-
+      Put a Zigbee, Z-Wave or Thread adapter on a USB extension cable, on a
+      USB 2 port or a powered USB 2 hub, away from the computer, from USB 3
+      ports and devices, and from Wi-Fi access points. Do this before pairing
+      the first device.
+    not: >-
+      The adapter straight in the back of the machine.
+    why: >-
+      Interference near the adapter causes many of the problems people
+      report, and a computer and USB 3 make plenty. Moving the adapter later
+      is fine, but the weak links it caused are already in the mesh.
+      spook__xray_weak_links, spook__zha_network and spook__zwave_network show
+      how it does afterwards.
+    docs: https://www.home-assistant.io/integrations/zha/#actions-to-avoid-or-workaround-emiemfrmi-interference
+  - write: >-
+      Choose the radio channels before pairing. Leave Zigbee on the channel
+      ZHA picked, unless there is a reason. Put Thread on another channel,
+      away from Zigbee, and on 25 or 26 when Wi-Fi is busy. Give the Wi-Fi
+      access points a fixed channel too. spook__zha_network and
+      spook__thread_network show the channel each network is on.
+    not: >-
+      Changing a channel on a network full of devices to see whether it
+      helps.
+    why: >-
+      Zigbee, Thread and 2.4 GHz Wi-Fi share one band. Thread channels 11 to
+      24 can overlap with Wi-Fi. 25 and 26 stay clear only while the access
+      points use 20 MHz channels that do not reach them, like 1, 6 or 11:
+      Wi-Fi on channel 12 or 13, or 40 MHz wide, can overlap those too. A
+      channel change later is a risk: some Thread devices do not follow and
+      have to be added again, and Zigbee devices can take up to an hour to
+      come back.
+    docs: https://www.home-assistant.io/integrations/thread/#changing-the-thread-channel
+  - write: >-
+      Prefer a local integration where one exists for the device, over one
+      that goes through the cloud of the maker. Its IoT class, on the page
+      of the integration, says which it is: local push or local polling
+      over cloud push or cloud polling.
+    why: >-
+      A local integration keeps working when the internet or the maker's
+      service does not, and it answers faster. Advice, not a rule: some
+      devices only have a cloud integration, and that is fine.
+    docs: https://www.home-assistant.io/blog/2016/02/12/classifying-the-internet-of-things/#classifiers
+  - write: >-
+      Make the floors, then the areas on them, before adding devices. Use
+      the areas Home Assistant made in the person's language, and their
+      names for the rest. config__create_floor and config__create_area make
+      them, when the person turned on Home Assistant's administrator API
+      for you.
+    why: >-
+      A device that joins goes straight into an area, and is never left
+      over to sort out later. The organizing topic says what an area, a
+      floor and a label are each for.
+    docs: https://www.home-assistant.io/docs/organizing/floors/
+  - write: >-
+      Put each device in its area as it is added. spook__new_devices_review
+      lists what came in, spook__organizing_audit finds devices without an
+      area. Check that a new device reports before building on it:
+      spook__event_listen or spook__mqtt_listen, while the person presses
+      it or opens it.
+    not: >-
+      Pairing thirty devices first and sorting them out after.
+    why: >-
+      Right after pairing, the person still knows which device is which.
+      A day later it is thirty times "Motion sensor".
+    docs: https://www.home-assistant.io/docs/organizing/areas/#assigning-a-device-or-entity-to-an-area
+  - write: >-
+      Name devices and entities right after they are in their area, before
+      anything uses them. The naming topic says how.
+    why: >-
+      Nothing refers to them yet, so a name changes nothing else. Once
+      automations and dashboards use them, every rename has a cost, and an
+      entity ID never changes at all.
+    docs: https://www.home-assistant.io/docs/configuration/customizing-entities/
+  - write: >-
+      Then the people: one person for each human, linked to the user they
+      sign in as, with the trackers that say where they are. The companion
+      app on their phone is the usual one. spook__list_people shows who is
+      where, spook__list_users and spook__access_audit who can sign in,
+      spook__list_zones and spook__create_zone the places that matter.
+    not: >-
+      Presence from one phone's Wi-Fi alone, or automations on device
+      trackers instead of the person.
+    why: >-
+      A person combines the trackers: at home, a router or Bluetooth tracker
+      goes first, away the GPS of the phone does. Automations about who is
+      home read the person, and keep working when a phone is replaced.
+    docs: https://www.home-assistant.io/integrations/person/#adding-a-device-tracker-to-an-existing-person
+  - write: >-
+      Only then automations. Read the automations and idempotent topics.
+      For a remote or a button without an entity, spook__device_automations
+      gives the device trigger to copy.
+    why: >-
+      With areas, floors, names and people in place, an automation targets
+      "the lights upstairs" or "when everyone left", not a list of IDs that
+      goes stale.
+    docs: https://www.home-assistant.io/docs/organizing/
+  - write: >-
+      Moving the adapter needs no new pairing: another USB port, an
+      extension cable, or a new machine with the same adapter and a restored
+      backup. The network lives on the adapter and in the backup. If the
+      integration does not find the adapter after, point it at the adapter
+      again by reconfiguring the integration.
+    not: >-
+      Pairing devices again because the adapter moved, or resetting it.
+    why: >-
+      The devices are paired to the network, not to the port or the
+      machine. Pairing them again only makes work, and can make new devices
+      in Home Assistant next to the old ones.
+    docs: https://www.home-assistant.io/integrations/zha/#backups-and-migration
+  - write: >-
+      A new adapter: move the network with Home Assistant's own migration.
+      Migrate in ZHA, for adapters with a Silicon Labs, Texas Instruments or
+      ConBee chip, from a backup made in ZHA. Migrate adapter in Z-Wave, with
+      the Z-Wave JS app; a 500 series adapter needs SDK 6.61 or later first.
+      For Thread, select the new adapter in the OpenThread Border Router
+      app: the network is kept by Home Assistant, not by the adapter.
+      Without a migration, every device has to be paired again.
+    not: >-
+      Plugging in the new adapter and setting the integration up fresh.
+    why: >-
+      The migration brings the network along, and the devices come back on
+      their own, Zigbee ones within about an hour. When ZHA asks to
+      overwrite the IEEE address, the person says yes: without it many
+      devices have to be paired again. The old adapter then has the same
+      address, and stays out of use nearby.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#migrating-a-z-wave-network-to-a-new-adapter
+  - write: >-
+      Pair a device again only when it does not answer, a ping and a fresh
+      battery did not help, and the devices_and_networks topic has nothing
+      left. Before that, show the person what uses it, with
+      spook__xray_impact and spook__find_usages. For a device that will not
+      pair, spook__debug_start and spook__debug_read show what the
+      integration says.
+    not: >-
+      Pairing again as a first fix, or without knowing what uses the
+      device.
+    why: >-
+      Depending on the integration, a device paired again can come back as
+      a new device with new entity IDs, and the old ones stay behind. With
+      the list of what used it, spook__replace_reference points those at
+      the new ones, once the person agrees.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-stopped-working-after-renaming-an-entity-referenced-entities-are-missing-or-not-currently-available
+  - write: >-
+      After restoring a backup on a new machine, look before fixing:
+      spook__setup_info for integrations that did not load,
+      spook__reauth_needed for ones that want their sign in again.
+    why: >-
+      A restore brings the settings, not every connection. A cloud account
+      can ask to sign in again, and a device on a new port is not where the
+      integration looks. Most of it is a sign in or a reconfigure, not a
+      rebuild.
+    docs: https://www.home-assistant.io/common-tasks/general/backups/#restoring-a-backup

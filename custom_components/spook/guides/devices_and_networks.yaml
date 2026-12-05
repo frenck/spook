@@ -31,6 +31,7 @@ tools:
   - spook__thread_set_preferred_network
   - spook__remove_device
 see_also:
+  - setup
   - maintenance
   - organizing
 lines:

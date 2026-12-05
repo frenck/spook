@@ -13,8 +13,9 @@ from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
+from uuid import UUID
 
-from aiohasupervisor import SupervisorError
+from aiohasupervisor import SupervisorError, SupervisorNotFoundError
 from aiohasupervisor.models import (
     AddonBoot,
     AddonsConfigValidate,
@@ -23,10 +24,19 @@ from aiohasupervisor.models import (
     AddonsStats,
     AddonsUninstall,
     Discovery,
+    HomeAssistantInfo,
+    HostInfo,
     InstalledAddon,
     InstalledAddonComplete,
+    MountsInfo,
+    NetworkInfo,
+    OSInfo,
+    ResolutionInfo,
+    RootInfo,
     StoreAddon,
     StoreInfo,
+    Suggestion,
+    SupervisorInfo,
 )
 from aiohasupervisor.models.addons import Repository
 
@@ -60,6 +70,12 @@ APP_TOOLS = {
     "spook__app_set_settings",
     "spook__app_stats",
     "spook__app_uninstall",
+}
+
+SYSTEM_TOOLS = {
+    "spook__apply_suggestion",
+    "spook__host_info",
+    "spook__system_issues",
 }
 
 _BASE: dict[str, Any] = {
@@ -185,9 +201,194 @@ def stats(memory: int, **fields: Any) -> AddonsStats:
     )
 
 
+def _system() -> dict[str, dict[str, Any]]:
+    """Return what the Supervisor tells about a healthy Home Assistant OS system.
+
+    As the JSON it answers with, by the client's method that asks it. A
+    test changes what it needs.
+    """
+    return {
+        "root": {
+            "supervisor": "2026.12.0",
+            "homeassistant": "2026.12.0",
+            "hassos": "17.0",
+            "docker": "28.3.3",
+            "hostname": "homeassistant",
+            "operating_system": "Home Assistant OS 17.0",
+            "features": ["reboot", "shutdown", "network", "haos", "mount", "disk"],
+            "machine": "green",
+            "machine_id": None,
+            "arch": "aarch64",
+            "state": "running",
+            "supported_arch": ["aarch64"],
+            "supported": True,
+            "channel": "stable",
+            "logging": "info",
+            "timezone": "Europe/Amsterdam",
+        },
+        "host": {
+            "agent_version": "1.7.2",
+            "apparmor_version": "3.1.2",
+            "chassis": "embedded",
+            "virtualization": "",
+            "cpe": None,
+            "deployment": "production",
+            "disk_free": 20.5,
+            "disk_total": 30.0,
+            "disk_used": 9.5,
+            "disk_life_time": 10.0,
+            "features": ["reboot", "network", "haos", "mount"],
+            "hostname": "homeassistant",
+            "llmnr_hostname": None,
+            "kernel": "6.12.40-haos",
+            "operating_system": "Home Assistant OS 17.0",
+            "timezone": "Europe/Amsterdam",
+            "dt_utc": None,
+            "dt_synchronized": True,
+            "use_ntp": True,
+            "startup_time": 12.5,
+            "boot_timestamp": None,
+            "broadcast_llmnr": True,
+            "broadcast_mdns": True,
+        },
+        "os": {
+            "version": "17.0",
+            "version_latest": "17.1",
+            "version_pending": None,
+            "update_available": True,
+            "board": "green",
+            "boot": "B",
+            "data_disk": "/dev/mmcblk0",
+            "boot_slots": {
+                "A": {"state": "inactive", "status": "good", "version": "16.3"},
+                "B": {"state": "active", "status": "good", "version": "17.0"},
+            },
+        },
+        "network": {
+            "interfaces": [
+                {
+                    "interface": "wlan0",
+                    "type": "wireless",
+                    "enabled": True,
+                    "connected": False,
+                    "primary": False,
+                    "mac": "AA:BB:CC:DD:EE:02",
+                    "ipv4": None,
+                    "ipv6": None,
+                    "wifi": {
+                        "mode": "infrastructure",
+                        "auth": "wpa-psk",
+                        "ssid": "Ghosts",
+                        "signal": 60,
+                    },
+                    "vlan": None,
+                    "mdns": None,
+                    "llmnr": None,
+                },
+                {
+                    "interface": "end0",
+                    "type": "ethernet",
+                    "enabled": True,
+                    "connected": True,
+                    "primary": True,
+                    "mac": "AA:BB:CC:DD:EE:01",
+                    "ipv4": {
+                        "method": "auto",
+                        "ready": True,
+                        "address": ["192.168.1.10/24"],
+                        "nameservers": ["192.168.1.1"],
+                        "gateway": "192.168.1.1",
+                        "route_metric": None,
+                    },
+                    "ipv6": None,
+                    "wifi": None,
+                    "vlan": None,
+                    "mdns": None,
+                    "llmnr": None,
+                },
+            ],
+            "docker": {
+                "interface": "hassio",
+                "address": "172.30.32.0/23",
+                "gateway": "172.30.32.1",
+                "dns": "172.30.32.3",
+            },
+            "host_internet": True,
+            "supervisor_internet": True,
+        },
+        "mounts": {
+            "default_backup_mount": "nas",
+            "mounts": [
+                {
+                    "name": "nas",
+                    "type": "cifs",
+                    "usage": "backup",
+                    "server": "nas.local",
+                    "share": "backups",
+                    "read_only": False,
+                    "state": "failed",
+                    "user_path": None,
+                }
+            ],
+        },
+        "supervisor": {
+            "version": "2026.12.0",
+            "version_latest": "2026.12.1",
+            "update_available": True,
+            "channel": "stable",
+            "arch": "aarch64",
+            "supported": True,
+            "healthy": True,
+            "ip_address": "172.30.32.2",
+            "timezone": "Europe/Amsterdam",
+            "logging": "info",
+            "debug": False,
+            "debug_block": False,
+            "diagnostics": None,
+            "auto_update": True,
+            "country": None,
+            "detect_blocking_io": False,
+            "feature_flags": {},
+        },
+        "homeassistant": {
+            "version": "2026.12.0",
+            "version_latest": "2026.12.0",
+            "update_available": False,
+            "machine": "green",
+            "ip_address": "172.30.32.1",
+            "arch": "aarch64",
+            "image": "ghcr.io/home-assistant/green-homeassistant",
+            "boot": True,
+            "port": 8123,
+            "ssl": False,
+            "watchdog": True,
+            "audio_input": None,
+            "audio_output": None,
+            "backups_exclude_database": False,
+            "duplicate_log_file": False,
+        },
+    }
+
+
+def issue(kind: str, uuid: str, context: str, **fields: Any) -> dict[str, Any]:
+    """Return an issue, as the Supervisor lists one."""
+    return {
+        "type": kind,
+        "context": context,
+        "reference": None,
+        "uuid": uuid,
+        "reference_extra": None,
+    } | fields
+
+
+def suggestion(kind: str, uuid: str, context: str, **fields: Any) -> dict[str, Any]:
+    """Return a suggestion, as the Supervisor lists one."""
+    return issue(kind, uuid, context, auto=False) | fields
+
+
 @dataclass
 # What it holds, and what it was asked: one stand-in for all of it.
-# pylint: disable-next=too-many-instance-attributes
+# pylint: disable-next=too-many-instance-attributes,too-many-public-methods
 class Supervisor:
     """The Supervisor, as far as the app tools ask it things."""
 
@@ -218,6 +419,23 @@ class Supervisor:
     ignores: set[str] = field(default_factory=set)
     # What was sent, as the client sends it, in order.
     written: list[tuple[str, str, dict[str, Any]]] = field(default_factory=list)
+    #: What it tells about the system, as JSON, by what is asked.
+    system: dict[str, dict[str, Any]] = field(default_factory=_system)
+    # The resolution center, as JSON: its issues and suggestions, why the
+    # system is unhealthy or unsupported, and which suggestion fixes which
+    # issue, by the issue's uuid.
+    issues: list[dict[str, Any]] = field(default_factory=list)
+    suggestions: list[dict[str, Any]] = field(default_factory=list)
+    unhealthy: list[str] = field(default_factory=list)
+    unsupported: list[str] = field(default_factory=list)
+    fixes: dict[str, list[str]] = field(default_factory=dict)
+    # Issues that are listed, and gone by the time their suggestions are
+    # asked for, by uuid.
+    vanishing: set[str] = field(default_factory=set)
+    # Run when a suggestion is applied, like the fix the Supervisor runs.
+    while_applying: Callable[[], None] | None = None
+    # What was done to the resolution center: the action and the uuid.
+    resolved: list[tuple[str, UUID]] = field(default_factory=list)
 
     def _answer(self) -> None:
         """Fail, the way a Supervisor that is restarting does."""
@@ -340,6 +558,102 @@ class Supervisor:
         self._answer()
         return StoreInfo(addons=list(self.store), repositories=list(self.repositories))
 
+    async def root_info(self) -> RootInfo:
+        """Return the system, in short."""
+        self._answer()
+        return RootInfo.from_dict(self.system["root"])
+
+    async def host_info(self) -> HostInfo:
+        """Return the host."""
+        self._answer()
+        return HostInfo.from_dict(self.system["host"])
+
+    async def os_info(self) -> OSInfo:
+        """Return Home Assistant OS, refused like on another operating system."""
+        self._answer()
+        if "haos" not in self.system["root"]["features"]:
+            msg = "Not supported with this operating system"
+            raise SupervisorError(msg)
+        return OSInfo.from_dict(self.system["os"])
+
+    async def network_info(self) -> NetworkInfo:
+        """Return the network interfaces."""
+        self._answer()
+        return NetworkInfo.from_dict(self.system["network"])
+
+    async def mounts_info(self) -> MountsInfo:
+        """Return the network storage."""
+        self._answer()
+        return MountsInfo.from_dict(self.system["mounts"])
+
+    async def supervisor_info(self) -> SupervisorInfo:
+        """Return the Supervisor."""
+        self._answer()
+        return SupervisorInfo.from_dict(self.system["supervisor"])
+
+    async def homeassistant_info(self) -> HomeAssistantInfo:
+        """Return Home Assistant, as the Supervisor runs it."""
+        self._answer()
+        return HomeAssistantInfo.from_dict(self.system["homeassistant"])
+
+    async def resolution_info(self) -> ResolutionInfo:
+        """Return the resolution center."""
+        self._answer()
+        return ResolutionInfo.from_dict(
+            {
+                "unsupported": list(self.unsupported),
+                "unhealthy": list(self.unhealthy),
+                "issues": list(self.issues),
+                "suggestions": list(self.suggestions),
+                "checks": [],
+            }
+        )
+
+    async def suggestions_for_issue(self, issue: UUID) -> list[Suggestion]:
+        """Return the suggestions that fix an issue."""
+        self._answer()
+        if issue.hex in self.vanishing or not any(
+            UUID(item["uuid"]) == issue for item in self.issues
+        ):
+            msg = "The supplied UUID is not a valid issue"
+            raise SupervisorNotFoundError(msg)
+        wanted = self.fixes.get(issue.hex, [])
+        return [
+            Suggestion.from_dict(item)
+            for item in self.suggestions
+            if UUID(item["uuid"]).hex in wanted
+        ]
+
+    def _take(self, suggestion: UUID) -> None:
+        """Drop a suggestion, as the Supervisor does once it is done with it."""
+        if not any(UUID(item["uuid"]) == suggestion for item in self.suggestions):
+            msg = "The supplied UUID is not a valid suggestion"
+            raise SupervisorNotFoundError(msg)
+        self.suggestions = [
+            item for item in self.suggestions if UUID(item["uuid"]) != suggestion
+        ]
+
+    async def apply_suggestion(self, suggestion: UUID) -> None:
+        """Apply a suggestion, and drop the issues it fixes."""
+        self._answer()
+        if (failure := self.failing_writes.get("apply_suggestion")) is not None:
+            raise failure
+        if self.while_applying is not None:
+            self.while_applying()
+        self._take(suggestion)
+        self.resolved.append(("applied", suggestion))
+        self.issues = [
+            item
+            for item in self.issues
+            if suggestion.hex not in self.fixes.get(UUID(item["uuid"]).hex, [])
+        ]
+
+    async def dismiss_suggestion(self, suggestion: UUID) -> None:
+        """Dismiss a suggestion. The issues it fixes stay."""
+        self._answer()
+        self._take(suggestion)
+        self.resolved.append(("dismissed", suggestion))
+
 
 def llm_context(user: MockUser | None, language: str = "en") -> LLMContext:
     """Return the context a conversation agent hands a tool."""
@@ -403,6 +717,19 @@ def supervisor(hass: HomeAssistant) -> Iterator[Supervisor]:
             install_addon=stand_in.install_addon,
         ),
         discovery=SimpleNamespace(list=stand_in.discovery_list),
+        info=stand_in.root_info,
+        host=SimpleNamespace(info=stand_in.host_info),
+        os=SimpleNamespace(info=stand_in.os_info),
+        network=SimpleNamespace(info=stand_in.network_info),
+        mounts=SimpleNamespace(info=stand_in.mounts_info),
+        supervisor=SimpleNamespace(info=stand_in.supervisor_info),
+        homeassistant=SimpleNamespace(info=stand_in.homeassistant_info),
+        resolution=SimpleNamespace(
+            info=stand_in.resolution_info,
+            suggestions_for_issue=stand_in.suggestions_for_issue,
+            apply_suggestion=stand_in.apply_suggestion,
+            dismiss_suggestion=stand_in.dismiss_suggestion,
+        ),
     )
     with patch.object(hassio, "get_supervisor_client", return_value=client):
         yield stand_in

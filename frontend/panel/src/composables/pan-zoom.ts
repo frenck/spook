@@ -85,6 +85,55 @@ export const fitView = (picture: Size, box: Size, top?: number): View => {
   };
 };
 
+/** Room around a spot a fit keeps in view, for what is drawn there. */
+const KEEP_ROOM = 80;
+
+/**
+ * The view that fills the width of the box, from the top, under what
+ * floats there. Never so small that a name is hard to read, nor larger
+ * than a little over life: a picture wider than that pans.
+ *
+ * A picture that does not fit opens on its start, or on its end when
+ * `keep`, a spot in it, is in the half nearer the end: what matters most
+ * is in view first. A spot further down than the box reaches moves the
+ * picture up, just far enough to show it.
+ */
+export const fitWidth =
+  (options: { top: number; smallest: number; largest: number }) =>
+  (picture: Size, box: Size, keep?: { x: number; y: number }): View => {
+    const scale = clamp(
+      (box.width - 2 * FIT_MARGIN) / picture.width,
+      options.smallest,
+      options.largest,
+    );
+
+    let y = options.top;
+    if (keep) {
+      const below = y + keep.y * scale - (box.height - KEEP_ROOM);
+      y -= Math.max(0, below);
+    }
+
+    const left = (box.width - picture.width * scale) / 2;
+    if (left >= FIT_MARGIN) {
+      return { scale, x: left, y };
+    }
+
+    const atEnd = keep !== undefined && keep.x > picture.width / 2;
+    let x = atEnd ? box.width - FIT_MARGIN - picture.width * scale : FIT_MARGIN;
+    if (keep) {
+      // From an end, a spot near the middle of a wide picture can still be
+      // out of view: then the picture moves just far enough to show it.
+      const at = x + keep.x * scale;
+      const low = FIT_MARGIN + KEEP_ROOM;
+      const high = box.width - FIT_MARGIN - KEEP_ROOM;
+      x += at < low ? low - at : at > high ? high - at : 0;
+      // Never past either end of the picture: near an end, the end shows it.
+      const end = box.width - FIT_MARGIN - picture.width * scale;
+      x = clamp(x, end, FIT_MARGIN);
+    }
+    return { scale, x, y };
+  };
+
 /** The view zoomed to this scale, with the point at `at` in the box staying put. */
 export const zoomView = (
   view: View,
@@ -109,9 +158,13 @@ const prefersLessMotion = (): boolean =>
 export interface PanZoomOptions {
   /**
    * Where the top of the picture goes when it fits, see `fitView`. Live,
-   * like the height of what floats over it: it fits again when it changes.
+   * like the height of what floats over it: it fits again when it changes,
+   * also with `fit`, which then reads it itself. Not once someone moved the
+   * picture: where they put it, it stays.
    */
   top?: MaybeRefOrGetter<number | undefined>;
+  /** How the picture fits instead, for one that reads better wide than whole. */
+  fit?: (picture: Size, box: Size) => View;
 }
 
 export const usePanZoom = (
@@ -131,7 +184,9 @@ export const usePanZoom = (
       return;
     }
     gliding.value = glide && !prefersLessMotion();
-    view.value = fitView(picture.value, boxSize.value, toValue(options.top));
+    view.value = options.fit
+      ? options.fit(picture.value, boxSize.value)
+      : fitView(picture.value, boxSize.value, toValue(options.top));
   };
 
   /** Fit, from a button or a key: the picture is back where it started. */

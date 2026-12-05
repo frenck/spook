@@ -118,4 +118,39 @@ describe("one icon of Spook's own set", () => {
     );
     expect(deviceIcon({ kind: "device", domain: null })).toBe("i-mdi-devices");
   });
+
+  it("pictures a sensor by what it senses", () => {
+    expect(
+      deviceIcon({
+        kind: "device",
+        domain: "binary_sensor",
+        device_class: "motion",
+      }),
+    ).toBe("i-mdi-motion-sensor");
+    expect(
+      typeof deviceIcon({
+        kind: "device",
+        domain: "binary_sensor",
+        device_class: "door",
+      }),
+    ).not.toBe("string");
+    expect(
+      deviceIcon({
+        kind: "device",
+        domain: "sensor",
+        device_class: "temperature",
+      }),
+    ).toBe("i-mdi-thermometer");
+    // A class of another domain, or none, says nothing: the domain does.
+    expect(
+      deviceIcon({ kind: "device", domain: "light", device_class: "motion" }),
+    ).toBe("i-mdi-lightbulb-outline");
+    expect(
+      deviceIcon({
+        kind: "device",
+        domain: "binary_sensor",
+        device_class: null,
+      }),
+    ).toBe("i-mdi-checkbox-blank-circle-outline");
+  });
 });

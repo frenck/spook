@@ -77,7 +77,7 @@ _FIND_USAGES: Final = "spook__find_usages"
 # wrong half of the day.
 _PORTABLE_INTEGRATIONS: Final = frozenset({"mobile_app"})
 
-_LEFT_OUT_WHY: Final = {
+LEFT_OUT_WHY: Final = {
     "service": (
         "A service device is an integration, an app or an online service, "
         "not a thing in a room."
@@ -131,7 +131,7 @@ def _own_name(entry: er.RegistryEntry, device_name: str | None) -> tuple[str, ..
     return own
 
 
-class _House:
+class House:
     """The registries, read once, with the questions the checks ask of them."""
 
     def __init__(self, hass: HomeAssistant) -> None:
@@ -213,7 +213,7 @@ def _finding(kind: str, guide: list[str], fix: list[str], **row: Any) -> JsonObj
     }
 
 
-def _entity_names(house: _House) -> list[JsonObjectType]:
+def _entity_names(house: House) -> list[JsonObjectType]:
     """Return the entities whose own name repeats their device or area."""
     findings: list[JsonObjectType] = []
     for entry in house.entities:
@@ -248,7 +248,7 @@ def _entity_names(house: _House) -> list[JsonObjectType]:
     return findings
 
 
-def _device_names(house: _House) -> list[JsonObjectType]:
+def _device_names(house: House) -> list[JsonObjectType]:
     """Return the devices whose name repeats the area they are in."""
     findings: list[JsonObjectType] = []
     for device in house.devices:
@@ -274,7 +274,7 @@ def _device_names(house: _House) -> list[JsonObjectType]:
     return findings
 
 
-def _empty_places(house: _House) -> list[JsonObjectType]:
+def _empty_places(house: House) -> list[JsonObjectType]:
     """Return the floors without areas, and the areas with nothing in them."""
     findings: list[JsonObjectType] = []
 
@@ -312,7 +312,7 @@ def _empty_places(house: _House) -> list[JsonObjectType]:
 
 
 def _devices_without_area(
-    house: _House,
+    house: House,
 ) -> tuple[list[JsonObjectType], Counter[str]]:
     """Return the devices without an area, and how many were left out, why."""
     findings: list[JsonObjectType] = []
@@ -342,7 +342,7 @@ def _devices_without_area(
     return findings, left_out
 
 
-def _places_and_domains(house: _House) -> dict[tuple[str, ...], JsonObjectType]:
+def _places_and_domains(house: House) -> dict[tuple[str, ...], JsonObjectType]:
     """Return what a label name could copy: areas, floors and domains.
 
     By the words of each name, and of each alias of an area or floor.
@@ -381,7 +381,7 @@ def _label_variants(name: str) -> Iterable[tuple[str, ...]]:
             yield (*words[:-1], last[: -len(ending)])
 
 
-def _labels(house: _House) -> list[JsonObjectType]:
+def _labels(house: House) -> list[JsonObjectType]:
     """Return the labels that copy an area, a floor or a domain."""
     copied = _places_and_domains(house)
     findings: list[JsonObjectType] = []
@@ -410,7 +410,7 @@ def _labels(house: _House) -> list[JsonObjectType]:
     return findings
 
 
-def _entities_in_other_areas(house: _House) -> list[JsonObjectType]:
+def _entities_in_other_areas(house: House) -> list[JsonObjectType]:
     """Return the entities placed in another area than their device."""
     findings: list[JsonObjectType] = []
     for entry in house.entities:
@@ -444,7 +444,7 @@ def _by_name(findings: list[JsonObjectType]) -> list[JsonObjectType]:
     return sorted(findings, key=lambda row: str(row["name"]).casefold())
 
 
-def _audit(house: _House) -> tuple[dict[str, list[JsonObjectType]], Counter[str]]:
+def _audit(house: House) -> tuple[dict[str, list[JsonObjectType]], Counter[str]]:
     """Return the findings per kind, and the devices left out, by why."""
     devices_without_area, left_out = _devices_without_area(house)
 
@@ -532,7 +532,7 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Check the house, problems first."""
-        found, left_out = _audit(_House(hass))
+        found, left_out = _audit(House(hass))
 
         kinds = (args["kind"],) if "kind" in args else KINDS
         findings = [row for kind in kinds for row in found[kind]]
@@ -550,7 +550,7 @@ class SpookTool(AbstractSpookTool):
 
         if left_out and DEVICE_WITHOUT_AREA in kinds:
             data["left_out"] = [
-                {"devices": count, "reason": why, "why": _LEFT_OUT_WHY[why]}
+                {"devices": count, "reason": why, "why": LEFT_OUT_WHY[why]}
                 for why, count in sorted(left_out.items())
             ]
 

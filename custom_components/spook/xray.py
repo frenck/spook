@@ -24,7 +24,7 @@ ID of the old one as `composite_device_id`.
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any, Final, override
 from urllib.parse import urlencode
@@ -234,6 +234,9 @@ class ModelDevice:  # pylint: disable=too-many-instance-attributes
     twin_of: str | None = None
     #: What the device is, by its main entities, like a light.
     domain: str | None = None
+    #: For a sensor, what it senses, like motion: the device class most of
+    #: its main entities of that domain have.
+    device_class: str | None = None
     #: The devices that connect through this one.
     behind: tuple[str, ...] = ()
     #: The child devices that are a part of this one.
@@ -370,6 +373,22 @@ def _main_domain(domains: Iterable[str]) -> str | None:
         key=lambda domain: (_DOMAIN_RANK.get(domain, len(_DOMAIN_RANK)), domain),
         default=None,
     )
+
+
+# The domains where a device class says what the thing is.
+_SENSING_DOMAINS: Final = frozenset({"binary_sensor", "sensor"})
+
+
+def _main_class(domain: str | None, classes: Mapping[str, list[str]]) -> str | None:
+    """Return what a sensor senses: the class most of its main entities have.
+
+    Of the domain the device is only, and the same answer whatever order
+    the entities come in.
+    """
+    if domain not in _SENSING_DOMAINS:
+        return None
+    counted = Counter(classes.get(domain, ()))
+    return min(counted, key=lambda name: (-counted[name], name), default=None)
 
 
 def _twin_leaders(
@@ -525,6 +544,9 @@ def async_read_model(  # pylint: disable=too-many-locals
     entities: dict[str, ModelEntity] = {}
     of_device: dict[str, list[str]] = defaultdict(list)
     main_domains: dict[str, set[str]] = defaultdict(set)
+    main_classes: dict[str, dict[str, list[str]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
     main_entities: dict[str, int] = defaultdict(int)
     loose: dict[str, list[str]] = defaultdict(list)
     for entry in er.async_get(hass).entities.values():
@@ -544,6 +566,8 @@ def async_read_model(  # pylint: disable=too-many-locals
             of_device[device.id].append(entry.entity_id)
             if entity.main and not entity.disabled:
                 main_domains[device.id].add(entry.domain)
+                if device_class := entry.device_class or entry.original_device_class:
+                    main_classes[device.id][entry.domain].append(device_class)
                 main_entities[device.id] += 1
         if area_id is not None and (device is None or device.area_id != area_id):
             loose[area_id].append(entry.entity_id)
@@ -554,7 +578,8 @@ def async_read_model(  # pylint: disable=too-many-locals
         devices[device_id] = replace(
             devices[device_id],
             entity_ids=tuple(sorted(of_device.get(device_id, ()))),
-            domain=_main_domain(main_domains.get(device_id, ())),
+            domain=(domain := _main_domain(main_domains.get(device_id, ()))),
+            device_class=_main_class(domain, main_classes.get(device_id, {})),
             twin_of=leader if (leader := leaders.get(device_id)) != device_id else None,
         )
 
@@ -652,6 +677,7 @@ def _async_device_row(
         "name": device.name,
         "kind": device.kind,
         "domain": device.domain,
+        "device_class": device.device_class,
         "integration": device.integration,
         "integration_name": device.integration_name,
         "hub": device.hub_id,

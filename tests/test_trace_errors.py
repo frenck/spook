@@ -6,6 +6,8 @@ from __future__ import annotations
 from custom_components.spook.trace_errors import safe_error_message
 import pytest
 
+from homeassistant.components.diagnostics import REDACTED
+
 
 def _no_default(value: str, template: str, action: str = "rendering") -> str:
     """Return the error Home Assistant gives a template function without default."""
@@ -165,11 +167,15 @@ def test_a_value_home_assistant_could_not_convert() -> None:
     ],
 )
 def test_a_credential_field_in_text(reason: str) -> None:
-    """Test a field holding a credential loses its value, not the rest."""
+    """Test a field holding a credential loses its value, not the rest.
+
+    What cleans diagnostics catches a credential field first, so the value
+    is marked the way diagnostics mark it.
+    """
     message = safe_error_message(reason)
 
     assert "hunter2" not in message
-    assert "<secret>" in message
+    assert REDACTED in message
     assert "hallway" in message
 
 
