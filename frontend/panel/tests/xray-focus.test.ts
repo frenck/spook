@@ -1899,6 +1899,45 @@ describe("its power on the page", () => {
     );
   });
 
+  it("asks today's statistics only when its block has a Today", async () => {
+    const todays = (calls: { mock: { calls: [Record<string, unknown>][] } }) =>
+      calls.mock.calls.filter(
+        ([message]) => message.type === "spook/xray/energy_today",
+      );
+
+    const counted = withPower();
+    await mountPanel(counted.hass, counted.page);
+    await flushPromises();
+    expect(todays(counted.callWS)).not.toHaveLength(0);
+
+    // The same sensor, as the solar panels': a source has no Today.
+    const source = withPower();
+    source.state.xrayEnergy = {
+      ...source.state.xrayEnergy,
+      meters: [],
+      sources: [
+        {
+          type: "solar",
+          name: null,
+          power: "sensor.climate_power",
+          power_flows: {},
+          energy: {},
+          device: "climate",
+          area: "living",
+        },
+      ],
+      sensors: source.state.xrayEnergy.sensors.map((sensor) => ({
+        ...sensor,
+        counted: false,
+        source: true,
+      })),
+    };
+    const { wrapper } = await mountPanel(source.hass, source.page);
+    await flushPromises();
+    expect(wrapper.find("[data-xray-focus-power]").exists()).toBe(true);
+    expect(todays(source.callWS)).toHaveLength(0);
+  });
+
   it("has no block, and asks no hours, without energy settings", async () => {
     const { hass, state, statistics, page } = withPower();
     state.xrayEnergy = { ...state.xrayEnergy, set_up: false };

@@ -19,10 +19,11 @@ import { useXrayEnergy } from "../../composables/xray-energy";
 import { useXrayFocus } from "../../composables/xray-focus";
 import { entityIcon } from "../../xray-area-icons";
 import { focusPath, readFocus, type FocusStop } from "../../xray-focus";
-import { focusCounting } from "../../xray-focus-energy";
+import { focusCounting, hasToday } from "../../xray-focus-energy";
 import { focusNames, momentWords } from "../../xray-focus-words";
 import { readRoute } from "../../xray-route";
 import SpookGhost from "../SpookGhost.vue";
+import XrayEnergyTodayFollow from "./XrayEnergyTodayFollow.vue";
 import XrayFocusEnergy from "./XrayFocusEnergy.vue";
 import XrayFocusSide from "./XrayFocusSide.vue";
 import XrayProblem from "./XrayProblem.vue";
@@ -64,6 +65,16 @@ const counting = computed(() => {
     return undefined;
   }
   return focusCounting(device.id, view.value.overview, energy.value);
+});
+/** Whether its block has a Today, so whether Today's statistics are asked. */
+const withToday = computed(() => {
+  const device = focus.value?.device;
+  return (
+    !!device &&
+    view.value !== undefined &&
+    energy.value !== undefined &&
+    hasToday(device.id, view.value.overview, energy.value)
+  );
 });
 
 /** The whole home, in the view the person came from. */
@@ -509,7 +520,17 @@ const behindLabel = (stop: FocusStop) =>
             v-if="counting && focus.device && energy"
             class="grid gap-4 xl:grid-cols-2"
           >
+            <!-- Today's statistics are asked only when its Today shows. -->
+            <XrayEnergyTodayFollow v-if="withToday" v-slot="follow">
+              <XrayFocusEnergy
+                :device-id="focus.device.id"
+                :overview="view.overview"
+                :energy="energy"
+                :today="follow.today"
+              />
+            </XrayEnergyTodayFollow>
             <XrayFocusEnergy
+              v-else
               :device-id="focus.device.id"
               :overview="view.overview"
               :energy="energy"

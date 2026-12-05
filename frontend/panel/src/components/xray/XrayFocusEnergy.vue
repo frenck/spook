@@ -4,13 +4,15 @@
  * right now and today, its hours of today, and in one sentence how the
  * energy settings count it. In every lens.
  *
- * Only in the page while it shows: Today follows the recorder's statistics
- * (`useXrayEnergyToday`), and the hours of its power sensor are asked of
- * Home Assistant's own statistics, again once an hour. Those hours are
+ * Only in the page while it shows: Today comes from the page, which follows
+ * the recorder's statistics only when this block has a Today (`hasToday`),
+ * and the hours of its power sensor are asked of Home Assistant's own
+ * statistics, again once an hour. Those hours are
  * extra: when they fail or there are none, Now, Today and the sentence
  * stay, and nothing says it went wrong.
  */
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import {
   fetchPowerHours,
   type PowerHour,
@@ -19,7 +21,6 @@ import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { timeOptionsOf } from "@spook/shared/time";
 import { computed, onScopeDispose, shallowRef, watch } from "vue";
 import { useStrings } from "../../composables/strings";
-import { useXrayEnergyToday } from "../../composables/xray-energy";
 import { useHass } from "../../hass";
 import { ENERGY_MONITOR_ICON } from "../../spook-icons";
 import type { EnergyWhen } from "../../xray-energy-home";
@@ -27,6 +28,7 @@ import type { EnergyOfDevice } from "../../xray-energy-room";
 import { supplies, tileWords } from "../../xray-energy-room-words";
 import { amountOf, amountText } from "../../xray-energy-words";
 import {
+  hasToday,
   hourNow,
   readFocusEnergy,
   readHours,
@@ -38,6 +40,8 @@ const props = defineProps<{
   deviceId: string;
   overview: XrayOverview;
   energy: XrayEnergy;
+  /** What the home used today, only when its Today shows: none asked else. */
+  today?: XrayEnergyToday;
 }>();
 
 /** How often the numbers of Now are worked out again, like in a room. */
@@ -50,7 +54,6 @@ const HOURS_BACK = 25 * 60 * 60_000;
 const t = useStrings();
 const hass = useHass();
 const language = computed(() => hass.value.language || "en");
-const { today } = useXrayEnergyToday();
 
 // The states, as they were at the last look: calm numbers.
 const states = shallowRef(hass.value.states);
@@ -67,7 +70,7 @@ const reading = computed(() =>
     props.overview,
     props.energy,
     states.value,
-    today.value,
+    props.today,
   ),
 );
 
@@ -186,7 +189,7 @@ const tiles = computed((): Tile[] => {
   const shown = [tileOf("now", t("xray.focus.power.now"), read.now, "now")];
   // A source gives the whole home: not a device's day, like in the room.
   // Nor for a device that measures power only.
-  if (read.role !== "source" && read.today?.role !== "nothing") {
+  if (hasToday(props.deviceId, props.overview, props.energy)) {
     shown.push(
       tileOf(
         "today",

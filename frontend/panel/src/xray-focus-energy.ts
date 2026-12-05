@@ -121,6 +121,36 @@ export const focusCounting = (
 };
 
 /**
+ * Whether its block has a Today: not for a source, which gives the whole
+ * home, nor for a device that measures power only. From the settings
+ * alone, so Today's statistics are only asked when it shows.
+ */
+export const hasToday = (
+  deviceId: string,
+  overview: XrayOverview,
+  energy: XrayEnergy,
+): boolean => {
+  const counting = focusCounting(deviceId, overview, energy);
+  if (counting === undefined || counting.role === "source") {
+    return false;
+  }
+  // A meter of the energy settings is an energy statistic.
+  if (counting.role === "counted") {
+    return true;
+  }
+
+  const stand = standsFor(overview);
+  const lead = stand(deviceId);
+  return energy.sensors.some(
+    (sensor) =>
+      sensor.device !== null &&
+      stand(sensor.device) === lead &&
+      !sensor.source &&
+      sensor.kind === "energy",
+  );
+};
+
+/**
  * Read a device for its focus page. `states` for Now; `today` once its
  * first answer is in.
  */
