@@ -289,6 +289,10 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
             "{% macro m(returns=none) %}{{ returns(1) }}{% endmacro %}"
             "{% set f = m | as_function %}{{ f() }}"
         ),
+        (
+            "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}"
+            "{% set f = m | as_function %}{{ f(*[]) }}"
+        ),
         # A default no call runs.
         "{% macro m(f={}) %}{{ f.lower() }}{% endmacro %}{{ m('ABC') }}",
         "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
@@ -613,6 +617,7 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
         # An entity ID held against what a spread hands.
         "{{ items | selectattr('entity_id', 'eq', *wanted) | list }}",
         "{{ trigger.entity_id is eq(*wanted) }}",
+        "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}{{ m(*[f]) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.

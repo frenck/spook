@@ -3189,8 +3189,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     or _keyword(call.kwargs, parameter) is not None
                     or (
                         _spread(call)
-                        # A call block hands over `caller` all the same.
-                        and not (parameter == _CALLER and id(call) in self._block_calls)
+                        # A call block hands over `caller` all the same, and
+                        # `as_function` hands over `returns`.
+                        and not self._hands_over(
+                            parameter, call, self._through_as_function(call)
+                        )
                     )
                 ):
                     return True
@@ -3209,13 +3212,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         ):
             return False
         return any(
-            not self._hands_over(
-                parameter,
-                call,
-                isinstance(call.node, nodes.Name)
-                and call.node.name in self._function_names,
-            )
+            not self._hands_over(parameter, call, self._through_as_function(call))
             for call in self._calls_of(macro)
+        )
+
+    def _through_as_function(self, call: nodes.Call) -> bool:
+        """Return whether a call goes through a name `as_function` gave a macro."""
+        return (
+            isinstance(call.node, nodes.Name) and call.node.name in self._function_names
         )
 
     def _calls_of(self, macro: str) -> list[nodes.Call]:
