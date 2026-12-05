@@ -3,6 +3,7 @@
   "name": "Spook",
   "after_dependencies": [
     "alarm_control_panel",
+    "application_credentials",
     "assist_pipeline",
     "automation",
     "backup",
