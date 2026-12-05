@@ -20,11 +20,14 @@ from matter_server.client.client import MatterClient
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
+from pytest_homeassistant.common import async_fire_time_changed
 import pytest
 
 from custom_components.spook.xray_links import (
     DATA_XRAY_LINKS,
+    SIGNAL_XRAY_LINKS_CHANGED,
     _judged,
     async_setup_xray_links,
 )
@@ -422,6 +425,48 @@ async def test_a_server_too_old(hass: HomeAssistant, links: XrayLinks) -> None:
     assert found.links == found.signals == ()
     assert [source.problem for source in found.sources] == [PROBLEM_SERVER_TOO_OLD]
     assert house.matter.commands() == []
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [(TOPOLOGY_SCHEMA - 1, TOPOLOGY_SCHEMA), (TOPOLOGY_SCHEMA, TOPOLOGY_SCHEMA - 1)],
+)
+async def test_a_server_too_old_ticks_when_it_comes_and_goes(
+    hass: HomeAssistant,
+    links: XrayLinks,
+    freezer: FrozenDateTimeFactory,
+    before: int,
+    after: int,
+) -> None:
+    """Test a server updated, or put back, ticks: its problem came or went.
+
+    A network with no devices, so only how the read went changed. A server
+    is only other on a new connection, and a connection that ends reloads
+    Matter (pinned below): the new server comes with a load.
+    """
+    matter = Matter(hass, schema_version=before)
+    await matter.async_load()
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+
+    async def settle() -> None:
+        freezer.tick(timedelta(seconds=31))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    await settle()
+    ticks.clear()
+
+    matter.entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    matter.connection.server_info = replace(
+        matter.connection.server_info, schema_version=after
+    )
+    matter.entry.mock_state(hass, ConfigEntryState.LOADED)
+    await settle()
+
+    assert ticks == [set()]
+    problems = [source.problem for source in (await links.async_read()).sources]
+    assert problems == ([PROBLEM_SERVER_TOO_OLD] if after < TOPOLOGY_SCHEMA else [None])
 
 
 async def test_how_old_each_link_is(
