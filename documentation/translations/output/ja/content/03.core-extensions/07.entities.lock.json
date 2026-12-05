@@ -131,8 +131,8 @@
     },
     {
       "id": "hide-an-entity",
-      "hash": "647d7425217a39c9",
-      "source": "bc464622e89fef5b",
+      "hash": "ff111856a4b384c5",
+      "source": "b8395981b64f0878",
       "glossary": {
         "Visible": "ダッシュボードに表示",
         "Add action": "アクションを追加",
@@ -170,7 +170,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unhide-an-entity",
@@ -425,8 +425,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "b278ca4c20ffca16",
-      "source": "15f28b02c736f483",
+      "hash": "4390dbe8b252b7a8",
+      "source": "525f6efa934a0e19",
       "glossary": {
         "Name": "名前",
         "Add action": "アクションを追加",
@@ -459,10 +459,12 @@
         "newly added action": "新しく追加されたアクション",
         "no response": "レスポンスなし",
         "string": "文字列",
+        "list of strings": "文字列のリスト",
+        "list": "リスト",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -729,8 +731,8 @@
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "82f9cc3f82082583",
-      "source": "72cf10f7383174ce",
+      "hash": "785a4f5ac98b92fb",
+      "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "アクションを追加",
         "Entity": "エンティティ",
@@ -773,7 +775,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

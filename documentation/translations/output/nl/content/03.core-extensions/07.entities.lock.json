@@ -96,8 +96,8 @@
     },
     {
       "id": "hide-an-entity",
-      "hash": "707ed60e1cb7a4b6",
-      "source": "bc464622e89fef5b",
+      "hash": "81e3ba153f229581",
+      "source": "b8395981b64f0878",
       "glossary": {
         "Visible": "Zichtbaar",
         "Add action": "Actie toevoegen",
@@ -118,7 +118,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unhide-an-entity",
@@ -277,8 +277,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "c720e057ab77cb9d",
-      "source": "15f28b02c736f483",
+      "hash": "308a3a1efa46f356",
+      "source": "525f6efa934a0e19",
       "glossary": {
         "Name": "Naam",
         "Add action": "Actie toevoegen",
@@ -298,7 +298,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -461,8 +461,8 @@
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "fe3b453663020cb6",
-      "source": "72cf10f7383174ce",
+      "hash": "6cb554498dc17989",
+      "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Entity": "Entiteit",
@@ -489,7 +489,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",
