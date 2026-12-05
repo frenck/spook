@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict, deque
 from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
@@ -13,6 +12,13 @@ from homeassistant.helpers.llm import ToolResult
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....xray import async_get_xray
 from ....xray_links import async_get_links
+from ....xray_links.behind import (
+    carries,
+    crossing,
+    pair,
+    routes_ending_at,
+    things_behind,
+)
 from ....xray_links.link import (
     KNOWN_TRIED,
     NONE,
@@ -23,8 +29,6 @@ from ....xray_links.link import (
     PROBLEM_SERVER_TOO_OLD,
     PROTOCOLS,
     WEAK,
-    next_node_of,
-    node_of,
 )
 from ....xray_tools import (
     KNOWN_DESCRIPTION,
@@ -43,7 +47,6 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
-    from ....xray import Model
     from ....xray_links.link import Link
 
 _DEFAULT_LIMIT: Final = 10
@@ -79,57 +82,6 @@ _PROBLEMS: Final = {
 }
 
 
-def _behind(links: Iterable[Link]) -> dict[tuple[str, str], list[Link]]:
-    """Return, per node of a network, the routes that end at it.
-
-    The next hops all nodes share. A route of one node's own is no way on
-    for another's.
-    """
-    behind: dict[tuple[str, str], list[Link]] = defaultdict(list)
-    for link in links:
-        if link.uses and link.route_for is None:
-            behind[next_node_of(link)].append(link)
-    return behind
-
-
-def _carries(link: Link) -> bool:
-    """Return whether a link carries messages: a route, or one tried over it."""
-    return link.uses or link.known_from == KNOWN_TRIED
-
-
-def _pair(link: Link) -> tuple[Any, ...]:
-    """Return a hop by its network and its two nodes, whosever route it is on.
-
-    A route apart from what was only tried over the same two nodes.
-    """
-    return (link.entry_id, link.from_node, link.to_node, link.uses)
-
-
-def _crossing(links: Iterable[Link]) -> dict[tuple[Any, ...], list[Link]]:
-    """Return, per hop, the first hop of every node whose own route crosses it.
-
-    In a network that routes by source, a hop carries the node whose route
-    it is on, and nobody else. Its first hop says which device that is. A
-    link a message was tried over carries the node it was for: by the first
-    hop of its route, or of what was tried when none arrived.
-    """
-    first: dict[tuple[str, str], Link] = {}
-    owned: list[Link] = []
-    for link in links:
-        if link.route_for is None or not _carries(link):
-            continue
-        owned.append(link)
-        owner = (link.entry_id, link.route_for)
-        if link.from_node == link.route_for and (owner not in first or link.uses):
-            first[owner] = link
-
-    crossing: dict[tuple[Any, ...], list[Link]] = defaultdict(list)
-    for link in owned:
-        if (start := first.get((link.entry_id, link.route_for))) is not None:
-            crossing[_pair(link)].append(start)
-    return crossing
-
-
 def _weakest(links: Iterable[Link]) -> list[Link]:
     """Return the weak hops, weakest first: a hop on many routes once.
 
@@ -147,52 +99,13 @@ def _weakest(links: Iterable[Link]) -> list[Link]:
 
     weakest: dict[tuple[Any, ...], Link] = {}
     for link in links:
-        if not _carries(link) or link.strength not in _RANK:
+        if not carries(link) or link.strength not in _RANK:
             continue
-        key = _pair(link) if link.route_for is not None else (link,)
+        key = pair(link) if link.route_for is not None else (link,)
         if (known := weakest.get(key)) is None or rank(link) < rank(known):
             weakest[key] = link
 
     return sorted(weakest.values(), key=rank)
-
-
-def _things_behind(
-    model: Model,
-    link: Link,
-    behind: dict[tuple[str, str], list[Link]],
-    crossing: dict[tuple[Any, ...], list[Link]],
-) -> list[str]:
-    """Return the devices whose route goes over a link: its own end and more.
-
-    Within the link's own network, as a route never leaves it. Each node
-    is visited once, so a loop in what a network reports ends, and each
-    physical thing counts once: twins as one. A hop of a node's own route
-    carries the nodes whose own routes cross it, and nothing walks on
-    from there: a route by source goes by its own hops only.
-    """
-    things: dict[str, str] = {}
-    seen = {node_of(link)}
-    waiting = deque(
-        crossing.get(_pair(link), []) if link.route_for is not None else [link]
-    )
-    while waiting:
-        step = waiting.popleft()
-        if (device_id := step.from_device) is not None and device_id in model.devices:
-            things.setdefault(model.devices[device_id].twin_of or device_id, device_id)
-        for further in behind.get(node_of(step), ()):
-            if (node := node_of(further)) not in seen:
-                seen.add(node)
-                waiting.append(further)
-
-    # The link's own device first, as the description promises, then by
-    # name: the first few are named, the rest only counted.
-    return sorted(
-        things.values(),
-        key=lambda device_id: (
-            device_id != link.from_device,
-            model.devices[device_id].name.casefold(),
-        ),
-    )
 
 
 # A tool does one thing, so it has one method to show.
@@ -265,11 +178,11 @@ class SpookTool(AbstractSpookTool):
             ),
         )
 
-        behind = _behind(found.links)
-        crossing = _crossing(found.links)
+        ending_at = routes_ending_at(found.links)
+        crossing_hop = crossing(found.links)
         rows: list[JsonObjectType] = []
         for link in weak[:limit]:
-            things = _things_behind(model, link, behind, crossing)
+            things = things_behind(model, link, ending_at, crossing_hop)
             rows.append(
                 {
                     **link_row(model, link),
