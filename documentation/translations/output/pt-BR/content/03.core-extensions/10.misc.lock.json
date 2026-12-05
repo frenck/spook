@@ -36,8 +36,8 @@
     },
     {
       "id": "restart",
-      "hash": "7a9f92c29ab59880",
-      "source": "171e1279270f86c2",
+      "hash": "8bb384cce7f61e2a",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "Forçar o reinício",
         "Add action": "Adicionar ação",
@@ -55,15 +55,17 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
+        "user": "usuário",
+        "by hand": "à mão",
         "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "18e3e3556ed43698",
-      "source": "f78d6f530fc40ec2",
+      "hash": "ce5e1ef1c7fdc80e",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -85,16 +87,15 @@
         "restart": "reiniciar",
         "scene": "cena",
         "script": "script",
-        "search for": "pesquise por",
-        "string": "texto"
+        "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "1c8e3eef83cc3636",
-      "source": "edbbb80aff85d06a",
+      "hash": "41c6cb061da3e828",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -114,16 +115,15 @@
         "snooze": "adiar",
         "state": "estado",
         "by hand": "à mão",
-        "search for": "pesquise por",
-        "string": "texto"
+        "search for": "pesquise por"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "264b505d31240944",
-      "source": "89b981a187ee0797",
+      "hash": "0c043670a1cad24b",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Adicionar ação",
         "Save": "Salvar",
@@ -142,11 +142,13 @@
         "script": "script",
         "template": "template",
         "trigger": "gatilho",
+        "user": "usuário",
+        "by hand": "à mão",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",

@@ -36,8 +36,8 @@
     },
     {
       "id": "restart",
-      "hash": "b7df55d43702abb3",
-      "source": "171e1279270f86c2",
+      "hash": "cbe516f0608bd70d",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "Forceer herstart",
         "Add action": "Actie toevoegen",
@@ -54,15 +54,16 @@
         "integration": "integratie",
         "label": "label",
         "restart": "herstarten",
-        "script": "script"
+        "script": "script",
+        "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "af91688379436ccb",
-      "source": "f78d6f530fc40ec2",
+      "hash": "f06062a385b4b6c3",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -86,12 +87,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "3b02e3bc1f70a458",
-      "source": "edbbb80aff85d06a",
+      "hash": "38db0b96029344dd",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -112,12 +113,12 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "d5aefd57b77633a7",
-      "source": "89b981a187ee0797",
+      "hash": "9d687e6acc8d727d",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Save": "Opslaan",
@@ -135,10 +136,11 @@
         "restart": "herstarten",
         "script": "script",
         "template": "template",
-        "trigger": "trigger"
+        "trigger": "trigger",
+        "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",

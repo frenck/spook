@@ -36,8 +36,8 @@
     },
     {
       "id": "restart",
-      "hash": "09db033d37cccc68",
-      "source": "171e1279270f86c2",
+      "hash": "8894865b80ba43aa",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "Neustart erzwingen",
         "Add action": "Aktion hinzufügen",
@@ -54,15 +54,16 @@
         "integration": "Integration",
         "label": "Label",
         "restart": "neu starten",
-        "script": "Skript"
+        "script": "Skript",
+        "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "4598cd63480e7243",
-      "source": "f78d6f530fc40ec2",
+      "hash": "701256ada46efd8e",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -85,12 +86,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "abe328754942865e",
-      "source": "edbbb80aff85d06a",
+      "hash": "05db6d7e70949d47",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -111,12 +112,12 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "eedce39f28ad34f5",
-      "source": "89b981a187ee0797",
+      "hash": "a57f08de48c59d5d",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Save": "Speichern",
@@ -134,10 +135,11 @@
         "restart": "neu starten",
         "script": "Skript",
         "template": "Template",
-        "trigger": "Auslöser"
+        "trigger": "Auslöser",
+        "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",

@@ -37,8 +37,8 @@
     },
     {
       "id": "restart",
-      "hash": "c607ace51b854c13",
-      "source": "171e1279270f86c2",
+      "hash": "ddcb7a484b2e0d6d",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "强制重启",
         "Add action": "添加动作",
@@ -56,6 +56,7 @@
         "label": "标签",
         "restart": "重启",
         "script": "脚本",
+        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -73,12 +74,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "5aee93dc3f7470c5",
-      "source": "f78d6f530fc40ec2",
+      "hash": "1fb6b1d0feb896c0",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -114,16 +115,15 @@
         "tools": "工具",
         "newly added action": "新增动作",
         "no response": "无响应",
-        "string": "字符串",
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "0f6db4d5ce54f257",
-      "source": "edbbb80aff85d06a",
+      "hash": "9266ff31f29f066a",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -156,16 +156,15 @@
         "tools": "工具",
         "newly added action": "新增动作",
         "no response": "无响应",
-        "string": "字符串",
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "6afe367022372fcb",
-      "source": "89b981a187ee0797",
+      "hash": "63054fdcc34003b5",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "添加动作",
         "Save": "保存",
@@ -184,6 +183,7 @@
         "script": "脚本",
         "template": "模板",
         "trigger": "触发条件",
+        "user": "用户",
         "how to use it": "使用方法",
         "technical details": "技术细节",
         "known limitations": "已知限制",
@@ -203,7 +203,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",
