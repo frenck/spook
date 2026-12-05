@@ -110,6 +110,7 @@ if TYPE_CHECKING:
         Hashable,
         Iterable,
         Mapping,
+        Set as AbstractSet,
     )
 
     from homeassistant.config_entries import ConfigEntry
@@ -1897,35 +1898,47 @@ def _touches_by_role(
         if domain == automation.DOMAIN
         else script_parts(raw_config)
     )
+    # A lookup only a binding makes takes no role, like a value only a
+    # binding names: it does not make a role reach everything in there.
+    by_bindings = _looked_up(parts.bindings) if parts.bindings else set()
     by_role: dict[tuple[str, str], dict[Role, Touches | None]] = {
         way: {} for way in ways
     }
     for role, part in parts.parts.items():
-        in_part = _touched_by_steps(part, step_touches)
+        only_by_bindings = by_bindings - _looked_up(parts.bare.get(role, {}))
+        in_part = _touched_by_steps(part, step_touches, only_by_bindings)
         for way, role_touches in by_role.items():
             role_touches[role] = in_part.get(way)
     return by_role
 
 
 def _touched_by_steps(
-    raw_config: Any, step_touches: StepTouches
+    raw_config: Any,
+    step_touches: StepTouches,
+    not_looked_up: AbstractSet[tuple[str, str]] = frozenset(),
 ) -> dict[tuple[str, str], Touches]:
     """Return the areas, floors and labels only named for steps that hold to a filter.
 
     A template that looks one up takes whatever is in it, so one of those
-    is left out: it reaches everything.
+    is left out: it reaches everything. Except for the lookups in
+    `not_looked_up`.
     """
     touches = touched_through(raw_config, step_touches)
     if not touches:
         return touches
+    looked_up = _looked_up(raw_config) - not_looked_up
+    return {way: found for way, found in touches.items() if way not in looked_up}
+
+
+def _looked_up(raw_config: Any) -> set[tuple[str, str]]:
+    """Return the areas, floors and labels a template in a configuration looks up."""
     shadowed = names_given_to_templates(raw_config)
-    looked_up = {
+    return {
         (kind, value)
         for kind, all_lookups in _TEMPLATE_LOOKUPS.items()
         for lookups in all_lookups
         for value in registry_lookups_in_configuration(raw_config, lookups, shadowed)
     }
-    return {way: found for way, found in touches.items() if way not in looked_up}
 
 
 def read_scene(entity: Any) -> Place:
