@@ -938,7 +938,9 @@ export const SPOOK_ICONS = [
 ];
 
 export const homeAssistantIcons = () => {
-  const fetchMdi = vi.fn(async (url: URL | string) => {
+  const fetchMdi = vi.fn<
+    (url: URL | string, init?: RequestInit) => Promise<Response>
+  >(async (url) => {
     const file = new URL(url).pathname.replace("/static/mdi/", "");
     return file in MDI_FILES
       ? new Response(JSON.stringify(MDI_FILES[file]))

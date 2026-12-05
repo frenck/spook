@@ -35,7 +35,8 @@ const typed = ref(false);
 
 // While the menu is open, what is typed is a search: `ghost` is no icon,
 // and not a mistake either. Only once it closes is it a value to judge.
-const searching = ref(false);
+// The dialog reads it too, for the help below the field.
+const searching = defineModel<boolean>("searching", { default: false });
 
 const onOpen = async (open: boolean) => {
   searching.value = open;

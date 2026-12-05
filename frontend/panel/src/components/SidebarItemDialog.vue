@@ -69,6 +69,13 @@ const iconInvalid = computed(
     !isIcon(icon.value.trim()),
 );
 
+// Whether the icon's menu is open, and what is typed a search: the help
+// says it is no icon only once it is a value.
+const iconSearching = ref(false);
+const iconShownInvalid = computed(
+  () => iconInvalid.value && !iconSearching.value,
+);
+
 const changes = computed((): SidebarItemChanges => {
   const item = props.item;
   if (!item) {
@@ -142,6 +149,7 @@ const save = () => {
           </span>
           <IconPicker
             v-model="icon"
+            v-model:searching="iconSearching"
             placeholder="mdi:home"
             :invalid="iconInvalid"
             :disabled="busy"
@@ -149,10 +157,10 @@ const save = () => {
           />
           <span
             class="text-[12px]"
-            :class="iconInvalid ? 'text-error' : 'text-muted'"
+            :class="iconShownInvalid ? 'text-error' : 'text-muted'"
           >
             {{
-              iconInvalid
+              iconShownInvalid
                 ? t("sidebar_page.fields.icon_invalid")
                 : t("sidebar_page.fields.icon_help")
             }}

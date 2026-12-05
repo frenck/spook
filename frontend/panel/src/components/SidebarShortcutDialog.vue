@@ -80,6 +80,13 @@ const iconInvalid = computed(
   () => icon.value.trim() !== "" && !isIcon(icon.value.trim()),
 );
 
+// Whether the icon's menu is open, and what is typed a search: the help
+// says it is no icon only once it is a value.
+const iconSearching = ref(false);
+const iconShownInvalid = computed(
+  () => iconInvalid.value && !iconSearching.value,
+);
+
 // Shown for as long as the path is the one refused. Typing another one
 // clears it.
 const problem = computed(() =>
@@ -186,6 +193,7 @@ const save = () => {
           </span>
           <IconPicker
             v-model="icon"
+            v-model:searching="iconSearching"
             placeholder="mdi:hammer"
             :invalid="iconInvalid"
             :disabled="busy"
@@ -193,10 +201,10 @@ const save = () => {
           />
           <span
             class="text-[12px]"
-            :class="iconInvalid ? 'text-error' : 'text-muted'"
+            :class="iconShownInvalid ? 'text-error' : 'text-muted'"
           >
             {{
-              iconInvalid
+              iconShownInvalid
                 ? t("sidebar_page.fields.icon_invalid")
                 : t("sidebar_page.fields.icon_help")
             }}

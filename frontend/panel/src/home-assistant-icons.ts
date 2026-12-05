@@ -76,9 +76,19 @@ const homeAssistantWindow = (): HomeAssistantWindow => {
 const customIconSets = (): Record<string, CustomIconSet> =>
   homeAssistantWindow().customIcons ?? {};
 
-const fetchJson = async <Answer>(file: string): Promise<Answer> => {
+/**
+ * Home Assistant serves these with a month of cache headers. The chunks
+ * have a hash in their name, so a cached one is always right. The list and
+ * the index of the chunks do not: after an update of Home Assistant, a
+ * cached index points at chunks that are gone. Those two are asked again
+ * every time, which costs a "not modified" while they are the same.
+ */
+const fetchJson = async <Answer>(
+  file: string,
+  cache: RequestCache = "default",
+): Promise<Answer> => {
   const url = new URL(MDI_FILES + file, homeAssistantWindow().location.origin);
-  const response = await fetch(url);
+  const response = await fetch(url, { cache });
   if (!response.ok) {
     throw new Error(`${url} answered ${response.status}`);
   }
@@ -126,7 +136,7 @@ const remembered = <Value>(
 const mdiDrawing = async (name: string): Promise<IconDrawing | undefined> => {
   mdiParts ??= remembered(
     () =>
-      fetchJson<{ parts: MdiPart[] }>("iconMetadata.json").then(
+      fetchJson<{ parts: MdiPart[] }>("iconMetadata.json", "no-cache").then(
         ({ parts }) => parts,
       ),
     () => (mdiParts = undefined),
@@ -190,7 +200,7 @@ let mdiList: Promise<IconOption[]> | undefined;
 const mdiOptions = (): Promise<IconOption[]> => {
   mdiList ??= remembered(
     () =>
-      fetchJson<IconListItem[]>("iconList.json").then((list) =>
+      fetchJson<IconListItem[]>("iconList.json", "no-cache").then((list) =>
         toOptions("mdi", list),
       ),
     () => (mdiList = undefined),

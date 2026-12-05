@@ -90,6 +90,34 @@ describe("drawing an icon", () => {
     expect(await drawIcon("hass:ghost")).toEqual({ path: "M2" });
   });
 
+  it("asks for the list and the index again, not the chunks", async () => {
+    // Fresh, without what an earlier test already loaded.
+    vi.resetModules();
+    const { fetchMdi } = homeAssistantIcons();
+    const fresh = await import("../src/home-assistant-icons");
+
+    await fresh.loadIconOptions();
+    await fresh.drawIcon("mdi:hammer");
+
+    // Cached for a month, and after an update of Home Assistant the index
+    // would point at chunks that are gone. Only the chunks have a hash.
+    const asked = Object.fromEntries(
+      fetchMdi.mock.calls.map(([url, init]) => [
+        new URL(url).pathname.replace("/static/mdi/", ""),
+        (init as RequestInit | undefined)?.cache,
+      ]),
+    );
+    expect(asked["iconList.json"]).toBe("no-cache");
+    expect(asked["iconMetadata.json"]).toBe("no-cache");
+    const chunks = Object.entries(asked).filter(
+      ([file]) => file !== "iconList.json" && file !== "iconMetadata.json",
+    );
+    expect(chunks.length).toBeGreaterThan(0);
+    for (const [, cache] of chunks) {
+      expect(cache).toBe("default");
+    }
+  });
+
   it("draws any set Home Assistant has, also one that lists nothing", async () => {
     expect(await drawIcon("spook:ghost")).toEqual({
       path: "S-ghost",
