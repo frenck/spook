@@ -116,9 +116,10 @@ def check_reads(
     First what it reads of the variables, from its syntax tree, without
     rendering. Then what it reads of the house, from a render that only
     collects which states it read: an entity an earlier step changes is not
-    known as it would be by then. A limited template reads no state at all,
-    and rendering it unlimited here would compile it the wrong way for the
-    render after. `structural` is that of `templates_in`.
+    known as it would be by then, nor is the clock after a step that waits.
+    A limited template reads no state at all, and rendering it unlimited
+    here would compile it the wrong way for the render after. `structural`
+    is that of `templates_in`.
     """
     templates = list(templates_in(value, structural=structural))
     for template in templates:
@@ -138,6 +139,8 @@ def check_reads(
             raise NotKnown(touched[0].reason)
 
         why = taint.read(info.entities, info.domains, all_states=info.all_states)
+        if why is None and info.has_time:
+            why = taint.read_time()
         if why is not None:
             raise NotKnown(why)
 

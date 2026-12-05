@@ -192,9 +192,14 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     _end_if_it_stops_itself(walk, call, set(reached), path, changed_before)
 
     if response_variable := config.get(CONF_RESPONSE_VARIABLE):
+        # With continue_on_error, a call the integration fails sets no
+        # response at all, and Spook cannot tell whether it fails.
+        maybe_missing = bool(config.get(CONF_CONTINUE_ON_ERROR))
+        why = f"it is the response of {path}, which only a real run gives"
+        if maybe_missing:
+            why += ", if any: with continue_on_error, a failing call sets none"
         walk.variables[response_variable] = Unknown(
-            response_variable,
-            f"it is the response of {path}, which only a real run gives",
+            response_variable, why, maybe_missing=maybe_missing
         )
 
 

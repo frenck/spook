@@ -68,6 +68,11 @@ _KNOWN_READS: Final = frozenset(
 )
 
 
+# The kinds of condition that read the clock, which is not now anymore after
+# a step that waits.
+_READS_THE_CLOCK: Final = frozenset({"sun", "time"})
+
+
 @dataclass(slots=True)
 class Checked:
     """What a list of conditions says: held, did not, or cannot be told."""
@@ -104,7 +109,13 @@ def _kinds(config: Any) -> set[str]:
 def _check_house_reads(
     hass: HomeAssistant, taint: Taint, config: dict[str, Any]
 ) -> None:
-    """Raise `NotKnown` when a condition reads an entity an earlier step changes."""
+    """Raise `NotKnown` when a condition reads what an earlier step changes.
+
+    An entity, or the clock after a step that waits.
+    """
+    if _kinds(config) & _READS_THE_CLOCK and (why := taint.read_time()):
+        raise NotKnown(why)
+
     if not taint.entities and taint.everything is None:
         return
 

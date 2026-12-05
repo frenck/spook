@@ -65,12 +65,17 @@ def _used(self: Unknown, *_args: Any, **_kwargs: Any) -> Any:
 class Unknown:
     """A value the dry run does not have, refusing every use."""
 
-    __slots__ = ("_read_as", "_why")
+    __slots__ = ("_maybe_missing", "_read_as", "_why")
 
-    def __init__(self, read_as: str, why: str) -> None:
-        """Hold what a template would read it as, and why it is not known."""
+    def __init__(self, read_as: str, why: str, *, maybe_missing: bool = False) -> None:
+        """Hold what a template would read it as, and why it is not known.
+
+        `maybe_missing` is for a value a real run may not set at all: then
+        even whether it is defined is not known.
+        """
         object.__setattr__(self, "_read_as", read_as)
         object.__setattr__(self, "_why", why)
+        object.__setattr__(self, "_maybe_missing", maybe_missing)
 
     @property
     def reason(self) -> str:
@@ -79,6 +84,11 @@ class Unknown:
             f"it reads {object.__getattribute__(self, '_read_as')}: "
             f"{object.__getattribute__(self, '_why')}"
         )
+
+    @property
+    def maybe_missing(self) -> bool:
+        """Return whether a real run may not set it at all."""
+        return bool(object.__getattribute__(self, "_maybe_missing"))
 
 
 # Every way Python lets code look at a value, so no use slips by. `__class__`
@@ -287,7 +297,8 @@ def _whether_there(value: Any, keys: list[Any]) -> Unknown | None:
 
     An unknown value is there, so asking stops being known only past it, or
     at a key of the trigger that was neither given nor filled in: a state
-    trigger carries `to_state`, a time trigger does not.
+    trigger carries `to_state`, a time trigger does not. One a real run may
+    not set at all is not known to be there either.
     """
     for key in keys:
         if isinstance(value, Unknown):
@@ -299,6 +310,8 @@ def _whether_there(value: Any, keys: list[Any]) -> Unknown | None:
         if (member := _member(value, key)) is _GONE:
             return None
         value = member
+    if isinstance(value, Unknown) and value.maybe_missing:
+        return value
     return None
 
 
