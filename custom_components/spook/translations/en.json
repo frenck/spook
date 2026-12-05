@@ -583,7 +583,7 @@
       "no_infrared_emitter": "{name} sends its commands through an infrared emitter, and Home Assistant has none right now. Once it has one, find {name} under **Settings** > **Devices & services** to set it up."
     },
     "create_entry": {
-      "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? My panel is under **Settings** > **Devices & services** > **Spook**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
+      "welcome": "I am in 👻\n\nGive me a few minutes to look around. I will probably find a few things. They were already there. Nothing broke today. You find them under [Repairs](/config/repairs).\n\nWant to see how your home is doing, with a number? [Open my panel](/spook). Later, you find it under **Settings** > **Devices & services** > **Spook**: select **Spook settings**.\n\nNew to me? [Your first ten minutes]({documentation_url}/usage) shows you around."
     },
     "error": {
       "not_installed": "{name} is not installed yet. Install it in the Marketplace first, then select Continue."
@@ -595,8 +595,8 @@
     },
     "step": {
       "user": {
-        "title": "Boo! Meet Spook, your homie 👻",
-        "description": "Spook floats around your Home Assistant looking for ghosts: references to things that no longer exist, and leftovers nobody cleaned up. Whatever it finds, it reports under Repairs.\n\nIt also extends what your automations and scripts can do, with extra actions, triggers, conditions and helpers, for even more powerful automations.\n\nFair warning: Spook is not part of Home Assistant. It is a custom integration that reaches into places it was never invited. If something odd happens, suspect Spook first, and [let us know]({issue_tracker_url}).\n\nReady to get spooked?"
+        "title": "Boo! I am Spook, your homie 👻",
+        "description": "I look through your Home Assistant for ghosts: things your automations, scripts and dashboards still use, but that are gone. And for leftovers nobody cleaned up. What I find, you find under Repairs.\n\nI also bring extra actions, triggers, conditions and helpers for your automations.\n\nOne honest thing: I am not part of Home Assistant itself. If something acts odd after you let me in, [tell me]({issue_tracker_url}).\n\nShall I float in?"
       },
       "already_configured": {
         "title": "Spook is sleeping 👻",
@@ -7787,7 +7787,7 @@
           "spooked": "I got a bit of a fright. The lenses below show what is haunting me, and where to start."
         },
         "capped": "Everything added up, it is {total}. I hold it at {number} until this one passes: {check}.",
-        "looking": "I give you a number once every check has had its first look, and the home has settled after its start.",
+        "looking": "Give me a few minutes after a start. Fifteen at most. Then you get a number.",
         "no_score": {
           "title": "Nothing I can score yet",
           "text": "None of my checks counts in your home right now. The lenses below say why."
