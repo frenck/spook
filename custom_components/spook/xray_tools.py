@@ -102,8 +102,10 @@ NETWORKS_DESCRIPTION = (
     "message arrived, never a route. Matter and Thread: who hears whom, an "
     "end device's parent, and a router probably straight to a border router "
     "it hears; a Wi-Fi device only how well it hears its access point. "
-    "Z-Wave through Z-Wave JS: the route of the last message, and when it "
-    "did not get there, no route, only the way it was last tried. "
+    "Z-Wave through Z-Wave JS: the route of the last message Home "
+    "Assistant sent the device, each hop as strong as the device's answer "
+    "came back over it; when that message did not get there, no route, "
+    "only the way it was last tried. "
     "Bluetooth: which scanners hear a device."
 )
 
