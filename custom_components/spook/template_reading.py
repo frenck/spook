@@ -980,7 +980,11 @@ _SCOPES = (nodes.With, nodes.For, nodes.Macro, nodes.CallBlock, nodes.FilterBloc
 # Names Jinja gives a template while it runs, by where they are written:
 # `caller` in a macro, `loop` in a recursive loop, `super` in a block. None
 # of them is in the environment, and calling them there is fine.
-_GIVEN_BY_JINJA = frozenset({_CALLER, "loop", "super"})
+_LOOP = "loop"
+# What Jinja's `loop` has to call: they hand back what they are handed, or
+# a boolean.
+_LOOP_METHODS = frozenset({"changed", "cycle"})
+_GIVEN_BY_JINJA = frozenset({_CALLER, _LOOP, "super"})
 # And the names Jinja gives that are only read: the template itself, and
 # what a macro is handed on top of its parameters. Not told apart by where
 # they are written: that may miss a name, never report one that is there.
@@ -2503,6 +2507,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     self._given_as[source].add(node.target.name)
                 if _as_function_of(given) is not None:
                     self._function_names.add(node.target.name)
+        # And every other name those are given: `{% set g = f %}`.
+        waiting = list(self._function_names)
+        while waiting:
+            for other in self._given_as.get(waiting.pop(), ()):
+                if other not in self._function_names:
+                    self._function_names.add(other)
+                    waiting.append(other)
 
     def _collect_definitions(self, tree: nodes.Template) -> None:  # noqa: C901
         """Note every name the template gives a value, and its imports.
@@ -2686,6 +2697,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return _added_to_by_do(node.node, env)
 
         if isinstance(node, (nodes.Scope, nodes.ScopedEvalContextModifier)):
+            # `{% autoescape x %}` works out `x` first. Not read for the
+            # repairs (yet): anything but a constant there is a doubt.
+            if any(
+                not isinstance(option.value, nodes.Const)
+                for option in getattr(node, "options", ())
+            ):
+                self._may_look_up("autoescape")
             self._statements(node.body, env)
             return env
 
@@ -3138,7 +3156,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     macro, name
                 ):
                     self._may_look_up(f"{name}()")
-            elif self._may_be_own(name, env) and self._macro_named(name) is None:
+            elif (
+                self._may_be_own(name, env) and self._macro_named(name) is None
+            ) or name == _LOOP:
+                # `loop(...)` runs the body of a recursive loop again, over
+                # what it is handed, which is not followed (yet).
                 self._may_look_up(f"{name}()")
         elif isinstance(callee, nodes.Getattr):
             if self._is_a_method(callee, env):
@@ -3242,6 +3264,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         holds under `lower`. Of anything else, the methods of plain text, a
         list, a mapping or a time.
         """
+        if (
+            isinstance(callee.node, nodes.Name)
+            and callee.node.name == _LOOP
+            and callee.attr in _LOOP_METHODS
+            and not self._may_be_own(_LOOP, env)
+        ):
+            return True
         if self._may_change_before_the_call(callee.node, env):
             return False
         holds = self._written_holder(callee.node, env)

@@ -293,6 +293,12 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
             "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}"
             "{% set f = m | as_function %}{{ f(*[]) }}"
         ),
+        "{% autoescape true %}x{% endautoescape %}",
+        "{% for x in [1] %}{{ loop.cycle(1, 2) }}{{ loop.changed(x) }}{% endfor %}",
+        (
+            "{% macro m(returns=none) %}{% do returns(true) %}{% endmacro %}"
+            "{% set f = m | as_function %}{% set g = f %}{{ g() }}"
+        ),
         # A default no call runs.
         "{% macro m(f={}) %}{{ f.lower() }}{% endmacro %}{{ m('ABC') }}",
         "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
@@ -618,6 +624,12 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
         "{{ items | selectattr('entity_id', 'eq', *wanted) | list }}",
         "{{ trigger.entity_id is eq(*wanted) }}",
         "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}{{ m(*[f]) }}",
+        # What `autoescape` works out, and a recursive loop run again.
+        "{% autoescape spooky() %}x{% endautoescape %}",
+        (
+            "{% for item in [{'e': 'light.a', 'more': x}] recursive %}"
+            "{{ states(item.e) }}{{ loop(item.more) }}{% endfor %}"
+        ),
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
