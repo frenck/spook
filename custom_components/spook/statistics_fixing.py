@@ -40,6 +40,8 @@ from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder.statistics import (
     async_update_statistics_metadata,
 )
+from homeassistant.components.recorder.tasks import SynchronizeTask
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
@@ -397,35 +399,50 @@ async def async_set_unit(
         return f"Home Assistant did not take the unit: {err}. Nothing was changed."
 
 
-async def async_adjust_sum(
+@callback
+def async_queue_adjustment(
     hass: HomeAssistant,
     statistic_id: str,
     start_time: datetime,
     adjustment: float,
     unit: str | None,
-) -> str | None:
-    """Adjust the sum from a moment on, the way Developer tools does.
+) -> asyncio.Future[None]:
+    """Have the recorder adjust the sum from a moment on, like Developer tools does.
 
-    Returns why it is not known to be done, None once it is.
+    Returns what is done once the recorder has done it, also when that is
+    after anybody stopped waiting for it.
     """
     instance = get_instance(hass)
 
-    def _start(on_done: Callable[[], None]) -> None:
-        # The websocket command lets a statistic without a unit be adjusted
-        # with None, which the recorder's typing does not say.
-        instance.async_adjust_statistics(
-            statistic_id,
-            start_time,
-            adjustment,
-            unit,  # type: ignore[arg-type]
-        )
+    # The websocket command lets a statistic without a unit be adjusted with
+    # None, which the recorder's typing does not say.
+    instance.async_adjust_statistics(
+        statistic_id,
+        start_time,
+        adjustment,
+        unit,  # type: ignore[arg-type]
+    )
 
-        # The adjustment does not say when it is done. The recorder works
-        # its queue in order, so a commit asked for after it lands after it.
-        if (commit := instance.async_get_commit_future()) is None:
-            on_done()
-            return
-        commit.add_done_callback(lambda _: on_done())
+    # The adjustment does not say when it is done. The recorder works its
+    # queue in order, one task at a time, so a task queued behind it runs
+    # once it is done. Always queued: the recorder can have taken the
+    # adjustment off its queue already while it still works on it, and an
+    # empty queue says nothing about that.
+    landing: asyncio.Future[None] = hass.loop.create_future()
+    instance.queue_task(SynchronizeTask(landing))
+    return landing
+
+
+async def async_adjust_landed(
+    hass: HomeAssistant, landing: asyncio.Future[None]
+) -> str | None:
+    """Wait a while for an adjustment the recorder was asked for.
+
+    Returns why it is not known to be done, None once it is.
+    """
+
+    def _start(on_done: Callable[[], None]) -> None:
+        landing.add_done_callback(lambda _: on_done())
 
     return await _async_landed(
         hass,

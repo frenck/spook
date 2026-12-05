@@ -11,10 +11,15 @@ from statistics import median
 from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
+from sqlalchemy import func, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.components.recorder import DOMAIN
+from homeassistant.components.recorder.db_schema import (
+    StatisticsMeta,
+    StatisticsShortTerm,
+)
 from homeassistant.components.recorder.statistics import (
     UNIT_CLASS_TO_UNIT_CONVERTER,
     get_display_unit,
@@ -23,18 +28,19 @@ from homeassistant.components.recorder.statistics import (
     statistics_during_period,
 )
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
+from homeassistant.helpers.recorder import session_scope
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
 from ....dashboard_tools import fingerprint
 from ....energy_tools import on_dashboard
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools import AbstractSpookTool, async_on_put_away, error
 from ....recorder_questions import (
     RecorderDidNotAnswer,
     async_ask_in_time,
     recorder_can_answer,
 )
-from ....statistics_fixing import async_adjust_sum
+from ....statistics_fixing import async_adjust_landed, async_queue_adjustment
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -52,6 +58,15 @@ DEFAULT_DAYS: Final = 30
 DEFAULT_JUMPS: Final = 10
 MAX_JUMPS: Final = 50
 
+#: What the typical change of an hour is worked out from: the same hour of
+#: the day, or every hour when there are too few of those.
+SAME_HOUR_OF_DAY: Final = "same_hour_of_day"
+ALL_HOURS: Final = "all_hours"
+
+#: How many of the same hour of the day it takes to say what is typical for
+#: it. A median of one or two is a guess.
+_SAME_HOURS_AT_LEAST: Final = 3
+
 _HOUR: Final = timedelta(hours=1)
 _FIVE_MINUTES: Final = timedelta(minutes=5)
 
@@ -59,6 +74,13 @@ _FIVE_MINUTES: Final = timedelta(minutes=5)
 #: read the hour before either adjustment landed, and adjust it twice.
 _ONE_ADJUSTMENT_AT_A_TIME: HassKey[asyncio.Lock] = HassKey(
     "spook_one_statistics_adjustment_at_a_time"
+)
+
+#: The statistics an adjustment was asked for, until the recorder has done
+#: it. The reads skip the recorder's queue, so until then a preview shows the
+#: hour as it was, with the same token, and a second confirm adjusts again.
+_STILL_LANDING: HassKey[dict[str, asyncio.Future[None]]] = HassKey(
+    "spook_statistics_adjustments_still_landing"
 )
 
 _NOT_WHAT_WAS_SHOWN: Final = (
@@ -101,6 +123,47 @@ def _statistic(hass: HomeAssistant, statistic_id: str) -> dict[str, Any] | None:
     }
 
 
+def _hour_of_day(timestamp: float) -> int:
+    """Return the hour of the day a moment is in, in the home's time zone."""
+    return dt_util.as_local(dt_util.utc_from_timestamp(timestamp)).hour
+
+
+def _typical(rows: list[dict[str, Any]], hour_start: float) -> tuple[float, str] | None:
+    """Return the typical change of an hour, and what it is worked out from.
+
+    The median of the same hour of the day: a solar panel makes nothing at
+    night, so the median of every hour is about nothing, also for an hour
+    at noon. Every hour, when there are too few of the same one.
+    """
+    changes = [row for row in rows if row["change"] is not None]
+    if not changes:
+        return None
+
+    hour_of_day = _hour_of_day(hour_start)
+    same = [
+        row["change"] for row in changes if _hour_of_day(row["start"]) == hour_of_day
+    ]
+    if len(same) >= _SAME_HOURS_AT_LEAST:
+        return median(same), SAME_HOUR_OF_DAY
+    return median(row["change"] for row in changes), ALL_HOURS
+
+
+def _oldest_five_minutes(hass: HomeAssistant, statistic_id: str) -> float | None:
+    """Return the start of the oldest five minutes kept of a statistic. In the recorder.
+
+    The recorder works out the change of five minutes from the five minutes
+    before them. The oldest have none, so it counts from 0, and their
+    change is the whole sum.
+    """
+    with session_scope(hass=hass, read_only=True) as session:
+        oldest: float | None = session.execute(
+            select(func.min(StatisticsShortTerm.start_ts))
+            .join(StatisticsMeta, StatisticsShortTerm.metadata_id == StatisticsMeta.id)
+            .where(StatisticsMeta.statistic_id == statistic_id)
+        ).scalar_one()
+    return oldest
+
+
 def _changes(
     hass: HomeAssistant,
     statistic_id: str,
@@ -132,6 +195,7 @@ def _read_jumps(
         "hours": _changes(hass, statistic_id, start, end, "hour"),
         # The recorder keeps these for days only, so often for part of it.
         "five_minutes": _changes(hass, statistic_id, start, end, "5minute"),
+        "oldest_five_minutes": _oldest_five_minutes(hass, statistic_id),
     }
 
 
@@ -158,20 +222,23 @@ def _read_moment(
     )
 
     five_minutes = None
+    oldest_five_minutes = None
     if start_time != hour:
         rows = _changes(
             hass, statistic_id, start_time, start_time + _FIVE_MINUTES, "5minute"
         )
         five_minutes = rows[0] if rows else None
+        oldest_five_minutes = _oldest_five_minutes(hass, statistic_id)
 
     latest = get_last_statistics(
         hass, 1, statistic_id, convert_units=True, types={"sum"}
     )
     return {
         **statistic,
-        "before": [row["change"] for row in hours if row["change"] is not None],
+        "before": hours,
         "hour": this_hour,
         "five_minutes": five_minutes,
+        "oldest_five_minutes": oldest_five_minutes,
         "latest_sum": (latest.get(statistic_id) or [{}])[0].get("sum"),
     }
 
@@ -217,43 +284,64 @@ def _checked(
     return answer
 
 
-def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
-    """Return the hours that changed most, set against the typical hour."""
-    hours = [row for row in statistic["hours"] if row["change"] is not None]
-    if not hours:
-        return {"total_hours": 0, "jumps": []}
+def _busiest_five_minutes(statistic: dict[str, Any]) -> dict[float, dict[str, Any]]:
+    """Return per hour the five minutes that changed most, where those are kept.
 
-    typical = median(row["change"] for row in hours)
-
-    # Per hour, the five minutes that changed most, where those are kept.
+    Not the oldest kept: the recorder counts their change from 0, so it is
+    the whole sum.
+    """
     busiest: dict[float, dict[str, Any]] = {}
     for row in statistic["five_minutes"]:
-        if row["change"] is None:
+        if row["change"] is None or row["start"] == statistic["oldest_five_minutes"]:
             continue
         hour = row["start"] - row["start"] % 3600
         if hour not in busiest or abs(row["change"]) > abs(busiest[hour]["change"]):
             busiest[hour] = row
+    return busiest
+
+
+def _jumps(statistic: dict[str, Any], limit: int) -> dict[str, Any]:
+    """Return the hours that changed most, set against the typical hour.
+
+    Typical over the whole window, per hour of the day. A preview works it
+    out over the days before the hour instead, so the two can differ.
+    """
+    hours = [row for row in statistic["hours"] if row["change"] is not None]
+    if not hours:
+        return {"total_hours": 0, "jumps": []}
+
+    typical: dict[int, tuple[float, str]] = {}
+    for row in hours:
+        hour_of_day = _hour_of_day(row["start"])
+        if hour_of_day not in typical and (found := _typical(hours, row["start"])):
+            typical[hour_of_day] = found
+
+    def _typical_of(row: dict[str, Any]) -> float:
+        return typical[_hour_of_day(row["start"])][0]
+
+    busiest = _busiest_five_minutes(statistic)
 
     # Away from typical either way: a meter that dropped is as wrong as one
     # that leapt.
-    ranked = sorted(hours, key=lambda row: abs(row["change"] - typical), reverse=True)
+    ranked = sorted(
+        hours, key=lambda row: abs(row["change"] - _typical_of(row)), reverse=True
+    )
     jumps: list[dict[str, Any]] = []
     for row in ranked[:limit]:
+        usual, worked_out_from = typical[_hour_of_day(row["start"])]
         jump: dict[str, Any] = {
             "start": _moment(row["start"]),
             "change": _number(row["change"]),
-            "times_typical": (round(row["change"] / typical, 1) if typical else None),
+            "typical_change_in_window": _number(usual),
+            "typical_from": worked_out_from,
+            "times_typical": (round(row["change"] / usual, 1) if usual else None),
         }
         if (five := busiest.get(row["start"])) is not None:
             jump["five_minute_start"] = _moment(five["start"])
             jump["five_minute_change"] = _number(five["change"])
         jumps.append(jump)
 
-    return {
-        "total_hours": len(hours),
-        "typical_change": _number(typical),
-        "jumps": jumps,
-    }
+    return {"total_hours": len(hours), "jumps": jumps}
 
 
 def _in_display_unit(
@@ -350,14 +438,37 @@ class _Adjustment:
         }
         if (five := self.seen["five_minutes"]) is not None:
             described["five_minutes"] = _before_and_after(five, "change", self.shown)
-        if self.seen["before"]:
-            described["typical_change"] = _number(median(self.seen["before"]))
+        if (typical := _typical(self.seen["before"], hour["start"])) is not None:
+            described["typical_change"] = _number(typical[0])
+            described["typical_from"] = typical[1]
         if (latest := self.seen["latest_sum"]) is not None:
             described["latest_sum"] = {
                 "before": _number(latest),
                 "after": _number(latest + self.shown),
             }
         return described
+
+
+def _still_landing(hass: HomeAssistant) -> dict[str, asyncio.Future[None]]:
+    """Return the statistics an adjustment is still on its way for.
+
+    Forgotten when the tools go, like on an unload of Spook: a recorder
+    that never got to it would otherwise refuse these statistics for good.
+    """
+    if (still_landing := hass.data.get(_STILL_LANDING)) is None:
+        still_landing = hass.data[_STILL_LANDING] = {}
+        async_on_put_away(hass, partial(hass.data.pop, _STILL_LANDING, None))
+    return still_landing
+
+
+def _landed(
+    still_landing: dict[str, asyncio.Future[None]],
+    statistic_id: str,
+    landing: asyncio.Future[None],
+) -> None:
+    """Forget an adjustment once the recorder has done it."""
+    if still_landing.get(statistic_id) is landing:
+        del still_landing[statistic_id]
 
 
 def _before_and_after(row: dict[str, Any], key: str, shown: float) -> dict[str, Any]:
@@ -386,6 +497,17 @@ def _not_readable(
             f"The five-minute statistics of {start_time.isoformat()} are not "
             "kept any more. Start from the hour instead. Nothing was changed."
         )
+    if (
+        start_time.minute
+        and seen["five_minutes"]["start"] == seen["oldest_five_minutes"]
+    ):
+        return (
+            f"The five minutes of {start_time.isoformat()} are the oldest the "
+            f"recorder still keeps of {statistic_id}. With none before them, "
+            "it counts their change from 0, so it shows the whole sum, not "
+            "what the meter did then. Start from the hour, or from later five "
+            "minutes. Nothing was changed."
+        )
     return None
 
 
@@ -402,7 +524,7 @@ def _adjustment_asked(
             "undo_jump is worked out in the unit of the statistic, "
             f"{seen['unit']}. Leave unit out. Nothing was changed."
         )
-    elif not seen["before"]:
+    elif (typical := _typical(seen["before"], seen["hour"]["start"])) is None:
         return (
             "There are no hours before it to tell what is typical. Give the "
             "adjustment as a number. Nothing was changed."
@@ -410,7 +532,7 @@ def _adjustment_asked(
     else:
         # The hour gets the typical change, also when the adjustment starts
         # at its five minutes: that is the hour the dashboard shows.
-        adjustment = median(seen["before"]) - seen["hour"]["change"]
+        adjustment = typical[0] - seen["hour"]["change"]
 
     if not math.isfinite(adjustment) or adjustment == 0:
         return "An adjustment of nothing changes nothing. Nothing was changed."
@@ -466,19 +588,25 @@ class SpookTool(AbstractSpookTool):
         "Adjust sum of Home Assistant's Developer tools, Statistics. With "
         "only statistic_id it changes nothing: it returns the hours that "
         "changed most over the last days, furthest from typical first, each "
-        "with its start, its change in the statistic's unit, how many times "
-        "the typical hourly change (the median) it is, and the five minutes "
-        "within it that changed most where those are still kept. With "
+        "with its start, its change in the statistic's unit, the typical "
+        "change of that hour of the day over those days (the median, of every "
+        "hour when there are too few of the same: typical_from says which) "
+        "and how many times that it is, and the five minutes within it that "
+        "changed most where those are still kept. With "
         "start_time and adjustment it previews: the change in that hour and "
         "the sum from then on, before and after, and a confirm token. "
         "Adjustment 'undo_jump' gives that hour the typical change of the "
-        "days before it, so nobody has to work it out. Start from the "
+        "same hour of the day in the days before it, so nobody has to work "
+        "it out; the preview says what it was worked out from. Start from the "
         "five_minute_start when there is one, or the five-minute graph keeps "
         "the jump. This rewrites the statistics the energy dashboard and "
         "statistics graphs read, for good: the only undo is adjusting back. "
         "Show the preview to the person. Only after they agree, call again "
         "with confirm set to that token. It refuses when the hour changed "
-        "since. Refused for a statistic without a sum, like a temperature."
+        "since, and while an earlier adjustment of the statistic has not "
+        "landed yet. Never start from the oldest five minutes kept: the "
+        "recorder counts their change from 0. Refused for a statistic "
+        "without a sum, like a temperature."
     )
     prompt_hint = (
         "When the energy dashboard shows an impossible spike, use "
@@ -566,6 +694,15 @@ class SpookTool(AbstractSpookTool):
         # as it read it.
         lock = hass.data.setdefault(_ONE_ADJUSTMENT_AT_A_TIME, asyncio.Lock())
         async with lock:
+            if statistic_id in _still_landing(hass):
+                return error(
+                    f"Spook asked the recorder to adjust {statistic_id} a "
+                    "moment ago, and it has not done so yet. Until it has, "
+                    "the hour looks as it was, and a second adjustment would "
+                    "add to the first. Nothing was changed. Ask again in a "
+                    "minute."
+                )
+
             planned = await _async_planned(hass, statistic_id, start_time, args)
             if isinstance(planned, str):
                 return error(planned)
@@ -633,15 +770,21 @@ class SpookTool(AbstractSpookTool):
         if confirm != token:
             return error(_NOT_WHAT_WAS_SHOWN)
 
-        if (
-            failure := await async_adjust_sum(
-                hass,
-                planned.statistic_id,
-                planned.start_time,
-                planned.adjustment,
-                planned.unit,
-            )
-        ) is not None:
+        landing = async_queue_adjustment(
+            hass,
+            planned.statistic_id,
+            planned.start_time,
+            planned.adjustment,
+            planned.unit,
+        )
+
+        # Marked until the recorder has done it, also when Spook stops
+        # waiting before that.
+        still_landing = _still_landing(hass)
+        still_landing[planned.statistic_id] = landing
+        landing.add_done_callback(partial(_landed, still_landing, planned.statistic_id))
+
+        if (failure := await async_adjust_landed(hass, landing)) is not None:
             return error(failure)
 
         return await self._async_read_back(hass, planned, described)
@@ -661,11 +804,14 @@ class SpookTool(AbstractSpookTool):
         if change is None or not math.isclose(
             change, expected, rel_tol=1e-6, abs_tol=1e-6
         ):
+            # Done by the recorder, so not still on its way: it failed, and
+            # the recorder logged why, or something else changed the hour.
             return error(
                 "The recorder said the adjustment was done, but the hour does "
                 f"not show it: its change is {_number(change)}, not "
-                f"{_number(expected)}. It may still land. Ask again without "
-                "confirm in a minute to see, and do not confirm again before."
+                f"{_number(expected)}. The recorder's log says whether it "
+                "failed. Ask again without confirm to see where it stands, "
+                "and do not confirm again before."
             )
 
         return ToolResult(

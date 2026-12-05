@@ -42,6 +42,7 @@ _BOOTED = datetime(2026, 12, 2, 7, 55, tzinfo=UTC)
 
 _ZIGBEE_BY_ID = "/dev/serial/by-id/usb-Nabu_Casa_ZBT-2_1234-if00"
 _ZWAVE_BY_ID = "/dev/serial/by-id/usb-Nabu_Casa_ZWA-2_5678-if00"
+_GONE_BY_ID = "/dev/serial/by-id/usb-Nabu_Casa_ZBT-1_9999-if00"
 
 
 def _temperature(current: float, label: str = "") -> SimpleNamespace:
@@ -303,6 +304,7 @@ async def test_serial_ports(
     assert zigbee == {
         "by_id_path": _ZIGBEE_BY_ID,
         "device": "/dev/ttyACM1",
+        "found": True,
         "vid": "303A",
         "pid": "831A",
         "serial_number": "1234",
@@ -326,6 +328,44 @@ async def test_serial_ports(
     assert builtin["by_id_path"] is None
     assert builtin["device"] == "/dev/ttyS0"
     assert builtin["vid"] is None
+
+
+@pytest.mark.usefixtures("kernel", "serial_ports")
+async def test_serial_port_set_up_but_not_plugged_in(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a port an integration uses that the scan did not find comes first."""
+    zha = MockConfigEntry(
+        domain="zha",
+        title="Zigbee",
+        data={"device": {"path": _GONE_BY_ID}, "radio_type": "ezsp"},
+    )
+    zha.add_to_hass(hass)
+
+    result = await call(_NAME, hass_admin_user)
+
+    gone, *found = result.data["serial_ports"]
+    assert gone == {
+        "by_id_path": _GONE_BY_ID,
+        "device": _GONE_BY_ID,
+        "found": False,
+        "vid": None,
+        "pid": None,
+        "serial_number": None,
+        "manufacturer": None,
+        "description": None,
+        "used_by": [
+            {
+                "kind": "config_entry",
+                "title": "Zigbee",
+                "integration": "zha",
+                "config_entry_id": zha.entry_id,
+                "app": None,
+                "active": False,
+            }
+        ],
+    }
+    assert [port["found"] for port in found] == [True, True, True]
 
 
 @pytest.mark.usefixtures("kernel")

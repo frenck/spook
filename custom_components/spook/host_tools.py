@@ -19,6 +19,7 @@ from homeassistant.util import dt as dt_util
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from homeassistant.components.usb.models import SerialPortConsumer
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
 
@@ -222,26 +223,53 @@ async def async_serial_ports(
         {
             "by_id_path": port.device if port.device.startswith(_BY_ID) else None,
             "device": port.resolved_device or port.device,
+            "found": True,
             "vid": getattr(port, "vid", None),
             "pid": getattr(port, "pid", None),
             "serial_number": port.serial_number,
             "manufacturer": port.manufacturer,
             "description": port.description,
-            "used_by": [
-                {
-                    "kind": consumer.kind,
-                    "title": consumer.title,
-                    "integration": consumer.domain,
-                    "config_entry_id": consumer.config_entry_id,
-                    "app": consumer.slug,
-                    "active": consumer.active,
-                }
-                for consumer in consumers.get(port.device, [])
-            ],
+            "used_by": _used_by(consumers.get(port.device, [])),
         }
         for port in ports
     ]
 
-    # A USB stick first, the ports built into the board after it.
-    rows.sort(key=lambda row: (row["vid"] is None, row["device"]))
+    # Set up on a port the scan did not find: unplugged, or plugged into
+    # something else. Keyed by the path it was set up with, the case
+    # somebody asks about when a stick stopped working.
+    scanned = {port.device for port in ports}
+    rows.extend(
+        {
+            "by_id_path": path if path.startswith(_BY_ID) else None,
+            "device": path,
+            "found": False,
+            "vid": None,
+            "pid": None,
+            "serial_number": None,
+            "manufacturer": None,
+            "description": None,
+            "used_by": _used_by(path_consumers),
+        }
+        for path, path_consumers in consumers.items()
+        if path not in scanned
+    )
+
+    # What is missing first, then a USB stick, the ports built into the
+    # board last.
+    rows.sort(key=lambda row: (row["found"], row["vid"] is None, row["device"]))
     return rows, None
+
+
+def _used_by(consumers: list[SerialPortConsumer]) -> list[JsonObjectType]:
+    """Return who uses a serial port, the integrations and apps."""
+    return [
+        {
+            "kind": consumer.kind,
+            "title": consumer.title,
+            "integration": consumer.domain,
+            "config_entry_id": consumer.config_entry_id,
+            "app": consumer.slug,
+            "active": consumer.active,
+        }
+        for consumer in consumers
+    ]
