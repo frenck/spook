@@ -17,10 +17,9 @@ from typing import TYPE_CHECKING, Final
 
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.core import callback
-from homeassistant.loader import async_get_integration
 
 from . import static_files
-from .const import DOMAIN, LOGGER
+from .const import LOGGER
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -28,10 +27,6 @@ if TYPE_CHECKING:
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
 BUNDLE_URL: Final = f"{static_files.STATIC_URL}/dashboard/spook.js"
-
-# What a checkout says its version is. Every build of it would share one URL,
-# and a browser would keep the first one it got for a month.
-UNRELEASED_VERSION: Final = "0.0.0"
 
 
 def _bundle_file() -> Path:
@@ -43,19 +38,19 @@ def _bundle_file() -> Path:
     return static_files.STATIC_PATH / "dashboard" / "spook.js"
 
 
-def _bundle_url(version: str) -> str | None:
+def _bundle_url() -> str | None:
     """Return the URL to load the bundle from, or None without a bundle.
 
-    The version is in it, so a browser fetches the bundle again once Spook
-    is updated, and not before. A checkout has no version to tell builds
-    apart, so there it is a hash of what was built.
+    A hash of what was built is in it, so a browser fetches the bundle again
+    once it changed, and not before. Not the version: a browser keeps the
+    bundle for a month, and a build that changed under the same version,
+    like a copy of main stamped with one, would stay the old one there. That
+    old one asks for chunks that are gone, and Home Assistant's icon picker
+    loses the `spook:` icons.
     """
     bundle = _bundle_file()
     if not bundle.is_file():
         return None
-
-    if version != UNRELEASED_VERSION:
-        return f"{BUNDLE_URL}?v={version}"
 
     digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
     return f"{BUNDLE_URL}?v={digest[:16]}"
@@ -75,8 +70,7 @@ async def async_setup_dashboard_bundle(hass: HomeAssistant) -> CALLBACK_TYPE:
 
     Returns what takes it away again, for when Spook unloads.
     """
-    version = str((await async_get_integration(hass, DOMAIN)).version)
-    url = await hass.async_add_executor_job(_bundle_url, version)
+    url = await hass.async_add_executor_job(_bundle_url)
 
     if url is None:
         LOGGER.debug(

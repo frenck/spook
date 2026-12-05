@@ -142,8 +142,7 @@ async def test_the_bundle_is_loaded_by_what_was_built(
 ) -> None:
     """Test every page loads the bundle that is served, without a switch.
 
-    A checkout says it is version 0.0.0, whatever was built, so the URL
-    carries a hash of the bundle instead. A browser keeps the files for a
+    The URL carries a hash of the bundle. A browser keeps the files for a
     month, and would otherwise hold on to the first build it saw.
     """
     _build()
@@ -233,22 +232,30 @@ async def test_a_reload_loads_what_was_built_since(
     assert _loaded(hass) == {_hashed_url(b"// Boo, again!\n")}
 
 
-async def test_a_release_loads_the_bundle_by_its_version(
+async def test_a_new_build_under_the_same_version_gets_a_new_url(
     hass: HomeAssistant,
     monkeypatch: pytest.MonkeyPatch,
     set_up_spook: MockConfigEntry,
 ) -> None:
-    """Test a released Spook puts its version in the URL, not a hash.
+    """Test the URL follows what was built, not the version in the manifest.
 
-    A release stamps its version in the manifest, and ships one build with
-    it. A new version is a new URL, so browsers fetch the new bundle then.
+    A browser keeps the bundle for a month, by its URL. With the version in
+    it, a build that changed under the same version stays the old one in a
+    browser that saw it, and that old one asks for chunks that are gone: the
+    icon picker of Home Assistant then has no `spook:` icons. A copy of main
+    stamped with a version does that, and so does a fix rebuilt before a
+    release.
     """
     integration = await async_get_integration(hass, DOMAIN)
     monkeypatch.setattr(
         integration, "manifest", {**integration.manifest, "version": "2026.12.0"}
     )
     _build()
-
     await _set_up(hass, set_up_spook)
+    assert _loaded(hass) == {_hashed_url()}
 
-    assert _loaded(hass) == {f"{BUNDLE_URL}?v=2026.12.0"}
+    _build(b"// Boo, again!\n")
+    assert await hass.config_entries.async_reload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
+    assert _loaded(hass) == {_hashed_url(b"// Boo, again!\n")}
