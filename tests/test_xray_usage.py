@@ -43,11 +43,13 @@ from custom_components.spook.usage_finding import (
     dashboard_edit_url,
     read_dashboard,
 )
-from custom_components.spook.template_reading import (
+from custom_components.spook.template_doubt import (
     UNSURE_GOES_THROUGH_MANY,
     UNSURE_WORKED_OUT,
-    async_entity_ids_in_configuration,
     unsure_in_configuration,
+)
+from custom_components.spook.template_reading import (
+    async_entity_ids_in_configuration,
 )
 from custom_components.spook.xray import (
     DATA_XRAY,

@@ -14,14 +14,18 @@ import importlib.util
 import inspect
 import json
 from pathlib import Path
+import subprocess
 import sys
+from types import FunctionType, ModuleType
 from typing import TYPE_CHECKING, Protocol
 
 import pytest
 import yaml
 
+from custom_components.spook import template_doubt, template_reading
+
 if TYPE_CHECKING:
-    from types import ModuleType
+    from types import SimpleNamespace
 
 ROOT = Path(__file__).parents[1]
 
@@ -64,6 +68,16 @@ TEMPLATE = "{{ states('sensor.outside') | float > 20 }}"
 DIFFERENCES = 1
 
 
+# Where the doubt starts in its own module: what main held at the end of the
+# readers' module, before it moved.
+DOUBT_STARTS = "# Why part of what a configuration names"
+
+
+def _readers(script: ModuleType) -> SimpleNamespace:
+    """Return the readers of this checkout, from both of their modules."""
+    return script.readers_of(template_reading, template_doubt)
+
+
 def _script() -> ModuleType:
     """Return the comparison script, loaded the way it is run."""
     spec = importlib.util.spec_from_file_location(
@@ -86,14 +100,23 @@ def script() -> ModuleType:
 def regression(tmp_path: Path) -> Path:
     """Return a version of Spook with the regression put back.
 
-    Everything but the reader is a link to this checkout: only the reader
-    differs.
+    Everything but the readers' modules is a link to this checkout: only
+    the reader differs. The doubt is a copy, as it is the same: a link
+    leads back here, and the comparison refuses to read this checkout as
+    another version.
     """
     package = tmp_path / "regression" / "custom_components" / "spook"
     package.mkdir(parents=True)
     for entry in (ROOT / "custom_components" / "spook").iterdir():
-        if entry.name not in {"template_reading.py", "__pycache__"}:
+        if entry.name not in {
+            "template_reading.py",
+            "template_doubt.py",
+            "__pycache__",
+        }:
             (package / entry.name).symlink_to(entry)
+    (package / "template_doubt.py").write_text(
+        Path(template_doubt.__file__).read_text(encoding="utf-8"), encoding="utf-8"
+    )
 
     reader = (ROOT / "custom_components" / "spook" / "template_reading.py").read_text(
         encoding="utf-8"
@@ -271,10 +294,8 @@ def test_every_reader_is_asked_the_way_it_takes_it(script: ModuleType) -> None:
     A reader called with the wrong arguments fails the same way on both
     versions, and so is never compared at all.
     """
-    # pylint: disable-next=import-outside-toplevel
-    from custom_components.spook import template_reading  # noqa: PLC0415
-
-    shape = script.shape_of(template_reading)
+    readers = _readers(script)
+    shape = script.shape_of(readers)
     template = "{{ states('light.kitchen') }}"
     configuration = {
         "action": "light.turn_on",
@@ -283,13 +304,13 @@ def test_every_reader_is_asked_the_way_it_takes_it(script: ModuleType) -> None:
 
     wrongly_called = [
         script.reader_name(reader, kind)
-        for readers, value in (
+        for asked, value in (
             (shape["template_readers"], template),
             (shape["configuration_readers"], configuration),
         )
-        for reader in readers
+        for reader in asked
         for kind in script.kinds(reader, shape)
-        if script.ask(template_reading, reader, value, kind) == "fails: TypeError"
+        if script.ask(readers, reader, value, kind) == "fails: TypeError"
     ]
 
     assert not wrongly_called
@@ -328,18 +349,17 @@ def test_every_reader_and_kind_the_base_has_is_asked(script: ModuleType) -> None
 
     A kind or a reader left out is never compared.
     """
-    # pylint: disable-next=import-outside-toplevel
-    from custom_components.spook import template_reading  # noqa: PLC0415
-
-    shape = script.shape_of(template_reading)
+    readers = _readers(script)
+    shape = script.shape_of(readers)
 
     assert {"areas", "areas_by_name", "floor_names_first"} <= set(
         script.kinds("registry_lookups_in_template", shape)
     )
     public = {
         name
-        for name, function in inspect.getmembers(template_reading, inspect.isfunction)
-        if function.__module__ == template_reading.__name__ and not name.startswith("_")
+        for module in (template_reading, template_doubt)
+        for name, function in inspect.getmembers(module, inspect.isfunction)
+        if function.__module__ == module.__name__ and not name.startswith("_")
     }
     # Helpers that read no template or configuration of their own.
     helpers = {"compared_states", "every_node", "is_template_string", "template_tree"}
@@ -347,7 +367,7 @@ def test_every_reader_and_kind_the_base_has_is_asked(script: ModuleType) -> None
         shape["configuration_readers"]
     )
     assert script.ask(
-        template_reading,
+        readers,
         "whole_literal_lookups",
         "{{ states('sensor.gone') }}",
         None,
@@ -426,15 +446,182 @@ def test_a_comment_is_a_template_too(script: ModuleType, tmp_path: Path) -> None
     assert corpus["configurations"] == [{"conditions": "{# nothing yet #}"}]
 
 
+def _moved_back(tmp_path: Path, *, changed: str = "") -> Path:
+    """Return a version with the doubt back in the readers' module, as main had it.
+
+    Everything else is a link to this checkout. With `changed`, one reason
+    of doubt says that instead.
+    """
+    package = tmp_path / "moved-back" / "custom_components" / "spook"
+    package.mkdir(parents=True)
+    for entry in (ROOT / "custom_components" / "spook").iterdir():
+        if entry.name not in {
+            "template_reading.py",
+            "template_doubt.py",
+            "__pycache__",
+        }:
+            (package / entry.name).symlink_to(entry)
+
+    doubt = Path(template_doubt.__file__).read_text(encoding="utf-8")
+    assert doubt.count(DOUBT_STARTS) == 1
+    block = doubt[doubt.index(DOUBT_STARTS) :]
+    if changed:
+        assert block.count('"worked_out_when_it_runs"') == 1
+        block = block.replace('"worked_out_when_it_runs"', f'"{changed}"')
+    reader = Path(template_reading.__file__).read_text(encoding="utf-8")
+    (package / "template_reading.py").write_text(
+        f"{reader}\nfrom functools import partial  # noqa: E402\n\n\n{block}",
+        encoding="utf-8",
+    )
+    return tmp_path / "moved-back"
+
+
+def test_a_reader_that_moved_is_compared_where_it_lives(
+    compare: Compare, tmp_path: Path
+) -> None:
+    """Test a reader in another module on each side is compared, not skipped.
+
+    The same answers in another module are no difference. Were the reader
+    missed on either side, it would answer "no such reader" there, and
+    differ. Another answer in another module is a difference.
+    """
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    # Which light it looks up, only running tells.
+    (corpus / "sample.py").write_text(
+        "LAMP = {\"value_template\": \"{{ is_state('light.' ~ room, 'on') }}\"}\n",
+        encoding="utf-8",
+    )
+
+    ended, said = compare(ROOT, _moved_back(tmp_path / "same"), "--corpus", corpus)
+
+    assert ended == 0, said
+    assert ", 0 differ." in said
+
+    ended, said = compare(
+        ROOT, _moved_back(tmp_path / "other", changed="other"), "--corpus", corpus
+    )
+
+    assert ended == 1
+    assert "unsure_in_template answers another way" in said
+    assert "unsure_in_configuration answers another way" in said
+    assert '"other"' in said
+
+
+def test_a_reader_gone_from_every_module_is_reported(
+    compare: Compare, tmp_path: Path
+) -> None:
+    """Test a reader the head has in neither module answers that, and differs."""
+    package = tmp_path / "gone" / "custom_components" / "spook"
+    package.mkdir(parents=True)
+    for entry in (ROOT / "custom_components" / "spook").iterdir():
+        if entry.name not in {
+            "template_reading.py",
+            "template_doubt.py",
+            "__pycache__",
+        }:
+            (package / entry.name).symlink_to(entry)
+    # A copy, not a link: a link leads back here, and the comparison refuses
+    # to read this checkout as another version.
+    (package / "template_reading.py").write_text(
+        Path(template_reading.__file__).read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    doubt = Path(template_doubt.__file__).read_text(encoding="utf-8")
+    assert doubt.count("def unsure_in_template(") == 1
+    (package / "template_doubt.py").write_text(
+        doubt.replace("def unsure_in_template(", "def unsure_in_one_template("),
+        encoding="utf-8",
+    )
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "sample.py").write_text(
+        "TEMPLATE = \"{{ states('sensor.outside') }}\"\n", encoding="utf-8"
+    )
+
+    ended, said = compare(ROOT, tmp_path / "gone", "--corpus", corpus)
+
+    assert ended == 1
+    assert "unsure_in_template answers another way" in said
+    assert "head: no such reader" in said
+
+
+def test_a_module_from_another_version_is_refused(
+    compare: Compare, tmp_path: Path
+) -> None:
+    """Test every module of the readers comes from the version it reads.
+
+    A doubt linked from here into another version would answer for that
+    version too, and differ from nothing.
+    """
+    package = tmp_path / "linked" / "custom_components" / "spook"
+    package.mkdir(parents=True)
+    for entry in (ROOT / "custom_components" / "spook").iterdir():
+        if entry.name not in {"template_reading.py", "__pycache__"}:
+            (package / entry.name).symlink_to(entry)
+    (package / "template_reading.py").write_text(
+        Path(template_reading.__file__).read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "sample.py").write_text(
+        "TEMPLATE = \"{{ states('sensor.outside') }}\"\n", encoding="utf-8"
+    )
+
+    with pytest.raises(subprocess.CalledProcessError):
+        compare(ROOT, tmp_path / "linked", "--corpus", corpus)
+
+
+def test_a_reader_in_both_modules_is_a_half_done_move(script: ModuleType) -> None:
+    """Test a name two modules both define stops the comparison.
+
+    Which of the two would answer is chance, and the other is never asked.
+    """
+
+    def unsure_in_template() -> None:
+        """Stand in for a reader."""
+
+    modules = []
+    for name in ("readers", "doubt"):
+        module = ModuleType(name)
+        reader = FunctionType(unsure_in_template.__code__, {}, "unsure_in_template")
+        reader.__module__ = name
+        module.unsure_in_template = reader  # type: ignore[attr-defined]
+        modules.append(module)
+
+    with pytest.raises(ValueError, match="unsure_in_template is in both"):
+        script.readers_of(*modules)
+
+
+def test_a_helper_in_both_modules_is_no_reader(script: ModuleType) -> None:
+    """Test a private function both modules define is left alone.
+
+    Only public readers are asked, so a helper of the same name in each is
+    nobody's answer.
+    """
+
+    def _helper() -> None:
+        """Stand in for a helper."""
+
+    modules = []
+    for name in ("readers", "doubt"):
+        module = ModuleType(name)
+        helper = FunctionType(_helper.__code__, {}, "_helper")
+        helper.__module__ = name
+        vars(module)["_helper"] = helper
+        modules.append(module)
+
+    assert script.shape_of(script.readers_of(*modules))["template_readers"] == []
+
+
 def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     """Test the workflow runs on every module the readers import, and no other.
 
-    A module of Spook that the readers lean on, however far down, can
-    change what they say.
+    The readers, the doubt next to them, and every module of Spook they
+    lean on, however far down: each can change what they say.
     """
     package = ROOT / "custom_components" / "spook"
     leaned_on: set[str] = set()
-    to_read = ["template_reading"]
+    to_read = ["template_reading", "template_doubt"]
     while to_read:
         module = to_read.pop()
         if module in leaned_on:

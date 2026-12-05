@@ -10,15 +10,17 @@ name: Reader differential
 on:
   pull_request:
     paths:
-      # The module of the readers it compares, and every module of Spook
-      # that one imports, however far down: a change in any of them can
-      # change an answer. A test keeps this list equal to the imports.
+      # The modules of the readers it compares (the readers, and X-ray's
+      # doubt next to them), and every module of Spook those import, however
+      # far down: a change in any of them can change an answer. A test keeps
+      # this list equal to the imports.
       - "custom_components/spook/configuration_cache.py"
       - "custom_components/spook/const.py"
       - "custom_components/spook/core_compat.py"
       - "custom_components/spook/entity_filtering.py"
       - "custom_components/spook/entity_renames.py"
       - "custom_components/spook/listeners.py"
+      - "custom_components/spook/template_doubt.py"
       - "custom_components/spook/template_reading.py"
       # And the comparison itself.
       - "script/reader_differential.py"
