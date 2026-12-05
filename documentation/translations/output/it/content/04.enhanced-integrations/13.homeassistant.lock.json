@@ -67,8 +67,8 @@
     },
     {
       "id": "repairs",
-      "hash": "c6d8b36051be1772",
-      "source": "326f2bb64f078fe0",
+      "hash": "a81618d7e8293f7c",
+      "source": "c691fb640438c57f",
       "glossary": {
         "Settings": "Impostazioni",
         "area": "area",
@@ -77,13 +77,14 @@
         "dashboard": "plancia",
         "floor": "piano",
         "integration": "integrazione",
+        "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
         "repairs dashboard": "pagina delle riparazioni",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
@@ -341,10 +342,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "b275e43984f2c0f4",
-      "source": "007d50aa91e91bdf",
+      "hash": "636f13767d831117",
+      "source": "67b92ab2bb408678",
       "glossary": {
-        "Ignore": "Ignora",
+        "Let me do it myself": "Lo faccio da solo",
+        "Keep it, stop telling me": "Tienilo e non dirmelo più",
         "Settings": "Impostazioni",
         "automation": "automazione",
         "condition": "condizione",
@@ -359,7 +361,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",

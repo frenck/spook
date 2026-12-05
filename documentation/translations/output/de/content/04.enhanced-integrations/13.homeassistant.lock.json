@@ -64,8 +64,8 @@
     },
     {
       "id": "repairs",
-      "hash": "2be816cb98db2c21",
-      "source": "326f2bb64f078fe0",
+      "hash": "09f470668a008eee",
+      "source": "c691fb640438c57f",
       "glossary": {
         "Settings": "Einstellungen",
         "area": "Bereich",
@@ -74,12 +74,13 @@
         "dashboard": "Dashboard",
         "floor": "Etage",
         "integration": "Integration",
+        "issue": "Problem",
         "label": "Label",
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "unknown-area-sensors",
@@ -304,10 +305,11 @@
     },
     {
       "id": "unused-custom-integrations",
-      "hash": "e98257fcf6465b40",
-      "source": "007d50aa91e91bdf",
+      "hash": "1fb034e394cf9e86",
+      "source": "67b92ab2bb408678",
       "glossary": {
-        "Ignore": "Ignorieren",
+        "Let me do it myself": "Lass es mich selbst machen",
+        "Keep it, stop telling me": "Behalten und nicht mehr darauf hinweisen",
         "Settings": "Einstellungen",
         "automation": "Automation",
         "condition": "Bedingung",
@@ -319,7 +321,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "use-cases",
