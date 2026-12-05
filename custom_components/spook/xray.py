@@ -150,6 +150,10 @@ CHANGED_USAGES: Final = "usages"
 # `xray_links`.
 CHANGED_LINKS: Final = "links"
 
+# What measures power and energy, or how the energy settings count it,
+# changed. Not in the model either: see `xray_energy`.
+CHANGED_ENERGY: Final = "energy"
+
 # What a device is, in X-ray.
 KIND_DEVICE: Final = "device"
 KIND_HUB: Final = "hub"
@@ -1489,6 +1493,15 @@ class Xray(KeptIndex[Model]):
         without reading every place again, so the tick names none.
         """
         self._async_tick_about(CHANGED_USAGES, ())
+
+    @callback
+    def async_note_energy_changed(self, areas: Iterable[str | None]) -> None:
+        """Tick in a moment: what measures power and energy may have changed.
+
+        The model stays as it is: what is measured and counted is read when
+        asked, see `xray_energy`.
+        """
+        self._async_tick_about(CHANGED_ENERGY, areas)
 
     @callback
     def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:

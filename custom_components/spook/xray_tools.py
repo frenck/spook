@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
     from .xray import Model
+    from .xray_energy import EnergyMap
     from .xray_links.link import Link, Signal
 
 THING_DESCRIPTION = (
@@ -331,3 +332,66 @@ def not_read_says(
             f"{disabled.get('script', 0)} scripts."
         )
     return said
+
+
+#: What a model needs to know about how X-ray adds up power and energy.
+ENERGY_COUNTING_DESCRIPTION = (
+    "Only what the energy settings of Home Assistant count is added up, each "
+    "meter once, so the numbers agree with the energy dashboard. A meter that "
+    "is part of another (like a dishwasher inside a kitchen group) counts in "
+    "its own room, and only the rest stays in the room of the meter it is "
+    "part of. The grid, solar panels and batteries are where the energy "
+    "comes from, never part of a room. `at_least` means a meter there had "
+    "no number, so the real value is higher: say 'at least'. `parts_over` "
+    "means the parts of a meter in that room measured more than the meter "
+    "itself, measured a moment apart: its rest counts as 0. `home_missing` "
+    "names the sources without a number, counted as 0 the way the energy "
+    "dashboard counts them, like solar panels at night. Sensors the "
+    "energy settings do not name are never added up: "
+    "`not_on_energy_dashboard` counts them, and spook__energy_gaps lists "
+    "them."
+)
+
+
+def energy_rooms(
+    model: Model,
+    energy: EnergyMap,
+    rooms: Iterable[Mapping[str, Any]],
+    unit: str,
+) -> list[JsonObjectType]:
+    """Return what each room places, by name, with how many devices measure.
+
+    Biggest first. No room yet is the one with no name.
+    """
+    measuring: dict[str | None, int] = {}
+    for device_id in energy.its_power.keys() | energy.its_energy.keys():
+        if (device := model.devices.get(device_id)) is not None:
+            measuring[device.area_id] = measuring.get(device.area_id, 0) + 1
+
+    found: list[JsonObjectType] = []
+    for room in sorted(rooms, key=lambda room: -room["value"]):
+        area_id = room["area"]
+        area = model.areas.get(area_id) if area_id else None
+        found.append(
+            {
+                "area": area.name if area is not None else None,
+                unit: room["value"],
+                "at_least": room["at_least"],
+                "parts_over": room["parts_over"],
+                "devices_measuring": measuring.get(area_id, 0),
+            }
+        )
+    return found
+
+
+def rooms_measuring_nothing(model: Model, energy: EnergyMap) -> list[str]:
+    """Return the names of the rooms where no sensor measures power or energy."""
+    measured = {sensor.area_id for sensor in energy.sensors.values()}
+    return [area.name for area in model.areas.values() if area.id not in measured]
+
+
+def not_on_energy_dashboard(energy: EnergyMap) -> int:
+    """Return how many power and energy sensors the energy settings do not name."""
+    return sum(
+        not sensor.counted and not sensor.source for sensor in energy.sensors.values()
+    )
