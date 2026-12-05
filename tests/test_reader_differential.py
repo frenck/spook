@@ -276,7 +276,7 @@ def test_every_reader_is_asked_the_way_it_takes_it(script: ModuleType) -> None:
             (shape["configuration_readers"], configuration),
         )
         for reader in readers
-        for kind in script.kinds(reader)
+        for kind in script.kinds(reader, shape)
         if script.ask(template_reading, reader, value, kind) == "fails: TypeError"
     ]
 
@@ -309,6 +309,81 @@ def test_a_case_of_the_corpus_is_read(script: ModuleType, tmp_path: Path) -> Non
             }
         ]
     } in corpus["configurations"]
+
+
+def test_every_reader_and_kind_the_base_has_is_asked(script: ModuleType) -> None:
+    """Test a registry lookup is asked about every kind, and every reader is asked.
+
+    A kind or a reader left out is never compared.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from custom_components.spook import template_reading  # noqa: PLC0415
+
+    shape = script.shape_of(template_reading)
+
+    assert {"areas", "areas_by_name", "floor_names_first"} <= set(
+        script.kinds("registry_lookups_in_template", shape)
+    )
+    assert "whole_literal_lookups" in shape["template_readers"]
+    assert script.ask(
+        template_reading,
+        "whole_literal_lookups",
+        "{{ states('sensor.gone') }}",
+        None,
+    ).findings
+
+
+def test_a_yml_file_is_read_too(script: ModuleType, tmp_path: Path) -> None:
+    """Test a YAML file is read whatever it ends in."""
+    (tmp_path / "case.yml").write_text(
+        "value_template: \"{{ states('sensor.outside') }}\"\n", encoding="utf-8"
+    )
+
+    corpus = script.collect_corpus(tmp_path)
+
+    assert corpus["configurations"] == [
+        {"value_template": "{{ states('sensor.outside') }}"}
+    ]
+
+
+def test_what_a_value_is_counts(script: ModuleType, tmp_path: Path) -> None:
+    """Test a mapping is no list, a list no tuple, and true no one.
+
+    Not in what is read, and not in what is answered.
+    """
+    (tmp_path / "sample.py").write_text(
+        'EMPTY_MAPPING = {"variables": {"x": {}}, "value_template": "{{ x }}"}\n'
+        'EMPTY_LIST = {"variables": {"x": []}, "value_template": "{{ x }}"}\n',
+        encoding="utf-8",
+    )
+
+    corpus = script.collect_corpus(tmp_path)
+
+    assert len(corpus["configurations"]) == len({"mapping", "list"})
+    assert script.digest(("a",)) != script.digest(["a"])
+    assert script.plain({"a": 1}, {}) != script.plain([["a", 1]], {})
+    template = "{{ enabled }}"
+    answer = f"values_given_to_templates {script.digest(template)}"
+    assert script.find_differences(
+        {answer: [True]},
+        {answer: [1]},
+        {"templates": [template], "configurations": []},
+    )
+
+
+def test_a_field_gone_from_the_head_is_shown(script: ModuleType) -> None:
+    """Test a field the head does not answer with is shown as gone."""
+    said = script.describe_difference(
+        {
+            "reader": "read_template",
+            "digest": "0123456789abcdef",
+            "read": "{{ states('light.kitchen') }}",
+            "base": {"findings": [], "unread": None},
+            "head": {"findings": []},
+        }
+    )
+
+    assert said.endswith('  base: {"unread": null}\n  head: {}')
 
 
 def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:

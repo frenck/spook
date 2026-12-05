@@ -40,8 +40,11 @@ import yaml
 ROOT = Path(__file__).parents[1]
 EXPECTED = ROOT / "script" / "reader_differential_expected.jsonl"
 
-# Readers that take a kind of registry thing, asked about each kind.
+# The kinds of registry thing a version knows, for one that does not say.
 REGISTRY_KINDS = ("areas", "floors", "floors_or_areas", "labels")
+
+# Readers of a template that do not end in `_in_template`.
+OTHER_TEMPLATE_READERS = ("read_template", "whole_literal_lookups")
 
 # Readers of a whole configuration that do not end in `_in_configuration`.
 OTHER_CONFIGURATION_READERS = ("values_compared_as_text", "values_given_to_templates")
@@ -191,7 +194,7 @@ def collect_corpus(folder: Path) -> dict[str, list[Any]]:
     ]
     values += [
         document
-        for path in sorted(folder.rglob("*.yaml"))
+        for path in sorted([*folder.rglob("*.yaml"), *folder.rglob("*.yml")])
         for document in _written_in_yaml(path)
     ]
 
@@ -286,14 +289,21 @@ def digest(value: Any) -> str:
 def _ordered(value: Any) -> Any:
     """Return a value with every set in one order, whatever is in it.
 
-    A mapping keeps its order: YAML keeps it, and a template sees it.
+    A mapping keeps its order: YAML keeps it, and a template sees it. Each
+    holder says what it is: an empty mapping is no empty list.
     """
     if isinstance(value, dict):
-        return [(_ordered(key), _ordered(item)) for key, item in value.items()]
+        return (
+            "dict",
+            [(_ordered(key), _ordered(item)) for key, item in value.items()],
+        )
     if isinstance(value, (set, frozenset)):
-        return sorted((_ordered(item) for item in value), key=repr)
+        return (
+            type(value).__name__,
+            sorted((_ordered(item) for item in value), key=repr),
+        )
     if isinstance(value, (list, tuple)):
-        return [_ordered(item) for item in value]
+        return (type(value).__name__, [_ordered(item) for item in value])
     return value
 
 
@@ -326,12 +336,12 @@ def _read(tree: Path, work: Path) -> None:
     answers: dict[str, Any] = {}
     for reader in shape["template_readers"]:
         for template in corpus["templates"]:
-            for kind in kinds(reader):
+            for kind in kinds(reader, shape):
                 answer = ask(template_reading, reader, template, kind)
                 answers[_key(reader, kind, template)] = plain(answer, shape["fields"])
     for reader in shape["configuration_readers"]:
         for configuration in corpus["configurations"]:
-            for kind in kinds(reader):
+            for kind in kinds(reader, shape):
                 answer = ask(template_reading, reader, configuration, kind)
                 answers[_key(reader, kind, configuration)] = plain(
                     answer, shape["fields"]
@@ -353,7 +363,7 @@ def shape_of(template_reading: Any) -> dict[str, Any]:
         "template_readers": [
             name
             for name in readers
-            if name.endswith("_in_template") or name == "read_template"
+            if name.endswith("_in_template") or name in OTHER_TEMPLATE_READERS
         ],
         "configuration_readers": [
             name
@@ -365,12 +375,18 @@ def shape_of(template_reading: Any) -> dict[str, Any]:
             for name, kind in inspect.getmembers(template_reading, inspect.isclass)
             if is_dataclass(kind) and kind.__module__ == template_reading.__name__
         },
+        # Every kind a registry lookup knows: one left out is never compared.
+        "registry_kinds": sorted(
+            getattr(template_reading, "_REGISTRY_LOOKUPS", None) or REGISTRY_KINDS
+        ),
     }
 
 
-def kinds(reader: str) -> tuple[str | None, ...]:
+def kinds(reader: str, shape: dict[str, Any]) -> tuple[str | None, ...]:
     """Return the kinds a reader is asked about: none, or each kind of registry thing."""
-    return REGISTRY_KINDS if reader.startswith("registry_lookups_") else (None,)
+    if reader.startswith("registry_lookups_"):
+        return tuple(shape["registry_kinds"])
+    return (None,)
 
 
 def _key(reader: str, kind: str | None, value: Any) -> str:
@@ -399,6 +415,9 @@ def ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> Any
     try:
         if kind is not None:
             answer = function(value, kind, frozenset())
+        elif "reading" in takes:
+            # What a template reads, narrowed: asked about the reading.
+            answer = function(template_reading.read_template(value, frozenset()))
         elif "shadowed" in takes:
             answer = function(value, frozenset())
         else:
@@ -416,7 +435,8 @@ def plain(value: Any, known_fields: dict[str, list[str]]) -> Any:
 
     Only the fields the base has are kept: a field a change adds has
     nothing to be compared with. A set is sorted, a mapping keeps its
-    order: a template sees it.
+    order: a template sees it. A mapping says it is one, or it would read
+    as a list of pairs.
     """
     if is_dataclass(value) and not isinstance(value, type):
         kept = known_fields.get(type(value).__name__)
@@ -430,10 +450,12 @@ def plain(value: Any, known_fields: dict[str, list[str]]) -> Any:
     if isinstance(value, (list, tuple)):
         return [plain(item, known_fields) for item in value]
     if isinstance(value, dict):
-        return [
-            [plain(key, known_fields), plain(item, known_fields)]
-            for key, item in value.items()
-        ]
+        return {
+            "mapping": [
+                [plain(key, known_fields), plain(item, known_fields)]
+                for key, item in value.items()
+            ]
+        }
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     return repr(value)
@@ -456,7 +478,7 @@ def find_differences(
     }
     differences = []
     for key in sorted(base):
-        if head.get(key, "no answer") == base[key]:
+        if _same(head.get(key, "no answer"), base[key]):
             continue
         reader, _, value_digest = key.rpartition(" ")
         differences.append(
@@ -469,6 +491,11 @@ def find_differences(
             }
         )
     return differences
+
+
+def _same(first: Any, second: Any) -> bool:
+    """Return whether two answers are the same, to the type: true is no one."""
+    return json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)
 
 
 def read_expected(path: Path) -> list[tuple[int, dict[str, Any]]]:
@@ -531,11 +558,14 @@ def describe_difference(difference: dict[str, Any]) -> str:
     base, head = difference["base"], difference["head"]
     # A whole reading differs in a field or two: show only those.
     if isinstance(base, dict) and isinstance(head, dict):
+        # A field one side does not answer with at all differs too.
         changed = sorted(
-            key for key in base.keys() | head.keys() if base.get(key) != head.get(key)
+            key
+            for key in base.keys() | head.keys()
+            if key not in base or key not in head or not _same(base[key], head[key])
         )
-        base = {key: base.get(key) for key in changed}
-        head = {key: head.get(key) for key in changed}
+        base = {key: base[key] for key in changed if key in base}
+        head = {key: head[key] for key in changed if key in head}
     return (
         f"\n{difference['reader']} answers another way for this:\n"
         f"    {_short(difference['read'])}\n"
