@@ -40,6 +40,8 @@ from homeassistant.helpers.target import (
 )
 
 from ..trace_errors import safe_error_message
+from .checks import PartlyKnown, check_partly_known, has_features, required_features
+from .fields import async_first_entity_field
 from .plain import plain
 from .reading import NotKnown, check_reads, entity_ids_in, on_its_own, uses_random
 from .unknown import Unknown, noticing_unknown_reads
@@ -122,6 +124,8 @@ class _Call:
     data: dict[str, Any]
     #: Why its data is not known, when it is not.
     data_unknown: str | None
+    #: The keys of its data whose values are not known.
+    unknown_keys: frozenset[str] = frozenset()
     #: Its data as the action's schema hands it to the action, what the
     #: verdicts judge. None when the action has no schema.
     judged: dict[str, Any] | None = None
@@ -137,7 +141,7 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     row: dict[str, Any] = {"path": path}
     walk.steps.append(row)
 
-    params, data_unknown = _prepare(walk, config, path)
+    params, data_unknown, unknown_keys = _prepare(walk, config, path)
     aimed_at = {**params["service_data"], **params["target"]}
     call = _Call(
         path=path,
@@ -149,6 +153,7 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
             if key not in _AIM_KEYS
         },
         data_unknown=data_unknown,
+        unknown_keys=unknown_keys,
     )
 
     row["call"] = call.name
@@ -157,6 +162,15 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
         walk.unsure.append(data_unknown)
     elif call.data:
         row["data"] = plain(call.data)
+
+    # An entity handed over that is not known can be any entity the action
+    # changes.
+    if unknown_keys and (
+        field := await async_first_entity_field(
+            walk.hass, call.domain, call.service, unknown_keys
+        )
+    ):
+        walk.taint.add_everything(f"{path} hands over {field}")
 
     if uses_random(config):
         row["random"] = True
@@ -179,7 +193,8 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     elif call.data_unknown is not None:
         aimed_at = _as_the_schema_splits_it(walk, call, aimed_at)
 
-    reached = _entities(walk, call.domain, aimed_at)
+    reached, named = _entities(walk, call.domain, aimed_at)
+    _check_features(walk, row, call, reached, named)
     _end_if_not_followed(call, set(reached), path)
 
     # Read before the verdicts taint what this call changes.
@@ -200,8 +215,8 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
 
 def _prepare(
     walk: Walk, config: dict[str, Any], path: str
-) -> tuple[dict[str, Any], str | None]:
-    """Return the call rendered, and why its data is not known, if it is not.
+) -> tuple[dict[str, Any], str | None, frozenset[str]]:
+    """Return the call rendered, why its data is not known, and the keys not known.
 
     What it calls and what it aims at have to be known: without them there
     is no telling what the step does at all. Data that is not known still
@@ -219,11 +234,12 @@ def _prepare(
             ) from None
 
     data_unknown: str | None = None
+    unknown_keys: frozenset[str] = frozenset()
     try:
         _check_known(walk, _part(config, _DATA_KEYS))
     except NotKnown as err:
         data_unknown = err.why
-        config = _only_what_data_aims_at(walk, config, path, err.why)
+        config, unknown_keys = _only_what_data_aims_at(walk, config, path, err.why)
 
     with noticing_unknown_reads() as touched:
         try:
@@ -236,7 +252,7 @@ def _prepare(
                 raise StepError(message, stops_always=False) from None
     if touched:
         raise Ended(CANNOT_TELL, at=path, why=touched[0].reason)
-    return params, data_unknown
+    return params, data_unknown, unknown_keys
 
 
 def _check_known(walk: Walk, value: Any) -> None:
@@ -257,8 +273,8 @@ def _part(config: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
 
 def _only_what_data_aims_at(
     walk: Walk, config: dict[str, Any], path: str, why: str
-) -> dict[str, Any]:
-    """Return the step with only what of its data is known, from data not all known.
+) -> tuple[dict[str, Any], frozenset[str]]:
+    """Return the step with only what of its data is known, and the keys not known.
 
     Data can aim too, like `data: {entity_id: light.hall}`, and that has to
     be known like a target: the brightness next to it not being known leaves
@@ -267,6 +283,7 @@ def _only_what_data_aims_at(
     those change all the same. Nothing judges it, the data is not known.
     """
     kept = {key: value for key, value in config.items() if key not in _DATA_KEYS}
+    unknown_keys: set[str] = set()
     for key in _DATA_KEYS:
         if key not in config:
             continue
@@ -296,17 +313,12 @@ def _only_what_data_aims_at(
             try:
                 _check_known(walk, value)
             except NotKnown:
-                # An entity handed over that is not known can be any entity
-                # the action changes. Spook goes by the name of the field,
-                # like media_player_entity_id: a field named otherwise that
-                # holds entities is missed.
-                if "entity" in inner:
-                    walk.taint.add_everything(f"{path} hands over {inner}")
+                unknown_keys.add(inner)
                 continue
             known[inner] = value
         if known:
             kept[key] = known
-    return kept
+    return kept, frozenset(unknown_keys)
 
 
 def _as_the_schema_splits_it(
@@ -430,8 +442,8 @@ def _runs_something_else(call: _Call, entity_ids: set[str]) -> bool:
 
 def _entities(
     walk: Walk, domain: str, aimed_at: dict[str, Any]
-) -> dict[str, str | None]:
-    """Return the entities the call reaches, with why one is passed by.
+) -> tuple[dict[str, str | None], set[str]]:
+    """Return the entities the call reaches, with why one is passed by, and the named.
 
     The way Home Assistant works them out for an entity action: named ones,
     and what an area, a device, a floor, a label or a group brings along. An
@@ -439,7 +451,7 @@ def _entities(
     one named outright that is no light, Home Assistant passes by.
     """
     if not _TARGET_KEYS.intersection(aimed_at):
-        return {}
+        return {}, set()
 
     hass = walk.hass
     # An entity_id of none names no entity, and leaves the rest as it is:
@@ -474,7 +486,62 @@ def _entities(
             reached[entity_id] = _SKIPPED_UNAVAILABLE
         else:
             reached[entity_id] = None
-    return reached
+    return reached, named
+
+
+def _check_features(
+    walk: Walk,
+    row: dict[str, Any],
+    call: _Call,
+    reached: dict[str, str | None],
+    named: set[str],
+) -> None:
+    """Hold the entities the call reaches to the features its action needs.
+
+    Home Assistant checks this before it calls any entity: one named outright
+    that lacks them stops the call with an error continue_on_error passes
+    over, like fan.turn_off on a fan that cannot turn off. One an area or a
+    device brings along, it passes by. Where an earlier step changes the
+    entity, what it supports after is not known, unless it supports it now.
+    """
+    action = walk.hass.services.async_services_for_domain(call.domain).get(call.service)
+    if action is None or not any(why is None for why in reached.values()):
+        return
+
+    try:
+        required = required_features(action)
+    except NotKnown as err:
+        raise Ended(
+            CANNOT_TELL,
+            at=call.path,
+            why=f"whether its entities support {call.name} is not known: {err.why}",
+        ) from None
+    if not required:
+        return
+
+    for entity_id, passed_by in reached.items():
+        state = walk.hass.states.get(entity_id)
+        if passed_by is not None or state is None or has_features(state, required):
+            continue
+
+        if (changed := walk.taint.read([entity_id])) is not None:
+            if entity_id in named:
+                raise Ended(
+                    CANNOT_TELL,
+                    at=call.path,
+                    why=(
+                        f"whether {entity_id} supports {call.name} is not known: "
+                        f"{changed}"
+                    ),
+                )
+            # The verdict says it is not known, as it reads a changed entity.
+            continue
+
+        if entity_id in named:
+            row["refused_by"] = entity_id
+            message = f"{entity_id} does not support {call.name}."
+            raise StepError(message, stops_always=False)
+        reached[entity_id] = _PASSED_BY
 
 
 def _check_call(
@@ -507,7 +574,10 @@ def _check_call(
         raise StepError(row["invalid"], stops_always=True)
 
     action = hass.services.async_services_for_domain(call.domain).get(call.service)
-    if call.data_unknown is not None or action is None or action.schema is None:
+    if action is None or action.schema is None:
+        return None
+    if call.data_unknown is not None:
+        _check_partly_known(action.schema, call, aimed_at, row)
         return None
     try:
         processed = action.schema(dict(aimed_at))
@@ -515,6 +585,29 @@ def _check_call(
         row["invalid"] = safe_error_message(str(err))
         raise StepError(row["invalid"], stops_always=True) from None
     return processed if isinstance(processed, dict) else None
+
+
+def _check_partly_known(
+    schema: Any, call: _Call, aimed_at: dict[str, Any], row: dict[str, Any]
+) -> None:
+    """Hold data not all known to the schema, as far as that can be told.
+
+    A key the action does not take is refused whatever the values next to
+    it; where the schema may refuse what is not known, the walk ends there.
+    """
+    try:
+        check_partly_known(schema, aimed_at, call.unknown_keys)
+    except StepError as err:
+        row["invalid"] = err.message
+        raise
+    except PartlyKnown:
+        raise Ended(
+            CANNOT_TELL,
+            at=call.path,
+            why=(
+                f"whether the action takes its data is not known: {call.data_unknown}"
+            ),
+        ) from None
 
 
 def _as_handed_over(processed: dict[str, Any]) -> dict[str, Any]:
