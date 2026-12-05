@@ -298,11 +298,11 @@ class SpookTool(AbstractSpookTool):
         "own categories, so each entity lands in the category of that name "
         "on its own page: automations on the automations page, helpers on "
         "the helpers page. A category is found by ID or name, any case, and "
-        "made with that name where its page has none yet. Leave category "
-        "out to take them out of theirs. An entity that cannot have a "
-        "category is left alone and listed under refused with why; the rest "
-        "still changes. Says per entity what changed, and what it was in "
-        "before."
+        "made with that name where its page has no category of that name. "
+        "Leave category out to take them out of theirs. An entity that "
+        "cannot have a category is left alone and listed under refused with "
+        "why; the rest still changes. Says per entity what changed, and what "
+        "it was in before."
     )
     prompt_hint = (
         "Use spook__set_category to sort automations, scripts, scenes and "
