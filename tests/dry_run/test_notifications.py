@@ -217,3 +217,29 @@ async def test_a_tagged_phone_notification_still_alerts_again(
     assert checked["row"]["verdict"] == "every_run"
     assert "still alerts again" in checked["row"]["note"]
     assert checked["changes_nothing"] is False
+
+
+async def test_a_notification_with_its_id_but_unknown_text_is_not_known(
+    hass: HomeAssistant,
+) -> None:
+    """Test a notification that replaces itself, with text not known, is not known.
+
+    Without its ID it is a new message on every run, whatever it says.
+    """
+    persistent_notification.async_create(hass, "Old", notification_id="leak")
+    message = "{{ trigger.to_state.name }}"
+
+    with_id = await _verdict(
+        hass,
+        {
+            "action": "persistent_notification.create",
+            "data": {"message": message, "notification_id": "leak"},
+        },
+    )
+    assert "replaces itself" in with_id["row"]["verdict"]["unknown"]
+
+    without_id = await _verdict(
+        hass,
+        {"action": "persistent_notification.create", "data": {"message": message}},
+    )
+    assert without_id["row"]["verdict"] == "every_run"

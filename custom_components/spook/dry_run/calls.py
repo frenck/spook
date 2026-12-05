@@ -64,6 +64,7 @@ from .verdicts import (
     judge_notification,
     notification_text,
     refusal,
+    repeat_safe,
     says_something,
     unknown,
 )
@@ -887,6 +888,15 @@ def _remember_notification(walk: Walk, call: _Call, data: dict[str, Any]) -> Non
     }
 
 
+def _forget_notification(walk: Walk, call: _Call) -> None:
+    """Forget what an earlier step left shown, when this step's is not known."""
+    if (
+        call.domain == "persistent_notification"
+        and (notification_id := call.data.get("notification_id")) is not None
+    ):
+        walk.notifications.pop(notification_text(notification_id), None)
+
+
 def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> None:
     """Judge a call that aims at no entity, like a notification."""
     _taint_handed_entities(walk, call, set())
@@ -907,6 +917,15 @@ def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> Non
             walk.unsure.append(verdict["unknown"])
         elif verdict != ALREADY:
             walk.changes = True
+    elif call.data_unknown is not None and repeat_safe(
+        walk.hass, call.domain, call.service, call.data
+    ):
+        # It replaces itself, but with what is not known: whether this run
+        # changes it, and what a later step finds, is not known either.
+        why = f"it replaces itself, but its data is not known: {call.data_unknown}"
+        row["verdict"] = unknown(why)
+        walk.unsure.append(why)
+        _forget_notification(walk, call)
     elif every_run(call.domain, call.service):
         row["verdict"] = EVERY_RUN
         if note := alerts_again(call.domain, call.service, data):
