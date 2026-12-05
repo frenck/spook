@@ -56,7 +56,11 @@ class SpookTool(AbstractSpookTool):
     name = "spook__automation_reach"
     title = "What an automation touches"
     description = (
-        "Show everything one automation or script touches: the entities it "
+        "Show everything one automation or script touches. Use it when "
+        "someone asks what an automation or script controls, affects or "
+        "depends on, or what stops it working when a bridge, hub or "
+        "coordinator goes down. For what uses a device or entity, the other "
+        "way round, use spook__xray_impact instead. It lists the entities it "
         "names, the devices those belong to or that it names itself, the "
         "areas, floors and labels it targets with the devices those reach, "
         "and the hubs all of those connect through, like a Zigbee "
@@ -66,9 +70,7 @@ class SpookTool(AbstractSpookTool):
         "lamps. A device "
         "counts once with its twins. `unsure` says when part of it cannot be "
         "read, like a template that works out its target when it runs: it "
-        "may touch more than listed. Use it to answer 'what does this "
-        "automation control' or 'what stops this automation if the bridge "
-        "goes down'."
+        "may touch more than listed."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

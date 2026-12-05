@@ -131,7 +131,11 @@ class SpookTool(AbstractSpookTool):
     title = "Create a helper"
     description = (
         "Make a helper, the way Settings > Devices & services > Helpers "
-        "does. A toggle, number, text, dropdown, date and time, button, "
+        "does. Use it when someone wants to add or make a helper, like an "
+        "input_boolean, input_number, input_select, counter, timer, "
+        "schedule, template sensor or group, or a person or tag. To find "
+        "which helper fits a need, use spook__suggest_helper first. "
+        "A toggle, number, text, dropdown, date and time, button, "
         "counter, timer or schedule takes its fields in options, like "
         "{'name': 'Guest mode'}. So does a person, with 'person' as helper, "
         "and a tag, with 'tag'. A helper with an integration of its own, "

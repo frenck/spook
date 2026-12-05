@@ -88,7 +88,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Disable one config entry of an integration, like Disable in its "
         "menu under Settings, Devices & services: it unloads, and its devices "
-        "and entities are disabled with it until it is enabled again. Two "
+        "and entities are disabled with it until it is enabled again. Use "
+        "it when someone wants to turn off, pause or stop an integration "
+        "without removing it. To remove it for good, use "
+        "spook__remove_config_entry instead. Two "
         "steps: without confirm it changes nothing, and returns the entry, "
         "its enabled devices and entities, the automations, scripts, scenes, "
         "dashboards and helpers Spook found using them, any dashboard it "

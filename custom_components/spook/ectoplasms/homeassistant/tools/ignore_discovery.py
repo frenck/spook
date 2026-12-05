@@ -57,7 +57,9 @@ class SpookTool(AbstractSpookTool):
     title = "Ignore a discovery"
     description = (
         "Ignore one discovered device or service, like Ignore on its card "
-        "under Discovered in Settings, Devices & services. Home Assistant "
+        "under Discovered in Settings, Devices & services. Use it when "
+        "someone wants to hide, dismiss or stop seeing a discovered device "
+        "or service that Home Assistant keeps offering to set up. Home Assistant "
         "keeps an ignored entry for it, so it stops offering it, also after "
         "a restart. Only a discovery can be ignored, not a reauthentication. "
         "config__get_flows_in_progress gives the flow_id. "

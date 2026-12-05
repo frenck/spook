@@ -189,7 +189,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "List the device triggers, conditions and actions Home Assistant "
         "offers for one device, the ones the automation editor shows under "
-        "Device. Each item has its config ready to paste into an automation "
+        "Device. Use it when someone wants to automate a remote, button, "
+        "scene controller or doorbell press, or asks what device triggers, "
+        "conditions or actions a device has. "
+        "Each item has its config ready to paste into an automation "
         "(device_id, domain, type, subtype, entity_id as the editor saves "
         "it), the entity it is about, and the extra fields it takes, like "
         "'for' or 'brightness_pct', with their types or selectors. Never "

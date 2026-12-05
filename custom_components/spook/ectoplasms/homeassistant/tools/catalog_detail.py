@@ -83,7 +83,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "All Home Assistant says about one action, trigger, condition, "
         "building block or helper, by its ID as spook__search_catalog gives "
-        "it: its name and description in the house's language, what its "
+        "it. Use it when someone asks how to use an action (service), "
+        "trigger or condition, what fields or options it takes, or for an "
+        "example in YAML. It gives its name and description in the house's "
+        "language, what its "
         "target takes, and each field or option in order with its "
         "description, whether it is required, its default, its example, and "
         "its selector: the type of value with its range, unit, step or "

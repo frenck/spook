@@ -90,7 +90,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Walk an automation or script, saved or a draft, the way a run would "
         "take it right now, and run nothing: no action is called, no event "
-        "fired, nothing changes. Per step: the conditions with the values "
+        "fired, nothing changes. Use it when someone asks what an automation "
+        "or script would do now, whether it would work, what if a sensor "
+        "were wet, or wants to test or simulate it safely. For one trigger "
+        "or condition, use spook__test_trigger or spook__test_condition "
+        "instead. Per step: the conditions with the values "
         "they saw, the branch taken, the variables set, and each action call "
         "with its data rendered, invalid data, an action that does not exist, "
         "and the entities it reaches, each judged against its state now: "

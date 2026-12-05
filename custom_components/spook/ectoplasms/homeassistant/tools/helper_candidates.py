@@ -27,7 +27,9 @@ class SpookTool(AbstractSpookTool):
     title = "Find templates a helper does better"
     description = (
         "Find templates in automations, scripts and template entities that "
-        "do by hand what a helper does better. Only what the template shows "
+        "do by hand what a helper does better. Use it when someone wants to "
+        "simplify or clean up their templates, or asks whether a helper "
+        "could replace one. Only what the template shows "
         "for certain: the time since an entity last changed, worked out from "
         "last_changed, which a restart resets (time in state helper); a "
         "template sensor that is one sensor times a factor plus an offset "

@@ -28,7 +28,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Best practices for Home Assistant: how to write automations, "
         "scripts, scenes, templates and dashboards well for the Home "
-        "Assistant of today. By topic: what to write, what not to, why, and "
+        "Assistant of today. Use it when someone asks how to write an "
+        "automation, script, template or dashboard well, for tips, "
+        "conventions or the recommended way, or before writing or reviewing "
+        "one. By topic: what to write, what not to, why, and "
         "the page of the documentation that says so. Without a topic: where "
         "to start, and what each topic covers. Read that first, it is short. "
         "It opens with the first decision for any automation: idempotent, or "

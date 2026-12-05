@@ -42,12 +42,14 @@ class SpookTool(AbstractSpookTool):
     title = "Find where something is used"
     description = (
         "Find where an entity ID, an action (domain.action), or the ID of a "
-        "label, area or floor is used: in automations, scripts, scenes, "
+        "label, area or floor is used. Use it when someone asks where "
+        "something is used, what uses or depends on it, or what breaks if "
+        "they remove or delete it. Before a rename, use spook__rename_impact "
+        "instead. It looks in automations, scripts, scenes, "
         "dashboards, groups, helpers and template helpers. Read the way "
         "Spook's repairs read them, templates included. Unlike the repairs, "
         "it also reports a reference in a disabled step, because that step "
-        "breaks the day somebody switches it back on. Answers 'what breaks "
-        "if I remove this' and 'where is this used'."
+        "breaks the day somebody switches it back on."
     )
     prompt_hint = "Use spook__find_usages to answer where something is used."
     annotations = READ_ONLY

@@ -27,7 +27,9 @@ class SpookTool(AbstractSpookTool):
     name = "spook__delete_note"
     title = "Delete a note"
     description = (
-        "Remove one note, by its ID from spook__notes. Somebody wrote it "
+        "Remove one note, by its ID from spook__notes. Use it when someone "
+        "wants to delete or clear a note that is outdated or no longer "
+        "true. Somebody wrote it "
         "down for a reason, also when what it is on is gone: only when the "
         "person asks for it, or agrees. Returns what the note said."
     )
