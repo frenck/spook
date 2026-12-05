@@ -919,12 +919,19 @@ def changes_since(
     Hours first, then the five minutes after the last hour each one has: the
     hour going on now is compiled only once it is over, five minutes are
     compiled every five minutes. Run in the recorder's threads.
+
+    Both from the first hour of statistics at or after `since`. In a time
+    zone a half hour off the hour, that leaves the first half hour out, the
+    way the energy dashboard's day does. The five minutes leave it out too:
+    else they count it until its hour is compiled, and today goes down.
     """
+    first_hour = _first_hour_from(since)
     hours = statistics_during_period(
-        hass, since, None, statistic_ids, "hour", _IN_KWH, {"change"}
+        hass, first_hour, None, statistic_ids, "hour", _IN_KWH, {"change"}
     )
     recent = max(
-        since, now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1)
+        first_hour,
+        now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1),
     )
     fives = statistics_during_period(
         hass, recent, None, statistic_ids, "5minute", _IN_KWH, {"change"}
@@ -936,7 +943,7 @@ def changes_since(
         # A row without a change, of a statistic without a sum, is no row:
         # not 0 kWh, and not how far the statistics go.
         rows = [row for row in hours.get(statistic_id, []) if _has_change(row)]
-        last_hour = max((row["end"] for row in rows), default=since.timestamp())
+        last_hour = max((row["end"] for row in rows), default=first_hour.timestamp())
         rows = [
             *rows,
             *(
@@ -952,6 +959,12 @@ def changes_since(
         until = last if until is None else max(until, last)
 
     return changes, None if until is None else dt_util.utc_from_timestamp(until)
+
+
+def _first_hour_from(moment: datetime) -> datetime:
+    """Return the first whole hour, in UTC like statistics, at or after a moment."""
+    hour = dt_util.as_utc(moment).replace(minute=0, second=0, microsecond=0)
+    return hour if hour == moment else hour + timedelta(hours=1)
 
 
 def _has_change(row: Mapping[str, Any]) -> bool:
@@ -1333,9 +1346,10 @@ class XrayEnergy:
 
         # A device that got another connection may be the same thing as one
         # with a sensor now, or stopped being it: then that one moved too.
-        others = (
-            async_twins(self.hass, device) if twinning and device is not None else []
-        )
+        # So may one the last ask did not know as such, like one that came
+        # since.
+        looks = twinning or data["device_id"] not in self._leans_on
+        others = async_twins(self.hass, device) if looks and device is not None else []
         leaning = set(self._leans_on.get(data["device_id"], ()))
         for other in others:
             leaning |= self._leans_on.get(other.id, set())

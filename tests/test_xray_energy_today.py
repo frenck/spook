@@ -479,6 +479,47 @@ def test_rows_without_a_change(
     assert until == midnight + timedelta(hours=1)
 
 
+async def test_a_day_inside_an_hour_never_goes_down(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test the first half hour in India is left out before its hour is in too.
+
+    Before 01:30 the hour from 00:30 is not compiled yet, so only five
+    minutes tell. Counting the five minutes from midnight would count the
+    first half hour until that hour comes, then drop it: today would go
+    down. So the five minutes count from 00:30 too, like the hours do.
+    """
+    await hass.config.async_set_time_zone("Asia/Kolkata")
+    midnight = dt_util.start_of_local_day()
+    rows = [
+        {
+            "start": (start := midnight + timedelta(minutes=5 * step)).timestamp(),
+            "end": (start + timedelta(minutes=5)).timestamp(),
+            "change": 0.1,
+        }
+        for step in range(10)
+    ]
+    monkeypatch.setattr(
+        xray_energy,
+        "statistics_during_period",
+        lambda _hass, start, _end, ids, period, *_args: (
+            {
+                statistic_id: [row for row in rows if row["start"] >= start.timestamp()]
+                for statistic_id in ids
+            }
+            if period == "5minute"
+            else {}
+        ),
+    )
+
+    changes, _until = xray_energy.changes_since(
+        hass, {"sensor.kettle_energy"}, midnight, midnight + timedelta(minutes=50)
+    )
+
+    # 00:30 to 00:50: four times five minutes.
+    assert changes["sensor.kettle_energy"] == pytest.approx(0.4)
+
+
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:
     """Test the statistics a question about today asks for, all at once.
 

@@ -791,6 +791,37 @@ async def test_tick_when_a_twin_makes_a_meter_move(
     assert any("energy" in changed for changed, _areas in heard)
 
 
+async def test_tick_when_a_new_device_is_a_twin_of_a_meter(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a new device, the same thing as the plug, put in a room ticks.
+
+    The plug is in no room, with a MAC address. A new device of another
+    integration with that address, put in the attic, puts the plug there.
+    It came after the last ask, so only its address ties it to the plug.
+    """
+    devices = dr.async_get(hass)
+    attic = ar.async_get(hass).async_create("Attic")
+    mac = (dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")
+    devices.async_update_device(energy_home["Plug"], new_connections={mac})
+    await async_get_xray_energy(hass).async_map()
+    heard = _ticks(hass)
+
+    router = MockConfigEntry(domain="router")
+    router.add_to_hass(hass)
+    client = devices.async_get_or_create(
+        config_entry_id=router.entry_id,
+        connections={mac},
+        name="Router client",
+    )
+    await _settle(hass, freezer)
+    heard.clear()
+    devices.async_update_device(client.id, area_id=attic.id)
+    await _settle(hass, freezer)
+
+    assert any("energy" in changed for changed, _areas in heard)
+
+
 async def test_a_power_sensor_by_customize(
     hass: HomeAssistant, energy_home: dict[str, str]
 ) -> None:
