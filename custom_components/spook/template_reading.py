@@ -3674,9 +3674,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._called.setdefault((self._context, name))
             if _may_look_up_anything(_global_read(name), name):
                 self._may_look_up(f"{name}()")
+            return
+
         # Called before the template gives it a value, the name is still
-        # Home Assistant's, or an integration's, here: for the doubt.
-        elif (
+        # Home Assistant's, or an integration's, here: for the doubt. Also
+        # a macro written further on, which the repairs still follow.
+        if (
             name not in _GIVEN_BY_JINJA
             and not self._may_be_own(name, env)
             and _may_look_up_anything(_global_read(name), name)
