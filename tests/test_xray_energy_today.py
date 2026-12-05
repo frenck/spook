@@ -29,6 +29,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.spook import llm_tools
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.xray import DATA_XRAY
+from custom_components.spook import xray_energy
 from custom_components.spook.xray_energy import (
     DATA_XRAY_ENERGY,
     async_energy_today,
@@ -408,6 +409,44 @@ async def test_nothing_compiled_today_yet(
     assert answer["until"] is None
     assert answer["home"] is None
     assert answer["meters"]["sensor.washer_energy"]["kwh"] is None
+
+
+def test_rows_without_a_change(
+    midnight: datetime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a row without a change is no row: not 0 kWh, and not how far.
+
+    A statistic without a sum, like one that keeps only a mean, has rows
+    without a change. A change of 0 is a real 0.
+    """
+    hour = midnight.timestamp()
+    rows = {
+        "sensor.mean_only": [
+            {"start": hour, "end": hour + 7200, "change": None},
+        ],
+        "sensor.idle": [
+            {"start": hour, "end": hour + 3600, "change": 0.0},
+        ],
+    }
+    monkeypatch.setattr(
+        xray_energy,
+        "statistics_during_period",
+        lambda _hass, _start, _end, ids, period, *_args: (
+            {statistic_id: rows[statistic_id] for statistic_id in ids}
+            if period == "hour"
+            else {}
+        ),
+    )
+
+    changes, until = xray_energy.changes_since(
+        None,  # type: ignore[arg-type]
+        set(rows),
+        midnight,
+        midnight + timedelta(hours=3),
+    )
+
+    assert changes == {"sensor.idle": 0.0}
+    assert until == midnight + timedelta(hours=1)
 
 
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:

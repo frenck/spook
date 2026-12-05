@@ -1307,25 +1307,45 @@ def _async_device_areas(
 
     # A device that came, went, or got another connection may have joined
     # a twin it was not one with yet.
-    joining = data["action"] != "update" or not _TWIN_FIELDS.isdisjoint(data["changes"])
+    joining = data["action"] != "update" or makes_twins(data["changes"])
     if joining and isinstance(now, dr.DeviceEntry):
-        # Compared the way twins are, not the registry's exact lookup: a
-        # Bluetooth address can come in another case.
-        connections = {same_connection(*connection) for connection in now.connections}
-        twins = [
-            device
-            for device in async_get_device_entries(registry)
-            if not connections.isdisjoint(
-                same_connection(*connection) for connection in device.connections
-            )
-        ]
-        if now.composite_device_id is not None:
-            twins += registry.async_get_devices_for_composite_device_id(
-                now.composite_device_id
-            )
-        areas.update(twin.area_id for twin in twins)
+        areas.update(async_twin_areas(hass, now))
 
     return areas
+
+
+def makes_twins(changes: Mapping[str, Any]) -> bool:
+    """Return whether a change to a device may make it the same as another."""
+    return not _TWIN_FIELDS.isdisjoint(changes)
+
+
+@callback
+def async_twin_areas(hass: HomeAssistant, device: dr.DeviceEntry) -> set[str | None]:
+    """Return the areas of the devices that are the same thing as this one now."""
+    return {twin.area_id for twin in async_twins(hass, device)}
+
+
+@callback
+def async_twins(hass: HomeAssistant, device: dr.DeviceEntry) -> list[dr.DeviceEntry]:
+    """Return the devices that are the same thing as this one now, and it.
+
+    Compared the way twins are, not the registry's exact lookup: a Bluetooth
+    address can come in another case.
+    """
+    registry = dr.async_get(hass)
+    connections = {same_connection(*connection) for connection in device.connections}
+    twins = [
+        other
+        for other in async_get_device_entries(registry)
+        if not connections.isdisjoint(
+            same_connection(*connection) for connection in other.connections
+        )
+    ]
+    if device.composite_device_id is not None:
+        twins += registry.async_get_devices_for_composite_device_id(
+            device.composite_device_id
+        )
+    return twins
 
 
 @callback

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.helpers import (
     area_registry as ar,
@@ -184,6 +184,35 @@ def test_place_parts_above_their_parent() -> None:
     assert placed.parts_over == {"sensor.group"}
     assert placed.rooms["cupboard"].parts_over
     assert not placed.rooms["kitchen"].parts_over
+
+
+def test_place_parts_of_a_meter_with_no_value() -> None:
+    """Test a meter without a number between its parent and its own part.
+
+    What its part measured is in it, so it comes off the parent too: else
+    the part counts twice, in its own room and in the parent's rest.
+    """
+    meters = [
+        _meter("sensor.house", "cupboard"),
+        _meter("sensor.ground_floor", "hallway", "sensor.house"),
+        _meter("sensor.oven", "kitchen", "sensor.ground_floor"),
+    ]
+    house, oven = 100.0, 30.0
+
+    placed = place(
+        meters,
+        {"sensor.house": house, "sensor.ground_floor": None, "sensor.oven": oven},
+        {meter.energy: meter.included_in for meter in meters},
+    )
+
+    assert placed.rests == {
+        "sensor.house": house - oven,
+        "sensor.ground_floor": None,
+        "sensor.oven": oven,
+    }
+    assert placed.total.value == house
+    assert _rooms_total(placed) == placed.total.value
+    assert placed.rooms["hallway"].at_least
 
 
 # Each row: the flows, what the home used, and where the frontend says so.
@@ -728,6 +757,75 @@ async def test_tick_when_the_parent_of_a_meter_moves(
     assert any("energy" in changed for changed, _areas in heard)
     areas = set().union(*(areas for changed, areas in heard if "energy" in changed))
     assert {energy_home["Laundry"], energy_home["Bathroom"]} <= areas
+
+
+async def test_tick_when_a_twin_makes_a_meter_move(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device in no room that gets a twin in a room ticks: it moved.
+
+    The plug is in no room. Sharing a MAC address with a device in the attic
+    makes it the same thing, so it is in the attic now.
+    """
+    devices = dr.async_get(hass)
+    attic = ar.async_get(hass).async_create("Attic")
+    # The router's own integration: one integration never has two devices
+    # with the same connection.
+    router = MockConfigEntry(domain="router")
+    router.add_to_hass(hass)
+    router_client = devices.async_get_or_create(
+        config_entry_id=router.entry_id,
+        connections={(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")},
+        name="Router client",
+    )
+    devices.async_update_device(router_client.id, area_id=attic.id)
+    await async_get_xray_energy(hass).async_map()
+    heard = _ticks(hass)
+
+    devices.async_update_device(
+        energy_home["Plug"],
+        new_connections={(dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")},
+    )
+    await _settle(hass, freezer)
+
+    assert any("energy" in changed for changed, _areas in heard)
+
+
+async def test_a_power_sensor_by_customize(
+    hass: HomeAssistant, energy_home: dict[str, str]
+) -> None:
+    """Test a sensor made a power sensor in YAML, by customize, measures power.
+
+    Its registry entry says nothing; its state does, like the energy
+    dashboard reads it.
+    """
+    entry = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "customized",
+        suggested_object_id="customized",
+        device_id=energy_home["Desk"],
+    )
+    hass.states.async_set(
+        entry.entity_id, "25", {"device_class": "power", "unit_of_measurement": "W"}
+    )
+
+    energy = await async_get_xray_energy(hass).async_map()
+
+    assert energy.sensors[entry.entity_id].kind == "power"
+
+
+async def test_a_source_placed_by_its_energy(
+    hass: HomeAssistant, energy_home: dict[str, str]
+) -> None:
+    """Test a source whose power sensor is on no device: its energy says where."""
+    grid = {**PREFERENCES["energy_sources"][0], "stat_rate": YAML_POWER}
+    await async_set_energy_settings(hass, {**PREFERENCES, "energy_sources": [grid]})
+
+    energy = await async_get_xray_energy(hass).async_map()
+
+    assert energy.sources[0].device_id == energy_home["Grid meter"]
+    assert energy.sources[0].area_id == energy_home["Meter cupboard"]
 
 
 async def test_power_measured_for_a_source_by_two_sensors(

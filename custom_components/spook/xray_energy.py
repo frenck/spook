@@ -57,7 +57,7 @@ from .recorder_questions import (
     async_ask_in_time,
     recorder_can_answer,
 )
-from .xray import async_get_xray
+from .xray import async_get_xray, async_twins, makes_twins
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Mapping
@@ -106,7 +106,9 @@ _ENTITY_FIELDS: Final = frozenset(
         "original_device_class",
     }
 )
-_DEVICE_FIELDS: Final = frozenset({"area_id", "disabled_by"})
+# What in a device changes where its sensors are: its own area, or the
+# device it is part of. Twins are `makes_twins`.
+_DEVICE_FIELDS: Final = frozenset({"area_id", "disabled_by", "parent_device_id"})
 
 # Statistics are asked in kWh, whatever unit the meter counts in.
 _IN_KWH: Final = {"energy": "kWh"}
@@ -220,15 +222,17 @@ def _set_up(preferences: Mapping[str, Any]) -> bool:
 def _kind_of(entry: er.RegistryEntry | None, state: State | None) -> str | None:
     """Return what a sensor measures, power or energy, or None for neither.
 
-    By the device class the user gave it, or else its own.
+    By the device class its state says, the one the energy dashboard reads:
+    that holds one given in YAML with customize too. Without a state, by the
+    device class the user gave it, or else its own.
     """
-    if entry is not None:
-        if entry.domain != SENSOR_DOMAIN:
-            return None
-        device_class = entry.device_class or entry.original_device_class
-    else:
-        device_class = state.attributes.get(ATTR_DEVICE_CLASS) if state else None
-    return _KINDS.get(device_class or "")
+    if entry is not None and entry.domain != SENSOR_DOMAIN:
+        return None
+    if state is not None and ATTR_DEVICE_CLASS in state.attributes:
+        return _KINDS.get(state.attributes[ATTR_DEVICE_CLASS] or "")
+    if entry is None:
+        return None
+    return _KINDS.get(entry.device_class or entry.original_device_class or "")
 
 
 def _kind_before(entry: er.RegistryEntry, changes: Mapping[str, Any]) -> str | None:
@@ -370,9 +374,13 @@ def _sources(model: Model, preferences: Mapping[str, Any]) -> list[EnergySource]
         )
         # A power sensor the energy integration makes is on no device: the
         # user's own sensors say where the source is.
-        device_id, area_id = _place(
-            model,
-            next(iter(power_from), None) or power or next(iter(energy.values()), None),
+        device_id, area_id = next(
+            (
+                where
+                for sensor in (*power_from, power, *energy.values())
+                if (where := _place(model, sensor)) != (None, None)
+            ),
+            (None, None),
         )
         found.append(
             EnergySource(
@@ -671,10 +679,12 @@ def place(
     total = Added()
     for meter in taking_part:
         value = values[meter.energy]
-        if (parent := part_of.get(meter.energy)) is not None:
-            inside[parent].add(value)
-        else:
+        if (parent := part_of.get(meter.energy)) is None:
             total.add(value)
+            continue
+        inside[parent].add(value)
+        if value is not None:
+            _also_off_above(inside, values, part_of, parent, value)
 
     rests: dict[str, float | None] = {}
     rooms: dict[str | None, Added] = defaultdict(Added)
@@ -690,6 +700,28 @@ def place(
             rooms[meter.area_id].parts_over = True
 
     return Placed(rests=rests, rooms=dict(rooms), total=total, parts_over=parts_over)
+
+
+def _also_off_above(
+    inside: dict[str, Added],
+    values: Mapping[str, float | None],
+    part_of: Mapping[str, str | None],
+    parent: str,
+    value: float,
+) -> None:
+    """Take a part off the meters above a parent that has no number.
+
+    What the part measured is in its parent, and so in the parent's parent:
+    with the parent's number missing, it comes off the nearest one above
+    that has a number. Else the part counts twice, in its own room and in
+    that meter's rest.
+    """
+    seen = {parent}
+    while values.get(parent, 0.0) is None:
+        if (parent := part_of.get(parent)) is None or parent in seen:
+            return
+        seen.add(parent)
+        inside[parent].value += value
 
 
 def power_in_watts(state: State | None) -> float | None:
@@ -886,7 +918,7 @@ class EnergyToday:
     placed: Placed
 
 
-def _changes_since(
+def changes_since(
     hass: HomeAssistant, statistic_ids: set[str], since: datetime, now: datetime
 ) -> tuple[dict[str, float], datetime | None]:
     """Return how much each statistic went up since `since`, and up to when.
@@ -908,19 +940,30 @@ def _changes_since(
     changes: dict[str, float] = {}
     until: float | None = None
     for statistic_id in statistic_ids:
-        rows = hours.get(statistic_id, [])
+        # A row without a change, of a statistic without a sum, is no row:
+        # not 0 kWh, and not how far the statistics go.
+        rows = [row for row in hours.get(statistic_id, []) if _has_change(row)]
         last_hour = max((row["end"] for row in rows), default=since.timestamp())
         rows = [
             *rows,
-            *(row for row in fives.get(statistic_id, []) if row["start"] >= last_hour),
+            *(
+                row
+                for row in fives.get(statistic_id, [])
+                if row["start"] >= last_hour and _has_change(row)
+            ),
         ]
         if not rows:
             continue
-        changes[statistic_id] = sum(row.get("change") or 0.0 for row in rows)
+        changes[statistic_id] = sum(row["change"] for row in rows)
         last = max(row["end"] for row in rows)
         until = last if until is None else max(until, last)
 
     return changes, None if until is None else dt_util.utc_from_timestamp(until)
+
+
+def _has_change(row: Mapping[str, Any]) -> bool:
+    """Return whether a statistics row says how much it went up."""
+    return row.get("change") is not None
 
 
 def today_asks(energy: EnergyMap) -> set[str]:
@@ -981,7 +1024,7 @@ async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyTo
     if statistics and asks:
         try:
             changes, until = await async_ask_in_time(
-                hass, _changes_since, hass, asks, since, now
+                hass, changes_since, hass, asks, since, now
             )
         except RecorderDidNotAnswer:
             statistics = False
@@ -1251,9 +1294,25 @@ class XrayEnergy:
         that is the same thing.
         """
         data = event.data
-        if (leaning := self._leans_on.get(data["device_id"])) is None:
+        changes = data["changes"] if data["action"] == "update" else {}
+        twinning = makes_twins(changes)
+        if (
+            data["action"] == "update"
+            and not twinning
+            and _DEVICE_FIELDS.isdisjoint(changes)
+        ):
             return
-        if data["action"] == "update" and _DEVICE_FIELDS.isdisjoint(data["changes"]):
+        device = dr.async_get(self.hass).async_get(data["device_id"])
+
+        # A device that got another connection may be the same thing as one
+        # with a sensor now, or stopped being it: then that one moved too.
+        others = (
+            async_twins(self.hass, device) if twinning and device is not None else []
+        )
+        leaning = set(self._leans_on.get(data["device_id"], ()))
+        for other in others:
+            leaning |= self._leans_on.get(other.id, set())
+        if not leaning:
             return
 
         areas: set[str | None] = {
@@ -1262,7 +1321,8 @@ class XrayEnergy:
             if (entry := er.async_get(self.hass).async_get(entity_id)) is not None
             and entry.device_id in leaning
         }
-        if (device := dr.async_get(self.hass).async_get(data["device_id"])) is not None:
+        areas.update(other.area_id for other in others)
+        if device is not None:
             areas.add(device.area_id)
         self._async_tick(areas)
 
