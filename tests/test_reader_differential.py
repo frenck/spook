@@ -10,6 +10,7 @@ any more has to fail.
 from __future__ import annotations
 
 import ast
+from dataclasses import fields
 import importlib.util
 import inspect
 import json
@@ -880,6 +881,22 @@ def test_a_field_one_version_drops_is_told_once_per_reader(
     assert ended == 1
     assert "expected.jsonl:1 matches no difference any more" in said
     assert "It says TemplateReading.spare is gone from the head" in said
+
+
+def test_a_dataclass_only_in_a_dropped_field_is_still_met(script: ModuleType) -> None:
+    """Test a field left out is still gone through for the dataclasses in it.
+
+    The head may drop `TemplateReading.findings` and `Finding.span` both:
+    the second is told only when `Finding` is met.
+    """
+    reading = template_reading.read_template("{{ states('light.kitchen') }}")
+    kept = [field.name for field in fields(reading) if field.name != "findings"]
+    met: set[str] = set()
+
+    answer = script.plain(reading, {"TemplateReading": kept}, met=met)
+
+    assert "findings" not in answer
+    assert {"Finding", "Span"} <= met
 
 
 def test_a_module_one_version_lacks_has_no_such_reader(

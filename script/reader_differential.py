@@ -702,11 +702,14 @@ def plain(
         if met is not None:
             met.add(type(value).__name__)
         kept = known_fields.get(type(value).__name__)
-        return {
-            field.name: plain(getattr(value, field.name), known_fields, met=met)
-            for field in fields(value)
-            if kept is None or field.name in kept
-        }
+        answer = {}
+        for field in fields(value):
+            held = plain(getattr(value, field.name), known_fields, met=met)
+            # A field left out is still gone through: a dataclass only in
+            # it may have dropped a field of its own.
+            if kept is None or field.name in kept:
+                answer[field.name] = held
+        return answer
     if isinstance(value, (set, frozenset)):
         return sorted((plain(item, known_fields, met=met) for item in value), key=repr)
     if isinstance(value, (list, tuple)):
