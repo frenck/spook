@@ -50,8 +50,8 @@
     },
     {
       "id": "disable-a-device",
-      "hash": "096ee71f1798e80c",
-      "source": "473f955b9d11e437",
+      "hash": "ff2909f7c9adf6dd",
+      "source": "3c653d1606285c9d",
       "glossary": {
         "Disable": "Desabilitar",
         "Add action": "Adicionar ação",
@@ -75,12 +75,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "enable-a-device",
-      "hash": "c0cbb953bba1a602",
-      "source": "1b4557497f87f08e",
+      "hash": "c0d745ff42fac7a0",
+      "source": "d2232d25202d8a81",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Enable a device 👻": "Home Assistant Core Integration: Ativar um dispositivo 👻",
@@ -101,12 +101,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "update-a-device",
-      "hash": "1b36689fad0721d3",
-      "source": "d99b2fa60e694fc5",
+      "hash": "653d759848b84f42",
+      "source": "4419cdcfc72ca840",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Update a device 👻": "Home Assistant Core Integration: Atualizar um dispositivo 👻",
@@ -134,7 +134,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",
