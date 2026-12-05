@@ -593,6 +593,41 @@ def test_the_route_last_tried() -> None:
     assert not tried_route_of([light, *tried], ["light"])
 
 
+def test_the_route_last_tried_past_a_failure_off_it() -> None:
+    """Test a failure off the way tried never takes its place.
+
+    Z-Wave gives a link the stick says broke, off the hops of the try, the
+    same node it was for. Before the try, straight to the stick, and on
+    from the light to the hallway plug: in whatever order the reader sorts
+    them, the way tried is still over the light, all the way home.
+    """
+
+    def tried(from_node: str, to_node: str, **kwargs: Any) -> Link:
+        return replace(
+            _hop("zwave", from_node, to_node, route_for="4", **kwargs),
+            uses=False,
+            known_from=KNOWN_TRIED,
+        )
+
+    way = [
+        tried("4", "3", from_device="sensor", to_device="light"),
+        tried("3", "1", from_device="light", to_home=True),
+    ]
+    straight = replace(
+        tried("4", "1", from_device="sensor", to_home=True), strength=NONE
+    )
+    sideways = replace(
+        tried("3", "2", from_device="light", to_device="hallway"), strength=NONE
+    )
+
+    for links in (
+        [straight, sideways, *way],
+        [*way, sideways, straight],
+        [sideways, way[1], straight, way[0]],
+    ):
+        assert tried_route_of(links, ["sensor"]) == way
+
+
 def test_a_shared_next_hop_never_goes_on_by_a_route_of_its_own() -> None:
     """Test the next hops all nodes share stay apart from a node's own route.
 
