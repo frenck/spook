@@ -64,6 +64,12 @@ config entry of `domain`, and stopped when that entry unloads.
   ZHA next to Zigbee2MQTT, may share one. A route never leaves its network.
 - Whatever the integration keeps inside, read it with care: a
   `defaultdict` grows a key on every lookup.
+- A reader whose links or signals can be of another network than its
+  `protocol` names them all in `gives`, so a question about one network
+  reads only the readers that can answer it.
+- A node Home Assistant has no device for may have a name on its network,
+  like a Thread border router's host name. Give it in `from_name` or
+  `to_name`. Never next to a device: the registry names those.
 """
 
 from __future__ import annotations
@@ -96,6 +102,7 @@ from .link import (
     Signal,
     Source,
 )
+from .matter import MatterLinks
 from .zha import ZhaLinks
 from .zigbee2mqtt import Zigbee2MqttLinks
 
@@ -111,7 +118,7 @@ SIGNAL_XRAY_LINKS_CHANGED: Final = "spook_xray_links_changed"
 
 #: Every network X-ray reads links of, by the integration it reads them from.
 READERS: Final[dict[str, type[LinkReader]]] = {
-    reader.domain: reader for reader in (ZhaLinks, Zigbee2MqttLinks)
+    reader.domain: reader for reader in (ZhaLinks, Zigbee2MqttLinks, MatterLinks)
 }
 
 # The key of how a read went, next to the links and signals it found: no
@@ -134,13 +141,22 @@ def _judged(found: Found) -> _Judged:
     """Return what a reader found, the way a change is judged.
 
     Every word an answer carries: of every link, those only heard too,
-    whether it is a route, how it is known, which end measured it and how
-    strong it is; of every signal, how strong. The numbers are left out on
+    whether it is a route, how it is known, which end measured it, how
+    strong it is, whether `from` sleeps and the names of its ends; of
+    every signal, how strong. The numbers are left out on
     purpose: a signal that wobbles is no change. Its word changing is.
     """
     judged: _Judged = {
         ("link", link.from_node, link.to_node): (
-            (link.uses, link.known_from, link.heard_by, link.strength),
+            (
+                link.uses,
+                link.known_from,
+                link.heard_by,
+                link.strength,
+                link.sleeps,
+                link.from_name,
+                link.to_name,
+            ),
             (link.from_device, link.to_device),
         )
         for link in found.links
@@ -310,19 +326,28 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
         """Return every link known now, of one network or of all.
 
         A network set up but not loaded right now says so. One without an
-        entry is not there at all: there is nothing to say.
+        entry is not there at all: there is nothing to say. A link or signal
+        is of the network it says, not of its reader's: Matter reads Thread
+        links and Wi-Fi signals.
         """
         links: list[Link] = []
         signals: list[Signal] = []
         sources: list[Source] = []
+
+        def wanted(found: Link | Signal) -> bool:
+            return protocol is None or found.protocol == protocol
+
         for domain, reader_class in READERS.items():
-            if protocol is not None and reader_class.protocol != protocol:
+            if protocol is not None and protocol not in (
+                reader_class.gives or (reader_class.protocol,)
+            ):
                 continue
 
             for entry in self.hass.config_entries.async_entries(
                 domain, include_ignore=False, include_disabled=False
             ):
                 problem: str | None = None
+                gave = False
                 if (reader := self._readers.get(entry.entry_id)) is None:
                     if not self._async_has_network(reader_class, entry):
                         continue
@@ -332,8 +357,22 @@ class XrayLinks:  # pylint: disable=too-many-instance-attributes
                 elif isinstance(found, str):
                     problem = found
                 else:
-                    links.extend(found.links)
-                    signals.extend(found.signals)
+                    wanted_links = [link for link in found.links if wanted(link)]
+                    wanted_signals = [
+                        signal for signal in found.signals if wanted(signal)
+                    ]
+                    links.extend(wanted_links)
+                    signals.extend(wanted_signals)
+                    gave = bool(wanted_links or wanted_signals)
+
+                # A reader of another network only counts with some of this
+                # one, or with a problem: then it could not tell.
+                if (
+                    protocol not in (None, reader_class.protocol)
+                    and not gave
+                    and problem is None
+                ):
+                    continue
 
                 sources.append(
                     Source(

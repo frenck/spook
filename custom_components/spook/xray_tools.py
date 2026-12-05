@@ -59,7 +59,8 @@ def device_row(model: Model, device_id: str) -> JsonObjectType:
 #: How a tool says a node Home Assistant has no device for, for a model.
 NODE_DESCRIPTION = (
     "An end of a link with only `node` and `protocol` is a node of that "
-    "network Home Assistant has no device for, by its address in the network."
+    "network Home Assistant has no device for, by its address in the network, "
+    "with its `name` when the network gives it one."
 )
 
 #: What a model needs to know about how a network knows a route.
@@ -87,19 +88,32 @@ MEASURED_DESCRIPTION = (
 
 
 def _end_row(
-    model: Model, device_id: str | None, node: str, protocol: str
+    model: Model,
+    device_id: str | None,
+    node: str,
+    protocol: str,
+    name: str | None = None,
 ) -> JsonObjectType:
-    """Return one end of a link: its device, or the node when there is none."""
+    """Return one end of a link: its device, or the node when there is none.
+
+    A node goes by its name on the network too, when it has one.
+    """
     if device_id is not None and device_id in model.devices:
         return device_row(model, device_id)
+    if name is not None:
+        return {"node": node, "name": name, "protocol": protocol}
     return {"node": node, "protocol": protocol}
 
 
 def link_row(model: Model, link: Link) -> JsonObjectType:
     """Return a real link the short way, with its two ends named."""
     return {
-        "from": _end_row(model, link.from_device, link.from_node, link.protocol),
-        "to": _end_row(model, link.to_device, link.to_node, link.protocol),
+        "from": _end_row(
+            model, link.from_device, link.from_node, link.protocol, link.from_name
+        ),
+        "to": _end_row(
+            model, link.to_device, link.to_node, link.protocol, link.to_name
+        ),
         "protocol": link.protocol,
         "uses": link.uses,
         "known_from": link.known_from,

@@ -86,6 +86,8 @@ async def test_the_links_of_the_home(
         "measured",
         "to_home",
         "sleeps",
+        "from_name",
+        "to_name",
     }
     assert {link["from_node"] for link in result["links"]} == {
         BEDROOM_SENSOR,
