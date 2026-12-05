@@ -8712,10 +8712,14 @@
                     "bluetooth_text": "Uređaj pokazuje koliko dobro ga čuje proksi koji Home Assistant koristi. Svaki proksi koji ga čuje nalazi se na stranici samog uređaja."
                 },
                 "legend": {
-                    "passes_on_text": "čvorište, ruter, proksi ili stik"
+                    "passes_on_text": "čvorište, ruter, proksi ili stik",
+                    "backbone": "Glavna mreža"
                 },
                 "only": {
                     "all": "Sve"
+                },
+                "empty": {
+                    "rooms": "Nazad na Prostorije"
                 }
             }
         }
