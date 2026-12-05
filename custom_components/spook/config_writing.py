@@ -38,10 +38,7 @@ from homeassistant.components.blueprint import (
     is_blueprint_instance_config,
 )
 from homeassistant.components.config.automation import EditAutomationConfigView
-from homeassistant.components.config.scene import (
-    PLATFORM_SCHEMA as SCENE_SCHEMA,
-    EditSceneConfigView,
-)
+from homeassistant.components.config.scene import EditSceneConfigView
 from homeassistant.components.config.script import EditScriptConfigView
 from homeassistant.components.config.view import BaseEditConfigView
 from homeassistant.components.scene import DOMAIN as SCENE_DOMAIN
@@ -69,6 +66,16 @@ from homeassistant.util import slugify
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import dump
+
+# Home Assistant Core 2027.1 renamed the scene editor's schema, and made it
+# turn down a platform config or a list of scenes. Before, it is the scene
+# platform schema itself. Can go once Spook requires Core 2027.1 or later.
+try:
+    from homeassistant.components.config.scene import SCENE_SCHEMA
+except ImportError:
+    from homeassistant.components.config.scene import (
+        PLATFORM_SCHEMA as SCENE_SCHEMA,
+    )
 
 from .draft_checking import DraftError, async_check_draft
 from .draft_findings import async_only_new
