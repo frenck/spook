@@ -13,6 +13,7 @@
  * name right away. Elsewhere, the field asks for the home again every time
  * it gets the focus.
  */
+import { keptQuery } from "../../composables/xray-lens";
 import {
   fetchXrayOverview,
   type XrayOverview,
@@ -158,7 +159,7 @@ const go = (found: Found) => {
   // In the view it was found in, the way every other link in X-ray goes.
   void router.push({
     path: found.path,
-    query: route.query.view ? { view: route.query.view } : {},
+    query: keptQuery(route.query),
   });
 };
 

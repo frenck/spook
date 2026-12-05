@@ -7,6 +7,10 @@
  * The path comes from `virtual:spook-icon/<name>`, one name at a time, so
  * the panel takes along only what it uses.
  */
+import devicesAlert from "virtual:spook-icon/devices-alert";
+import meshBridge from "virtual:spook-icon/mesh-bridge";
+import meshNetwork from "virtual:spook-icon/mesh-network";
+import thread from "virtual:spook-icon/thread";
 import xray from "virtual:spook-icon/xray";
 import { defineComponent, h, markRaw, type Component } from "vue";
 
@@ -42,3 +46,15 @@ export const spookIcon = (name: string, path: string): Component =>
 
 /** `spook:xray`: X-ray's own icon, the light box with Spook in it. */
 export const XRAY_ICON = spookIcon("xray", xray);
+
+/** `spook:thread`: the Thread network, in X-ray's Connections lens. */
+export const THREAD_ICON = spookIcon("thread", thread);
+
+/** `spook:mesh-network`: the Connections lens of X-ray. */
+export const MESH_NETWORK_ICON = spookIcon("mesh-network", meshNetwork);
+
+/** `spook:mesh-bridge`: a hub that keeps its own network, in X-ray. */
+export const MESH_BRIDGE_ICON = spookIcon("mesh-bridge", meshBridge);
+
+/** `spook:devices-alert`: the Problems lens of X-ray. */
+export const DEVICES_ALERT_ICON = spookIcon("devices-alert", devicesAlert);

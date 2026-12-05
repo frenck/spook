@@ -7,6 +7,7 @@
  * Followed live, see `useXrayFocus` for what asks for it again. Keyed by
  * the thing, so a step along the walk follows the next one from the start.
  */
+import { keptQuery } from "../../composables/xray-lens";
 import type { XrayFocusOn } from "@spook/shared/websocket/xray-focus";
 import { computed, nextTick, useTemplateRef, watch } from "vue";
 import { useRoute } from "vue-router";
@@ -52,12 +53,12 @@ const asked = computed(() => ("device_id" in props.on ? "device" : "entity"));
 /** The whole home, in the view the person came from. */
 const wholeHome = computed(() => ({
   path: "/xray",
-  query: route.query.view ? { view: route.query.view } : {},
+  query: keptQuery(route.query),
 }));
 
 const toFocus = (id: string) => ({
   path: focusPath(id),
-  query: route.query.view ? { view: route.query.view } : {},
+  query: keptQuery(route.query),
 });
 
 const areaRoute = (area: string | null) =>

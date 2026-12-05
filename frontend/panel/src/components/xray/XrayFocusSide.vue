@@ -5,6 +5,7 @@
  * What connects through it, who sees it, its parts, and the way into Home
  * Assistant, one select away. Only what the answer says.
  */
+import { keptQuery } from "../../composables/xray-lens";
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -92,7 +93,7 @@ const where = computed(() =>
 
 const toFocus = (id: string) => ({
   path: focusPath(id),
-  query: route.query.view ? { view: route.query.view } : {},
+  query: keptQuery(route.query),
 });
 
 const routeOf = (area: string | null) =>
@@ -498,7 +499,10 @@ const entityPage = computed(() =>
       <ul class="divide-y divide-default">
         <li v-for="group in read.behind" :key="group.area?.id ?? ''">
           <RouterLink
-            :to="routeOf(group.area?.id ?? null)"
+            :to="{
+              path: routeOf(group.area?.id ?? null),
+              query: keptQuery(route.query),
+            }"
             class="group flex items-start gap-3 rounded-md py-3 hover:bg-elevated/50"
           >
             <span
@@ -660,7 +664,10 @@ const entityPage = computed(() =>
         v-if="drawnAs"
         :to="{
           path: routeOf(drawnAs.area),
-          query: drawnAs.area === null ? {} : { device: drawnAs.id },
+          query:
+            drawnAs.area === null
+              ? keptQuery(route.query)
+              : { ...keptQuery(route.query), device: drawnAs.id },
         }"
         color="neutral"
         variant="outline"

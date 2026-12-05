@@ -4,8 +4,10 @@
  * links out of the room in words. Only what the answer says.
  */
 import { computed } from "vue";
+import { useRoute, type RouteLocationRaw } from "vue-router";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import type { Room, RoomDevice } from "../../xray-area";
 import { focusPath } from "../../xray-focus";
 import { XRAY_ICON } from "../../spook-icons";
@@ -27,6 +29,7 @@ const props = defineProps<{
 defineEmits<{ close: [] }>();
 const t = useStrings();
 const hass = useHass();
+const route = useRoute();
 
 interface Row {
   key: string;
@@ -35,7 +38,7 @@ interface Row {
   title: string;
   text?: string;
   /** A room it leads to, for a hub or a parent elsewhere. */
-  to?: string;
+  to?: RouteLocationRaw;
 }
 
 const BUBBLES = {
@@ -44,15 +47,21 @@ const BUBBLES = {
   neutral: "bg-elevated text-muted",
 } as const;
 
-const routeOf = (area: string | null) =>
-  area === null ? "/xray/no-room" : `/xray/area/${encodeURIComponent(area)}`;
+// Elsewhere in the lens and the view it was in.
+const routeOf = (area: string | null): RouteLocationRaw => ({
+  path:
+    area === null ? "/xray/no-room" : `/xray/area/${encodeURIComponent(area)}`,
+  query: keptQuery(route.query),
+});
 
 /** Where another device is: here, or the area it is in, null for none. */
 const whereIs = (id: string): "here" | { area: string | null } =>
   props.room.devices.has(id) ? "here" : { area: props.names.areaOf(id) };
 
 /** How the open device connects: through a hub, as a part, or alone. */
-const connectionOf = (device: RoomDevice): { text: string; to?: string } => {
+const connectionOf = (
+  device: RoomDevice,
+): { text: string; to?: RouteLocationRaw } => {
   const row = device.device;
   const [kind, other] =
     row.hub !== null
@@ -319,7 +328,7 @@ const notes = computed((): { key: string; text: string }[] => {
       </p>
       <div class="mt-3 flex flex-wrap gap-2">
         <UButton
-          :to="focusPath(open.id)"
+          :to="{ path: focusPath(open.id), query: keptQuery(route.query) }"
           :icon="XRAY_ICON"
           :label="t('xray.room.side.way_home')"
           data-xray-focus-device

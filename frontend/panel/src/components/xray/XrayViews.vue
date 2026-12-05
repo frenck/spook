@@ -2,13 +2,16 @@
 /**
  * Picture or List: the two ways X-ray shows the home. A link each, so the
  * view is in the address: a link opens the same view, and back goes back.
+ * The lens stays as it is.
  */
+import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
 import type { XrayView } from "../../composables/xray-view";
 
 defineProps<{ view: XrayView }>();
 const emit = defineEmits<{ choose: [view: XrayView] }>();
 const t = useStrings();
+const route = useRoute();
 
 const VIEWS = [
   { view: "picture", icon: "i-mdi-home-outline" },
@@ -21,7 +24,7 @@ const VIEWS = [
     <RouterLink
       v-for="item in VIEWS"
       :key="item.view"
-      :to="{ query: { view: item.view } }"
+      :to="{ query: { ...route.query, view: item.view } }"
       :aria-current="item.view === view ? 'page' : undefined"
       :data-xray-view="item.view"
       @click="emit('choose', item.view)"

@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from ....websocket import ERR_NOT_LOADED, AbstractSpookWebSocketCommand
+from ....xray import async_get_xray
 from ....xray_links import async_get_links
+from ....xray_links.behind import links_answer
 from ....xray_links.link import PROTOCOLS
 
 if TYPE_CHECKING:
@@ -56,6 +58,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         it is `exact`, at least that old when not, `at` null when nobody
         knows. A link that rests on more than one reading is as old as the
         oldest. `sleeps`: `from` sleeps, and what is known of it is old.
+        `behind`: the devices whose way home goes over the link, `from`'s
+        own first, one per physical thing; empty for a link that carries
+        nothing.
 
         `signals`: per device, how well its last message arrived. Not a
         route: in a mesh, only the last hop.
@@ -63,7 +68,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `sources`: every network set up, and its `problem` when it could not
         be read, null when it was.
 
-        Ask again on a tick of `spook/xray/subscribe` that says `links`.
+        Ask again on a tick of `spook/xray/subscribe` that says `links` or
+        `devices`: `behind` names devices, twins once, in the order of
+        their names.
         """
         if (links := async_get_links(hass)) is None:
             connection.send_error(
@@ -71,5 +78,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             )
             return
 
+        # The model after the links: a device that joined while a network
+        # was read is on its own link.
         found = await links.async_read(msg.get("protocol"))
-        connection.send_result(msg["id"], found.as_dict())
+        model = await async_get_xray(hass).async_index()
+        connection.send_result(msg["id"], links_answer(model, found))
