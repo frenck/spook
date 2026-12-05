@@ -483,19 +483,26 @@ async def test_a_device_with_a_meter_inside_its_own_on_a_twin(
     )
 
 
+@pytest.mark.parametrize("disabled", [False, True])
 async def test_a_source_set_up_as_a_device_too_uses_nothing(
-    hass: HomeAssistant, midnight: datetime
+    hass: HomeAssistant,
+    midnight: datetime,
+    disabled: bool,  # noqa: FBT001
 ) -> None:
     """Test the grid's statistic as a device too: it neither uses nor covers.
 
     The grid gives the home what it uses. The washer's meter hangs on the
     grid meter's device, as a heat pump inside the grid's meter: that is
     what the grid meter's device used, by the name the settings give it.
+    A disabled grid meter is the grid's all the same.
     """
     ids = async_set_up_home(hass)
-    er.async_get(hass).async_update_entity(
-        "sensor.washer_energy", device_id=ids["Grid meter"]
-    )
+    entities = er.async_get(hass)
+    entities.async_update_entity("sensor.washer_energy", device_id=ids["Grid meter"])
+    if disabled:
+        entities.async_update_entity(
+            "sensor.grid_import", disabled_by=er.RegistryEntryDisabler.USER
+        )
     preferences = copy.deepcopy(PREFERENCES)
     consumption = preferences["device_consumption"]
     for meter in consumption:

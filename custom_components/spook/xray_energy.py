@@ -1214,10 +1214,16 @@ def _covers_now(
     )
 
 
-def _of_a_source(energy: EnergyMap, entity_id: str) -> bool:
-    """Return whether a sensor is a source's: it gives or takes, never uses."""
-    sensor = energy.sensors.get(entity_id)
-    return sensor is not None and sensor.source
+def _of_a_source(energy: EnergyMap, statistic_id: str) -> bool:
+    """Return whether a sensor or statistic is a source's: it never uses.
+
+    By what the sources name too, not only by the sensors read: a disabled
+    entity or an external statistic is a source's all the same.
+    """
+    sensor = energy.sensors.get(statistic_id)
+    return (sensor is not None and sensor.source) or statistic_id in (
+        _named_by_sources(energy.sources)
+    )
 
 
 def devices_now(
