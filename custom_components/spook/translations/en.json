@@ -8279,6 +8279,14 @@
         "picture": "Picture",
         "list": "List"
       },
+      "lenses": {
+        "label": "What X-ray looks at",
+        "rooms": "Rooms",
+        "who_uses": "Who uses it",
+        "problems": "Problems",
+        "connections": "Connections",
+        "energy": "Energy"
+      },
       "picture": {
         "label": "The picture of your home. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
         "zoom_in": "Zoom in",
@@ -8568,6 +8576,7 @@
             "medium": "Okay",
             "weak": "Weak",
             "none": "Did not get there",
+            "too_weak": "Too weak",
             "unknown": "No reading"
           },
           "said": {
@@ -8575,6 +8584,7 @@
             "medium": "The link is okay.",
             "weak": "The link is weak. Messages may drop out.",
             "none": "The last message did not get there.",
+            "too_weak": "The link is too weak to count on.",
             "unknown": "There is no reading of how strong the link is."
           },
           "age": {
@@ -8585,7 +8595,7 @@
           "say": {
             "steps": "Steps home, as measured: {count}.",
             "weak": "Weak: {count}.",
-            "none": "Did not get there: {count}.",
+            "too_weak": "Too weak: {count}.",
             "tried": "The last message did not get there."
           },
           "registry": {
@@ -8686,7 +8696,7 @@
         "problems": {
           "not_loaded": "{integration} is set up, but not loaded right now. I show its links once it is.",
           "could_not_read": "{integration} is loaded, but I could not read its links. An update of Home Assistant may have moved them. Updating Spook may help.",
-          "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, turn on last seen in Zigbee2MQTT (advanced.last_seen), then the device's Last seen entity.",
+          "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, set last seen in Zigbee2MQTT (advanced.last_seen) to ISO_8601, ISO_8601_local or epoch, not relative, then turn on the device's Last seen entity.",
           "server_too_old": "{integration} is loaded, but its server is too old to know its links. Updating the server will help.",
           "not_listening": "{integration} is loaded, but I cannot hear through this scanner right now, like a Bluetooth proxy that is offline. I show its links once it listens again."
         }
@@ -8705,6 +8715,197 @@
           "move": "move",
           "open": "open",
           "close": "close"
+        }
+      },
+      "connections": {
+        "protocols": {
+          "zigbee": "Zigbee",
+          "zwave": "Z-Wave",
+          "thread": "Thread and Matter",
+          "bluetooth": "Bluetooth",
+          "wifi": "Wi-Fi"
+        },
+        "oldest": {
+          "exact": "Oldest reading: {when}, {network}",
+          "at_least": "Oldest reading: at least {when}, {network}",
+          "unknown": "Oldest reading: I do not know when, {network}"
+        },
+        "only": {
+          "label": "Show one network",
+          "all": "All"
+        },
+        "legend": {
+          "label": "What the picture means",
+          "passes_on": "Passes others on",
+          "passes_on_text": "a hub, router, proxy or stick",
+          "backbone": "Backbone",
+          "backbone_text": "in its network's colour",
+          "weak": "Weak link",
+          "sleeps": "Sleeps"
+        },
+        "tile": {
+          "zigbee": "Zigbee: {count}.",
+          "zwave": "Z-Wave: {count}.",
+          "thread": "Thread and Matter: {count}.",
+          "bluetooth": "Bluetooth: {count}.",
+          "wifi": "Wi-Fi: {count}.",
+          "hub": "Through a hub I cannot see into: {count}.",
+          "unread": "Nothing I read says how they talk: {count}.",
+          "weak": "With a weak way in: {count}."
+        },
+        "side": {
+          "title": "How your home talks",
+          "lead": "Devices: {devices}. Networks I read: {networks}.",
+          "say": "I draw the backbone of each network: the way in of every device that passes others on, not every link. None of them has a weak way in that I can see.",
+          "say_weak": "I draw the backbone of each network: the way in of every device that passes others on, not every link. Devices with a weak way in: {count}.",
+          "per_network": "Per network",
+          "devices": "Devices: {count}",
+          "weak": "Weak: {count}",
+          "none_weak": "None weak",
+          "cannot_see": "What I cannot see",
+          "not_read": "I could not read {network}",
+          "hub": "{hub} keeps its own network",
+          "hub_text": "Home Assistant only hears the hub, not how the devices behind it reach it. Devices drawn without a line: {count}.",
+          "no_routes": "{network} says how well, not which way",
+          "no_routes_text": "It tells how well each last message arrived, not the way it took. Its devices carry how strong, and no line.",
+          "bluetooth": "Bluetooth has no lines here",
+          "bluetooth_text": "A device carries how well the proxy Home Assistant uses hears it. Every proxy that hears it is on the device's own page.",
+          "unread": "Nothing I read says how these talk: {count}",
+          "unread_text": "Like devices on your network, or in the cloud. They are drawn plain, without a line.",
+          "pick": "Pick a network",
+          "pick_text": "above the picture to see its devices and lines alone."
+        },
+        "weak": {
+          "title": "Weak links",
+          "intro": "Weak: {count}. These first, because they are the ones that drop out.",
+          "none": "None that I can see. No reading I have says weak."
+        },
+        "weak_row": {
+          "link": "{device} only just reaches {to}.",
+          "link_none": "{device} hardly reaches {to}.",
+          "link_unnamed": "{device} only just reaches the next step home.",
+          "link_home": "{device} only just reaches Home Assistant.",
+          "link_home_none": "{device} hardly reaches Home Assistant.",
+          "signal": "Home Assistant only just hears {device}.",
+          "signal_none": "Home Assistant hardly hears {device}.",
+          "signal_wifi": "{device} only just hears its access point.",
+          "signal_wifi_none": "{device} hardly hears its access point.",
+          "tried_at": "The last message of {device} did not get there. It broke at {at}.",
+          "tried_unknown": "The last message of {device} did not get there. Nobody says where it broke.",
+          "in_area": "In {area}.",
+          "no_room": "In no room yet.",
+          "network": "{network}."
+        },
+        "empty": {
+          "title": "Nothing talks over a network I read",
+          "text": "I read Zigbee, Z-Wave, Thread and Matter, and Bluetooth. None of them is set up here, or they have nothing to tell yet.",
+          "rooms": "Back to Rooms"
+        }
+      },
+      "energy": {
+        "when": {
+          "label": "What the Energy lens looks at",
+          "now": "Now",
+          "today": "Today"
+        },
+        "at_least": "at least",
+        "tile": {
+          "on_floor": "{area}, {floor}",
+          "label_value": "Its meters: {value}",
+          "label_at_least": "Its meters: at least {value}",
+          "share_now": "{share}% of the home now",
+          "share_today": "{share}% of today",
+          "under_one_now": "Under 1% of the home now",
+          "under_one_today": "Under 1% of today",
+          "zero_now": "Off right now",
+          "zero_today": "Nothing today",
+          "unknown_now": "No number right now",
+          "unknown_today": "No statistics today",
+          "sensors_now": "Power sensors: {count}",
+          "sensors_today": "Energy sensors: {count}",
+          "measured": "{measured} of {devices} measured",
+          "measured_missing_now": "{measured} of {devices} measured, {count} not reachable",
+          "measured_missing_today": "{measured} of {devices} measured, {count} without statistics today",
+          "nothing": "Nothing measures here",
+          "not_added_up": "Not added up",
+          "missing_now_one": "A meter is not reachable",
+          "missing_now_many": "Meters not reachable: {count}",
+          "missing_today_one": "A meter has no statistics today",
+          "missing_today_many": "Meters without statistics today: {count}"
+        },
+        "source": {
+          "grid": "The grid",
+          "solar": "The sun",
+          "battery": "Batteries",
+          "home": "Your home meter"
+        },
+        "side": {
+          "title_now": "Power right now",
+          "title_today": "Energy today",
+          "now_lead": "{time}. Your home uses",
+          "today_lead": "Since midnight, up to {time}.",
+          "today_lead_nothing": "Since midnight. Nothing is compiled yet today.",
+          "not_set_up_lead_now": "Where power is measured in your home.",
+          "not_set_up_lead_today": "Where energy is measured in your home.",
+          "not_known": "Not known",
+          "so_far": "used so far",
+          "place": "I can place {value} of it.",
+          "place_at_least": "I can place at least {value} of it.",
+          "placed": "Placed {value}",
+          "not_placed": "Not placed {value}",
+          "no_room": "Meters in no room, on no device: {value}.",
+          "no_room_at_least": "Meters in no room, on no device: at least {value}.",
+          "say_most_now": "{device} uses the most right now.",
+          "say_most_today": "{device} used the most today.",
+          "say_nothing_one": "Nothing measures in one room, so I cannot place everything.",
+          "say_nothing_many": "Nothing measures in {count} rooms, so I cannot place everything.",
+          "say_every_room": "Every room measures something.",
+          "say_unknown_now": "None of the grid, the sun or a home meter has a number right now, so I cannot tell what your home uses.",
+          "say_unknown_today": "None of the grid, the sun or a home meter has statistics today yet, so I cannot tell what your home used.",
+          "say_not_set_up": "I show where power is measured, room by room. Until your energy settings say what counts, I add nothing up.",
+          "set_up": "Set up energy in Home Assistant",
+          "why_title": "Why not add them up?",
+          "why_text": "A plug inside a measured group, or a solar inverter, would make the numbers wrong. Your energy settings say what counts, and I follow them.",
+          "over_now": "The meters add up to more than the home uses right now. They are read a moment apart, or one is not fed by the grid.",
+          "over_today": "The meters add up to more than the home used today. One may not be fed by the grid.",
+          "parts_over": "A part measures more than the meter it is in, so the rooms add up to more than the meters do.",
+          "from_title": "Where it comes from",
+          "from_grid_in": "Coming in from the grid.",
+          "from_grid_out": "Going out to the grid.",
+          "from_solar": "Solar panels.",
+          "from_battery_out": "Giving power.",
+          "from_battery_in": "Charging.",
+          "from_home": "What your home meter says.",
+          "from_missing": "No number right now. Counted as 0, like the energy dashboard does.",
+          "missing_today": "No statistics today yet: {names}. Counted as 0, like the energy dashboard does.",
+          "most_now": "Using the most right now",
+          "most_today": "Used the most today",
+          "most_in": "{device}, {area}",
+          "most_at_least": "at least {value}",
+          "not_counted_title": "Not on your energy dashboard",
+          "not_counted_now": "Power sensors: {count}. Rooms: {rooms}.",
+          "not_counted_today": "Energy sensors: {count}. Rooms: {rooms}.",
+          "not_counted_text": "I show them in their room, and leave them out of these numbers.",
+          "not_set_up_found": "What I found",
+          "not_set_up_found_text": "The squares in each room show which devices measure."
+        },
+        "no_statistics": {
+          "title": "I cannot ask the recorder right now",
+          "text": "It may be busy, like when it upgrades its database. Now still works: it reads the states."
+        },
+        "list": {
+          "rooms": "Rooms",
+          "biggest_first": "biggest first"
+        },
+        "legend": {
+          "label": "What the Energy lens shows",
+          "share_now": "Share of the home",
+          "share_today": "Share of today",
+          "measures": "Measures",
+          "measures_text": "and not",
+          "at_least": "At least",
+          "at_least_now": "a meter is not reachable",
+          "at_least_today": "a meter has no statistics today"
         }
       }
     }

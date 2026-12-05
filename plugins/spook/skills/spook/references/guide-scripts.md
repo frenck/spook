@@ -8,7 +8,7 @@ Documentation: https://www.home-assistant.io/docs/script/ and https://www.home-a
 
 Spook's tools for this: `spook__save_config`, `spook__find_usages`, `spook__schedule_script_run`, `spook__exposure_audit`.
 
-See also: [Actions](guide-actions.md), [Modes](guide-modes.md), [Naming](guide-naming.md).
+See also: [Actions](guide-actions.md), [Modes](guide-modes.md), [Naming](guide-naming.md), [Voice](guide-voice.md).
 
 - **Write:** Move steps into a script when more than one automation, button or voice command needs them, or when a person starts them by hand.
 

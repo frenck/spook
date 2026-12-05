@@ -29,9 +29,24 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
 
-def _row(app: InstalledAddon, stats: AddonsStats) -> JsonObjectType:
+# Why the network of an app on the host network has no numbers.
+_HOST_NETWORK = (
+    "not measured: the app is on the host network, and its traffic is not "
+    "counted apart from the machine's"
+)
+# Why the network of an app has no numbers, when nothing was counted and the
+# Supervisor could not say whether the app is on the host network.
+_NOT_CHECKED = (
+    "not known: nothing was counted, and whether the app is on the host "
+    "network could not be checked"
+)
+
+
+def _row(
+    app: InstalledAddon, stats: AddonsStats, *, network_unknown: str | None = None
+) -> JsonObjectType:
     """Return what an app uses, in units people read."""
-    return {
+    row: JsonObjectType = {
         "slug": app.slug,
         "name": app.name,
         "cpu_percent": round(stats.cpu_percent, 1),
@@ -43,6 +58,53 @@ def _row(app: InstalledAddon, stats: AddonsStats) -> JsonObjectType:
         "disk_read": human_bytes(stats.blk_read),
         "disk_written": human_bytes(stats.blk_write),
     }
+    # Zero there is no traffic counted, not no traffic.
+    if network_unknown is not None:
+        row["network_received"] = None
+        row["network_sent"] = None
+        row["network_not_measured"] = network_unknown
+    return row
+
+
+async def _async_network_unknown(
+    client: SupervisorClient, read: list[tuple[InstalledAddon, AddonsStats]]
+) -> dict[str, str]:
+    """Return why the network numbers of an app mean nothing, by its slug.
+
+    Only apps with nothing counted are asked about: an app with traffic
+    counted is on a network of its own. One on the host network is not
+    measured. One the Supervisor could not tell about might be, so its
+    zeros are not known to be zeros either.
+    """
+    silent = [
+        app.slug
+        for app, stats in read
+        if stats.network_rx == 0 and stats.network_tx == 0
+    ]
+    infos = await asyncio.gather(
+        *(client.addons.addon_info(slug) for slug in silent),
+        return_exceptions=True,
+    )
+    unknown: dict[str, str] = {}
+    for slug, info in zip(silent, infos, strict=True):
+        if isinstance(info, SupervisorError):
+            unknown[slug] = _NOT_CHECKED
+            continue
+        if isinstance(info, BaseException):
+            raise info
+        if info.host_network:
+            unknown[slug] = _HOST_NETWORK
+    return unknown
+
+
+async def _async_rows(
+    client: SupervisorClient, page: list[tuple[InstalledAddon, AddonsStats]]
+) -> list[JsonObjectType]:
+    """Return the rows of a page of apps, network numbers only where measured."""
+    unknown = await _async_network_unknown(client, page)
+    return [
+        _row(app, stats, network_unknown=unknown.get(app.slug)) for app, stats in page
+    ]
 
 
 def _unreadable(app: InstalledAddon, err: SupervisorError) -> JsonObjectType:
@@ -78,7 +140,10 @@ class SpookTool(AbstractSpookAppTool):
         "machine right now: CPU, memory used against its limit, network "
         "received and sent, and disk read and written since the app "
         "started. The heaviest on memory first. For every running app, or "
-        "one named. An app the Supervisor could not read is listed as such."
+        "one named. An app on the host network has no network numbers, nor "
+        "has one that might be but could not be checked: those are null, "
+        "with `network_not_measured` saying why. Never read that as no "
+        "traffic. An app the Supervisor could not read is listed as such."
     )
     annotations = READ_ONLY
     doing = "read what the apps use"
@@ -163,7 +228,7 @@ class SpookTool(AbstractSpookAppTool):
         page = read[offset : offset + args["limit"]]
         data: JsonObjectType = {
             "total": len(running),
-            "apps": [_row(app, stats) for app, stats in page],
+            "apps": await _async_rows(client, page),
             "next": _next(offset + len(page), len(read)),
         }
         # Never cut by the limit: an app that could not be read is not one

@@ -9,6 +9,7 @@
  * thing home, each card with its sentences. The picture only turns the row
  * around.
  */
+import { keptQuery } from "../../composables/xray-lens";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
@@ -41,7 +42,7 @@ const sentence = (stop: FocusStop) =>
 /** Another walk, in the view the person came from. */
 const toFocus = (id: string) => ({
   path: focusPath(id),
-  query: route.query.view ? { view: route.query.view } : {},
+  query: keptQuery(route.query),
 });
 
 /** What the badge between a stop and the one before it says. */

@@ -131,8 +131,8 @@
     },
     {
       "id": "hide-an-entity",
-      "hash": "117c81bf6f2ddcf5",
-      "source": "bc464622e89fef5b",
+      "hash": "073cb4e4e63c8170",
+      "source": "b8395981b64f0878",
       "glossary": {
         "Visible": "Visible",
         "Add action": "Ajouter une action",
@@ -170,7 +170,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "unhide-an-entity",
@@ -425,8 +425,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "30ad53a1c705dda1",
-      "source": "15f28b02c736f483",
+      "hash": "be6a3451cc0bacec",
+      "source": "525f6efa934a0e19",
       "glossary": {
         "Name": "Nom",
         "Add action": "Ajouter une action",
@@ -459,10 +459,12 @@
         "newly added action": "nouvelle action",
         "no response": "pas de réponse",
         "string": "chaîne",
+        "list of strings": "liste de chaînes",
+        "list": "liste",
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "set-the-icon-of-an-entity",
@@ -729,8 +731,8 @@
     },
     {
       "id": "get-an-entitys-settings",
-      "hash": "9f14abcb812fd0cb",
-      "source": "72cf10f7383174ce",
+      "hash": "4781e3c870cc5058",
+      "source": "57291d45b7f5eeb9",
       "glossary": {
         "Add action": "Ajouter une action",
         "Entity": "Entité",
@@ -773,7 +775,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

@@ -1124,7 +1124,23 @@ describe("the way home, as measured", () => {
 
   it("says Okay for medium, and that a message did not get there for none", () => {
     expect(strengthWord("medium", t)).toBe("xray.focus.route.strength.medium");
-    expect(strengthWord("none", t)).toBe("xray.focus.route.strength.none");
+    expect(strengthWord("none", t, true)).toBe(
+      "xray.focus.route.strength.none",
+    );
+  });
+
+  it("says too weak for a none nobody tried a message over", () => {
+    // Link quality 0 in a table, or a Bluetooth device under -100 dBm: a
+    // reading, not a message that did not arrive.
+    expect(strengthWord("none", t)).toBe("xray.focus.route.strength.too_weak");
+    expect(strengthWord("weak", t, true)).toBe(
+      "xray.focus.route.strength.weak",
+    );
+
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { strength: "none" })];
+    const [only] = readRoute(focus, undefined).hops;
+    expect(hopSentence(only!, t)).toContain("xray.focus.route.said.too_weak");
   });
 
   it("says a hop worked out from who hears whom is probably the way", () => {
@@ -1142,7 +1158,7 @@ describe("the way home, as measured", () => {
     expect(readRoute(focus, undefined).hops[0]!.probably).toBe(false);
   });
 
-  it("tells the steps, and how many are weak or did not get there", () => {
+  it("tells the steps, and how many are weak or too weak", () => {
     const focus = measuredClimate();
     focus.route = [
       hop("climate", "kitchen", { strength: "none" }),
@@ -1151,7 +1167,7 @@ describe("the way home, as measured", () => {
     expect(routeSummary(readRoute(focus, undefined), t)).toEqual([
       'xray.focus.route.say.steps {"count":2}',
       'xray.focus.route.say.weak {"count":1}',
-      'xray.focus.route.say.none {"count":1}',
+      'xray.focus.route.say.too_weak {"count":1}',
     ]);
     expect(routeSummary(readRoute(focusOf(), undefined), t)).toEqual([]);
   });
@@ -1193,6 +1209,8 @@ describe("how old the route is", () => {
     );
   });
 
+  // The cases of `test_older` in `tests/test_xray_links.py`: the backend
+  // and the page give one route one age.
   it("takes the older of two, and unknown over both", () => {
     const early = { at: "2026-12-04T08:00:00Z", exact: false };
     const late = { at: "2026-12-04T10:00:00Z", exact: true };
@@ -1208,6 +1226,8 @@ describe("how old the route is", () => {
     });
   });
 
+  // The cases of `test_older_is_exact_only_when_both_are` in
+  // `tests/test_xray_links.py`.
   it("says at least when the other hop is only at least, even a later one", () => {
     // Measured at 10:00 or before: it may be older than the exact 08:00.
     const exact = { at: "2026-12-04T08:00:00Z", exact: true };
@@ -1368,6 +1388,15 @@ describe("the page of a device", () => {
     expect(
       (document.activeElement as HTMLElement).dataset.xrayFocusHeading,
     ).toBeDefined();
+  });
+
+  it("goes back to the whole home in the view and the lens it came from", async () => {
+    const { hass } = withFocus(climate);
+    await mountPanel(hass, "/xray/device/climate?view=list&lens=connections");
+    await flushPromises();
+
+    const home = document.querySelector("[data-xray-focus-main] a")!;
+    expect(home.getAttribute("href")).toBe("/xray?view=list&lens=connections");
   });
 
   it("lands before the breadcrumb and the walk, so Tab goes on to them", async () => {

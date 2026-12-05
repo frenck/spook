@@ -25,6 +25,18 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
 
 
+def _segment(area_registry: ar.AreaRegistry, segment: dict[str, Any]) -> dict[str, Any]:
+    """Return a segment with the names of its areas, and the IDs of those gone."""
+    row: dict[str, Any] = {**segment, "areas": []}
+    for area_id in segment["area_ids"]:
+        if area := area_registry.async_get_area(area_id):
+            row["areas"].append(area.name)
+        else:
+            # A deleted area stays in the mapping: said, not dropped.
+            row.setdefault("unknown_areas", []).append(area_id)
+    return row
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -40,8 +52,10 @@ class SpookTool(AbstractSpookTool):
         "vacuum.get_segments action. An area with segments is one the "
         "vacuum.clean_area action, and asking to clean that room, can send "
         "it to. A segment without areas is not set up yet: that is done in "
-        "the vacuum's entity settings. Vacuums that cannot clean by room "
-        "are left out."
+        "the vacuum's entity settings. `unknown_areas` lists the area IDs a "
+        "segment is set up for that no longer exist: an area that was "
+        "deleted, which cleaning that room no longer reaches. Vacuums that "
+        "cannot clean by room are left out."
     )
     # The vacuum may ask its cloud for its map.
     annotations = ToolAnnotations(
@@ -104,15 +118,7 @@ class SpookTool(AbstractSpookTool):
         answers = cast("dict[str, dict[str, Any]]", response)
         for vacuum, answer in answers.items():
             segments = [
-                {
-                    **segment,
-                    "areas": [
-                        area.name
-                        for area_id in segment["area_ids"]
-                        if (area := area_registry.async_get_area(area_id))
-                    ],
-                }
-                for segment in answer["segments"]
+                _segment(area_registry, segment) for segment in answer["segments"]
             ]
             vacuums[vacuum] = {
                 "segments": segments,

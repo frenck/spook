@@ -58,18 +58,16 @@ lines:
       A default of 0 fits a counter or a power draw and misleads for a
       temperature. Think about what should happen when the sensor is gone.
     docs: https://www.home-assistant.io/docs/templating/patterns/#safe-numbers-from-a-sensor
+  - rule: zero_degrees_passes
+  - rule: default_never_used
   - write: >-
-      Catch a missing value with default(value, true), or with has_value for
-      a state. Where 0, false or an empty text is a real value, test for
-      is none.
+      Where 0, false or an empty text is a real value, test for is none
+      instead of default(value, true).
     not: >-
-      default(value) after state_attr, and default on states() at all. And
       default(20, true) on a temperature that can be zero.
     why: >-
-      default alone only replaces a value that is undefined. state_attr gives
-      none, which is defined, and states gives the text unknown. With true,
-      default replaces everything that counts as false: none, and 0, false
-      and an empty text with it.
+      With true, default replaces everything that counts as false: none, and
+      0, false and an empty text with it.
     docs: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
   - write: >-
       Quote a template that fits on one line with double quotes, and use

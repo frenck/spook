@@ -420,7 +420,7 @@ def is_pattern_reference(value: str) -> bool:
     return "*" in value
 
 
-def _collect_ids(value: Any) -> set[str]:
+def collect_ids(value: Any) -> set[str]:
     """Return the plain string IDs in a config value.
 
     Templated values cannot be resolved statically, the ``all``/``none``
@@ -458,7 +458,7 @@ def _walk(config: Any, targets: ExtractedTargets) -> None:
         if key not in config:
             continue
 
-        ids = _collect_ids(config[key])
+        ids = collect_ids(config[key])
 
         if key == "device_id":
             # Some integrations take a `device_id` of their own making as

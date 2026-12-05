@@ -1,0 +1,125 @@
+title: Voice
+summary: >-
+  What a voice assistant can reach and what it is exposed to by itself, the
+  names and aliases it hears, sentence triggers, pipelines and the preferred
+  one, and what a sentence test does and does not tell.
+docs:
+  - https://www.home-assistant.io/voice_control/
+  - https://www.home-assistant.io/voice_control/best_practices/
+  - https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
+tools:
+  - spook__exposure_audit
+  - spook__set_exposure
+  - spook__test_sentence
+  - spook__list_pipelines
+  - spook__create_pipeline
+  - spook__update_pipeline
+  - spook__set_preferred_pipeline
+  - spook__pipeline_runs
+  - spook__assistant_setup_check
+see_also:
+  - naming
+  - scripts
+  - notifications
+lines:
+  - write: >-
+      Look first: spook__exposure_audit says, per assistant, what it can see
+      and control, the locks, alarms, covers and cameras by name, and
+      whether new entities are exposed to it by themselves.
+    not: >-
+      Exposing more because a command did not work, before reading what is
+      exposed now.
+    why: >-
+      Everything exposed is something the assistant can be talked into
+      using. More entities also make matching slower, and an AI agent more
+      expensive per request.
+    docs: https://www.home-assistant.io/voice_control/best_practices/#expose-the-minimum-entities
+  - write: >-
+      Know what expose_new_entities does. When it is on, and it is for Assist
+      unless the person turned it off, new entities of the common kinds are
+      exposed by themselves: lights, switches, covers (garage doors and gates
+      too), climate, fans, humidifiers, media players, scenes, to-do lists,
+      vacuums and water heaters, plus door, window, motion and presence
+      sensors, and temperature, humidity and air quality sensors.
+    not: >-
+      Assuming nothing new reaches the assistant until somebody exposes it.
+    why: >-
+      A new garage door opener is then a voice command the day it is paired.
+      Locks, alarms and cameras are not exposed this way, and neither are
+      hidden entities or configuration and diagnostic ones.
+    docs: https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
+  - write: >-
+      Ask before exposing a lock, an alarm, a garage door or a gate, or a
+      camera. Expose with spook__set_exposure, per assistant.
+    why: >-
+      Whoever can talk to that assistant can then use it: a visitor, a
+      television, a speaker by an open window.
+    docs: https://www.home-assistant.io/voice_control/voice_remote_expose_devices/
+  - write: >-
+      Give things people talk to the names they say. Add an alias for every
+      other way they call it, for another language they speak, and for areas
+      and floors too. The naming topic has the rest.
+    not: >-
+      Renaming an entity ID to make it easier to say.
+    why: >-
+      Assist matches what is said against names and aliases of entities,
+      areas and floors. Google Assistant uses the aliases too.
+    docs: https://www.home-assistant.io/voice_control/aliases/
+  - write: >-
+      Check the domain and the device class of what people talk to. A valve
+      on a switch is better as a valve, with Change device type of a switch.
+      A window sensor needs device class window.
+    why: >-
+      Assist picks its verbs from them. "Open the main valve" does not work
+      on a switch, and "is the bedroom window open" does not work on a
+      binary sensor without a device class.
+    docs: https://www.home-assistant.io/voice_control/best_practices/#check-domains-and-device-classes
+  - write: >-
+      For a sentence of the person's own, use a sentence trigger: trigger:
+      conversation with the sentences under command. Set the answer with
+      set_conversation_response in that automation.
+    not: >-
+      Expecting a sentence trigger to work with an AI agent that does not
+      prefer handling commands locally.
+    why: >-
+      Sentence triggers use the built-in agent. An AI agent only tries them
+      first with Prefer handling commands locally turned on in its pipeline.
+    docs: https://www.home-assistant.io/integrations/conversation/#sentence-triggers
+    kind: triggers
+    example: |
+      - alias: "Somebody says it is party time"
+        trigger: conversation
+        command:
+          - "[it's ]party time"
+          - "start the party"
+  - write: >-
+      Test a sentence with spook__test_sentence. It says what the built-in
+      agent understands and what it would target, without doing anything.
+    not: >-
+      Reading a match as proof that an AI agent will do the same.
+    why: >-
+      It only tests the built-in agent. An AI agent decides for itself and
+      cannot be tested this way: have the person try it, then read the run
+      with spook__pipeline_runs.
+    docs: https://www.home-assistant.io/voice_control/troubleshooting/#test-a-sentence-per-language-without-voice-without-executing-commands
+  - write: >-
+      Read how a pipeline is set up with spook__list_pipelines before changing
+      one: its language, agent, speech engines and the voice devices that use
+      it. Ask before changing which one is preferred, or renaming one.
+    why: >-
+      The preferred pipeline is used wherever no other is picked, voice
+      devices left on preferred included, so changing it moves those
+      devices along. A voice device picks its pipeline by name, so a renamed
+      pipeline loses its devices to the preferred one.
+    docs: https://www.home-assistant.io/voice_control/voice_remote_local_assistant/#installing-a-local-assist-pipeline
+  - write: >-
+      When a voice device fails and the app works, run
+      spook__assistant_setup_check.
+    not: >-
+      Selecting an API for administrators only, like Spook's or Home
+      Assistant's administrator API, on the agent of a voice pipeline.
+    why: >-
+      A voice request has no user of its own. Home Assistant then refuses
+      that agent all of its APIs, so it fails on every voice device and only
+      works in the app for an administrator.
+    docs: https://www.home-assistant.io/voice_control/voice_remote_local_assistant/#letting-an-assistant-act-as-a-user

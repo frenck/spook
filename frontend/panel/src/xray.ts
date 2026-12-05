@@ -458,6 +458,17 @@ export const pack = (areas: DrawnArea[], width: number): PackedLine[] => {
   });
 };
 
+/**
+ * How tall what a lens draws in a tile and in No room yet makes them. The
+ * squares of Rooms by default. A lens with more in a tile, like Connections
+ * with an icon per device, gets taller tiles: the same areas, in the same
+ * order, on the same storeys.
+ */
+export interface Sizes {
+  tile: (area: DrawnArea, width: number, say: string | undefined) => number;
+  corner: (count: number) => number;
+}
+
 /** Areas packed into a box this wide, from here. Returns their height. */
 const storey = (
   tiles: PlacedTile[],
@@ -465,14 +476,18 @@ const storey = (
   x: number,
   y: number,
   width: number,
-  options: { minHeight: number; outside?: boolean; sayOf: SayOf },
+  options: { minHeight: number; outside?: boolean; sayOf: SayOf; sizes: Sizes },
 ): number => {
   const top = y;
   for (const line of pack(areas, width)) {
     const height = Math.max(
       options.minHeight,
       ...line.map((placed) =>
-        tileHeight(placed.area, placed.width, options.sayOf(placed.area)),
+        options.sizes.tile(
+          placed.area,
+          placed.width,
+          options.sayOf(placed.area),
+        ),
       ),
     );
     for (const placed of line) {
@@ -509,7 +524,7 @@ const rowWidth = (areas: DrawnArea[]): number =>
   );
 
 /** The house: a roof, storeys, the ground. For two floors or more. */
-const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
+const layoutHouse = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
   const x0 = HOUSE_X;
   const width = HOUSE_WIDTH;
   const inner = width - 32;
@@ -540,6 +555,7 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
     const rowHeight = storey([], gable.areas, 0, 0, gableWidth, {
       minHeight: 78,
       sayOf,
+      sizes,
     });
     const belowApex = Math.max(
       (halfRow / halfRoof) * (eaves + 8 - apex),
@@ -552,7 +568,7 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
       x0 + (width - gableWidth) / 2,
       gableTop,
       gableWidth,
-      { minHeight: 78, sayOf },
+      { minHeight: 78, sayOf, sizes },
     );
     rails.push({ floor: gable, y: gableTop + height / 2 });
     eaves = Math.max(eaves, gableTop + height + 14);
@@ -565,6 +581,7 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
       height = storey(tiles, floor.areas, x0 + 16, y, inner, {
         minHeight: 128,
         sayOf,
+        sizes,
       });
     } else {
       emptyFloors.push({ x: x0 + 16, y, width: inner, height, floor });
@@ -584,7 +601,7 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
           x: columnX,
           y: 104,
           width: COLUMN_WIDTH,
-          height: cornerHeight(home.noRoom.length),
+          height: sizes.corner(home.noRoom.length),
         }
       : undefined;
 
@@ -599,7 +616,11 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
       (sum, area, index) =>
         sum +
         (index > 0 ? GAP : 0) +
-        storey(probe, [area], 0, 0, COLUMN_WIDTH, { minHeight: 84, sayOf }),
+        storey(probe, [area], 0, 0, COLUMN_WIDTH, {
+          minHeight: 84,
+          sayOf,
+          sizes,
+        }),
       0,
     );
     const columnTop = ground - 14 - columnHeight;
@@ -614,6 +635,7 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
             minHeight: 84,
             outside: true,
             sayOf,
+            sizes,
           }) + GAP;
       }
       looseHead = {
@@ -639,6 +661,7 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
           minHeight: 96,
           outside: true,
           sayOf,
+          sizes,
         });
     }
   }
@@ -674,7 +697,7 @@ const layoutHouse = (home: Home, sayOf: SayOf): Layout => {
 };
 
 /** One roof: a card with a soft ridge, floors as shelves. For one floor or none. */
-const layoutRoof = (home: Home, sayOf: SayOf): Layout => {
+const layoutRoof = (home: Home, sayOf: SayOf, sizes: Sizes): Layout => {
   const x0 = HOUSE_X;
   const width = HOUSE_WIDTH;
   const inner = width - 36;
@@ -700,6 +723,7 @@ const layoutRoof = (home: Home, sayOf: SayOf): Layout => {
       height = storey(tiles, areas, x0 + 18, y, inner, {
         minHeight: 118,
         sayOf,
+        sizes,
       });
     } else if (floor) {
       emptyFloors.push({ x: x0 + 18, y, width: inner, height, floor });
@@ -732,7 +756,7 @@ const layoutRoof = (home: Home, sayOf: SayOf): Layout => {
           x: columnX,
           y: first,
           width: COLUMN_WIDTH,
-          height: cornerHeight(home.noRoom.length),
+          height: sizes.corner(home.noRoom.length),
         }
       : undefined;
 
@@ -757,6 +781,7 @@ const layoutRoof = (home: Home, sayOf: SayOf): Layout => {
         minHeight: 92,
         outside: true,
         sayOf,
+        sizes,
       });
   }
 
@@ -779,8 +804,15 @@ const layoutRoof = (home: Home, sayOf: SayOf): Layout => {
 export const shapeOf = (home: Home): Shape =>
   home.floors.length >= 2 ? "house" : "roof";
 
+/** The squares of Rooms. */
+const SQUARES: Sizes = { tile: tileHeight, corner: cornerHeight };
+
 /** Where everything of this home goes. */
-export const layoutHome = (home: Home, sayOf: SayOf): Layout =>
+export const layoutHome = (
+  home: Home,
+  sayOf: SayOf,
+  sizes: Sizes = SQUARES,
+): Layout =>
   shapeOf(home) === "house"
-    ? layoutHouse(home, sayOf)
-    : layoutRoof(home, sayOf);
+    ? layoutHouse(home, sayOf, sizes)
+    : layoutRoof(home, sayOf, sizes);

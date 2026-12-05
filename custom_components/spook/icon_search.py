@@ -30,6 +30,7 @@ from .word_matching import (
     PREFIX_MIN_LENGTH,
     WordField,
     best_cover,
+    best_partial_cover,
     forms,
     phrasings,
     words,
@@ -73,6 +74,11 @@ _PREFIX = 0.7
 # Naming an icon exactly, separators aside, counts three times: `heat pump`
 # is `heat-pump`, before `heat-pump-off`.
 _EXACT = 3
+
+# A word that matched nothing halves the score of a partial match, the way
+# the search of the catalog weighs one. Only when nothing matched every
+# word, and at most half the words may match nothing.
+_MISSING = 0.5
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,14 +282,33 @@ class _Indexed:
             best *= _EXACT
         return best
 
+    def partial_score(self, phrasing: list[str]) -> float | None:
+        """Return how well a phrasing matches with words left over, or None.
+
+        `pellet stove` still finds a `stove` where there is no pellet stove.
+        """
+        if len(phrasing) < 2:  # noqa: PLR2004
+            return None
+
+        covered = best_partial_cover(
+            phrasing, self._match, optional=(), optional_weight=0
+        )
+        if covered is None:
+            return None
+
+        score, _whys, missing = covered
+        if not missing or len(missing) * 2 > len(phrasing):
+            return None
+        return score * _MISSING ** len(missing)
+
 
 def _haystack(icon: Icon) -> str:
     """Return every text of an icon run together, to rule it out quickly."""
     return "".join(words(" ".join((icon.name, *icon.keywords, *icon.english))))
 
 
-def _can_match(haystack: str, split: list[list[str]]) -> bool:
-    """Return whether an icon can match any phrasing at all.
+def _can_match(haystack: str, split: list[list[str]], *, partly: bool = False) -> bool:
+    """Return whether an icon can match any phrasing at all, or only partly.
 
     Splitting an icon into its fields is the slow part, and of thousands of
     icons a search matches a handful. Whatever way a word matches, it is
@@ -298,29 +323,42 @@ def _can_match(haystack: str, split: list[list[str]]) -> bool:
             word_forms = (*word_forms, f"{word[:-1]}ies")
         return any(form in haystack for form in word_forms)
 
-    return any(all(_found(word) for word in phrasing) for phrasing in split)
+    seen = any if partly else all
+    return any(seen(_found(word) for word in phrasing) for phrasing in split)
 
 
-def search(icon_sets: IconSets, queries: Sequence[str]) -> list[Icon]:
-    """Return the icons matching any of the phrasings, best first.
-
-    An icon scores by its best phrasing. Of two that score the same, the
-    shorter name first: `lamp` before `lamp-outline`.
-    """
-    split = phrasings(queries)
+def _scored(
+    icon_sets: IconSets, split: list[list[str]], *, partly: bool
+) -> list[tuple[float, Icon]]:
+    """Return the icons matching any phrasing, in full or partly, with their score."""
     scored: list[tuple[float, Icon]] = []
     for icon, haystack in zip(icon_sets.icons, icon_sets.haystacks, strict=True):
-        if not _can_match(haystack, split):
+        if not _can_match(haystack, split, partly=partly):
             continue
 
         indexed = _Indexed(icon)
+        score_of = indexed.partial_score if partly else indexed.score
         scores = [
-            score
-            for phrasing in split
-            if (score := indexed.score(phrasing)) is not None
+            score for phrasing in split if (score := score_of(phrasing)) is not None
         ]
         if scores:
             scored.append((max(scores), icon))
+    return scored
+
+
+def search(icon_sets: IconSets, queries: Sequence[str]) -> tuple[list[Icon], bool]:
+    """Return the icons matching any of the phrasings, best first, and whether partly.
+
+    An icon scores by its best phrasing. Of two that score the same, the
+    shorter name first: `lamp` before `lamp-outline`. Only when nothing
+    matches every word of a phrasing, what matches all but a word or so is
+    found instead.
+    """
+    split = phrasings(queries)
+    partly = False
+    if not (scored := _scored(icon_sets, split, partly=False)):
+        partly = True
+        scored = _scored(icon_sets, split, partly=True)
 
     scored.sort(key=lambda hit: (-hit[0], len(hit[1].name), hit[1].icon))
-    return [icon for _, icon in scored]
+    return [icon for _, icon in scored], partly

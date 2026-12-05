@@ -6,11 +6,13 @@ from typing import TYPE_CHECKING, Any, override
 
 import probatio
 
+from homeassistant.components.energy.data import EnergyManager
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....energy_devices import DEVICES, async_add_devices
+from ....energy_devices import async_add_devices
 from ....energy_tools import (
+    DEVICE_PLACES,
     ENERGY_DOMAIN,
     ENERGY_ENTITY_ID_DESCRIPTION,
     FILLS_IN,
@@ -23,10 +25,12 @@ from ....energy_tools import (
     estimate_next_to_meter,
     is_place_on_dashboard,
     lookup_sensor,
+    names_taken,
     new_item,
     on_dashboard,
     place_words,
     sensor_refusal,
+    unique_name,
 )
 from ....llm_tools import AbstractSpookTool, error
 
@@ -73,18 +77,27 @@ def _already(
 
 def _misasked(args: Mapping[str, Any], place: str) -> str | None:
     """Return why what is asked does not go together, or None."""
+    # Gas devices came with Home Assistant 2026.12. Before that, the energy
+    # manager drops a list it does not know without a word.
+    if PLACES[place].key not in EnergyManager.default_preferences():
+        return (
+            "This version of Home Assistant cannot put a sensor on the energy "
+            f"dashboard as {place_words(place)}: that came with Home "
+            "Assistant 2026.12. Nothing changed on the energy dashboard."
+        )
+
     if "included_in" not in args:
         return None
 
-    if place != "device":
+    if place not in DEVICE_PLACES:
         return (
             "Only an individual device can be part of another one. Leave "
             "'included_in' out for a source."
         )
     if not args["included_in"].strip():
         return (
-            "'included_in' is empty. Give the energy sensor of the individual "
-            "device it is part of, or leave it out."
+            "'included_in' is empty. Give the sensor of the individual device "
+            "it is part of, or leave it out."
         )
     return None
 
@@ -113,7 +126,7 @@ def _already_or_twice(
 
 def _device_fields(args: Mapping[str, Any], place: str) -> dict[str, str | None]:
     """Return what is asked for an individual device, besides its energy."""
-    if place != "device":
+    if place not in DEVICE_PLACES:
         return {}
 
     fields: dict[str, str | None] = {}
@@ -122,6 +135,37 @@ def _device_fields(args: Mapping[str, Any], place: str) -> dict[str, str | None]
     if upstream := (args.get("included_in") or "").strip().lower():
         fields["included_in_stat"] = upstream
     return fields
+
+
+def _with_unique_name(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass: HomeAssistant,
+    preferences: Mapping[str, Any],
+    state: State,
+    place: str,
+    args: dict[str, Any],
+    warnings: list[str],
+) -> dict[str, Any]:
+    """Return what is asked, with a name the dashboard does not show already.
+
+    Without a name, the dashboard shows the sensor's, which may be the name
+    of another device on it: the area goes along then. A name given by the
+    person stays, with a word when it is taken.
+    """
+    taken = names_taken(hass, preferences, place)
+    if given := (args.get("name") or "").strip():
+        if given.casefold() in taken:
+            warnings.append(
+                f"The energy dashboard shows {given!r} for "
+                f"{taken[given.casefold()]} already, so two devices look the same."
+            )
+        return args
+
+    name, not_unique = unique_name(hass, state.name, state.entity_id, taken)
+    if not_unique is not None:
+        warnings.append(not_unique)
+    if name is None:
+        return args
+    return {**args, "name": name}
 
 
 # A tool does one thing, so it has one method to show.
@@ -136,7 +180,9 @@ class SpookTool(AbstractSpookTool):
         "Put one sensor on the energy dashboard of Home Assistant, with the "
         "energy dashboard's own checks first. As an individual device by "
         "default: an energy sensor (kWh) of one appliance, with its power "
-        "sensor along when it is made from one. Or as a solar source (the "
+        "sensor along when it is made from one. Or the water or gas meter of "
+        "one appliance, as an individual water or gas device. Or as a solar "
+        "source (the "
         "energy the panels made), a gas source or a water source, each a "
         "single meter, with no prices. Not the grid and not a home battery: "
         "those pair meters and carry prices, and are set up by the user "
@@ -168,8 +214,9 @@ class SpookTool(AbstractSpookTool):
                 "as",
                 description=(
                     "Where it goes: 'device' for an individual device "
-                    "(default), 'solar' for solar production, 'gas' or "
-                    "'water' for the meter of the house."
+                    "(default), 'water_device' or 'gas_device' for the water "
+                    "or gas meter of one appliance, 'solar' for solar "
+                    "production, 'gas' or 'water' for the meter of the house."
                 ),
                 default="device",
             ): probatio.In(list(PLACES)),
@@ -177,17 +224,20 @@ class SpookTool(AbstractSpookTool):
                 "name",
                 description=(
                     "The name the energy dashboard shows. Leave it out for "
-                    "the name of the sensor."
+                    "the name of the sensor, or that name with its area when "
+                    "another device on the dashboard shows that name already."
                 ),
             ): probatio.All(str, probatio.Length(min=1)),
             probatio.Optional(
                 "included_in",
                 description=(
-                    "Only for an individual device: the energy sensor of the "
+                    "Only for an individual device: the sensor of the "
                     "individual device it is part of, which measures its "
                     "energy too, like 'sensor.heat_pump_energy' for its "
                     "compressor. That one has to be on the dashboard as an "
-                    "individual device already."
+                    "individual device of the same kind already. "
+                    "spook__energy_gaps suggests one where the registries "
+                    "show it."
                 ),
             ): probatio.All(str, probatio.Length(min=1)),
         }
@@ -207,8 +257,10 @@ class SpookTool(AbstractSpookTool):
         # sensor is unavailable can still get a new name.
         preferences = await async_preferences(hass)
         entity_id = args["entity_id"].strip().lower()
-        if place == "device" and is_place_on_dashboard(preferences, entity_id, place):
-            return await self._async_add_device(hass, entity_id, args, None)
+        if place in DEVICE_PLACES and is_place_on_dashboard(
+            preferences, entity_id, place
+        ):
+            return await self._async_add_device(hass, entity_id, place, args, None)
 
         if isinstance(state := _usable_sensor(hass, entity_id, place), ToolResult):
             return state
@@ -234,8 +286,11 @@ class SpookTool(AbstractSpookTool):
         ) is not None:
             checked.warnings.append(estimate)
 
-        if place == "device":
-            add = self._async_add_device(hass, state.entity_id, args, checked)
+        if place in DEVICE_PLACES:
+            args = _with_unique_name(
+                hass, preferences, state, place, args, checked.warnings
+            )
+            add = self._async_add_device(hass, state.entity_id, place, args, checked)
         else:
             add = self._async_add_source(hass, state, place, args, checked.warnings)
         return await add
@@ -244,6 +299,7 @@ class SpookTool(AbstractSpookTool):
     async def _async_add_device(
         hass: HomeAssistant,
         entity_id: str,
+        place: str,
         args: dict[str, Any],
         checked: Checked | None,
     ) -> ToolResult:
@@ -256,8 +312,9 @@ class SpookTool(AbstractSpookTool):
             done = await async_add_devices(
                 hass,
                 [entity_id],
-                _device_fields(args, "device"),
+                _device_fields(args, place),
                 checked=None if checked is None else {entity_id: checked},
+                place=place,
             )
         except ServiceValidationError as err:
             # Home Assistant leaves the full stop off a translated message.
@@ -269,7 +326,7 @@ class SpookTool(AbstractSpookTool):
         device = next(
             (
                 item
-                for item in (await async_preferences(hass)).get(DEVICES) or []
+                for item in (await async_preferences(hass)).get(PLACES[place].key) or []
                 if item["stat_consumption"] == entity_id
             ),
             {},
@@ -277,7 +334,7 @@ class SpookTool(AbstractSpookTool):
         state = hass.states.get(entity_id)
         data: dict[str, Any] = {
             "entity_id": entity_id,
-            "as": "device",
+            "as": place,
             "name": device.get("name") or (state.name if state else entity_id),
             "power_entity_id": device.get("stat_rate"),
             "included_in": device.get("included_in_stat"),
@@ -286,7 +343,7 @@ class SpookTool(AbstractSpookTool):
         if done.added:
             note = (
                 f"{entity_id} is on the energy dashboard now, as "
-                f"{place_words('device')}. {FILLS_IN}"
+                f"{place_words(place)}. {FILLS_IN}"
             )
             return ToolResult(
                 data={
@@ -301,7 +358,7 @@ class SpookTool(AbstractSpookTool):
         if done.changed:
             note = (
                 f"{entity_id} was on the energy dashboard as "
-                f"{place_words('device')} already, and has what was asked now."
+                f"{place_words(place)} already, and has what was asked now."
             )
             return ToolResult(
                 data={"action": "updated", "changed": True, **data, "note": note}
@@ -309,7 +366,7 @@ class SpookTool(AbstractSpookTool):
 
         note = (
             f"{entity_id} is on the energy dashboard as "
-            f"{place_words('device')} already, with what was asked. Nothing "
+            f"{place_words(place)} already, with what was asked. Nothing "
             "changed."
         )
         return ToolResult(

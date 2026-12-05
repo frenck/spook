@@ -7,6 +7,7 @@ wants more asks for that one device.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -28,6 +29,7 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
     from .xray import Model
+    from .xray_energy import EnergyMap
     from .xray_links.link import Link, Signal
 
 THING_DESCRIPTION = (
@@ -68,10 +70,18 @@ KNOWN_DESCRIPTION = (
     "`known_from` says how the network knows: `route_table` from the "
     "device's own routing table, `child` from the parent that names it as "
     "its child, `hearing` worked out from who hears whom, `tried` a link a "
-    "message was tried over and did not arrive by, with strength `none` "
-    "where it broke. A route worked "
+    "message was tried over and did not arrive by, never the way in use. A "
+    "route worked "
     "out from hearing is the likely one: say 'probably', like 'probably "
-    "straight to the coordinator'."
+    "straight to the coordinator'. Bluetooth has no mesh: a device is "
+    "heard by every scanner in range, and `uses` is the one Home Assistant "
+    "picks to hear it, its route one hop straight to that scanner. That is "
+    "how it is heard: a connection to it may go through another scanner. "
+    "`strength` is in words. `none` is the lowest: say 'too weak', as the "
+    "page does, like link quality 0 or a Bluetooth device under -100 dBm, "
+    "which may still be heard. Only on a `tried` link is `none` where a "
+    "message did not get there: say 'did not get there'. Null when nobody "
+    "measured it: no reading, never weak."
 )
 
 #: What a model needs to know about how old a link is.
@@ -84,8 +94,23 @@ MEASURED_DESCRIPTION = (
     "old. `at` null means nobody knows when. A link that rests on more "
     "than one reading, like a route from one table and its strength from "
     "another, is as old as the oldest of them. Always tell the age with the "
-    "strength: Zigbee networks read their tables every few hours, and a "
-    "device that sleeps is as old as its last word."
+    "strength: Zigbee Home Automation reads its tables every four hours "
+    "unless you set it otherwise, and a device that sleeps is as old as "
+    "its last word. Spook never makes a network read sooner."
+)
+
+#: What a model needs to know about which networks have links at all.
+NETWORKS_DESCRIPTION = (
+    "Spook reads five networks. Zigbee through Zigbee Home Automation: "
+    "routes. Zigbee through Zigbee2MQTT: only how well each device's last "
+    "message arrived, never a route. Matter and Thread: who hears whom, an "
+    "end device's parent, and a router probably straight to a border router "
+    "it hears; a Wi-Fi device only how well it hears its access point. "
+    "Z-Wave through Z-Wave JS: the route of the last message Home "
+    "Assistant sent the device, each hop as strong as the device's answer "
+    "came back over it; when that message did not get there, no route, "
+    "only the way it was last tried. "
+    "Bluetooth: which scanners hear a device."
 )
 
 
@@ -308,3 +333,92 @@ def not_read_says(
             f"{disabled.get('script', 0)} scripts."
         )
     return said
+
+
+#: What a model needs to know about how X-ray adds up power and energy.
+ENERGY_COUNTING_DESCRIPTION = (
+    "Only what the energy settings of Home Assistant count is added up, each "
+    "meter once, so the numbers agree with the energy dashboard. A meter that "
+    "is part of another (like a dishwasher inside a kitchen group) counts in "
+    "its own room, and only the rest stays in the room of the meter it is "
+    "part of. The grid, solar panels and batteries are where the energy "
+    "comes from, never part of a room. `at_least` means a meter there had "
+    "no number, so the real value is higher: say 'at least'. A room without "
+    "one meter with a number is null: not known, never 0. `parts_over` "
+    "means the parts of a meter in that room measured more than the meter "
+    "itself, measured a moment apart: its rest counts as 0. `home_missing` "
+    "names the sources without a number, counted as 0 the way the energy "
+    "dashboard counts them, like solar panels at night. Sensors the "
+    "energy settings do not name are never added up: "
+    "`not_on_energy_dashboard` counts them, `rooms_not_counted` names the "
+    "rooms where only such sensors measure, and spook__energy_gaps lists "
+    "them."
+)
+
+
+def energy_rooms(
+    model: Model,
+    energy: EnergyMap,
+    rooms: Iterable[Mapping[str, Any]],
+    unit: str,
+) -> list[JsonObjectType]:
+    """Return what each room places, by name, with how many devices measure.
+
+    Biggest first, a room not known last. No room yet is the one with no
+    name. A device counts in each room one of its sensors is in, which is
+    the device's own unless a sensor has a room of its own.
+    """
+    measuring: dict[str | None, set[str]] = defaultdict(set)
+    for sensor in energy.sensors.values():
+        if sensor.device_id in model.devices:
+            measuring[sensor.area_id].add(sensor.device_id)
+
+    found: list[JsonObjectType] = []
+    for room in sorted(
+        rooms, key=lambda room: (room["value"] is None, -(room["value"] or 0.0))
+    ):
+        area_id = room["area"]
+        area = model.areas.get(area_id) if area_id else None
+        found.append(
+            {
+                "area": area.name if area is not None else None,
+                unit: room["value"],
+                "at_least": room["at_least"],
+                "parts_over": room["parts_over"],
+                "devices_measuring": len(measuring.get(area_id, ())),
+            }
+        )
+    return found
+
+
+def rooms_measuring_nothing(model: Model, energy: EnergyMap) -> list[str]:
+    """Return the names of the rooms where no sensor measures power or energy."""
+    measured = {sensor.area_id for sensor in energy.sensors.values()}
+    return [area.name for area in model.areas.values() if area.id not in measured]
+
+
+def rooms_not_counted(
+    model: Model, energy: EnergyMap, rooms: Iterable[Mapping[str, Any]]
+) -> list[str]:
+    """Return the names of the rooms that measure, where nothing is counted.
+
+    Their sensors are not in the energy settings, or measure what `rooms`
+    is not about, like energy only when it is about power now.
+    """
+    counted = {room["area"] for room in rooms}
+    return sorted(
+        area.name
+        for area in model.areas.values()
+        if area.id not in counted
+        and any(
+            sensor.area_id == area.id and not sensor.source
+            for sensor in energy.sensors.values()
+        )
+    )
+
+
+def not_on_energy_dashboard(energy: EnergyMap) -> int:
+    """Return how many power and energy sensors the energy settings do not name."""
+    return sum(
+        not sensor.counted and not sensor.source for sensor in energy.sensors.values()
+    )

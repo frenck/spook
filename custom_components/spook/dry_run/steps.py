@@ -41,6 +41,11 @@ from .conditions import async_check_conditions
 from .plain import plain
 from .reading import NotKnown, render, uses_random
 from .unknown import Unknown
+from .waits import (
+    async_step_delay,
+    async_step_wait_for_trigger,
+    async_step_wait_template,
+)
 from .walk import CANNOT_TELL, CONDITION_FAILED, ERROR, STOPPED, Ended, StepError
 
 if TYPE_CHECKING:
@@ -49,17 +54,13 @@ if TYPE_CHECKING:
     from .walk import Walk
 
 # Where the walk stops, by step kind, with why. Each is for a later round:
-# time passing, waiting for the house, loops and runs side by side, and
-# what acts outside the action registry.
+# loops and runs side by side, and what acts outside the action registry.
 NOT_WALKED_YET: Final = {
     cv.SCRIPT_ACTION_ACTIVATE_SCENE: "it turns on a scene",
-    cv.SCRIPT_ACTION_DELAY: "it waits, and the house may change meanwhile",
     cv.SCRIPT_ACTION_DEVICE_AUTOMATION: "it is a device action",
     cv.SCRIPT_ACTION_FIRE_EVENT: "it fires an event",
     cv.SCRIPT_ACTION_PARALLEL: "it runs steps side by side",
     cv.SCRIPT_ACTION_REPEAT: "it repeats steps",
-    cv.SCRIPT_ACTION_WAIT_FOR_TRIGGER: "it waits for a trigger",
-    cv.SCRIPT_ACTION_WAIT_TEMPLATE: "it waits for a template",
 }
 
 
@@ -108,6 +109,7 @@ async def _async_walk_step(walk: Walk, step: dict[str, Any], path: str) -> None:
         raise Ended(CANNOT_TELL, at=path, why=f"Spook does not know a {kind} step")
 
     continue_on_error = step.get(CONF_CONTINUE_ON_ERROR, False)
+    walk.errors_pass += bool(continue_on_error)
     try:
         await handler(walk, step, path)
     except StepError as err:
@@ -125,6 +127,8 @@ async def _async_walk_step(walk: Walk, step: dict[str, Any], path: str) -> None:
         if not (end.how == ERROR and end.recoverable and continue_on_error):
             raise
         _note_error_passed_over(walk, path, end.details["error"])
+    finally:
+        walk.errors_pass -= bool(continue_on_error)
 
 
 def _note_error_passed_over(walk: Walk, path: str, message: str) -> None:
@@ -290,6 +294,13 @@ async def _async_step_stop(walk: Walk, step: dict[str, Any], path: str) -> None:
 
     details: dict[str, Any] = {"at": path, "stop": message}
     if (response_variable := step.get(CONF_RESPONSE_VARIABLE)) is not None:
+        response = walk.variables.get(response_variable)
+        if isinstance(response, Unknown) and response.maybe_missing:
+            raise Ended(
+                CANNOT_TELL,
+                at=path,
+                why=f"whether it ends with an error is not known: {response.reason}",
+            )
         if response_variable in walk.variables:
             details["response"] = plain(walk.variables[response_variable])
         else:
@@ -327,9 +338,12 @@ WALKED: Final[dict[str, Callable[[Walk, dict[str, Any], str], Awaitable[None]]]]
     cv.SCRIPT_ACTION_CALL_SERVICE: async_walk_call,
     cv.SCRIPT_ACTION_CHECK_CONDITION: _async_step_condition,
     cv.SCRIPT_ACTION_CHOOSE: _async_step_choose,
+    cv.SCRIPT_ACTION_DELAY: async_step_delay,
     cv.SCRIPT_ACTION_IF: _async_step_if,
     cv.SCRIPT_ACTION_SEQUENCE: _async_step_sequence,
     cv.SCRIPT_ACTION_SET_CONVERSATION_RESPONSE: _async_step_set_conversation_response,
     cv.SCRIPT_ACTION_STOP: _async_step_stop,
     cv.SCRIPT_ACTION_VARIABLES: _async_step_variables,
+    cv.SCRIPT_ACTION_WAIT_FOR_TRIGGER: async_step_wait_for_trigger,
+    cv.SCRIPT_ACTION_WAIT_TEMPLATE: async_step_wait_template,
 }

@@ -150,15 +150,48 @@ async def _async_findings(
     await async_warm_rename_suggestions(hass, [entity_id for entity_id, _ in decoded])
     referenced_by = _async_referenced_by(hass, owner)
     found["findings"] = [
-        {
-            **async_explain_warmed_unknown_entity(
-                hass, entity_id, referenced_by=referenced_by
-            ),
-            **qualifiers,
-        }
+        _with_a_fix(
+            {
+                **async_explain_warmed_unknown_entity(
+                    hass, entity_id, referenced_by=referenced_by
+                ),
+                **qualifiers,
+            }
+        )
         for entity_id, qualifiers in decoded
     ]
     return found
+
+
+def _with_a_fix(finding: JsonObjectType) -> JsonObjectType:
+    """Return a finding, with the swap to its one candidate when it has one.
+
+    Only one: with more, or none, there is nothing to pick for the person.
+    Not for a reference with capitals in it: the swap reads an entity ID in
+    lower case, and finds a place that wrote it otherwise nowhere, or, when
+    it differs in case only, the two the same.
+    """
+    candidates = finding.get("candidates")
+    if not isinstance(candidates, list) or len(candidates) != 1:
+        return finding
+    reference = str(finding["reference"])
+    if reference != reference.lower():
+        return finding
+
+    return {
+        **finding,
+        "replace_with": {
+            "tool": "spook__replace_reference",
+            "arguments": {
+                "old": finding["reference"],
+                "new": candidates[0]["entity_id"],
+            },
+            "note": (
+                "Without confirm it only lists the places it would change: "
+                "show them to the person, and confirm once they agree."
+            ),
+        },
+    }
 
 
 # A tool does one thing, so it has one method to show.
@@ -174,7 +207,10 @@ class SpookTool(AbstractSpookTool):
         "the Repairs dashboard, the fix options it offers, and the raw details "
         "Spook worked out. Also, as data, what it found and where: for a "
         "missing entity whether it was deleted or renamed, and the entity "
-        "it was likely meant to be, with why and how alike the names are."
+        "it was likely meant to be, with why and how alike the names are. "
+        "A finding with one candidate has replace_with: the "
+        "spook__replace_reference call that swaps it, with its arguments. "
+        "Not when the two differ in case only: that is fixed by hand."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

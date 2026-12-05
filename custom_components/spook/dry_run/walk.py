@@ -77,6 +77,15 @@ class Walk:  # pylint: disable=too-many-instance-attributes
     trigger: TriggerData | None = None
     #: The saved automation or script walked; None for a draft.
     entity_id: str | None = None
+    #: How many steps around the one walked now, itself included, have
+    #: continue_on_error: an error an integration raises there passes, and
+    #: the run goes on without what the failing step would have set.
+    errors_pass: int = 0
+    #: The persistent notifications an earlier step of this run created or
+    #: took away, by their ID: what is shown then, or None when nothing is.
+    #: Shown with text that is not known: why, under "unknown". A later
+    #: step reads these, not what Home Assistant shows now.
+    notifications: dict[str, dict[str, Any] | None] = field(default_factory=dict)
 
     def enter_scope(self) -> None:
         """Start a nested sequence, with variables of its own, as a run does."""

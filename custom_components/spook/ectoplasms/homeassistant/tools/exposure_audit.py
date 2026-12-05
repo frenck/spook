@@ -17,6 +17,7 @@ from ....voice_tools import (
     ASSISTANT_NAMES,
     CLOUD_NOT_SET_UP,
     IN_USE,
+    SENSITIVE_DOMAINS,
     STATUS_NOTES,
     assistant_status,
     exposed_entities,
@@ -27,10 +28,6 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, State
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
-
-# What lets an assistant in, or shows it what is inside: the entities to
-# look at first. In this order, the front door before the blinds.
-_SENSITIVE_DOMAINS = ("lock", "alarm_control_panel", "cover", "camera")
 
 
 def _row(state: State) -> JsonObjectType:
@@ -43,7 +40,7 @@ def _row(state: State) -> JsonObjectType:
 
 def _sensitive_first(state: State) -> tuple[int, str]:
     """Sort the sensitive entities by how much they let in, then by ID."""
-    return (_SENSITIVE_DOMAINS.index(state.domain), state.entity_id)
+    return (SENSITIVE_DOMAINS.index(state.domain), state.entity_id)
 
 
 def _audit(
@@ -54,7 +51,7 @@ def _audit(
         state for state in states if is_exposed(hass, assistant, state.entity_id)
     ]
     sensitive = sorted(
-        (state for state in exposed if state.domain in _SENSITIVE_DOMAINS),
+        (state for state in exposed if state.domain in SENSITIVE_DOMAINS),
         key=_sensitive_first,
     )
     per_domain = Counter(state.domain for state in exposed)

@@ -56,6 +56,14 @@ async def test_create_energy_sensor(
     assert entry.options["round"] == 3  # noqa: PLR2004
     assert entry.options["max_sub_interval"] == {"hours": 0, "minutes": 5, "seconds": 0}
 
+    # The answer says what it chose, the same as the helper holds, and why.
+    settings = result.data["settings"]
+    for setting in ("method", "unit_prefix", "unit_time", "round", "max_sub_interval"):
+        assert settings[setting] == entry.options[setting], setting
+        assert settings["why"][setting], setting
+    assert "five minutes" in settings["why"]["max_sub_interval"]
+    assert "kWh" in settings["why"]["unit_prefix"]
+
     state = hass.states.get(entity_id)
     assert state is not None
     assert state.attributes["unit_of_measurement"] == "kWh"

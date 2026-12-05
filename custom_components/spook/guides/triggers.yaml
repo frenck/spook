@@ -1,7 +1,8 @@
 title: Triggers
 summary: >-
   Which trigger to reach for, how the ones named after a thing are written,
-  what they skip, and how the state trigger reads to, from and for.
+  what they skip, how the state trigger reads to, from and for, and when
+  one of Spook's own fits better.
 docs:
   - https://www.home-assistant.io/docs/automation/trigger/
   - https://www.home-assistant.io/docs/automation/targets/
@@ -194,3 +195,62 @@ lines:
       A template that reads trigger.to_state.state fails in exactly those
       cases.
     docs: https://www.home-assistant.io/docs/automation/trigger-data/#state-triggers
+  - write: >-
+      Prefer Home Assistant's own trigger when it does the same as one of
+      Spook's: door.opened with a floor or a label as the target, over
+      spook.state_changed on the same doors.
+    why: >-
+      Home Assistant's own trigger keeps working without Spook. It takes
+      areas, floors and labels as a target, and follows them as they change:
+      a door that gets the label later is watched too.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#choosing-a-trigger
+  - write: >-
+      Reach for a Spook trigger when Home Assistant has none that does it.
+      spook.state_changed picks entities by domain, integration or device
+      class across the whole house, without a target, leaves things out
+      again, and rides out a short dropout with blip_tolerance. So
+      device_class: door alone is every door in the entity registry, the
+      one added next year and hidden ones included, but no configuration
+      or diagnostic entity. Add a domain, like domain: binary_sensor, and
+      those are in it too. A disabled door has no state. It is watched
+      once it is enabled, from its first change on: the state it comes
+      back with is not a change. A door sensor without a unique ID is
+      not in it, not even named as a target: the device class comes from
+      the entity registry. Give that one its own spook.state_changed
+      trigger, with the sensor as the target and no device_class, which
+      watches that sensor only. Look the others up with
+      spook__search_catalog, like
+      spook.stale for a sensor that fell silent, spook.recovered for one
+      back after a real absence, spook.cron, spook.debounce and
+      spook.flapping, and the conditions spook.cooldown and
+      spook.is_available.
+    not: >-
+      A long list of entity IDs nobody keeps up to date, or a template that
+      loops over every state, where a Spook trigger says it in one line.
+    why: >-
+      A list of entities only watches what was there when it was written. A
+      device class follows the house: a sensor added later is in it as soon
+      as it is in the entity registry.
+    docs: https://www.home-assistant.io/docs/automation/trigger/#choosing-a-trigger
+    kind: triggers
+    example: |
+      - alias: "A door stays open for five minutes, the garage left out"
+        trigger: spook.state_changed
+        options:
+          domain: binary_sensor
+          device_class: door
+          exclude_target:
+            area_id: garage
+          to: "on"
+          for: "00:05:00"
+          blip_tolerance: "00:00:30"
+  - write: >-
+      Say in the description that the automation needs Spook, when it uses a
+      trigger or a condition of Spook's. Their names start with spook.
+    not: >-
+      A Spook trigger in a blueprint for people who may not have Spook.
+    why: >-
+      Without Spook installed and loaded, Home Assistant cannot set the
+      automation up: it shows as unavailable, with a repair that it failed
+      to set up, until Spook is back.
+    docs: https://www.home-assistant.io/docs/automation/troubleshooting/#automation-is-unavailable-after-an-update-automation-is-unavailable-or-failed-to-set-up

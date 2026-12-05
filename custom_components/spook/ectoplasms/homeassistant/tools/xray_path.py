@@ -16,6 +16,7 @@ from ....xray_links.link import route_known, route_of
 from ....xray_tools import (
     KNOWN_DESCRIPTION,
     MEASURED_DESCRIPTION,
+    NETWORKS_DESCRIPTION,
     NODE_DESCRIPTION,
     THING_DESCRIPTION,
     async_find_device,
@@ -57,8 +58,13 @@ class SpookTool(AbstractSpookTool):
         "knows it, like a Zigbee sensor to a router plug to the "
         "coordinator, each hop with its `strength`. `route_known` says "
         "whether that route reaches Home Assistant. An empty route means "
-        "no network Spook reads knows it, not that there is none. "
-        f"{KNOWN_DESCRIPTION} {MEASURED_DESCRIPTION} {NODE_DESCRIPTION} "
+        "no network Spook reads knows it, not that there is none: like a "
+        "device of Zigbee2MQTT, a Z-Wave device whose last message did not "
+        "get there, or a network Spook could not read right now. "
+        "`spook__xray_weak_links` lists the hop where that Z-Wave message "
+        "broke, when Z-Wave says, if it is among the weakest it returns. "
+        f"{NETWORKS_DESCRIPTION} {KNOWN_DESCRIPTION} {MEASURED_DESCRIPTION} "
+        f"{NODE_DESCRIPTION} "
         "Use it to answer "
         "questions like 'how does this sensor reach Home Assistant' or "
         "'which coordinator is this on'."

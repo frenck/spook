@@ -9,6 +9,7 @@
  * for a way worked out from who hears whom. Never a colour alone. An ordered
  * list in the order a screen reader hears it, a sentence per hop.
  */
+import { keptQuery } from "../../composables/xray-lens";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
@@ -41,7 +42,7 @@ const location = useRoute();
 
 const toFocus = (id: string) => ({
   path: focusPath(id),
-  query: location.query.view ? { view: location.query.view } : {},
+  query: keptQuery(location.query),
 });
 
 const hops = computed(() => props.route.hops);
@@ -226,8 +227,9 @@ const isPicked = (node: RouteNode) =>
           aria-hidden="true"
         >
           <span class="xray-route-pill">
+            <!-- A cross only where a message did not get there. -->
             <UIcon
-              v-if="hops[index]!.strength === 'none'"
+              v-if="hops[index]!.strength === 'none' && hops[index]!.tried"
               name="i-mdi-close"
               class="size-3.5"
             />
@@ -240,7 +242,7 @@ const isPicked = (node: RouteNode) =>
               <template v-if="hops[index]!.tried">
                 {{
                   t("xray.focus.route.tried_pill", {
-                    strength: strengthWord(hops[index]!.strength, t),
+                    strength: strengthWord(hops[index]!.strength, t, true),
                   })
                 }}
               </template>

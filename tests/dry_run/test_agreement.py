@@ -125,6 +125,30 @@ AUTOMATIONS: Final = {
         {"action": "light.turn_on", "target": _LOUNGE, "enabled": False},
         {"action": "light.turn_off", "target": _HALL, "enabled": "{{ 1 == 1 }}"},
     ],
+    # Waits that take no time: what they leave in `wait` is what core leaves.
+    "waits_that_take_no_time": [
+        {"delay": 0},
+        {
+            "wait_template": "{{ is_state('binary_sensor.door', 'on') }}",
+            "timeout": 30,
+        },
+        {"action": "notify.phone", "data": {"message": "{{ wait }}"}},
+        {"wait_template": "{{ is_state('switch.coffee', 'on') }}", "timeout": 0},
+        {"action": "notify.phone", "data": {"message": "{{ wait }}"}},
+        {
+            "wait_for_trigger": [{"trigger": "event", "event_type": "never"}],
+            "timeout": "{{ 0 }}",
+        },
+        {"action": "notify.phone", "data": {"message": "{{ wait }}"}},
+        {"action": "light.turn_on", "target": _HALL},
+    ],
+    # Core sets the new `wait` before it checks the template: this one reads
+    # completed false, not the true of the wait before, and times out.
+    "a_wait_template_that_reads_wait": [
+        {"wait_template": "{{ is_state('binary_sensor.door', 'on') }}"},
+        {"wait_template": "{{ wait.completed }}", "timeout": 0},
+        {"action": "notify.phone", "data": {"message": "{{ wait }}"}},
+    ],
     "an_unavailable_entity": [
         {
             "action": "light.turn_on",

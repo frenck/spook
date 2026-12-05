@@ -14,7 +14,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
+from unittest.mock import patch
 
+import probatio
 from pytest_homeassistant.common import async_mock_service
 
 from homeassistant.config import async_hass_config_yaml
@@ -111,6 +113,7 @@ _SCENES = """
 
 _NEW_AUTOMATION = {
     "alias": "Lights out",
+    "description": "A draft of the tests.",
     "triggers": [{"trigger": "state", "entity_id": "light.kitchen", "to": "off"}],
     "actions": [{"action": "light.turn_off", "target": {"entity_id": "light.kitchen"}}],
 }
@@ -164,6 +167,16 @@ async def _call(
     )
     await hass.async_block_till_done()
     return result
+
+
+async def _delete(hass: HomeAssistant, user: MockUser, entity_id: str) -> ToolResult:
+    """Delete the way a model does: list first, then confirm with its token."""
+    listed = await _call(hass, _DELETE, user, entity_id=entity_id)
+    if listed.error:
+        return listed
+    return await _call(
+        hass, _DELETE, user, entity_id=entity_id, confirm=listed.data["confirm"]
+    )
 
 
 def _text(hass: HomeAssistant, name: str) -> str:
@@ -334,7 +347,12 @@ async def test_what_home_assistant_does_not_take_is_not_saved(
         _SAVE,
         hass_admin_user,
         kind="automation",
-        config={"alias": "Broken", "triggers": [{"trigger": "nope"}], "actions": []},
+        config={
+            "alias": "Broken",
+            "description": "A draft of the tests.",
+            "triggers": [{"trigger": "nope"}],
+            "actions": [],
+        },
     )
 
     assert result.error
@@ -355,6 +373,7 @@ async def test_what_is_refused_for_what_a_rule_is_about_says_where_to_read(
         kind="automation",
         config={
             "alias": "Never",
+            "description": "A draft of the tests.",
             "triggers": [
                 {
                     "trigger": "numeric_state",
@@ -385,7 +404,12 @@ async def test_what_is_refused_for_another_reason_sends_nowhere(
         _SAVE,
         hass_admin_user,
         kind="automation",
-        config={"alias": "Broken", "triggers": [{"trigger": "nope"}], "actions": []},
+        config={
+            "alias": "Broken",
+            "description": "A draft of the tests.",
+            "triggers": [{"trigger": "nope"}],
+            "actions": [],
+        },
     )
 
     assert result.error
@@ -406,6 +430,7 @@ async def test_what_is_refused_and_no_trigger_at_all_is_still_refused(
         kind="automation",
         config={
             "alias": "Odd",
+            "description": "A draft of the tests.",
             "triggers": [
                 {"trigger": ["state"]},
                 {"trigger": "time_pattern", "minutes": "/5"},
@@ -446,7 +471,12 @@ async def test_what_is_refused_stays_refused_when_the_linter_fails(
         _SAVE,
         hass_admin_user,
         kind="automation",
-        config={"alias": "Broken", "triggers": [{"trigger": "nope"}], "actions": []},
+        config={
+            "alias": "Broken",
+            "description": "A draft of the tests.",
+            "triggers": [{"trigger": "nope"}],
+            "actions": [],
+        },
     )
 
     assert result.error
@@ -644,7 +674,7 @@ async def test_writes_need_a_signed_in_administrator(
         assert result.error
 
         result = await _call(
-            hass, _DELETE, user, entity_id="automation.wake_up", confirm=True
+            hass, _DELETE, user, entity_id="automation.wake_up", confirm="0123456789ab"
         )
         assert result.error
 
@@ -661,6 +691,82 @@ async def test_delete_shows_what_uses_it_first(
     assert result.data["action"] == "nothing_deleted"
     assert result.data["used_by_total"] == 1
     assert result.data["used_by"][0]["id"] == "automation.wake_up"
+    assert result.data["confirm"]
+    assert "morning" in _file(hass, "scripts.yaml")
+    assert hass.states.get("script.morning") is not None
+
+
+async def test_delete_refuses_a_confirm_of_another_list(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a script changed since the list keeps its token from deleting it."""
+    listed = await _call(hass, _DELETE, hass_admin_user, entity_id="script.morning")
+    changed = await _call(
+        hass,
+        _SAVE,
+        hass_admin_user,
+        kind="script",
+        entity_id="script.morning",
+        config={"alias": "Morning", "sequence": [{"delay": 2}]},
+    )
+    assert not changed.error, changed.data
+
+    result = await _call(
+        hass,
+        _DELETE,
+        hass_admin_user,
+        entity_id="script.morning",
+        confirm=listed.data["confirm"],
+    )
+
+    assert result.error
+    assert "Nothing was deleted" in result.data["error"]
+    assert "morning" in _file(hass, "scripts.yaml")
+    assert hass.states.get("script.morning") is not None
+
+
+async def test_delete_refuses_a_save_while_it_looked(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a save that lands while it looks for usages is not deleted over."""
+    listed = await _call(hass, _DELETE, hass_admin_user, entity_id="script.morning")
+    found = config_writing.async_used_by
+
+    async def _saved_meanwhile(*args: Any, **kwargs: Any) -> list[dict[str, str]]:
+        used_by = await found(*args, **kwargs)
+        _write(
+            hass,
+            "scripts.yaml",
+            _text(hass, "scripts.yaml").replace("Morning", "Good morning"),
+        )
+        return used_by
+
+    with patch(
+        "custom_components.spook.ectoplasms.homeassistant.tools.delete_config.async_used_by",
+        _saved_meanwhile,
+    ):
+        result = await _call(
+            hass,
+            _DELETE,
+            hass_admin_user,
+            entity_id="script.morning",
+            confirm=listed.data["confirm"],
+        )
+
+    assert result.error
+    assert "Nothing was deleted" in result.data["error"]
+    assert "morning" in _file(hass, "scripts.yaml")
+
+
+async def test_delete_takes_no_yes_without_the_list(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the old confirm set to true deletes nothing: only a token does."""
+    with pytest.raises(probatio.Invalid):
+        await _call(
+            hass, _DELETE, hass_admin_user, entity_id="script.morning", confirm=True
+        )
+
     assert "morning" in _file(hass, "scripts.yaml")
     assert hass.states.get("script.morning") is not None
 
@@ -717,9 +823,7 @@ async def test_delete_once_confirmed(
     """Test a confirmed delete takes out that one, and its entity, only."""
     kept_before = _stored(hass, case.file, case.kept)
 
-    result = await _call(
-        hass, _DELETE, hass_admin_user, entity_id=case.entity_id, confirm=True
-    )
+    result = await _delete(hass, hass_admin_user, case.entity_id)
 
     assert not result.error, result.data
     assert result.data["action"] == "deleted"
@@ -1230,9 +1334,7 @@ async def test_delete_hands_back_what_it_deleted(
     shown = await _call(hass, _DELETE, hass_admin_user, entity_id="scene.night")
     assert "before" not in shown.data
 
-    result = await _call(
-        hass, _DELETE, hass_admin_user, entity_id="scene.night", confirm=True
-    )
+    result = await _delete(hass, hass_admin_user, "scene.night")
 
     assert not result.error, result.data
     assert result.data["before"] == {
@@ -1277,9 +1379,7 @@ async def test_delete_of_a_script_without_an_alias_says_to_give_it_one(
     _write(hass, "scripts.yaml", _SCRIPTS + "nameless:\n  sequence:\n    - delay: 1\n")
     await hass.services.async_call("script", "reload", blocking=True)
 
-    result = await _call(
-        hass, _DELETE, hass_admin_user, entity_id="script.nameless", confirm=True
-    )
+    result = await _delete(hass, hass_admin_user, "script.nameless")
 
     assert not result.error, result.data
     assert result.data["before"] == {"sequence": [{"delay": 1}]}
@@ -1301,9 +1401,7 @@ async def test_delete_of_a_script_with_an_alias_says_nothing_of_one(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """Test the undo of a script with an alias does not ask for one."""
-    result = await _call(
-        hass, _DELETE, hass_admin_user, entity_id="script.evening", confirm=True
-    )
+    result = await _delete(hass, hass_admin_user, "script.evening")
 
     assert not result.error, result.data
     assert "alias" not in result.data["undo"]

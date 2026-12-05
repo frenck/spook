@@ -8,7 +8,7 @@ Documentation: https://www.home-assistant.io/docs/automation/editor/ and https:/
 
 Spook's tools for this: `spook__find_usages`, `spook__describe`, `spook__notes`, `spook__save_config`, `spook__delete_config`, `spook__replace_reference`, `spook__list_backups`, `spook__create_backup`.
 
-See also: [Naming](guide-naming.md), [Testing and traces](guide-testing.md), [Blueprints](guide-blueprints.md).
+See also: [Naming](guide-naming.md), [Testing and traces](guide-testing.md), [Blueprints](guide-blueprints.md), [Maintenance](guide-maintenance.md).
 
 - **Write:** Before changing, renaming or deleting anything, find what uses it with spook__find_usages, and read the notes on it.
 

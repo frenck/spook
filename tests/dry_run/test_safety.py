@@ -72,6 +72,7 @@ _ALLOWED_IMPORTS: Final = {
     "copy",
     "dataclasses",
     "datetime",
+    "functools",
     "re",
     "typing",
     "jinja2",
@@ -105,8 +106,13 @@ _ALLOWED_IMPORTS: Final = {
 # From these, only these names: the rest of them acts.
 _ONLY_THESE: Final = {
     "homeassistant.helpers": {"config_validation", "entity_registry"},
-    "homeassistant.util": {"dt"},
-    "homeassistant.helpers.service": {"async_prepare_call_from_config"},
+    "homeassistant.util": {"dt", "slugify"},
+    # Rendering a call, and reading what the actions say of their fields.
+    "homeassistant.helpers.service": {
+        "async_get_all_descriptions",
+        "async_get_cached_service_description",
+        "async_prepare_call_from_config",
+    },
 }
 
 
@@ -173,11 +179,6 @@ def test_every_step_kind_of_home_assistant_is_decided() -> None:
 # Every step kind the walk stops at, and every call that would start
 # another run, each as the last step after the kinds it walks.
 _STOPPING_STEPS: Final = {
-    "delay": {"delay": 5},
-    "wait_template": {"wait_template": "{{ is_state('light.hall', 'on') }}"},
-    "wait_for_trigger": {
-        "wait_for_trigger": [{"trigger": "state", "entity_id": "light.hall"}]
-    },
     "repeat": {"repeat": {"count": 2, "sequence": [{"action": "light.toggle"}]}},
     "parallel": {"parallel": [{"action": "switch.turn_on"}]},
     "event": {"event": "spooky", "event_data": {"boo": True}},

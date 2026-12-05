@@ -262,8 +262,15 @@ async def test_delete_a_person(
     hass: HomeAssistant, hass_admin_user: MockUser, anne: User
 ) -> None:
     """Confirmed, the person goes, and the user account stays."""
+    listed = await async_call_tool(
+        hass, _DELETE, hass_admin_user, entity_id="person.anne"
+    )
     result = await async_call_tool(
-        hass, _DELETE, hass_admin_user, entity_id="person.anne", confirm=True
+        hass,
+        _DELETE,
+        hass_admin_user,
+        entity_id="person.anne",
+        confirm=listed.data["confirm"],
     )
     await hass.async_block_till_done()
 
@@ -286,8 +293,15 @@ async def test_delete_a_tag(
         options={"name": "Front door", "tag_id": "04-91-5c-22"},
     )
 
+    listed = await async_call_tool(
+        hass, _DELETE, hass_admin_user, entity_id="tag.front_door"
+    )
     result = await async_call_tool(
-        hass, _DELETE, hass_admin_user, entity_id="tag.front_door", confirm=True
+        hass,
+        _DELETE,
+        hass_admin_user,
+        entity_id="tag.front_door",
+        confirm=listed.data["confirm"],
     )
     await hass.async_block_till_done()
 

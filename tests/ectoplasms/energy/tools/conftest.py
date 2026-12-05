@@ -48,6 +48,7 @@ ENERGY_TOOLS = {
     "spook__add_to_energy",
     "spook__create_energy_sensor",
     "spook__energy_gaps",
+    "spook__energy_report",
     "spook__energy_setup",
     "spook__energy_validate",
     "spook__remove_energy_device",

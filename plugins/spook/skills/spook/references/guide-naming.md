@@ -8,7 +8,7 @@ Documentation: https://www.home-assistant.io/docs/configuration/customizing-enti
 
 Spook's tools for this: `spook__search`, `spook__rename_impact`, `spook__replace_reference`, `spook__exposure_audit`.
 
-See also: [Changing and removing](guide-changing.md), [Automations](guide-automations.md), [Scripts](guide-scripts.md), [Organizing](guide-organizing.md).
+See also: [Changing and removing](guide-changing.md), [Automations](guide-automations.md), [Scripts](guide-scripts.md), [Organizing](guide-organizing.md), [Voice](guide-voice.md).
 
 - **Write:** Never rename or change an entity ID. To call something differently, change its name, give it an alias for voice, or set the name on a card.
 

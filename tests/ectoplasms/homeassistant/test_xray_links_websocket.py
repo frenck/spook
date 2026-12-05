@@ -23,8 +23,14 @@ from custom_components.spook.xray_links.link import (
     LinkReader,
 )
 from tests.bare_spook_helpers import bare_spook
-from tests.test_xray_links import BEDROOM_SENSOR, HALLWAY_PLUG, STRANGER, House
-from tests.xray_zigbee import Zigbee
+from tests.test_xray_links import (
+    BEDROOM_SENSOR,
+    HALLWAY_PLUG,
+    KITCHEN_PLUG,
+    STRANGER,
+    House,
+)
+from tests.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -54,7 +60,7 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """Leave the stand-in network not loaded, once the test is done."""
     yield
     for entry in hass.config_entries.async_entries():
-        if entry.domain in ("zha", "broken", "shared", "scanner", "tried"):
+        if entry.domain in ("zha", "broken", "shared", "scanner", "tried", "joining"):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -106,7 +112,24 @@ async def test_the_links_of_the_home(
         "from_name",
         "to_name",
         "route_for",
+        "behind",
     }
+    # Who leans on a route: its own device first, then by name. A link two
+    # nodes only hear each other over carries nobody.
+    behind = {
+        (link["from_node"], link["to_node"], link["uses"]): link["behind"]
+        for link in result["links"]
+    }
+    assert behind[KITCHEN_PLUG, COORDINATOR, True] == [
+        house.kitchen,
+        house.sensor,
+        house.hallway,
+    ]
+    assert behind[HALLWAY_PLUG, KITCHEN_PLUG, True] == [house.hallway, house.sensor]
+    assert behind[BEDROOM_SENSOR, HALLWAY_PLUG, True] == [house.sensor]
+    assert all(not things for (_, _, uses), things in behind.items() if not uses), (
+        behind
+    )
     # Zigbee nodes share their next hops: no route is anyone's own.
     assert {link["route_for"] for link in result["links"]} == {None}
     assert {link["from_node"] for link in result["links"]} == {
@@ -378,6 +401,63 @@ def _loaded(hass: HomeAssistant, domain: str, title: str) -> MockConfigEntry:
     entry.add_to_hass(hass)
     entry.mock_state(hass, ConfigEntryState.LOADED)
     return entry
+
+
+async def test_a_device_that_joins_while_the_links_are_read_leans(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a device registered while a network is read is on its own link.
+
+    Like a Matter node that joins while its topology is read: the link
+    names it, so who leans on the link is worked out after the read.
+    """
+    # Set once the page asks: reads before that, at the start, find nothing.
+    asked: list[bool] = []
+
+    class Joining(LinkReader):
+        """A network whose node gets its device while it is read."""
+
+        domain = "joining"
+        protocol = "zwave"
+
+        @override
+        async def async_read(self) -> Found:
+            """Register the device, then say its link."""
+            if not asked:
+                return Found()
+            device = dr.async_get(self.hass).async_get_or_create(
+                config_entry_id=self.entry.entry_id,
+                identifiers={("joining", "new")},
+                name="New lock",
+            )
+            return Found(
+                links=(
+                    _link(
+                        self.entry,
+                        "5",
+                        "1",
+                        from_device=device.id,
+                        to_device=None,
+                        to_home=True,
+                    ),
+                )
+            )
+
+    monkeypatch.setitem(xray_links.READERS, "joining", Joining)
+    _loaded(hass, "joining", "Z-Wave")
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+    await _call(client, type=LINKS)
+    asked.append(True)
+
+    response = await _call(client, type=LINKS)
+
+    assert response["success"], response
+    (link,) = response["result"]["links"]
+    assert link["behind"] == [link["from"]]
 
 
 async def test_the_networks_a_heard_device_is_heard_through(

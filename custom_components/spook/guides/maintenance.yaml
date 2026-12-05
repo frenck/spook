@@ -1,0 +1,160 @@
+title: Maintenance
+summary: >-
+  Updates, backups, apps and the Marketplace: read before installing, have a
+  backup that can come back, and know that what comes from the Marketplace is
+  code from GitHub nobody at Home Assistant reviewed.
+docs:
+  - https://www.home-assistant.io/common-tasks/general/updating/
+  - https://www.home-assistant.io/common-tasks/general/backups/
+  - https://www.home-assistant.io/common-tasks/os/apps/
+  - https://www.home-assistant.io/integrations/marketplace/
+tools:
+  - spook__list_updates
+  - spook__release_notes
+  - spook__install_update
+  - spook__skip_update
+  - spook__list_backups
+  - spook__create_backup
+  - spook__app_search
+  - spook__app_info
+  - spook__app_install
+  - spook__app_set_options
+  - spook__app_set_settings
+  - spook__app_stats
+  - spook__app_uninstall
+  - spook__marketplace_search
+  - spook__marketplace_info
+  - spook__marketplace_installed
+  - spook__marketplace_install
+  - spook__marketplace_set_version
+  - spook__marketplace_uninstall
+  - spook__marketplace_add_repository
+  - spook__marketplace_warnings
+  - spook__xray_single_points
+see_also:
+  - changing
+  - devices_and_networks
+  - energy
+lines:
+  - write: >-
+      Install an update only when the person asks. Read the release notes
+      with them first, with spook__release_notes, and for Home Assistant
+      itself the backward-incompatible changes.
+    not: >-
+      Updating everything because updates are waiting.
+    why: >-
+      An update can change or remove what an automation uses. The notes say
+      what to look out for before, not after.
+    docs: https://www.home-assistant.io/common-tasks/general/updating/#updating-home-assistant-itself
+  - write: >-
+      Make a backup before an update of Home Assistant itself, its operating
+      system or an app: spook__install_update with a backup first where the
+      update supports it, or spook__create_backup before.
+    not: >-
+      Update all on a card, trusting it to make a backup.
+    why: >-
+      A backup is the way back from an update that went wrong. Update all
+      makes none, not even for apps.
+    docs: https://www.home-assistant.io/common-tasks/general/updating/#updating-an-app-integration-or-device
+  - write: >-
+      Treat the firmware of a hub with many devices as a big change: a
+      Zigbee coordinator, a Z-Wave adapter, a Thread border router. Show how
+      many devices hang on it with spook__xray_single_points, have a network
+      backup, pick a quiet moment, and ask.
+    not: >-
+      A hub's firmware as one more update in the list.
+    why: >-
+      While it updates, nothing behind it can be reached, and a firmware that
+      fails leaves all of them without their way in. That is reasoning from
+      how a hub works; the documentation asks for a network backup before
+      big changes to it.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#backing-up-your-z-wave-network
+  - write: >-
+      Install one update at a time, and check after with
+      spook__list_updates. Started is not installed.
+    why: >-
+      An install can take minutes and goes on in the background. A battery
+      device can take hours, or has to be woken up first. One at a time
+      tells which one broke something.
+    docs: https://www.home-assistant.io/common-tasks/general/updating/#updating-an-app-integration-or-device
+  - write: >-
+      Skip a version the person does not want with spook__skip_update.
+    why: >-
+      It stops showing as waiting until a newer version comes out, and
+      nothing is installed or removed.
+    docs: https://www.home-assistant.io/common-tasks/general/updating/#skipping-an-update
+  - write: >-
+      Check backups with spook__list_backups: when the last automatic backup
+      was made, whether it failed, and every location it went to. A location
+      that failed is a copy that is not there.
+    not: >-
+      "There is a backup" from one recent date.
+    why: >-
+      Keep a copy on another system, outside Home Assistant, and ideally one
+      off site. A copy only on the machine it protects goes with that
+      machine.
+    docs: https://www.home-assistant.io/common-tasks/general/backups/#defining-backup-locations
+  - write: >-
+      Ask the person whether they have the encryption key: the emergency kit,
+      under Settings > System > Backups. Never ask them to paste it.
+    why: >-
+      Backups are encrypted by default, and without the key they cannot be
+      restored. It is a secret, like a password.
+    docs: https://www.home-assistant.io/common-tasks/general/backups/#setting-up-an-automatic-backup-process
+  - write: >-
+      Suggest the person tests that a restore is possible: a recent backup in
+      a location they can reach without this machine, the key at hand, and
+      ideally a restore on spare hardware once.
+    why: >-
+      A backup that was never restored is a hope. This is advice, not a rule
+      of the documentation, which describes restoring but not testing it.
+    docs: https://www.home-assistant.io/common-tasks/general/backups/#restoring-a-backup
+  - write: >-
+      Install an app only when the person asks, from the official store or a
+      repository they trust. Leave protection mode on unless the app needs it
+      off and the person trusts it.
+    why: >-
+      An app can access the system and its data, and Home Assistant cannot
+      vouch for apps from other repositories. Protection mode keeps an app
+      from full access.
+    docs: https://www.home-assistant.io/common-tasks/os/apps/#turning-off-protection-mode
+  - write: >-
+      Change app options with spook__app_set_options, and tell the person it
+      needs a restart of the app. Before uninstalling one, offer a backup
+      that includes it.
+    why: >-
+      An app reads its options when it starts. Uninstalling deletes its data.
+    docs: https://www.home-assistant.io/common-tasks/os/apps/#uninstalling-an-app
+  - write: >-
+      Install from the Marketplace only when the person asks. Show them
+      spook__marketplace_info first: who made it, how active it is, and
+      whether it replaces a built-in integration.
+    not: >-
+      Installing a custom integration to solve something on your own.
+    why: >-
+      It runs code from GitHub in Home Assistant. Nothing in the Marketplace
+      is tested, audited or supported by the Home Assistant project, and it
+      can compromise the security of the home and the network.
+    docs: https://www.home-assistant.io/integrations/marketplace/#installing-a-repository
+  - write: >-
+      After installing or updating from the Marketplace, say when Home
+      Assistant needs a restart, and let the person restart it.
+    why: >-
+      An integration only loads its new code after a restart. The tools say
+      when, and never restart by themselves.
+    docs: https://www.home-assistant.io/integrations/marketplace/#keeping-installations-up-to-date
+  - write: >-
+      Read spook__marketplace_warnings when asked whether anything installed
+      is unsafe or abandoned.
+    why: >-
+      The Marketplace removes a critical one, which is harmful, by itself.
+      One removed from the catalog, like one its author no longer
+      maintains, stays installed until somebody removes it.
+    docs: https://www.home-assistant.io/integrations/marketplace/#a-repository-was-removed-from-the-catalog
+  - write: >-
+      Add a custom repository with spook__marketplace_add_repository only
+      when the person named it.
+    why: >-
+      A custom repository is not in the catalog, so nobody looked at it for
+      the catalog either.
+    docs: https://www.home-assistant.io/integrations/marketplace/#custom-repositories

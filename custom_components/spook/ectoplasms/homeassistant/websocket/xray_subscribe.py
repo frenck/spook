@@ -139,6 +139,13 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `spook/xray/impact` and `spook/xray/usage_counts` again. Only once
         one of those was asked since Spook started.
 
+        `energy` in `changed` says what measures power and energy, or how
+        the energy settings count it, may have changed: the energy settings
+        were saved, or a power or energy sensor came, went or moved. Ask
+        `spook/xray/energy` and `spook/xray/energy_today` again. Only once
+        one of those was asked since Spook started. Never for a value that
+        changed: that is a state.
+
         When Spook unloads, a last event holds `not_loaded` and the
         subscription ends: subscribe again once it is back.
         """

@@ -55,6 +55,7 @@ from .catalog_search_words import (
     HELPER,
     ITEM_KINDS,
     NUMBER_WORDS,
+    RECURRING,
     TRIGGER,
     Classic,
 )
@@ -75,7 +76,7 @@ from .word_search import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator, Sequence
+    from collections.abc import Callable, Iterable, Iterator, Sequence
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
@@ -112,6 +113,9 @@ _TILT = 1.2
 # before Select next option. Up to this much more, by the share of the
 # name the question has.
 _WHOLE_NAME = 0.2
+
+# Words that name what kind of item is wanted, or when, not what it is about.
+_NOT_ABOUT_A_THING = frozenset({*KINDS, RECURRING})
 
 # A description is cut at the end of its first sentence, or at this length.
 _SHORT_DESCRIPTION = 160
@@ -746,6 +750,24 @@ class CatalogIndex:
                 )
         return frozenset(asked)
 
+    def _concepts(self, queries: Sequence[str]) -> list[str]:
+        """Return the words of the queries that name a kind of thing, like a light.
+
+        Not a word for the kind of item, like "when" for a trigger.
+        """
+        concepts: list[str] = []
+        for query in queries:
+            for text in words(fold(query)):
+                word = self._index.word(text, typo=False)
+                kinds = set(word.synonyms) or set(word.whole)
+                if (
+                    word.names_kind
+                    and not kinds <= _NOT_ABOUT_A_THING
+                    and text not in concepts
+                ):
+                    concepts.append(text)
+        return concepts
+
     def search(
         self,
         queries: Sequence[str],
@@ -760,6 +782,8 @@ class CatalogIndex:
         named along. Of the
         phrasings, the best counts. Only when nothing matches every word,
         what matches all but a word or so is found instead, marked partial.
+        A question about two kinds of thing, like a light and motion, then
+        has what is about each take turns.
         Ties go to the kind, in the order of KINDS, then the shorter name:
         the words matched more of it. "turn on" is Turn on switch more than
         it is Turn on switch for a while.
@@ -775,7 +799,7 @@ class CatalogIndex:
             if kind in (None, entry.thing.kind)
             and (wanted is None or _of_integration(entry.thing, wanted))
         ]
-        hits, _ = query.hits(candidates)
+        hits, partly = query.hits(candidates)
         wanted = _wanted_kinds(queries)
         asked = self._asked_words(queries)
 
@@ -790,16 +814,79 @@ class CatalogIndex:
                 * (_TILT if item.kind in wanted else 1.0)
             )
 
-        return sorted(
-            hits,
-            key=lambda hit: (
-                -weight(hit),
-                KINDS.index(hit.thing.kind),
-                len(hit.thing.name),
-                hit.thing.name.casefold(),
-                hit.thing.id,
-            ),
+        def ranked(found: list[Hit[CatalogItem]]) -> list[Hit[CatalogItem]]:
+            return sorted(
+                found,
+                key=lambda hit: (
+                    -weight(hit),
+                    KINDS.index(hit.thing.kind),
+                    len(hit.thing.name),
+                    hit.thing.name.casefold(),
+                    hit.thing.id,
+                ),
+            )
+
+        if not partly:
+            return ranked(hits)
+        return self._taking_turns(queries, candidates, hits, ranked)
+
+    def _taking_turns(
+        self,
+        queries: Sequence[str],
+        candidates: list[Entry[CatalogItem]],
+        hits: list[Hit[CatalogItem]],
+        ranked: Callable[[list[Hit[CatalogItem]]], list[Hit[CatalogItem]]],
+    ) -> list[Hit[CatalogItem]]:
+        """Return the partial hits, with what is about each kind of thing taking turns.
+
+        "Keep the light on while there is motion" is about a light and about
+        motion. What matches the most words is about one of them, the light,
+        so what is about the other one takes turns with it.
+
+        Only what comes first says what the partial hits are about. A motion
+        item far down below the lights does not make them about motion. A
+        thing in more than one turn comes once, the first time, and keeps
+        the score and the why of its partial hit when it has one.
+        """
+        first = ranked(hits)
+        turns = [first]
+        concepts = self._concepts(queries)
+        partial = {id(hit.thing): hit for hit in hits}
+        for concept in concepts if len(concepts) > 1 else ():
+            about, _ = self._index.query([concept]).hits(candidates)
+            if first and any(hit.thing is first[0].thing for hit in about):
+                continue
+
+            missing = tuple(
+                f"no match for '{other}'" for other in concepts if other != concept
+            )
+            turns.append(
+                [
+                    partial.get(id(hit.thing))
+                    or Hit(hit.thing, hit.score, (*hit.why, *missing), partial=True)
+                    for hit in ranked(about)
+                ]
+            )
+
+        return _once_each(
+            hit
+            for hits_in_turn in itertools.zip_longest(*turns)
+            for hit in hits_in_turn
+            if hit is not None
         )
+
+
+def _once_each(hits: Iterable[Hit[CatalogItem]]) -> list[Hit[CatalogItem]]:
+    """Return the hits in their order, each thing only the first time."""
+    seen: set[int] = set()
+    once: list[Hit[CatalogItem]] = []
+    for hit in hits:
+        if id(hit.thing) in seen:
+            continue
+
+        seen.add(id(hit.thing))
+        once.append(hit)
+    return once
 
 
 async def _async_integration_names(
