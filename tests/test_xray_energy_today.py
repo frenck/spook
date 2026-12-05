@@ -739,14 +739,15 @@ def test_statistics_up_to_now(
     assert asked == [now, now]
 
 
-def test_an_imported_hour_not_over_yet(
+def test_imported_rows_not_over_yet(
     midnight: datetime, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Test an hour going on now is no hour yet, even when imported.
+    """Test a row going on now is no row yet, even when imported.
 
-    Its five minutes count, and today goes as far as they do.
+    The recorder picks rows by their start. The hour going on counts by its
+    five minutes, those that are over, and today goes as far as they do.
     """
-    now = midnight + timedelta(hours=13, minutes=20)
+    now = midnight + timedelta(hours=13, minutes=22)
     hour = midnight + timedelta(hours=13)
 
     def _row(start: datetime, minutes: int, change: float) -> dict[str, Any]:
@@ -769,7 +770,7 @@ def test_an_imported_hour_not_over_yet(
         return {
             "sensor.grid_import": [
                 _row(hour + timedelta(minutes=minutes), 5, 0.1)
-                for minutes in (0, 5, 10, 15)
+                for minutes in (0, 5, 10, 15, 20)
             ]
         }
 
@@ -783,7 +784,7 @@ def test_an_imported_hour_not_over_yet(
     )
 
     assert sum(periods["sensor.grid_import"].values()) == pytest.approx(0.4)
-    assert until == now
+    assert until == midnight + timedelta(hours=13, minutes=20)
 
 
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:

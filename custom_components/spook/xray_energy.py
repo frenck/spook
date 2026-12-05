@@ -984,14 +984,20 @@ def _rows_of(
     """Return the rows of one statistic: its hours, then five minutes after.
 
     A row without a change, of a statistic without a sum, is no row: not
-    0 kWh, and not how far the statistics go. Neither is an hour not over
-    yet, which only an import makes: its five minutes say it instead.
+    0 kWh, and not how far the statistics go. Neither is a row not over
+    yet: the recorder picks rows by their start, and an import can write
+    the hour going on. Its five minutes say it instead.
     """
-    rows = [row for row in hours if _has_change(row) and row["end"] <= now.timestamp()]
+    over = now.timestamp()
+    rows = [row for row in hours if _has_change(row) and row["end"] <= over]
     last_hour = max((row["end"] for row in rows), default=first_hour.timestamp())
     return [
         *rows,
-        *(row for row in fives if row["start"] >= last_hour and _has_change(row)),
+        *(
+            row
+            for row in fives
+            if row["start"] >= last_hour and row["end"] <= over and _has_change(row)
+        ),
     ]
 
 
