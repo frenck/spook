@@ -113,6 +113,11 @@ _DEVICE_FIELDS: Final = frozenset({"area_id", "disabled_by", "parent_device_id"}
 
 # Statistics are asked in kWh, whatever unit the meter counts in.
 _IN_KWH: Final = {"energy": "kWh"}
+# An hour of statistics, in seconds.
+_AN_HOUR: Final = 3600
+
+# Where a row of statistics starts and ends, as timestamps.
+type Span = tuple[float, float]
 
 
 @dataclass(frozen=True, slots=True)
@@ -926,14 +931,14 @@ class EnergyToday:
 
 def changes_since(
     hass: HomeAssistant, statistic_ids: set[str], since: datetime, now: datetime
-) -> tuple[dict[str, dict[float, float]], datetime | None]:
+) -> tuple[dict[str, dict[Span, float]], datetime | None]:
     """Return how much each statistic went up since `since`, and up to when.
 
-    By statistic, what it went up in each hour, by the start of the hour as
-    a timestamp; the hour going on now holds its five minutes so far. Hours first, then the five minutes after the
-    last hour compiled: the hour going on now is compiled only once it is
-    over, five minutes are compiled every five minutes. Run in the
-    recorder's threads.
+    By statistic, what it went up in each row, by the start and end of the
+    row as timestamps. Hours first, then the five minutes after the last
+    hour compiled: the hour going on now is compiled only once it is over,
+    five minutes are compiled every five minutes. Run in the recorder's
+    threads.
 
     Both from the first hour of statistics at or after `since`. In a time
     zone a half hour off the hour, that leaves the first half hour out, the
@@ -952,7 +957,7 @@ def changes_since(
         hass, recent, None, statistic_ids, "5minute", _IN_KWH, {"change"}
     )
 
-    periods: dict[str, dict[float, float]] = {}
+    periods: dict[str, dict[Span, float]] = {}
     until: float | None = None
     for statistic_id in statistic_ids:
         rows = _rows_of(
@@ -960,13 +965,9 @@ def changes_since(
         )
         if not rows:
             continue
-        # By the hour each row falls in, so the periods of all statistics
-        # line up, also of one whose hours lag behind another's: the home
-        # is worked out period by period.
-        by_hour: dict[float, float] = defaultdict(float)
-        for row in rows:
-            by_hour[row["start"] - row["start"] % 3600] += row["change"]
-        periods[statistic_id] = dict(by_hour)
+        periods[statistic_id] = {
+            (row["start"], row["end"]): row["change"] for row in rows
+        }
         last = max(row["end"] for row in rows)
         until = last if until is None else max(until, last)
 
@@ -1024,7 +1025,7 @@ def today_asks(energy: EnergyMap) -> set[str]:
 
 
 def home_today(
-    sources: Iterable[EnergySource], periods: Mapping[str, Mapping[float, float]]
+    sources: Iterable[EnergySource], periods: Mapping[str, Mapping[Span, float]]
 ) -> tuple[float | None, list[str]]:
     """Return what the home used today, the energy dashboard's way.
 
@@ -1034,6 +1035,10 @@ def home_today(
     a row for, the sources in the others. And the statistics of the sources
     without a row today. None when no grid, sun or home meter tells it, or
     none of those has a row today.
+
+    A period is five minutes in an hour that has only those, and else the
+    hour: one statistic's hour can be compiled while another has only its
+    five minutes so far.
     """
     parts = [
         (part, statistic_id)
@@ -1050,22 +1055,58 @@ def home_today(
     if not told:
         return None, missing
 
-    starts = {
-        start
-        for _part, statistic_id in parts
-        for start in periods.get(statistic_id, {})
-    }
     used = 0.0
-    for start in starts:
-        in_period = [
-            (part, periods.get(statistic_id, {}).get(start))
-            for part, statistic_id in parts
-            if part != "home" or start in periods.get(statistic_id, {})
-        ]
-        used += home_use(_flows_of(in_period), signed=True)
+    for in_period in _periods_of(
+        {statistic_id for _part, statistic_id in parts}, periods
+    ):
+        used += home_use(
+            _flows_of(
+                (part, in_period.get(statistic_id))
+                for part, statistic_id in parts
+                if part != "home" or statistic_id in in_period
+            ),
+            signed=True,
+        )
     # A period below zero counts as it is, like the energy view adds them
     # up (`energy.ts:2237`). Only the day as a whole is never below zero.
     return max(used, 0.0), missing
+
+
+def _periods_of(
+    statistic_ids: set[str], periods: Mapping[str, Mapping[Span, float]]
+) -> list[dict[str, float]]:
+    """Return, period by period, what each statistic with a row there went up.
+
+    By the hour the rows fall in. An hour where every row is shorter than
+    the hour is taken row by row, five minutes at a time; an hour with a
+    row of the whole hour is taken as one.
+    """
+    by_hour: dict[float, dict[str, dict[Span, float]]] = defaultdict(
+        lambda: defaultdict(dict)
+    )
+    for statistic_id in statistic_ids:
+        for (start, end), change in periods.get(statistic_id, {}).items():
+            by_hour[start - start % _AN_HOUR][statistic_id][start, end] = change
+
+    found: list[dict[str, float]] = []
+    for hour in by_hour.values():
+        whole = any(
+            end - start >= _AN_HOUR for rows in hour.values() for start, end in rows
+        )
+        if whole:
+            found.append(
+                {
+                    statistic_id: sum(rows.values())
+                    for statistic_id, rows in hour.items()
+                }
+            )
+            continue
+        by_start: dict[float, dict[str, float]] = defaultdict(dict)
+        for statistic_id, rows in hour.items():
+            for (start, _end), change in rows.items():
+                by_start[start][statistic_id] = change
+        found.extend(by_start.values())
+    return found
 
 
 async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyToday:
@@ -1077,7 +1118,7 @@ async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyTo
     now = dt_util.utcnow()
     since = dt_util.start_of_local_day()
     asks = today_asks(energy)
-    periods: dict[str, dict[float, float]] = {}
+    periods: dict[str, dict[Span, float]] = {}
     until: datetime | None = None
     statistics = recorder_can_answer(hass)
     if statistics and asks:

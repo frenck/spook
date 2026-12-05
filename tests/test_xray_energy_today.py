@@ -477,7 +477,7 @@ def test_rows_without_a_change(
         midnight + timedelta(hours=3),
     )
 
-    assert changes == {"sensor.idle": {hour: 0.0}}
+    assert changes == {"sensor.idle": {(hour, hour + 3600): 0.0}}
     assert until == midnight + timedelta(hours=1)
 
 
@@ -537,13 +537,63 @@ def test_a_home_meter_with_an_hour_missing() -> None:
     home, missing = home_today(
         sources,
         {
-            "sensor.grid_import": {0.0: 1.0, hour: 1.0},
-            "sensor.home_energy": {hour: 1.5},
+            "sensor.grid_import": {(0.0, hour): 1.0, (hour, 2 * hour): 1.0},
+            "sensor.home_energy": {(hour, 2 * hour): 1.5},
         },
     )
 
     assert home == pytest.approx(2.5)
     assert missing == []
+
+
+def test_a_home_meter_with_five_minutes_missing() -> None:
+    """Test a home meter counts for the five minutes it has, in the hour going on.
+
+    The grid has 13:00, 13:05 and 13:10, the home meter only 13:10: the
+    first two come from the grid, the last from the home meter.
+    """
+    sources = [
+        _source("grid", {"from_grid": "sensor.grid_import"}),
+        _source("home", {"home": "sensor.home_energy"}),
+    ]
+    one = 13 * 3600.0
+
+    home, _missing = home_today(
+        sources,
+        {
+            "sensor.grid_import": {
+                (one + 300 * step, one + 300 * (step + 1)): 0.1 for step in range(3)
+            },
+            "sensor.home_energy": {(one + 600, one + 900): 0.2},
+        },
+    )
+
+    assert home == pytest.approx(0.4)
+
+
+def test_a_home_meter_by_five_minutes_while_the_grid_has_the_hour() -> None:
+    """Test an hour with the grid's hour and the home meter's five minutes.
+
+    The home meter's hour is not compiled yet: its five minutes add up to
+    the hour it is the answer for.
+    """
+    sources = [
+        _source("grid", {"from_grid": "sensor.grid_import"}),
+        _source("home", {"home": "sensor.home_energy"}),
+    ]
+    noon = 12 * 3600.0
+
+    home, _missing = home_today(
+        sources,
+        {
+            "sensor.grid_import": {(noon, noon + 3600): 1.0},
+            "sensor.home_energy": {
+                (noon + 300 * step, noon + 300 * (step + 1)): 0.1 for step in range(12)
+            },
+        },
+    )
+
+    assert home == pytest.approx(1.2)
 
 
 def test_a_period_sending_more_than_the_sun_made() -> None:
@@ -564,9 +614,9 @@ def test_a_period_sending_more_than_the_sun_made() -> None:
     home, _missing = home_today(
         sources,
         {
-            "sensor.grid_import": {0.0: 0.0, hour: 1.0},
-            "sensor.grid_export": {0.0: 1.0, hour: 0.0},
-            "sensor.solar_energy": {0.0: 0.5, hour: 0.0},
+            "sensor.grid_import": {(0.0, hour): 0.0, (hour, 2 * hour): 1.0},
+            "sensor.grid_export": {(0.0, hour): 1.0, (hour, 2 * hour): 0.0},
+            "sensor.solar_energy": {(0.0, hour): 0.5, (hour, 2 * hour): 0.0},
         },
     )
 
@@ -593,8 +643,7 @@ def test_a_statistic_an_hour_behind(
     """Test a statistic whose last hour lags behind another's keeps its minutes.
 
     The grid, imported, has the hour from 12:00; the kettle only the hour
-    before, and five minutes since 12:00. Each by the hour it falls in, so
-    the periods of both line up.
+    before, and five minutes since 12:00. Not one of those is lost.
     """
     eleven = (midnight + timedelta(hours=11)).timestamp()
     noon, one = eleven + 3600, eleven + 7200
@@ -632,10 +681,10 @@ def test_a_statistic_an_hour_behind(
         midnight + timedelta(hours=13, minutes=20),
     )
 
-    assert periods["sensor.kettle_energy"] == pytest.approx(
-        {eleven: 1.0, noon: 1.2, one: 0.4}
-    )
-    assert periods["sensor.grid_import"] == pytest.approx({noon: 1.0, one: 0.4})
+    kettle = periods["sensor.kettle_energy"]
+    assert kettle[eleven, noon] == pytest.approx(1.0)
+    assert sum(kettle.values()) == pytest.approx(1.0 + 1.6)
+    assert sum(periods["sensor.grid_import"].values()) == pytest.approx(1.0 + 0.4)
 
 
 async def test_a_midnight_that_comes_twice(
