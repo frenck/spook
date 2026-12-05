@@ -11,6 +11,8 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
+import pytest
+
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "spook"
 DOUBT = "template_doubt"
 
@@ -39,17 +41,47 @@ def _modules() -> dict[str, ast.Module]:
 
 
 def _imports_doubt(tree: ast.Module) -> bool:
-    """Return whether a module imports the doubt, from however far up."""
+    """Return whether a module imports the doubt, relative or not.
+
+    From it (`from .template_doubt import ...`), it from its package
+    (`from .. import template_doubt`), or it whole (`import
+    custom_components.spook.template_doubt`).
+    """
     for node in ast.walk(tree):
-        if not isinstance(node, ast.ImportFrom) or not node.level:
-            continue
-        if node.module is None:
-            # `from .. import template_doubt`
-            if any(alias.name == DOUBT for alias in node.names):
+        if isinstance(node, ast.ImportFrom):
+            if (node.module or "").split(".")[-1] == DOUBT or any(
+                alias.name == DOUBT for alias in node.names
+            ):
                 return True
-        elif node.module.split(".")[-1] == DOUBT:
+        elif isinstance(node, ast.Import) and any(
+            alias.name.split(".")[-1] == DOUBT for alias in node.names
+        ):
             return True
     return False
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from .template_doubt import UNSURE_NOT_READ",
+        "from ...template_doubt import UNSURE_NOT_READ",
+        "from .. import template_doubt",
+        "from custom_components.spook.template_doubt import UNSURE_NOT_READ",
+        "from custom_components.spook import template_doubt",
+        "import custom_components.spook.template_doubt",
+        "import custom_components.spook.template_doubt as doubt",
+    ],
+)
+def test_every_way_to_import_the_doubt_counts(source: str) -> None:
+    """Test an import of the doubt is seen, relative or not."""
+    assert _imports_doubt(ast.parse(source))
+
+
+def test_an_import_of_something_else_does_not_count() -> None:
+    """Test a module that only shares the end of its name is no import of the doubt."""
+    assert not _imports_doubt(
+        ast.parse("from .template_reading import read_template\nimport doubt_free")
+    )
 
 
 def test_the_readers_never_reach_for_the_doubt() -> None:
