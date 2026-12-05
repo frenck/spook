@@ -30,7 +30,10 @@ class SpookTool(AbstractSpookTool):
     title = "Add items to a to-do list"
     description = (
         "Add many items to one to-do list at once, in the order given, the "
-        "same as the todo.add_items action. With skip_existing, an item the "
+        "same as the todo.add_items action. "
+        "Use it when someone wants to add things to a shopping list, "
+        "grocery list, to-do list or checklist, several at once. "
+        "With skip_existing, an item the "
         "list already has and is not completed is left out, compared without "
         "capitals and surrounding spaces. Good for 'put the ingredients of "
         "this recipe on the shopping list'. A due or a description goes "

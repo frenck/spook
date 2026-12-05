@@ -134,7 +134,11 @@ class SpookTool(AbstractSpookTool):
         "page shows them: parameter number (property), partial key, "
         "endpoint, label, description, the value now and what it means, "
         "the default and what it means, the range and unit, and whether it "
-        "can be written. The possible states only when there are few. "
+        "can be written. "
+        "Use it when someone wants to change a Z-Wave device setting, like "
+        "LED color, sensitivity, reporting interval or button behaviour, or "
+        "asks what a parameter does. "
+        "The possible states only when there are few. "
         "Search by number, label or description. Change one with the "
         "action zwave_js.set_config_parameter."
     )

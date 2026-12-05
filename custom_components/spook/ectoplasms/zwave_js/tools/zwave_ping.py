@@ -186,6 +186,8 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Ping the nodes of one or more Z-Wave devices, one after the other, "
         "and tell for each whether it responded and its node status after. "
+        "Use it when someone asks whether a Z-Wave device is reachable or "
+        "alive, or to revive a node marked dead. "
         "A node that is asleep is not pinged: it would only answer once it "
         f"wakes up. Spook answers within {TOOL_BUDGET} seconds: devices it "
         "did not get to are told, to ping in another call. One that fails "

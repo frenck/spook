@@ -54,7 +54,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Start reconfiguring one Zigbee device of ZHA, the same as the "
         "Reconfigure button on its device page: ZHA interviews it again, "
-        "then binds its clusters and sets up how it reports. It runs in the "
+        "then binds its clusters and sets up how it reports. "
+        "Use it when a Zigbee device stopped reporting, shows stale values, "
+        "a button or sensor does nothing, or after a firmware update or "
+        "pairing it again. "
+        "It runs in the "
         "background and can take minutes; this tells it started, not whether "
         "it worked. A battery device that sleeps only hears it right after "
         "it wakes up: have the person press a button on it. Not for the "

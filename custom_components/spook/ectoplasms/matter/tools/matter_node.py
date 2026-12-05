@@ -203,7 +203,11 @@ class SpookTool(AbstractSpookTool):
         "type, network name, IP and MAC address, the fabrics it is on with "
         "their vendor and which one is Home Assistant's, whether it sleeps "
         "(ICD), and its links in the network topology with their strength, "
-        "LQI and RSSI each way. A device bridged by a Matter bridge resolves "
+        "LQI and RSSI each way. "
+        "Use it when one Matter device is offline, slow or unreliable, to "
+        "see its signal, firmware, fabrics, or the bridge or router it goes "
+        "through. "
+        "A device bridged by a Matter bridge resolves "
         "to the bridge. Use spook__matter_network to find the nodes that are "
         "unavailable."
     )

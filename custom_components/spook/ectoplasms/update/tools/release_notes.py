@@ -53,7 +53,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Show the full release notes of one update, the ones the update "
         "dialog of Home Assistant shows: what changed in the latest version, "
-        "and what to look out for before installing it. Not every update "
+        "and what to look out for before installing it. "
+        "Use it when someone asks what is new or changed in an update, for "
+        "the changelog, or whether an update has breaking changes or is "
+        "safe to install. "
+        "Not every update "
         "has them; then the short release summary and its link are what "
         "there is. Find the update with spook__list_updates first, and use "
         "spook__install_update to install it."

@@ -78,7 +78,11 @@ class SpookTool(AbstractSpookTool):
     title = "List people"
     description = (
         "List the people of the house, by name, and where each is right "
-        "now: home, away (not_home), or the zone they are in. With the user "
+        "now: home, away (not_home), or the zone they are in. "
+        "Use it when someone asks who is home, where someone is, whether "
+        "the house is empty, or why presence or location tracking is wrong. "
+        "For the accounts that sign in, use spook__list_users instead. "
+        "With the user "
         "each signs in as, if any, and the device trackers that tell where "
         "they are: the state of each, its kind (gps, router, bluetooth), "
         "and which one Home Assistant goes by now (in_use). Answers 'who is "

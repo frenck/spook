@@ -41,7 +41,11 @@ class SpookTool(AbstractSpookTool):
     title = "Make an announcement on speakers"
     description = (
         "Play a chime or a spoken message on media players at a volume of "
-        "its own, the same as the media_player.announce action. Answers as "
+        "its own, the same as the media_player.announce action. "
+        "Use it when someone wants to say, announce, broadcast or play a "
+        "message, chime, doorbell or notification sound on a speaker, smart "
+        "speaker or media player, also with text-to-speech (TTS). "
+        "Answers as "
         "soon as it is sent, without waiting for the end: putting each "
         "player's volume back once it is done goes on after the answer. A "
         "player that can make announcements ducks what it plays and resumes "

@@ -145,7 +145,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Have the Matter server ping the nodes of one or more Matter devices "
         "on their IP addresses, one node after the other, and tell for each "
-        "address whether it answered. A device bridged by a Matter bridge "
+        "address whether it answered. "
+        "Use it when someone asks whether a Matter device is reachable, "
+        "online or responding, like after it went unavailable. "
+        "A device bridged by a Matter bridge "
         "pings the bridge; a node is pinged once. A Thread device that "
         "sleeps answers once it wakes up, which can take a while. Spook "
         f"answers within {TOOL_BUDGET} seconds: devices it did not get to "

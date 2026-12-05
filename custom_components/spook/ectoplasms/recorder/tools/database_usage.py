@@ -43,7 +43,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "What fills the recorder's database: its size, the biggest tables, "
         "and the entities and long-term statistics that take the most, with "
-        "totals per domain. Biggest first, by bytes when Home Assistant "
+        "totals per domain. "
+        "Use it when someone asks why the database (home-assistant_v2.db) "
+        "is so big, what takes the disk space, or how to make the recorder "
+        "or history smaller. "
+        "Biggest first, by bytes when Home Assistant "
         "reports them, by rows when it does not. An entity with many states "
         "is one that changes often: excluding it from the recorder, or "
         "fewer updates from its integration, makes the database smaller."

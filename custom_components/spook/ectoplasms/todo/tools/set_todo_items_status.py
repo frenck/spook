@@ -33,7 +33,11 @@ class SpookTool(AbstractSpookTool):
     title = "Set the status of to-do items"
     description = (
         "Mark many items of one to-do list as completed, or as needs_action "
-        "again, at once: the named ones, or every item. The same as the "
+        "again, at once: the named ones, or every item. "
+        "Use it when someone wants to tick off, check off, complete or "
+        "uncheck items on a shopping list or to-do list, or reset a whole "
+        "checklist. "
+        "The same as the "
         "todo.set_items_status action. An item already at that status is "
         "left alone. An item named that is not on the list refuses the "
         "whole call, and nothing changes. Good for 'tick off the whole shopping list' or 'reset the "

@@ -27,7 +27,11 @@ class SpookTool(AbstractSpookTool):
         "List the script runs scheduled for later, first run first: the "
         "script, when it starts (UTC), the variables it gets, the user ID "
         "of who scheduled it (null for an automation), and whether a missed "
-        "run is skipped. The same as the script.list_scheduled_runs action. "
+        "run is skipped. "
+        "Use it when someone asks what is planned or scheduled to run "
+        "later, which reminders or delayed scripts are pending, or when a "
+        "script runs next. "
+        "The same as the script.list_scheduled_runs action. "
         "Use spook__schedule_script_run to add one, "
         "spook__cancel_scheduled_script_run to drop one."
     )

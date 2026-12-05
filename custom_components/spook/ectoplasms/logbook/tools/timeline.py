@@ -35,7 +35,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "What happened between two moments, from Home Assistant's logbook: "
         "state changes and events of one entity, of everything in one area, "
-        "or of the whole house when neither is given. Each entry says, where "
+        "or of the whole house when neither is given. "
+        "Use it when someone asks what happened, what changed while they "
+        "were away, when a light went on, who opened the door, or for the "
+        "history, activity or logbook of a device or room. "
+        "Each entry says, where "
         "the logbook knows, what caused it under 'by': an automation and its "
         "trigger, a script, an action, another entity, or a person. The most "
         "recent entries are shown, oldest first; 'next' says how to read "
