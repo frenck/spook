@@ -63,6 +63,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from ..core_compat import async_get_device_entries
 from .link import (
     KNOWN_HEARING,
     MEDIUM,
@@ -230,10 +231,12 @@ class BluetoothLinks(LinkReader):
         # Scanners hear each other too. That is no link of a device. Also
         # a proxy that went offline: its entry and device stay, and another
         # scanner still has its last advertisement.
+        # Compared the way a device's address is: a scanner's address
+        # comes as its integration gives it.
         scanners = {
-            other.source for other in bluetooth.async_current_scanners(self.hass)
+            _key(other.source) for other in bluetooth.async_current_scanners(self.hass)
         } | {
-            entry.unique_id
+            _key(entry.unique_id)
             for entry in self.hass.config_entries.async_entries(BLUETOOTH)
             if entry.unique_id is not None
         }
@@ -249,11 +252,11 @@ class BluetoothLinks(LinkReader):
         links: list[Link] = []
         words: dict[str, str] = {}
         for address, moment in heard_at.items():
-            if address in scanners:
+            if (key := _key(address)) in scanners:
                 continue
             if (heard_now := heard.get(address)) is None:
                 continue
-            if (device_id := devices.get(_key(address))) is None:
+            if (device_id := devices.get(key)) is None:
                 continue
 
             words[address] = word = _held_word(
@@ -323,7 +326,7 @@ def _devices_by_address(registry: dr.DeviceRegistry) -> dict[tuple[str, str], st
     the rest.
     """
     devices: dict[tuple[str, str], str] = {}
-    for device in registry.devices.values():
+    for device in async_get_device_entries(registry):
         for kind, value in device.connections:
             if kind != dr.CONNECTION_BLUETOOTH:
                 continue

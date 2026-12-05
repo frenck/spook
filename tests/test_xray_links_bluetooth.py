@@ -232,6 +232,37 @@ async def test_a_connection_in_any_case_is_matched(
     assert _heard_by(found, plant)[KITCHEN_PROXY].from_device == plant_sensor
 
 
+async def test_devices_are_read_the_way_home_assistant_keeps_them(
+    hass: HomeAssistant, home: Home, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Test the devices are read without a way Home Assistant deprecated.
+
+    Since Home Assistant 2026.9 the registry's devices are no mapping any
+    more: asking it for one says so in the log.
+    """
+    _ = home
+    found = await _read(hass)
+
+    assert set(_heard_by(found, THERMOMETER)) == {KITCHEN_PROXY, HALLWAY_PROXY}
+    assert "deprecated" not in caplog.text
+
+
+async def test_a_scanner_in_lower_case_is_no_device(
+    hass: HomeAssistant, home: Home
+) -> None:
+    """Test a scanner whose address came in lower case is still a scanner.
+
+    Another scanner hears it in capitals, the way Bluetooth says it.
+    """
+    attic = "aa:bb:cc:dd:ee:30"
+    await home.bluetooth.proxy(attic, "Attic proxy")
+    home.bluetooth.hears(home.kitchen, attic.upper(), -60)
+
+    found = await _read(hass)
+
+    assert attic.upper() not in {link.from_node for link in found.links}
+
+
 async def test_one_address_on_two_devices(hass: HomeAssistant, home: Home) -> None:
     """Test an address on two devices goes to the lowest ID, every time.
 
