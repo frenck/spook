@@ -3250,6 +3250,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if (handing := self._handing_on(value, env)) is None:
             return []
         entry, handed = handing
+        if entry.hands is Hands.VALUES:
+            # A list of the values: each as a list of its own, so a loop or
+            # `[...]` over it gives the value, not a key.
+            return [
+                (nodes.List([held]), held_in)
+                for part in handed
+                for held, held_in in self._held_under(part, None, env)
+            ]
         if entry.hands not in _PLACE_PICKED:
             return [(part, env) for part in handed]
         return [
@@ -3337,12 +3345,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 held.extend((item, where) for item in _items_at(value.items, _Key(key)))
             elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
                 if value.node.name in _CONTAINER_FUNCTIONS:
-                    held.extend(
+                    given = [
                         (keyword.value, where)
                         for keyword in value.kwargs
                         if key is None or keyword.key == key
-                    )
-                    waiting.extend(self._mappings_handed(value, where))
+                    ]
+                    held.extend(given)
+                    # A key given by keyword goes over what it starts from.
+                    if key is None or not given:
+                        waiting.extend(self._mappings_handed(value, where))
             elif isinstance(value, nodes.Name) and id(value) not in seen:
                 seen.add(id(value))
                 waiting.extend(self._stands_for(value, where))
