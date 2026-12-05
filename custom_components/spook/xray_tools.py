@@ -67,7 +67,9 @@ NODE_DESCRIPTION = (
 KNOWN_DESCRIPTION = (
     "`known_from` says how the network knows: `route_table` from the "
     "device's own routing table, `child` from the parent that names it as "
-    "its child, `hearing` worked out from who hears whom. A route worked "
+    "its child, `hearing` worked out from who hears whom, `tried` a link a "
+    "message was tried over and did not arrive by, with strength `none` "
+    "where it broke. A route worked "
     "out from hearing is the likely one: say 'probably', like 'probably "
     "straight to the coordinator'."
 )

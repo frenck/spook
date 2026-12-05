@@ -473,6 +473,7 @@ def _hop(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     from_device: str | None = None,
     to_device: str | None = None,
     to_home: bool = False,
+    route_for: str | None = None,
 ) -> Link:
     """Return a route hop of a network, the rest of it of no matter here."""
     return Link(
@@ -491,6 +492,7 @@ def _hop(  # noqa: PLR0913 # pylint: disable=too-many-arguments
         heard_by=None,
         measured=UNKNOWN,
         to_home=to_home,
+        route_for=route_for,
     )
 
 
@@ -531,6 +533,42 @@ def test_one_thing_in_two_networks_gets_the_route_of_one() -> None:
     assert route == second
     assert {link.entry_id for link in route} == {"second"}
     assert route_known(route)
+
+
+def test_a_route_of_its_own_is_never_stitched() -> None:
+    """Test a route by source is followed by its own hops, never a repeater's.
+
+    The garden sensor goes over the lock and the light. The lock itself
+    goes straight home. The sensor's route is never the sensor to the lock
+    and the lock straight home, and the lock's never over the light.
+    """
+    lock = _hop("zwave", "2", "1", from_device="lock", to_home=True, route_for="2")
+    sensor = [
+        _hop("zwave", "4", "2", from_device="sensor", to_device="lock", route_for="4"),
+        _hop("zwave", "2", "3", from_device="lock", to_device="light", route_for="4"),
+        _hop("zwave", "3", "1", from_device="light", to_home=True, route_for="4"),
+    ]
+
+    assert route_of([lock, *sensor], ["sensor"]) == sensor
+    assert route_of([*sensor, lock], ["lock"]) == [lock]
+    # The light has no route of its own: being on the sensor's is not one.
+    assert route_of([lock, *sensor], ["light"]) == []
+
+
+def test_a_shared_next_hop_never_goes_on_by_a_route_of_its_own() -> None:
+    """Test the next hops all nodes share stay apart from a node's own route.
+
+    A Zigbee route goes on by the next hops all its nodes share, the same
+    as before routes of their own: never over the hop of a node's own.
+    """
+    shared = [
+        _hop("zigbee", "0x5555", "0x1b1b", from_device="sensor", to_device="plug"),
+        _hop("zigbee", "0x1b1b", "0x0000", from_device="plug", to_home=True),
+    ]
+    own = _hop("zigbee", "0x1b1b", "0x2222", from_device="plug", route_for="0x1b1b")
+
+    assert route_of([own, *shared], ["sensor"]) == shared
+    assert route_of([shared[0], own], ["sensor"]) == [shared[0]]
 
 
 def test_a_route_that_reaches_home_beats_a_longer_one() -> None:

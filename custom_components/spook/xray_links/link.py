@@ -66,7 +66,10 @@ KNOWN_CHILD: Final = "child"
 # Worked out from who hears whom: the two hear each other, and that is all
 # anyone says. For a route, the likely one, not a sure one.
 KNOWN_HEARING: Final = "hearing"
-KNOWN: Final = (KNOWN_ROUTE_TABLE, KNOWN_CHILD, KNOWN_HEARING)
+# A message was tried over it, and did not arrive by it. With strength
+# `none`, it broke there. Never a route: one the message arrived by is.
+KNOWN_TRIED: Final = "tried"
+KNOWN: Final = (KNOWN_ROUTE_TABLE, KNOWN_CHILD, KNOWN_HEARING, KNOWN_TRIED)
 
 
 class CouldNotReadError(Exception):
@@ -190,6 +193,11 @@ class Link:  # pylint: disable=too-many-instance-attributes
     #: names those.
     from_name: str | None = None
     to_name: str | None = None
+    #: The node whose route this hop is part of, in a network that routes
+    #: by source, like Z-Wave: there each route is its own, and a repeater
+    #: on it may go home another way itself. None when each node has one
+    #: next hop for all, like in Zigbee.
+    route_for: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return it the way an answer of X-ray carries it."""
@@ -212,6 +220,7 @@ class Link:  # pylint: disable=too-many-instance-attributes
             "sleeps": self.sleeps,
             "from_name": self.from_name,
             "to_name": self.to_name,
+            "route_for": self.route_for,
         }
 
 
@@ -366,20 +375,26 @@ def route_of(links: Iterable[Link], device_ids: Iterable[str]) -> list[Link]:
     order, the route of every network it is in. The first that reaches
     Home Assistant wins, else the longest that does not. A route stays in
     its own network: one physical thing in two networks gets the route of
-    one, never a route stitched from both. No node is passed twice, so a
-    loop in what a network reports ends, with the hops up to it.
+    one, never a route stitched from both. A route of its own, in a network
+    that routes by source, is followed only by its own hops: never stitched
+    from the routes of the repeaters on it either. No node is passed twice,
+    so a loop in what a network reports ends, with the hops up to it.
     """
-    next_hop: dict[tuple[str, str], Link] = {}
+    # By the network and the node a route is of: None for the next hops all
+    # nodes share.
+    next_hops: dict[tuple[str, str | None], dict[tuple[str, str], Link]] = {}
     first_hops: dict[str, list[Link]] = {}
     for link in links:
         if not link.uses:
             continue
-        next_hop.setdefault(node_of(link), link)
-        if link.from_device is not None:
+        next_hops.setdefault((link.entry_id, link.route_for), {}).setdefault(
+            node_of(link), link
+        )
+        if link.from_device is not None and link.route_for in (None, link.from_node):
             first_hops.setdefault(link.from_device, []).append(link)
 
     routes = [
-        _walk(first, next_hop)
+        _walk(first, next_hops[first.entry_id, first.route_for])
         for device_id in device_ids
         for first in first_hops.get(device_id, ())
     ]
