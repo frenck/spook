@@ -24,7 +24,7 @@ own check reports, and through the recorder's own writers:
   there is never anything to convert.
 
 `spook__adjust_statistic` adjusts the sum of a meter from one moment on,
-the Adjust sum of Home Assistant's Developer tools, through the same
+the Adjust sum of Home Assistant's Settings, Tools, through the same
 recorder task. It has its own preview and token, of the hour it changes.
 """
 
@@ -407,7 +407,7 @@ def async_queue_adjustment(
     adjustment: float,
     unit: str | None,
 ) -> asyncio.Future[None]:
-    """Have the recorder adjust the sum from a moment on, like Developer tools does.
+    """Have the recorder adjust the sum from a moment on, like Settings, Tools does.
 
     Returns what is done once the recorder has done it, also when that is
     after anybody stopped waiting for it.

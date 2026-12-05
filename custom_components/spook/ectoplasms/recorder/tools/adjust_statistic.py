@@ -588,7 +588,7 @@ class SpookTool(AbstractSpookTool):
         "Use it when someone asks about a spike, a jump or a wrong value in "
         "their energy dashboard or statistics graph, or wants to fix or "
         "adjust the sum of a meter. The "
-        "Adjust sum of Home Assistant's Developer tools, Statistics. With "
+        "Adjust sum of Home Assistant's Settings, Tools, Statistics. With "
         "only statistic_id it changes nothing: it returns the hours that "
         "changed most over the last days, furthest from typical first, each "
         "with its start, its change in the statistic's unit, the typical "
