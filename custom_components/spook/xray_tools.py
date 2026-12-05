@@ -68,10 +68,18 @@ KNOWN_DESCRIPTION = (
     "`known_from` says how the network knows: `route_table` from the "
     "device's own routing table, `child` from the parent that names it as "
     "its child, `hearing` worked out from who hears whom, `tried` a link a "
-    "message was tried over and did not arrive by, with strength `none` "
-    "where it broke. A route worked "
+    "message was tried over and did not arrive by, never the way in use. A "
+    "route worked "
     "out from hearing is the likely one: say 'probably', like 'probably "
-    "straight to the coordinator'."
+    "straight to the coordinator'. Bluetooth has no mesh: a device is "
+    "heard by every scanner in range, and `uses` is the one Home Assistant "
+    "picks to hear it, its route one hop straight to that scanner. That is "
+    "how it is heard: a connection to it may go through another scanner. "
+    "`strength` is in "
+    "words. `none` is the lowest: too faint to count on, though a faint "
+    "Bluetooth device may still be heard. Only a `tried` link with `none` "
+    "is where a message did not get there. Null when nobody measured it: "
+    "no reading, never weak."
 )
 
 #: What a model needs to know about how old a link is.
@@ -84,8 +92,23 @@ MEASURED_DESCRIPTION = (
     "old. `at` null means nobody knows when. A link that rests on more "
     "than one reading, like a route from one table and its strength from "
     "another, is as old as the oldest of them. Always tell the age with the "
-    "strength: Zigbee networks read their tables every few hours, and a "
-    "device that sleeps is as old as its last word."
+    "strength: Zigbee Home Automation reads its tables every four hours "
+    "unless you set it otherwise, and a device that sleeps is as old as "
+    "its last word. Spook never makes a network read sooner."
+)
+
+#: What a model needs to know about which networks have links at all.
+NETWORKS_DESCRIPTION = (
+    "Spook reads five networks. Zigbee through Zigbee Home Automation: "
+    "routes. Zigbee through Zigbee2MQTT: only how well each device's last "
+    "message arrived, never a route. Matter and Thread: who hears whom, an "
+    "end device's parent, and a router probably straight to a border router "
+    "it hears; a Wi-Fi device only how well it hears its access point. "
+    "Z-Wave through Z-Wave JS: the route of the last message Home "
+    "Assistant sent the device, each hop as strong as the device's answer "
+    "came back over it; when that message did not get there, no route, "
+    "only the way it was last tried. "
+    "Bluetooth: which scanners hear a device."
 )
 
 
