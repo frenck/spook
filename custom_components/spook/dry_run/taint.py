@@ -41,6 +41,9 @@ class Taint:
     #: Why nothing is known anymore, like "action/3 runs shell_command.x",
     #: once a step acted beyond what Spook can bound.
     everything: str | None = None
+    #: Why the clock is not now anymore, like "action/2 waits", once a
+    #: step waited: a later read of the time reads a later time.
+    time: str | None = None
 
     def add(self, hass: HomeAssistant, entity_ids: Iterable[str], why: str) -> None:
         """Taint what these entities reach, for this reason."""
@@ -59,6 +62,17 @@ class Taint:
         """Taint every state, after a step whose effect Spook cannot bound."""
         if self.everything is None:
             self.everything = why
+
+    def add_time(self, why: str) -> None:
+        """Note that the clock moved on, after a step that waits."""
+        if self.time is None:
+            self.time = why
+
+    def read_time(self) -> str | None:
+        """Return why reading the clock is not known anymore, or None if it is."""
+        if self.time is None:
+            return None
+        return f"it reads the time, after {self.time}"
 
     def read(
         self,
