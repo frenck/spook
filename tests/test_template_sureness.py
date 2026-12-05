@@ -251,6 +251,9 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ states('sensor.x') | float(0) > 20 }}",
         "{% macro s(e) %}{{ states(e) }}{% endmacro %}{{ s('light.a') }}",
         "{{ lamps | select('defined') | list }}",
+        "{{ now().isoformat() }}",
+        "{{ is_state('light.kitchen', *wanted) }}",
+        "{{ states('light.kitchen').upper() }}",
         # `returns` is how a macro run `as_function` hands back its value.
         (
             "{% macro wet(returns) %}"
@@ -314,6 +317,23 @@ def test_an_operator_that_makes_text_is_no_number(
             "{% macro m() %}{{ states(lamp) }}{% endmacro %}"
             "{% set lamp = trigger.payload %}{{ m() }}"
         ),
+        (
+            "{% set ns = namespace(e='light.a') %}"
+            "{% macro m() %}{{ states(ns.e) }}{% endmacro %}"
+            "{% set ns.e = trigger.payload %}{{ m() }}"
+        ),
+        # What `map` runs in a default, and a default a spread call may run.
+        (
+            "{% macro m(a=['light.a'] | map('lamp_state') | list) %}ok"
+            "{% endmacro %}{{ m() }}"
+        ),
+        "{% macro m(a='light.a' | lamp_state) %}ok{% endmacro %}{{ m(*[]) }}",
+        # A function held in a member of its own.
+        "{% set f = {'lookup': is_state} %}{{ f.lookup(trigger.payload, 'on') }}",
+        # What a lookup is handed with `*`.
+        "{{ states(*[trigger.payload]) }}",
+        # Text joined with `+` from a name.
+        "{% set suffix = 'kitchen' %}{{ expand('light.' + suffix) }}",
     ],
 )
 def test_what_runs_or_holds_more_is_a_doubt(template: str) -> None:

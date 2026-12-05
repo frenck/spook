@@ -38,6 +38,7 @@ import asyncio
 import bisect
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
+from datetime import date, datetime, timedelta
 from enum import Enum, StrEnum
 from functools import cache, lru_cache
 import re
@@ -1542,6 +1543,16 @@ _GLOBALS_IN_DOUBT = frozenset(
 )
 
 
+# The methods of what a template holds: text, lists, mappings, sets and
+# times. None looks anything up. A member called by any other name holds
+# a function of its own, like `{'lookup': is_state}`.
+_METHODS_OF_VALUES = frozenset(
+    name
+    for kind in (str, list, dict, set, tuple, datetime, date, timedelta)
+    for name in dir(kind)
+    if not name.startswith("_")
+)
+
 # The filters, tests and functions that run what they are handed, like
 # `apply(is_state, 'on')`: what that looks up, reading cannot tell.
 _RUNS_WHAT_IT_IS_HANDED = frozenset({"apply"})
@@ -2248,6 +2259,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._macro_names: list[str] = []
         # The names in force where each macro the reader is in is written.
         self._outside_macro: list[_Env | None] = []
+        # The namespace attributes the template sets anywhere, by the name
+        # it sets them through: a macro reads the one in force where it is
+        # called.
+        self._namespace_sets: set[tuple[str, str]] = set()
+        # Where a call spreads a list or a mapping into a macro, and which.
+        self._spread_into: list[tuple[_Context, str]] = []
         # The names called that nothing in the template gives a value, where,
         # in the order they are met. And which contexts each context runs.
         self._called: dict[tuple[_Context, str], None] = {}
@@ -2283,6 +2300,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Read the whole template and return what it names."""
         self._statements(self._tree.body, None)
         reached = self._reached()
+        doubted_in = reached | self._maybe_reached(reached)
         return TemplateReading(
             findings=_in_order(self._findings),
             written=_in_order(self._written),
@@ -2332,7 +2350,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             ),
             doubts=tuple(
                 dict.fromkeys(
-                    doubt for context, doubt in self._doubts if context in reached
+                    doubt for context, doubt in self._doubts if context in doubted_in
                 )
             ),
             states_gone_through=any(
@@ -2354,6 +2372,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             ),
             output=_output_of(self._tree.body),
         )
+
+    def _maybe_reached(self, reached: set[_Context]) -> set[_Context]:
+        """Return the defaults a call that spreads into a macro may run.
+
+        Not reached as far as the repairs go: which ones run, nobody can
+        tell. For the doubt, any may.
+        """
+        return {
+            context
+            for where, macro in self._spread_into
+            if where in reached
+            for context, _doubt in self._doubts
+            if context[:2] == ("default", macro)
+        }
 
     def _reached(self) -> set[_Context]:
         """Return the contexts the template gets to.
@@ -2420,6 +2452,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     name = imported if isinstance(imported, str) else imported[1]
                     self._local.add(name)
                     self._bindings[name] += 1
+            elif isinstance(node, nodes.NSRef):
+                self._namespace_sets.add((node.name, node.attr))
             elif isinstance(node, nodes.Import):
                 self._local.add(node.target)
                 self._bindings[node.target] += 1
@@ -2740,17 +2774,40 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _unknown_name_at(self, node: nodes.Node) -> None:
         """Note a filter or test right here that may look up anything.
 
-        For the defaults of a macro, which are not read as expressions:
-        see `_filter` and `_test` for the rest.
+        Also the one `map`, `select` and the like run on each item. For
+        the defaults of a macro, which are not read as expressions, and
+        for `_filter` and `_test`.
         """
-        if isinstance(node, nodes.Filter) and _may_look_up_anything(
-            _filter_read(node.name), node.name
-        ):
-            self._may_look_up(f"| {node.name}")
+        if isinstance(node, nodes.Filter):
+            self._run_on_each_named(node)
+            if _may_look_up_anything(_filter_read(node.name), node.name):
+                self._may_look_up(f"| {node.name}")
         elif isinstance(node, nodes.Test) and _may_look_up_anything(
             _test_read(node.name), node.name
         ):
             self._may_look_up(f"is {node.name}")
+
+    def _run_on_each_named(self, node: nodes.Filter) -> None:
+        """Note the filter or test `map`, `select` and the like run, if it may look up anything.
+
+        Named by text the reader cannot tell, it may be any.
+        """
+        if node.name == _MAPPING_FILTER:
+            position, read, written = 0, _filter_read, "|"
+        elif node.name in _SELECTING_FILTERS:
+            position, read, written = 0, _test_read, "is"
+        elif node.name in _SELECTING_BY_ATTRIBUTE:
+            position, read, written = 1, _test_read, "is"
+        else:
+            return
+        if len(node.args) <= position:
+            return
+
+        named = _string(node.args[position])
+        if named is None:
+            self._may_look_up(f"| {node.name}(...)")
+        elif _may_look_up_anything(read(named), named):
+            self._may_look_up(f"{written} {named}")
 
     def _handed_anything(self, macro: str) -> bool:
         """Return whether a macro may be handed anything at all.
@@ -2877,6 +2934,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         ):
             self._hand_on(f"{callee.node.name}.{callee.attr}", node, env)
 
+        if (
+            isinstance(callee, nodes.Getattr)
+            and callee.attr not in _METHODS_OF_VALUES
+            and isinstance(root := _root_of(callee), nodes.Name)
+            and self._may_be_own(root.name, env)
+        ):
+            self._may_look_up(f".{callee.attr}()")
+
         return node.iter_child_nodes()
 
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
@@ -2984,6 +3049,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         runs = self._runs[self._context]
         runs.add(("macro", name))
         if call.dyn_args is not None or call.dyn_kwargs is not None:
+            # Which defaults it leaves out, nobody can tell: any may run,
+            # which only the doubt counts (`read`).
+            self._spread_into.append((self._context, name))
             return
 
         handed = {keyword.key for keyword in call.kwargs}
@@ -3016,8 +3084,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._map(node, env)
         elif name in _SELECTING_BY_ATTRIBUTE:
             self._select_by_attribute(node, env)
-        elif _may_look_up_anything(_filter_read(name), name):
-            self._may_look_up(f"| {name}")
+        self._unknown_name_at(node)
         return node.iter_child_nodes()
 
     def _test(self, node: nodes.Test, env: _Env | None) -> Iterable[nodes.Node]:
@@ -3028,8 +3095,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if node.args and name in _COMPARING_TESTS:
             self._compared(node.node, node.args[0], env)
-        elif _may_look_up_anything(_test_read(name), name):
-            self._may_look_up(f"is {name}")
+        self._unknown_name_at(node)
         return node.iter_child_nodes()
 
     def _lookup(  # pylint: disable=too-many-arguments
@@ -3044,8 +3110,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         Bound the way Python binds them: with an argument it does not take,
         or without one it needs, the call fails before it looks anything up.
+        What it is handed with `*` or `**` may be what it looks up, unless
+        what is written out already gives every parameter that looks up.
         """
-        for argument, use in self._arguments(name, lookup, in_front, node) or []:
+        arguments = self._arguments(name, lookup, in_front, node)
+        if _spread(node) and (
+            lookup.arguments is not Arguments.NAMED
+            or (arguments is not None and len(arguments) < len(lookup.takes))
+        ):
+            self._may_look_up(f"{name}(*...)")
+        for argument, use in arguments or []:
             self._reference(argument, env, use)
         return node.iter_child_nodes()
 
@@ -3384,11 +3458,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Read `select` and `reject`: a test run on each item in front."""
         test = _string(node.args[0]) if node.args else None
         if test is None:
-            if node.args:
-                self._may_look_up(f"| {node.name}(...)")
             return
-        if _may_look_up_anything(_test_read(test), test):
-            self._may_look_up(f"is {test}")
 
         if (lookup := LOOKUPS.get(test)) is not None and lookup.as_test:
             self._run_on_each(test, lookup, node, env)
@@ -3403,11 +3473,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Read `map('states')` and the like: a lookup run on each item."""
         mapped = _string(node.args[0]) if node.args else None
         if mapped is None:
-            if node.args:
-                self._may_look_up(f"| {node.name}(...)")
             return
-        if _may_look_up_anything(_filter_read(mapped), mapped):
-            self._may_look_up(f"| {mapped}")
 
         if (lookup := LOOKUPS.get(mapped)) is not None and lookup.as_filter:
             self._run_on_each(mapped, lookup, node, env)
@@ -3441,11 +3507,6 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         group. `contains` on the entity ID itself asks for a piece of text,
         on the members whether one is among them.
         """
-        if len(node.args) > 1 and (test := _string(node.args[1])) is None:
-            self._may_look_up(f"| {node.name}(...)")
-        elif len(node.args) > 1 and _may_look_up_anything(_test_read(test), test):
-            self._may_look_up(f"is {test}")
-
         if len(node.args) < 3:  # noqa: PLR2004
             return
 
@@ -3592,9 +3653,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if self._literal(node, env, use):
             return
 
-        # `*` repeats a list written here, or makes text of anything else:
-        # `'light.kitchen' * 1`. Its items are still read, as before.
-        if isinstance(node, nodes.Mul) and not any(
+        # `+` and `*` join or repeat a list written here, or make text of
+        # anything else: `'light.' + suffix`, `'light.kitchen' * 1`. Their
+        # items are still read, as before.
+        if isinstance(node, (nodes.Add, nodes.Mul)) and not any(
             isinstance(side, (nodes.List, nodes.Tuple))
             for side in (node.left, node.right)
         ):
@@ -3802,6 +3864,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if isinstance(step, _Key) and isinstance(step.key, str):
             # What was set on the namespace since, through whichever name.
             namespace = _namespace_named(name, env)
+            if self._outside_macro and not {
+                (name, step.key),
+                (namespace, step.key),
+            }.isdisjoint(self._namespace_sets):
+                self._doubt(replace(use, path=use.path[1:]), _SEEN_FROM_THE_CALL)
             set_on = _set_on_namespace(namespace, step.key, env)
             if set_on is not None:
                 self._follow_record(set_on, replace(use, path=use.path[1:]))
@@ -4895,6 +4962,13 @@ def _is_member(node: nodes.Node, name: str) -> bool:
 def _is_false_constant(node: nodes.Node) -> bool:
     """Return whether an expression is a constant that is false: `false`, `0`, `none`."""
     return isinstance(node, nodes.Const) and not node.value
+
+
+def _root_of(node: nodes.Node) -> nodes.Node:
+    """Return what a chain of members starts at: `ns` of `ns.tools.lamp`."""
+    while isinstance(node, (nodes.Getattr, nodes.Getitem)):
+        node = node.node
+    return node
 
 
 def _spread(node: nodes.Call | nodes.Filter | nodes.Test) -> bool:
