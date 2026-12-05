@@ -83,6 +83,10 @@ _MAKING: HassKey[asyncio.Lock] = HassKey("spook_energy_making")
 # modules are only there to import once it is set up.
 INTEGRATION_DOMAIN: Final = "integration"
 
+# The utility meter helper. It counts another sensor up per cycle, and
+# joins that sensor's device. By value, like the integral helper.
+UTILITY_METER_DOMAIN: Final = "utility_meter"
+
 # PowerCalc, a custom integration, estimates the power and energy of a
 # device that measures neither. Its sensors sit on the device they estimate.
 ESTIMATE_PLATFORM: Final = "powercalc"
@@ -903,16 +907,26 @@ def is_estimate(hass: HomeAssistant, entity_id: str) -> bool:
 
 
 def _is_measured(hass: HomeAssistant, entity_id: str) -> bool:
-    """Return whether the energy sensor comes from a meter.
+    """Return whether the sensor is energy that comes from a meter.
 
-    Not PowerCalc, whatever kind, and not an integral helper: both work
-    energy out, and from what may be an estimate.
+    Not PowerCalc, whatever kind, not an integral helper and not a utility
+    meter: each works energy out of another sensor, which may be an
+    estimate, and joins that sensor's device. Gas and water are no energy,
+    so they never count the same as an estimate of power.
     """
     entry = er.async_get(hass).async_get(entity_id)
-    return entry is not None and entry.platform not in {
+    if entry is None or entry.platform in {
         ESTIMATE_PLATFORM,
         INTEGRATION_DOMAIN,
-    }
+        UTILITY_METER_DOMAIN,
+    }:
+        return False
+
+    state = hass.states.get(entity_id)
+    return (
+        state is not None
+        and state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.ENERGY
+    )
 
 
 def measured_on_device(hass: HomeAssistant, entity_id: str) -> list[str]:

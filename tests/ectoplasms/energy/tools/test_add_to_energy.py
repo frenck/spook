@@ -7,6 +7,7 @@ import copy
 from typing import TYPE_CHECKING
 
 from homeassistant.components.recorder import get_instance
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.spook import energy_tools
 from custom_components.spook.ectoplasms.energy.tools import add_to_energy
@@ -633,6 +634,43 @@ async def test_an_integral_next_to_an_estimate_is_no_meter(
     assert isinstance(integral, str)
 
     result = await call(_NAME, hass_admin_user, entity_id=integral)
+
+    assert not result.error, result.data
+    assert not any("PowerCalc" in warning for warning in result.data["warnings"])
+
+
+async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a utility meter is not called a meter next to an estimate.
+
+    It counts another sensor up per cycle, which may be the estimate itself,
+    and joins that sensor's device.
+    """
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": estimate},
+            ]
+        }
+    )
+    estimate_entry = er.async_get(hass).async_get(estimate)
+    assert estimate_entry is not None
+    daily = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "utility_meter",
+        "smart_plug_daily",
+        suggested_object_id="smart_plug_daily",
+        device_id=estimate_entry.device_id,
+    )
+    set_sensor(hass, "smart_plug_daily", "0.4", "kWh", ENERGY)
+
+    result = await call(_NAME, hass_admin_user, entity_id=daily.entity_id)
 
     assert not result.error, result.data
     assert not any("PowerCalc" in warning for warning in result.data["warnings"])
