@@ -119,6 +119,9 @@ export const fitWidth =
       const low = FIT_MARGIN + KEEP_ROOM;
       const high = box.width - FIT_MARGIN - KEEP_ROOM;
       x += at < low ? low - at : at > high ? high - at : 0;
+      // Never past either end of the picture: near an end, the end shows it.
+      const end = box.width - FIT_MARGIN - picture.width * scale;
+      x = clamp(x, end, FIT_MARGIN);
     }
     return { scale, x, y: options.top };
   };

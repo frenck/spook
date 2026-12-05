@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { readHome } from "../src/xray";
 import { readConnections } from "../src/xray-connections";
 import { readFloor } from "../src/xray-connections-floor";
+import { FLOOR_ICON, layoutFloor } from "../src/xray-connections-floor-layout";
 import { xrayOverview } from "./home-assistant";
 
 const link = (
@@ -362,4 +363,46 @@ describe("one floor", () => {
       ),
     ).toBeUndefined();
   });
+
+  it("puts every count clear of the icons, the names of the rooms and the strips", () => {
+    const { overview, home } = house();
+    const found = answer(LINKS);
+    const connections = readConnections(home, overview, found);
+    for (const floorId of ["down", "up"]) {
+      checkCounts(
+        layoutFloor(readFloor(home, overview, found, connections, floorId)!),
+      );
+    }
+  });
 });
+
+/** Every count on a floor's picture is clear of what it could cover. */
+const checkCounts = (picture: ReturnType<typeof layoutFloor>) => {
+  const counted = picture.lines.filter(
+    (placed) => placed.line.behind.length > 1,
+  );
+  expect(counted.length).toBeGreaterThan(0);
+
+  for (const { middle } of counted) {
+    const [x, y] = middle;
+    for (const placed of picture.devices) {
+      const onIcon =
+        Math.abs(placed.x - x) < FLOOR_ICON / 2 + 10 &&
+        Math.abs(placed.y - y) < FLOOR_ICON / 2 + 10;
+      expect(onIcon).toBe(false);
+    }
+    // A count is about 20 high: its half may not reach into a strip.
+    for (const strip of [picture.above, picture.below]) {
+      const onStrip =
+        strip !== undefined &&
+        y + 11 > strip.y &&
+        y - 11 < strip.y + strip.height;
+      expect(onStrip).toBe(false);
+    }
+    for (const room of picture.rooms) {
+      const onTitle =
+        x > room.x && x < room.x + room.width && y > room.y && y < room.y + 46;
+      expect(onTitle).toBe(false);
+    }
+  }
+};

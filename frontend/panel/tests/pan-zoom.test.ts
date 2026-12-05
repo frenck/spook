@@ -93,6 +93,17 @@ describe("fitting a floor to the width", () => {
     expect(at).toBeLessThanOrEqual(1000 - 24);
   });
 
+  it("never moves past the ends of the picture to keep a spot in view", () => {
+    const view = fit(
+      { width: 1100, height: 500 },
+      { width: 1000, height: 800 },
+      1080,
+    );
+
+    // The end of the picture at the end of the box, not past it.
+    expect(view.x).toBe(1000 - 24 - 1100);
+  });
+
   it("keeps a picture that fits in the middle, wherever that is", () => {
     const view = fit(
       { width: 500, height: 500 },

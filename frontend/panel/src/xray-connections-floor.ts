@@ -20,8 +20,8 @@ import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { DrawnArea, DrawnFloor, Home } from "./xray";
 import {
+  isProtocol,
   isWeak,
-  PROTOCOLS,
   weaker,
   type ConnectedDevice,
   type Connections,
@@ -113,9 +113,6 @@ export interface FloorConnections {
   /** The Connections of this floor alone, for the words beside it and the list. */
   connections: Connections;
 }
-
-const isProtocol = (value: string): value is Protocol =>
-  (PROTOCOLS as readonly string[]).includes(value);
 
 const endKey = (end: FloorEnd): string =>
   end.kind === "device" ? end.id : end.kind === "node" ? end.key : end.kind;

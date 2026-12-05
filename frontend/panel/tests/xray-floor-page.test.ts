@@ -251,6 +251,47 @@ describe("one floor", () => {
     expect(side).not.toContain("connections.floor.say_none>");
   });
 
+  it("claims nothing carries others only when it knows the way of every device", async () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(device("sensor", { name: "Sensor" }));
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("sensor");
+    fake.state.xrayLinks = {
+      links: [
+        link("plug", "coordinator", { to_home: true, behind: ["plug"] }),
+        link("sensor", "plug", {
+          protocol: "bluetooth",
+          source: "bluetooth",
+          entry_id: "bt",
+          behind: ["sensor"],
+          unit: "rssi",
+          value: -60,
+        }),
+      ],
+      signals: [],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "bluetooth",
+          integration: "bluetooth",
+          entry_id: "bt",
+          title: "Bluetooth",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain("connections.floor.say_unknown>");
+    expect(side).not.toContain("connections.floor.say_none>");
+  });
+
   it("names the device here a busy line from upstairs comes in through", async () => {
     const fake = house();
     fake.state.xrayLinks = {

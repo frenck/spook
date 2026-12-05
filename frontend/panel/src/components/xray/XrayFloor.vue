@@ -20,7 +20,12 @@ import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { readHome } from "../../xray";
 import { deviceIcon } from "../../xray-area-icons";
-import { isWeak, readConnections, type Protocol } from "../../xray-connections";
+import {
+  isProtocol,
+  isWeak,
+  readConnections,
+  type Protocol,
+} from "../../xray-connections";
 import { readFloor, type Crossing } from "../../xray-connections-floor";
 import { layoutFloor } from "../../xray-connections-floor-layout";
 import { WAY_ICONS } from "../../xray-connections-icons";
@@ -176,12 +181,21 @@ const words = computed((): SideWords | undefined => {
   const homeHere =
     read.homeEnds.length > 0 ? ` ${t("xray.connections.floor.home_here")}` : "";
 
-  // Nothing carries others only where every line says who leans on it.
-  const uncounted = read.lines.some(
-    (line) => line.protocol !== "bluetooth" && line.behind.length === 0,
+  // Nothing carries others only where the way of every device is known:
+  // each that talks over a network leans on a line here, or is where a
+  // network reaches Home Assistant. One heard only, like over Bluetooth,
+  // may still pass others on.
+  const counted = new Set([
+    ...read.lines
+      .filter((line) => line.protocol !== "bluetooth")
+      .flatMap((line) => line.behind),
+    ...read.homeEnds,
+  ]);
+  const unknown = [...read.connections.devices.values()].some(
+    (device) => isProtocol(device.way) && !counted.has(device.id),
   );
   let say = t(
-    read.noTrunks || uncounted
+    read.noTrunks || unknown
       ? "xray.connections.floor.say_unknown"
       : "xray.connections.floor.say_none",
   );

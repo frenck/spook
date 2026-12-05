@@ -38,7 +38,7 @@ export const PROTOCOLS = [
 
 export type Protocol = (typeof PROTOCOLS)[number];
 
-const isProtocol = (value: string): value is Protocol =>
+export const isProtocol = (value: string): value is Protocol =>
   (PROTOCOLS as readonly string[]).includes(value);
 
 /**

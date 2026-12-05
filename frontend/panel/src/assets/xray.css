@@ -619,9 +619,11 @@
 }
 
 /* The name of a room, over the lines. */
-.xray-floor-title {
+/* The backing sits on the words only: a way up leaves between them. */
+.xray-floor-title > * {
   border-radius: 6px;
   background: var(--xray-panel);
+  box-shadow: 0 0 0 3px var(--xray-panel);
 }
 
 .xray-floor-title:hover span:not(:last-child) {
@@ -670,9 +672,13 @@
     var(--xray-lift);
 }
 
+/* Under the icon, like every device: over it is the room's name. */
 .xray-floor-ha-name {
   position: absolute;
-  bottom: calc(100% + 10px);
+  top: calc(100% + 10px);
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--xray-panel);
   white-space: nowrap;
   font-size: 13px;
   font-weight: 650;

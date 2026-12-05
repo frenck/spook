@@ -54,6 +54,8 @@ const TRACK = 9;
 const TRACK_PAD = 12;
 const BAND_WIDTH = 470;
 const GAP = 22;
+/** Between the strip above and the rooms, with a count on a way up. */
+const UP_GAP = 48;
 /** How round a line turns a corner. */
 const BEND = 12;
 /** Lines in one gap, a little apart, so each can be followed. */
@@ -284,7 +286,14 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
   });
 
   const mostAbove = Math.max(0, ...planned.map((plan) => plan.rowsAbove));
-  const top = floor.above ? STRIP_HEIGHT + GAP : 0;
+  // A way up with a count gets room for it between the strip and the rooms.
+  const countedUp = floor.lines.some(
+    (line) =>
+      (line.from.kind === "above" || line.to.kind === "above") &&
+      line.protocol !== "bluetooth" &&
+      line.behind.length > 1,
+  );
+  const top = floor.above ? STRIP_HEIGHT + (countedUp ? UP_GAP : GAP) : 0;
   /** The top of the lane's row: every room's lane on it. */
   const laneTop = top + ROOM_HEAD + mostAbove * SLOT_HEIGHT;
   const rowTop = (row: number) => laneTop + row * SLOT_HEIGHT;
@@ -606,9 +615,15 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
   // Counts, in a gap and clear of each other: on the longest run across,
   // or where a run up or down crosses the gap between two rows.
   const pills: Point[] = [];
-  /** Whether a count there would cover a name, an icon or another count. */
+  /** The tops and bottoms of the strips, for a count to stay off. */
+  const stripRows = [
+    ...(floor.above ? [[0, STRIP_HEIGHT]] : []),
+    ...(floor.below ? [[belowTop, belowTop + STRIP_HEIGHT]] : []),
+  ];
+  /** Whether a count there would cover a name, an icon, a strip or another count. */
   const free = ([x, y]: Point) =>
     !pills.some(([px, py]) => Math.abs(px - x) < 46 && Math.abs(py - y) < 24) &&
+    !stripRows.some(([from, to]) => y + 12 > from! && y - 12 < to!) &&
     !rooms.some(
       (room) =>
         x > room.x - 22 &&
@@ -632,6 +647,26 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
         y < room.y + room.height,
     );
   const gapYs = Array.from({ length: 41 }, (_, index) => gapOver(index - 20));
+  /** Spots along a line, a few pixels apart, from its middle out. */
+  const alongOf = (points: Point[]): Point[] => {
+    const spots: Point[] = [];
+    points.slice(1).forEach(([toX, toY], index) => {
+      const [fromX, fromY] = points[index]!;
+      const length = Math.hypot(toX - fromX, toY - fromY);
+      for (let step = 0; step <= length; step += 4) {
+        const part = length === 0 ? 0 : step / length;
+        spots.push([
+          fromX + (toX - fromX) * part,
+          fromY + (toY - fromY) * part,
+        ]);
+      }
+    });
+    const middle = spots.length / 2;
+    return spots
+      .map((spot, index) => ({ spot, away: Math.abs(index - middle) }))
+      .sort((one, other) => one.away - other.away)
+      .map(({ spot }) => spot);
+  };
   const countAt = (points: Point[]): Point => {
     const spots: Point[] = [];
     const runs = points
@@ -663,7 +698,9 @@ export const layoutFloor = (floor: FloorConnections): FloorPicture => {
         spots.push(halfway);
       }
     }
-    const spot = spots.find(free) ?? spots[0] ?? points[0]!;
+    // None of those clear: anywhere along the line that is.
+    const spot =
+      spots.find(free) ?? alongOf(points).find(free) ?? spots[0] ?? points[0]!;
     pills.push(spot);
     return spot;
   };
