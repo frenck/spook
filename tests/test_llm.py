@@ -261,6 +261,7 @@ def test_nothing_of_the_tools_is_imported_where_core_cannot_hold_them(
         "    or name == 'custom_components.spook.home_search'\n"
         "    or name == 'custom_components.spook.catalog_search'\n"
         "    or name == 'custom_components.spook.catalog_detail'\n"
+        "    or name == 'custom_components.spook.icon_search'\n"
         "    or name == 'custom_components.spook.word_search'\n"
         "    or name == 'custom_components.spook.helper_tools'\n"
         "    or name == 'custom_components.spook.helper_needs'\n"
@@ -443,6 +444,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__search",
         "spook__search_catalog",
         "spook__catalog_detail",
+        "spook__search_icons",
         "spook__xray_overview",
         "spook__xray_neighbours",
         "spook__xray_path",
