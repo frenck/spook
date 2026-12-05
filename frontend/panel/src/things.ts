@@ -118,3 +118,91 @@ export const groupThings = (
       ),
     }));
 };
+
+/** How the Things page names one finding. */
+export interface FindingName {
+  /** What a person calls it, or its ID when it has no name. */
+  name: string;
+  /** Whether the name is the ID itself, shown as the ID it is. */
+  raw: boolean;
+  /** The ID, under a name that is not the ID: what people search for. */
+  detail?: string;
+}
+
+// An entity ID, maybe behind the option it was found in, like
+// `temperature_entity_id:sensor.living_room_temperature`.
+const ENTITY_FINDING = /^(?:[a-z0-9_]+:)?([a-z0-9_]+\.[a-z0-9_]+)$/;
+
+// The checks whose findings are entities. Only those are looked up: a
+// theme or an icon can be spelled like an entity ID, and would borrow the
+// name of an entity it has nothing to do with.
+const ENTITY_CHECKS = new Set([
+  "alert_unknown_entity_references",
+  "automation_unknown_entity_references",
+  "automation_wrong_domain_targets",
+  "group_unknown_members",
+  "homekit_unknown_entity_references",
+  "lovelace_unknown_entity_references",
+  "min_max_unknown_sources",
+  "person_unknown_device_trackers",
+  "proximity_unknown_tracked_entities",
+  "scene_unknown_entity_references",
+  "script_unknown_entity_references",
+  "script_wrong_domain_targets",
+  "template_unknown_entity_references",
+  "unknown_area_sensors",
+  "unknown_customized_entities",
+  "unknown_helper_source_references",
+  "unknown_yaml_helper_sources",
+]);
+
+// The ID the device registry gives a device.
+const DEVICE_ID = /^[0-9a-f]{32}$/;
+
+/**
+ * A finding the way a person reads it: the name first, the ID as the
+ * detail. A device that is gone has no name left: it says so, and keeps
+ * its ID. Anything else, like an icon, a theme or an area that is gone, is
+ * its ID.
+ */
+export const findingName = (
+  check: string,
+  finding: string,
+  hass: HomeAssistant,
+  goneDevice: string,
+): FindingName => {
+  // Only an unknown device is gone. The old ID of a device Home Assistant
+  // split is not in the registry either, yet it still reaches the new ones.
+  if (check.includes("_unknown_device_") && DEVICE_ID.test(finding)) {
+    const device = hass.devices[finding];
+    if (!device) {
+      return { name: goneDevice, raw: false, detail: finding };
+    }
+
+    const name = device.name_by_user || device.name;
+    return name
+      ? { name, raw: false, detail: finding }
+      : { name: finding, raw: true };
+  }
+
+  if (check.includes("_area_")) {
+    const name = hass.areas[finding]?.name;
+    if (name) {
+      return { name, raw: false, detail: finding };
+    }
+  }
+
+  const entityId = ENTITY_CHECKS.has(check)
+    ? ENTITY_FINDING.exec(finding)?.[1]
+    : undefined;
+  if (entityId) {
+    const friendlyName = hass.states[entityId]?.attributes.friendly_name;
+    if (typeof friendlyName === "string" && friendlyName) {
+      return { name: friendlyName, raw: false, detail: entityId };
+    }
+
+    return { name: entityId, raw: true };
+  }
+
+  return { name: finding, raw: true };
+};

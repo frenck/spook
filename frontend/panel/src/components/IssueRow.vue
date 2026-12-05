@@ -91,7 +91,7 @@ const openRepairs = (event: MouseEvent) => {
           {{ t(`severity.${issue.severity}`) }}
         </UBadge>
       </div>
-      <div class="font-mono text-[11px] text-dimmed">
+      <div class="text-xs text-muted">
         <span v-if="issue.issue_domain">{{ issue.issue_domain }} · </span>
         <time :datetime="issue.created" :title="issue.created">{{ age }}</time>
       </div>

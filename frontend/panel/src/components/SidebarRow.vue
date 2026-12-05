@@ -82,10 +82,7 @@ const t = useStrings();
           {{ t("sidebar_page.shortcuts.not_in_sidebar") }}
         </UBadge>
       </div>
-      <div
-        class="mt-0.5 font-mono text-[11px] break-all text-dimmed"
-        data-detail
-      >
+      <div class="mt-0.5 font-mono text-xs break-all text-muted" data-detail>
         /{{ path }}<template v-if="icon"> · {{ icon }}</template>
       </div>
     </div>

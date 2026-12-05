@@ -34,7 +34,13 @@ import {
 } from "../exclusions";
 import { checkStrings, HAPPINESS_DOCUMENTATION } from "../happiness";
 import { useHass } from "../hass";
-import { checkGain, groupThings, thingGain } from "../things";
+import {
+  checkGain,
+  findingName,
+  groupThings,
+  thingGain,
+  type FindingName,
+} from "../things";
 
 const hass = useHass();
 const t = useStrings();
@@ -101,12 +107,27 @@ watch(things, async (current) => {
   }
 });
 
-const thingName = (thing: HappinessThing) =>
-  ownerName(
-    { kind: thing.kind as ExcludedKind, thing_id: thing.thing_id },
+// A device that is gone has no name left: it says so, with its ID under it.
+const thingName = (thing: HappinessThing): FindingName =>
+  thing.kind === "device" && !(thing.thing_id in hass.value.devices)
+    ? {
+        name: t("happiness.things.gone_device"),
+        raw: false,
+        detail: thing.thing_id,
+      }
+    : ownerName(
+        { kind: thing.kind as ExcludedKind, thing_id: thing.thing_id },
+        hass.value,
+        names.value,
+        t("repairs.www_root"),
+      );
+
+const nameOf = (check: HappinessThingCheck, finding: HappinessThingFinding) =>
+  findingName(
+    check.check,
+    finding.finding,
     hass.value,
-    names.value,
-    t("repairs.www_root"),
+    t("happiness.things.gone_device"),
   );
 
 const areaName = (areaId: string | null) =>
@@ -213,6 +234,13 @@ const whyOf = (finding: HappinessThingFinding) => {
                   >
                     {{ thingName(thing).name }}
                   </div>
+                  <div
+                    v-if="thingName(thing).detail"
+                    class="font-mono text-xs break-all text-muted"
+                    data-thing-detail
+                  >
+                    {{ thingName(thing).detail }}
+                  </div>
                   <ul class="mt-1.5 flex flex-col gap-2">
                     <li
                       v-for="check in thing.checks"
@@ -243,7 +271,7 @@ const whyOf = (finding: HappinessThingFinding) => {
                         </UBadge>
                         <span
                           v-else-if="check.things > 1"
-                          class="font-mono text-[11px] text-dimmed"
+                          class="text-xs text-muted"
                           data-check-shared
                         >
                           {{
@@ -260,13 +288,23 @@ const whyOf = (finding: HappinessThingFinding) => {
                         <li
                           v-for="finding in check.findings"
                           :key="finding.finding"
-                          class="font-mono text-[11px] text-muted"
+                          class="text-xs break-words text-muted"
                           data-finding
                         >
-                          <span>{{ finding.finding }}</span>
+                          <span
+                            :class="{ 'font-mono': nameOf(check, finding).raw }"
+                            data-finding-name
+                            >{{ nameOf(check, finding).name }}</span
+                          >
+                          <span
+                            v-if="nameOf(check, finding).detail"
+                            class="ms-1.5 font-mono break-all"
+                            data-finding-detail
+                            >{{ nameOf(check, finding).detail }}</span
+                          >
                           <span
                             v-if="whyOf(finding)"
-                            class="ms-2 font-sans text-[12px] text-warning"
+                            class="ms-2 text-warning"
                             data-why
                           >
                             {{ whyOf(finding) }}

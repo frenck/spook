@@ -212,10 +212,7 @@ const manageLabels = (event: MouseEvent) => {
         :data-kind="group.kind"
       >
         <template #aside>
-          <span
-            class="block text-end font-mono text-[11px] text-dimmed"
-            data-count
-          >
+          <span class="block text-end text-xs text-muted" data-count>
             {{ t("exclusions_page.left_out", { count: group.things.length })
             }}<template v-if="reach"
               >&nbsp;·

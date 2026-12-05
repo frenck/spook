@@ -103,7 +103,7 @@ onScopeDispose(() => {
 
     <div class="flex shrink-0 items-start gap-2">
       <span
-        class="mt-0.5 hidden min-w-6.5 text-right font-mono text-[11px] sm:inline"
+        class="mt-0.5 hidden min-w-6.5 text-right text-xs sm:inline"
         :class="saved ? 'text-primary' : 'text-dimmed'"
         aria-hidden="true"
       >

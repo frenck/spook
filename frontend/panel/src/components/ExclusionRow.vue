@@ -91,7 +91,8 @@ const open = (event: MouseEvent) => {
       </p>
       <div
         v-if="thing.detail"
-        class="mt-0.5 font-mono text-[11px] break-all text-dimmed"
+        class="mt-0.5 text-xs break-all text-muted"
+        :class="{ 'font-mono': thing.kind !== 'device' }"
         data-detail
       >
         {{ thing.detail }}

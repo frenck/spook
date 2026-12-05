@@ -28,7 +28,7 @@ const entity = useEntityStrings();
 
 // The title above a group of checks in the opened lens.
 const GROUP_TITLE =
-  "border-t border-muted px-4 pt-3 pb-2 font-mono text-[11px] tracking-wide text-dimmed uppercase sm:px-5";
+  "border-t border-muted px-4 pt-3 pb-2 text-xs font-medium tracking-wide text-muted uppercase sm:px-5";
 
 const opened = ref<HappinessLens>();
 // The folded groups somebody opened, in the lens that is open.
@@ -143,8 +143,8 @@ const detail = computed(() => {
           {{ t("happiness_card.no_score") }}
         </span>
         <span
-          class="font-mono text-[11px]"
-          :class="tile.failing > 0 ? 'text-warning' : 'text-dimmed'"
+          class="text-xs"
+          :class="tile.failing > 0 ? 'text-warning' : 'text-muted'"
           data-lens-meta
         >
           {{
@@ -198,7 +198,7 @@ const detail = computed(() => {
           :data-part="part.part"
         >
           {{ part.name }}
-          <span class="font-mono font-semibold text-highlighted tabular-nums">
+          <span class="font-semibold text-highlighted tabular-nums">
             {{ part.score ?? t("happiness_card.no_score") }}
           </span>
         </span>

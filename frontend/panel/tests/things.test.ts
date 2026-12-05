@@ -6,7 +6,13 @@ import { flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SETTLE_FOR } from "../src/composables/exclusions";
 import { fakeHass } from "../../shared/tests/fake-hass";
-import { areaOfThing, checkGain, groupThings, thingGain } from "../src/things";
+import {
+  areaOfThing,
+  checkGain,
+  findingName,
+  groupThings,
+  thingGain,
+} from "../src/things";
 import { check, happiness, homeAssistant, mountPanel } from "./home-assistant";
 
 afterEach(() => {
@@ -148,6 +154,111 @@ describe("groupThings", () => {
       ["kitchen", ["automation.kitchen"]],
       [null, ["automation.nowhere"]],
     ]);
+  });
+});
+
+describe("findingName", () => {
+  const GONE = "A device that no longer exists";
+  const home = fakeHass({
+    states: {
+      "sensor.living_room_temperature": {
+        entity_id: "sensor.living_room_temperature",
+        state: "21",
+        attributes: { friendly_name: "Living room temperature" },
+      },
+      "script.goodnight": {
+        entity_id: "script.goodnight",
+        state: "off",
+        attributes: { friendly_name: "Goodnight" },
+      },
+    },
+    devices: {
+      "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2b": {
+        id: "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2b",
+        name: "Hallway sensor",
+      },
+    },
+    areas: { garage: { area_id: "garage", name: "Garage" } },
+  } as never);
+
+  it("puts the friendly name first, the entity ID under it", () => {
+    expect(
+      findingName(
+        "unknown_area_sensors",
+        "temperature_entity_id:sensor.living_room_temperature",
+        home,
+        GONE,
+      ),
+    ).toEqual({
+      name: "Living room temperature",
+      raw: false,
+      detail: "sensor.living_room_temperature",
+    });
+    expect(findingName(ENTITIES, "light.gone", home, GONE)).toEqual({
+      name: "light.gone",
+      raw: true,
+    });
+  });
+
+  it("says a device is gone, and keeps its ID", () => {
+    const check = "script_unknown_device_references";
+    expect(
+      findingName(check, "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a", home, GONE),
+    ).toEqual({
+      name: GONE,
+      raw: false,
+      detail: "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a",
+    });
+    expect(
+      findingName(check, "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2b", home, GONE).name,
+    ).toBe("Hallway sensor");
+    // Split, not gone: the old ID still reaches the new devices.
+    expect(
+      findingName(
+        "automation_split_device_references",
+        "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a",
+        home,
+        GONE,
+      ),
+    ).toEqual({ name: "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a", raw: true });
+  });
+
+  it("names an area, and leaves actions and icons as they are", () => {
+    expect(
+      findingName("script_unknown_area_references", "garage", home, GONE).name,
+    ).toBe("Garage");
+    expect(
+      findingName(
+        "automation_unknown_service_references",
+        "script.goodnight",
+        home,
+        GONE,
+      ),
+    ).toEqual({ name: "script.goodnight", raw: true });
+    expect(
+      findingName(
+        "automation_wrong_domain_targets",
+        "sensor.living_room_temperature",
+        home,
+        GONE,
+      ).name,
+    ).toBe("Living room temperature");
+    expect(findingName(ICONS, "mdi:ghost", home, GONE)).toEqual({
+      name: "mdi:ghost",
+      raw: true,
+    });
+    // Spelled like an entity that exists, and still not that entity.
+    expect(
+      findingName(
+        "lovelace_unknown_theme_references",
+        "sensor.living_room_temperature",
+        home,
+        GONE,
+      ),
+    ).toEqual({ name: "sensor.living_room_temperature", raw: true });
+    expect(
+      findingName(ICONS, "mdi:sensor.living_room_temperature", home, GONE),
+    ).toEqual({ name: "mdi:sensor.living_room_temperature", raw: true });
   });
 });
 
