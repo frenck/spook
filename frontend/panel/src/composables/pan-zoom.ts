@@ -85,6 +85,36 @@ export const fitView = (picture: Size, box: Size, top?: number): View => {
   };
 };
 
+/**
+ * The view that fills the width of the box, from the top, under what
+ * floats there. Never so small that a name is hard to read, nor larger
+ * than a little over life: a picture wider than that pans.
+ *
+ * A picture that does not fit opens on its start, or on its end when
+ * `keep`, a spot across it, is in the half nearer the end: what matters
+ * most is in view first.
+ */
+export const fitWidth =
+  (options: { top: number; smallest: number; largest: number }) =>
+  (picture: Size, box: Size, keep?: number): View => {
+    const scale = clamp(
+      (box.width - 2 * FIT_MARGIN) / picture.width,
+      options.smallest,
+      options.largest,
+    );
+    const left = (box.width - picture.width * scale) / 2;
+    if (left >= FIT_MARGIN) {
+      return { scale, x: left, y: options.top };
+    }
+
+    const atEnd = keep !== undefined && keep > picture.width / 2;
+    return {
+      scale,
+      x: atEnd ? box.width - FIT_MARGIN - picture.width * scale : FIT_MARGIN,
+      y: options.top,
+    };
+  };
+
 /** The view zoomed to this scale, with the point at `at` in the box staying put. */
 export const zoomView = (
   view: View,
@@ -112,6 +142,8 @@ export interface PanZoomOptions {
    * like the height of what floats over it: it fits again when it changes.
    */
   top?: MaybeRefOrGetter<number | undefined>;
+  /** How the picture fits instead, for one that reads better wide than whole. */
+  fit?: (picture: Size, box: Size) => View;
 }
 
 export const usePanZoom = (
@@ -131,7 +163,9 @@ export const usePanZoom = (
       return;
     }
     gliding.value = glide && !prefersLessMotion();
-    view.value = fitView(picture.value, boxSize.value, toValue(options.top));
+    view.value = options.fit
+      ? options.fit(picture.value, boxSize.value)
+      : fitView(picture.value, boxSize.value, toValue(options.top));
   };
 
   /** Fit, from a button or a key: the picture is back where it started. */

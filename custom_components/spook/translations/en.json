@@ -8798,6 +8798,10 @@
           "link_unnamed": "{device} only just reaches the next step home.",
           "link_home": "{device} only just reaches Home Assistant.",
           "link_home_none": "{device} hardly reaches Home Assistant.",
+          "passes": "On its way home, {device} goes over {via}, which only just reaches {to}.",
+          "passes_none": "On its way home, {device} goes over {via}, which hardly reaches {to}.",
+          "passes_home": "On its way home, {device} goes over {via}, which only just reaches Home Assistant.",
+          "passes_unnamed": "On its way home, {device} goes over {via}, which only just reaches the next step.",
           "signal": "Home Assistant only just hears {device}.",
           "signal_none": "Home Assistant hardly hears {device}.",
           "signal_wifi": "{device} only just hears its access point.",
@@ -8812,6 +8816,36 @@
           "title": "Nothing talks over a network I read",
           "text": "I read Zigbee, Z-Wave, Thread and Matter, and Bluetooth. None of them is set up here, or they have nothing to tell yet.",
           "rooms": "Back to Rooms"
+        },
+        "floor": {
+          "label": "{floor}, and how its devices reach Home Assistant",
+          "open": "{floor}: how its devices reach Home Assistant",
+          "home": "Home Assistant",
+          "lean": "Devices that lean on this link: {count}",
+          "crossing": "Devices whose way home crosses this floor: {count}.",
+          "through": "Through {device}: {count}.",
+          "goes_on": "Ways home from this floor go on there.",
+          "not_on_floor": "Not on a floor",
+          "node_home": "Where {network} reaches Home Assistant. It has no device in Home Assistant, so I cannot give it a room.",
+          "node": "On {network}. It has no device in Home Assistant, so I cannot give it a room.",
+          "lead": "Devices: {devices}. Rooms: {rooms}.",
+          "home_here": "Home Assistant lives here.",
+          "say": "{device} carries the most on this floor: {count} devices lean on its link to {to}.",
+          "say_up": "{device} carries the most on this floor: {count} devices lean on its way up.",
+          "say_down": "{device} carries the most on this floor: {count} devices lean on its way down.",
+          "say_none": "Nothing on this floor carries others home. Every device here goes its own way.",
+          "no_trunks": "Nothing to count here",
+          "no_trunks_text": "The networks on this floor say how well each device is heard, not which way its messages go. So I cannot tell who leans on whom.",
+          "legend_lean": "Lean on that link",
+          "legend_way": "How it talks",
+          "missing": {
+            "title": "There is no such floor",
+            "text": "I looked through every storey, and this floor is not there. It may have been removed."
+          },
+          "empty": {
+            "title": "Nothing on this floor yet",
+            "text": "No room on this floor has a device in it. Give a device a room here, and it shows up."
+          }
         }
       },
       "energy": {

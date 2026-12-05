@@ -1,0 +1,417 @@
+/**
+ * The Connections lens on one floor: every way in at once, between named
+ * devices, and on every line how many lean on it.
+ *
+ * A line is a hop a route takes, with at least one end on this floor. Its
+ * count is `behind` from `spook/xray/links`: the devices whose way home
+ * goes over it, mapped to the device the picture draws, so twins count
+ * once. The rule of who that is lives in the backend, next to the tool for
+ * AI agents, and only there.
+ *
+ * What comes in from elsewhere is said, not drawn: the devices of other
+ * floors whose way crosses this one, by the device of this floor they come
+ * in through. Only for networks that tell routes: Bluetooth says who
+ * hears, not which way.
+ *
+ * Plain functions of what they get, like the rest of X-ray.
+ */
+import type { XrayLinkStrength } from "@spook/shared/websocket/xray-focus";
+import type { XrayLinks } from "@spook/shared/websocket/xray-links";
+import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import type { DrawnArea, DrawnFloor, Home } from "./xray";
+import {
+  isWeak,
+  PROTOCOLS,
+  weaker,
+  type ConnectedDevice,
+  type Connections,
+  type Protocol,
+  type ProtocolSummary,
+} from "./xray-connections";
+
+/**
+ * Where an end of a line is:
+ *
+ * - `device`: a device on this floor.
+ * - `node`: a node without a device, like a border router Home Assistant
+ *   has no device for. It has no room, so it has no floor either.
+ * - `above`, `below`: a device on a floor above this one, or below it.
+ * - `loose`: a device on no floor, or in no room yet.
+ */
+export type FloorEnd =
+  | { kind: "device"; id: string }
+  | { kind: "node"; key: string; name: string }
+  | { kind: Elsewhere };
+
+/** Where else a device is: up, down, or on no floor at all. */
+export type Elsewhere = "above" | "below" | "loose";
+
+export interface FloorLine {
+  key: string;
+  protocol: Protocol;
+  /** `to` is the end nearer Home Assistant. */
+  from: FloorEnd;
+  to: FloorEnd;
+  /** The weakest reading of every route over it. */
+  strength: XrayLinkStrength;
+  /** Worked out from who hears whom: the likely way, not a sure one. */
+  probably: boolean;
+  /** The drawn devices that lean on it. Empty when its network does not say. */
+  behind: string[];
+}
+
+/** A node without a device, at the end of a line on this floor. */
+export interface FloorNode {
+  key: string;
+  name: string;
+  protocol: Protocol;
+  /** Whether it is where its network reaches Home Assistant. */
+  home: boolean;
+}
+
+/** A device of this floor others come in through, and how many. */
+export interface Entry {
+  id: string;
+  name: string;
+  count: number;
+}
+
+/**
+ * Elsewhere, as far as this floor goes: where a line of it leads, and the
+ * devices there whose way home crosses this floor.
+ */
+export interface Crossing {
+  /** The floors, or the areas on no floor. */
+  names: string[];
+  /** Whether a device is in no room yet. */
+  noRoom: boolean;
+  /** Whose way home crosses this floor. Can be none: a line only leads there. */
+  devices: number;
+  /** Where they come in, most first. */
+  through: Entry[];
+}
+
+export interface FloorConnections {
+  floor: DrawnFloor;
+  /** Its areas, in the order of the user, with their drawn devices. */
+  rooms: { area: DrawnArea; devices: ConnectedDevice[] }[];
+  lines: FloorLine[];
+  nodes: FloorNode[];
+  /** The devices of this floor where a network reaches Home Assistant. */
+  homeEnds: string[];
+  /** The floors above, then below, then the areas on none and no room yet. */
+  above: Crossing | undefined;
+  below: Crossing | undefined;
+  loose: Crossing | undefined;
+  /**
+   * No network here tells which way its messages go: nothing to count on
+   * a line. Like a floor of Zigbee2MQTT or Bluetooth alone.
+   */
+  noTrunks: boolean;
+  /** The busiest line: the most devices lean on it. */
+  busiest: FloorLine | undefined;
+  /** The Connections of this floor alone, for the words beside it and the list. */
+  connections: Connections;
+}
+
+const isProtocol = (value: string): value is Protocol =>
+  (PROTOCOLS as readonly string[]).includes(value);
+
+const endKey = (end: FloorEnd): string =>
+  end.kind === "device" ? end.id : end.kind === "node" ? end.key : end.kind;
+
+/**
+ * The Connections of only these devices: the words beside a floor and its
+ * list say what is on it. How old a network's oldest reading is, and what
+ * could not be read, stay the network's own.
+ */
+export const cutConnections = (
+  connections: Connections,
+  ids: Set<string>,
+): Connections => {
+  const devices = new Map(
+    [...connections.devices].filter(([id]) => ids.has(id)),
+  );
+  const talking = [...devices.values()];
+  const protocols: ProtocolSummary[] = connections.protocols
+    .map((summary) => {
+      const own = talking.filter((device) => device.way === summary.protocol);
+      return {
+        ...summary,
+        devices: own.length,
+        weak: own.filter((device) => isWeak(device.strength)).length,
+        rated: own.filter((device) => device.strength != null).length,
+      };
+    })
+    .filter((summary) => summary.devices > 0);
+
+  const behind = new Map<string, number>();
+  for (const device of talking) {
+    if (device.way === "hub" && device.hub) {
+      behind.set(device.hub, (behind.get(device.hub) ?? 0) + 1);
+    }
+  }
+  const hidden = connections.hidden
+    .filter((hub) => behind.has(hub.id))
+    .map((hub) => ({ ...hub, devices: behind.get(hub.id)! }));
+
+  return {
+    ...connections,
+    devices,
+    backbones: connections.backbones.filter(
+      (hop) => ids.has(hop.from) || ids.has(hop.to),
+    ),
+    protocols,
+    hidden,
+    weak: connections.weak.filter((way) => ids.has(way.device.id)),
+  };
+};
+
+/** Reads one floor through the Connections lens. Undefined for a floor that is gone. */
+export const readFloor = (
+  home: Home,
+  overview: XrayOverview,
+  answer: XrayLinks,
+  connections: Connections,
+  floorId: string,
+): FloorConnections | undefined => {
+  const floor = home.floors.find((each) => each.id === floorId);
+  if (floor === undefined) {
+    return undefined;
+  }
+
+  const rows = new Map(overview.devices.map((device) => [device.id, device]));
+  /** The drawn device a device of an answer is: itself, or its twin. */
+  const drawnOf = (id: string | null): string | undefined => {
+    if (id === null) {
+      return undefined;
+    }
+    const drawnId = rows.get(id)?.twin_of ?? id;
+    return connections.devices.has(drawnId) ? drawnId : undefined;
+  };
+  const nameOf = (id: string): string =>
+    connections.devices.get(id)?.name ?? id;
+
+  const here = new Set(
+    floor.areas.flatMap((area) => area.devices.map((device) => device.id)),
+  );
+  // The floors go top down: one before this one is above it.
+  const level = home.floors.indexOf(floor);
+  const onOtherFloor = new Map<string, DrawnFloor>();
+  const placeOf = new Map<string, Elsewhere>();
+  home.floors.forEach((other, index) => {
+    if (other === floor) {
+      return;
+    }
+    for (const area of other.areas) {
+      for (const device of area.devices) {
+        onOtherFloor.set(device.id, other);
+        placeOf.set(device.id, index < level ? "above" : "below");
+      }
+    }
+  });
+  const elsewhere = (id: string): Elsewhere => placeOf.get(id) ?? "loose";
+  // Who is at the far end of a line: elsewhere gets named for them too.
+  const reached = new Set<string>();
+  const looseArea = new Map<string, DrawnArea>();
+  for (const area of home.loose) {
+    for (const device of area.devices) {
+      looseArea.set(device.id, area);
+    }
+  }
+
+  const endOf = (
+    id: string | null,
+    entry: string,
+    node: string,
+    name: string | null | undefined,
+  ): FloorEnd | undefined => {
+    const drawn = drawnOf(id);
+    if (drawn === undefined) {
+      // A device the picture does not draw, like a service, is nowhere.
+      return id === null
+        ? {
+            kind: "node",
+            key: JSON.stringify([entry, node]),
+            name: name ?? node,
+          }
+        : undefined;
+    }
+    if (here.has(drawn)) {
+      return { kind: "device", id: drawn };
+    }
+    return { kind: elsewhere(drawn) };
+  };
+
+  const links = answer.links.filter(
+    (link) => link.uses && isProtocol(link.protocol),
+  );
+
+  // Every hop a route takes with an end here, once: many routes cross
+  // one hop, and they all lean on it. What comes in from elsewhere is one
+  // line per device here it comes in through.
+  const lines = new Map<string, FloorLine & { leaning: Set<string> }>();
+  const nodes = new Map<string, FloorNode>();
+  for (const link of links) {
+    const protocol = link.protocol as Protocol;
+    const from = endOf(
+      link.from,
+      link.entry_id,
+      link.from_node,
+      link.from_name,
+    );
+    const to = endOf(link.to, link.entry_id, link.to_node, link.to_name);
+    if (from === undefined || to === undefined) {
+      continue;
+    }
+    if (from.kind !== "device" && to.kind !== "device") {
+      continue;
+    }
+    if (endKey(from) === endKey(to)) {
+      continue;
+    }
+    for (const [end, id] of [
+      [from, link.from],
+      [to, link.to],
+    ] as const) {
+      const drawn = drawnOf(id);
+      if (end.kind !== "device" && end.kind !== "node" && drawn) {
+        reached.add(drawn);
+      }
+    }
+    for (const end of [from, to]) {
+      if (end.kind === "node" && !nodes.has(end.key)) {
+        nodes.set(end.key, {
+          key: end.key,
+          name: end.name,
+          protocol,
+          home: end === to && link.to_home,
+        });
+      }
+    }
+
+    const key = JSON.stringify([protocol, endKey(from), endKey(to)]);
+    const known = lines.get(key);
+    const leaning = known?.leaning ?? new Set<string>();
+    for (const id of link.behind ?? []) {
+      const drawn = drawnOf(id);
+      if (drawn !== undefined) {
+        leaning.add(drawn);
+      }
+    }
+    lines.set(key, {
+      key,
+      protocol,
+      from,
+      to,
+      strength: known ? weaker(known.strength, link.strength) : link.strength,
+      probably: (known?.probably ?? true) && link.known_from === "hearing",
+      behind: [],
+      leaning,
+    });
+  }
+
+  const drawnLines: FloorLine[] = [...lines.values()].map(
+    ({ leaning, ...line }) => ({ ...line, behind: [...leaning] }),
+  );
+
+  // Where a network reaches Home Assistant on this floor.
+  const homeEnds = [
+    ...new Set(
+      links
+        // A Bluetooth proxy hears, it is no place a network ends.
+        .filter((link) => link.to_home && link.protocol !== "bluetooth")
+        .map((link) => drawnOf(link.to))
+        .filter((id) => id !== undefined && here.has(id)),
+    ),
+  ] as string[];
+
+  // The devices of elsewhere whose way crosses this floor, each by where
+  // it first does: the hop into this floor that carries the fewest. Not
+  // for Bluetooth: a proxy hears, it tells no way.
+  const entryOf = new Map<string, { id: string; size: number }>();
+  for (const link of links) {
+    if (link.protocol === "bluetooth") {
+      continue;
+    }
+    const to = drawnOf(link.to);
+    if (to === undefined || !here.has(to)) {
+      continue;
+    }
+    const behind = link.behind ?? [];
+    for (const id of behind) {
+      const drawn = drawnOf(id);
+      if (drawn === undefined || here.has(drawn)) {
+        continue;
+      }
+      const known = entryOf.get(drawn);
+      if (known === undefined || behind.length < known.size) {
+        entryOf.set(drawn, { id: to, size: behind.length });
+      }
+    }
+  }
+
+  const crossingOf = (place: Elsewhere): Crossing | undefined => {
+    const devices = [...entryOf.keys()].filter((id) => elsewhere(id) === place);
+    const there = new Set([
+      ...devices,
+      ...[...reached].filter((id) => elsewhere(id) === place),
+    ]);
+    if (there.size === 0) {
+      return undefined;
+    }
+    const names =
+      place === "loose"
+        ? home.loose
+            .filter((area) =>
+              area.devices.some((device) => there.has(device.id)),
+            )
+            .map((area) => area.name)
+        : home.floors
+            .filter((each) =>
+              [...there].some((id) => onOtherFloor.get(id) === each),
+            )
+            .map((each) => each.name);
+    const noRoom =
+      place === "loose" && [...there].some((id) => !looseArea.has(id));
+    const counts = new Map<string, number>();
+    for (const device of devices) {
+      const entry = entryOf.get(device)!.id;
+      counts.set(entry, (counts.get(entry) ?? 0) + 1);
+    }
+    const through = [...counts]
+      .map(([id, count]) => ({ id, name: nameOf(id), count }))
+      .sort(
+        (one, other) =>
+          other.count - one.count || one.name.localeCompare(other.name),
+      );
+    return { names, noRoom, devices: devices.length, through };
+  };
+
+  const routed = drawnLines.filter((line) => line.protocol !== "bluetooth");
+  let busiest: FloorLine | undefined;
+  for (const line of routed) {
+    if (busiest === undefined || line.behind.length > busiest.behind.length) {
+      busiest = line;
+    }
+  }
+
+  return {
+    floor,
+    rooms: floor.areas.map((area) => ({
+      area,
+      devices: area.devices
+        .map((device) => connections.devices.get(device.id))
+        .filter((device) => device !== undefined),
+    })),
+    lines: drawnLines,
+    nodes: [...nodes.values()],
+    homeEnds,
+    above: crossingOf("above"),
+    below: crossingOf("below"),
+    loose: crossingOf("loose"),
+    noTrunks: floor.devices > 0 && routed.length === 0,
+    busiest: busiest && busiest.behind.length > 1 ? busiest : undefined,
+    connections: cutConnections(connections, here),
+  };
+};

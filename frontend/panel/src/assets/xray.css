@@ -515,6 +515,176 @@
   color: var(--xray-dimmed);
 }
 
+/* One floor through the Connections lens: a room, side by side with the next. */
+.xray-floor-room {
+  border-radius: 14px;
+  background: var(--xray-panel);
+  border: 1px solid var(--xray-border);
+  box-shadow: 0 2px 6px -2px rgb(0 0 0 / 0.25);
+}
+
+/* What is not on this floor: the strip above, the bands below. */
+.xray-floor-band {
+  border-radius: 12px;
+  border: 1.5px dashed var(--xray-border-2);
+  background: color-mix(in oklab, var(--xray-panel) 60%, transparent);
+  color: var(--xray-text);
+}
+
+/* A device on a floor: its icon, named. */
+.xray-floor-device {
+  position: absolute;
+  width: 100px;
+  margin-left: -50px;
+  margin-top: -23px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--xray-text);
+}
+
+.xray-floor-icon {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--xray-tile);
+  border: 1px solid var(--xray-border-2);
+  color: var(--xray-text);
+  box-shadow: var(--xray-lift);
+}
+
+.xray-floor-device:hover .xray-floor-icon,
+.xray-floor-device:focus-visible .xray-floor-icon {
+  box-shadow: var(--xray-glow);
+}
+
+.xray-floor-device:focus-visible {
+  outline: none;
+}
+
+.xray-floor-icon[data-passes-on] {
+  border-color: transparent;
+  color: var(--xray-way);
+  box-shadow:
+    0 0 0 2px var(--xray-way),
+    0 0 0 6px color-mix(in oklab, var(--xray-way) 16%, transparent);
+}
+
+.xray-floor-icon[data-sleeps] {
+  border-style: dashed;
+  color: var(--xray-dimmed);
+  box-shadow: none;
+}
+
+.xray-floor-icon[data-weak] {
+  border: 1.5px dashed var(--xray-warn);
+  color: var(--xray-warn);
+}
+
+/* How it talks: its network's mark, on the corner of its icon. */
+.xray-floor-way {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--xray-panel);
+  border: 1px solid var(--xray-border-2);
+  color: var(--xray-way);
+}
+
+/* A name sits on the room's own colour: a line that has to pass goes behind it. */
+.xray-floor-name {
+  max-width: 100px;
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--xray-panel);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* The name of a room, over the lines. */
+.xray-floor-title {
+  border-radius: 6px;
+  background: var(--xray-panel);
+}
+
+.xray-floor-title:hover span:not(:last-child) {
+  text-decoration: underline;
+}
+
+/* How many lean on a line: on its middle. */
+.xray-lean {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--xray-panel);
+  border: 1.5px solid var(--xray-way-line, var(--xray-border-2));
+  color: var(--xray-way, var(--xray-text));
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 650;
+  pointer-events: none;
+}
+
+.xray-lean[data-sample] {
+  position: static;
+  transform: none;
+  color: var(--xray-muted);
+  border-color: var(--xray-border-2);
+}
+
+/* Home Assistant, beside where its network reaches it. */
+.xray-floor-ha {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--xray-fill);
+  color: var(--xray-on-fill);
+  box-shadow:
+    0 0 0 6px color-mix(in oklab, var(--xray-fill) 18%, transparent),
+    var(--xray-lift);
+}
+
+.xray-floor-ha-name {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--xray-highlighted);
+}
+
+.xray-floor-home-line {
+  fill: none;
+  stroke: var(--xray-border-2);
+  stroke-width: 2.4;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xray-world.gliding,
   .xray-tile {

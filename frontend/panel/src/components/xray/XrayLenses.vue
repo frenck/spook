@@ -17,6 +17,11 @@ const props = defineProps<{
   lens: XrayLens;
   /** Inside a room: only the lenses that have a page for one. */
   room?: boolean;
+  /**
+   * Where the other lenses go, for a page only one lens has, like a floor:
+   * the whole home. Without, the same page.
+   */
+  away?: string;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -32,6 +37,9 @@ const lenses = computed(() =>
       return {
         ...item,
         to: {
+          ...(props.away && item.lens !== props.lens
+            ? { path: props.away }
+            : {}),
           query:
             item.lens === FIRST_LENS ? query : { ...query, lens: item.lens },
         },

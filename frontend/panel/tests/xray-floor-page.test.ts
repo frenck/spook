@@ -1,0 +1,229 @@
+/** One floor through the Connections lens, and the way there from the whole home. */
+import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+enableAutoUnmount(afterEach);
+
+const device = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id,
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+const link = (
+  from: string,
+  to: string,
+  overrides: Partial<XrayRealLink> = {},
+): XrayRealLink => ({
+  from,
+  to,
+  from_node: from,
+  to_node: to,
+  protocol: "zigbee",
+  source: "zha",
+  entry_id: "zha-entry",
+  uses: true,
+  known_from: "route_table",
+  strength: "strong",
+  value: 200,
+  unit: "lqi",
+  heard_by: "to",
+  measured: { at: "2026-12-05T10:00:00Z", exact: true },
+  to_home: false,
+  sleeps: false,
+  route_for: null,
+  behind: [],
+  ...overrides,
+});
+
+/** Downstairs a coordinator and a plug, upstairs a lamp behind the plug. */
+const house = () => {
+  const fake = homeAssistant();
+  fake.state.xray = xrayOverview({
+    floors: [
+      {
+        id: "up",
+        name: "First floor",
+        level: 1,
+        icon: null,
+        areas: ["bedroom"],
+      },
+      {
+        id: "down",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        areas: ["hallway"],
+      },
+    ],
+    areas: [
+      {
+        id: "bedroom",
+        name: "Bedroom",
+        floor: "up",
+        icon: null,
+        devices: ["lamp"],
+      },
+      {
+        id: "hallway",
+        name: "Hallway",
+        floor: "down",
+        icon: null,
+        devices: ["coordinator", "plug"],
+      },
+    ],
+    devices: [
+      device("coordinator", { name: "Coordinator", kind: "hub" }),
+      device("plug", { name: "Hallway plug" }),
+      device("lamp", { name: "Lamp" }),
+    ],
+    counts: {
+      floors: 2,
+      areas: 2,
+      devices: 3,
+      things: 3,
+      entities: 3,
+      hubs: 1,
+      no_room: 0,
+      services: 0,
+      unavailable: 0,
+      disabled: 0,
+    },
+  });
+  fake.state.xrayLinks = {
+    links: [
+      link("plug", "coordinator", { to_home: true, behind: ["plug", "lamp"] }),
+      link("lamp", "plug", { behind: ["lamp"] }),
+    ],
+    signals: [],
+    sources: [
+      {
+        protocol: "zigbee",
+        integration: "zha",
+        entry_id: "zha-entry",
+        title: "Zigbee",
+        problem: null,
+      },
+    ],
+  };
+  return fake;
+};
+
+describe("one floor", () => {
+  it("leads from a floor's name on the whole home to that floor", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    const floor = wrapper.find("[data-xray-floor-link=down]");
+    expect(floor.attributes("href")).toBe(
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+  });
+
+  it("keeps the names of floors plain in Rooms", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/xray?view=picture");
+
+    expect(wrapper.find("[data-xray-floor-link]").exists()).toBe(false);
+  });
+
+  it("draws the devices of the floor, Home Assistant, and what comes in from above", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    expect(
+      wrapper
+        .findAll("[data-xray-floor-device]")
+        .map((each) => each.attributes("data-xray-floor-device"))
+        .sort(),
+    ).toEqual(["coordinator", "plug"]);
+    expect(wrapper.find("[data-xray-floor-home]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-floor-strip=above]").text()).toContain(
+      "First floor",
+    );
+    expect(wrapper.find("[data-xray-floor-strip=above]").text()).toContain(
+      "Hallway plug",
+    );
+    expect(
+      wrapper.findAll("[data-xray-lean]").map((each) => each.text()),
+    ).toEqual(["2"]);
+  });
+
+  it("leads every other lens back to the whole home", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    await wrapper.find("[data-xray-lens=rooms]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.query).toEqual({ view: "picture" });
+  });
+
+  it("leads Energy back to the whole home too, in Energy", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    await wrapper.find("[data-xray-lens=energy]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.query).toEqual({
+      view: "picture",
+      lens: "energy",
+    });
+  });
+
+  it("says so when the floor is gone", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/attic?view=picture&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
+  });
+
+  it("lists the floor's weak ways in, beside its own words", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=list&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-connections-side]").text()).toContain(
+      "Ground floor",
+    );
+  });
+});

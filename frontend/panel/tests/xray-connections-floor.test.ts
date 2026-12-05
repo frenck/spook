@@ -1,0 +1,318 @@
+/** The Connections lens on one floor: its lines, what leans on them, and what comes in. */
+import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
+import type { XrayLinks } from "@spook/shared/websocket/xray-links";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import { describe, expect, it } from "vitest";
+import { readHome } from "../src/xray";
+import { readConnections } from "../src/xray-connections";
+import { readFloor } from "../src/xray-connections-floor";
+import { xrayOverview } from "./home-assistant";
+
+const link = (
+  from: string | null,
+  to: string | null,
+  overrides: Partial<XrayRealLink> = {},
+): XrayRealLink => ({
+  from,
+  to,
+  from_node: from ?? "node",
+  to_node: to ?? "home",
+  protocol: "zigbee",
+  source: "zha",
+  entry_id: "zha-entry",
+  uses: true,
+  known_from: "route_table",
+  strength: "strong",
+  value: 200,
+  unit: "lqi",
+  heard_by: "to",
+  measured: { at: "2026-12-05T10:00:00Z", exact: true },
+  to_home: false,
+  sleeps: false,
+  route_for: null,
+  behind: [],
+  ...overrides,
+});
+
+const device = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id,
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: "light",
+  integration_name: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+/**
+ * Downstairs a coordinator and a hallway plug that passes others on.
+ * Upstairs a landing plug behind the hallway plug, and a lamp behind that.
+ * A garden on no floor with a sensor behind the hallway plug too.
+ */
+const house = (extra: XrayDevice[] = []) => {
+  const overview = xrayOverview({
+    floors: [
+      {
+        id: "up",
+        name: "First floor",
+        level: 1,
+        icon: null,
+        areas: ["landing"],
+      },
+      {
+        id: "down",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        areas: ["hallway", "meter"],
+      },
+    ],
+    areas: [
+      {
+        id: "landing",
+        name: "Landing",
+        floor: "up",
+        icon: null,
+        devices: ["landing_plug", "lamp"],
+      },
+      {
+        id: "hallway",
+        name: "Hallway",
+        floor: "down",
+        icon: null,
+        devices: [
+          "hallway_plug",
+          ...extra
+            .filter((each) => each.twin_of === null)
+            .map((each) => each.id),
+        ],
+      },
+      {
+        id: "meter",
+        name: "Meter cupboard",
+        floor: "down",
+        icon: null,
+        devices: ["coordinator"],
+      },
+      {
+        id: "garden",
+        name: "Garden",
+        floor: null,
+        icon: null,
+        devices: ["garden_sensor"],
+      },
+    ],
+    devices: [
+      device("coordinator", { name: "Coordinator", kind: "hub" }),
+      device("hallway_plug", { name: "Hallway plug" }),
+      device("landing_plug", { name: "Landing plug" }),
+      device("lamp", { name: "Lamp" }),
+      device("garden_sensor", { name: "Garden sensor" }),
+      ...extra,
+    ],
+  });
+  return { overview, home: readHome(overview) };
+};
+
+const answer = (links: XrayRealLink[]): XrayLinks => ({
+  links,
+  signals: [],
+  sources: [
+    {
+      protocol: "zigbee",
+      integration: "zha",
+      entry_id: "zha-entry",
+      title: "Zigbee",
+      problem: null,
+    },
+  ],
+});
+
+const LINKS = [
+  link("hallway_plug", "coordinator", {
+    to_home: true,
+    behind: ["hallway_plug", "garden_sensor", "lamp", "landing_plug"],
+  }),
+  link("landing_plug", "hallway_plug", { behind: ["landing_plug", "lamp"] }),
+  link("lamp", "landing_plug", { behind: ["lamp"] }),
+  link("garden_sensor", "hallway_plug", { behind: ["garden_sensor"] }),
+];
+
+const read = (links = LINKS, extra: XrayDevice[] = []) => {
+  const { overview, home } = house(extra);
+  const found = answer(links);
+  return readFloor(
+    home,
+    overview,
+    found,
+    readConnections(home, overview, found),
+    "down",
+  );
+};
+
+describe("one floor", () => {
+  it("draws every hop with an end here, and counts who leans on it", () => {
+    const floor = read()!;
+    const trunk = floor.lines.find(
+      (line) => line.from.kind === "device" && line.from.id === "hallway_plug",
+    )!;
+    expect(trunk.to).toEqual({ kind: "device", id: "coordinator" });
+    expect(trunk.behind).toHaveLength(4);
+    expect(floor.homeEnds).toEqual(["coordinator"]);
+    // The lamp's own hop is upstairs: no end here, no line.
+    expect(floor.lines).toHaveLength(3);
+  });
+
+  it("says what comes in from elsewhere by where it comes in", () => {
+    const floor = read()!;
+    expect(floor.above).toEqual({
+      names: ["First floor"],
+      noRoom: false,
+      devices: 2,
+      through: [{ id: "hallway_plug", name: "Hallway plug", count: 2 }],
+    });
+    expect(floor.loose).toEqual({
+      names: ["Garden"],
+      noRoom: false,
+      devices: 1,
+      through: [{ id: "hallway_plug", name: "Hallway plug", count: 1 }],
+    });
+  });
+
+  it("leads a way home that goes on downstairs down, not up", () => {
+    const { overview, home } = house();
+    const found = answer(LINKS);
+    const upstairs = readFloor(
+      home,
+      overview,
+      found,
+      readConnections(home, overview, found),
+      "up",
+    )!;
+    const out = upstairs.lines.find(
+      (line) => line.from.kind === "device" && line.from.id === "landing_plug",
+    )!;
+    expect(out.to).toEqual({ kind: "below" });
+    expect(upstairs.above).toBeUndefined();
+    // The garden sensor's hop has no end up here: no band for it.
+    expect(upstairs.loose).toBeUndefined();
+    // Nobody downstairs goes over this floor: the floor is only named.
+    expect(upstairs.below).toEqual({
+      names: ["Ground floor"],
+      noRoom: false,
+      devices: 0,
+      through: [],
+    });
+  });
+
+  it("counts a thing whose other half is on a route once, as the device it draws", () => {
+    // A Matter and Zigbee bulb in one: the backend names the half it saw
+    // first, the picture draws the other.
+    const extra = [
+      device("bulb", { name: "Bulb" }),
+      device("bulb_zigbee", { name: "Bulb", twin_of: "bulb" }),
+    ];
+    const links = [
+      link("hallway_plug", "coordinator", {
+        to_home: true,
+        behind: ["hallway_plug", "bulb_zigbee"],
+      }),
+      link("bulb_zigbee", "hallway_plug", { behind: ["bulb_zigbee"] }),
+    ];
+    const floor = read(links, extra)!;
+    const trunk = floor.lines.find(
+      (line) => line.from.kind === "device" && line.from.id === "hallway_plug",
+    )!;
+    expect(trunk.behind.sort()).toEqual(["bulb", "hallway_plug"]);
+    const own = floor.lines.find(
+      (line) => line.from.kind === "device" && line.from.id === "bulb",
+    );
+    expect(own?.behind).toEqual(["bulb"]);
+  });
+
+  it("puts a node without a device at the end of its line", () => {
+    const links = [
+      link("hallway_plug", null, {
+        protocol: "thread",
+        entry_id: "thread-entry",
+        to_node: "router-1",
+        to_name: "Living-Room",
+        to_home: true,
+        behind: ["hallway_plug"],
+      }),
+    ];
+    const floor = read(links)!;
+    expect(floor.nodes).toEqual([
+      {
+        key: JSON.stringify(["thread-entry", "router-1"]),
+        name: "Living-Room",
+        protocol: "thread",
+        home: true,
+      },
+    ]);
+    expect(floor.lines[0]!.to).toEqual({
+      kind: "node",
+      key: JSON.stringify(["thread-entry", "router-1"]),
+      name: "Living-Room",
+    });
+  });
+
+  it("says there is nothing to count when only Bluetooth tells a way here, and no proxy is home", () => {
+    const links = [
+      link("coordinator", "hallway_plug", {
+        protocol: "bluetooth",
+        entry_id: "bt",
+        to_home: true,
+        behind: ["coordinator"],
+      }),
+    ];
+    const floor = read(links)!;
+    expect(floor.noTrunks).toBe(true);
+    expect(floor.above).toBeUndefined();
+    expect(floor.busiest).toBeUndefined();
+    // A proxy hears: it is no place a network ends.
+    expect(floor.homeEnds).toEqual([]);
+  });
+
+  it("names the busiest line, only when more than its own leans on it", () => {
+    expect(read()!.busiest?.behind).toHaveLength(4);
+    const alone = read([
+      link("hallway_plug", "coordinator", { behind: ["hallway_plug"] }),
+    ])!;
+    expect(alone.busiest).toBeUndefined();
+  });
+
+  it("cuts the words beside it to this floor", () => {
+    const floor = read()!;
+    expect([...floor.connections.devices.keys()].sort()).toEqual([
+      "coordinator",
+      "hallway_plug",
+    ]);
+    expect(floor.connections.protocols[0]!.devices).toBe(2);
+  });
+
+  it("knows no floor that is gone", () => {
+    const { overview, home } = house();
+    const found = answer(LINKS);
+    expect(
+      readFloor(
+        home,
+        overview,
+        found,
+        readConnections(home, overview, found),
+        "attic",
+      ),
+    ).toBeUndefined();
+  });
+});

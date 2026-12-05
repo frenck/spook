@@ -10,12 +10,14 @@
  */
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import { computed, ref, watch } from "vue";
+import { useRoute } from "vue-router";
 import { useNow } from "../../composables/now";
 import { useStrings } from "../../composables/strings";
+import { keptQuery } from "../../composables/xray-lens";
 import { useXrayLinks } from "../../composables/xray-links";
 import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
-import { layoutHome, type Home } from "../../xray";
+import { layoutHome, type DrawnFloor, type Home } from "../../xray";
 import { deviceIcon } from "../../xray-area-icons";
 import { readConnections, isWeak, type Protocol } from "../../xray-connections";
 import { WAY_ICONS } from "../../xray-connections-icons";
@@ -42,6 +44,7 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
 const t = useStrings();
 const hass = useHass();
 const now = useNow();
+const route = useRoute();
 const { links, problem, retrying, retry } = useXrayLinks();
 
 const language = computed(() => hass.value.language || "en");
@@ -91,6 +94,12 @@ const oldest = computed(() =>
     ? oldestWords(connections.value.oldest, language.value, now.value, t)
     : undefined,
 );
+
+// A floor's name leads to that floor, through this lens and in this view.
+const floorTo = (floor: DrawnFloor) => ({
+  path: `/xray/floor/${floor.id}`,
+  query: keptQuery(route.query),
+});
 
 const WIDTH = { strong: 2.24, medium: 1.28, weak: 1.76, none: 1.76 };
 const widthOf = (strength: string | null) =>
@@ -180,6 +189,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
         :home="home"
         :layout="layout"
         :heard-of="() => []"
+        :floor-to="floorTo"
       >
         <template #tile="{ tile, floor }">
           <XrayConnectionsTile

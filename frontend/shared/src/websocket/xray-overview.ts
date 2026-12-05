@@ -53,6 +53,8 @@ export interface XrayDevice {
   battery: number | null;
   /** What it is, by its main entities, like `light` for a lamp. */
   domain: string | null;
+  /** For a sensor, what it senses, like `motion`. */
+  device_class?: string | null;
   /** The name of the integration, the way Home Assistant shows it. */
   integration_name: string | null;
   /** Whether its battery is low, by the level Spook counts as low. */

@@ -146,6 +146,11 @@ export interface XrayRealLink {
   sleeps: boolean;
   /** The device whose route this is, when the network says. */
   route_for?: string | null;
+  /**
+   * The devices whose way home goes over it, its own first, one per
+   * physical thing. Only `spook/xray/links` says it.
+   */
+  behind?: string[];
 }
 
 /** A network X-ray reads, and why it could not, when it could not. */

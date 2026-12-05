@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { effectScope, nextTick, ref, shallowRef } from "vue";
 import {
   fitView,
+  fitWidth,
   LINE_HEIGHT,
   MAX_SCALE,
   MIN_SCALE,
@@ -53,6 +54,41 @@ describe("fitting the picture", () => {
       fitView({ width: 100_000, height: 100 }, { width: 500, height: 500 })
         .scale,
     ).toBe(MIN_SCALE);
+  });
+});
+
+describe("fitting a floor to the width", () => {
+  const fit = fitWidth({ top: 100, smallest: 1, largest: 1 });
+
+  it("starts at the start of a picture wider than the box", () => {
+    const view = fit(
+      { width: 2000, height: 500 },
+      { width: 1000, height: 800 },
+    );
+
+    expect(view.x).toBe(24);
+    expect(view.y).toBe(100);
+  });
+
+  it("opens on the end where what it keeps in view is, when it does not fit", () => {
+    const view = fit(
+      { width: 2000, height: 500 },
+      { width: 1000, height: 800 },
+      1900,
+    );
+
+    // The right end of the picture at the right of the box.
+    expect(view.x).toBe(1000 - 24 - 2000);
+  });
+
+  it("keeps a picture that fits in the middle, wherever that is", () => {
+    const view = fit(
+      { width: 500, height: 500 },
+      { width: 1000, height: 800 },
+      450,
+    );
+
+    expect(view.x).toBe(250);
   });
 });
 
