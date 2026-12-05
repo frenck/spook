@@ -11,7 +11,7 @@ import type {
   SpookSettings,
   SpookSwitchSettings,
 } from "@spook/shared/websocket/settings-subscribe";
-import { computed, onScopeDispose, ref } from "vue";
+import { computed, onScopeDispose, ref, type Component } from "vue";
 import { problemOf, RETRY_AFTER } from "../composables/rules";
 import { inLine } from "../composables/settings";
 import { useStrings } from "../composables/strings";
@@ -24,8 +24,11 @@ const props = defineProps<{
   description: string;
   /** Changes settings, and resolves once Home Assistant answered. */
   update: (changes: Partial<SpookSettings>) => Promise<void>;
-  /** An icon in a bubble before the name, for a row that is a card's own. */
-  icon?: string;
+  /**
+   * An icon in a bubble before the name, for a row that is a card's own: a
+   * name like `i-mdi-ghost`, or an icon of Spook's own set.
+   */
+  icon?: string | Component;
 }>();
 
 const t = useStrings();

@@ -6860,6 +6860,7 @@
   "config_panel": {
     "shell": {
       "back": "Back to Spook in Devices and services",
+      "open_sidebar": "Open the sidebar",
       "greeting": "Hi! I'm Spook",
       "tagline": "Your homie, haunting your Home Assistant. Here is what I found.",
       "tabs": {
@@ -8110,16 +8111,6 @@
     "settings_page": {
       "intro": "What you can switch about me, in one place.",
       "refused": "I could not confirm that switch. The switches show how things are now.",
-      "xray": {
-        "title": "X-ray",
-        "in_sidebar": {
-          "name": "Show X-ray in the sidebar",
-          "description": "X-ray gets an item of its own in Home Assistant's sidebar, for every administrator. Switch it off, and X-ray is still here, as a tab in my panel.",
-          "per_person": "Each person can also hide the item for themselves, or move it, with {edit_sidebar} in Home Assistant.",
-          "edit_sidebar": "Edit sidebar",
-          "preview": "How it looks in the sidebar"
-        }
-      },
       "batteries": {
         "title": "Batteries",
         "level": {
@@ -8202,6 +8193,18 @@
     "sidebar_page": {
       "intro": "Home Assistant's sidebar, the way you want it. Rename an item, give it another icon, hide it, or keep it for administrators. And add shortcuts to any page inside Home Assistant.",
       "everybody": "What you change here is for everybody who uses this Home Assistant. Each person can still hide and move items for themselves, with Edit sidebar in Home Assistant.",
+      "own_items": {
+        "title": "My items",
+        "panel": {
+          "name": "Show me in the sidebar",
+          "description": "My panel gets an item of its own in Home Assistant's sidebar, for every administrator. Switch it off, and my panel is still there: open it from my card under Settings, Devices & services."
+        },
+        "xray": {
+          "name": "Show X-ray in the sidebar",
+          "description": "X-ray gets an item of its own in Home Assistant's sidebar, for every administrator. Switch it off, and X-ray is still here, as a tab in my panel."
+        },
+        "preview": "How they look in the sidebar"
+      },
       "refused": "Home Assistant did not take that change. The page shows how things are now.",
       "hidden": "Hidden",
       "admin_only": "Admin only",

@@ -1,7 +1,7 @@
 """Tests for Spook's panel and X-ray's item in the sidebar.
 
-The panel is there whenever Spook is and a build of it exists. X-ray's item
-follows its setting on top of that.
+The panel is there whenever Spook is and a build of it exists. Its item in
+the sidebar, and X-ray's, follow their settings on top of that.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from custom_components import spook
 from custom_components.spook import panel, static_files
 from custom_components.spook.const import DOMAIN
 from custom_components.spook.settings import (
+    PANEL_IN_SIDEBAR,
     XRAY_IN_SIDEBAR,
     async_get_settings,
     async_setup_settings,
@@ -143,8 +144,8 @@ async def test_the_panel_is_there_with_a_build(
 ) -> None:
     """Test the panel is there when there is a build, without a switch.
 
-    In an iframe, behind the gear on Spook's card, for administrators, and
-    not in the sidebar.
+    In an iframe, behind the gear on Spook's card and as an item in the
+    sidebar, both for administrators.
     """
     _build(static_path)
     await _set_up(hass, set_up_spook)
@@ -153,8 +154,8 @@ async def test_the_panel_is_there_with_a_build(
     assert registered is not None
     assert registered.require_admin is True
     assert registered.config_panel_domain == DOMAIN
-    assert registered.sidebar_title is None
-    assert registered.sidebar_icon is None
+    assert registered.sidebar_title == "Spook"
+    assert registered.sidebar_icon == "spook:ghost"
 
     config = registered.config["_panel_custom"]
     assert config["name"] == "spook-panel"
@@ -315,6 +316,175 @@ async def test_a_release_busts_the_cache_by_version(
         _spook_panel(hass).config["_panel_custom"]["module_url"]
         == f"{PANEL_ENTRY}?v=4.0.0"
     )
+
+
+async def _set_panel_in_sidebar(hass: HomeAssistant, *, shown: bool) -> None:
+    """Flip the setting, the way the websocket command does, and wait."""
+    async_get_settings(hass).async_set_switches({PANEL_IN_SIDEBAR: shown})
+    await hass.async_block_till_done()
+
+
+async def test_the_setting_takes_the_panel_out_of_the_sidebar_and_back(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the setting is followed both ways while Home Assistant runs.
+
+    Out of the sidebar, the panel stays, behind the gear on Spook's card.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    module_url = _spook_panel(hass).config["_panel_custom"]["module_url"]
+
+    await _set_panel_in_sidebar(hass, shown=False)
+    registered = _spook_panel(hass)
+    assert registered is not None
+    assert registered.sidebar_title is None
+    assert registered.sidebar_icon is None
+    assert registered.show_in_sidebar is False
+    assert registered.config_panel_domain == DOMAIN
+    assert registered.require_admin is True
+    assert registered.config["_panel_custom"]["module_url"] == module_url
+
+    await _set_panel_in_sidebar(hass, shown=True)
+    registered = _spook_panel(hass)
+    assert registered.sidebar_title == "Spook"
+    assert registered.config_panel_domain == DOMAIN
+
+
+async def test_a_name_given_in_the_sidebar_does_not_bring_the_item_back(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a renamed item goes when switched off, and keeps its name for after.
+
+    Home Assistant lays a name given with its sidebar editing over what the
+    panel was registered with, so a panel without a title gets one back.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    client = await hass_ws_client(hass)
+    await client.send_json_auto_id(
+        {
+            "type": "frontend/update_panel",
+            "url_path": panel.PANEL_URL_PATH,
+            "title": "Boo",
+        }
+    )
+    assert (await client.receive_json())["success"]
+
+    async def _get_spook() -> dict[str, Any]:
+        await client.send_json_auto_id({"type": "get_panels"})
+        return (await client.receive_json())["result"][panel.PANEL_URL_PATH]
+
+    await _set_panel_in_sidebar(hass, shown=False)
+    hidden = await _get_spook()
+    assert hidden["show_in_sidebar"] is False
+    assert hidden["config_panel_domain"] == DOMAIN
+
+    await _set_panel_in_sidebar(hass, shown=True)
+    shown = await _get_spook()
+    assert shown["show_in_sidebar"] is True
+    assert shown["title"] == "Boo"
+
+
+async def test_the_panel_stays_out_of_the_sidebar_when_switched_off_before(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a setting switched off in an earlier run keeps the item away."""
+    _build(static_path)
+    await async_setup_settings(hass)
+    async_get_settings(hass).async_set_switches({PANEL_IN_SIDEBAR: False})
+
+    await _set_up(hass, set_up_spook)
+
+    registered = _spook_panel(hass)
+    assert registered is not None
+    assert registered.sidebar_title is None
+    assert registered.config_panel_domain == DOMAIN
+
+
+async def test_flipping_the_panel_setting_twice_in_a_row_leaves_one_panel(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test two changes before either was handled leave one panel, no error."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    settings = async_get_settings(hass)
+    settings.async_set_switches({PANEL_IN_SIDEBAR: False})
+    settings.async_set_switches({PANEL_IN_SIDEBAR: True})
+    settings.async_set_switches({PANEL_IN_SIDEBAR: False})
+    await hass.async_block_till_done()
+
+    registered = _spook_panel(hass)
+    assert registered is not None
+    assert registered.sidebar_title is None
+
+
+async def test_another_setting_leaves_the_panel_alone(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a change of another setting does not register the panel again.
+
+    Every registration tells every open frontend to fetch the panels again.
+    """
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+    registered = _spook_panel(hass)
+
+    await _set_xray_in_sidebar(hass, shown=False)
+
+    assert _spook_panel(hass) is registered
+
+
+async def test_an_unload_takes_the_panel_out_of_the_sidebar_for_good(
+    hass: HomeAssistant,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test a change after an unload brings neither the panel nor its item back."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    assert await hass.config_entries.async_unload(set_up_spook.entry_id)
+    await hass.async_block_till_done()
+
+    await _set_panel_in_sidebar(hass, shown=False)
+    await _set_panel_in_sidebar(hass, shown=True)
+    assert _spook_panel(hass) is None
+
+
+async def test_only_administrators_get_spook_in_the_sidebar(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    hass_read_only_access_token: str,
+    static_path: Path,
+    set_up_spook: MockConfigEntry,
+) -> None:
+    """Test the frontend hands the item to administrators, with the gear too."""
+    _build(static_path)
+    await _set_up(hass, set_up_spook)
+
+    admin = await hass_ws_client(hass)
+    await admin.send_json_auto_id({"type": "get_panels"})
+    panels = (await admin.receive_json())["result"]
+    assert panels[panel.PANEL_URL_PATH]["title"] == "Spook"
+    assert panels[panel.PANEL_URL_PATH]["icon"] == "spook:ghost"
+    assert panels[panel.PANEL_URL_PATH]["config_panel_domain"] == DOMAIN
+
+    user = await hass_ws_client(hass, hass_read_only_access_token)
+    await user.send_json_auto_id({"type": "get_panels"})
+    assert panel.PANEL_URL_PATH not in (await user.receive_json())["result"]
 
 
 def _xray_item(hass: HomeAssistant) -> Any:

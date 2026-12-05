@@ -1,5 +1,9 @@
 import type { HassPanel } from "@spook/shared/hass";
-import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import {
+  enableAutoUnmount,
+  flushPromises,
+  type VueWrapper,
+} from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeHass } from "../../shared/tests/fake-hass";
 import { RETRY_AFTER } from "../src/composables/rules";
@@ -887,5 +891,74 @@ describe("the shortcuts of the stand-in Home Assistant", () => {
 
     const ids = state.shortcuts.map((shortcut) => shortcut.shortcut_id);
     expect(ids).toEqual(["shortcut-2", "shortcut-3", "shortcut-4"]);
+  });
+});
+
+describe("Spook's own items", () => {
+  const settingUpdates = (callWS: ReturnType<typeof homeAssistant>["callWS"]) =>
+    callWS.mock.calls
+      .map(([message]) => message)
+      .filter((message) => message.type === "spook/settings/update");
+  const spook = (wrapper: VueWrapper) =>
+    wrapper.find('[data-setting="panel_in_sidebar"] [role="switch"]');
+  const xray = (wrapper: VueWrapper) =>
+    wrapper.find('[data-setting="xray_in_sidebar"] [role="switch"]');
+
+  it("is the first card, Spook and X-ray on unless somebody switched them off", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    const first = wrapper.find("section");
+    expect(first.attributes()).toHaveProperty("data-own-items");
+    expect(spook(wrapper).attributes("aria-checked")).toBe("true");
+    expect(xray(wrapper).attributes("aria-checked")).toBe("true");
+  });
+
+  it("says why the switches are not there when the settings cannot be read", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseSettings = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    expect(wrapper.find("[data-own-items]").exists()).toBe(false);
+    expect(wrapper.find("[data-own-items-problem]").text()).toContain(
+      "settings_page.own.problems.failed",
+    );
+  });
+
+  it("previews only the items that are switched on", async () => {
+    const { hass, state } = homeAssistant();
+    state.settings.xray_in_sidebar = false;
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    const preview = wrapper.find("[data-own-items-preview]");
+    expect(preview.find('[data-preview-item="panel"]').text()).toBe("Spook");
+    expect(preview.find('[data-preview-item="xray"]').exists()).toBe(false);
+  });
+
+  it("saves Spook's item the moment it is flipped", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await spook(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(settingUpdates(callWS)).toEqual([
+      { type: "spook/settings/update", panel_in_sidebar: false },
+    ]);
+    expect(state.settings.panel_in_sidebar).toBe(false);
+    expect(wrapper.find('[data-preview-item="panel"]').exists()).toBe(false);
+  });
+
+  it("saves X-ray's item the moment it is flipped", async () => {
+    const { hass, callWS, state } = homeAssistant();
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    await xray(wrapper).trigger("click");
+    await flushPromises();
+
+    expect(settingUpdates(callWS)).toEqual([
+      { type: "spook/settings/update", xray_in_sidebar: false },
+    ]);
+    expect(state.settings.xray_in_sidebar).toBe(false);
   });
 });

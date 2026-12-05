@@ -46,6 +46,11 @@ export interface SpookSwitchSettings {
    */
   discovery: boolean;
   /**
+   * Whether Spook's panel has an item in Home Assistant's sidebar, for every
+   * administrator. On unless switched off.
+   */
+  panel_in_sidebar: boolean;
+  /**
    * Whether X-ray has an item of its own in Home Assistant's sidebar, for
    * every administrator. On unless switched off.
    */
