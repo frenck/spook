@@ -302,6 +302,7 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ (['A', 'B'] | reverse | list)[0].lower() }}",
         "{% macro m(f='A') %}{{ f.lower() }}{% endmacro %}{{ m(*['B']) }}",
         "{{ expand(['light.a', 'light.b'][1:]) }}",
+        "{% set t = ['light.a', 'light.b'] %}{{ expand(t[1:]) }}",
         "{{ area_entities('kitchen') | select('eq', 'light.a') | list }}",
         "{{ [1, 2] | select('eq', *wanted) | list | length }}",
         # A default no call runs.
@@ -655,6 +656,7 @@ def test_a_list_joined_with_itself_is_read_in_time() -> None:
         "{% macro m(f='A') %}{{ f.lower(x, 'on') }}{% endmacro %}{{ m(*[{'lower': is_state}]) }}",
         # A slice of text.
         "{{ expand('prefixlight.kitchen'[6:]) }}",
+        "{% set t = 'prefixlight.kitchen' %}{{ expand(t[6:]) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.

@@ -709,6 +709,19 @@ def test_namespace_set_blocks_take_no_steps_of_their_own() -> None:
     assert entity_ids_in_template(template) == {"light.kitchen"}
 
 
+def test_a_namespace_set_block_keeps_what_the_new_namespace_holds() -> None:
+    """Test a set block after a new namespace keeps its value, not the old one's."""
+    template = (
+        "{% set ns = namespace(lamp='light.kitchen') %}"
+        "{% set ns.lamp = 'light.old' %}"
+        "{% set ns = namespace(lamp='light.new') %}"
+        "{% set ns.lamp %}text{% endset %}"
+        "{{ states(ns.lamp) }}"
+    )
+
+    assert entity_ids_in_template(template) == {"light.new"}
+
+
 def test_the_same_literal_in_two_places_is_two_findings() -> None:
     """Equal literals in two branches keep a span each: a rewrite changes both."""
     template = (

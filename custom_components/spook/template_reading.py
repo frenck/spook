@@ -4366,7 +4366,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._doubt_value(node, env, use)
         # A slice of text is text, `'xlight.a'[1:]`, which is not read
         # (yet): its items are characters.
-        elif _slices_text(node):
+        elif self._slices_text(node, env):
             self._doubt(use, "a slice of text")
 
         parts = self._passed_on(node, env, use)
@@ -4375,6 +4375,32 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._doubt_value(node, env, use)
         for part, part_use in parts:
             self._reference(part, env, part_use)
+
+    def _slices_text(self, node: nodes.Node, env: _Env | None) -> bool:
+        """Return whether a value may be a slice of text: `'xlight.a'[1:]`.
+
+        Also of text a name holds, `{% set t = 'xlight.a' %}{{ t[1:] }}`:
+        followed, the name hands on its characters, not the slice. Followed
+        further than the limit, it may be text too.
+        """
+        if not (isinstance(node, nodes.Getitem) and isinstance(node.arg, nodes.Slice)):
+            return False
+
+        waiting = [(node.node, env)]
+        seen: set[tuple[int, int]] = set()
+        for _ in range(_FOLLOWING_LIMIT):
+            if not waiting:
+                return False
+            sliced, where = waiting.pop()
+            if (id(sliced), id(where)) in seen:
+                continue
+            seen.add((id(sliced), id(where)))
+
+            if _is_text(sliced):
+                return True
+            waiting.extend(self._stands_for(sliced, where))
+
+        return bool(waiting)
 
     def _worked_out(self, use: _Use, node: nodes.Node | None = None) -> None:
         """Note a thing used by a value only rendering tells.
@@ -5925,8 +5951,9 @@ def _unknown(target: nodes.Node, env: _Env | None, why: str) -> _Env | None:
         # The bindings in force already, as they are: read through, each
         # block would be one more step to follow, and enough of them would
         # lose the earlier value.
-        name = f"{_namespace_named(target.name, env)}.{target.attr}"
-        previous = _in_force(name, env)
+        named = _namespace_named(target.name, env)
+        name = f"{named}.{target.attr}"
+        previous = _set_on_namespace(named, target.attr, env)
         bound = previous.bound if previous is not None else _after_branch(name, env)
         return _Env(name, bound, env, unknown=why)
     if isinstance(target, nodes.Tuple):
@@ -6657,14 +6684,11 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
     return None
 
 
-def _slices_text(node: nodes.Node) -> bool:
-    """Return whether a value is a slice of text written here: `'xlight.a'[1:]`."""
-    if not (isinstance(node, nodes.Getitem) and isinstance(node.arg, nodes.Slice)):
-        return False
-    sliced = node.node
-    return (
-        isinstance(sliced, nodes.Const) and isinstance(sliced.value, str)
-    ) or _folded(sliced) is not None
+def _is_text(node: nodes.Node) -> bool:
+    """Return whether a value is text written here: `'light.a'` or `'light.' ~ 'a'`."""
+    return (isinstance(node, nodes.Const) and isinstance(node.value, str)) or _folded(
+        node
+    ) is not None
 
 
 def _hides_parts(container: nodes.Node, step: _Step) -> str | None:
