@@ -366,6 +366,28 @@ async def test_what_a_trigger_sets_binds_for_the_rest(hass: HomeAssistant) -> No
     assert _roles(place) == {"light.from_the_trigger": {"checks", "does"}}
 
 
+async def test_what_only_a_trigger_variable_template_names_has_no_role(
+    hass: HomeAssistant,
+) -> None:
+    """Test a template in a trigger's own variables does not start it.
+
+    It only binds a name: what uses that, nothing says, so no role is told.
+    """
+    place = await _automation(
+        hass,
+        triggers=[
+            {
+                "trigger": "homeassistant",
+                "event": "start",
+                "variables": {"mode": "{{ states('sensor.mode') }}"},
+            }
+        ],
+        actions=[_turn_on("light.plain")],
+    )
+
+    assert _roles(place) == {"light.plain": {"does"}, "sensor.mode": set()}
+
+
 async def test_what_a_repeat_counts_with_does(hass: HomeAssistant) -> None:
     """Test a template in `count` does, not checks: it only sets how often."""
     place = await _automation(

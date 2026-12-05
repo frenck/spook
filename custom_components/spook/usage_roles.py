@@ -101,7 +101,7 @@ def automation_parts(raw_config: Any) -> Parts:
             "does": {**kept, "actions": split.doing},
         },
         bare={
-            "starts": triggers,
+            "starts": {"triggers": _without_variables(triggers["triggers"])},
             "checks": {"conditions": conditions, "actions": bare.looking},
             "does": {"actions": bare.doing},
         },
@@ -316,6 +316,16 @@ def _given_by_triggers(triggers: Any) -> list[dict[str, Any]]:
         {"variables": trigger["variables"]}
         for trigger in (triggers if isinstance(triggers, list) else [triggers])
         if isinstance(trigger, dict) and isinstance(trigger.get("variables"), dict)
+    ]
+
+
+def _without_variables(triggers: Any) -> Any:
+    """Return the triggers without what they set in their own variables, see `Parts`."""
+    if not isinstance(triggers, list):
+        return _without_variables([triggers])[0]
+    return [
+        _without(trigger, "variables") if isinstance(trigger, dict) else trigger
+        for trigger in triggers
     ]
 
 
