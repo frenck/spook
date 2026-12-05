@@ -68,7 +68,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `sources`: every network set up, and its `problem` when it could not
         be read, null when it was.
 
-        Ask again on a tick of `spook/xray/subscribe` that says `links`.
+        Ask again on a tick of `spook/xray/subscribe` that says `links` or
+        `devices`: `behind` names devices, twins once, in the order of
+        their names.
         """
         if (links := async_get_links(hass)) is None:
             connection.send_error(
