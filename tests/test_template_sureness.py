@@ -279,6 +279,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% for f in ['A', 'B'] %}{{ f.lower() }}{% endfor %}",
         "{% set ns = namespace(f='A') %}{{ (ns | attr('f')).lower() }}",
         "{% set f = ['A', {'lower': is_state}] | first %}{{ f.lower() }}",
+        # A macro handed what names nothing, like a comparison.
+        "{% macro m(e) %}{{ states(e) }}{% endmacro %}{{ m(x > 3) }}",
         # A call block hands over `caller`, also when its call spreads.
         (
             "{% macro m(caller=none) %}{{ caller() }}{% endmacro %}"

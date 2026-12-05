@@ -2828,7 +2828,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     _MACRO_ARGUMENT
                     if handed_anything
                     or _handed_unread(
-                        handed,
+                        # A number or a boolean, like `x > 3`, names nothing.
+                        [
+                            value
+                            for value in handed
+                            if not self._names_nothing(value, env)
+                        ],
                         defaults.get(parameter.name),
                         default_runs=_left_out(calls, position, parameter.name),
                     )
