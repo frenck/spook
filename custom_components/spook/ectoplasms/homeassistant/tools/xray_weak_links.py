@@ -16,6 +16,7 @@ from ....xray_links import async_get_links
 from ....xray_links.link import (
     NONE,
     PROBLEM_COULD_NOT_READ,
+    PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_NOT_LOADED,
     PROTOCOLS,
     WEAK,
@@ -55,6 +56,13 @@ _PROBLEMS: Final = {
     PROBLEM_COULD_NOT_READ: (
         "Its integration is loaded, but Spook could not read its links. An "
         "update of Home Assistant may have moved them. Updating Spook may help."
+    ),
+    PROBLEM_LINK_QUALITY_OFF: (
+        "Its Zigbee2MQTT devices have their Link quality entity turned off, "
+        "so how well their messages arrive is not known. Turn it on in the "
+        "device's entity settings. For when, turn on last seen in "
+        "Zigbee2MQTT (advanced.last_seen), then the device's Last seen "
+        "entity: it is off by default too."
     ),
 }
 

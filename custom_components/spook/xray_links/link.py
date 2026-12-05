@@ -45,7 +45,14 @@ PROBLEM_NOT_LOADED: Final = "not_loaded"
 # It is loaded, but what it knows is not where Spook reads it. Like after
 # an update that moved it.
 PROBLEM_COULD_NOT_READ: Final = "could_not_read"
-PROBLEMS: Final = (PROBLEM_NOT_LOADED, PROBLEM_COULD_NOT_READ)
+# It has Zigbee2MQTT devices, but none has its link quality entity turned
+# on: Home Assistant does not know how any of their messages arrived.
+PROBLEM_LINK_QUALITY_OFF: Final = "link_quality_off"
+PROBLEMS: Final = (
+    PROBLEM_NOT_LOADED,
+    PROBLEM_COULD_NOT_READ,
+    PROBLEM_LINK_QUALITY_OFF,
+)
 
 # How a network knows a link. From its own routing table: the route `from`
 # says it takes.
@@ -65,6 +72,14 @@ class CouldNotReadError(Exception):
         """Say which problem, one of `PROBLEMS`."""
         super().__init__(problem)
         self.problem = problem
+
+
+class NothingHereError(Exception):
+    """A reader's entry holds no network of its kind at all.
+
+    Like an MQTT broker without Zigbee2MQTT on it: no network to read, so
+    nothing to say about one either.
+    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -281,6 +296,9 @@ class LinkReader:
     domain: ClassVar[str]
     #: The network, one of the `PROTOCOL_` names.
     protocol: ClassVar[str]
+    #: What a person calls the network, when the entry's title says
+    #: something else: a broker's entry is no Zigbee network.
+    title: ClassVar[str | None] = None
 
     def __init__(
         self, hass: HomeAssistant, entry: ConfigEntry, changed: Callable[[], None]
@@ -290,6 +308,19 @@ class LinkReader:
         self.entry = entry
         #: Call when what `async_read` answers may have changed.
         self.changed = changed
+
+    @classmethod
+    def has_network(  # pylint: disable=unused-argument
+        cls,
+        hass: HomeAssistant,  # noqa: ARG003
+        entry: ConfigEntry,  # noqa: ARG003
+    ) -> bool:
+        """Return whether an entry holds this network at all, loaded or not.
+
+        Asked before an entry that is not loaded is said to be so. By what
+        stays while it is not loaded, like the registries.
+        """
+        return True
 
     @callback
     def async_start(self) -> None:

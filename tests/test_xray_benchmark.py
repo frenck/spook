@@ -46,9 +46,12 @@ from custom_components.spook.xray_usage import (
 from custom_components.spook.xray_links import XrayLinks
 from custom_components.spook.xray_links.link import route_of
 from tests.xray_zigbee import COORDINATOR, Zigbee
+from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
+
+    from pytest_homeassistant.typing import MqttMockHAClient, MqttMockPahoClient
 
     from homeassistant.core import HomeAssistant
 
@@ -521,3 +524,52 @@ async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:
     assert best < _LINKS_SECONDS, report
     assert links_bytes < _LINKS_BYTES, report
     assert route < _ROUTE_SECONDS, report
+
+
+async def test_a_large_zigbee2mqtt_network(
+    hass: HomeAssistant,
+    mqtt_mock: MqttMockHAClient,  # noqa: ARG001 # pylint: disable=unused-argument
+    mqtt_client_mock: MqttMockPahoClient,
+) -> None:
+    """Test the signals of a large Zigbee2MQTT network are read and sized well.
+
+    60 devices through Home Assistant's own MQTT discovery, each with its
+    link quality and last seen turned on.
+    """
+    random_ = random.Random(2026)  # noqa: S311
+    zigbee2mqtt = Zigbee2Mqtt(hass)
+    await zigbee2mqtt.async_bridge()
+    for number in range(60):
+        name = f"Sensor {number}"
+        await zigbee2mqtt.async_device(
+            f"0x00158d00000000{number:02x}", name, last_seen="ISO_8601"
+        )
+        await zigbee2mqtt.async_state(
+            name,
+            linkquality=random_.randint(0, 255),
+            last_seen="2026-12-04T10:00:00Z",
+        )
+    readers = XrayLinks(hass)
+    readers.async_start()
+
+    started = time.perf_counter()
+    found = await readers.async_read()
+    cold = time.perf_counter() - started
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    readers.async_stop()
+    await async_unload_mqtt(hass, mqtt_client_mock)
+
+    report = (
+        f"{len(found.signals)} Zigbee2MQTT signals: read {cold * 1000:.1f} ms "
+        f"cold, {best * 1000:.1f} ms again, {links_bytes:,} bytes"
+    )
+    print(report)  # noqa: T201
+
+    assert len(found.signals) == 60  # noqa: PLR2004
+    assert best < _LINKS_SECONDS, report
+    assert links_bytes < _LINKS_BYTES, report

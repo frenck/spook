@@ -43,11 +43,13 @@ from custom_components.spook.xray_links.link import (
     STRONG,
     UNKNOWN,
     WEAK,
+    CouldNotReadError,
     Found,
     Link,
     LinkReader,
     Links,
     Measured,
+    NothingHereError,
     links_of,
     older,
     route_known,
@@ -62,6 +64,7 @@ if TYPE_CHECKING:
 
     from freezegun.api import FrozenDateTimeFactory
 
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 
@@ -1082,6 +1085,202 @@ async def test_ticks_when_a_network_comes_back(
     await settle()
     assert ticks == [routed, routed]
     stop()
+
+
+async def test_a_signal_ticks_on_a_new_word(
+    hass: HomeAssistant,
+    links: XrayLinks,  # noqa: ARG001 # pylint: disable=unused-argument
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test how well a device's last message arrived ticks on a new word too."""
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    house = House(hass)
+    zigbee = house.zigbee
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    # Loaded while X-ray follows: that ticks, and is not this test.
+    await settle()
+    ticks.clear()
+
+    # Weak at 72, weak at 80.
+    zigbee.devices[BEDROOM_SENSOR].lqi = 80
+    zigbee.scanned(HALLWAY_PLUG)
+    await settle()
+    assert not ticks
+
+    # Medium at 150: the sensor alone, its route did not change.
+    zigbee.devices[BEDROOM_SENSOR].lqi = 150
+    zigbee.scanned(HALLWAY_PLUG)
+    await settle()
+    assert ticks == [{house.sensor}]
+
+
+# How a read can go, for a reader that answers what a test tells it.
+_READ = "read"
+_PROBLEM = "problem"
+_ABSENT = "absent"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        (_READ, _PROBLEM, [set()]),
+        (_PROBLEM, _READ, [set()]),
+        (_ABSENT, _READ, [set()]),
+        (_READ, _READ, []),
+    ],
+)
+async def test_how_a_read_went_ticks_when_it_changes(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    freezer: FrozenDateTimeFactory,
+    change: tuple[str, str, list[set[str]]],
+) -> None:
+    """Test a problem that comes or goes, or a network that comes, ticks alone.
+
+    Nothing found either way: no link or signal changed, only how the read
+    went. With no devices, for a page that says so.
+    """
+    outcome, after, ticks = change
+
+    class Told(LinkReader):
+        """A network that reads the way the test says."""
+
+        domain = "told"
+        protocol = "zigbee"
+
+        @override
+        async def async_read(self) -> Found:
+            """Find nothing, have a problem, or have no network."""
+            if outcome == _PROBLEM:
+                raise CouldNotReadError(PROBLEM_COULD_NOT_READ)
+            if outcome == _ABSENT:
+                raise NothingHereError
+            return Found()
+
+    monkeypatch.setitem(xray_links.READERS, "told", Told)
+    told = MockConfigEntry(domain="told", title="Told")
+    told.add_to_hass(hass)
+    told.mock_state(hass, ConfigEntryState.LOADED)
+    heard: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, heard.append)
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    await readers.async_note_start()
+    outcome = after
+    readers._async_note(told.entry_id)  # noqa: SLF001 # pylint: disable=protected-access
+    freezer.tick(_PAST_COMPARE)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    readers.async_stop()
+    told.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    assert heard == ticks
+
+
+async def test_an_entry_without_a_network_is_left_out(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a reader with no network in its entry is no network at all, unlogged."""
+
+    class Empty(LinkReader):
+        """A broker with nothing of its network on it."""
+
+        domain = "empty"
+        protocol = "zigbee"
+
+        @override
+        async def async_read(self) -> Found:
+            """Find nothing of the network."""
+            raise NothingHereError
+
+    monkeypatch.setitem(xray_links.READERS, "empty", Empty)
+    House(hass)
+    empty = MockConfigEntry(domain="empty", title="Broker")
+    empty.add_to_hass(hass)
+    empty.mock_state(hass, ConfigEntryState.LOADED)
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+    empty.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    assert [source.integration for source in found.sources] == ["zha"]
+    assert len(found.links) == _HOUSE_LINKS
+
+
+async def test_an_entry_not_loaded_without_a_network_is_left_out(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test an entry not loaded is said so only when it holds the network."""
+
+    class Sometimes(LinkReader):
+        """A network some entries of its integration hold, and some do not."""
+
+        domain = "sometimes"
+        protocol = "zigbee"
+
+        @override
+        @classmethod
+        def has_network(cls, hass: HomeAssistant, entry: ConfigEntry) -> bool:
+            """Hold one by the entry's title, standing in for its registry."""
+            return entry.title == "With"
+
+    monkeypatch.setitem(xray_links.READERS, "sometimes", Sometimes)
+    for title in ("With", "Without"):
+        MockConfigEntry(domain="sometimes", title=title).add_to_hass(hass)
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+
+    assert [(source.title, source.problem) for source in found.sources] == [
+        ("With", PROBLEM_NOT_LOADED)
+    ]
+
+
+async def test_a_reader_names_its_network(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a reader's own title goes ahead of its entry's, problem or not."""
+
+    class Named(LinkReader):
+        """A network on an entry whose title is the broker's."""
+
+        domain = "named"
+        protocol = "zigbee"
+        title = "Zigbee network"
+
+        @override
+        async def async_read(self) -> Found:
+            """Find nothing in it yet."""
+            return Found()
+
+    monkeypatch.setitem(xray_links.READERS, "named", Named)
+    named = MockConfigEntry(domain="named", title="Broker")
+    named.add_to_hass(hass)
+    unloaded = MockConfigEntry(domain="named", title="Broker")
+    unloaded.add_to_hass(hass)
+    named.mock_state(hass, ConfigEntryState.LOADED)
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    readers.async_stop()
+    named.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+    assert [(source.title, source.problem) for source in found.sources] == [
+        ("Zigbee network", None),
+        ("Zigbee network", PROBLEM_NOT_LOADED),
+    ]
 
 
 async def test_xray_ticks_about_links(hass: HomeAssistant) -> None:
