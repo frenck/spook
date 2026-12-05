@@ -304,6 +304,21 @@ async def test_an_offline_proxy_says_so(hass: HomeAssistant, home: Home) -> None
     assert set(_heard_by(found, THERMOMETER)) == {HALLWAY_PROXY}
 
 
+async def test_an_offline_proxy_is_still_no_device(
+    hass: HomeAssistant, home: Home
+) -> None:
+    """Test a proxy that went offline is not taken for a device heard.
+
+    The kitchen still has the hallway proxy's last advertisement, and Home
+    Assistant still has its device. It is a scanner all the same.
+    """
+    home.bluetooth.offline(HALLWAY_PROXY)
+
+    found = await _read(hass)
+
+    assert HALLWAY_PROXY not in {link.from_node for link in found.links}
+
+
 async def test_the_local_adapter(hass: HomeAssistant, home: Home) -> None:
     """Test the local adapter hears like a proxy, through its own record.
 

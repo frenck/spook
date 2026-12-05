@@ -226,9 +226,15 @@ class BluetoothLinks(LinkReader):
         to_device = registry.async_get_device_by_connection(
             (dr.CONNECTION_BLUETOOTH, source), self.entry.entry_id
         )
-        # Scanners hear each other too. That is no link of a device.
+        # Scanners hear each other too. That is no link of a device. Also
+        # a proxy that went offline: its entry and device stay, and another
+        # scanner still has its last advertisement.
         scanners = {
             other.source for other in bluetooth.async_current_scanners(self.hass)
+        } | {
+            entry.unique_id
+            for entry in self.hass.config_entries.async_entries(BLUETOOTH)
+            if entry.unique_id is not None
         }
 
         # Each read once, as a whole: a local adapter builds them anew on
