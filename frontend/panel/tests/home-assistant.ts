@@ -948,6 +948,12 @@ export const homeAssistantIcons = () => {
   });
   vi.stubGlobal("fetch", fetchMdi);
 
+  // The older way: only how to draw. `phu` is in both, and the one in
+  // `customIcons` wins, like in the frontend.
+  (window as { customIconsets?: unknown }).customIconsets = {
+    old: async (name: string) => ({ path: `O-${name}` }),
+    phu: async () => ({ path: "not this one" }),
+  };
   (window as { customIcons?: unknown }).customIcons = {
     // Listed after the others on purpose: Spook's still come first.
     zigzag: {

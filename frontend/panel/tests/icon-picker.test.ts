@@ -17,6 +17,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   delete (window as { customIcons?: unknown }).customIcons;
+  delete (window as { customIconsets?: unknown }).customIconsets;
 });
 
 describe("the icons to pick from", () => {
@@ -124,6 +125,16 @@ describe("drawing an icon", () => {
       viewBox: "0 0 48 48",
     });
     expect(await drawIcon("phu:hue-go")).toEqual({ path: "P-hue-go" });
+  });
+
+  it("draws a set registered the older way, and lists none of it", async () => {
+    expect(canDraw("old:clock")).toBe(true);
+    expect(await drawIcon("old:clock")).toEqual({ path: "O-clock" });
+    // In both: the one in `customIcons`.
+    expect(await drawIcon("phu:hue-go")).toEqual({ path: "P-hue-go" });
+
+    const icons = (await loadIconOptions()).map((option) => option.icon);
+    expect(icons.some((icon) => icon.startsWith("old:"))).toBe(false);
   });
 
   it("draws nothing for what is no icon it has", async () => {

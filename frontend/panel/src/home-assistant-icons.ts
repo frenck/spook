@@ -11,7 +11,8 @@
  * `/static/mdi/`, the same ones its own picker and `ha-icon` read, so the
  * names always match the version it has. Every other set from
  * `window.customIcons` of the page around the iframe, where icon sets
- * register (`src/data/custom_icons.ts` in the frontend).
+ * register (`src/data/custom_icons.ts` in the frontend), or the older
+ * `window.customIconsets`.
  *
  * None of it is in the bundle. It loads when a picker opens or an icon
  * shows.
@@ -45,6 +46,8 @@ interface CustomIconSet {
 
 type HomeAssistantWindow = Window & {
   customIcons?: Record<string, CustomIconSet>;
+  /** The older way to register a set: only how to draw an icon. */
+  customIconsets?: Record<string, CustomIconSet["getIcon"]>;
 };
 
 /**
@@ -73,8 +76,23 @@ const homeAssistantWindow = (): HomeAssistantWindow => {
   return window;
 };
 
-const customIconSets = (): Record<string, CustomIconSet> =>
-  homeAssistantWindow().customIcons ?? {};
+/**
+ * Every set Home Assistant draws: those in `customIcons`, and those that
+ * still register the older way, in `customIconsets`, which draw but list
+ * nothing. A prefix in both is the one in `customIcons`, like in the
+ * frontend (`src/data/custom_icons.ts`).
+ */
+const customIconSets = (): Record<string, CustomIconSet> => {
+  const { customIcons = {}, customIconsets = {} } = homeAssistantWindow();
+
+  const sets: Record<string, CustomIconSet> = {};
+  for (const [prefix, getIcon] of Object.entries(customIconsets)) {
+    if (typeof getIcon === "function") {
+      sets[prefix] = { getIcon };
+    }
+  }
+  return { ...sets, ...customIcons };
+};
 
 /**
  * Home Assistant serves these with a month of cache headers. The chunks
