@@ -88,8 +88,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "6a343ef07227ab36",
-      "source": "6bea3ff4d18498ca",
+      "hash": "95dd4a97b30f3344",
+      "source": "f95bd521a6d75bdc",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -107,8 +107,8 @@
         "script": "script",
         "trigger": "gatilho"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "automations-and-scripts",
