@@ -444,6 +444,22 @@ describe("Today", () => {
     );
   });
 
+  it("says at least for a device that used the most, when a meter has no statistics", async () => {
+    const fake = home();
+    fake.state.xrayEnergyToday = {
+      ...structuredClone(TODAY),
+      devices: { washer: { kwh: 2, at_least: true } },
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=energy&energy=today",
+    );
+
+    expect(wrapper.find("[data-xray-energy-most]").text()).toContain(
+      '<component.spook.config_panel.xray.energy.side.most_at_least {"value":"2.0 kWh"}>',
+    );
+  });
+
   it("keeps Today on the way to a device that used the most", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(
@@ -524,6 +540,70 @@ describe("without energy settings", () => {
     await mountPanel(hass, "/xray?view=picture&lens=energy&energy=today");
 
     expect(asks(callWS, "spook/xray/energy_today")).toBe(0);
+  });
+});
+
+describe("without energy settings", () => {
+  const unset = (): XrayEnergy => ({
+    set_up: false,
+    sources: [],
+    meters: [],
+    sensors: [
+      sensor("sensor.plug_power", "bathroom", "plug", { counted: false }),
+      sensor("sensor.plug_twin_power", "bathroom", "plug_twin", {
+        counted: false,
+      }),
+      sensor("sensor.plug_energy", "bathroom", "plug", {
+        counted: false,
+        kind: "energy",
+      }),
+      sensor("sensor.plug_twin_energy", "bathroom", "plug_twin", {
+        counted: false,
+        kind: "energy",
+      }),
+      sensor("sensor.oven_energy", "kitchen", "oven", {
+        counted: false,
+        kind: "energy",
+      }),
+    ],
+    devices: {
+      plug: { its_power: ["sensor.plug_power"], energy: [] },
+      plug_twin: { its_power: ["sensor.plug_twin_power"], energy: [] },
+    },
+  });
+
+  it("keeps the biggest of twins, and adds nothing up", async () => {
+    const fake = home(unset());
+    fake.state.xray.devices.push({
+      ...device("plug_twin"),
+      name: "Plug twin",
+      twin_of: "plug",
+    });
+    fake.hass.states["sensor.plug_power"] = power("sensor.plug_power", "100");
+    fake.hass.states["sensor.plug_twin_power"] = power(
+      "sensor.plug_twin_power",
+      "100",
+    );
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    const most = wrapper.findAll("[data-xray-energy-most]");
+    expect(most).toHaveLength(1);
+    expect(most[0]!.text()).toContain("100 W");
+  });
+
+  it("counts energy sensors for Today, not power sensors", async () => {
+    const { hass } = home(unset());
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=energy&energy=today",
+    );
+
+    expect(wrapper.find("[data-xray-energy-not-counted]").text()).toContain(
+      '<component.spook.config_panel.xray.energy.side.not_counted_today {"count":3,"rooms":2}>',
+    );
   });
 });
 

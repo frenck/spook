@@ -8881,6 +8881,7 @@
           "most_now": "Using the most right now",
           "most_today": "Used the most today",
           "most_in": "{device}, {area}",
+          "most_at_least": "at least {value}",
           "not_counted_title": "Not on your energy dashboard",
           "not_counted_now": "Power sensors: {count}. Rooms: {rooms}.",
           "not_counted_today": "Energy sensors: {count}. Rooms: {rooms}.",

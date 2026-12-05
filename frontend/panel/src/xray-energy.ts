@@ -431,6 +431,13 @@ export const powerNow = (
   };
 };
 
+/** What a device uses right now. */
+export interface DeviceNow {
+  value: number;
+  /** One of its sensors has no number: the value is a lower bound. */
+  atLeast: boolean;
+}
+
 /**
  * Whether a meter above it, on the same device, has a number right now:
  * like a power strip measuring in all and per outlet. What the device uses
@@ -474,7 +481,7 @@ const coveredNow = (
 export const devicesNow = (
   energy: XrayEnergy,
   watts: ReadonlyMap<string, number | null>,
-): Map<string, number> => {
+): Map<string, DeviceNow> => {
   const sensorOf = new Map(
     energy.sensors.map((sensor) => [sensor.entity_id, sensor]),
   );
@@ -488,9 +495,9 @@ export const devicesNow = (
   );
   const partOf = partOfNow(energy);
 
-  const used = new Map<string, number>();
+  const used = new Map<string, DeviceNow>();
   for (const [device, its] of Object.entries(energy.devices)) {
-    const known = its.its_power
+    const values = its.its_power
       .filter((entityId) => !sensorOf.get(entityId)?.source)
       .filter((entityId) => {
         const meter = meterOf.get(entityId);
@@ -499,17 +506,17 @@ export const devicesNow = (
           !coveredNow(meter, meters, partOf, watts, deviceOf)
         );
       })
-      .map((entityId) => watts.get(entityId) ?? null)
-      .filter((value) => value !== null);
+      .map((entityId) => watts.get(entityId) ?? null);
+    const known = values.filter((value) => value !== null);
     if (known.length === 0) {
       continue;
     }
-    used.set(
-      device,
-      energy.set_up
+    used.set(device, {
+      value: energy.set_up
         ? known.reduce((sum, value) => sum + value, 0)
         : Math.max(...known),
-    );
+      atLeast: known.length < values.length,
+    });
   }
   return used;
 };

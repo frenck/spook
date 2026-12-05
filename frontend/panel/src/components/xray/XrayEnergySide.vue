@@ -117,14 +117,17 @@ const most = computed(() =>
     title: user.area
       ? t("xray.energy.side.most_in", { device: user.name, area: user.area })
       : user.name,
-    amount: amountText(user.value, when.value, language.value),
+    amount: user.atLeast
+      ? t("xray.energy.side.most_at_least", {
+          value: amountText(user.value, when.value, language.value),
+        })
+      : amountText(user.value, when.value, language.value),
   })),
 );
 
 const notCounted = computed(() => {
-  const { sensors, rooms } = props.reading.setUp
-    ? props.reading.notCounted
-    : props.reading.powerSensors;
+  // Without energy settings, every sensor of the kind is one nothing adds up.
+  const { sensors, rooms } = props.reading.notCounted;
   if (sensors === 0) {
     return undefined;
   }

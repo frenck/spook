@@ -35,14 +35,7 @@ const home = computed(() =>
 
 const lead = computed(() => {
   if (!props.reading.setUp) {
-    const { sensors, rooms } =
-      when.value === "now"
-        ? props.reading.powerSensors
-        : props.reading.notCounted;
-    return t(`xray.energy.side.not_set_up_lead_${when.value}`, {
-      count: sensors,
-      rooms,
-    });
+    return t(`xray.energy.side.not_set_up_lead_${when.value}`);
   }
   if (when.value === "now") {
     return t("xray.energy.side.now_lead", {

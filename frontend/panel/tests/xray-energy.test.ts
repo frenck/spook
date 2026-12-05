@@ -294,7 +294,10 @@ describe("devicesNow", () => {
       ["sensor.outlet_power", 300],
     ]);
 
-    expect(devicesNow(strip(), watts).get("strip")).toBe(500);
+    expect(devicesNow(strip(), watts).get("strip")).toEqual({
+      value: 500,
+      atLeast: false,
+    });
   });
 
   it("counts the outlet when the strip has no number", () => {
@@ -303,7 +306,10 @@ describe("devicesNow", () => {
       ["sensor.outlet_power", 300],
     ]);
 
-    expect(devicesNow(strip(), watts).get("strip")).toBe(300);
+    expect(devicesNow(strip(), watts).get("strip")).toEqual({
+      value: 300,
+      atLeast: true,
+    });
   });
 
   it("adds nothing up without energy settings: the biggest sensor", () => {
@@ -312,6 +318,9 @@ describe("devicesNow", () => {
       ["sensor.outlet_power", 60],
     ]);
 
-    expect(devicesNow(strip(false), watts).get("strip")).toBe(100);
+    expect(devicesNow(strip(false), watts).get("strip")).toEqual({
+      value: 100,
+      atLeast: false,
+    });
   });
 });

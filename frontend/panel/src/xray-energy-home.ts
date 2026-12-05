@@ -59,6 +59,8 @@ export interface EnergyUser {
   icon: Icon;
   area: string | null;
   value: number;
+  /** One of its meters has no number: the value is a lower bound. */
+  atLeast: boolean;
 }
 
 /** Where the power of the home comes from right now. */
@@ -92,8 +94,6 @@ export interface EnergyHome {
   from: EnergyFrom[];
   /** Sensors of the kind the lens looks at that nothing adds up. */
   notCounted: { sensors: number; rooms: number };
-  /** Every power sensor, for the page without energy settings. */
-  powerSensors: { sensors: number; rooms: number };
   /** Rooms where nothing measures. */
   nothing: DrawnArea[];
   /** The recorder could not answer. Today only. */
@@ -273,30 +273,44 @@ export const readEnergyHome = (
     }
   }
 
-  const usage = new Map<string, number>();
+  // Twins are one device. With energy settings their meters are each other's
+  // parts, and add up; without them nothing adds up, so the biggest stays.
+  const usage = new Map<string, { value: number; atLeast: boolean }>();
+  const use = (device: string, value: number, atLeast: boolean) => {
+    const id = stand(device);
+    const before = usage.get(id);
+    usage.set(id, {
+      value:
+        before === undefined
+          ? value
+          : energy.set_up
+            ? before.value + value
+            : Math.max(before.value, value),
+      atLeast: atLeast || (before?.atLeast ?? false),
+    });
+  };
   if (now) {
-    for (const [device, watts] of devicesNow(energy, now.watts)) {
-      const id = stand(device);
-      usage.set(id, (usage.get(id) ?? 0) + watts);
+    for (const [device, used] of devicesNow(energy, now.watts)) {
+      use(device, used.value, used.atLeast);
     }
   } else if (today?.statistics) {
     for (const [device, used] of Object.entries(today.devices)) {
       if (used.kwh !== null) {
-        const id = stand(device);
-        usage.set(id, (usage.get(id) ?? 0) + used.kwh);
+        use(device, used.kwh, used.at_least);
       }
     }
   }
   const most = [...usage]
-    .filter(([, value]) => value > 0)
-    .sort(([, one], [, other]) => other - one)
+    .filter(([, used]) => used.value > 0)
+    .sort(([, one], [, other]) => other.value - one.value)
     .slice(0, MOST)
-    .map(([id, value]) => ({
+    .map(([id, used]) => ({
       id,
       name: names.get(id)?.name ?? id,
       icon: deviceIcon(names.get(id) ?? { kind: "device", domain: null }),
       area: areaOfDevice.get(id) ?? null,
-      value,
+      value: used.value,
+      atLeast: used.atLeast,
     }));
 
   const from: EnergyFrom[] = now
@@ -362,9 +376,6 @@ export const readEnergyHome = (
         sensor.kind === kind &&
         !sensor.source &&
         !(energy.set_up && sensor.counted),
-    ),
-    powerSensors: counting(
-      (sensor) => sensor.kind === "power" && !sensor.source,
     ),
     nothing: areasOf(home).filter((area) => rooms.get(area.id)?.nothing),
     noStatistics: when === "today" && today !== undefined && !today.statistics,
