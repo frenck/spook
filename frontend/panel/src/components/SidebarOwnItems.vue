@@ -11,10 +11,20 @@ import { useStrings } from "../composables/strings";
 import { GHOST_ICON, XRAY_ICON } from "../spook-icons";
 
 const t = useStrings();
-const { settings, update } = useSpookSettings();
+const { settings, problem, update } = useSpookSettings();
 </script>
 
 <template>
+  <!-- Above the card, not in its place: a switch with a save waiting
+       stays, and saves it once Spook is back. -->
+  <UAlert
+    v-if="problem"
+    color="warning"
+    variant="soft"
+    icon="i-mdi-ghost-off-outline"
+    :title="t(`settings_page.own.problems.${problem}`)"
+    data-own-items-problem
+  />
   <PanelCard
     v-if="settings"
     :title="t('sidebar_page.own_items.title')"

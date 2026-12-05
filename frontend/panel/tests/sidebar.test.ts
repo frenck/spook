@@ -914,6 +914,17 @@ describe("Spook's own items", () => {
     expect(xray(wrapper).attributes("aria-checked")).toBe("true");
   });
 
+  it("says why the switches are not there when the settings cannot be read", async () => {
+    const { hass, state } = homeAssistant();
+    state.refuseSettings = { code: "unknown_error", message: "Nope" };
+    const { wrapper } = await mountPanel(withPanels(hass), "/sidebar");
+
+    expect(wrapper.find("[data-own-items]").exists()).toBe(false);
+    expect(wrapper.find("[data-own-items-problem]").text()).toContain(
+      "settings_page.own.problems.failed",
+    );
+  });
+
   it("previews only the items that are switched on", async () => {
     const { hass, state } = homeAssistant();
     state.settings.xray_in_sidebar = false;
