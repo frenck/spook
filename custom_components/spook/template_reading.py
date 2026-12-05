@@ -2844,6 +2844,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 and self._is_home_assistants(name, env)
             ):
                 self._may_look_up(f"{name}()")
+        elif isinstance(node, nodes.Compare) and self._compares_entity_ids(node, env):
+            # Compared, a literal counts as a reference; in a default it is
+            # not read.
+            self._doubt(_COMPARED, "compared in a default")
         elif isinstance(node, nodes.Filter) and _is_lookup(node.name, "as_filter"):
             self._may_look_up(f"| {node.name}")
         elif (
@@ -3182,6 +3186,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 seen.add(id(value))
                 if (record := _in_force(value.name, where)) is not None:
                     waiting.extend((bound.node, bound.env) for bound in record.bound)
+                # What `{% set ns.key = %}` gave the namespace since.
+                if key is not None and (
+                    set_on := _set_on_namespace(
+                        _namespace_named(value.name, where), key, where
+                    )
+                ):
+                    held.extend((bound.node, bound.env) for bound in set_on.bound)
         return held
 
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
@@ -3781,6 +3792,18 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if operand.op in _COMPARING_OPERATORS:
                 self._compared(left, operand.expr, env)
             left = operand.expr
+
+    def _compares_entity_ids(self, node: nodes.Compare, env: _Env | None) -> bool:
+        """Return whether a comparison holds something against what holds entity IDs."""
+        left = node.expr
+        for operand in node.ops:
+            if operand.op in _COMPARING_OPERATORS and (
+                self._holds_entity_ids(left, env)
+                or self._holds_entity_ids(operand.expr, env)
+            ):
+                return True
+            left = operand.expr
+        return False
 
     def _compared(self, left: nodes.Node, right: nodes.Node, env: _Env | None) -> None:
         """Read two sides held against each other, either way around."""

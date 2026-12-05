@@ -269,6 +269,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% macro m(e) %}ok{% endmacro %}{{ m('light.a') }}",
         "{% set unused | lower %}x{% endset %}",
         "{{ ['A', 'B'][0].lower() }}",
+        "{% macro m(a=x == 3) %}ok{% endmacro %}{{ m() }}",
+        "{% set ns = namespace(f='x') %}{% set ns.f = 'y' %}{{ ns.f.lower() }}",
         (
             "{% macro m(caller=states(trigger.payload)) %}{{ caller() }}{% endmacro %}"
             "{% call m() %}x{% endcall %}"
@@ -406,6 +408,13 @@ def test_an_operator_that_makes_text_is_no_number(
         (
             "{% set inner = {'lower': is_state} %}{% set f = {'inner': inner} %}"
             "{% set inner = 'text' %}{{ f.inner.lower(trigger.payload, 'on') }}"
+        ),
+        # An entity ID compared in a default, which is not read.
+        "{% macro m(a=trigger.entity_id == candidate) %}ok{% endmacro %}{{ m() }}",
+        # What `{% set ns.f = %}` gave a namespace.
+        (
+            "{% set ns = namespace(f='x') %}{% set ns.f = {'lower': is_state} %}"
+            "{{ ns.f.lower(trigger.payload, 'on') }}"
         ),
         # A member of an item of a list the template writes.
         "{{ [{'lower': is_state}][0].lower(trigger.payload, 'on') }}",
