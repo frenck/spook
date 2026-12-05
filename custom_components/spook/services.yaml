@@ -6478,6 +6478,45 @@ media_player_stop_fade_volume:
     entity:
       domain: media_player
 
+media_player_announce:
+  name: Announce 👻
+  description: >-
+    Plays a chime or a spoken message on media players at a volume of its own,
+    and puts each player's volume back once it is done.
+  target:
+    entity:
+      domain: media_player
+      supported_features:
+        - media_player.MediaPlayerEntityFeature.PLAY_MEDIA
+  fields:
+    media:
+      name: Media
+      description: What to play.
+      required: true
+      example: '{"media_content_id": "media-source://media_source/local/doorbell.mp3", "media_content_type": "audio/mpeg"}'
+      selector:
+        media:
+    volume:
+      name: Volume
+      description: The volume to play it at.
+      example: 0.6
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.01
+          mode: slider
+    timeout:
+      name: Timeout
+      description: How long to wait for a player to say it is done.
+      example: 30
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: seconds
+
 media_player_next_source:
   name: Next source 👻
   description: >-

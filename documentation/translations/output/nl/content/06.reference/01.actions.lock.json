@@ -2118,6 +2118,16 @@
       "date": "2026-11-30"
     },
     {
+      "id": "media-player-announce",
+      "hash": "51dd405c2dcf5bd9",
+      "source": "e4340d953af7e59e",
+      "glossary": {
+        "action": "actie"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "media-player-next-source",
       "hash": "1050c787b896bf12",
       "source": "f9118870d2b5e9eb",
