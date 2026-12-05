@@ -48,14 +48,17 @@ class SpookTool(AbstractSpookTool):
         "Check every saved automation, script, scene and dashboard against "
         "the rules spook__check_draft lints a draft by: steps that fail every "
         "time, settings that do nothing, and what Home Assistant removed, "
-        "deprecated or renamed. One row per finding: what it is in (kind, "
-        "ID, name), the rule, where in it, and what was found. A row marked "
-        "yaml was written in YAML without an ID, and only the YAML can "
+        "deprecated or renamed. Use it when someone asks whether their "
+        "automations, scripts or dashboards (Lovelace) still work after an "
+        "update or upgrade, what is deprecated or outdated in them, or to "
+        "clean up old configuration. One row per finding: what it is in "
+        "(kind, ID, name), the rule, where in it, and what was found. A row "
+        "marked yaml was written in YAML without an ID, and only the YAML can "
         "change it; one with a blueprint is the blueprint's to fix. A "
         "dashboard is checked for its markdown card templates, and how its "
         "views, sections, cards and tap actions are written. Each rule is "
-        "explained once under rules, with a link to the docs, and counts "
-        "says how often each was found. Changes nothing."
+        "explained once under rules, with a link to the docs, and counts says "
+        "how often each was found. Changes nothing."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
