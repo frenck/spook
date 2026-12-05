@@ -1,0 +1,254 @@
+<script setup lang="ts">
+/**
+ * The Energy lens on the whole home, drawn: the same house as Rooms, a
+ * number per room with a thin bar for its share of the home, and beside it
+ * what the home uses. Or the same as a list.
+ *
+ * Gets what it draws: the map of what measures, the states for Now, the
+ * statistics for Today. Asks for nothing itself.
+ */
+import type { HassEntity } from "@spook/shared/hass";
+import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
+import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import { computed } from "vue";
+import { useStrings } from "../../composables/strings";
+import type { XrayView } from "../../composables/xray-view";
+import { useHass } from "../../hass";
+import {
+  cornerHeight,
+  layoutHome,
+  type DrawnArea,
+  type Home,
+  type Sizes,
+} from "../../xray";
+import { energyTileHeight } from "../../xray-energy-fit";
+import { readEnergyHome, type EnergyWhen } from "../../xray-energy-home";
+import { amountOf, footSentence } from "../../xray-energy-words";
+import XrayBar from "./XrayBar.vue";
+import XrayEnergyList from "./XrayEnergyList.vue";
+import XrayEnergySide from "./XrayEnergySide.vue";
+import XrayEnergyTile from "./XrayEnergyTile.vue";
+import XrayEnergyWhen from "./XrayEnergyWhen.vue";
+import XrayPicture from "./XrayPicture.vue";
+
+const props = defineProps<{
+  home: Home;
+  overview: XrayOverview;
+  energy: XrayEnergy;
+  view: XrayView;
+  when: EnergyWhen;
+  states: Readonly<Record<string, HassEntity>>;
+  /** When the states were read. */
+  at: Date;
+  today?: XrayEnergyToday;
+}>();
+const emit = defineEmits<{ choose: [view: XrayView] }>();
+
+const t = useStrings();
+const hass = useHass();
+const language = computed(() => hass.value.language || "en");
+
+const reading = computed(() =>
+  readEnergyHome(
+    props.home,
+    props.overview,
+    props.energy,
+    props.when,
+    props.states,
+    props.today,
+  ),
+);
+
+// Taller than the tiles of Rooms: a number, its bar and what it says, the
+// squares, and a line at the foot. As tall as it takes to cut nothing.
+const sizes = computed<Sizes>(() => ({
+  tile: (area: DrawnArea, width: number) =>
+    energyTileHeight(area, width, reading.value.rooms.get(area.id)!, {
+      when: props.when,
+      setUp: reading.value.setUp,
+      language: language.value,
+      t,
+    }),
+  corner: (count: number) => cornerHeight(count) + 40,
+}));
+
+const layout = computed(() =>
+  layoutHome(props.home, () => undefined, sizes.value),
+);
+
+const floorOf = (areaId: string) =>
+  props.home.floors.find((floor) =>
+    floor.areas.some((area) => area.id === areaId),
+  )?.name;
+
+const noRoom = computed(() => reading.value.rooms.get(null)!);
+const noRoomAmount = computed(() =>
+  noRoom.value.counted && noRoom.value.value !== null
+    ? amountOf(noRoom.value.value, props.when, language.value)
+    : undefined,
+);
+const noRoomFoot = computed(() =>
+  noRoom.value.counted || noRoom.value.notCounted > 0
+    ? footSentence(noRoom.value, props.when, reading.value.setUp, t)
+    : undefined,
+);
+</script>
+
+<template>
+  <div
+    v-if="view === 'list'"
+    class="min-h-0 flex-1 overflow-y-auto"
+    data-xray-energy
+    :data-xray-energy-showing="when"
+  >
+    <XrayEnergyList :reading="reading" :energy="energy" :at="at">
+      <template #bar>
+        <XrayBar lens="energy" :view="view" @choose="emit('choose', $event)" />
+        <!-- On a phone the switch sits in the card above the rooms. -->
+        <div class="flex max-lg:hidden">
+          <XrayEnergyWhen :when="when" class="xray-float overflow-x-auto" />
+        </div>
+      </template>
+    </XrayEnergyList>
+  </div>
+
+  <div
+    v-else
+    class="flex min-h-0 flex-1 flex-col lg:flex-row"
+    data-xray-energy
+    :data-xray-energy-showing="when"
+  >
+    <div
+      class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
+    >
+      <XrayPicture
+        class="min-w-0 flex-1"
+        :home="home"
+        :layout="layout"
+        :heard-of="() => []"
+      >
+        <template #tile="{ tile }">
+          <XrayEnergyTile
+            :tile="tile"
+            :floor="floorOf(tile.area.id)"
+            :room="reading.rooms.get(tile.area.id)!"
+            :when="when"
+            :set-up="reading.setUp"
+          />
+        </template>
+
+        <template #corner>
+          <span
+            v-if="noRoomAmount"
+            class="xray-energy-amount mt-2"
+            aria-hidden="true"
+          >
+            <small v-if="noRoom.atLeast" class="xray-energy-at-least">
+              {{ t("xray.energy.at_least") }}
+            </small>
+            {{ noRoomAmount.number }}<small>{{ noRoomAmount.unit }}</small>
+          </span>
+          <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
+            <span
+              v-for="device in home.noRoom"
+              :key="device.id"
+              class="xray-square"
+              :data-measures="noRoom.measuring.has(device.id) || undefined"
+              :data-missing="noRoom.missingDevices.has(device.id) || undefined"
+            />
+          </span>
+          <span
+            v-if="noRoomFoot"
+            class="xray-energy-foot mt-1.5"
+            :data-tone="noRoomFoot.tone"
+            aria-hidden="true"
+          >
+            {{ noRoomFoot.text }}
+          </span>
+        </template>
+
+        <template #legend>
+          <ul
+            class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-4 gap-y-1.5 px-3.5 py-2.5 text-[12.5px] font-medium text-(--xray-muted)"
+            :aria-label="t('xray.energy.legend.label')"
+            @pointerdown.stop
+            @wheel.stop
+          >
+            <li v-if="reading.setUp" class="flex items-center gap-2">
+              <span
+                class="xray-energy-bar inline-block w-7.5"
+                aria-hidden="true"
+              >
+                <span style="width: 60%" />
+              </span>
+              <b class="font-semibold text-(--xray-text)">
+                {{ t(`xray.energy.legend.share_${when}`) }}
+              </b>
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="flex gap-1" aria-hidden="true">
+                <span class="xray-square" data-measures />
+                <span class="xray-square" />
+              </span>
+              <span>
+                <b class="font-semibold text-(--xray-text)">
+                  {{ t("xray.energy.legend.measures") }}
+                </b>
+                {{ t("xray.energy.legend.measures_text") }}
+              </span>
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="inline-block h-3.5 w-5 rounded-[4px] border border-dashed border-(--xray-border-2)"
+                aria-hidden="true"
+              />
+              <b class="font-semibold text-(--xray-text)">
+                {{ t("xray.energy.tile.nothing") }}
+              </b>
+            </li>
+            <li v-if="reading.setUp" class="flex items-center gap-2">
+              <span
+                class="xray-square"
+                data-measures
+                data-missing
+                aria-hidden="true"
+              />
+              <span>
+                <b class="font-semibold text-(--xray-text)">
+                  {{ t("xray.energy.legend.at_least") }}
+                </b>
+                {{ t(`xray.energy.legend.at_least_${when}`) }}
+              </span>
+            </li>
+          </ul>
+        </template>
+      </XrayPicture>
+
+      <!-- One column, so the rows under the bar move down when it wraps on a phone. -->
+      <div
+        class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col gap-2"
+      >
+        <XrayBar
+          lens="energy"
+          :view="view"
+          floating
+          @choose="emit('choose', $event)"
+        />
+        <div class="flex">
+          <XrayEnergyWhen
+            :when="when"
+            class="xray-float pointer-events-auto overflow-x-auto"
+          />
+        </div>
+      </div>
+    </div>
+
+    <XrayEnergySide
+      class="border-t border-default bg-default lg:w-85 lg:shrink-0 lg:overflow-y-auto lg:border-t-0 lg:border-l"
+      :reading="reading"
+      :energy="energy"
+      :at="at"
+    />
+  </div>
+</template>

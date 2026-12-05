@@ -8,8 +8,11 @@
  * the panel takes along only what it uses.
  */
 import devicesAlert from "virtual:spook-icon/devices-alert";
+import energyMonitor from "virtual:spook-icon/energy-monitor";
+import homeSolarPanel from "virtual:spook-icon/home-solar-panel";
 import meshBridge from "virtual:spook-icon/mesh-bridge";
 import meshNetwork from "virtual:spook-icon/mesh-network";
+import smartPlug from "virtual:spook-icon/smart-plug";
 import thread from "virtual:spook-icon/thread";
 import xray from "virtual:spook-icon/xray";
 import { defineComponent, h, markRaw, type Component } from "vue";
@@ -58,3 +61,15 @@ export const MESH_BRIDGE_ICON = spookIcon("mesh-bridge", meshBridge);
 
 /** `spook:devices-alert`: the Problems lens of X-ray. */
 export const DEVICES_ALERT_ICON = spookIcon("devices-alert", devicesAlert);
+
+/** `spook:energy-monitor`: the Energy lens of X-ray. */
+export const ENERGY_MONITOR_ICON = spookIcon("energy-monitor", energyMonitor);
+
+/** `spook:home-solar-panel`: the sun, where the home's power comes from. */
+export const HOME_SOLAR_PANEL_ICON = spookIcon(
+  "home-solar-panel",
+  homeSolarPanel,
+);
+
+/** `spook:smart-plug`: power sensors not on the energy dashboard. */
+export const SMART_PLUG_ICON = spookIcon("smart-plug", smartPlug);

@@ -121,6 +121,7 @@ describe("the lenses of X-ray", () => {
     expect(lenses.map((lens) => lens.attributes("data-xray-lens"))).toEqual([
       "rooms",
       "connections",
+      "energy",
     ]);
     expect(lenses[0]!.attributes("aria-current")).toBe("page");
   });
@@ -159,7 +160,7 @@ describe("the lenses of X-ray", () => {
     const { hass, callWS } = kitchen();
     const { wrapper } = await mountPanel(
       hass,
-      "/xray?view=picture&lens=energy",
+      "/xray?view=picture&lens=who_uses",
     );
 
     expect(

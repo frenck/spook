@@ -8801,6 +8801,109 @@
           "text": "I read Zigbee, Z-Wave, Thread and Matter, and Bluetooth. None of them is set up here, or they have nothing to tell yet.",
           "rooms": "Back to Rooms"
         }
+      },
+      "energy": {
+        "when": {
+          "label": "What the Energy lens looks at",
+          "now": "Now",
+          "today": "Today"
+        },
+        "at_least": "at least",
+        "tile": {
+          "on_floor": "{area}, {floor}",
+          "label_value": "Its meters: {value}",
+          "label_at_least": "Its meters: at least {value}",
+          "share_now": "{share}% of the home now",
+          "share_today": "{share}% of today",
+          "under_one_now": "Under 1% of the home now",
+          "under_one_today": "Under 1% of today",
+          "zero_now": "Off right now",
+          "zero_today": "Nothing today",
+          "unknown_now": "No number right now",
+          "unknown_today": "No statistics today",
+          "sensors_now": "Power sensors: {count}",
+          "sensors_today": "Energy sensors: {count}",
+          "measured": "{measured} of {devices} measured",
+          "measured_missing_now": "{measured} of {devices} measured, {count} not reachable",
+          "measured_missing_today": "{measured} of {devices} measured, {count} without statistics today",
+          "nothing": "Nothing measures here",
+          "not_added_up": "Not added up",
+          "missing_now_one": "A meter is not reachable",
+          "missing_now_many": "Meters not reachable: {count}",
+          "missing_today_one": "A meter has no statistics today",
+          "missing_today_many": "Meters without statistics today: {count}"
+        },
+        "source": {
+          "grid": "The grid",
+          "solar": "The sun",
+          "battery": "Batteries",
+          "home": "Your home meter"
+        },
+        "side": {
+          "title_now": "Power right now",
+          "title_today": "Energy today",
+          "now_lead": "{time}. Your home uses",
+          "today_lead": "Since midnight, up to {time}.",
+          "today_lead_nothing": "Since midnight. Nothing is compiled yet today.",
+          "not_set_up_lead_now": "Where power is measured in your home.",
+          "not_set_up_lead_today": "Where energy is measured in your home.",
+          "not_known": "Not known",
+          "so_far": "used so far",
+          "place": "I can place {value} of it.",
+          "place_at_least": "I can place at least {value} of it.",
+          "placed": "Placed {value}",
+          "not_placed": "Not placed {value}",
+          "say_most_now": "{device} uses the most right now.",
+          "say_most_today": "{device} used the most today.",
+          "say_nothing_one": "Nothing measures in one room, so I cannot place everything.",
+          "say_nothing_many": "Nothing measures in {count} rooms, so I cannot place everything.",
+          "say_every_room": "Every room measures something.",
+          "say_unknown_now": "None of the grid, the sun or a home meter has a number right now, so I cannot tell what your home uses.",
+          "say_unknown_today": "None of the grid, the sun or a home meter has statistics today yet, so I cannot tell what your home used.",
+          "say_not_set_up": "I show where power is measured, room by room. Until your energy settings say what counts, I add nothing up.",
+          "set_up": "Set up energy in Home Assistant",
+          "why_title": "Why not add them up?",
+          "why_text": "A plug inside a measured group, or a solar inverter, would make the numbers wrong. Your energy settings say what counts, and I follow them.",
+          "over_now": "The meters add up to more than the home uses right now. They are read a moment apart, or one is not fed by the grid.",
+          "over_today": "The meters add up to more than the home used today. One may not be fed by the grid.",
+          "parts_over": "A part measures more than the meter it is in, so the rooms add up to more than the meters do.",
+          "from_title": "Where it comes from",
+          "from_grid_in": "Coming in from the grid.",
+          "from_grid_out": "Going out to the grid.",
+          "from_solar": "Solar panels.",
+          "from_battery_out": "Giving power.",
+          "from_battery_in": "Charging.",
+          "from_home": "What your home meter says.",
+          "from_missing": "No number right now. Counted as 0, like the energy dashboard does.",
+          "missing_today": "No statistics today yet: {names}. Counted as 0, like the energy dashboard does.",
+          "most_now": "Using the most right now",
+          "most_today": "Used the most today",
+          "most_in": "{device}, {area}",
+          "not_counted_title": "Not on your energy dashboard",
+          "not_counted_now": "Power sensors: {count}. Rooms: {rooms}.",
+          "not_counted_today": "Energy sensors: {count}. Rooms: {rooms}.",
+          "not_counted_text": "I show them in their room, and leave them out of these numbers.",
+          "not_set_up_found": "What I found",
+          "not_set_up_found_text": "The squares in each room show which devices measure."
+        },
+        "no_statistics": {
+          "title": "I cannot ask the recorder right now",
+          "text": "It may be busy, like when it upgrades its database. Now still works: it reads the states."
+        },
+        "list": {
+          "rooms": "Rooms",
+          "biggest_first": "biggest first"
+        },
+        "legend": {
+          "label": "What the Energy lens shows",
+          "share_now": "Share of the home",
+          "share_today": "Share of today",
+          "measures": "Measures",
+          "measures_text": "and not",
+          "at_least": "At least",
+          "at_least_now": "a meter is not reachable",
+          "at_least_today": "a meter has no statistics today"
+        }
       }
     }
   }
