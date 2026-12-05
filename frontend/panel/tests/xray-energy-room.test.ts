@@ -223,6 +223,47 @@ describe("readEnergyRoom", () => {
     expect(label).not.toContain("xray.energy.room.device.value");
   });
 
+  it("shows what a power sensor the settings leave out reads, never what it uses", () => {
+    // The boiler is counted for its energy only; its power sensor is not
+    // in the settings, and still shows, without ranking.
+    const energy = structuredClone(ENERGY);
+    energy.sensors.push({
+      entity_id: "sensor.boiler_power",
+      kind: "power",
+      device: "boiler",
+      area: "kitchen",
+      counted: false,
+      source: false,
+      statistics: true,
+    });
+    energy.devices.boiler = { its_power: ["sensor.boiler_power"], energy: [] };
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.boiler_power": power("sensor.boiler_power", "900"),
+    });
+    const boiler = reading.devices.find(
+      (device) => device.tile.id === "boiler",
+    )!;
+
+    expect(boiler).toMatchObject({
+      role: "counted",
+      value: 900,
+      reads: true,
+      energyOnly: false,
+    });
+    expect(reading.most?.tile.id).toBe("plug");
+    const label = deviceLabel(
+      boiler,
+      "now",
+      "en",
+      () => "",
+      (key) => key,
+    );
+    expect(label).toContain("xray.energy.room.device.reads");
+    expect(label).not.toContain("xray.energy.room.device.value");
+  });
+
   it("says what uses the most by the name the energy settings give it", () => {
     // A heat pump on a channel of the plug's meter, named in the settings.
     const energy = structuredClone(ENERGY);

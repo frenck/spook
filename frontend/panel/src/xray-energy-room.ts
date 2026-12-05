@@ -64,6 +64,11 @@ export interface EnergyDevice {
    * counts it: a heat pump on a channel of the grid meter.
    */
   usedAs: string | null;
+  /**
+   * Its number is what a sensor the settings do not count reads, not what
+   * it uses: counted for its energy, its power left out of the settings.
+   */
+  reads: boolean;
 }
 
 /**
@@ -291,6 +296,7 @@ export const readEnergyRoom = (
       let value: number | null = null;
       let atLeast = false;
       let used = false;
+      let reads = false;
       const names: (string | null)[] = [];
       if (role === "counted") {
         for (const lead of leads) {
@@ -301,6 +307,17 @@ export const readEnergyRoom = (
             used = true;
             names.push(its.name);
           }
+        }
+        // Counted for its energy only, with a power sensor the settings
+        // leave out: what that reads shows, it never uses.
+        if (now && taking.length === 0 && value === null) {
+          value = uncountedReading(
+            sensors
+              .filter((sensor) => sensor.kind === "power")
+              .map((sensor) => sensor.entity_id),
+            now.watts,
+          );
+          reads = value !== null;
         }
       } else if (role === "not_counted") {
         // What it reads, where it sits: never what it uses.
@@ -343,6 +360,7 @@ export const readEnergyRoom = (
       devices.push({
         tile,
         usedAs: names.length === 1 ? names[0]! : null,
+        reads,
         role,
         value,
         atLeast,
@@ -456,7 +474,10 @@ export const readEnergyRoom = (
   const most = devices
     .filter(
       (device) =>
-        device.role === "counted" && device.value !== null && device.value > 0,
+        device.role === "counted" &&
+        !device.reads &&
+        device.value !== null &&
+        device.value > 0,
     )
     .sort((first, second) => second.value! - first.value!)[0];
 

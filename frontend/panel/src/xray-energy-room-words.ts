@@ -85,6 +85,9 @@ export const tileWords = (
   if (device.energyOnly) {
     return { sub: t("xray.energy.room.tile.energy_only") };
   }
+  if (device.reads) {
+    return { value, sub: t("xray.energy.room.tile.power_not_counted") };
+  }
   if (value === undefined) {
     return { sub: t(`xray.energy.room.tile.unknown_${when}`) };
   }
@@ -123,7 +126,10 @@ export const deviceLabel = (
       key = "xray.energy.room.device.source_gives_at_least";
     }
     said.push(t(key, { value }));
-  } else if (value !== undefined && device.role === "not_counted") {
+  } else if (
+    value !== undefined &&
+    (device.role === "not_counted" || device.reads)
+  ) {
     // A sensor the energy settings do not count reads, it never uses: it
     // can be a stove's heat or a phase of the grid meter.
     said.push(
@@ -150,6 +156,8 @@ export const deviceLabel = (
     said.push(t("xray.energy.room.device.not_counted"));
   } else if (device.energyOnly) {
     said.push(t("xray.energy.room.device.energy_only"));
+  } else if (device.reads) {
+    said.push(t("xray.energy.room.device.power_not_counted"));
   } else if (device.missing) {
     said.push(t(`xray.energy.room.device.unknown_${when}`));
   }
