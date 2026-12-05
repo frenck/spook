@@ -206,6 +206,33 @@ async def test_who_uses_the_lamp(hass: HomeAssistant, home: dict[str, str]) -> N
     )
 
 
+async def test_each_use_says_its_role(
+    hass: HomeAssistant, home: dict[str, str]
+) -> None:
+    """Test each place says what it does with the lamp, by name, device or room.
+
+    A template helper's state only looks at it, which has no role: it is
+    used all the same.
+    """
+    uses = (await _impact(hass, device_id=home["lamp"]))["uses"]
+
+    for automation_id in (
+        "automation.lamp_on_motion",
+        "automation.the_lamp_itself",
+        "automation.kitchen_off",
+        "automation.by_its_alias",
+        "automation.from_a_blueprint",
+    ):
+        assert _row(uses, "automation", automation_id)["roles"] == ["does"]
+    assert _row(uses, "script", "script.wake_up")["roles"] == ["does"]
+    assert _row(uses, "scene", "scene.dinner")["roles"] == ["does"]
+    assert _row(uses, "dashboard", "dash-home")["roles"] == ["shows"]
+    assert _row(uses, "template", home["words"])["roles"] == []
+
+    motion = (await _impact(hass, entity_id=home["motion"]))["uses"]
+    assert _row(motion, "automation", "automation.sensor_nearby")["roles"] == ["checks"]
+
+
 async def test_a_blueprint_input_is_a_use(
     hass: HomeAssistant, home: dict[str, str]
 ) -> None:
@@ -414,9 +441,9 @@ async def test_what_breaks_behind_a_hub(
         home["lamp"],
     }
     behind = impact["behind"]["uses"]
-    assert _row(behind, "automation", "automation.sensor_nearby")["devices"] == [
-        home["sensor"]
-    ]
+    sensor_nearby = _row(behind, "automation", "automation.sensor_nearby")
+    assert sensor_nearby["devices"] == [home["sensor"]]
+    assert sensor_nearby["roles"] == ["checks"]
     assert _row(behind, "group", "group.downstairs")["entities"] == [home["motion"]]
     assert impact["behind"]["another_network"] == []
 
@@ -426,6 +453,7 @@ async def test_what_breaks_behind_a_hub(
     kitchen_off = _row(reached, "automation", "automation.kitchen_off")
     assert kitchen_off["devices"] == [home["lamp"]]
     assert (kitchen_off["behind"], kitchen_off["of"]) == (1, 1)
+    assert kitchen_off["roles"] == ["does"]
     # Upstairs is the coordinator itself, and three things behind it.
     upstairs = _row(reached, "automation", "automation.upstairs")
     assert upstairs["through"] == [

@@ -244,7 +244,8 @@ def place_row(kind: str, row: Mapping[str, Any]) -> JsonObjectType:
     itself. `through` the areas, floors and labels it reaches it through,
     by name. Behind a hub: `behind` as "2 of 5", how many of the things it
     reaches that way are behind the hub, and `another_network` when all it
-    touches there connects through another network.
+    touches there connects through another network. `roles` what that does
+    there, see `usage_roles`.
     """
     short: JsonObjectType = {"kind": kind, "id": row["id"], "name": row["name"]}
     names: list[str] = list(row["entities"])
@@ -254,12 +255,9 @@ def place_row(kind: str, row: Mapping[str, Any]) -> JsonObjectType:
         short["names"] = names
     if row["through"]:
         short["through"] = [f"{way['kind']} {way['name']}" for way in row["through"]]
-    if row.get("devices"):
-        short["devices"] = list(row["devices"])
-    if "behind" in row:
-        short["behind"] = f"{row['behind']} of {row['of']}"
-    if row.get("another_network"):
-        short["another_network"] = True
+    if row["roles"]:
+        short["roles"] = list(row["roles"])
+    _add_behind(short, row)
     if row["off"] is not None:
         short["off"] = _OFF_SAYS.get(row["off"], row["off"])
     if row["blueprint"] is not None:
@@ -267,6 +265,16 @@ def place_row(kind: str, row: Mapping[str, Any]) -> JsonObjectType:
     if row["unsure"]:
         short["unsure"] = unsure_says(row["unsure"])
     return short
+
+
+def _add_behind(short: JsonObjectType, row: Mapping[str, Any]) -> None:
+    """Add what a place has behind a hub, see `place_row`."""
+    if row.get("devices"):
+        short["devices"] = list(row["devices"])
+    if "behind" in row:
+        short["behind"] = f"{row['behind']} of {row['of']}"
+    if row.get("another_network"):
+        short["another_network"] = True
 
 
 def place_rows(grouped: Mapping[str, list[dict[str, Any]]]) -> list[JsonObjectType]:

@@ -50,6 +50,7 @@ from .dashboard_extraction import (
     unsure_in_markdown,
 )
 from .device_references import (
+    device_ids_in_raw_config,
     device_ids_named_in,
 )
 from .ectoplasms.automation.repairs.unknown_entity_references import (
@@ -98,6 +99,7 @@ from .template_reading import (
     registry_lookups_in_configuration,
     registry_lookups_in_reading,
 )
+from .usage_roles import Role, automation_parts, script_parts
 
 if TYPE_CHECKING:
     from collections.abc import (
@@ -320,7 +322,9 @@ def _add_targets(
 
 
 def registry_names_in_configuration(
-    config: Any, wanted: Iterable[ReferenceType]
+    config: Any,
+    wanted: Iterable[ReferenceType],
+    shadowed: frozenset[str] | None = None,
 ) -> dict[ReferenceType, set[str]]:
     """Return the areas, floors and labels a configuration names, as written.
 
@@ -336,13 +340,17 @@ def registry_names_in_configuration(
     what they already read is handed back instead of read again. A
     description naming an area keeps it in use: for keeping quiet, that is
     fine.
+
+    `shadowed` are the names the templates are given, read from `config`
+    when not given: a part of a configuration hands in those of the whole.
     """
     kinds = [kind for kind in wanted if kind in _TEMPLATE_LOOKUPS]
     if not kinds:
         return {}
 
     targets = extract_targets_from_config(config)
-    shadowed = names_given_to_templates(config)
+    if shadowed is None:
+        shadowed = names_given_to_templates(config)
     return {
         kind: set(getattr(targets, _TARGETS[kind])).union(
             *(
@@ -1663,6 +1671,12 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: entities in there, by kind and value as written, see
     #: `target_touching`. One not in here reaches everything in it.
     touches: Mapping[tuple[str, str], Touches] = field(default_factory=dict)
+    #: What each of what it names does there, by kind and value as written,
+    #: see `usage_roles`. One not in here has no role told.
+    roles: Mapping[tuple[str, str], frozenset[Role]] = field(default_factory=dict)
+    #: The role of everything it names, for a place that has only one: a
+    #: scene does, a dashboard shows.
+    role_of_all: Role | None = None
 
     def names(
         self, kind: str, reference: str, also_called: frozenset[str] = frozenset()
@@ -1673,6 +1687,23 @@ class Place:  # pylint: disable=too-many-instance-attributes
             return True
         return bool(also_called) and any(
             normalize_name(value) in also_called for value in found
+        )
+
+    def roles_of(
+        self, kind: str, reference: str, also_called: frozenset[str] = frozenset()
+    ) -> frozenset[Role]:
+        """Return the roles of a reference here, found the way `names` finds it."""
+        if self.role_of_all is not None:
+            return frozenset({self.role_of_all})
+        if not self.roles:
+            return frozenset()
+        return frozenset().union(
+            *(
+                self.roles.get((kind, value), ())
+                for value in self.named.get(kind, ())
+                if value == reference
+                or (also_called and normalize_name(value) in also_called)
+            )
         )
 
 
@@ -1713,6 +1744,11 @@ async def async_read_automation_or_script(
             else frozenset({UNSURE_NOT_LOADED})
         )
         touches = _touched_by_steps(raw_config, step_touches) if raw_config else {}
+        roles = (
+            await _async_roles(hass, domain, raw_config, named, known_services)
+            if raw_config
+            else {}
+        )
 
     return Place(
         kind=domain,
@@ -1727,7 +1763,63 @@ async def async_read_automation_or_script(
         ),
         blueprint=getattr(entity, "referenced_blueprint", None),
         touches=touches,
+        roles=roles,
     )
+
+
+async def _async_roles(
+    hass: HomeAssistant,
+    domain: str,
+    raw_config: dict[str, Any],
+    named: Mapping[str, frozenset[str]],
+    known_services: set[str],
+) -> dict[tuple[str, str], frozenset[Role]]:
+    """Return what each of what an automation or script names does there.
+
+    Each part of it read by the same readers as the whole, the names the
+    whole gives its templates handed in. Only what the whole names counts:
+    a part read on its own never adds to that.
+    """
+    shadowed = names_given_to_templates(raw_config)
+    parts = (
+        automation_parts(raw_config)
+        if domain == automation.DOMAIN
+        else script_parts(raw_config)
+    )
+    roles: dict[tuple[str, str], set[Role]] = {}
+    for role, part in parts.items():
+        for kind, found in (
+            await _async_named_in_part(hass, domain, part, shadowed, known_services)
+        ).items():
+            for value in found & named.get(kind, frozenset()):
+                roles.setdefault((kind, value), set()).add(role)
+    return {way: frozenset(found) for way, found in roles.items()}
+
+
+async def _async_named_in_part(
+    hass: HomeAssistant,
+    domain: str,
+    part: dict[str, Any],
+    shadowed: frozenset[str],
+    known_services: set[str],
+) -> dict[str, set[str]]:
+    """Return what one part of an automation or script names, see `_async_roles`."""
+    if domain == automation.DOMAIN:
+        entities = await extract_entities_from_automation_config(
+            hass, part, known_services, shadowed
+        )
+    else:
+        entities = await async_extract_entities_from_action_config(
+            hass, part["sequence"], known_services=known_services, shadowed=shadowed
+        )
+    entities |= await async_entity_ids_in_configuration(
+        without_never_rendered(part), shadowed, known_services=known_services
+    )
+    return {
+        "entity": entities,
+        "device": device_ids_in_raw_config(part, shadowed),
+        **registry_names_in_configuration(part, _REGISTRY_REFERENCE_TYPES, shadowed),
+    }
 
 
 def _touched_by_steps(
@@ -1752,13 +1844,14 @@ def _touched_by_steps(
 
 
 def read_scene(entity: Any) -> Place:
-    """Return what one scene names: the entities it sets."""
+    """Return what one scene names: the entities it sets, which is what it does."""
     return Place(
         kind="scene",
         id=entity.entity_id,
         name=entity.name or entity.entity_id,
         named=_frozen({"entity": set(entity.scene_config.states)}),
         edit_url=_edit_url("scene", entity),
+        role_of_all="does",
     )
 
 
@@ -1820,16 +1913,43 @@ def read_yaml_template_entity(
     a trigger hands on.
     """
     config = template_entity.config
+    named = _frozen(_named_by_yaml_template_entity(template_entity, remembered))
     # Read without remembering: no one hands this very configuration in again.
     with read_once():
         unsure = unsure_in_configuration(config, names_given_to_templates(config))
+        roles = _yaml_template_entity_roles(config, named)
     return Place(
         kind="template",
         id=template_entity.entity_id,
         name=template_entity.name,
-        named=_frozen(_named_by_yaml_template_entity(template_entity, remembered)),
+        named=named,
         unsure=unsure,
+        roles=roles,
     )
+
+
+def _yaml_template_entity_roles(
+    config: dict[str, Any], named: Mapping[str, frozenset[str]]
+) -> dict[tuple[str, str], frozenset[Role]]:
+    """Return what each area, floor and label does for a trigger based template entity.
+
+    Its section is read like an automation: the triggers start it, the
+    conditions check, the actions do. What its own templates name, like
+    its state, has no role told, like a template entity without triggers.
+    """
+    if "triggers" not in config:
+        return {}
+
+    shadowed = names_given_to_templates(config)
+    roles: dict[tuple[str, str], set[Role]] = {}
+    for role, part in automation_parts(config).items():
+        found = registry_names_in_configuration(
+            part, _REGISTRY_REFERENCE_TYPES, shadowed
+        )
+        for kind, values in found.items():
+            for value in values & named.get(kind, frozenset()):
+                roles.setdefault((kind, value), set()).add(role)
+    return {way: frozenset(found) for way, found in roles.items()}
 
 
 # What the template entities from YAML are not read for, like
@@ -1868,6 +1988,7 @@ def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:
         name=(dashboard.config or {}).get("title", url_path),
         named=_frozen(named),
         views=tuple(views),
+        role_of_all="shows",
         unsure=_unsure_in_dashboard(config)
         | (
             frozenset({UNSURE_DRAWN_WHEN_OPENED})

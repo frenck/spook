@@ -68,6 +68,7 @@ from .usage_finding import (
     normalized_names_of,
     reads_helper,
 )
+from .usage_roles import ROLES
 from .xray import LINK_THROUGH, Model, async_get_xray, entity_page, way_home
 
 if TYPE_CHECKING:
@@ -78,6 +79,7 @@ if TYPE_CHECKING:
 
     from .target_touching import Touches
     from .usage_finding import Source
+    from .usage_roles import Role
 
 DATA_XRAY_USAGE: HassKey[XrayUsage] = HassKey("spook_xray_usage")
 
@@ -601,6 +603,8 @@ class _Use:
     #: Behind a hub, through an area, floor or label only: how many things
     #: it reaches that way are behind the hub, and of how many in all.
     share: tuple[int, int] | None = None
+    #: What what it names does there, see `usage_roles`.
+    roles: set[Role] = field(default_factory=set)
 
 
 @callback
@@ -612,9 +616,11 @@ def _async_direct(
     for device_id in device_ids:
         for key in usages.naming("device", device_id):
             uses[key].device = True
+            uses[key].roles |= usages.places[key].roles_of("device", device_id)
     for entity_id in entity_ids:
         for key in usages.naming("entity", entity_id):
             uses[key].entities.add(entity_id)
+            uses[key].roles |= usages.places[key].roles_of("entity", entity_id)
     return uses
 
 
@@ -642,6 +648,9 @@ def _async_through(
             ).isdisjoint(asked):
                 continue
             uses[key].through.append((kind, way_id))
+            uses[key].roles |= _async_way_roles(
+                reached.hass, usages.places[key], kind, way_id
+            )
 
 
 @callback
@@ -652,6 +661,16 @@ def _async_naming_way(
     if (entry := _async_way_entry(hass, kind, way_id)) is None:
         return ()
     return usages.naming(kind, way_id, normalized_names_of(entry))
+
+
+@callback
+def _async_way_roles(
+    hass: HomeAssistant, place: Place, kind: str, way_id: str
+) -> frozenset[Role]:
+    """Return the roles of an area, floor or label in a place, by its ID, name or alias."""
+    entry = _async_way_entry(hass, kind, way_id)
+    also_called = normalized_names_of(entry) if entry is not None else frozenset()
+    return place.roles_of(kind, way_id, also_called)
 
 
 @callback
@@ -766,6 +785,7 @@ def _async_row(
             for kind, way_id in use.through
         ],
         "unsure": sorted(place.unsure),
+        "roles": [role for role in ROLES if role in use.roles],
     }
 
 
@@ -942,6 +962,7 @@ def _async_behind_uses(
             uses[key].devices.add(leader_of(model, other))
             uses[key].entities.update(use.entities)
             uses[key].device |= use.device
+            uses[key].roles |= use.roles
     return uses
 
 
@@ -969,6 +990,9 @@ def _async_behind_reached(
         for key in _async_naming_way(hass, usages, kind, way_id):
             if key not in named:
                 uses[key].through.append((kind, way_id))
+                uses[key].roles |= _async_way_roles(
+                    hass, usages.places[key], kind, way_id
+                )
 
     _async_share(hass, model, usages, uses, gone_things)
     # A place whose steps touch nothing behind the hub there, like a
