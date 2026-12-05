@@ -46,8 +46,8 @@
     },
     {
       "id": "snooze",
-      "hash": "876df3062de9a847",
-      "source": "a8222e6700da8e64",
+      "hash": "17783096814ff41e",
+      "source": "2b931dfcb8d02004",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Automation: Snooze 👻": "Automation: Schlummern 👻",
@@ -69,13 +69,13 @@
         "snooze": "schlummern",
         "state": "Zustand"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "653b9d3f21fc004d",
-      "source": "f460e7c13dfd50f4",
+      "hash": "c3cdfb723587894f",
+      "source": "cda7e8a458dc4d97",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Automation: Turn on for 👻": "Automation: Einschalten für 👻",
@@ -95,12 +95,12 @@
         "state": "Zustand"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "run",
-      "hash": "0e4bbe991bf2a1b0",
-      "source": "76b56d32ef9682ca",
+      "hash": "ef30b2e5523a4c1e",
+      "source": "3baf3c7313778a6a",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Targets": "Ziele",
@@ -121,7 +121,7 @@
         "trigger ID": "Auslöser-ID"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "get-traces",

@@ -46,8 +46,8 @@
     },
     {
       "id": "snooze",
-      "hash": "ba0444feebb88f63",
-      "source": "a8222e6700da8e64",
+      "hash": "1c2e5f009732e1e8",
+      "source": "2b931dfcb8d02004",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Automation: Snooze 👻": "Automatisering: Snoozen 👻",
@@ -69,13 +69,13 @@
         "snooze": "snoozen",
         "state": "status"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "5de15abacbadd82a",
-      "source": "f460e7c13dfd50f4",
+      "hash": "a6e8eaa50b437c41",
+      "source": "cda7e8a458dc4d97",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Automation: Turn on for 👻": "Automatisering: Aanzetten voor 👻",
@@ -95,12 +95,12 @@
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "run",
-      "hash": "949fa9b9cec802b3",
-      "source": "76b56d32ef9682ca",
+      "hash": "b74d91bb3ca9b55e",
+      "source": "3baf3c7313778a6a",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Targets": "Doelen",
@@ -121,7 +121,7 @@
         "trigger ID": "trigger-ID"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "get-traces",

@@ -52,8 +52,8 @@
     },
     {
       "id": "run-in",
-      "hash": "872b1d74bc8f10ac",
-      "source": "030660f8fcca6fec",
+      "hash": "533a4d25b73c12d3",
+      "source": "b0ede848eb4ae641",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -92,7 +92,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "run-at",

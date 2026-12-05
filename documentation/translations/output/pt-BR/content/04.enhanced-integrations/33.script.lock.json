@@ -51,8 +51,8 @@
     },
     {
       "id": "run-in",
-      "hash": "4dcdaadc6cc1b3ef",
-      "source": "030660f8fcca6fec",
+      "hash": "8a15662c1784eafa",
+      "source": "b0ede848eb4ae641",
       "glossary": {
         "Add action": "Adicionar ação",
         "Targets": "Alvos",
@@ -74,7 +74,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "run-at",

@@ -47,8 +47,8 @@
     },
     {
       "id": "snooze",
-      "hash": "7bc2eba5b10f0161",
-      "source": "a8222e6700da8e64",
+      "hash": "7d2fe9c32fbfbbd1",
+      "source": "2b931dfcb8d02004",
       "glossary": {
         "Add action": "添加动作",
         "Automation: Snooze 👻": "自动化: 打盹 👻",
@@ -87,12 +87,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "4dcb74dba672e747",
-      "source": "f460e7c13dfd50f4",
+      "hash": "99080d4ab442ff79",
+      "source": "cda7e8a458dc4d97",
       "glossary": {
         "Add action": "添加动作",
         "Automation: Turn on for 👻": "自动化: 定时启用 👻",
@@ -128,12 +128,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "run",
-      "hash": "80e175a3dd6979fd",
-      "source": "76b56d32ef9682ca",
+      "hash": "56720c1f78dcaedd",
+      "source": "3baf3c7313778a6a",
       "glossary": {
         "Add action": "添加动作",
         "Targets": "目标",
@@ -172,7 +172,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "get-traces",

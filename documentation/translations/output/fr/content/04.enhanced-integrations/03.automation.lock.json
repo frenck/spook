@@ -47,8 +47,8 @@
     },
     {
       "id": "snooze",
-      "hash": "f7bf5ede2ffec8af",
-      "source": "a8222e6700da8e64",
+      "hash": "5efb9b8d4cce806d",
+      "source": "2b931dfcb8d02004",
       "glossary": {
         "Add action": "Ajouter une action",
         "Automation: Snooze 👻": "Automatisation: Mettre en veille 👻",
@@ -87,12 +87,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "0c6a28d7021ef5f7",
-      "source": "f460e7c13dfd50f4",
+      "hash": "2ab6a1dd9acf9f6d",
+      "source": "cda7e8a458dc4d97",
       "glossary": {
         "Add action": "Ajouter une action",
         "Automation: Turn on for 👻": "Automatisation: Activer pendant 👻",
@@ -128,12 +128,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "run",
-      "hash": "0b485e1ca3488fbe",
-      "source": "76b56d32ef9682ca",
+      "hash": "301361e342e3857d",
+      "source": "3baf3c7313778a6a",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -172,7 +172,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "get-traces",
