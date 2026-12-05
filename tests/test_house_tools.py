@@ -842,6 +842,11 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "payload": 'login {"password": "hunter2", "client_secret": "s3", "user": "bob"}',
             "inline": "headers {'X-Api-Key': 's3cr3t', 'Accept': 'json'}",
             "pairs": "login password=hunter2 user=admin code_slot=3",
+            "nested": 'login {"config": {"password": "hunter2"}}',
+            "quoted_pair": "login password='open sesame' user=admin",
+            # An unclosed quote with a long run of backslashes: this used to
+            # backtrack exponentially, and must come back at once.
+            "unclosed": '{"password": "' + "\\\\" * 40,
         },
     )
 
@@ -869,6 +874,10 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         ),
         "inline": f"headers {{'X-Api-Key': '{REDACTED}', 'Accept': 'json'}}",
         "pairs": f"login password={REDACTED} user=admin code_slot=3",
+        "nested": f'login {{"config": {{"password": "{REDACTED}"}}}}',
+        "quoted_pair": f"login password='{REDACTED}' user=admin",
+        # Without a closing quote, the rest is taken as the value, and goes.
+        "unclosed": f'{{"password": {REDACTED}',
     }
 
 

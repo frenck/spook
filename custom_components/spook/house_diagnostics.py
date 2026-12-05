@@ -99,19 +99,28 @@ _HEADER_LINE: Final = re.compile(
     r"^(?P<lead>[ \t]*(?P<name>[\w-]+)[ \t]*:[ \t]*)\S[^\r\n]*", re.MULTILINE
 )
 
-# A key and its value inside a logged mapping or JSON, `{"password": "x"}`
-# or `{'X-Api-Key': 'x'}`. Whether the key is a secret is up to the same
-# check as a key; a quoted value goes whole, quotes and escapes included.
-_MAPPING_VALUE: Final = re.compile(
-    r"""(?P<lead>(?P<quote>["'])(?P<name>[^"'\s]+)(?P=quote)\s*[:=]\s*)"""
-    r"""(?:(?P<value_quote>["'])(?:\\.|(?!(?P=value_quote)).)*(?P=value_quote)"""
-    r"""|[^\s,}\]]+)"""
+# A quoted value, escapes included. A backslash is only ever taken together
+# with what it escapes, so there is one way to match a run of them: an
+# unclosed quote fails in linear time instead of backtracking.
+_QUOTED: Final = (
+    r"""(?P<value_quote>["'])(?:\\.|(?!(?P=value_quote))[^\\])*(?P=value_quote)"""
 )
 
-# A key=value pair in a log line, `password=hunter2 user=admin`. The value
-# runs to the next space, comma or semicolon.
+# A key and its value inside a logged mapping or JSON, `{"password": "x"}`
+# or `{'X-Api-Key': 'x'}`. Whether the key is a secret is up to the same
+# check as a key; a quoted value goes whole. A value that opens a mapping or
+# a list is not taken: the keys inside it are judged on their own.
+_MAPPING_VALUE: Final = re.compile(
+    r"""(?P<lead>(?P<quote>["'])(?P<name>[^"'\s]+)(?P=quote)\s*[:=]\s*)"""
+    rf"""(?:{_QUOTED}|(?![{{\[])[^\s,}}\]]+)"""
+)
+
+# A key=value pair in a log line, `password=hunter2 user=admin`, or with a
+# quoted value, `password='open sesame'`, which goes whole. An unquoted
+# value runs to the next space, comma or semicolon.
 _PAIR_VALUE: Final = re.compile(
-    r"(?<![?&;#\w.-])(?P<lead>(?P<name>[A-Za-z_][\w.-]*)=)(?P<value>[^\s,;&]+)"
+    r"(?<![?&;#\w.-])(?P<lead>(?P<name>[A-Za-z_][\w.-]*)=)"
+    rf"(?:{_QUOTED}|[^\s,;&]+)"
 )
 
 # About 5,000 tokens. Big enough for most integrations whole, small enough
@@ -173,7 +182,8 @@ def _without_secrets_in_text(text: str) -> str:
     def _pair_value(found: re.Match[str]) -> str:
         if not _is_secret_key(found["name"]):
             return found[0]
-        return f"{found['lead']}{REDACTED}"
+        quote = found["value_quote"] or ""
+        return f"{found['lead']}{quote}{REDACTED}{quote}"
 
     return _PAIR_VALUE.sub(_pair_value, text)
 
