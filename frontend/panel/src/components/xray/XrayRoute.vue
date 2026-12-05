@@ -9,6 +9,7 @@
  * for a way worked out from who hears whom. Never a colour alone. An ordered
  * list in the order a screen reader hears it, a sentence per hop.
  */
+import { keptQuery } from "../../composables/xray-lens";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
@@ -41,7 +42,7 @@ const location = useRoute();
 
 const toFocus = (id: string) => ({
   path: focusPath(id),
-  query: location.query.view ? { view: location.query.view } : {},
+  query: keptQuery(location.query),
 });
 
 const hops = computed(() => props.route.hops);
