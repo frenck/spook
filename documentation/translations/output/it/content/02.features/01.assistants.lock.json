@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "62f581a1954962fd",
-      "source": "b8bdaef868873f9f",
+      "hash": "53e5742c47a0f9d9",
+      "source": "c62c4b5309ab1cab",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -86,8 +86,8 @@
         "list": "lista",
         "number": "numero"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "your-home-at-a-glance",

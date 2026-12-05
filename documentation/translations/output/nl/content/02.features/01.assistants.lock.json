@@ -43,8 +43,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "0295bd43be4ad295",
-      "source": "b8bdaef868873f9f",
+      "hash": "15d3635e664c53b1",
+      "source": "c62c4b5309ab1cab",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -78,8 +78,8 @@
         "template": "template",
         "trigger": "trigger"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "your-home-at-a-glance",
