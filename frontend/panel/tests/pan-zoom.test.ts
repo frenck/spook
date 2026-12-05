@@ -81,6 +81,18 @@ describe("fitting a floor to the width", () => {
     expect(view.x).toBe(1000 - 24 - 2000);
   });
 
+  it("keeps what it keeps in view in view, also near the middle", () => {
+    const view = fit(
+      { width: 3000, height: 500 },
+      { width: 1000, height: 800 },
+      1600,
+    );
+    const at = view.x + 1600 * view.scale;
+
+    expect(at).toBeGreaterThanOrEqual(24);
+    expect(at).toBeLessThanOrEqual(1000 - 24);
+  });
+
   it("keeps a picture that fits in the middle, wherever that is", () => {
     const view = fit(
       { width: 500, height: 500 },

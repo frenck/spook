@@ -176,28 +176,56 @@ const words = computed((): SideWords | undefined => {
   const homeHere =
     read.homeEnds.length > 0 ? ` ${t("xray.connections.floor.home_here")}` : "";
 
-  let say = t("xray.connections.floor.say_none");
+  // Nothing carries others only where every line says who leans on it.
+  const uncounted = read.lines.some(
+    (line) => line.protocol !== "bluetooth" && line.behind.length === 0,
+  );
+  let say = t(
+    read.noTrunks || uncounted
+      ? "xray.connections.floor.say_unknown"
+      : "xray.connections.floor.say_none",
+  );
   const busiest = read.busiest;
-  if (busiest && busiest.from.kind === "device") {
-    const device = read.connections.devices.get(busiest.from.id)?.name ?? "";
+  if (busiest) {
     const count = busiest.behind.length;
-    const to = busiest.to;
-    if (to.kind === "device") {
-      const name = read.connections.devices.get(to.id)?.name ?? "";
-      say = t("xray.connections.floor.say", { device, count, to: name });
-    } else if (to.kind === "node") {
-      say = t("xray.connections.floor.say", { device, count, to: to.name });
-    } else if (to.kind === "above") {
-      say = t("xray.connections.floor.say_up", { device, count });
-    } else if (to.kind === "below") {
-      say = t("xray.connections.floor.say_down", { device, count });
-    } else {
-      // The areas on no floor it leads to, by name.
-      say = t("xray.connections.floor.say", {
-        device,
-        count,
-        to: looseNames.value,
-      });
+    const { from, to } = busiest;
+    const nameOf = (id: string) => read.connections.devices.get(id)?.name ?? "";
+    if (from.kind === "device") {
+      const device = nameOf(from.id);
+      if (to.kind === "device") {
+        say = t("xray.connections.floor.say", {
+          device,
+          count,
+          to: nameOf(to.id),
+        });
+      } else if (to.kind === "node") {
+        say = t("xray.connections.floor.say", { device, count, to: to.name });
+      } else if (to.kind === "above") {
+        say = t("xray.connections.floor.say_up", { device, count });
+      } else if (to.kind === "below") {
+        say = t("xray.connections.floor.say_down", { device, count });
+      } else {
+        // The areas on no floor it leads to, by name.
+        say = t("xray.connections.floor.say", {
+          device,
+          count,
+          to: looseNames.value,
+        });
+      }
+    } else if (to.kind === "device") {
+      // Only a line coming in: the device here it comes in through.
+      const device = nameOf(to.id);
+      if (from.kind === "above") {
+        say = t("xray.connections.floor.say_in_above", { device, count });
+      } else if (from.kind === "below") {
+        say = t("xray.connections.floor.say_in_below", { device, count });
+      } else {
+        say = t("xray.connections.floor.say_in", {
+          device,
+          count,
+          from: from.kind === "node" ? from.name : looseNames.value,
+        });
+      }
     }
   }
 

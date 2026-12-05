@@ -85,6 +85,9 @@ export const fitView = (picture: Size, box: Size, top?: number): View => {
   };
 };
 
+/** Room around a spot a fit keeps in view, for what is drawn there. */
+const KEEP_ROOM = 80;
+
 /**
  * The view that fills the width of the box, from the top, under what
  * floats there. Never so small that a name is hard to read, nor larger
@@ -108,11 +111,16 @@ export const fitWidth =
     }
 
     const atEnd = keep !== undefined && keep > picture.width / 2;
-    return {
-      scale,
-      x: atEnd ? box.width - FIT_MARGIN - picture.width * scale : FIT_MARGIN,
-      y: options.top,
-    };
+    let x = atEnd ? box.width - FIT_MARGIN - picture.width * scale : FIT_MARGIN;
+    if (keep !== undefined) {
+      // From an end, a spot near the middle of a wide picture can still be
+      // out of view: then the picture moves just far enough to show it.
+      const at = x + keep * scale;
+      const low = FIT_MARGIN + KEEP_ROOM;
+      const high = box.width - FIT_MARGIN - KEEP_ROOM;
+      x += at < low ? low - at : at > high ? high - at : 0;
+    }
+    return { scale, x, y: options.top };
   };
 
 /** The view zoomed to this scale, with the point at `at` in the box staying put. */

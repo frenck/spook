@@ -128,6 +128,8 @@ const endKey = (end: FloorEnd): string =>
 export const cutConnections = (
   connections: Connections,
   ids: Set<string>,
+  /** The area of a device of these, for a weak row that moves to it. */
+  areaOf: (id: string) => string | undefined = () => undefined,
 ): Connections => {
   const devices = new Map(
     [...connections.devices].filter(([id]) => ids.has(id)),
@@ -163,7 +165,23 @@ export const cutConnections = (
     ),
     protocols,
     hidden,
-    weak: connections.weak.filter((way) => ids.has(way.device.id)),
+    weak: connections.weak.flatMap((way) => {
+      if (ids.has(way.device.id)) {
+        return [way];
+      }
+      // A hop of a node without a device is everyone's who leans on it:
+      // here it is the first of these that does.
+      const own = way.leaning?.find((id) => ids.has(id));
+      return own === undefined
+        ? []
+        : [
+            {
+              ...way,
+              device: { id: own, name: devices.get(own)?.name ?? own },
+              area: areaOf(own),
+            },
+          ];
+    }),
   };
 };
 
@@ -194,6 +212,11 @@ export const readFloor = (
 
   const here = new Set(
     floor.areas.flatMap((area) => area.devices.map((device) => device.id)),
+  );
+  const areaName = new Map(
+    floor.areas.flatMap((area) =>
+      area.devices.map((device) => [device.id, area.name] as const),
+    ),
   );
   // The floors go top down: one before this one is above it.
   const level = home.floors.indexOf(floor);
@@ -327,15 +350,22 @@ export const readFloor = (
   ] as string[];
 
   // The devices of elsewhere whose way crosses this floor, each by where
-  // it first does: the hop into this floor that carries the fewest. Not
-  // for Bluetooth: a proxy hears, it tells no way.
+  // it comes in: the hop from elsewhere into this floor. Past it, routes
+  // split, and a hop on this floor can carry fewer. Of two ways in, the
+  // one that carries the fewest. Not for Bluetooth: a proxy hears, it
+  // tells no way.
   const entryOf = new Map<string, { id: string; size: number }>();
   for (const link of links) {
     if (link.protocol === "bluetooth") {
       continue;
     }
     const to = drawnOf(link.to);
-    if (to === undefined || !here.has(to)) {
+    const from = drawnOf(link.from);
+    if (
+      to === undefined ||
+      !here.has(to) ||
+      (from !== undefined && here.has(from))
+    ) {
       continue;
     }
     const behind = link.behind ?? [];
@@ -389,9 +419,18 @@ export const readFloor = (
   };
 
   const routed = drawnLines.filter((line) => line.protocol !== "bluetooth");
+  // A device here that carries the most: its hop on carries every one it
+  // takes in, so a line coming in only wins without one going on.
+  const outOfHere = (line: FloorLine) => line.from.kind === "device";
   let busiest: FloorLine | undefined;
   for (const line of routed) {
-    if (busiest === undefined || line.behind.length > busiest.behind.length) {
+    if (
+      busiest === undefined ||
+      line.behind.length > busiest.behind.length ||
+      (line.behind.length === busiest.behind.length &&
+        outOfHere(line) &&
+        !outOfHere(busiest))
+    ) {
       busiest = line;
     }
   }
@@ -410,8 +449,9 @@ export const readFloor = (
     above: crossingOf("above"),
     below: crossingOf("below"),
     loose: crossingOf("loose"),
-    noTrunks: floor.devices > 0 && routed.length === 0,
+    noTrunks:
+      floor.devices > 0 && !routed.some((line) => line.behind.length > 0),
     busiest: busiest && busiest.behind.length > 1 ? busiest : undefined,
-    connections: cutConnections(connections, here),
+    connections: cutConnections(connections, here, (id) => areaName.get(id)),
   };
 };

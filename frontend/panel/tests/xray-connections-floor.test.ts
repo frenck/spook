@@ -293,6 +293,53 @@ describe("one floor", () => {
     expect(alone.busiest).toBeUndefined();
   });
 
+  it("names a device here as the busiest, not a line coming in, on a tie", () => {
+    const floor = read([
+      link("landing_plug", "hallway_plug", {
+        behind: ["landing_plug", "lamp"],
+      }),
+      link("hallway_plug", "coordinator", {
+        to_home: true,
+        behind: ["hallway_plug", "garden_sensor"],
+      }),
+    ])!;
+    expect(floor.busiest?.from).toEqual({ kind: "device", id: "hallway_plug" });
+  });
+
+  it("counts a device from elsewhere where its way crosses into this floor", () => {
+    // Past the hallway plug the routes split: fewer lean on the next hop,
+    // which is still not where the landing plug comes in.
+    const floor = read([
+      link("landing_plug", "hallway_plug", {
+        behind: ["landing_plug", "lamp", "garden_sensor"],
+      }),
+      link("hallway_plug", "coordinator", {
+        to_home: true,
+        behind: ["hallway_plug", "landing_plug"],
+      }),
+    ])!;
+    expect(floor.above?.through).toEqual([
+      { id: "hallway_plug", name: "Hallway plug", count: 2 },
+    ]);
+  });
+
+  it("keeps a weak hop over a node without a device on every floor that leans on it", () => {
+    const floor = read([
+      ...LINKS,
+      link(null, "coordinator", {
+        from_node: "repeater",
+        from_name: "Repeater",
+        strength: "weak",
+        value: 40,
+        to_home: true,
+        behind: ["lamp", "hallway_plug"],
+      }),
+    ])!;
+    const via = floor.connections.weak.find((way) => way.via === "Repeater");
+    expect(via?.device).toEqual({ id: "hallway_plug", name: "Hallway plug" });
+    expect(via?.area).toBe("Hallway");
+  });
+
   it("cuts the words beside it to this floor", () => {
     const floor = read()!;
     expect([...floor.connections.devices.keys()].sort()).toEqual([

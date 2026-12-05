@@ -215,6 +215,64 @@ describe("one floor", () => {
     expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
   });
 
+  it("says once that nothing here tells who leans on whom, and claims nothing", async () => {
+    const fake = house();
+    fake.state.xrayLinks = {
+      links: [
+        link("plug", "coordinator", {
+          protocol: "bluetooth",
+          source: "bluetooth",
+          entry_id: "bt",
+          to_home: true,
+          behind: ["plug"],
+          unit: "rssi",
+          value: -60,
+        }),
+      ],
+      signals: [],
+      sources: [
+        {
+          protocol: "bluetooth",
+          integration: "bluetooth",
+          entry_id: "bt",
+          title: "Bluetooth",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side.split("connections.floor.no_trunks>")).toHaveLength(2);
+    expect(side).not.toContain("connections.side.bluetooth>");
+    expect(side).not.toContain("connections.floor.say_none>");
+  });
+
+  it("names the device here a busy line from upstairs comes in through", async () => {
+    const fake = house();
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      links: [
+        link("lamp", "coordinator", {
+          to_home: true,
+          behind: ["lamp", "plug"],
+        }),
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain(
+      'connections.floor.say_in_above {"device":"Coordinator","count":2}>',
+    );
+  });
+
   it("lists the floor's weak ways in, beside its own words", async () => {
     const { hass } = house();
     const { wrapper } = await mountPanel(

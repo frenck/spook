@@ -81,8 +81,10 @@ const unseen = computed((): Unseen[] => {
   }
   for (const summary of props.connections.protocols) {
     // Only a network that gave readings gives them without routes: one
-    // that could not be read gave nothing, and says so above.
+    // that could not be read gave nothing, and says so above. A note of
+    // the part of the home already said it for all of them.
     if (
+      props.words?.note ||
       summary.devices === 0 ||
       summary.routes ||
       summary.measured === undefined
