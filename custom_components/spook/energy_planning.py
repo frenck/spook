@@ -401,12 +401,25 @@ async def async_plan(
 
     rows: list[Planned] = []
     seen: set[str] = set()
+    # A power sensor and the energy sensor made from it put the same energy
+    # sensor on: asked for both, it goes on once.
+    going_on: dict[str, str] = {}
     for entity_id in entity_ids:
         row = _plan_sensor(hass, entity_id.strip().lower(), helpers, preferences)
         if row.entity_id in seen:
             continue
         seen.add(row.entity_id)
         rows.append(row)
+
+        if row.status != WILL_ADD or row.energy_entity_id is None:
+            continue
+        if (first := going_on.get(row.energy_entity_id)) is not None:
+            row.skip(
+                f"{row.energy_entity_id} goes on for {first} already, and once "
+                "is enough: twice would count the same energy twice."
+            )
+            continue
+        going_on[row.energy_entity_id] = row.entity_id
 
     existing = [
         str(row.energy_entity_id)
@@ -461,10 +474,16 @@ async def _async_make(hass: HomeAssistant, plan: Plan) -> None:
         if row.make is None:
             continue
 
-        state = hass.states.get(str(row.power_entity_id))
-        if state is None:
+        # Read again: making the one before took a while, and a sensor that
+        # went unavailable since has no unit to make energy from.
+        state = lookup_sensor(hass, str(row.power_entity_id))
+        if isinstance(state, ToolResult):
             row.status = FAILED
-            row.reason = f"{row.power_entity_id} is gone. Nothing was made for it."
+            row.reason = f"{state.data['error']} Nothing was made for it."
+            continue
+        if (refusal := power_refusal(state)) is not None:
+            row.status = FAILED
+            row.reason = f"{refusal} Nothing was made for it."
             continue
 
         made = await async_make_integral(hass, state, row.make)

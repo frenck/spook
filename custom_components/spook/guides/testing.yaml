@@ -22,8 +22,9 @@ see_also:
 lines:
   - write: >-
       Work in this order. Look at what is there. Say in plain words what it
-      will do. Draft. Check the draft, and dry run it with spook__dry_run.
-      Save. Test. Read the trace of the first run.
+      will do. Draft. Check the draft, and dry run an automation or script
+      draft with spook__dry_run. Save. Test. Read the trace of the first
+      run.
     not: >-
       Stopping at "saved".
     why: >-
@@ -71,7 +72,9 @@ lines:
     docs: https://www.home-assistant.io/docs/automation/testing/
   - write: >-
       For an idempotent automation, test the healing with spook__dry_run
-      first: with everything right, changes_nothing is true. Then assume the
+      first: with everything right, changes_nothing is true. null is no
+      answer: a step it cannot see the effect of, like a tagged phone
+      notification, leaves it open. Then assume the
       device it controls wrong, leave the inputs as they are, and see the
       call that puts it right. Set a real device wrong only when the person
       wants a real test, and tell them first.

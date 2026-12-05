@@ -612,14 +612,25 @@ def _read_start_of(hass: HomeAssistant, moment: float) -> float | None:
             return None
 
         run_start = process_timestamp(run_started).timestamp()
+        # A start event of the next run is not this one's: a run that never
+        # got to its start, cut short by a restart, has none.
+        next_run_started = session.execute(
+            select(RecorderRuns.start)
+            .where(RecorderRuns.start > run_started)
+            .order_by(RecorderRuns.start)
+            .limit(1)
+        ).scalar()
+        in_this_run = [
+            Events.time_fired_ts >= run_start,
+            Events.time_fired_ts <= run_start + within,
+        ]
+        if next_run_started is not None:
+            next_run_start = process_timestamp(next_run_started).timestamp()
+            in_this_run.append(Events.time_fired_ts < next_run_start)
         started = session.execute(
             select(Events.time_fired_ts)
             .join(EventTypes, Events.event_type_id == EventTypes.event_type_id)
-            .where(
-                EventTypes.event_type == EVENT_HOMEASSISTANT_START,
-                Events.time_fired_ts >= run_start,
-                Events.time_fired_ts <= run_start + within,
-            )
+            .where(EventTypes.event_type == EVENT_HOMEASSISTANT_START, *in_this_run)
             .order_by(Events.time_fired_ts)
             .limit(1)
         ).scalar()
@@ -686,7 +697,8 @@ def _read_reload_around(
     """Return the reload on record around a moment that set an entity up again.
 
     Runs in the recorder's threads. The newest one before the moment wins,
-    else the first one right after it.
+    else the first one right after it. Only an event that says a reload is
+    done can be after it: the call of a reload action comes first.
     """
     domain = entity_id.partition(".")[0]
     with session_scope(hass=hass, read_only=True) as session:
@@ -713,6 +725,8 @@ def _read_reload_around(
 
     found: list[_Reload] = []
     for event_type, fired_ts, shared_data in rows:
+        if event_type == EVENT_CALL_SERVICE and fired_ts > moment:
+            continue
         try:
             data = json_loads_object(shared_data) if shared_data else {}
         except ValueError:

@@ -13,6 +13,8 @@ from ....backups import BACKUP_DOMAIN, location_name, newest_first, row
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT
 
 if TYPE_CHECKING:
+    from collections.abc import Collection
+
     from homeassistant.components.backup.manager import BackupManager, ManagerBackup
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
@@ -31,7 +33,10 @@ def _automatic_locations(manager: BackupManager) -> list[str]:
 
 
 def _row(
-    manager: BackupManager, backup: ManagerBackup, automatic_locations: list[str]
+    manager: BackupManager,
+    backup: ManagerBackup,
+    automatic_locations: list[str],
+    not_reached: Collection[str],
 ) -> JsonObjectType:
     """Return a backup the way a model reads it best.
 
@@ -43,6 +48,8 @@ def _row(
     A backup that is not on every location the automatic backups go to
     says which ones it is missing. Nothing else does: a backup kept only on
     this machine looks fine in a list of locations, until the machine dies.
+    A location that could not be asked is not one it misses: it may well
+    be there.
     """
     described = row(manager, backup)
     described["failed_locations"] = [
@@ -57,7 +64,7 @@ def _row(
     if missing := [
         {"id": agent_id, "name": location_name(manager, agent_id)}
         for agent_id in automatic_locations
-        if agent_id not in backup.agents
+        if agent_id not in backup.agents and agent_id not in not_reached
     ]:
         described["missing_locations"] = missing
     return described
@@ -126,7 +133,7 @@ class SpookTool(AbstractSpookBackupTool):
             **status(manager),
             "total": len(ordered),
             "backups": [
-                _row(manager, backup, automatic_locations)
+                _row(manager, backup, automatic_locations, location_errors)
                 for backup in ordered[: args["limit"]]
             ],
         }

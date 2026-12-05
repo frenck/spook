@@ -209,8 +209,9 @@ lines:
       spook.state_changed picks entities by domain, integration or device
       class across the whole house, without a target, leaves things out
       again, and rides out a short dropout with blip_tolerance. So
-      device_class: door alone is every door, the one added next year
-      included. Look the others up with spook__search_catalog, like
+      device_class: door alone is every door in the entity registry, the
+      one added next year included. A door sensor without a unique ID is
+      not in it: name that one as well. Look the others up with spook__search_catalog, like
       spook.stale for a sensor that fell silent, spook.recovered for one
       back after a real absence, spook.cron, spook.debounce and
       spook.flapping, and the conditions spook.cooldown and

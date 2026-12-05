@@ -17,12 +17,13 @@ from pytest_homeassistant.components.recorder.common import (
 )
 
 from homeassistant.components.energy.data import ENERGY_SOURCE_SCHEMA
+from homeassistant.components.recorder import get_instance
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook.ectoplasms.energy.tools import energy_report
-from custom_components.spook.energy_report import period_bounds
+from custom_components.spook.energy_report import period_bounds, read_statistics
 from custom_components.spook.recorder_questions import RecorderDidNotAnswer
 import pytest
 from tests.ectoplasms.energy.tools.conftest import ENERGY, set_sensor
@@ -368,6 +369,57 @@ async def test_a_missing_device(
     ) in result.data["notes"]
 
 
+_PER_DIRECTION = {
+    "type": "battery",
+    "stat_energy_from_grid": "sensor.battery_from_grid",
+    "stat_energy_from_solar": "sensor.battery_from_solar",
+    "stat_energy_to_home": "sensor.battery_to_home",
+    "stat_energy_to_grid": "sensor.battery_to_grid",
+}
+
+
+async def test_a_battery_that_returned_an_unknown_amount_to_the_grid(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the solar share is unknown when the battery's export is.
+
+    Any of the export may have come out of the battery. Counting it all as
+    solar would give a share lower than it was, without a word.
+    """
+    await _set_up(
+        hass,
+        energy,
+        sources=[*_SOURCES[:2], _PER_DIRECTION],
+        missing=("sensor.battery_to_grid",),
+    )
+
+    result = await call(_NAME, hass_admin_user, period="yesterday")
+
+    assert result.data["electricity"]["solar_self_consumption_percent"] is None
+
+
+async def test_a_battery_per_direction_next_to_one_with_totals(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the share is a lower bound with a battery that has totals only.
+
+    What the battery measured per direction returned is taken off the
+    export. The one with totals may have returned some too.
+    """
+    await _set_up(hass, energy, sources=[*_SOURCES[:3], _PER_DIRECTION])
+
+    result = await call(_NAME, hass_admin_user, period="yesterday")
+
+    assert result.data["electricity"]["solar_self_consumption_percent"] == 80.0  # noqa: PLR2004
+    assert any("at least" in note for note in result.data["notes"])
+
+
 async def test_a_missing_meter_of_the_house(
     hass: HomeAssistant,
     hass_admin_user: MockUser,
@@ -504,6 +556,48 @@ async def test_a_custom_period(
     assert not result.error
     assert result.data["period"]["name"] is None
     assert result.data["electricity"]["grid_import"] == pytest.approx(3.0)
+
+
+@pytest.mark.usefixtures("energy")
+async def test_a_day_that_starts_half_past_the_hour(hass: HomeAssistant) -> None:
+    """Test a day in India is read the way the same period in UTC is.
+
+    Local midnight there is half past the hour in UTC. The recorder splits
+    off a part hour by the minute of what it is handed, and reads it as UTC.
+    """
+    await hass.config.async_set_time_zone("Asia/Kolkata")
+    start, end = period_bounds("yesterday", dt_util.now())
+    first = dt_util.as_utc(start).replace(minute=0) - timedelta(hours=2)
+    async_import_statistics(
+        hass,
+        {
+            "mean_type": StatisticMeanType.NONE,
+            "has_sum": True,
+            "name": None,
+            "source": "recorder",
+            "statistic_id": "sensor.grid_import",
+            "unit_class": "energy",
+            "unit_of_measurement": "kWh",
+        },
+        [
+            {"start": first + timedelta(hours=hour), "state": hour, "sum": hour}
+            for hour in range(30)
+        ],
+    )
+    await async_wait_recording_done(hass)
+    wanted = {"sensor.grid_import": {"change"}}
+
+    local = await get_instance(hass).async_add_executor_job(
+        read_statistics, hass, start, end, wanted
+    )
+    utc = await get_instance(hass).async_add_executor_job(
+        read_statistics, hass, dt_util.as_utc(start), dt_util.as_utc(end), wanted
+    )
+
+    assert local == utc
+    # The whole hours inside the day: the half hours at either end have no
+    # five minute statistics here.
+    assert local["sensor.grid_import"].change == pytest.approx(23.0)
 
 
 @pytest.mark.parametrize(

@@ -44,9 +44,9 @@ async def _async_what_comes(
 
     Whether it replaces a built-in integration goes by the domain the
     Marketplace knows now, the one of the newest version. Another version
-    can declare another domain, which only the install reads: the
-    Marketplace still refuses one that replaces a built-in the list did not
-    show.
+    can declare another domain, which only the install reads. So the yes to
+    this list confirms a replacement for the newest version only, and the
+    Marketplace refuses any other version that replaces a built-in.
     """
     data = repository.data
     what: JsonObjectType = {
@@ -184,10 +184,20 @@ class SpookTool(AbstractSpookMarketplaceTool):
         if confirm != token:
             return error(_NOT_WHAT_WAS_SHOWN)
 
+        # Asked for the newest, the Marketplace refreshes the repository
+        # first and would take a release that came out since. The version
+        # the list showed is the one the person agreed to. Without releases
+        # it installs the default branch, and there is no release to pin.
+        to_install = version
+        if to_install is None and repository.display_version_or_commit == "version":
+            to_install = repository.display_available_version or None
+
         return await async_install(
             hass,
             repository,
             action="installed",
-            version=version,
-            confirm_replace_built_in=bool(what["replaces_built_in"]),
+            version=to_install,
+            confirm_replace_built_in=(
+                version is None and bool(what["replaces_built_in"])
+            ),
         )

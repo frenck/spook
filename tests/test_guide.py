@@ -15,6 +15,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from annotatedyaml.loader import parse_yaml
+from pytest_homeassistant.common import async_mock_service
 
 import homeassistant
 from homeassistant.components.automation import config as automation_config
@@ -511,3 +512,40 @@ async def test_a_template_entity_example_is_one_home_assistant_reads(
     """Test template entities in the guide validate as a `template:` section."""
     for section in parse_yaml(example.text):
         await template_config.async_validate_config_section(hass, section)
+
+
+async def test_the_leak_notification_stays_while_a_sensor_is_missing(
+    hass: HomeAssistant,
+) -> None:
+    """Test the notification example clears only once every sensor reads dry.
+
+    A sensor that dropped off the network is no dry one: the leak it saw may
+    still be there.
+    """
+    (example,) = (
+        example
+        for example in GUIDE.topics["notifications"].examples
+        if "water_leak" in example.text
+    )
+    calls = async_mock_service(hass, "notify", "mobile_app_pixel")
+    assert await async_setup_component(
+        hass,
+        "script",
+        {"script": {"leak": {"sequence": parse_yaml(example.text)}}},
+    )
+    moisture = {"device_class": "moisture"}
+
+    async def _run() -> list[str]:
+        calls.clear()
+        await hass.services.async_call("script", "leak", blocking=True)
+        return [call.data["message"] for call in calls]
+
+    hass.states.async_set("binary_sensor.sink_leak", "on", moisture)
+    hass.states.async_set("binary_sensor.boiler_leak", "off", moisture)
+    assert await _run() != ["clear_notification"]
+
+    hass.states.async_set("binary_sensor.sink_leak", "unavailable", moisture)
+    assert await _run() == []
+
+    hass.states.async_set("binary_sensor.sink_leak", "off", moisture)
+    assert await _run() == ["clear_notification"]

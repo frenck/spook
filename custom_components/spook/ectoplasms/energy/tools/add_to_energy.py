@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any, override
 
 import probatio
 
+from homeassistant.components.energy.data import EnergyManager
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
@@ -76,6 +77,15 @@ def _already(
 
 def _misasked(args: Mapping[str, Any], place: str) -> str | None:
     """Return why what is asked does not go together, or None."""
+    # Gas devices came with Home Assistant 2026.12. Before that, the energy
+    # manager drops a list it does not know without a word.
+    if PLACES[place].key not in EnergyManager.default_preferences():
+        return (
+            "This version of Home Assistant cannot put a sensor on the energy "
+            f"dashboard as {place_words(place)}: that came with Home "
+            "Assistant 2026.12. Nothing changed on the energy dashboard."
+        )
+
     if "included_in" not in args:
         return None
 

@@ -15,7 +15,11 @@ from pytest_homeassistant.common import (
 from pytest_homeassistant.components.recorder.common import async_wait_purge_done
 
 from homeassistant.components.person import async_create_person
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.db_schema import RecorderRuns
+from homeassistant.components.recorder.util import session_scope
 from homeassistant.components.trace.const import DATA_TRACE
+from homeassistant.const import EVENT_CALL_SERVICE, EVENT_HOMEASSISTANT_START
 from homeassistant.core import Context, CoreState
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util, ulid as ulid_util
@@ -772,3 +776,69 @@ async def test_a_reload_of_something_else_is_not_the_reload(
     result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
 
     assert result.data["end"]["kind"] == "back_from_unavailable"
+
+
+@pytest.mark.usefixtures("recorder_mock", "hallway")
+async def test_a_reload_called_after_the_light_came_back_is_not_it(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a reload called seconds after a light is back did not bring it back.
+
+    A call of a reload action comes before what it sets up. Only an event
+    that says a reload is done can come after.
+    """
+    light = hass.data["light"].get_entity(_HALLWAY)
+    light.make_unavailable()
+    await hass.async_block_till_done()
+    light.make_available()
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=5))
+    hass.bus.async_fire(
+        EVENT_CALL_SERVICE,
+        {
+            "domain": "homeassistant",
+            "service": "reload_config_entry",
+            "service_data": {"entity_id": [_HALLWAY]},
+        },
+    )
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    assert result.data["end"]["kind"] == "back_from_unavailable"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_the_start_of_the_next_run_is_not_this_ones(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a sensor in a run that never got to its start is not the next start.
+
+    Home Assistant was restarted before this run fired its start. The start
+    of the run after it, minutes later, did not set the sensor up.
+    """
+    freezer.tick(timedelta(minutes=1))
+    hass.states.async_set("sensor.power", "10")
+    await async_recorded(hass)
+
+    freezer.tick(timedelta(minutes=1))
+    next_run = dt_util.utcnow()
+
+    def _start_the_next_run() -> None:
+        with session_scope(hass=hass) as session:
+            session.add(RecorderRuns(start=next_run, created=next_run))
+
+    await get_instance(hass).async_add_executor_job(_start_the_next_run)
+    freezer.tick(timedelta(seconds=10))
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_START)
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.power")
+
+    assert result.data["end"]["kind"] == "device"

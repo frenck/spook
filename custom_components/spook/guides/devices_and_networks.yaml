@@ -36,10 +36,11 @@ see_also:
 lines:
   - write: >-
       Start from the network, then the device. spook__zwave_network,
-      spook__zha_network, spook__matter_network or spook__thread_network
-      first, then the node or device tool for the one in question. For how
-      it reaches Home Assistant, spook__xray_path and
-      spook__xray_weak_links.
+      spook__zha_network or spook__matter_network first, then the node or
+      device tool for the one in question. A Matter device on Thread is in
+      spook__matter_network: spook__thread_network lists the networks and
+      their border routers, not the devices. For how it reaches Home Assistant,
+      spook__xray_path and spook__xray_weak_links.
     not: >-
       Answering "why is this sensor slow" from the device alone.
     why: >-
@@ -82,7 +83,9 @@ lines:
     why: >-
       A ping changes nothing, and tells whether the device is reachable at
       all. A sleeping Z-Wave node is not pinged, and a sleeping Thread device
-      only answers once it wakes up, which can take a while.
+      only answers once it wakes up, which can take a while. A device behind
+      a Matter bridge is pinged through the bridge: an answer is the
+      bridge's, not the device's.
     docs: https://www.home-assistant.io/integrations/zwave_js/#entities-available-for-every-z-wave-device
   - write: >-
       Interview or reconfigure only for what it fixes: entities or values

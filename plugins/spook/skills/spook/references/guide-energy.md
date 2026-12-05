@@ -18,7 +18,7 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md), [Maint
 
   Documentation: https://www.home-assistant.io/docs/energy/faq/#energy-vs-power
 
-- **Write:** Look first. spook__energy_validate says what the dashboard thinks of itself, and what does not add up: a battery with the charge of another, solar counted as a device, two devices with one name. spook__energy_gaps says per device what could be on it and is not, biggest user first, with what to do.
+- **Write:** Look first. spook__energy_validate says what the dashboard thinks of itself, and what does not add up: a battery with the charge of another, solar counted as a device, two devices with one name. spook__energy_gaps says per device what could be on it and is not, biggest user first, with what to do. A device the recorder has no numbers for comes last, by name.
 
   **Why:** The person may have set most of it up already. Adding next to what is there is how energy gets counted twice.
 
@@ -74,7 +74,7 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md), [Maint
 
 - **Write:** Show the person the plan first: each device, the sensor that goes on, measured or estimated, its name and what it is part of. spook__energy_setup without confirm returns that plan and a confirm token. Then, after a yes, do it in one go: the same call with confirm.
 
-  **Not:** Two devices with the same name. Five speakers called Speaker tell the person nothing: the tools add the area when a name is taken.
+  **Not:** Two devices with the same name. Five speakers called Speaker tell the person nothing: the tools add the area when a name is taken. When they cannot, or the name was given, they warn: pick another name then.
 
   **Why:** A new integral helper counts from now, and a sensor with statistics brings its history along. Either way, the person should know what the dashboard will show. One go, after a yes, leaves nothing half done.
 

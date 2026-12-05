@@ -10,7 +10,7 @@ Spook's tools for this: `spook__check_draft`, `spook__test_trigger`, `spook__tes
 
 See also: [Changing and removing](guide-changing.md), [Idempotent automations](guide-idempotent.md), [Voice](guide-voice.md).
 
-- **Write:** Work in this order. Look at what is there. Say in plain words what it will do. Draft. Check the draft, and dry run it with spook__dry_run. Save. Test. Read the trace of the first run.
+- **Write:** Work in this order. Look at what is there. Say in plain words what it will do. Draft. Check the draft, and dry run an automation or script draft with spook__dry_run. Save. Test. Read the trace of the first run.
 
   **Not:** Stopping at "saved".
 
@@ -48,7 +48,7 @@ See also: [Changing and removing](guide-changing.md), [Idempotent automations](g
 
   Documentation: https://www.home-assistant.io/docs/automation/testing/
 
-- **Write:** For an idempotent automation, test the healing with spook__dry_run first: with everything right, changes_nothing is true. Then assume the device it controls wrong, leave the inputs as they are, and see the call that puts it right. Set a real device wrong only when the person wants a real test, and tell them first.
+- **Write:** For an idempotent automation, test the healing with spook__dry_run first: with everything right, changes_nothing is true. null is no answer: a step it cannot see the effect of, like a tagged phone notification, leaves it open. Then assume the device it controls wrong, leave the inputs as they are, and see the call that puts it right. Set a real device wrong only when the person wants a real test, and tell them first.
 
   **Not:** Changing an input for this test. That shows it reacts to a change, which every automation does. Nor setting a real device wrong when a dry run with assume answers the question.
 

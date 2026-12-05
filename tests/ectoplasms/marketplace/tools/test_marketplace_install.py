@@ -76,8 +76,9 @@ async def test_install(
         "restart_required": True,
         "reload_dashboards": False,
     }
-    # No version asked for, so none handed on: the Marketplace picks it.
-    assert installs == [None]
+    # No version asked for, so the one the list showed: the Marketplace
+    # refreshes first, and would take a release that came out since.
+    assert installs == ["1.0.0"]
     # What adds its update entity.
     assert signalled == [repository]
 
@@ -267,6 +268,38 @@ async def test_install_of_a_version_judged_by_the_domain_known_now(
 
     assert not result.error
     assert installs == ["0.9.0"]
+
+
+async def test_install_of_a_version_agrees_to_no_built_in(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test the yes to the list does not replace a built-in for another version.
+
+    The list showed the domain of the newest version. The version asked for
+    can declare another one, like sun, which the person never saw. The
+    Marketplace asks about that one itself.
+    """
+    repository = add_repository("someone/better-light", domain="light")
+    confirmed: list[bool] = []
+
+    async def _async_install_repository(ref: str | None) -> None:
+        # pylint: disable-next=protected-access
+        confirmed.append(repository._replace_built_in_confirmed)  # noqa: SLF001
+        repository.data.installed = True
+        repository.data.installed_version = ref
+
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001
+
+    await _install(
+        call, hass_admin_user, repository="someone/better-light", version="0.9.0"
+    )
+    assert confirmed == [False]
+
+    # The newest version is what the list showed, so the yes counts there.
+    repository.data.installed = False
+    await _install(call, hass_admin_user, repository="someone/better-light")
+    assert confirmed == [False, True]
 
 
 async def test_install_tells_core_finding_a_built_in(

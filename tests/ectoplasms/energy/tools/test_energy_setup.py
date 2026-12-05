@@ -15,7 +15,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 
-from custom_components.spook import energy_tools
+from custom_components.spook import energy_planning, energy_tools
 
 from custom_components.spook.ectoplasms.energy.tools.energy_setup import MAX_SENSORS
 import probatio
@@ -169,6 +169,129 @@ async def test_a_sensor_made_before_is_used(
         energy.data["device_consumption"][-1]["stat_consumption"]
         == (made.data["entity_id"])
     )
+
+
+async def test_a_power_sensor_and_its_energy_sensor_go_on_once(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test asking for both names of one energy sensor puts it on once.
+
+    The power sensor stands for the energy sensor made from it. Both would
+    put that one on, and the dashboard would count its energy twice.
+    """
+    made = await call(
+        "spook__create_energy_sensor",
+        hass_admin_user,
+        entity_id="sensor.washing_machine_power",
+    )
+    preferences = before(energy)
+
+    result = await _setup(
+        call,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power", made.data["entity_id"]],
+    )
+
+    first, second = _rows(result)
+    assert first["status"] == "added"
+    assert second["status"] == "skipped"
+    assert "once is enough" in second["reason"]
+    assert energy.data is not None
+    assert energy.data["device_consumption"] == [
+        *preferences["device_consumption"],
+        {
+            "stat_consumption": made.data["entity_id"],
+            "stat_rate": "sensor.washing_machine_power",
+        },
+    ]
+
+
+async def test_a_power_sensor_gone_unavailable_while_making_the_one_before(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a sensor that went unavailable meanwhile fails, and the rest goes on.
+
+    Making a helper takes a while. An unavailable sensor has no unit, so
+    there is nothing to make energy from.
+    """
+    make = energy_planning.async_make_integral
+
+    async def _make_and_lose_the_dishwasher(*args: Any) -> Any:
+        made = await make(*args)
+        hass.states.async_set("sensor.dishwasher_power", "unavailable")
+        return made
+
+    monkeypatch.setattr(
+        energy_planning, "async_make_integral", _make_and_lose_the_dishwasher
+    )
+
+    result = await _setup(
+        call,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power", "sensor.dishwasher_power"],
+    )
+
+    assert not result.error, result.data
+    first, second = _rows(result)
+    assert first["status"] == "added"
+    assert second["status"] == "failed"
+    assert "unavailable right now" in second["reason"]
+    assert [entry.options["source"] for entry in integral_entries(hass)] == [
+        "sensor.washing_machine_power"
+    ]
+    assert energy.data is not None
+    assert (
+        energy.data["device_consumption"][-1]["stat_rate"]
+        == "sensor.washing_machine_power"
+    )
+
+
+async def test_a_device_it_is_part_of_taken_off_while_making(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test nothing is saved part of a device that left the dashboard meanwhile.
+
+    Home Assistant stores the link all the same, and the washing machine
+    would then count on its own. The helper made is said to be made.
+    """
+    make = energy_planning.async_make_integral
+
+    async def _make_and_take_the_fridge_off(*args: Any) -> Any:
+        made = await make(*args)
+        await energy.async_update({"device_consumption": []})
+        return made
+
+    monkeypatch.setattr(
+        energy_planning, "async_make_integral", _make_and_take_the_fridge_off
+    )
+
+    result = await _setup(
+        call,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power"],
+        settings=[
+            {
+                "entity_id": "sensor.washing_machine_power",
+                "included_in": "sensor.fridge_energy",
+            }
+        ],
+    )
+
+    (row,) = _rows(result)
+    assert row["status"] == "failed"
+    assert row["energy_sensor_made"] is True
+    assert "sensor.fridge_energy is not on the energy dashboard" in row["reason"]
+    assert energy.data is not None
+    assert energy.data["device_consumption"] == []
 
 
 async def test_says_per_sensor_what_was_not_done(

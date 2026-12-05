@@ -167,9 +167,13 @@ def _with_a_fix(finding: JsonObjectType) -> JsonObjectType:
     """Return a finding, with the swap to its one candidate when it has one.
 
     Only one: with more, or none, there is nothing to pick for the person.
+    Not one that differs in case only: the swap reads an entity ID in lower
+    case, and would find the two the same.
     """
     candidates = finding.get("candidates")
     if not isinstance(candidates, list) or len(candidates) != 1:
+        return finding
+    if candidates[0].get("reason") == "same_id_other_case":
         return finding
 
     return {
@@ -203,7 +207,8 @@ class SpookTool(AbstractSpookTool):
         "missing entity whether it was deleted or renamed, and the entity "
         "it was likely meant to be, with why and how alike the names are. "
         "A finding with one candidate has replace_with: the "
-        "spook__replace_reference call that swaps it, with its arguments."
+        "spook__replace_reference call that swaps it, with its arguments. "
+        "Not when the two differ in case only: that is fixed by hand."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

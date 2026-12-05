@@ -6,6 +6,7 @@ from __future__ import annotations
 import copy
 from typing import TYPE_CHECKING
 
+from homeassistant.components.energy.data import EnergyManager
 from homeassistant.components.recorder import get_instance
 from homeassistant.helpers import entity_registry as er
 
@@ -24,7 +25,6 @@ from tests.ectoplasms.energy.tools.conftest import (
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
-    from homeassistant.components.energy.data import EnergyManager
     from homeassistant.core import HomeAssistant
 
     from tests.ectoplasms.energy.tools.conftest import CallTool
@@ -282,6 +282,44 @@ async def test_remove_a_water_or_gas_device(  # noqa: PLR0913, PLR0917  # pylint
     assert energy.data[key] == [{"stat_consumption": "sensor.shower_meter"}]
     assert energy.data["device_consumption"] == preferences["device_consumption"]
     assert energy.data["energy_sources"] == preferences["energy_sources"]
+
+
+async def test_no_gas_devices_before_home_assistant_has_them(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a gas device is refused on Home Assistant 2026.11.
+
+    Its energy manager knows no list of gas devices, and drops one it is
+    handed without a word: the tool would say added for nothing.
+    """
+    set_sensor(hass, "shower_meter", "12", "m³", {**ENERGY, "device_class": "gas"})
+    monkeypatch.setattr(
+        EnergyManager,
+        "default_preferences",
+        staticmethod(
+            lambda: {
+                "energy_sources": [],
+                "device_consumption": [],
+                "device_consumption_water": [],
+            }
+        ),
+    )
+    preferences = before(energy)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_id="sensor.shower_meter",
+        **{"as": "gas_device"},
+    )
+
+    assert result.error
+    assert "came with Home Assistant 2026.12" in result.data["error"]
+    assert energy.data == preferences
 
 
 async def test_a_water_device_takes_no_energy(

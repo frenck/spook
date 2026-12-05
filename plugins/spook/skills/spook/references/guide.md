@@ -45,7 +45,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 
 - Rename or change an entity ID. Entity IDs are the person's.
 - Hand out a secret: a network key, a Thread dataset, a backup encryption key, a password.
-- Use toggle, a notification, or anything else that is not safe to repeat in an automation that runs on start, on reload or on a heartbeat.
+- Use toggle, a notification without one fixed tag or notification_id that is cleared again, or anything else that is not safe to repeat in an automation that runs on start, on reload or on a heartbeat.
 - Claim something is unused because a search found nothing.
 - Rewrite the style of what Home Assistant hands back. The editor's single quotes and written defaults are the same data.
 - Edit configuration kept in YAML outside the editor's own files. Say where it is and what to change.

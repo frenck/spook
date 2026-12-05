@@ -362,6 +362,35 @@ async def test_a_backup_missing_from_an_automatic_location(
     assert result.data["automatic_backup_locations_not_available"] == ["cloud.cloud"]
 
 
+async def test_a_location_not_reached_is_not_missing(
+    hass_admin_user: MockUser,
+    automatic_backups: BackupManager,
+    listed: AsyncMock,
+    call: CallTool,
+) -> None:
+    """Test a backup is not said to miss a location that could not be asked.
+
+    Home Assistant leaves a location whose list failed out of every backup.
+    The copy there may well be fine: the page says it was not reached.
+    """
+    automatic_backups.backup_agents["backblaze_b2.bucket"] = SimpleNamespace(
+        name="Backblaze B2"
+    )
+    automatic_backups.config.update(
+        create_backup={"agent_ids": [LOCAL, "backblaze_b2.bucket"]}
+    )
+    backups, _ = listed.return_value
+    listed.return_value = (
+        backups,
+        {"backblaze_b2.bucket": BackupAgentUnreachableError()},
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not any("missing_locations" in backup for backup in result.data["backups"])
+    assert "backblaze_b2.bucket" in result.data["locations_not_reached"]
+
+
 @pytest.mark.usefixtures("listed")
 async def test_nothing_missing_without_automatic_backups(
     hass_admin_user: MockUser, manager: BackupManager, call: CallTool

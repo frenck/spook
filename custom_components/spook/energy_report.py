@@ -124,8 +124,15 @@ def read_statistics(
             continue
 
         meta = metadata[statistic_id][1]
+        # The recorder takes UTC: it splits off a part hour by the minute,
+        # and local midnight in India is half past the hour in UTC.
         found = statistic_during_period(
-            hass, start, end, statistic_id, types, dict(_UNITS)
+            hass,
+            dt_util.as_utc(start),
+            dt_util.as_utc(end),
+            statistic_id,
+            types,
+            dict(_UNITS),
         )
         answers[statistic_id] = Answer(
             unit=_unit(
@@ -479,11 +486,15 @@ class Report:
                 return None
             exported = max(self.total(meters.grid_export, ENERGY_UNIT) or 0.0, 0.0)
 
-            if meters.battery_to_grid and self.all_measured(
-                meters.battery_to_grid, ENERGY_UNIT
-            ):
+            # Without what the battery returned, any of the export may have
+            # been the battery's: the share is not known.
+            if meters.battery_to_grid:
+                if not self.all_measured(meters.battery_to_grid, ENERGY_UNIT):
+                    return None
                 exported -= self.total(meters.battery_to_grid, ENERGY_UNIT) or 0.0
-            elif meters.battery_charge or meters.battery_discharge:
+            # Next to one measured per direction, a battery with totals only
+            # can have returned some too.
+            if meters.battery_charge or meters.battery_discharge:
                 self.notes.append(
                     "With a battery that is not measured per direction, energy "
                     "returned to the grid may have come from the battery. It "

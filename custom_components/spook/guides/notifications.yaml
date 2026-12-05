@@ -53,6 +53,19 @@ lines:
     docs: https://companion.home-assistant.io/docs/notifications/notifications-basic/#replacing
     kind: actions
     example: |
+      - variables:
+          wet: >-
+            {{ states.binary_sensor
+               | selectattr('attributes.device_class', 'eq', 'moisture')
+               | selectattr('state', 'eq', 'on')
+               | map(attribute='name')
+               | list }}
+          unsure: >-
+            {{ states.binary_sensor
+               | selectattr('attributes.device_class', 'eq', 'moisture')
+               | selectattr('state', 'in', ['unavailable', 'unknown'])
+               | list
+               | count }}
       - choose:
           - alias: "Water somewhere: keep the notification up"
             conditions: "{{ wet | count > 0 }}"
@@ -64,8 +77,9 @@ lines:
                   data:
                     tag: water_leak
                     alert_once: true
-          - alias: "All dry: take it away"
-            conditions: "{{ wet | count == 0 }}"
+          # A sensor that dropped off the network is no dry one.
+          - alias: "Every sensor dry, none missing: take it away"
+            conditions: "{{ unsure == 0 }}"
             sequence:
               - action: notify.mobile_app_pixel
                 data:

@@ -1195,6 +1195,22 @@ async def async_add(
                 "changed just now, by another request."
             )
 
+    # And a device it is part of, taken off in the meantime: Home Assistant
+    # stores the link all the same, and the part then counts on its own.
+    listed = {item.get("stat_consumption") for item in [*current, *items]}
+    if gone := sorted(
+        {
+            item["included_in_stat"]
+            for item in items
+            if item.get("included_in_stat") and item["included_in_stat"] not in listed
+        }
+    ):
+        return (
+            f"{', '.join(gone)} is not on the energy dashboard as an "
+            "individual device, so nothing was saved: it may have been taken "
+            "off just now. Ask again to see where things stand."
+        )
+
     try:
         checked = checked_list(key, [*current, *items])
     except probatio.Invalid as err:

@@ -77,8 +77,9 @@ never:
     Hand out a secret: a network key, a Thread dataset, a backup encryption
     key, a password.
   - >-
-    Use toggle, a notification, or anything else that is not safe to repeat
-    in an automation that runs on start, on reload or on a heartbeat.
+    Use toggle, a notification without one fixed tag or notification_id
+    that is cleared again, or anything else that is not safe to repeat in
+    an automation that runs on start, on reload or on a heartbeat.
   - >-
     Claim something is unused because a search found nothing.
   - >-

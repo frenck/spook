@@ -36,7 +36,8 @@ lines:
       itself, and what does not add up: a battery with the charge of
       another, solar counted as a device, two devices with one name.
       spook__energy_gaps says per device what could be on it and is not,
-      biggest user first, with what to do.
+      biggest user first, with what to do. A device the recorder has no
+      numbers for comes last, by name.
     why: >-
       The person may have set most of it up already. Adding next to what is
       there is how energy gets counted twice.
@@ -131,7 +132,8 @@ lines:
       token. Then, after a yes, do it in one go: the same call with confirm.
     not: >-
       Two devices with the same name. Five speakers called Speaker tell the
-      person nothing: the tools add the area when a name is taken.
+      person nothing: the tools add the area when a name is taken. When they
+      cannot, or the name was given, they warn: pick another name then.
     why: >-
       A new integral helper counts from now, and a sensor with statistics
       brings its history along. Either way, the person should know what the
