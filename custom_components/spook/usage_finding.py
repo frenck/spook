@@ -1884,13 +1884,12 @@ def _touches_by_role(
     reaches everything in there itself.
 
     For every one of them, also those with one role: the kitchen by its ID
-    in a trigger and by an alias in an action are one room. Only when they
-    have more than one role between them: with one, the place's own reach
+    in a trigger and by an alias in an action are one room. With one role
+    between them and no lookup in the bindings, the place's own reach
     already says it.
     """
     ways = [way for way in roles if way[0] in _TEMPLATE_LOOKUPS]
-    roles_between_them = {role for way in ways for role in roles[way]}
-    if len(roles_between_them) <= 1:
+    if not ways:
         return {}
 
     parts = (
@@ -1900,7 +1899,13 @@ def _touches_by_role(
     )
     # A lookup only a binding makes takes no role, like a value only a
     # binding names: it does not make a role reach everything in there.
+    # It does make the place's own reach everything, so then even one role
+    # needs its own.
     by_bindings = _looked_up(parts.bindings) if parts.bindings else set()
+    roles_between_them = {role for way in ways for role in roles[way]}
+    if len(roles_between_them) <= 1 and not by_bindings:
+        return {}
+
     by_role: dict[tuple[str, str], dict[Role, Touches | None]] = {
         way: {} for way in ways
     }

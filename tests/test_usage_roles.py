@@ -395,6 +395,46 @@ async def test_a_plain_variable_still_does_next_to_a_template_naming_it(
     assert _roles(place) == {"light.lamp": {"does"}}
 
 
+async def test_a_plain_member_still_does_next_to_a_template_beside_it(
+    hass: HomeAssistant,
+) -> None:
+    """Test a templated member of a variable does not take its plain sibling away."""
+    place = await _automation(
+        hass,
+        variables={
+            "devices": {"lamp": "light.lamp", "mode": "{{ states('light.lamp') }}"}
+        },
+        actions=[
+            {
+                "action": "light.turn_on",
+                "target": {"entity_id": "{{ devices.lamp }}"},
+            }
+        ],
+    )
+
+    assert _roles(place) == {"light.lamp": {"does"}}
+
+
+async def test_a_trigger_on_a_plain_trigger_variable_starts(
+    hass: HomeAssistant,
+) -> None:
+    """Test a trigger template on a plain `trigger_variables` value starts.
+
+    Also when a variable's template names the same lamp.
+    """
+    place = await _automation(
+        hass,
+        trigger_variables={"lamp": "light.lamp"},
+        variables={"mode": "{{ states('light.lamp') }}"},
+        triggers=[
+            {"trigger": "template", "value_template": "{{ is_state(lamp, 'on') }}"}
+        ],
+        actions=[_turn_on("light.other")],
+    )
+
+    assert _roles(place) == {"light.lamp": {"starts"}, "light.other": {"does"}}
+
+
 async def test_what_only_a_trigger_variable_template_names_has_no_role(
     hass: HomeAssistant,
 ) -> None:

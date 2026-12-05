@@ -47,6 +47,9 @@ _PLAIN_STEPS: Final = frozenset(
         "stop",
     }
 )
+# What `_without_templates` says of a template.
+_TEMPLATE: Final = object()
+
 # Steps that only look: they wait for something or test it, and do nothing.
 _LOOKING_STEPS: Final = frozenset({"condition", "wait_template", "wait_for_trigger"})
 
@@ -107,7 +110,7 @@ def automation_parts(raw_config: Any) -> Parts:
             "does": {**kept, "actions": split.doing},
         },
         bare={
-            "starts": {"triggers": _without_variables(triggers["triggers"])},
+            "starts": {**plain, "triggers": _without_variables(triggers["triggers"])},
             "checks": {**plain, "conditions": conditions, "actions": bare.looking},
             "does": {**plain, "actions": bare.doing},
         },
@@ -357,23 +360,35 @@ def _plain_step(step: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _plain_values(variables: Any) -> dict[str, Any]:
-    """Return the variables that hold no template."""
+    """Return the variables without their templates, see `_without_templates`."""
     if not isinstance(variables, dict):
         return {}
-    return {
-        name: value for name, value in variables.items() if not _has_template(value)
-    }
+    plain = _without_templates(variables)
+    return plain if isinstance(plain, dict) else {}
 
 
-def _has_template(value: Any) -> bool:
-    """Return whether a value holds a template, anywhere in it."""
+def _without_templates(value: Any) -> Any:
+    """Return a value without the templates in it, _TEMPLATE for one that is one.
+
+    A mapping keeps its plain members, so `devices.lamp` is still the lamp
+    next to a templated `devices.mode`. A list keeps its plain items where
+    they are, a template becomes None, so `items[1]` is still the same one.
+    """
     if isinstance(value, str):
-        return is_template_string(value)
+        return _TEMPLATE if is_template_string(value) else value
     if isinstance(value, dict):
-        return any(map(_has_template, (*value.keys(), *value.values())))
+        return {
+            key: plain
+            for key, member in value.items()
+            if _without_templates(key) is not _TEMPLATE
+            and (plain := _without_templates(member)) is not _TEMPLATE
+        }
     if isinstance(value, list):
-        return any(map(_has_template, value))
-    return False
+        return [
+            None if (plain := _without_templates(item)) is _TEMPLATE else plain
+            for item in value
+        ]
+    return value
 
 
 def _kept(raw_config: dict[str, Any]) -> dict[str, Any]:
