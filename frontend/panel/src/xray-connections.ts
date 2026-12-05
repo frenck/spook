@@ -1,0 +1,706 @@
+/**
+ * The Connections lens on the whole home: how each device reaches Home
+ * Assistant, read from `spook/xray/links` next to the overview.
+ *
+ * Per device: the network it talks over, whether it passes others on, how
+ * strong its own way in is, and whether it sleeps. Per network: how many
+ * devices, how many weak, and how old the oldest reading is. And the hops
+ * of the backbone: the ways home of the devices that pass others on.
+ *
+ * Only what the networks say. A device nothing is known of is not drawn
+ * as fine, and a way worked out from who hears whom is never drawn as one
+ * a routing table names.
+ *
+ * Plain functions of what they get, like the rest of X-ray.
+ */
+import type {
+  XrayLinkSource,
+  XrayLinkStrength,
+  XrayMeasured,
+  XrayRealLink,
+} from "@spook/shared/websocket/xray-focus";
+import type { XrayLinks, XraySignal } from "@spook/shared/websocket/xray-links";
+import type {
+  XrayDevice,
+  XrayOverview,
+} from "@spook/shared/websocket/xray-overview";
+import type { DrawnArea, DrawnDevice, Home } from "./xray";
+import { older, UNKNOWN_WHEN } from "./xray-route";
+
+/** The networks, the way X-ray names them, in the order it shows them. */
+export const PROTOCOLS = [
+  "zigbee",
+  "zwave",
+  "thread",
+  "bluetooth",
+  "wifi",
+] as const;
+
+export type Protocol = (typeof PROTOCOLS)[number];
+
+const isProtocol = (value: string): value is Protocol =>
+  (PROTOCOLS as readonly string[]).includes(value);
+
+/**
+ * How a device reaches Home Assistant, as far as I can tell:
+ *
+ * - a network: its links, its signal, or the integration of a network I
+ *   read, say so.
+ * - `hub`: through a hub whose own network I cannot read, like a bridge.
+ * - `unread`: nothing I read says.
+ */
+export type Way = Protocol | "hub" | "unread";
+
+/** The order runs of icons go in a tile: the networks, then the rest. */
+export const WAYS: readonly Way[] = [...PROTOCOLS, "hub", "unread"];
+
+export interface ConnectedDevice {
+  id: string;
+  name: string;
+  /** For its icon. */
+  kind: XrayDevice["kind"];
+  domain: string | null;
+  way: Way;
+  /** For `hub`: the hub it connects through. */
+  hub: string | undefined;
+  /** Others reach Home Assistant through it: a router, a proxy, a stick. */
+  passesOn: boolean;
+  /**
+   * How strong its own way in is: its first hop, or how well its last
+   * message arrived. Undefined when nothing says.
+   */
+  strength: XrayLinkStrength | undefined;
+  measured: XrayMeasured | undefined;
+  /** Its last message was tried, and did not get there. */
+  tried: boolean;
+  /** It sleeps: what is known of it is as old as its last word. */
+  sleeps: boolean;
+}
+
+/** One hop of the backbone: a device that passes others on, on its way in. */
+export interface Backbone {
+  key: string;
+  protocol: Protocol;
+  /** Drawn devices: `to` is the end nearer Home Assistant. */
+  from: string;
+  to: string;
+  strength: XrayLinkStrength;
+  /** Worked out from who hears whom: the likely way, not a sure one. */
+  probably: boolean;
+}
+
+export interface ProtocolSummary {
+  protocol: Protocol;
+  /** The devices that talk over it. */
+  devices: number;
+  /** Of those, how many have a weak way in, or one that did not get there. */
+  weak: number;
+  /** As old as the oldest reading. Undefined without any. */
+  measured: XrayMeasured | undefined;
+  /** The networks of it that could not be read, with why. */
+  problems: XrayLinkSource[];
+  /** Whether it says which way its devices take, or only how well they are heard. */
+  routes: boolean;
+}
+
+/** A hub whose own network I cannot read, and how many devices are behind it. */
+export interface HiddenHub {
+  id: string;
+  name: string;
+  devices: number;
+}
+
+/** A weak way in, for the list: weakest first. */
+export interface WeakWay {
+  key: string;
+  protocol: Protocol;
+  /** The drawn device whose way it is. */
+  device: { id: string; name: string };
+  area: string | undefined;
+  /** Who it reaches: a device, a network's name, or Home Assistant. */
+  to: string | undefined;
+  strength: XrayLinkStrength;
+  measured: XrayMeasured;
+  /**
+   * `link`: a hop it takes. `signal`: how well its last message arrived.
+   * `tried`: its last message did not get there.
+   */
+  kind: "link" | "signal" | "tried";
+  /** For `tried`: whether the network says where it broke. */
+  brokeAt: string | undefined;
+}
+
+export interface Connections {
+  /** Every drawn device, by ID. */
+  devices: Map<string, ConnectedDevice>;
+  backbones: Backbone[];
+  /** The networks with a device or a source, in the order of `PROTOCOLS`. */
+  protocols: ProtocolSummary[];
+  hidden: HiddenHub[];
+  /** Weakest first. */
+  weak: WeakWay[];
+  /** The oldest reading of the whole home, and its network. */
+  oldest: { protocol: Protocol; measured: XrayMeasured } | undefined;
+  /** No network I read has anything to say. */
+  nothing: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// The rules the tools of AI agents use too. Ported from Python: a change on
+// one side goes to the other, with the cases of its tests.
+// ---------------------------------------------------------------------------
+
+/**
+ * Whether a link carries messages: a route, or one a message was tried
+ * over. `_carries` in `ectoplasms/homeassistant/tools/xray_weak_links.py`.
+ */
+export const carries = (link: XrayRealLink): boolean =>
+  link.uses || link.known_from === "tried";
+
+/**
+ * A hop by its network and its two nodes, whosever route it is on: a route
+ * apart from what was only tried over the same two nodes. `_pair` in
+ * `xray_weak_links.py`.
+ */
+export const pairOf = (link: XrayRealLink): string =>
+  JSON.stringify([link.entry_id, link.from_node, link.to_node, link.uses]);
+
+/** Weakest first. `_RANK` in `xray_weak_links.py`. */
+const RANK: Partial<Record<string, number>> = { none: 0, weak: 1 };
+
+const weakRank = (link: XrayRealLink): [number, number, number, string] => [
+  RANK[link.strength ?? "weak"] ?? 1,
+  // Of the same word, where a try broke first: no number to compare.
+  link.known_from === "tried" ? 0 : 1,
+  link.value ?? 0,
+  link.from_node,
+];
+
+const compareRanks = (
+  first: readonly (number | string)[],
+  second: readonly (number | string)[],
+): number => {
+  for (let index = 0; index < first.length; index++) {
+    const [one, other] = [first[index]!, second[index]!];
+    if (one < other) {
+      return -1;
+    }
+    if (one > other) {
+      return 1;
+    }
+  }
+  return 0;
+};
+
+/**
+ * The weak hops, weakest first: a hop on many routes once, with the weakest
+ * reading of it. `_weakest` in `xray_weak_links.py`.
+ */
+export const weakest = (links: Iterable<XrayRealLink>): XrayRealLink[] => {
+  const found = new Map<unknown, XrayRealLink>();
+  for (const link of links) {
+    if (!carries(link) || RANK[link.strength ?? ""] === undefined) {
+      continue;
+    }
+    // In a network that routes by source, one hop is on the routes of
+    // several nodes. Elsewhere every link is its own.
+    const key = link.route_for == null ? link : pairOf(link);
+    const known = found.get(key);
+    if (
+      known === undefined ||
+      compareRanks(weakRank(link), weakRank(known)) < 0
+    ) {
+      found.set(key, link);
+    }
+  }
+  return [...found.values()].sort((one, other) =>
+    compareRanks(weakRank(one), weakRank(other)),
+  );
+};
+
+// ---------------------------------------------------------------------------
+// Reading the home.
+// ---------------------------------------------------------------------------
+
+/** Weakest first, for one strength of a hop many routes cross. */
+const STRENGTH_ORDER: Record<string, number> = {
+  none: 0,
+  weak: 1,
+  medium: 2,
+  strong: 3,
+};
+
+/**
+ * The weaker of two words, for one hop several routes cross. A reading
+ * beats no reading there: it is the same hop, and one of them measured it.
+ */
+export const weaker = (
+  one: XrayLinkStrength,
+  other: XrayLinkStrength,
+): XrayLinkStrength => {
+  if (one === null || other === null) {
+    return one ?? other;
+  }
+  return (STRENGTH_ORDER[one] ?? 0) <= (STRENGTH_ORDER[other] ?? 0)
+    ? one
+    : other;
+};
+
+/**
+ * How a device reaches Home Assistant, of all its ways in: the weakest. A
+ * way without a reading sits under okay: no reading is never fine, and a
+ * weak one still says more than none at all. One way per node from every
+ * reader; two only meet on twins drawn once.
+ */
+const WAY_IN_ORDER: Record<string, number> = {
+  none: 0,
+  weak: 1,
+  unknown: 1.5,
+  medium: 2,
+  strong: 3,
+};
+const wayInStrength = (ways: XrayRealLink[]): XrayLinkStrength =>
+  ways
+    .map((link) => link.strength)
+    .reduce((one, other) =>
+      (WAY_IN_ORDER[one ?? "unknown"] ?? 0) <=
+      (WAY_IN_ORDER[other ?? "unknown"] ?? 0)
+        ? one
+        : other,
+    );
+
+/** Whether a word means messages may not get through. */
+export const isWeak = (strength: XrayLinkStrength | undefined): boolean =>
+  strength === "weak" || strength === "none";
+
+/**
+ * Of every reading, the oldest. Undefined without any. The same `older` as
+ * a route on the focus page.
+ */
+const oldestOf = (
+  readings: Iterable<{ measured: XrayMeasured }>,
+): XrayMeasured | undefined => {
+  let oldest: XrayMeasured | undefined;
+  for (const reading of readings) {
+    oldest =
+      oldest === undefined ? reading.measured : older(oldest, reading.measured);
+  }
+  return oldest;
+};
+
+/** Compares two ages: older first, one nobody knows the age of before all. */
+const olderFirst = (one: XrayMeasured, other: XrayMeasured): number => {
+  if (one.at === null || other.at === null) {
+    return Number(other.at === null) - Number(one.at === null);
+  }
+  return Date.parse(one.at) - Date.parse(other.at);
+};
+
+/** Where a device is: the area each drawn device is in. */
+const areasOf = (home: Home): Map<string, DrawnArea> => {
+  const areas = new Map<string, DrawnArea>();
+  const all = [...home.floors.flatMap((floor) => floor.areas), ...home.loose];
+  for (const area of all) {
+    for (const device of area.devices) {
+      areas.set(device.id, area);
+    }
+  }
+  return areas;
+};
+
+/** Every device the picture draws: in an area, or in no room yet. */
+const drawnDevices = (home: Home): DrawnDevice[] => [
+  ...home.floors.flatMap((floor) =>
+    floor.areas.flatMap((area) => area.devices),
+  ),
+  ...home.loose.flatMap((area) => area.devices),
+  ...home.noRoom,
+];
+
+/** Reads what the Connections lens shows of the whole home. */
+export const readConnections = (
+  home: Home,
+  overview: XrayOverview,
+  answer: XrayLinks,
+): Connections => {
+  const rows = new Map(overview.devices.map((device) => [device.id, device]));
+  const drawn = drawnDevices(home);
+  const drawnIds = new Set(drawn.map((device) => device.id));
+  const areas = areasOf(home);
+
+  /** The drawn device a device of an answer is: itself, or its twin. */
+  const drawnOf = (id: string | null): string | undefined => {
+    if (id === null) {
+      return undefined;
+    }
+    const row = rows.get(id);
+    const drawnId = row?.twin_of ?? id;
+    return drawnIds.has(drawnId) ? drawnId : undefined;
+  };
+
+  const nameOf = (id: string): string => rows.get(id)?.name ?? id;
+
+  const links = answer.links.filter((link) => isProtocol(link.protocol));
+  const signals = answer.signals.filter((signal) =>
+    isProtocol(signal.protocol),
+  );
+
+  // Who passes others on: the nearer end of a route another node takes.
+  const passesOn = new Set<string>();
+  for (const link of links) {
+    const to = drawnOf(link.to);
+    if (link.uses && to !== undefined && to !== drawnOf(link.from)) {
+      passesOn.add(to);
+    }
+  }
+
+  // Per device, everything that says how it reaches Home Assistant.
+  const ownWays = new Map<string, XrayRealLink[]>();
+  const tries = new Map<string, XrayRealLink[]>();
+  const mentioned = new Map<string, Set<Protocol>>();
+  const mention = (id: string | undefined, protocol: string) => {
+    if (id === undefined || !isProtocol(protocol)) {
+      return;
+    }
+    const protocols = mentioned.get(id) ?? new Set();
+    protocols.add(protocol);
+    mentioned.set(id, protocols);
+  };
+  const add = (
+    map: Map<string, XrayRealLink[]>,
+    id: string,
+    link: XrayRealLink,
+  ) => map.set(id, [...(map.get(id) ?? []), link]);
+
+  for (const link of links) {
+    const from = drawnOf(link.from);
+    mention(from, link.protocol);
+    mention(drawnOf(link.to), link.protocol);
+    if (from === undefined) {
+      continue;
+    }
+    // A hop of another node's own route says nothing of this one's way in.
+    const own = link.route_for == null || link.route_for === link.from_node;
+    if (link.uses && own) {
+      add(ownWays, from, link);
+    } else if (link.known_from === "tried" && own) {
+      add(tries, from, link);
+    }
+  }
+  const signalOf = new Map<string, XraySignal>();
+  for (const signal of signals) {
+    const device = drawnOf(signal.device);
+    mention(device, signal.protocol);
+    if (device !== undefined) {
+      signalOf.set(device, signal);
+    }
+  }
+
+  // The network of each integration I read, for a device nothing else
+  // names: a network that could not be read, or a device it says nothing of.
+  const protocolOfIntegration = new Map<string, Protocol>();
+  for (const source of answer.sources) {
+    if (isProtocol(source.protocol)) {
+      protocolOfIntegration.set(source.integration, source.protocol);
+    }
+  }
+
+  const protocolOf = (id: string): Protocol | undefined => {
+    const ways = ownWays.get(id) ?? [];
+    const said = [
+      ...ways.map((link) => link.protocol),
+      ...(tries.get(id) ?? []).map((link) => link.protocol),
+      ...[...(mentioned.get(id) ?? [])],
+    ].filter(isProtocol);
+    if (said.length > 0) {
+      // The network of its own way in first, in the order of the networks.
+      const first = said[0]!;
+      return ways.length > 0
+        ? first
+        : PROTOCOLS.find((protocol) => said.includes(protocol));
+    }
+    const integration = rows.get(id)?.integration;
+    return integration ? protocolOfIntegration.get(integration) : undefined;
+  };
+
+  const devices = new Map<string, ConnectedDevice>();
+  for (const device of drawn) {
+    const row = rows.get(device.id);
+    const protocol = protocolOf(device.id);
+    const ways = ownWays.get(device.id) ?? [];
+    const tried = tries.get(device.id) ?? [];
+    const signal = signalOf.get(device.id);
+
+    let strength: XrayLinkStrength | undefined;
+    let measured: XrayMeasured | undefined;
+    if (ways.length > 0) {
+      strength = wayInStrength(ways);
+      measured = oldestOf(ways);
+    } else if (tried.length > 0) {
+      strength = "none";
+      measured = oldestOf(tried);
+    } else if (signal) {
+      strength = signal.strength;
+      measured = signal.measured;
+    }
+
+    let way: Way = protocol ?? "unread";
+    let hub: string | undefined;
+    if (protocol === undefined && row?.hub) {
+      const hubId = drawnOf(row.hub) ?? row.hub;
+      const hubProtocol = protocolOf(hubId);
+      if (hubProtocol) {
+        // Its hub talks over a network I read, which says nothing of it.
+        way = hubProtocol;
+      } else if (hubId !== device.id) {
+        way = "hub";
+        hub = hubId;
+      }
+    }
+
+    devices.set(device.id, {
+      id: device.id,
+      name: device.name,
+      kind: row?.kind ?? "device",
+      domain: row?.domain ?? null,
+      way,
+      hub,
+      passesOn: passesOn.has(device.id),
+      strength,
+      measured,
+      tried: ways.length === 0 && tried.length > 0,
+      sleeps: [...ways, ...tried].some((link) => link.sleeps),
+    });
+  }
+
+  // The backbone: the way in of every device that passes others on, as one
+  // line per hop. A hop many routes cross gets the weakest reading of it.
+  // Bluetooth has no backbone: a proxy hears, it passes nothing on to
+  // another proxy.
+  const hops = new Map<string, Backbone>();
+  for (const link of links) {
+    const from = drawnOf(link.from);
+    const to = drawnOf(link.to);
+    if (
+      !link.uses ||
+      link.protocol === "bluetooth" ||
+      from === undefined ||
+      to === undefined ||
+      from === to ||
+      !passesOn.has(from)
+    ) {
+      continue;
+    }
+    const key = JSON.stringify([link.protocol, from, to]);
+    const known = hops.get(key);
+    hops.set(key, {
+      key,
+      protocol: link.protocol as Protocol,
+      from,
+      to,
+      strength: known ? weaker(known.strength, link.strength) : link.strength,
+      probably: (known?.probably ?? true) && link.known_from === "hearing",
+    });
+  }
+
+  const protocols: ProtocolSummary[] = [];
+  for (const protocol of PROTOCOLS) {
+    const talking = [...devices.values()].filter(
+      (device) => device.way === protocol,
+    );
+    const sources = answer.sources.filter(
+      (source) => source.protocol === protocol,
+    );
+    if (talking.length === 0 && sources.length === 0) {
+      continue;
+    }
+    const readings = [
+      ...links.filter((link) => link.protocol === protocol && carries(link)),
+      ...signals.filter((signal) => signal.protocol === protocol),
+    ];
+    protocols.push({
+      protocol,
+      devices: talking.length,
+      weak: talking.filter((device) => isWeak(device.strength)).length,
+      measured: oldestOf(readings),
+      problems: sources.filter((source) => source.problem !== null),
+      routes: links.some(
+        (link) => link.protocol === protocol && link.uses && !link.to_home,
+      ),
+    });
+  }
+
+  const behind = new Map<string, number>();
+  for (const device of devices.values()) {
+    if (device.way === "hub" && device.hub) {
+      behind.set(device.hub, (behind.get(device.hub) ?? 0) + 1);
+    }
+  }
+  const hidden = [...behind]
+    .map(([id, count]) => ({ id, name: nameOf(id), devices: count }))
+    .sort((one, other) => one.name.localeCompare(other.name));
+
+  const nothing = links.length === 0 && signals.length === 0;
+
+  let oldest: Connections["oldest"];
+  for (const summary of protocols) {
+    if (
+      summary.measured !== undefined &&
+      (oldest === undefined ||
+        olderFirst(summary.measured, oldest.measured) < 0)
+    ) {
+      oldest = { protocol: summary.protocol, measured: summary.measured };
+    }
+  }
+
+  return {
+    devices,
+    backbones: [...hops.values()],
+    protocols,
+    hidden,
+    weak: weakWays(links, signals, drawnOf, nameOf, areas),
+    oldest,
+    nothing,
+  };
+};
+
+/** The name of the nearer end of a hop: its device, the network's own, or its address. */
+const toName = (
+  link: XrayRealLink,
+  drawnOf: (id: string | null) => string | undefined,
+  nameOf: (id: string) => string,
+): string | undefined => {
+  const to = drawnOf(link.to);
+  if (to !== undefined) {
+    return nameOf(to);
+  }
+  return link.to_name ?? undefined;
+};
+
+/**
+ * The weak ways in, weakest first. A weak hop once, for the device whose
+ * hop it is; a try that did not get there for the device it was for; and
+ * a signal that arrived weak, for a network that says no more.
+ */
+const weakWays = (
+  links: XrayRealLink[],
+  signals: XraySignal[],
+  drawnOf: (id: string | null) => string | undefined,
+  nameOf: (id: string) => string,
+  areas: Map<string, DrawnArea>,
+): WeakWay[] => {
+  const ways: WeakWay[] = [];
+  // Weakest first: a try that did not get there, then none, then weak.
+  const rankOf = new Map<WeakWay, number>();
+  const push = (way: WeakWay, rank: number) => {
+    ways.push(way);
+    rankOf.set(way, rank);
+  };
+  const seen = new Set<string>();
+
+  // The devices whose last message did not get there, and where it broke
+  // when a hop says so.
+  const brokeAt = new Map<string, string | undefined>();
+  for (const link of links) {
+    if (link.known_from !== "tried") {
+      continue;
+    }
+    const owner = drawnOf(
+      link.route_for == null ? link.from : ownerDevice(links, link),
+    );
+    if (owner === undefined) {
+      continue;
+    }
+    const at =
+      link.strength === "none"
+        ? (toName(link, drawnOf, nameOf) ?? link.to_node)
+        : undefined;
+    brokeAt.set(owner, brokeAt.get(owner) ?? at);
+  }
+
+  for (const link of weakest(links)) {
+    const from = drawnOf(link.from);
+    if (from === undefined || link.known_from === "tried") {
+      continue;
+    }
+    const key = pairOf(link);
+    seen.add(from);
+    push(
+      {
+        key,
+        protocol: link.protocol as Protocol,
+        device: { id: from, name: nameOf(from) },
+        area: areas.get(from)?.name,
+        to: toName(link, drawnOf, nameOf),
+        strength: link.strength,
+        measured: link.measured,
+        kind: "link",
+        brokeAt: undefined,
+      },
+      RANK[link.strength ?? "weak"] ?? 1,
+    );
+  }
+
+  for (const [device, at] of brokeAt) {
+    const tried = links.filter(
+      (link) =>
+        link.known_from === "tried" &&
+        drawnOf(
+          link.route_for == null ? link.from : ownerDevice(links, link),
+        ) === device,
+    );
+    const measured = oldestOf(tried) ?? UNKNOWN_WHEN;
+    push(
+      {
+        key: `tried:${device}`,
+        protocol: tried[0]!.protocol as Protocol,
+        device: { id: device, name: nameOf(device) },
+        area: areas.get(device)?.name,
+        to: undefined,
+        strength: "none",
+        measured,
+        kind: "tried",
+        brokeAt: at,
+      },
+      -1,
+    );
+    seen.add(device);
+  }
+
+  for (const signal of signals) {
+    const device = drawnOf(signal.device);
+    if (device === undefined || seen.has(device) || !isWeak(signal.strength)) {
+      continue;
+    }
+    push(
+      {
+        key: `signal:${signal.entry_id}:${signal.node}`,
+        protocol: signal.protocol as Protocol,
+        device: { id: device, name: nameOf(device) },
+        area: areas.get(device)?.name,
+        to: undefined,
+        strength: signal.strength,
+        measured: signal.measured,
+        kind: "signal",
+        brokeAt: undefined,
+      },
+      RANK[signal.strength ?? "weak"] ?? 1,
+    );
+  }
+
+  // In each rank, the order they came in: a stable sort keeps it.
+  return ways.sort((one, other) => rankOf.get(one)! - rankOf.get(other)!);
+};
+
+/**
+ * The device a hop of a route by source belongs to: of the first hop of
+ * that node's route, the device it starts at.
+ */
+const ownerDevice = (
+  links: XrayRealLink[],
+  link: XrayRealLink,
+): string | null =>
+  links.find(
+    (each) =>
+      each.entry_id === link.entry_id && each.from_node === link.route_for,
+  )?.from ?? null;

@@ -1,0 +1,594 @@
+/** The Connections lens on the whole home: what it reads, and where it draws. */
+import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
+import type { XrayLinks, XraySignal } from "@spook/shared/websocket/xray-links";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import { describe, expect, it } from "vitest";
+import { layoutHome, readHome } from "../src/xray";
+import { readConnections, weaker, weakest } from "../src/xray-connections";
+import {
+  connectionSizes,
+  curve,
+  placeConnections,
+  runsOf,
+} from "../src/xray-connections-layout";
+import { weakSentence, withNames } from "../src/xray-connections-words";
+import { xrayOverview } from "./home-assistant";
+
+const TWO_HOURS_AGO = { at: "2026-12-05T10:00:00Z", exact: true };
+
+const link = (
+  from: string | null,
+  to: string | null,
+  overrides: Partial<XrayRealLink> = {},
+): XrayRealLink => ({
+  from,
+  to,
+  from_node: from ?? "node",
+  to_node: to ?? "home",
+  protocol: "zigbee",
+  source: "zha",
+  entry_id: "zha-entry",
+  uses: true,
+  known_from: "route_table",
+  strength: "strong",
+  value: 200,
+  unit: "lqi",
+  heard_by: "to",
+  measured: TWO_HOURS_AGO,
+  to_home: false,
+  sleeps: false,
+  route_for: null,
+  ...overrides,
+});
+
+const signal = (
+  device: string,
+  overrides: Partial<XraySignal> = {},
+): XraySignal => ({
+  device,
+  node: device,
+  protocol: "zigbee",
+  source: "mqtt",
+  entry_id: "mqtt-entry",
+  strength: "strong",
+  value: 120,
+  unit: "lqi",
+  rssi: null,
+  measured: TWO_HOURS_AGO,
+  ...overrides,
+});
+
+const device = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id,
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: "light",
+  integration_name: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+/**
+ * A kitchen with a coordinator, a plug that passes others on, a sensor
+ * behind the plug, and a lamp nothing reads. A hallway with a bridge and a
+ * bulb behind it.
+ */
+const home = (devices: XrayDevice[] = []) => {
+  const all = [
+    device("coordinator", { kind: "hub" }),
+    device("plug"),
+    device("sensor", { domain: "binary_sensor" }),
+    device("lamp", { integration: "wled" }),
+    device("bridge", { kind: "hub", integration: "hue" }),
+    device("bulb", { integration: "hue", hub: "bridge" }),
+    ...devices,
+  ];
+  const overview = xrayOverview({
+    floors: [
+      {
+        id: "down",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        areas: ["kitchen", "hallway"],
+      },
+    ],
+    areas: [
+      {
+        id: "kitchen",
+        name: "Kitchen",
+        floor: "down",
+        icon: null,
+        devices: ["coordinator", "plug", "sensor", "lamp"],
+      },
+      {
+        id: "hallway",
+        name: "Hallway",
+        floor: "down",
+        icon: null,
+        devices: ["bridge", "bulb", ...devices.map((each) => each.id)],
+      },
+    ],
+    devices: all,
+  });
+  return { overview, home: readHome(overview) };
+};
+
+const answer = (overrides: Partial<XrayLinks> = {}): XrayLinks => ({
+  links: [
+    link("plug", "coordinator", { to_home: true }),
+    link("sensor", "plug", { known_from: "child", sleeps: true }),
+  ],
+  signals: [],
+  sources: [
+    {
+      protocol: "zigbee",
+      integration: "zha",
+      entry_id: "zha-entry",
+      title: "Zigbee",
+      problem: null,
+    },
+  ],
+  ...overrides,
+});
+
+describe("the weakest of a hop, the same as the tools of AI agents", () => {
+  // `test_a_weak_hop_once_with_whose_routes_cross_it` in
+  // `tests/ectoplasms/homeassistant/tools/test_xray_links_zwave.py`: a hop
+  // on two routes is one line, at the weakest reading.
+  it("gives a hop on two routes once, at its weakest", () => {
+    const own = link("light", "stick", {
+      protocol: "zwave",
+      route_for: "light",
+      from_node: "light",
+      to_node: "stick",
+      strength: "weak",
+      value: -90,
+    });
+    const crossing = { ...own, route_for: "sensor", value: -80 };
+
+    expect(weakest([crossing, own])).toEqual([own]);
+  });
+
+  // `test_a_route_that_failed_comes_first` in
+  // `tests/ectoplasms/homeassistant/tools/test_xray_links_zwave.py`.
+  it("puts the hop a try broke at before the weak ones", () => {
+    const weak = link("light", "stick", { strength: "weak", value: -90 });
+    const broke = link("sensor", "lock", {
+      uses: false,
+      known_from: "tried",
+      strength: "none",
+      value: null,
+      route_for: "sensor",
+    });
+
+    expect(weakest([weak, broke])).toEqual([broke, weak]);
+  });
+
+  // `test_a_hop_tried_and_broken_comes_before_a_route_at_none` in
+  // `tests/ectoplasms/homeassistant/tools/test_xray_links_zwave.py`.
+  it("puts a try that broke before a route heard at none", () => {
+    const route = link(null, null, {
+      from_node: "a",
+      strength: "none",
+      value: 0,
+    });
+    const tried = link(null, null, {
+      from_node: "b",
+      uses: false,
+      known_from: "tried",
+      strength: "none",
+      value: null,
+      route_for: "b",
+    });
+
+    expect(weakest([route, tried])).toEqual([tried, route]);
+  });
+
+  it("leaves out what only hears, and what is strong or not read", () => {
+    expect(
+      weakest([
+        link("a", "b", {
+          uses: false,
+          known_from: "hearing",
+          strength: "weak",
+        }),
+        link("c", "d", { strength: "medium" }),
+        link("e", "f", { strength: null }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("takes the weaker word, and a reading over none at all", () => {
+    expect(weaker("strong", "weak")).toBe("weak");
+    expect(weaker("none", "medium")).toBe("none");
+    expect(weaker(null, "strong")).toBe("strong");
+    expect(weaker(null, null)).toBeNull();
+  });
+});
+
+describe("reading the whole home", () => {
+  it("gives each device the network it talks over, and who passes others on", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(drawn, overview, answer());
+
+    expect(connections.devices.get("plug")).toMatchObject({
+      way: "zigbee",
+      passesOn: true,
+      strength: "strong",
+    });
+    expect(connections.devices.get("coordinator")).toMatchObject({
+      way: "zigbee",
+      passesOn: true,
+      strength: undefined,
+    });
+    expect(connections.devices.get("sensor")).toMatchObject({
+      way: "zigbee",
+      passesOn: false,
+      sleeps: true,
+    });
+  });
+
+  it("draws nothing it does not know: plain for nothing read, behind a hub for a bridge", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(drawn, overview, answer());
+
+    expect(connections.devices.get("lamp")).toMatchObject({
+      way: "unread",
+      strength: undefined,
+    });
+    expect(connections.devices.get("bulb")).toMatchObject({
+      way: "hub",
+      hub: "bridge",
+    });
+    expect(connections.hidden).toEqual([
+      { id: "bridge", name: "bridge", devices: 1 },
+    ]);
+  });
+
+  it("gives a device of a network that could not be read its network, without a strength", () => {
+    const { overview, home: drawn } = home([
+      device("remote", { integration: "zwave_js" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        sources: [
+          ...answer().sources,
+          {
+            protocol: "zwave",
+            integration: "zwave_js",
+            entry_id: "zwave-entry",
+            title: "Z-Wave JS",
+            problem: "not_loaded",
+          },
+        ],
+      }),
+    );
+
+    expect(connections.devices.get("remote")).toMatchObject({
+      way: "zwave",
+      strength: undefined,
+    });
+    const zwave = connections.protocols.find(
+      (each) => each.protocol === "zwave",
+    );
+    expect(zwave?.problems.map((source) => source.problem)).toEqual([
+      "not_loaded",
+    ]);
+    expect(zwave?.measured).toBeUndefined();
+  });
+
+  it("draws the backbone: the way in of who passes others on, not of a leaf", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(drawn, overview, answer());
+
+    expect(
+      connections.backbones.map((each) => [each.from, each.to, each.strength]),
+    ).toEqual([["plug", "coordinator", "strong"]]);
+  });
+
+  it("gives a hop two routes cross the weakest reading of it", () => {
+    const { overview, home: drawn } = home([
+      device("stick", { integration: "zwave_js", kind: "hub" }),
+      device("repeater", { integration: "zwave_js" }),
+      device("radiator", { integration: "zwave_js" }),
+    ]);
+    const zwave = { protocol: "zwave", entry_id: "zwave-entry" };
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("repeater", "stick", { ...zwave, route_for: "repeater" }),
+          link("radiator", "repeater", {
+            ...zwave,
+            route_for: "radiator",
+            strength: "medium",
+          }),
+          link("repeater", "stick", {
+            ...zwave,
+            route_for: "radiator",
+            strength: "weak",
+          }),
+        ],
+      }),
+    );
+
+    expect(
+      connections.backbones.map((each) => [each.from, each.to, each.strength]),
+    ).toEqual([["repeater", "stick", "weak"]]);
+    // The repeater's own way in is its own hop, not the radiator's.
+    expect(connections.devices.get("repeater")?.strength).toBe("strong");
+  });
+
+  it("draws no Bluetooth lines on the whole home, and marks the strength of the proxy in use", () => {
+    const { overview, home: drawn } = home([
+      device("proxy", { integration: "esphome" }),
+      device("plant", { integration: "xiaomi_ble" }),
+    ]);
+    const bluetooth = {
+      protocol: "bluetooth",
+      known_from: "hearing",
+      to_home: true,
+    };
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("plant", "proxy", { ...bluetooth, strength: "weak" }),
+          link("plant", "coordinator", {
+            ...bluetooth,
+            uses: false,
+            strength: "strong",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.backbones).toEqual([]);
+    expect(connections.devices.get("plant")).toMatchObject({
+      way: "bluetooth",
+      strength: "weak",
+    });
+    expect(connections.devices.get("proxy")?.passesOn).toBe(true);
+  });
+
+  it("never calls a way in fine on half a reading", () => {
+    // One thing, two ways in: twins drawn once, like a plug Zigbee and
+    // Bluetooth both reach. One reader gives no reading of its hop.
+    const { overview, home: drawn } = home();
+    const twoWays = (zigbee: XrayRealLink["strength"]) =>
+      readConnections(
+        drawn,
+        overview,
+        answer({
+          links: [
+            link("plug", "coordinator", { strength: zigbee, to_home: true }),
+            link("plug", null, {
+              from_node: "AA:BB",
+              to_node: "proxy",
+              protocol: "bluetooth",
+              known_from: "hearing",
+              strength: "strong",
+            }),
+          ],
+        }),
+      ).devices.get("plug")?.strength;
+
+    expect(twoWays(null)).toBeNull();
+    // A weak reading still says more than none at all.
+    expect(twoWays("weak")).toBe("weak");
+    expect(twoWays("medium")).toBe("medium");
+  });
+
+  it("marks a device by its signal when the network gives no route", () => {
+    const { overview, home: drawn } = home([
+      device("switch", { integration: "mqtt" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({ links: [], signals: [signal("switch", { strength: "weak" })] }),
+    );
+
+    expect(connections.devices.get("switch")).toMatchObject({
+      way: "zigbee",
+      strength: "weak",
+    });
+    const zigbee = connections.protocols.find(
+      (each) => each.protocol === "zigbee",
+    );
+    expect(zigbee).toMatchObject({ routes: false, weak: 1 });
+  });
+
+  it("gives the oldest reading of the whole home, with its network", () => {
+    const { overview, home: drawn } = home([
+      device("radiator", { integration: "zwave_js" }),
+    ]);
+    const old = { at: "2026-12-02T10:00:00Z", exact: false };
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          ...answer().links,
+          link("radiator", null, {
+            protocol: "zwave",
+            entry_id: "zwave-entry",
+            to_home: true,
+            measured: old,
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.oldest).toEqual({ protocol: "zwave", measured: old });
+  });
+
+  it("says nothing when no network has anything to say", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({ links: [], sources: [] }),
+    );
+
+    expect(connections.nothing).toBe(true);
+    expect(connections.protocols).toEqual([]);
+  });
+
+  it("lists the weak ways in, a try that did not get there first", () => {
+    const { overview, home: drawn } = home([
+      device("radiator", { name: "Radiator", integration: "zwave_js" }),
+      device("lock", { name: "Lock", integration: "zwave_js" }),
+    ]);
+    const zwave = { protocol: "zwave", entry_id: "zwave-entry" };
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("sensor", "plug", { strength: "weak" }),
+          link("radiator", "lock", {
+            ...zwave,
+            uses: false,
+            known_from: "tried",
+            strength: "none",
+            route_for: "radiator",
+          }),
+          link("lock", null, {
+            ...zwave,
+            uses: false,
+            known_from: "tried",
+            strength: "weak",
+            route_for: "lock",
+            to_home: true,
+          }),
+        ],
+      }),
+    );
+
+    expect(
+      connections.weak.map((way) => [way.device.id, way.kind, way.brokeAt]),
+    ).toEqual([
+      ["radiator", "tried", "Lock"],
+      ["lock", "tried", undefined],
+      ["sensor", "link", undefined],
+    ]);
+  });
+});
+
+describe("drawing the whole home", () => {
+  it("puts each network's devices in a run, who passes others on first", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(drawn, overview, answer());
+    const kitchen = drawn.floors[0]!.areas.find(
+      (area) => area.id === "kitchen",
+    )!;
+
+    expect(
+      runsOf(kitchen.devices, connections).map((run) => [
+        run.way,
+        run.devices.map((each) => each.id),
+      ]),
+    ).toEqual([
+      ["zigbee", ["coordinator", "plug", "sensor"]],
+      ["unread", ["lamp"]],
+    ]);
+  });
+
+  it("keeps every tile where Rooms has it, only taller", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(drawn, overview, answer());
+    const rooms = layoutHome(drawn, () => undefined);
+    const lens = layoutHome(
+      drawn,
+      () => undefined,
+      connectionSizes(connections, drawn.noRoom),
+    );
+
+    expect(
+      lens.tiles.map((tile) => [tile.area.id, tile.x, tile.width]),
+    ).toEqual(rooms.tiles.map((tile) => [tile.area.id, tile.x, tile.width]));
+    lens.tiles.forEach((tile, index) =>
+      expect(tile.height).toBeGreaterThanOrEqual(rooms.tiles[index]!.height),
+    );
+  });
+
+  it("draws a line of the backbone from icon to icon", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(drawn, overview, answer());
+    const layout = layoutHome(
+      drawn,
+      () => undefined,
+      connectionSizes(connections, drawn.noRoom),
+    );
+    const picture = placeConnections(layout, connections, drawn.noRoom);
+    const at = (id: string) =>
+      picture.icons.find((icon) => icon.device.id === id)!;
+
+    expect(picture.icons).toHaveLength(6);
+    expect(picture.lines).toHaveLength(1);
+    expect(picture.lines[0]!.d).toBe(
+      curve(
+        [at("plug").x, at("plug").y],
+        [at("coordinator").x, at("coordinator").y],
+      ),
+    );
+  });
+});
+
+describe("saying it", () => {
+  const t = (key: string, values?: Record<string, unknown>) =>
+    key === "row"
+      ? `${String(values?.device)} only just reaches ${String(values?.to)}.`
+      : key;
+
+  it("marks the names in a sentence, wherever the language puts them", () => {
+    expect(
+      withNames(t, "row", { device: "Shed plug", to: "Kitchen plug" }),
+    ).toEqual([
+      { text: "Shed plug", name: true },
+      { text: " only just reaches ", name: false },
+      { text: "Kitchen plug", name: true },
+      { text: ".", name: false },
+    ]);
+  });
+
+  it("says a try that broke where nobody knows apart from one that does", () => {
+    const way = {
+      key: "tried:radiator",
+      protocol: "zwave" as const,
+      device: { id: "radiator", name: "Radiator" },
+      area: undefined,
+      to: undefined,
+      strength: "none" as const,
+      measured: TWO_HOURS_AGO,
+      kind: "tried" as const,
+      brokeAt: undefined,
+    };
+    const keys = (parts: { text: string }[]) =>
+      parts.map((part) => part.text).join("");
+
+    expect(keys(weakSentence(way, (key) => key))).toBe(
+      "xray.connections.weak_row.tried_unknown",
+    );
+    expect(keys(weakSentence({ ...way, brokeAt: "Lock" }, (key) => key))).toBe(
+      "xray.connections.weak_row.tried_at",
+    );
+  });
+});

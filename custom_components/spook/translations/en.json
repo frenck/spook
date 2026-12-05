@@ -8279,6 +8279,14 @@
         "picture": "Picture",
         "list": "List"
       },
+      "lenses": {
+        "label": "What X-ray looks at",
+        "rooms": "Rooms",
+        "who_uses": "Who uses it",
+        "problems": "Problems",
+        "connections": "Connections",
+        "energy": "Energy"
+      },
       "picture": {
         "label": "The picture of your home. Drag it or use the arrow keys to move it, plus and minus to zoom, and zero to fit it again.",
         "zoom_in": "Zoom in",
@@ -8707,6 +8715,87 @@
           "move": "move",
           "open": "open",
           "close": "close"
+        }
+      },
+      "connections": {
+        "protocols": {
+          "zigbee": "Zigbee",
+          "zwave": "Z-Wave",
+          "thread": "Thread and Matter",
+          "bluetooth": "Bluetooth",
+          "wifi": "Wi-Fi"
+        },
+        "oldest": {
+          "exact": "Oldest reading: {when}, {network}",
+          "at_least": "Oldest reading: at least {when}, {network}",
+          "unknown": "Oldest reading: I do not know when, {network}"
+        },
+        "only": {
+          "label": "Show one network",
+          "all": "All"
+        },
+        "legend": {
+          "label": "What the picture means",
+          "passes_on": "Passes others on",
+          "passes_on_text": "a hub, router, proxy or stick",
+          "backbone": "Backbone",
+          "backbone_text": "in its network's colour",
+          "weak": "Weak link",
+          "sleeps": "Sleeps"
+        },
+        "tile": {
+          "zigbee": "Zigbee: {count}.",
+          "zwave": "Z-Wave: {count}.",
+          "thread": "Thread and Matter: {count}.",
+          "bluetooth": "Bluetooth: {count}.",
+          "wifi": "Wi-Fi: {count}.",
+          "hub": "Through a hub I cannot see into: {count}.",
+          "unread": "Nothing I read says how they talk: {count}.",
+          "weak": "With a weak way in: {count}."
+        },
+        "side": {
+          "title": "How your home talks",
+          "lead": "Devices: {devices}. Networks I read: {networks}.",
+          "say": "I draw the backbone of each network: the way in of every device that passes others on, not every link. None of them has a weak way in that I can see.",
+          "say_weak": "I draw the backbone of each network: the way in of every device that passes others on, not every link. Devices with a weak way in: {count}.",
+          "per_network": "Per network",
+          "devices": "Devices: {count}",
+          "weak": "Weak: {count}",
+          "none_weak": "None weak",
+          "cannot_see": "What I cannot see",
+          "not_read": "I could not read {network}",
+          "hub": "{hub} keeps its own network",
+          "hub_text": "Home Assistant only hears the hub, not how the devices behind it reach it. Devices drawn without a line: {count}.",
+          "no_routes": "{network} says how well, not which way",
+          "no_routes_text": "It tells how well each last message arrived, not the way it took. Its devices carry how strong, and no line.",
+          "bluetooth": "Bluetooth has no lines here",
+          "bluetooth_text": "A device carries how well the proxy Home Assistant uses hears it. Every proxy that hears it is on the device's own page.",
+          "unread": "Nothing I read says how these talk: {count}",
+          "unread_text": "Like devices on your network, or in the cloud. They are drawn plain, without a line.",
+          "pick": "Pick a network",
+          "pick_text": "above the picture to see its devices and lines alone."
+        },
+        "weak": {
+          "title": "Weak links",
+          "intro": "Weak: {count}. These first, because they are the ones that drop out.",
+          "none": "None. Every way in I can read is strong or okay."
+        },
+        "weak_row": {
+          "link": "{device} only just reaches {to}.",
+          "link_none": "{device} hardly reaches {to}.",
+          "link_unnamed": "{device} only just reaches the next step home.",
+          "signal": "Home Assistant only just hears {device}.",
+          "signal_none": "Home Assistant hardly hears {device}.",
+          "tried_at": "The last message of {device} did not get there. It broke at {at}.",
+          "tried_unknown": "The last message of {device} did not get there. Nobody says where it broke.",
+          "in_area": "In {area}.",
+          "no_room": "In no room yet.",
+          "network": "{network}."
+        },
+        "empty": {
+          "title": "Nothing talks over a network I read",
+          "text": "I read Zigbee, Z-Wave, Thread and Matter, and Bluetooth. None of them is set up here, or they have nothing to tell yet.",
+          "rooms": "Back to Rooms"
         }
       }
     }

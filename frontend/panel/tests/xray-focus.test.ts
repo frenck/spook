@@ -1209,6 +1209,8 @@ describe("how old the route is", () => {
     );
   });
 
+  // The cases of `test_older` in `tests/test_xray_links.py`: the backend
+  // and the page give one route one age.
   it("takes the older of two, and unknown over both", () => {
     const early = { at: "2026-12-04T08:00:00Z", exact: false };
     const late = { at: "2026-12-04T10:00:00Z", exact: true };
@@ -1224,6 +1226,8 @@ describe("how old the route is", () => {
     });
   });
 
+  // The cases of `test_older_is_exact_only_when_both_are` in
+  // `tests/test_xray_links.py`.
   it("says at least when the other hop is only at least, even a later one", () => {
     // Measured at 10:00 or before: it may be older than the exact 08:00.
     const exact = { at: "2026-12-04T08:00:00Z", exact: true };

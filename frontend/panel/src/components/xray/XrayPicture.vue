@@ -6,6 +6,10 @@
  *
  * On top of it, where it does not move along: where you are, zoom, and the
  * legend.
+ *
+ * A lens draws its own on the same house: its tiles, the corner of No room
+ * yet, what goes over all of them, and its legend, each in a slot. Without
+ * them, the squares of Rooms.
  */
 import { computed, useTemplateRef } from "vue";
 import { useHass } from "../../hass";
@@ -146,13 +150,20 @@ const place = (box: {
         <span aria-hidden="true">{{ t("xray.empty_floor") }}</span>
       </div>
 
-      <XrayTile
-        v-for="tile in layout.tiles"
-        :key="tile.area.id"
-        :tile="tile"
-        :floor="floorOf.get(tile.area.id)"
-        :heard="heardOf(tile.area)"
-      />
+      <template v-for="tile in layout.tiles" :key="tile.area.id">
+        <slot
+          name="tile"
+          :tile="tile"
+          :floor="floorOf.get(tile.area.id)"
+          :heard="heardOf(tile.area)"
+        >
+          <XrayTile
+            :tile="tile"
+            :floor="floorOf.get(tile.area.id)"
+            :heard="heardOf(tile.area)"
+          />
+        </slot>
+      </template>
 
       <RouterLink
         v-if="layout.corner"
@@ -174,14 +185,16 @@ const place = (box: {
           {{ t("xray.corner.title") }}
           <span class="xray-count ms-auto">{{ home.noRoom.length }}</span>
         </span>
-        <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
-          <span
-            v-for="device in home.noRoom"
-            :key="device.id"
-            class="xray-square"
-            :data-mark="device.mark"
-          />
-        </span>
+        <slot name="corner">
+          <span class="mt-2.5 flex flex-wrap gap-1.25" aria-hidden="true">
+            <span
+              v-for="device in home.noRoom"
+              :key="device.id"
+              class="xray-square"
+              :data-mark="device.mark"
+            />
+          </span>
+        </slot>
         <span
           class="mt-auto flex items-center gap-1 pt-2 text-[12px] font-semibold text-(--xray-primary)"
           aria-hidden="true"
@@ -221,6 +234,9 @@ const place = (box: {
         {{ t("xray.no_floors.title") }}
         <small class="ms-1">{{ t("xray.no_floors.text") }}</small>
       </p>
+
+      <!-- What a lens draws over the house, moving along with it. -->
+      <slot name="world" />
     </div>
 
     <!-- What floats on the picture: it does not move along. -->
@@ -261,26 +277,28 @@ const place = (box: {
       />
     </div>
 
-    <ul
-      class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-[11px] sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
-      :aria-label="t('xray.legend.label')"
-      @pointerdown.stop
-      @wheel.stop
-    >
-      <li
-        v-for="item in legend"
-        :key="item.mark"
-        class="flex items-center gap-2"
+    <slot name="legend">
+      <ul
+        class="xray-float absolute bottom-4 left-4 flex max-w-[calc(100%-6rem)] flex-wrap items-center gap-x-2.5 gap-y-1 px-2.5 py-2 text-[11px] sm:gap-x-4 sm:gap-y-1.5 sm:px-3.5 sm:py-2.5 sm:text-[12.5px] font-semibold text-(--xray-text)"
+        :aria-label="t('xray.legend.label')"
+        @pointerdown.stop
+        @wheel.stop
       >
-        <span class="xray-square" :data-mark="item.mark" aria-hidden="true" />
-        {{ item.label }}
-        <span
-          v-if="item.text"
-          class="font-normal text-(--xray-dimmed) max-sm:hidden"
+        <li
+          v-for="item in legend"
+          :key="item.mark"
+          class="flex items-center gap-2"
         >
-          {{ item.text }}
-        </span>
-      </li>
-    </ul>
+          <span class="xray-square" :data-mark="item.mark" aria-hidden="true" />
+          {{ item.label }}
+          <span
+            v-if="item.text"
+            class="font-normal text-(--xray-dimmed) max-sm:hidden"
+          >
+            {{ item.text }}
+          </span>
+        </li>
+      </ul>
+    </slot>
   </div>
 </template>

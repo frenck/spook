@@ -1,0 +1,213 @@
+<script setup lang="ts">
+/**
+ * Beside the Connections lens: how the home talks, in words. Per network,
+ * how many devices and how many weak, with the age of its oldest reading.
+ * Then what I cannot see: a hub that keeps its own network, a network I
+ * could not read, one that tells how well, not which way.
+ */
+import { computed } from "vue";
+import { useNow } from "../../composables/now";
+import { useStrings } from "../../composables/strings";
+import { useHass } from "../../hass";
+import type { Icon } from "../../spook-icons";
+import type { Connections } from "../../xray-connections";
+import { WAY_ICONS } from "../../xray-connections-icons";
+import { ageSentence, protocolName } from "../../xray-connections-words";
+import { problemSentence } from "../../xray-route-words";
+import SpookGhost from "../SpookGhost.vue";
+
+const props = defineProps<{
+  connections: Connections;
+  /** Beside the list: no networks to pick there. */
+  inList?: boolean;
+}>();
+const t = useStrings();
+const hass = useHass();
+const now = useNow();
+
+const language = computed(() => hass.value.language || "en");
+
+const weakDevices = computed(() =>
+  props.connections.protocols.reduce((sum, each) => sum + each.weak, 0),
+);
+
+const rows = computed(() =>
+  props.connections.protocols.map((summary) => ({
+    ...summary,
+    name: protocolName(summary.protocol, t),
+    age: ageSentence(summary.measured, language.value, now.value, t),
+    // Strength in words: weak ones counted, never "fine" without a reading.
+    tail:
+      summary.weak > 0
+        ? t("xray.connections.side.weak", { count: summary.weak })
+        : summary.measured === undefined
+          ? t("xray.focus.route.strength.unknown")
+          : t("xray.connections.side.none_weak"),
+  })),
+);
+
+interface Unseen {
+  key: string;
+  icon: Icon;
+  title: string;
+  text: string;
+}
+
+const unseen = computed((): Unseen[] => {
+  const said: Unseen[] = [];
+  for (const summary of props.connections.protocols) {
+    for (const source of summary.problems) {
+      said.push({
+        key: `problem:${source.entry_id}`,
+        icon: WAY_ICONS[summary.protocol],
+        title: t("xray.connections.side.not_read", { network: source.title }),
+        text: problemSentence(source, t),
+      });
+    }
+  }
+  for (const hub of props.connections.hidden) {
+    said.push({
+      key: `hub:${hub.id}`,
+      icon: WAY_ICONS.hub,
+      title: t("xray.connections.side.hub", { hub: hub.name }),
+      text: t("xray.connections.side.hub_text", { count: hub.devices }),
+    });
+  }
+  for (const summary of props.connections.protocols) {
+    if (summary.devices === 0 || summary.routes) {
+      continue;
+    }
+    const network = protocolName(summary.protocol, t);
+    said.push({
+      key: `no_routes:${summary.protocol}`,
+      icon: WAY_ICONS[summary.protocol],
+      title:
+        summary.protocol === "bluetooth"
+          ? t("xray.connections.side.bluetooth")
+          : t("xray.connections.side.no_routes", { network }),
+      text:
+        summary.protocol === "bluetooth"
+          ? t("xray.connections.side.bluetooth_text")
+          : t("xray.connections.side.no_routes_text"),
+    });
+  }
+  const unread = [...props.connections.devices.values()].filter(
+    (device) => device.way === "unread",
+  ).length;
+  if (unread > 0) {
+    said.push({
+      key: "unread",
+      icon: WAY_ICONS.unread,
+      title: t("xray.connections.side.unread", { count: unread }),
+      text: t("xray.connections.side.unread_text"),
+    });
+  }
+  return said;
+});
+</script>
+
+<template>
+  <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-connections-side>
+    <div>
+      <h2
+        class="font-display text-2xl font-bold tracking-tight text-highlighted"
+      >
+        {{ t("xray.connections.side.title") }}
+      </h2>
+      <p class="mt-1 text-[13.5px] text-muted">
+        {{
+          t("xray.connections.side.lead", {
+            devices: connections.devices.size,
+            networks: connections.protocols.length,
+          })
+        }}
+      </p>
+    </div>
+
+    <div
+      class="flex items-center gap-3.5 rounded-xl border border-default bg-muted p-4"
+    >
+      <SpookGhost :light="!hass.themes.darkMode" mood="happy" :size="58" />
+      <p class="text-[13.5px] leading-snug text-default">
+        {{
+          weakDevices > 0
+            ? t("xray.connections.side.say_weak", { count: weakDevices })
+            : t("xray.connections.side.say")
+        }}
+      </p>
+    </div>
+
+    <section v-if="rows.length > 0">
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.connections.side.per_network") }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li
+          v-for="row in rows"
+          :key="row.protocol"
+          class="flex items-start gap-2.5 py-2.5 text-[13px]"
+          :data-way="row.protocol"
+          :data-xray-network="row.protocol"
+        >
+          <UIcon
+            :name="WAY_ICONS[row.protocol]"
+            class="mt-0.5 size-4.5 shrink-0 text-(--xray-way)"
+          />
+          <span class="min-w-0 flex-1 leading-snug">
+            <span class="font-semibold text-highlighted">{{ row.name }}</span>
+            <span class="ms-1.5 text-muted">
+              {{ t("xray.connections.side.devices", { count: row.devices }) }}
+            </span>
+            <span class="block text-[12px] text-dimmed">{{ row.age }}</span>
+          </span>
+          <span
+            class="shrink-0 text-[12px]"
+            :class="row.weak > 0 ? 'font-semibold text-warning' : 'text-dimmed'"
+          >
+            {{ row.tail }}
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="unseen.length > 0">
+      <h3
+        class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+      >
+        {{ t("xray.connections.side.cannot_see") }}
+      </h3>
+      <ul class="divide-y divide-default">
+        <li
+          v-for="row in unseen"
+          :key="row.key"
+          class="flex items-start gap-3 py-3"
+          :data-xray-unseen="row.key"
+        >
+          <span
+            class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
+          >
+            <UIcon :name="row.icon" class="size-4" />
+          </span>
+          <span class="min-w-0 flex-1 text-[13px] leading-snug">
+            <strong class="block font-semibold text-highlighted">
+              {{ row.title }}
+            </strong>
+            <span class="text-muted">{{ row.text }}</span>
+          </span>
+        </li>
+      </ul>
+    </section>
+
+    <p
+      v-if="!inList"
+      class="rounded-xl border border-dashed border-accented px-4 py-3 text-[12px] leading-snug text-dimmed"
+    >
+      <strong class="font-semibold text-muted">
+        {{ t("xray.connections.side.pick") }}
+      </strong>
+      {{ t("xray.connections.side.pick_text") }}
+    </p>
+  </aside>
+</template>

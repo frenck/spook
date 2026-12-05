@@ -6,19 +6,24 @@
  * Or the same home as a list, in words: floors, areas, devices. Which one
  * is in the address, so a link opens the view it was made in.
  *
+ * Through a lens: Rooms, the home as it is, or Connections, how each device
+ * reaches Home Assistant. The lens is in the address too.
+ *
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
  */
 import { computed } from "vue";
+import XrayBar from "../../components/xray/XrayBar.vue";
+import XrayConnections from "../../components/xray/XrayConnections.vue";
 import XrayList from "../../components/xray/XrayList.vue";
 import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
 import XrayPicture from "../../components/xray/XrayPicture.vue";
 import XrayProblem from "../../components/xray/XrayProblem.vue";
 import XraySide from "../../components/xray/XraySide.vue";
-import XrayViews from "../../components/xray/XrayViews.vue";
 import SpookGhost from "../../components/SpookGhost.vue";
 import { useStrings } from "../../composables/strings";
 import { useXrayOverview } from "../../composables/xray";
+import { useXrayLens } from "../../composables/xray-lens";
 import { useXrayView } from "../../composables/xray-view";
 import { navigateInHomeAssistant, useHass } from "../../hass";
 import { layoutHome, readHome, type DrawnArea } from "../../xray";
@@ -27,6 +32,7 @@ const t = useStrings();
 const hass = useHass();
 const { overview, problem, retrying, retry } = useXrayOverview();
 const { view, remember } = useXrayView();
+const lens = useXrayLens();
 
 // Where areas are made, in Home Assistant.
 const AREAS_PATH = "/config/areas/dashboard";
@@ -135,6 +141,14 @@ const openAreas = (event: MouseEvent) => {
       </div>
     </div>
 
+    <XrayConnections
+      v-else-if="lens === 'connections' && overview"
+      :home="home"
+      :overview="overview"
+      :view="view"
+      @choose="remember"
+    />
+
     <div
       v-else-if="view === 'list' && overview"
       class="min-h-0 flex-1 overflow-y-auto"
@@ -142,7 +156,8 @@ const openAreas = (event: MouseEvent) => {
       <XrayNoRoomHero view="list" :home="home" :overview="overview">
         <XrayList :home="home" :overview="overview">
           <template #views>
-            <XrayViews
+            <XrayBar
+              lens="rooms"
               :view="view"
               class="sm:ms-auto sm:shrink-0"
               @choose="remember"
@@ -168,9 +183,11 @@ const openAreas = (event: MouseEvent) => {
             :layout="layout"
             :heard-of="heardOf"
           />
-          <XrayViews
+          <XrayBar
+            lens="rooms"
             :view="view"
-            class="xray-float absolute top-4 right-4"
+            floating
+            class="absolute top-4 right-4 left-4"
             @choose="remember"
           />
         </div>

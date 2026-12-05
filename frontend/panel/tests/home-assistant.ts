@@ -37,6 +37,7 @@ import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
+import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
 import {
@@ -321,6 +322,10 @@ export const homeAssistant = (
       { code: string; message: string } | undefined,
     /** What `spook/xray/overview` answers: a home without anything yet. */
     xray: xrayOverview(),
+    /** What `spook/xray/links` answers: no network read. */
+    xrayLinks: { links: [], signals: [], sources: [] } as XrayLinks,
+    /** Set to make `spook/xray/links` fail with this error. */
+    refuseXrayLinks: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/xray/overview` fail with this error. */
     refuseXray: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/xray/subscribe` fail with this error. */
@@ -342,7 +347,8 @@ export const homeAssistant = (
   // Who follows Spook's settings.
   let onSettings: ((event: unknown) => void) | undefined;
   // Who follows X-ray.
-  let onXray: ((event: XrayEvent) => void) | undefined;
+  // Every follower of X-ray: a page can follow the home and its links both.
+  const onXray = new Set<(event: XrayEvent) => void>();
   // What the next `spook/rules/update` waits for, when a test holds it.
   let holdUpdate: Promise<void> | undefined;
   // What `spook/exclusions/add` and `remove` wait for, when a test holds them.
@@ -601,6 +607,11 @@ export const homeAssistant = (
           throw state.refuseXray;
         }
         return structuredClone(state.xray);
+      case "spook/xray/links":
+        if (state.refuseXrayLinks) {
+          throw state.refuseXrayLinks;
+        }
+        return structuredClone(state.xrayLinks);
       default:
         throw new Error(`Not faked: ${String(message.type)}`);
     }
@@ -679,11 +690,9 @@ export const homeAssistant = (
             if (state.refuseXraySubscribe) {
               throw state.refuseXraySubscribe;
             }
-            onXray = callback;
+            onXray.add(callback);
             return async () => {
-              if (onXray === callback) {
-                onXray = undefined;
-              }
+              onXray.delete(callback);
             };
           }
           if (message.type !== "spook/rules/subscribe") {
@@ -748,15 +757,21 @@ export const homeAssistant = (
       callback?.({ not_loaded: true });
     },
     /** Something in the home changed: X-ray's subscription ticks. */
-    tickXray: () => onXray?.({ changed: ["states"], areas: [] }),
+    tickXray: (event: XrayEvent = { changed: ["states"], areas: [] }) => {
+      for (const callback of [...onXray]) {
+        callback(event);
+      }
+    },
     /** Spook unloads: the last event of X-ray's subscription. */
     xrayUnloaded: () => {
-      const callback = onXray;
-      onXray = undefined;
-      callback?.({ not_loaded: true });
+      const callbacks = [...onXray];
+      onXray.clear();
+      for (const callback of callbacks) {
+        callback({ not_loaded: true });
+      }
     },
     /** Whether the panel follows X-ray right now. */
-    followsXray: () => onXray !== undefined,
+    followsXray: () => onXray.size > 0,
     /** Whether the panel follows Spook's settings right now. */
     followsSettings: () => onSettings !== undefined,
     /** Whether the panel follows the happiness right now. */
