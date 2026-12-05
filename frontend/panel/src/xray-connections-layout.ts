@@ -12,6 +12,7 @@
  */
 import {
   COLUMN_WIDTH,
+  type Box,
   type DrawnArea,
   type DrawnDevice,
   type Layout,
@@ -20,6 +21,7 @@ import {
 import {
   WAYS,
   type Backbone,
+  type ConnectionNode,
   type Connections,
   type ConnectedDevice,
   type Way,
@@ -46,6 +48,33 @@ const BOTTOM = 22;
 /** What No room yet says under its icons. */
 const CORNER_FOOT = 18;
 
+/**
+ * The box of nodes without a device: wider than a column, and wider still
+ * for a long name, up to a limit. A name is how someone knows their border
+ * router: past the limit it wraps, it is never cut off.
+ */
+const NODES_WIDTH = 210;
+const NODES_WIDEST = 320;
+/** What a row keeps beside its name: the box's edges and the icon. */
+const NODES_BESIDE = 60;
+/**
+ * About how wide a letter of a name is. On the wide side: a name taken for
+ * shorter than it is would wrap in a row too low for it.
+ */
+const NAME_LETTER = 7.8;
+/** From the house to the box, and from the box to No room yet. */
+const NODES_GAP = 28;
+/** Its title, over its first row. */
+const NODES_HEAD = 44;
+/** One node: its icon and its name, and each line more its name wraps to. */
+const NODES_ROW = 32;
+const NAME_LINE = 16;
+/**
+ * Room for what it says under its rows. The words wrap as they need: this
+ * only sizes the picture, nothing is placed under it.
+ */
+const NODES_FOOT = 72;
+
 /** A device's icon, placed: its middle. */
 export interface PlacedIcon {
   device: ConnectedDevice;
@@ -67,10 +96,26 @@ export interface PlacedBackbone {
   d: string;
 }
 
+/** A node without a device, placed: the middle of its icon, and its row. */
+export interface PlacedNode {
+  node: ConnectionNode;
+  x: number;
+  y: number;
+  /** How tall its row is, for a name that wraps. */
+  height: number;
+}
+
 export interface ConnectionsPicture {
+  /** The house, and the box of nodes beside it when there is one. */
+  width: number;
+  height: number;
   icons: PlacedIcon[];
   marks: PlacedMark[];
   lines: PlacedBackbone[];
+  /** The nodes without a device a line ends at, in a box of their own. */
+  nodes: { box: Box; icons: PlacedNode[] } | undefined;
+  /** No room yet: beyond the box of nodes, when there is one. */
+  corner: Box | undefined;
 }
 
 /** The runs of a tile: each network's devices together, in their order. */
@@ -199,6 +244,7 @@ export const placeConnections = (
 ): ConnectionsPicture => {
   const icons: PlacedIcon[] = [];
   const marks: PlacedMark[] = [];
+  const { nodes, corner } = placeNodes(layout, connections.nodes);
 
   const boxes = layout.tiles.map((tile) => ({
     key: tile.area.id,
@@ -207,8 +253,8 @@ export const placeConnections = (
     width: tile.width,
     devices: tile.area.devices,
   }));
-  if (layout.corner) {
-    boxes.push({ key: "", ...layout.corner, devices: noRoom });
+  if (corner) {
+    boxes.push({ key: "", ...corner, devices: noRoom });
   }
 
   for (const box of boxes) {
@@ -229,14 +275,112 @@ export const placeConnections = (
   const at = new Map(
     icons.map((icon) => [icon.device.id, [icon.x, icon.y] as [number, number]]),
   );
+  const nodeAt = new Map(
+    (nodes?.icons ?? []).map((icon) => [
+      icon.node.key,
+      [icon.x, icon.y] as [number, number],
+    ]),
+  );
   const lines: PlacedBackbone[] = [];
   for (const backbone of connections.backbones) {
     const from = at.get(backbone.from);
-    const to = at.get(backbone.to);
+    const to =
+      backbone.to === undefined
+        ? nodeAt.get(backbone.node ?? "")
+        : at.get(backbone.to);
     if (from && to) {
       lines.push({ backbone, d: curve(from, to) });
     }
   }
 
-  return { icons, marks, lines };
+  return {
+    width: Math.max(
+      layout.width,
+      nodes ? nodes.box.x + nodes.box.width + 20 : 0,
+      corner ? corner.x + corner.width + 20 : 0,
+    ),
+    height: nodes
+      ? Math.max(layout.height, nodes.box.y + nodes.box.height + 40)
+      : layout.height,
+    icons,
+    marks,
+    lines,
+    nodes,
+    corner,
+  };
+};
+
+/**
+ * The nodes without a device, in a box beside the house, level with No
+ * room yet: what has no room stands together. The box stands nearest the
+ * house and No room yet moves beyond it, so the lines to the box cross no
+ * box they have nothing to do with. Where a network reaches Home Assistant
+ * first, then by name.
+ */
+const placeNodes = (
+  layout: Layout,
+  nodes: ConnectionNode[],
+): Pick<ConnectionsPicture, "nodes" | "corner"> => {
+  if (nodes.length === 0) {
+    return { nodes: undefined, corner: layout.corner };
+  }
+
+  const sorted = [...nodes].sort(
+    (one, other) =>
+      Number(other.home) - Number(one.home) ||
+      one.name.localeCompare(other.name),
+  );
+  const longest = Math.max(...sorted.map((node) => node.name.length));
+  const width = Math.min(
+    NODES_WIDEST,
+    Math.max(NODES_WIDTH, Math.ceil(longest * NAME_LETTER) + NODES_BESIDE),
+  );
+  const rows = sorted.map(
+    (node) =>
+      NODES_ROW +
+      NAME_LINE *
+        (Math.max(
+          1,
+          Math.ceil((node.name.length * NAME_LETTER) / (width - NODES_BESIDE)),
+        ) -
+          1),
+  );
+  const height =
+    NODES_HEAD + rows.reduce((sum, row) => sum + row, 0) + NODES_FOOT;
+
+  // In the place of No room yet, unless the areas on no floor stand in
+  // that column under it and the box would reach them: then beyond it all.
+  const head = layout.looseHead?.beside ? layout.looseHead : undefined;
+  const fits =
+    layout.corner !== undefined &&
+    (head === undefined || layout.corner.y + height + 24 <= head.y);
+  const box = fits
+    ? { x: layout.corner!.x, y: layout.corner!.y, width, height }
+    : {
+        // The house's width has room after its last column already.
+        x: layout.width - 20 + NODES_GAP,
+        y:
+          layout.corner?.y ??
+          Math.min(104, ...layout.tiles.map((tile) => tile.y)),
+        width,
+        height,
+      };
+  const corner =
+    fits && layout.corner
+      ? { ...layout.corner, x: box.x + box.width + NODES_GAP }
+      : layout.corner;
+
+  let y = box.y + NODES_HEAD;
+  const icons = sorted.map((node, index) => {
+    const row = rows[index]!;
+    const placed = {
+      node,
+      x: box.x + INSET_X + ICON / 2,
+      y: y + row / 2,
+      height: row,
+    };
+    y += row;
+    return placed;
+  });
+  return { nodes: { box, icons }, corner };
 };

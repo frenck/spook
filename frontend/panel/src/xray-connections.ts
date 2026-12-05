@@ -88,12 +88,31 @@ export interface ConnectedDevice {
 export interface Backbone {
   key: string;
   protocol: Protocol;
-  /** Drawn devices: `to` is the end nearer Home Assistant. */
+  /** A drawn device. */
   from: string;
-  to: string;
+  /**
+   * The drawn device nearer Home Assistant. Undefined when that is a node
+   * without a device, like a Thread border router: then `node` is its key.
+   */
+  to: string | undefined;
+  node?: string;
   strength: XrayLinkStrength;
   /** Worked out from who hears whom: the likely way, not a sure one. */
   probably: boolean;
+}
+
+/**
+ * A node a network knows that Home Assistant has no device for, like a
+ * Thread border router: the end of a hop of the backbone, with no room.
+ */
+export interface ConnectionNode {
+  /** Its network's entry and its node, as `nodeKey` keys it. */
+  key: string;
+  protocol: Protocol;
+  /** The name it goes by on its network, or its address. */
+  name: string;
+  /** Where its network reaches Home Assistant. */
+  home: boolean;
 }
 
 export interface ProtocolSummary {
@@ -152,6 +171,8 @@ export interface Connections {
   /** Every drawn device, by ID. */
   devices: Map<string, ConnectedDevice>;
   backbones: Backbone[];
+  /** The nodes without a device a hop of the backbone ends at. */
+  nodes: ConnectionNode[];
   /** The networks with a device or a source, in the order of `PROTOCOLS`. */
   protocols: ProtocolSummary[];
   hidden: HiddenHub[];
@@ -567,7 +588,13 @@ export const readConnections = (
   // line per hop. A hop many routes cross gets the weakest reading of it.
   // Bluetooth has no backbone: a proxy hears, it passes nothing on to
   // another proxy.
+  //
+  // A hop may end at a node Home Assistant has no device for, like a Thread
+  // border router: that node gets a place of its own, so the line has an
+  // end. A hop between two such nodes stays out: the whole home draws the
+  // ways in of what it draws.
   const hops = new Map<string, Backbone>();
+  const nodes = new Map<string, ConnectionNode>();
   for (const link of links) {
     const from = drawnOf(link.from);
     const to = drawnOf(link.to);
@@ -575,19 +602,31 @@ export const readConnections = (
       !link.uses ||
       link.protocol === "bluetooth" ||
       from === undefined ||
-      to === undefined ||
       from === to ||
       !passesOnIn.has(JSON.stringify([link.protocol, from]))
     ) {
       continue;
     }
-    const key = JSON.stringify([link.protocol, from, to]);
+
+    let node: string | undefined;
+    if (to === undefined) {
+      node = nodeKey(link.entry_id, link.to_node);
+      nodes.set(node, {
+        key: node,
+        protocol: link.protocol as Protocol,
+        name: link.to_name ?? link.to_node,
+        home: (nodes.get(node)?.home ?? false) || link.to_home,
+      });
+    }
+
+    const key = JSON.stringify([link.protocol, from, to ?? node]);
     const known = hops.get(key);
     hops.set(key, {
       key,
       protocol: link.protocol as Protocol,
       from,
       to,
+      ...(node === undefined ? {} : { node }),
       strength: known ? weaker(known.strength, link.strength) : link.strength,
       probably: (known?.probably ?? true) && link.known_from === "hearing",
     });
@@ -655,6 +694,7 @@ export const readConnections = (
   return {
     devices,
     backbones: [...hops.values()],
+    nodes: [...nodes.values()],
     protocols,
     hidden,
     weak: weakWays(links, signals, drawnOf, nameOf, areas),

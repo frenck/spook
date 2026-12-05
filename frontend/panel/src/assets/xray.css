@@ -307,6 +307,18 @@
   background: color-mix(in oklab, var(--xray-primary) 6%, var(--xray-panel));
 }
 
+/*
+ * What a network knows and Home Assistant has no device for: beside No room
+ * yet, dashed like it, but nothing to select. Its words wrap: it grows.
+ */
+.xray-nodes {
+  border-radius: 14px;
+  border: 1.5px dashed var(--xray-border-2);
+  background: color-mix(in oklab, var(--xray-panel) 55%, transparent);
+  padding: 11px 12px 12px;
+  color: var(--xray-text);
+}
+
 .xray-head {
   font-size: 10.5px;
   font-weight: 700;

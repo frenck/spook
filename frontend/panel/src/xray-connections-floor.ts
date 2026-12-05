@@ -173,12 +173,16 @@ export const cutConnections = (
     .filter((hub) => behind.has(hub.id))
     .map((hub) => ({ ...hub, devices: behind.get(hub.id)! }));
 
+  const backbones = connections.backbones.filter(
+    (hop) => ids.has(hop.from) || (hop.to !== undefined && ids.has(hop.to)),
+  );
+  const ending = new Set(backbones.map((hop) => hop.node));
+
   return {
     ...connections,
     devices,
-    backbones: connections.backbones.filter(
-      (hop) => ids.has(hop.from) || ids.has(hop.to),
-    ),
+    backbones,
+    nodes: connections.nodes.filter((node) => ending.has(node.key)),
     protocols,
     hidden,
     weak: connections.weak.flatMap((way) => {

@@ -4,7 +4,12 @@ import type { XrayLinks, XraySignal } from "@spook/shared/websocket/xray-links";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { layoutHome, readHome } from "../src/xray";
-import { readConnections, weaker, weakest } from "../src/xray-connections";
+import {
+  isWeak,
+  readConnections,
+  weaker,
+  weakest,
+} from "../src/xray-connections";
 import {
   connectionSizes,
   curve,
@@ -1162,5 +1167,269 @@ describe("saying it", () => {
     expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
       "xray.connections.weak_row.link_home_none",
     );
+  });
+});
+
+describe("nodes without a device on the whole home", () => {
+  /** A Thread hop, from a device to a border router Home Assistant has no device for. */
+  const thread = (
+    from: string | null,
+    to: string | null,
+    overrides: Partial<XrayRealLink> = {},
+  ) =>
+    link(from, to, {
+      protocol: "thread",
+      source: "matter",
+      entry_id: "matter-entry",
+      unit: "rssi",
+      value: -60,
+      known_from: "hearing",
+      ...overrides,
+    });
+
+  const BORDER_ROUTER = {
+    to_node: "br-1",
+    to_name: "Kitchen border router",
+    to_home: true,
+  };
+
+  it("gives a border router without a device a place, with the way in of a router to it", () => {
+    const { overview, home: drawn } = home([
+      device("router", { integration: "matter" }),
+      device("lock", { integration: "matter", domain: "lock" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          thread("lock", "router", { known_from: "child" }),
+          thread("router", null, BORDER_ROUTER),
+        ],
+      }),
+    );
+
+    expect(connections.nodes).toEqual([
+      {
+        key: '["matter-entry","br-1"]',
+        protocol: "thread",
+        name: "Kitchen border router",
+        home: true,
+      },
+    ]);
+    expect(
+      connections.backbones.map((each) => [each.from, each.to, each.node]),
+    ).toEqual([["router", undefined, '["matter-entry","br-1"]']]);
+  });
+
+  it("gives no place to a node only a device that passes nothing on goes to", () => {
+    const { overview, home: drawn } = home([
+      device("lock", { integration: "matter", domain: "lock" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [thread("lock", null, { ...BORDER_ROUTER, strength: "weak" })],
+      }),
+    );
+
+    // On the whole home only those that pass others on get a line: the
+    // lock keeps its mark, the border router has no line to end.
+    expect(connections.nodes).toEqual([]);
+    expect(connections.backbones).toEqual([]);
+    expect(isWeak(connections.devices.get("lock")?.strength)).toBe(true);
+  });
+
+  it("leaves out a hop between two nodes, and Bluetooth", () => {
+    const { overview, home: drawn } = home([
+      device("proxy", { integration: "esphome" }),
+      device("tag", { integration: "bluetooth" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          thread(null, null, { from_node: "relay", ...BORDER_ROUTER }),
+          link("tag", "proxy", {
+            protocol: "bluetooth",
+            source: "bluetooth",
+            entry_id: "bt",
+          }),
+          link("proxy", null, {
+            protocol: "bluetooth",
+            source: "bluetooth",
+            entry_id: "bt",
+            to_node: "scanner",
+            to_home: true,
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.nodes).toEqual([]);
+  });
+
+  it("marks the drawn lock weak when the Thread link comes from its twin", () => {
+    const { overview, home: drawn } = home([
+      device("lock", { integration: "nuki", domain: "lock" }),
+      device("lock_matter", {
+        integration: "matter",
+        domain: "lock",
+        twin_of: "lock",
+      }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          thread("lock_matter", null, { ...BORDER_ROUTER, strength: "weak" }),
+        ],
+      }),
+    );
+
+    expect(isWeak(connections.devices.get("lock")?.strength)).toBe(true);
+  });
+
+  it("marks the lock weak when it is a part of a drawn device", () => {
+    const { overview, home: drawn } = home([
+      device("door", { integration: "matter", domain: "cover" }),
+      device("lock", {
+        integration: "matter",
+        domain: "lock",
+        part_of: "door",
+      }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [thread("lock", null, { ...BORDER_ROUTER, strength: "weak" })],
+      }),
+    );
+
+    expect(isWeak(connections.devices.get("lock")?.strength)).toBe(true);
+  });
+});
+
+describe("the place of nodes without a device on the whole home", () => {
+  const thread = (
+    from: string | null,
+    to: string | null,
+    overrides: Partial<XrayRealLink> = {},
+  ) =>
+    link(from, to, {
+      protocol: "thread",
+      source: "matter",
+      entry_id: "matter-entry",
+      known_from: "hearing",
+      ...overrides,
+    });
+
+  const draw = (links: XrayRealLink[], { noRoom = false } = {}) => {
+    const { overview } = home([
+      device("router", { integration: "matter" }),
+      device("lock", { integration: "matter", domain: "lock" }),
+    ]);
+    if (noRoom) {
+      // In no area: No room yet.
+      overview.devices.push(device("socket"));
+      overview.no_room = ["socket"];
+    }
+    const drawn = readHome(overview);
+    const connections = readConnections(drawn, overview, answer({ links }));
+    const layout = layoutHome(
+      drawn,
+      () => undefined,
+      connectionSizes(connections, drawn.noRoom),
+    );
+    return {
+      layout,
+      picture: placeConnections(layout, connections, drawn.noRoom),
+    };
+  };
+
+  it("puts them beside the house, and ends their lines at them", () => {
+    const { layout, picture } = draw([
+      thread("lock", "router", { known_from: "child" }),
+      thread("router", null, {
+        to_node: "br-1",
+        to_name: "Kitchen border router",
+        to_home: true,
+      }),
+    ]);
+    const box = picture.nodes!.box;
+    const [placed] = picture.nodes!.icons;
+    const router = picture.icons.find((icon) => icon.device.id === "router")!;
+
+    // Clear of everything the house draws, and the picture grows to hold it.
+    expect(box.x).toBeGreaterThanOrEqual(layout.width - 20);
+    expect(picture.width).toBeGreaterThanOrEqual(box.x + box.width);
+    expect(picture.height).toBeGreaterThanOrEqual(box.y + box.height);
+    expect(placed!.node.name).toBe("Kitchen border router");
+    expect(placed!.y).toBeGreaterThan(box.y);
+    expect(placed!.y).toBeLessThan(box.y + box.height);
+
+    const line = picture.lines.find((each) => each.backbone.node)!;
+    expect(line.d).toBe(curve([router.x, router.y], [placed!.x, placed!.y]));
+  });
+
+  const toRouter = (name: string) => [
+    thread("lock", "router", { known_from: "child" }),
+    thread("router", null, { to_node: "br-1", to_name: name, to_home: true }),
+  ];
+
+  it("stands nearest the house, with No room yet beyond it", () => {
+    const { layout, picture } = draw(toRouter("Kitchen border router"), {
+      noRoom: true,
+    });
+    const box = picture.nodes!.box;
+
+    // Where No room yet stood: a line to the box crosses no other box.
+    expect(box.x).toBe(layout.corner!.x);
+    expect(box.y).toBe(layout.corner!.y);
+    expect(picture.corner!.x).toBeGreaterThanOrEqual(box.x + box.width);
+    expect(picture.corner!.y).toBe(layout.corner!.y);
+    expect(picture.width).toBeGreaterThanOrEqual(
+      picture.corner!.x + picture.corner!.width,
+    );
+    // The devices in no room yet move along with it.
+    const socket = picture.icons.find((icon) => icon.device.id === "socket")!;
+    expect(socket.x).toBeGreaterThan(picture.corner!.x);
+  });
+
+  it("leaves No room yet where it is without such nodes", () => {
+    const { layout, picture } = draw([], { noRoom: true });
+
+    expect(picture.corner).toEqual(layout.corner);
+  });
+
+  it("grows wider for a long name, and lets a longer one wrap, never cut", () => {
+    const short = draw(toRouter("Kitchen border router")).picture.nodes!;
+    const long = draw(toRouter("Living room border router")).picture.nodes!;
+    const longest = draw(
+      toRouter(
+        "The border router in the cupboard under the stairs, next to the meter",
+      ),
+    ).picture.nodes!;
+
+    expect(long.box.width).toBeGreaterThan(short.box.width);
+    expect(longest.box.width).toBe(320);
+    expect(short.icons[0]!.height).toBe(long.icons[0]!.height);
+    // Its row grows for the lines its name wraps to, and so does the box.
+    expect(longest.icons[0]!.height).toBeGreaterThan(short.icons[0]!.height);
+    expect(longest.box.height - short.box.height).toBe(
+      longest.icons[0]!.height - short.icons[0]!.height,
+    );
+  });
+
+  it("draws no box, and the house as it is, without such nodes", () => {
+    const { layout, picture } = draw([]);
+
+    expect(picture.nodes).toBeUndefined();
+    expect(picture.width).toBe(layout.width);
+    expect(picture.height).toBe(layout.height);
   });
 });

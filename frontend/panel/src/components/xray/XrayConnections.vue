@@ -19,7 +19,16 @@ import type { XrayView } from "../../composables/xray-view";
 import { useHass } from "../../hass";
 import { layoutHome, type DrawnFloor, type Home } from "../../xray";
 import { deviceIcon } from "../../xray-area-icons";
-import { readConnections, isWeak, type Protocol } from "../../xray-connections";
+import {
+  MESH_NETWORK_ICON,
+  THREAD_BORDER_ROUTER_ICON,
+} from "../../spook-icons";
+import {
+  readConnections,
+  isWeak,
+  type ConnectionNode,
+  type Protocol,
+} from "../../xray-connections";
 import { WAY_ICONS } from "../../xray-connections-icons";
 import {
   connectionSizes,
@@ -70,6 +79,25 @@ const layout = computed(() =>
 const picture = computed(() =>
   layout.value && connections.value
     ? placeConnections(layout.value, connections.value, props.home.noRoom)
+    : undefined,
+);
+
+/** A border router of Thread by its own icon, any other node by its network's. */
+const nodeIcon = (node: ConnectionNode) =>
+  node.home && node.protocol === "thread"
+    ? THREAD_BORDER_ROUTER_ICON
+    : WAY_ICONS[node.protocol];
+
+// The house as large as what the lens draws on it: the box of nodes
+// without a device stands beside it.
+const sized = computed(() =>
+  layout.value && picture.value
+    ? {
+        ...layout.value,
+        width: picture.value.width,
+        height: picture.value.height,
+        corner: picture.value.corner,
+      }
     : undefined,
 );
 
@@ -187,7 +215,7 @@ const dashOf = (strength: string | null, probably: boolean) =>
       <XrayPicture
         class="min-w-0 flex-1"
         :home="home"
-        :layout="layout"
+        :layout="sized ?? layout"
         :heard-of="() => []"
         :floor-to="floorTo"
       >
@@ -206,8 +234,8 @@ const dashOf = (strength: string | null, probably: boolean) =>
         <template #world>
           <svg
             class="pointer-events-none absolute inset-0 overflow-visible"
-            :width="layout.width"
-            :height="layout.height"
+            :width="picture.width"
+            :height="picture.height"
             aria-hidden="true"
             data-xray-backbone
           >
@@ -268,6 +296,76 @@ const dashOf = (strength: string | null, probably: boolean) =>
             :data-xray-icon="icon.device.id"
           >
             <UIcon :name="deviceIcon(icon.device)" class="size-3.25" />
+          </span>
+
+          <!-- What a network knows and Home Assistant has no device for. -->
+          <section
+            v-if="picture.nodes"
+            class="xray-nodes absolute flex flex-col"
+            :style="{
+              left: `${picture.nodes.box.x}px`,
+              top: `${picture.nodes.box.y}px`,
+              width: `${picture.nodes.box.width}px`,
+              minHeight: `${picture.nodes.box.height}px`,
+            }"
+            data-xray-nodes
+          >
+            <h3
+              class="flex h-5 items-center gap-1.75 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
+            >
+              <UIcon
+                :name="MESH_NETWORK_ICON"
+                class="size-4.5 text-(--xray-muted)"
+                aria-hidden="true"
+              />
+              {{ t("xray.connections.nodes.title") }}
+            </h3>
+            <ul class="mt-[13px]">
+              <li
+                v-for="placed in picture.nodes.icons"
+                :key="placed.node.key"
+                class="flex flex-col justify-center ps-8"
+                :style="{
+                  height: `${placed.height}px`,
+                  opacity: faded(placed.node.protocol) ? 0.3 : undefined,
+                }"
+                :data-xray-node="placed.node.key"
+              >
+                <span
+                  class="text-[13px] leading-4 font-semibold break-words text-(--xray-text)"
+                >
+                  {{ placed.node.name }}
+                </span>
+                <span class="text-[11px] leading-3.5 text-(--xray-muted)">
+                  {{
+                    placed.node.home
+                      ? t("xray.connections.nodes.home")
+                      : t("xray.connections.nodes.on", {
+                          network: protocolName(placed.node.protocol, t),
+                        })
+                  }}
+                </span>
+              </li>
+            </ul>
+            <p class="mt-2 text-[12px] leading-4 text-(--xray-muted)">
+              {{ t("xray.connections.nodes.text") }}
+            </p>
+          </section>
+
+          <span
+            v-for="placed in picture.nodes?.icons ?? []"
+            :key="`node:${placed.node.key}`"
+            class="xray-icon"
+            :style="{
+              left: `${placed.x}px`,
+              top: `${placed.y}px`,
+              opacity: faded(placed.node.protocol) ? 0.3 : undefined,
+            }"
+            :data-way="placed.node.protocol"
+            data-passes-on
+            aria-hidden="true"
+          >
+            <UIcon :name="nodeIcon(placed.node)" class="size-3.25" />
           </span>
         </template>
 
