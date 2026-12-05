@@ -28,10 +28,12 @@ class SpookTool(AbstractSpookTool):
     title = "Spook's overview"
     description = (
         "A short summary of Spook's repair issues: how many are open and "
-        "ignored per kind, and the oldest open ones. Start here for 'how is "
-        "my house doing', then use spook__list_ghosts for the details. For "
-        "the layout of the house use spook__manifest, for what Home "
-        "Assistant itself reports broken use spook__health."
+        "ignored per kind, and the oldest open ones. Use it when someone asks "
+        "how their house or Home Assistant is doing, what is wrong, broken or "
+        "needs attention, or for a health check. Start here, then use "
+        "spook__list_ghosts for the details. For the layout of the house use "
+        "spook__manifest, for what Home Assistant itself reports broken use "
+        "spook__health."
     )
     annotations = READ_ONLY
 

@@ -28,8 +28,9 @@ class SpookTool(AbstractSpookTool):
     title = "Delete a sidebar shortcut"
     description = (
         "Remove one of Spook's sidebar shortcuts, from everybody's sidebar. "
-        "The page it opened stays where it is. Only Spook's own shortcuts: "
-        "to take another item out of the sidebar, hide it with "
+        "Use it when someone wants a shortcut or link that was added to the "
+        "sidebar gone. The page it opened stays where it is. Only Spook's own "
+        "shortcuts: to take another item out of the sidebar, hide it with "
         "spook__update_sidebar_item."
     )
     # The shortcut is gone, and only comes back by adding it again. Asked

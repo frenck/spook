@@ -40,10 +40,12 @@ class SpookTool(AbstractSpookTool):
     name = "spook__update_sidebar_shortcut"
     title = "Update a sidebar shortcut"
     description = (
-        "Change one of Spook's sidebar shortcuts: its name, its icon, the "
-        "page it opens, or whether it is for administrators only. Only what "
-        "is given changes, in everybody's sidebar straight away. A new path "
-        "is checked like spook__create_sidebar_shortcut checks one."
+        "Change one of Spook's sidebar shortcuts: its name, its icon, the page "
+        "it opens, or whether it is for administrators only. Use it when "
+        "someone wants a shortcut that was added to the sidebar renamed, given "
+        "another icon or pointed at another page. Only what is given changes, "
+        "in everybody's sidebar straight away. A new path is checked like "
+        "spook__create_sidebar_shortcut checks one."
     )
     # Only what is given changes, and the same change twice is the same
     # shortcut.

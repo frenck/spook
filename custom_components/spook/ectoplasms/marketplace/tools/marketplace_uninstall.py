@@ -82,13 +82,16 @@ class SpookTool(AbstractSpookMarketplaceTool):
     description = (
         "Uninstall a custom integration, dashboard card or resource, theme or "
         "template that was installed from Home Assistant's Marketplace, and "
-        "remove its files. This changes the house and cannot be undone other "
-        "than by installing it again, so only do it when the user asked for "
-        "it. An integration that is still set up has to be deleted under "
-        "Settings > Devices & services first. Use "
+        "remove its files. Use it when someone wants a custom integration, "
+        "card or theme from the Marketplace or HACS removed, uninstalled or "
+        "deleted. A card takes its dashboard resource with it, unless the "
+        "resources are set in YAML. This changes the house and cannot be "
+        "undone other than by installing it again, so only do it when the user "
+        "asked for it. An integration that is still set up has to be deleted "
+        "under Settings > Devices & services first. Use "
         "spook__marketplace_installed to see what is installed. The result "
-        "says whether Home Assistant needs a restart; this tool never "
-        "restarts it."
+        "says whether Home Assistant needs a restart; this tool never restarts "
+        "it."
     )
     annotations = ToolAnnotations(
         read_only=False, destructive=True, idempotent=True, open_world=True

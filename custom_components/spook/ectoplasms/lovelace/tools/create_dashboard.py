@@ -53,12 +53,14 @@ class SpookTool(AbstractSpookTool):
     name = "spook__create_dashboard"
     title = "Create a dashboard"
     description = (
-        "Create a new dashboard, like the dashboards page under Settings "
-        "does, stored by Home Assistant. It starts with one view with one "
+        "Create a new dashboard, like the dashboards page under Settings does, "
+        "stored by Home Assistant. Use it when someone wants a new dashboard, "
+        "Lovelace UI or page, for a room, a tablet on the wall or a topic, "
+        "like 'make me a garden dashboard'. It starts with one view with one "
         "empty section, 'sections.0', ready for spook__save_card. Add more "
-        "views with spook__save_view. The URL path is made from the title "
-        "when not given, like 'dashboard-garden'. One that is taken, by a "
-        "dashboard or a page of Home Assistant, is refused."
+        "views with spook__save_view. The URL path is made from the title when "
+        "not given, like 'dashboard-garden'. One that is taken, by a dashboard "
+        "or a page of Home Assistant, is refused."
     )
     prompt_hint = "Use spook__create_dashboard to make a new dashboard."
     # Asked twice, the second is refused: the URL path is taken by then.

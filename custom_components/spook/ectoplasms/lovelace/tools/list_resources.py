@@ -60,13 +60,15 @@ class SpookTool(AbstractSpookTool):
     name = "spook__list_resources"
     title = "List dashboard resources"
     description = (
-        "List the dashboard resources: the files a dashboard loads for "
-        "custom cards and styles, from the Marketplace, HACS or "
-        "/local. Each with its URL and type, whether it is loaded twice, "
-        "the custom cards named like its file and the dashboards using "
-        "those. Matching a card to a file by its name is a guess, said as "
-        "one. Custom cards the dashboards use that no file is named like "
-        "come apart: they can come from an integration, or from nowhere. "
+        "List the dashboard resources: the files a dashboard loads for custom "
+        "cards and styles, from the Marketplace, HACS or /local. Use it when "
+        "someone asks which custom cards, JavaScript modules or CSS styles "
+        "their dashboards load, where a custom card is used, or why one loads "
+        "twice. Each with its URL and type, whether it is loaded twice, the "
+        "custom cards named like its file and the dashboards using those. "
+        "Matching a card to a file by its name is a guess, said as one. Custom "
+        "cards the dashboards use that no file is named like come apart: they "
+        "can come from an integration, or from nowhere. "
         "spook__dashboard_problems has what Spook's repairs found."
     )
     prompt_hint = (

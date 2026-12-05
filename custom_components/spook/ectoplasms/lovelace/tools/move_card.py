@@ -172,16 +172,17 @@ class SpookTool(AbstractSpookTool):
     name = "spook__move_card"
     title = "Move a dashboard card"
     description = (
-        "Move one card of a dashboard made in the UI to another place: "
-        "another spot among the cards it is with, another section or stack, "
-        "or another view of the same dashboard. Give the card by its "
-        "position and its hash from spook__get_dashboard. Where it goes: "
-        "to_view for another view, into for a section or stack in there, "
-        "with into_hash, its hash, and index for its spot among the cards "
-        "there once the card left its old place. A view without a path "
-        "takes its hash as into_hash too. The card itself stays exactly as "
-        "it is, and so does everything else. A YAML dashboard is refused, "
-        "with the file it is in."
+        "Move one card of a dashboard made in the UI to another place: another "
+        "spot among the cards it is with, another section or stack, or another "
+        "view of the same dashboard. Use it when someone wants a card moved, "
+        "reordered or rearranged on their dashboard, like to the top or to "
+        "another tab. Give the card by its position and its hash from "
+        "spook__get_dashboard. Where it goes: to_view for another view, into "
+        "for a section or stack in there, with into_hash, its hash, and index "
+        "for its spot among the cards there once the card left its old place. "
+        "A view without a path takes its hash as into_hash too. The card "
+        "itself stays exactly as it is, and so does everything else. A YAML "
+        "dashboard is refused, with the file it is in."
     )
     # Nothing is lost by a move. Asked twice, the second finds another card
     # at the old position, and is refused for its hash.
