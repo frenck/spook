@@ -72,6 +72,7 @@ _ALLOWED_IMPORTS: Final = {
     "copy",
     "dataclasses",
     "datetime",
+    "functools",
     "re",
     "typing",
     "jinja2",
@@ -106,7 +107,12 @@ _ALLOWED_IMPORTS: Final = {
 _ONLY_THESE: Final = {
     "homeassistant.helpers": {"config_validation", "entity_registry"},
     "homeassistant.util": {"dt"},
-    "homeassistant.helpers.service": {"async_prepare_call_from_config"},
+    # Rendering a call, and reading what the actions say of their fields.
+    "homeassistant.helpers.service": {
+        "async_get_all_descriptions",
+        "async_get_cached_service_description",
+        "async_prepare_call_from_config",
+    },
 }
 
 

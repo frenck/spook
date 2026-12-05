@@ -40,6 +40,14 @@ from homeassistant.helpers.target import (
 )
 
 from ..trace_errors import safe_error_message
+from .checks import (
+    PLACEHOLDER,
+    PartlyKnown,
+    check_partly_known,
+    has_features,
+    required_features,
+)
+from .fields import async_first_entity_field
 from .plain import plain
 from .reading import NotKnown, check_reads, entity_ids_in, on_its_own, uses_random
 from .unknown import Unknown, noticing_unknown_reads, surely_there
@@ -86,6 +94,8 @@ _RUNS_SOMETHING_ELSE_ACTIONS: Final = frozenset(
 _HOMEASSISTANT_ON_ENTITIES: Final = frozenset(
     {"toggle", "turn_off", "turn_on", "update_entity"}
 )
+# Of those, the ones it hands on to the domain of each entity.
+_FORWARDED: Final = frozenset({"toggle", "turn_off", "turn_on"})
 
 # Calls that turn an automation off. By default that stops its runs, this
 # one too when it turns itself off: what comes after never runs.
@@ -112,7 +122,7 @@ _NOT_CHANGED: Final = frozenset(
 
 
 @dataclass(frozen=True, slots=True)
-class _Call:
+class _Call:  # pylint: disable=too-many-instance-attributes
     """One call, rendered as far as it is known."""
 
     path: str
@@ -122,6 +132,11 @@ class _Call:
     data: dict[str, Any]
     #: Why its data is not known, when it is not.
     data_unknown: str | None
+    #: The keys of its data whose values are not known.
+    unknown_keys: frozenset[str] = frozenset()
+    #: Its data and targets with what is not known as `PLACEHOLDER`, where
+    #: the data is not all known; None when that does not render.
+    probe: dict[str, Any] | None = None
     #: Its data as the action's schema hands it to the action, what the
     #: verdicts judge. None when the action has no schema.
     judged: dict[str, Any] | None = None
@@ -137,7 +152,7 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     row: dict[str, Any] = {"path": path}
     walk.steps.append(row)
 
-    params, data_unknown = _prepare(walk, config, path)
+    params, not_known = _prepare(walk, config, path)
     aimed_at = {**params["service_data"], **params["target"]}
     call = _Call(
         path=path,
@@ -148,13 +163,13 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
             for key, value in params["service_data"].items()
             if key not in _AIM_KEYS
         },
-        data_unknown=data_unknown,
+        **not_known,
     )
 
     row["call"] = call.name
-    if data_unknown is not None:
-        row["data"] = f"unknown: {data_unknown}"
-        walk.unsure.append(data_unknown)
+    if call.data_unknown is not None:
+        row["data"] = f"unknown: {call.data_unknown}"
+        walk.unsure.append(call.data_unknown)
     elif call.data:
         row["data"] = plain(call.data)
 
@@ -179,8 +194,13 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     elif call.data_unknown is not None:
         aimed_at = _as_the_schema_splits_it(walk, call, aimed_at)
 
-    reached = _entities(walk, call.domain, aimed_at)
+    reached, named = _entities(walk, call.domain, aimed_at)
+    refused = _check_features(walk, row, call, reached, named)
     _end_if_not_followed(call, set(reached), path)
+
+    # Only once the checks before it acts let the call through: those see
+    # what earlier steps changed, not what this one does.
+    await _async_taint_unknown_entities_handed(walk, call)
 
     # Read before the verdicts taint what this call changes.
     changed_before = walk.taint.read([walk.entity_id]) if walk.entity_id else None
@@ -188,6 +208,9 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
         _judge_entities(walk, row, call, reached)
     else:
         _judge_without_entities(walk, row, call)
+
+    if refused is not None:
+        raise refused
 
     _end_if_it_stops_itself(walk, call, set(reached), path, changed_before)
 
@@ -209,8 +232,11 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
 
 def _prepare(
     walk: Walk, config: dict[str, Any], path: str
-) -> tuple[dict[str, Any], str | None]:
-    """Return the call rendered, and why its data is not known, if it is not.
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return the call rendered, and what of its data is not known.
+
+    The latter as the fields of `_Call` it fills: `data_unknown`,
+    `unknown_keys` and `probe`.
 
     What it calls and what it aims at have to be known: without them there
     is no telling what the step does at all. Data that is not known still
@@ -228,11 +254,24 @@ def _prepare(
             ) from None
 
     data_unknown: str | None = None
+    unknown_keys: frozenset[str] = frozenset()
+    probe_config: dict[str, Any] | None = None
     try:
         _check_known(walk, _part(config, _DATA_KEYS))
     except NotKnown as err:
         data_unknown = err.why
-        config = _only_what_data_aims_at(walk, config, path, err.why)
+        probe_config = {
+            **config,
+            **{
+                key: _with_placeholders(walk, config[key])
+                for key in _DATA_KEYS
+                if key in config
+            },
+        }
+        config, unknown_keys = _only_what_data_aims_at(walk, config, path, err.why)
+        if not unknown_keys:
+            # What was not known, a later mapping of the data replaces.
+            data_unknown = None
 
     with noticing_unknown_reads() as touched:
         try:
@@ -245,7 +284,46 @@ def _prepare(
                 raise StepError(message, stops_always=False) from None
     if touched:
         raise Ended(CANNOT_TELL, at=path, why=touched[0].reason)
-    return params, data_unknown
+
+    probe = None
+    if unknown_keys and probe_config is not None:
+        probe = _render_probe(walk, probe_config)
+    return params, {
+        "data_unknown": data_unknown,
+        "unknown_keys": unknown_keys,
+        "probe": probe,
+    }
+
+
+def _with_placeholders(walk: Walk, value: Any) -> Any:
+    """Return the value with what is not known in it as `PLACEHOLDER`.
+
+    The mappings and lists around it stay: a schema can tell a mapping
+    from a text, like media_player.play_media does with `media`.
+    """
+    if isinstance(value, dict) and all(isinstance(key, str) for key in value):
+        return {key: _with_placeholders(walk, inner) for key, inner in value.items()}
+    if isinstance(value, list):
+        return [_with_placeholders(walk, inner) for inner in value]
+    try:
+        _check_known(walk, value)
+    except NotKnown:
+        return PLACEHOLDER
+    return value
+
+
+def _render_probe(walk: Walk, config: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the data and targets of the probe rendered, None if that fails."""
+    with noticing_unknown_reads() as touched:
+        try:
+            params = on_its_own(
+                async_prepare_call_from_config, walk.hass, config, walk.variables
+            )
+        except HomeAssistantError:
+            return None
+    if touched:
+        return None
+    return {**params["service_data"], **params["target"]}
 
 
 def _check_known(walk: Walk, value: Any) -> None:
@@ -266,8 +344,8 @@ def _part(config: dict[str, Any], keys: tuple[str, ...]) -> dict[str, Any]:
 
 def _only_what_data_aims_at(
     walk: Walk, config: dict[str, Any], path: str, why: str
-) -> dict[str, Any]:
-    """Return the step with only what of its data is known, from data not all known.
+) -> tuple[dict[str, Any], frozenset[str]]:
+    """Return the step with only what of its data is known, and the keys not known.
 
     Data can aim too, like `data: {entity_id: light.hall}`, and that has to
     be known like a target: the brightness next to it not being known leaves
@@ -276,6 +354,10 @@ def _only_what_data_aims_at(
     those change all the same. Nothing judges it, the data is not known.
     """
     kept = {key: value for key, value in config.items() if key not in _DATA_KEYS}
+    known_by_key: dict[str, dict[str, Any]] = {}
+    unknown_keys: set[str] = set()
+    # In Home Assistant's order: data_template is merged over data, and what
+    # it says of a key wins, known or not.
     for key in _DATA_KEYS:
         if key not in config:
             continue
@@ -298,24 +380,22 @@ def _only_what_data_aims_at(
                 CANNOT_TELL, at=path, why=f"what it aims at is not known: {err.why}"
             ) from None
 
-        known = dict(aims)
+        known = known_by_key[key] = dict(aims)
         for inner, value in data.items():
             if inner in _AIM_KEYS:
                 continue
             try:
                 _check_known(walk, value)
             except NotKnown:
-                # An entity handed over that is not known can be any entity
-                # the action changes. Spook goes by the name of the field,
-                # like media_player_entity_id: a field named otherwise that
-                # holds entities is missed.
-                if "entity" in inner:
-                    walk.taint.add_everything(f"{path} hands over {inner}")
+                unknown_keys.add(inner)
+                for earlier in known_by_key.values():
+                    earlier.pop(inner, None)
                 continue
             known[inner] = value
-        if known:
-            kept[key] = known
-    return kept
+            unknown_keys.discard(inner)
+
+    kept.update({key: known for key, known in known_by_key.items() if known})
+    return kept, frozenset(unknown_keys)
 
 
 def _as_the_schema_splits_it(
@@ -339,6 +419,20 @@ def _as_the_schema_splits_it(
             why="what it aims at may not be valid, and the rest of its data is not known",
         ) from None
     return {**aimed_at, ATTR_ENTITY_ID: entity_ids}
+
+
+async def _async_taint_unknown_entities_handed(walk: Walk, call: _Call) -> None:
+    """Taint the house when the call hands over entities that are not known.
+
+    An entity handed over that is not known can be any entity the action
+    changes.
+    """
+    if call.unknown_keys and (
+        field := await async_first_entity_field(
+            walk.hass, call.domain, call.service, call.unknown_keys
+        )
+    ):
+        walk.taint.add_everything(f"{call.path} hands over {field}")
 
 
 def _end_if_not_followed(call: _Call, entity_ids: set[str], path: str) -> None:
@@ -439,8 +533,8 @@ def _runs_something_else(call: _Call, entity_ids: set[str]) -> bool:
 
 def _entities(
     walk: Walk, domain: str, aimed_at: dict[str, Any]
-) -> dict[str, str | None]:
-    """Return the entities the call reaches, with why one is passed by.
+) -> tuple[dict[str, str | None], set[str]]:
+    """Return the entities the call reaches, with why one is passed by, and the named.
 
     The way Home Assistant works them out for an entity action: named ones,
     and what an area, a device, a floor, a label or a group brings along. An
@@ -448,7 +542,7 @@ def _entities(
     one named outright that is no light, Home Assistant passes by.
     """
     if not _TARGET_KEYS.intersection(aimed_at):
-        return {}
+        return {}, set()
 
     hass = walk.hass
     # An entity_id of none names no entity, and leaves the rest as it is:
@@ -483,7 +577,95 @@ def _entities(
             reached[entity_id] = _SKIPPED_UNAVAILABLE
         else:
             reached[entity_id] = None
-    return reached
+    return reached, named
+
+
+def _check_features(
+    walk: Walk,
+    row: dict[str, Any],
+    call: _Call,
+    reached: dict[str, str | None],
+    named: set[str],
+) -> StepError | None:
+    """Hold the entities the call reaches to the features its action needs.
+
+    Home Assistant checks this before it calls any entity: one named outright
+    that lacks them stops the call with an error continue_on_error passes
+    over, like fan.turn_off on a fan that cannot turn off. One an area or a
+    device brings along, it passes by. Where an earlier step changes an
+    entity named outright, what it supports after is not known, also when it
+    supports it now: features can come and go with the state, like a media
+    player that can pause only while it plays.
+
+    Home Assistant's own turn_on, turn_off and toggle hand the call on to
+    the domain of each entity, naming every entity outright, also those an
+    area brings along. A domain whose entity lacks the features refuses its
+    own call, while the other domains act: that error is returned, to raise
+    once the rest is judged.
+    """
+    forwarded = call.domain == "homeassistant" and call.service in _FORWARDED
+    if forwarded:
+        named = set(reached)
+
+    refused: StepError | None = None
+    for entity_id, passed_by in reached.items():
+        state = walk.hass.states.get(entity_id)
+        if passed_by is not None or state is None:
+            continue
+
+        domain = split_entity_id(entity_id)[0] if forwarded else call.domain
+        name = f"{domain}.{call.service}"
+        if not (required := _required_features(walk, call.path, name, entity_id)):
+            continue
+
+        if (changed := walk.taint.read([entity_id])) is not None:
+            if entity_id in named:
+                raise Ended(
+                    CANNOT_TELL,
+                    at=call.path,
+                    why=f"whether {entity_id} supports {name} is not known: {changed}",
+                )
+            # The verdict says it is not known, as it reads a changed entity.
+            continue
+        if has_features(state, required):
+            continue
+
+        if entity_id not in named:
+            reached[entity_id] = _PASSED_BY
+            continue
+
+        row.setdefault("refused_by", entity_id)
+        error = StepError(f"{entity_id} does not support {name}.", stops_always=False)
+        if not forwarded:
+            raise error
+        refused = refused or error
+        # Its domain's call fails as a whole, before it reaches any entity.
+        reached.update(
+            dict.fromkeys(
+                (other for other in reached if split_entity_id(other)[0] == domain),
+                _REFUSES,
+            )
+        )
+    return refused
+
+
+def _required_features(
+    walk: Walk, path: str, name: str, entity_id: str
+) -> tuple[int, ...] | None:
+    """Return the features this action needs of the entity, None for none."""
+    domain, service = name.split(".", 1)
+    action = walk.hass.services.async_services_for_domain(domain).get(service)
+    if action is None:
+        return None
+
+    try:
+        return required_features(action)
+    except NotKnown as err:
+        raise Ended(
+            CANNOT_TELL,
+            at=path,
+            why=f"whether {entity_id} supports {name} is not known: {err.why}",
+        ) from None
 
 
 def _check_call(
@@ -516,7 +698,10 @@ def _check_call(
         raise StepError(row["invalid"], stops_always=True)
 
     action = hass.services.async_services_for_domain(call.domain).get(call.service)
-    if call.data_unknown is not None or action is None or action.schema is None:
+    if action is None or action.schema is None:
+        return None
+    if call.data_unknown is not None:
+        _check_partly_known(action.schema, call, row)
         return None
     try:
         processed = action.schema(dict(aimed_at))
@@ -524,6 +709,27 @@ def _check_call(
         row["invalid"] = safe_error_message(str(err))
         raise StepError(row["invalid"], stops_always=True) from None
     return processed if isinstance(processed, dict) else None
+
+
+def _check_partly_known(schema: Any, call: _Call, row: dict[str, Any]) -> None:
+    """Hold data not all known to the schema, as far as that can be told.
+
+    A key the action does not take is refused whatever the values next to
+    it; where the schema may refuse what is not known, the walk ends there.
+    """
+    try:
+        check_partly_known(schema, call.probe, call.unknown_keys)
+    except StepError as err:
+        row["invalid"] = err.message
+        raise
+    except PartlyKnown:
+        raise Ended(
+            CANNOT_TELL,
+            at=call.path,
+            why=(
+                f"whether the action takes its data is not known: {call.data_unknown}"
+            ),
+        ) from None
 
 
 def _as_handed_over(processed: dict[str, Any]) -> dict[str, Any]:
