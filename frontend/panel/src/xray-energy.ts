@@ -387,12 +387,29 @@ const nearestUp = (
 };
 
 /**
+ * The meter each meter counts in today, as the backend works out its
+ * `part_of_today`: the nearest one up that the energy settings have.
+ */
+export const partOfToday = (energy: XrayEnergy): Map<string, string | null> => {
+  const includedIn = new Map(
+    energy.meters.map((meter) => [meter.energy, meter.included_in]),
+  );
+  const all = new Set(energy.meters.map((meter) => meter.energy));
+  return new Map(
+    energy.meters.map((meter) => [
+      meter.energy,
+      nearestUp(includedIn, meter.energy, all),
+    ]),
+  );
+};
+
+/**
  * The meter each meter with power counts in right now, as the backend
  * works out its `part_of_now`: walking `included_in` up to the nearest
  * meter with power. By the energy statistic, so two meters on the same
  * power sensor stay two meters.
  */
-const partOfNow = (energy: XrayEnergy): Map<string, string | null> => {
+export const partOfNow = (energy: XrayEnergy): Map<string, string | null> => {
   const includedIn = new Map(
     energy.meters.map((meter) => [meter.energy, meter.included_in]),
   );

@@ -94,3 +94,81 @@
   color: var(--xray-text);
   font-weight: 650;
 }
+
+/*
+ * One room through the Energy lens: a device's number under its name, its
+ * box by how it counts. Counted: the lens's colour. Nothing adds it up:
+ * hollow and dashed. Measures nothing: quiet. A meter without a number:
+ * orange, with words, never colour alone.
+ */
+.xray-node-value {
+  margin-top: -6px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 17px;
+  color: var(--xray-highlighted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.xray-node[data-role] .xray-node-sub {
+  white-space: normal;
+}
+
+.xray-node[data-role="counted"] .xray-node-box {
+  border-color: color-mix(in oklab, var(--xray-fill) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--xray-fill) 14%, transparent);
+}
+
+.xray-node[data-role="not_counted"] .xray-node-box {
+  background: transparent;
+  border-style: dashed;
+}
+
+.xray-node[data-role="nothing"] .xray-node-box {
+  background: transparent;
+  border-color: var(--xray-border);
+  color: var(--xray-dimmed);
+}
+
+.xray-node[data-role="nothing"] .xray-node-name {
+  font-weight: 500;
+  color: var(--xray-muted);
+}
+
+.xray-node[data-missing] .xray-node-box {
+  border-color: var(--xray-warn);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--xray-warn) 16%, transparent);
+}
+
+.xray-node[data-missing] .xray-node-sub {
+  color: var(--xray-warn);
+}
+
+.xray-legend-box[data-mark="counted"] {
+  border-color: var(--xray-fill);
+  background: color-mix(in oklab, var(--xray-fill) 22%, var(--xray-panel-2));
+}
+
+.xray-legend-box[data-mark="not_counted"] {
+  background: transparent;
+  border-style: dashed;
+}
+
+.xray-legend-box[data-mark="nothing"] {
+  background: transparent;
+  border-color: var(--xray-border);
+}
+
+.xray-legend-box[data-mark="missing"] {
+  border-color: var(--xray-warn);
+  background: color-mix(in oklab, var(--xray-warn) 22%, var(--xray-panel-2));
+}
+
+/* The head of a group of parts: a way to the room of its meter. */
+a.xray-group-name:hover,
+a.xray-group-name:focus-visible {
+  color: var(--xray-primary);
+  outline: none;
+}

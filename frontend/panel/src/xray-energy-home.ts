@@ -111,7 +111,7 @@ export const areasOf = (home: Home): DrawnArea[] => [
 const MOST = 3;
 
 /** The device that stands for a physical thing: twins count once. */
-const standsFor = (overview: XrayOverview) => {
+export const standsFor = (overview: XrayOverview) => {
   const twinOf = new Map(
     overview.devices.map((device) => [device.id, device.twin_of ?? device.id]),
   );
@@ -150,6 +150,53 @@ const todayRooms = (today: XrayEnergyToday): Rooms =>
       },
     ]),
   );
+
+/** What a device uses: W now or kWh today, by the device it stands for. */
+export interface DeviceUsage {
+  value: number;
+  /** One of its meters has no number: the value is a lower bound. */
+  atLeast: boolean;
+}
+
+/**
+ * What each device uses, by the device it stands for. Twins are one
+ * device. Now groups them itself; Today's numbers come per device from the
+ * backend, and add up the way the settings count them. Without settings
+ * nothing adds up, so the biggest reading stays.
+ */
+export const deviceUsage = (
+  energy: XrayEnergy,
+  stand: (device: string) => string,
+  now: ReturnType<typeof powerNow> | undefined,
+  today: XrayEnergyToday | undefined,
+): Map<string, DeviceUsage> => {
+  const usage = new Map<string, DeviceUsage>();
+  const use = (device: string, value: number, atLeast: boolean) => {
+    const id = stand(device);
+    const before = usage.get(id);
+    usage.set(id, {
+      value:
+        before === undefined
+          ? value
+          : energy.set_up
+            ? before.value + value
+            : Math.max(before.value, value),
+      atLeast: atLeast || (before?.atLeast ?? false),
+    });
+  };
+  if (now) {
+    for (const [device, used] of devicesNow(energy, now.watts, stand)) {
+      use(device, used.value, used.atLeast);
+    }
+  } else if (today?.statistics) {
+    for (const [device, used] of Object.entries(today.devices)) {
+      if (used.kwh !== null) {
+        use(device, used.kwh, used.at_least);
+      }
+    }
+  }
+  return usage;
+};
 
 /**
  * Read the lens for the page. `states` for Now; `today` for Today, which
@@ -273,34 +320,7 @@ export const readEnergyHome = (
     }
   }
 
-  // Twins are one device. Now groups them itself; Today's numbers come per
-  // device from the backend, and add up the way the settings count them.
-  // Without settings nothing adds up, so the biggest reading stays.
-  const usage = new Map<string, { value: number; atLeast: boolean }>();
-  const use = (device: string, value: number, atLeast: boolean) => {
-    const id = stand(device);
-    const before = usage.get(id);
-    usage.set(id, {
-      value:
-        before === undefined
-          ? value
-          : energy.set_up
-            ? before.value + value
-            : Math.max(before.value, value),
-      atLeast: atLeast || (before?.atLeast ?? false),
-    });
-  };
-  if (now) {
-    for (const [device, used] of devicesNow(energy, now.watts, stand)) {
-      use(device, used.value, used.atLeast);
-    }
-  } else if (today?.statistics) {
-    for (const [device, used] of Object.entries(today.devices)) {
-      if (used.kwh !== null) {
-        use(device, used.kwh, used.at_least);
-      }
-    }
-  }
+  const usage = deviceUsage(energy, stand, now, today);
   const most = [...usage]
     .filter(([, used]) => used.value > 0)
     .sort(([, one], [, other]) => other.value - one.value)

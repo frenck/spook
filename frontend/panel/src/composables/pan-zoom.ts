@@ -57,12 +57,20 @@ const clamp = (value: number, low: number, high: number) =>
 /**
  * The view that shows the whole picture in the box, in the middle. Never
  * larger than life: a small home is not blown up.
+ *
+ * With `top`, the picture starts that far down the box instead, under what
+ * floats over it, in the middle only from side to side: a short picture
+ * starts where a tall one does.
  */
-export const fitView = (picture: Size, box: Size): View => {
+export const fitView = (picture: Size, box: Size, top?: number): View => {
+  const height =
+    top === undefined
+      ? box.height - 2 * FIT_MARGIN
+      : box.height - top - FIT_MARGIN;
   const scale = clamp(
     Math.min(
       (box.width - 2 * FIT_MARGIN) / picture.width,
-      (box.height - 2 * FIT_MARGIN) / picture.height,
+      height / picture.height,
       1,
     ),
     MIN_SCALE,
@@ -71,7 +79,7 @@ export const fitView = (picture: Size, box: Size): View => {
   return {
     scale,
     x: (box.width - picture.width * scale) / 2,
-    y: (box.height - picture.height * scale) / 2,
+    y: top ?? (box.height - picture.height * scale) / 2,
   };
 };
 
@@ -95,9 +103,16 @@ const prefersLessMotion = (): boolean =>
   typeof window.matchMedia === "function" &&
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** How a picture fits its box. One object, so another way to fit is a key. */
+export interface PanZoomOptions {
+  /** Where the top of the picture goes when it fits, see `fitView`. */
+  top?: number;
+}
+
 export const usePanZoom = (
   box: Readonly<ShallowRef<HTMLElement | null | undefined>>,
   picture: Readonly<Ref<Size>>,
+  options: PanZoomOptions = {},
 ) => {
   const view = ref<View>({ scale: 1, x: 0, y: 0 });
   /** True once somebody moved the picture themselves. */
@@ -111,7 +126,7 @@ export const usePanZoom = (
       return;
     }
     gliding.value = glide && !prefersLessMotion();
-    view.value = fitView(picture.value, boxSize.value);
+    view.value = fitView(picture.value, boxSize.value, options.top);
   };
 
   /** Fit, from a button or a key: the picture is back where it started. */

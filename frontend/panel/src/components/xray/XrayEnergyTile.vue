@@ -100,7 +100,7 @@ const label = computed(() => {
     <!-- The name is the tile: when its number does not fit beside it, the
          number wraps to a line of its own. -->
     <span
-      class="flex min-h-5 flex-wrap items-center gap-x-1 gap-y-0.5 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
+      class="flex min-h-5 flex-wrap items-center gap-x-3 gap-y-0.5 text-[13.5px] leading-5 font-semibold text-(--xray-highlighted)"
       aria-hidden="true"
     >
       <span class="flex max-w-full min-w-0 items-start gap-1.75">
