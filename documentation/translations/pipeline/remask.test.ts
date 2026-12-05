@@ -7,7 +7,7 @@ import { assemble, lockPath, outputPath, plan } from "./assemble.ts";
 import type { Translation } from "./assemble.ts";
 import { files, OUTPUT, settings, today } from "./config.ts";
 import { glossary } from "./glossary.ts";
-import { readBundle, remask, writeBundle } from "./remask.ts";
+import { fit, readBundle, remask, writeBundle } from "./remask.ts";
 
 const translated = settings().languages.flatMap(({ code }) =>
   files(join(OUTPUT, code, "content"), ".md").map(
@@ -128,4 +128,10 @@ test("a section behind only because a glossary term went away is handed out", ()
     () => remask(changed, [id]),
     /no translation of the current English and corpus/,
   );
+});
+
+test("a section of only blank lines keeps the blank lines the English has", () => {
+  assert.equal(fit("", "\n"), "\n");
+  assert.equal(fit("\n\n", "\n"), "\n");
+  assert.equal(fit("Tekst", "\nText\n\n"), "\nTekst\n\n");
 });

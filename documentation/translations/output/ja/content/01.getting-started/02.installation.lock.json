@@ -5,68 +5,54 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3635befe31a26a0f",
-      "source": "8dbdf8249bf17a73",
+      "hash": "5335ce9a12bba9c0",
+      "source": "6bb983fa571785d5",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "intro",
-      "hash": "6a092e9c873a4d61",
-      "source": "1f743fbfea570c3e",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "requirements",
-      "hash": "feecca8d539e015b",
-      "source": "8bdb64fd68b6d1cd",
+      "hash": "b7f2f6d6b9d74f80",
+      "source": "f9055e4f9dd2998e",
       "glossary": {
         "Settings": "設定",
         "About": "概要"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "installation",
-      "hash": "836ae0942b71c8ec",
-      "source": "ed74e93d32c76387",
+      "hash": "8353878761bc2819",
+      "source": "64c4a1fa2f2e2e2d",
       "glossary": {
         "Settings": "設定",
         "Marketplace": "マーケットプレイス",
-        "I understand the risks and agree": "リスクを理解し、同意します",
-        "Continue": "続行",
-        "Install": "インストール",
-        "custom integration": "カスタム統合",
-        "integration": "統合",
-        "restart": "再起動"
+        "Install": "インストール"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "7d88743b0bad5626",
-      "source": "aec9b3d090bf5bba",
+      "hash": "1dbe75532e5894ad",
+      "source": "450f2aa2f9013bc0",
       "glossary": {
-        "Install": "インストール",
-        "Settings": "設定",
-        "Devices & services": "デバイスとサービス",
-        "+ Add integration": "+ 統合を追加",
         "Submit": "送信",
         "Finish": "完了",
-        "device": "デバイス",
-        "helper": "ヘルパー",
-        "integration": "統合",
-        "state": "状態",
-        "float": "浮動小数点数",
-        "list": "リスト"
+        "integration": "統合"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     }
   ]
 }

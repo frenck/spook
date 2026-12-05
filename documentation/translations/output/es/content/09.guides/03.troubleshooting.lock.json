@@ -25,12 +25,13 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "82d889e68d0bbf72",
-      "source": "fd0d23d75a623aba",
+      "hash": "647980a14676c2f6",
+      "source": "37d7d86ab1418496",
       "glossary": {
         "Settings": "Configuración",
         "Devices & services": "Dispositivos y servicios",
         "Repairs": "Reparaciones",
+        "Marketplace": "Marketplace",
         "dashboard": "panel de control",
         "device": "dispositivo",
         "integration": "integración",
@@ -39,8 +40,8 @@
         "repairs dashboard": "página de reparaciones",
         "unignore all": "restaurar todos"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "a-repair-is-wrong",
@@ -122,17 +123,16 @@
     },
     {
       "id": "an-action-is-not-in-the-list",
-      "hash": "b1372f0c15840573",
-      "source": "06496fd3ad74964b",
+      "hash": "06deaa68736696de",
+      "source": "10bbd8dbde6582ff",
       "glossary": {
         "action": "acción",
         "cover": "persiana",
         "integration": "integración",
-        "restart": "reiniciar",
         "list": "lista"
       },
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "searching-for-finds-no-trigger-or-condition",
