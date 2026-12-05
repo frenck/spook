@@ -113,6 +113,10 @@ const fetchJson = async <Answer>(
   return (await response.json()) as Answer;
 };
 
+// Own names only: `constructor` is no icon, and no set either.
+const ownProperty = (object: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(object, key);
+
 /**
  * Whether the icon is one this panel can draw: a set and a name, of a set
  * Home Assistant has right now. Anything else gets a placeholder, never the
@@ -124,7 +128,7 @@ export const canDraw = (icon: string | undefined): icon is string => {
   }
 
   const prefix = icon.split(":")[0]!;
-  return MDI_PREFIXES.includes(prefix) || prefix in customIconSets();
+  return MDI_PREFIXES.includes(prefix) || ownProperty(customIconSets(), prefix);
 };
 
 interface MdiPart {
@@ -180,8 +184,9 @@ const mdiDrawing = async (name: string): Promise<IconDrawing | undefined> => {
     );
     mdiChunks.set(file, chunk);
   }
-  const path = (await chunk)[name];
-  return path ? { path } : undefined;
+  const paths = await chunk;
+  const path = ownProperty(paths, name) ? paths[name] : undefined;
+  return typeof path === "string" && path ? { path } : undefined;
 };
 
 /**

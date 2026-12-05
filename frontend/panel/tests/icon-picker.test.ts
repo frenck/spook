@@ -127,6 +127,13 @@ describe("drawing an icon", () => {
     expect(await drawIcon("phu:hue-go")).toEqual({ path: "P-hue-go" });
   });
 
+  it("takes no name from what every object has", async () => {
+    expect(await drawIcon("mdi:constructor")).toBeUndefined();
+    expect(await drawIcon("mdi:__proto__")).toBeUndefined();
+    expect(canDraw("constructor:ghost")).toBe(false);
+    expect(canDraw("toString:ghost")).toBe(false);
+  });
+
   it("draws a set registered the older way, and lists none of it", async () => {
     expect(canDraw("old:clock")).toBe(true);
     expect(await drawIcon("old:clock")).toEqual({ path: "O-clock" });
