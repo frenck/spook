@@ -3,6 +3,8 @@
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import json
+
 import asyncio
 from typing import TYPE_CHECKING, Any
 
@@ -224,6 +226,11 @@ async def test_payloads_cleaned_and_cut(
             "house/log": b"y" * 500,
             "house/raw": b"\xff\xfe\x00",
             "house/lock": b"set user_code=1234 code_slot=3",
+            # A text field that holds JSON encoded twice: its keys are
+            # escaped, `\\"code\\"`.
+            "house/keypad": json.dumps(
+                {"event": json.dumps({"inner": json.dumps({"code": "5678"})})}
+            ).encode(),
         },
         topics=["zigbee2mqtt/bridge/info", "house/+"],
     )
@@ -236,8 +243,13 @@ async def test_payloads_cleaned_and_cut(
     assert payloads["house/raw"] == "<bytes of 3>"
     # A lock code in a text payload goes too; the slot it is for stays.
     assert payloads["house/lock"] == "set user_code=**REDACTED** code_slot=3"
+    # An escaped key is judged without its backslash.
+    assert payloads["house/keypad"] == {
+        "event": json.dumps({"inner": json.dumps({"code": "**REDACTED**"})})
+    }
     assert "hunter2" not in str(result.data)
     assert "1234" not in str(result.data)
+    assert "5678" not in str(result.data)
 
 
 async def test_a_broker_that_does_not_confirm(

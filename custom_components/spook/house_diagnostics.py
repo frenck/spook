@@ -173,6 +173,35 @@ def _quoted_end(text: str, start: int) -> tuple[int, bool]:
     return len(text), False
 
 
+def _escaped_quoted_end(text: str, start: int, quote: str) -> tuple[int, bool]:
+    r"""Return where a value in JSON that was encoded twice ends, and if it does.
+
+    The text is read in two layers. The outer one turns `\x` into `x`. The
+    inner one sees those characters: a backslash escapes what follows it, and
+    an unescaped quote closes the value. So `\\\"` is a quote inside the
+    value, and `\"` is the end. One pass, forward only.
+    """
+    escaping = False
+    position = start
+    length = len(text)
+    while position < length:
+        character = text[position]
+        if character == "\\" and position + 1 < length:
+            character = text[position + 1]
+            position += 2
+        else:
+            position += 1
+
+        if escaping:
+            escaping = False
+        elif character == "\\":
+            escaping = True
+        elif character == quote:
+            return position, True
+
+    return length, False
+
+
 def _container_end(text: str, start: int) -> int:
     """Return where the mapping, list or tuple that opens at start ends.
 
@@ -218,7 +247,9 @@ def _without_secret_values(
         start = found.end()
         kept.append(text[position:start])
         position = start
-        secret = is_secret(found["name"])
+        # An escaped key, `\"code\"`, is read with the backslash before its
+        # closing quote; the name is what comes before it.
+        secret = is_secret(found["name"].rstrip("\\"))
 
         if (prefix := _STRING_PREFIX.match(text, start)) is not None:
             quote_at = prefix.end()
@@ -239,16 +270,12 @@ def _without_secret_values(
             continue
 
         # A value in JSON that was encoded twice, `{\"password\": \"a b\"}`:
-        # its quotes are escaped, and it ends at the next escaped quote.
+        # its quotes are escaped, and it ends at the escaped quote that
+        # closes it, not one that is part of the value.
         escaped = text[start : start + 2]
         if secret and escaped in ('\\"', "\\'"):
-            end = text.find(escaped, start + 2)
-            if end == -1:
-                kept.append(REDACTED)
-                position = len(text)
-            else:
-                kept.append(f"{escaped}{REDACTED}{escaped}")
-                position = end + 2
+            position, closed = _escaped_quoted_end(text, start + 2, escaped[1])
+            kept.append(f"{escaped}{REDACTED}{escaped}" if closed else REDACTED)
             continue
 
         if text[start : start + 1] in ("{", "[", "("):

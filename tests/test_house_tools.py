@@ -847,6 +847,8 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "inside_quotes": 'message="login password=hunter2 user=bob"',
             "embedded": """login {'payload': '{"password": "hunter2"}'}""",
             "tuple": "login {'tokens': ('first-secret', 'second-secret')}",
+            "quote_in_encoded": "login "
+            + json.dumps({"payload": json.dumps({"password": 'open "sesame"'})}),
             "escaped_spaces": r'login {"payload": "{\"password\": \"open sesame\"}"}',
             "double_encoded": r'login {"payload": "{\"password\": \"hunter2\"}"}',
             "nested_login": (
@@ -892,6 +894,8 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "inside_quotes": f'message="login password={REDACTED} user=bob"',
         "embedded": f"""login {{'payload': '{{"password": "{REDACTED}"}}'}}""",
         "tuple": f"login {{'tokens': {REDACTED}}}",
+        "quote_in_encoded": "login "
+        + json.dumps({"payload": json.dumps({"password": REDACTED})}),
         "escaped_spaces": rf'login {{"payload": "{{\"password\": \"{REDACTED}\"}}"}}',
         "double_encoded": rf'login {{"payload": "{{\"password\": \"{REDACTED}\"}}"}}',
         "nested_login": f'login {{"credentials": {REDACTED}, "user": "bob"}}',
