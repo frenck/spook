@@ -33,13 +33,15 @@ class SpookTool(AbstractSpookTool):
     name = "spook__set_browser_tab"
     title = "Set the browser tab"
     description = (
-        "Set the title a browser tab shows for this Home Assistant, in "
-        "place of 'Home Assistant', like 'Beach house'. Handy with several "
-        "Home Assistants in as many tabs, or a tablet on the wall. It is the "
-        "name of Home Assistant installed as an app too. An empty title puts "
-        "Home Assistant's own back. Can also clear the icon, which deletes "
-        "the image that was uploaded for it. A new icon is uploaded by the "
-        "person, on the Settings page of Spook's panel: this tool cannot."
+        "Set the title a browser tab shows for this Home Assistant, in place "
+        "of 'Home Assistant', like 'Beach house'. Use it when someone wants "
+        "Home Assistant renamed in the browser tab or as an installed app, or "
+        "its own favicon or icon removed. Handy with several Home Assistants "
+        "in as many tabs, or a tablet on the wall. It is the name of Home "
+        "Assistant installed as an app too. An empty title puts Home "
+        "Assistant's own back. Can also clear the icon, which deletes the "
+        "image that was uploaded for it. A new icon is uploaded by the person, "
+        "on the Settings page of Spook's panel: this tool cannot."
     )
     # Clearing the icon deletes the uploaded image. Asked twice, the second
     # time there is nothing left to delete.

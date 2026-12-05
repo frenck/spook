@@ -35,9 +35,12 @@ class SpookTool(AbstractSpookMarketplaceTool):
         "List what is installed from Home Assistant's Marketplace: custom "
         "integrations, dashboard cards and resources, themes and templates, "
         "each with its installed and available version, whether an update "
-        "waits, and whether it waits for a restart. Answers 'what is "
-        "installed' and 'what can be updated'. Use "
-        "spook__marketplace_set_version next to update one."
+        "waits, and whether it waits for a restart. Use it when someone asks "
+        "what is installed from the Marketplace or HACS, which custom "
+        "integrations or cards they have, or what can be updated or is "
+        "outdated. Use spook__marketplace_set_version next to update one. For "
+        "updates of Home Assistant, apps and firmware, use spook__list_updates "
+        "instead."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

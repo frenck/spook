@@ -35,15 +35,17 @@ class SpookTool(AbstractSpookTool):
     name = "spook__update_sidebar_item"
     title = "Update a sidebar item"
     description = (
-        "Change one item of Home Assistant's sidebar, like History, Energy, "
-        "a dashboard or the page of an integration: its name, its icon, "
-        "whether it shows in the sidebar, and whether it is for "
-        "administrators only. For everybody who uses this Home Assistant, "
-        "the way the Sidebar page of Spook's panel does. Only what is given "
-        "changes. An empty title or icon, or reset, puts back what the item "
-        "came with. A name of its own is the same in every language. A "
-        "hidden item's page still opens by its address. Not for Spook's "
-        "sidebar shortcuts: those change with spook__update_sidebar_shortcut."
+        "Change one item of Home Assistant's sidebar, like History, Energy, a "
+        "dashboard or the page of an integration: its name, its icon, whether "
+        "it shows in the sidebar, and whether it is for administrators only. "
+        "Use it when someone wants a sidebar or menu item renamed, given "
+        "another icon, hidden, shown again or kept for administrators. For "
+        "everybody who uses this Home Assistant, the way the Sidebar page of "
+        "Spook's panel does. Only what is given changes. An empty title or "
+        "icon, or reset, puts back what the item came with. A name of its own "
+        "is the same in every language. A hidden item's page still opens by "
+        "its address. Not for Spook's sidebar shortcuts: those change with "
+        "spook__update_sidebar_shortcut."
     )
     # Only what is given changes, and the same change twice is the same item.
     annotations = ToolAnnotations(

@@ -139,11 +139,13 @@ class SpookTool(AbstractSpookTool):
     description = (
         "List what Spook's dashboard repairs found, by dashboard: cards "
         "pointing at entities, areas, actions, views and more that do not "
-        "exist, unknown icons and themes. Each with the view the repair "
-        "opens the editor at, the first one holding what it found. Problems "
-        "with the resources, like a custom card file that is missing or "
-        "loaded twice, come apart. These are the same open issues as "
-        "spook__list_ghosts lists, only the ones about dashboards; "
+        "exist, unknown icons and themes. Use it when someone asks what is "
+        "wrong or broken on their dashboards, why a card shows an error or "
+        "'Entity not available', or wants their Lovelace UI cleaned up. Each "
+        "with the view the repair opens the editor at, the first one holding "
+        "what it found. Problems with the resources, like a custom card file "
+        "that is missing or loaded twice, come apart. These are the same open "
+        "issues as spook__list_ghosts lists, only the ones about dashboards; "
         "spook__explain_ghost tells more about one."
     )
     prompt_hint = "Use spook__dashboard_problems for what is wrong in the dashboards."

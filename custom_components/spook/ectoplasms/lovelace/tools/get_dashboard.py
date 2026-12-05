@@ -201,11 +201,13 @@ class SpookTool(AbstractSpookTool):
     title = "Get a dashboard view or card"
     description = (
         "Show one view of a dashboard, or one card in it, never the whole "
-        "dashboard. A view comes with its cards in a line each: the "
-        "position path of the card, its type, what it is about and a hash. "
-        "Given a card position, that card comes back as written, to change "
-        "it with spook__save_card. The hash is what a change checks the "
-        "card is still the same by."
+        "dashboard. Use it when someone asks what is on a dashboard, view or "
+        "tab, what a card shows, or before changing, moving or deleting a "
+        "card. A view comes with its cards in a line each: the position path "
+        "of the card, its type, what it is about and a hash. Given a card "
+        "position, that card comes back as written, to change it with "
+        "spook__save_card. The hash is what a change checks the card is still "
+        "the same by."
     )
     prompt_hint = (
         "Use spook__get_dashboard to look inside a dashboard view, and at a "

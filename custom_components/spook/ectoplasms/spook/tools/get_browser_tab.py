@@ -24,12 +24,13 @@ class SpookTool(AbstractSpookTool):
     name = "spook__get_browser_tab"
     title = "Get the browser tab"
     description = (
-        "Tell the title and icon set for this Home Assistant in a browser: "
-        "the name a tab shows in place of 'Home Assistant', and the name of "
-        "Home Assistant installed as an app. Set on the Settings page of "
-        "Spook's panel. A title or icon that is null is not set, and Home "
-        "Assistant's own shows. The icon comes with the address it is "
-        "served at."
+        "Tell the title and icon set for this Home Assistant in a browser: the "
+        "name a tab shows in place of 'Home Assistant', and the name of Home "
+        "Assistant installed as an app. Use it when someone asks what the "
+        "browser tab title, page title, favicon or app name of their Home "
+        "Assistant is set to. Set on the Settings page of Spook's panel. A "
+        "title or icon that is null is not set, and Home Assistant's own "
+        "shows. The icon comes with the address it is served at."
     )
     annotations = READ_ONLY
 

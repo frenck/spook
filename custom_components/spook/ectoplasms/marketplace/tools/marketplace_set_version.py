@@ -35,12 +35,15 @@ class SpookTool(AbstractSpookMarketplaceTool):
     title = "Change a Marketplace version"
     description = (
         "Update something installed from Home Assistant's Marketplace to its "
-        "newest version, or install a given version of it: a newer one, or "
-        "an older one to go back to. This changes the house, so only do it "
+        "newest version, or install a given version of it: a newer one, or an "
+        "older one to go back to. Use it when someone wants a custom "
+        "integration, card or theme from the Marketplace or HACS updated, "
+        "upgraded, downgraded or rolled back. For other updates, use "
+        "spook__install_update instead. This changes the house, so only do it "
         "when the user asked for it. Use spook__marketplace_installed to see "
-        "what has an update, and spook__marketplace_info with "
-        "include_releases for the versions there are. The result says "
-        "whether Home Assistant needs a restart; this tool never restarts it."
+        "what has an update, and spook__marketplace_info with include_releases "
+        "for the versions there are. The result says whether Home Assistant "
+        "needs a restart; this tool never restarts it."
     )
     annotations = ToolAnnotations(
         read_only=False, destructive=True, idempotent=True, open_world=True
