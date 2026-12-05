@@ -158,7 +158,8 @@ const prefersLessMotion = (): boolean =>
 export interface PanZoomOptions {
   /**
    * Where the top of the picture goes when it fits, see `fitView`. Live,
-   * like the height of what floats over it: it fits again when it changes.
+   * like the height of what floats over it: it fits again when it changes,
+   * also with `fit`, which then reads it itself.
    */
   top?: MaybeRefOrGetter<number | undefined>;
   /** How the picture fits instead, for one that reads better wide than whole. */

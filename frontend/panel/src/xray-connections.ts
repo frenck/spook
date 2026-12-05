@@ -128,8 +128,8 @@ export interface WeakWay {
   /** For a hop of a node without a device on its way: that node's name. */
   via?: string;
   /**
-   * For a hop of a node without a device: the drawn devices whose way goes
-   * over it. Part of the home, like a floor, gives it to one of its own.
+   * The drawn devices whose way goes over it. Part of the home, like a
+   * floor, without the device whose hop it is gives it to one of its own.
    */
   leaning?: string[];
   strength: XrayLinkStrength;
@@ -732,17 +732,16 @@ const weakWays = (
     }
     let from = drawnOf(link.from);
     let via: string | undefined;
-    let leaning: string[] | undefined;
+    const leaning = [
+      ...new Set(
+        (link.behind ?? [])
+          .map((id) => drawnOf(id))
+          .filter((id) => id !== undefined),
+      ),
+    ];
     if (from === undefined) {
       // A node without a device, like a repeater Home Assistant does not
       // know: the row goes to the first device whose way goes over it.
-      leaning = [
-        ...new Set(
-          (link.behind ?? [])
-            .map((id) => drawnOf(id))
-            .filter((id) => id !== undefined),
-        ),
-      ];
       from = leaning[0];
       if (from === undefined) {
         continue;

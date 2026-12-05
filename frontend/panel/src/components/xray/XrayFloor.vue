@@ -299,13 +299,37 @@ const size = computed(() => ({
   width: picture.value?.width ?? 0,
   height: (picture.value?.height ?? 0) + BOTTOM,
 }));
-// Fills the width, right under the bar and the networks. The smallest a
-// name gets is 11 px of its 13: a floor wider than that pans.
-const fitToWidth = fitWidth({ top: 124, smallest: 11 / 13, largest: 1.15 });
-// Every line on a floor ends at Home Assistant: a floor too wide for the
-// box opens on the end where it is.
+// What floats over the picture: where you are, the lenses and the
+// networks. As tall as it is drawn: on a narrow screen it stacks.
+const bar = useTemplateRef<HTMLElement>("bar");
+const barHeight = ref(94);
+// The bar's own distance from the top, and some air under it.
+const BAR_TOP = 16;
+const BAR_GAP = 14;
+
+// The bar shows once the floor is read, not when the page mounts.
+watch(bar, (element, _, onCleanup) => {
+  if (!element || typeof ResizeObserver === "undefined") {
+    return;
+  }
+  const observer = new ResizeObserver(() => {
+    barHeight.value = element.offsetHeight || barHeight.value;
+  });
+  observer.observe(element);
+  onCleanup(() => observer.disconnect());
+});
+
+const underTheBar = computed(() => BAR_TOP + barHeight.value + BAR_GAP);
+
+// Fills the width, right under the bar. The smallest a name gets is 11 px
+// of its 13: a floor wider than that pans. Every line on a floor ends at
+// Home Assistant: a floor too wide for the box opens on the end where it is.
 const fitFloor = (placed: Size, space: Size) =>
-  fitToWidth(placed, space, picture.value?.home);
+  fitWidth({ top: underTheBar.value, smallest: 11 / 13, largest: 1.15 })(
+    placed,
+    space,
+    picture.value?.home,
+  );
 const {
   view: placing,
   transform,
@@ -317,7 +341,7 @@ const {
   canZoomOut,
   handlers,
   onClickCapture,
-} = usePanZoom(box, size, { fit: fitFloor });
+} = usePanZoom(box, size, { fit: fitFloor, top: underTheBar });
 
 const WIDTH = { strong: 2.6, medium: 1.6, weak: 2, none: 2 };
 const widthOf = (strength: string | null) =>
@@ -796,6 +820,7 @@ const place = (placed: {
 
         <!-- What floats on the picture: it does not move along. -->
         <div
+          ref="bar"
           class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col gap-2"
         >
           <div class="relative">

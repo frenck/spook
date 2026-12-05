@@ -348,6 +348,23 @@ describe("one floor", () => {
     expect(via?.area).toBe("Hallway");
   });
 
+  it("keeps a weak hop over a repeater upstairs for the device here that leans on it", () => {
+    const floor = read([
+      ...LINKS,
+      link("landing_plug", "coordinator", {
+        strength: "weak",
+        value: 40,
+        to_home: true,
+        behind: ["landing_plug", "hallway_plug"],
+      }),
+    ])!;
+    const over = floor.connections.weak.find(
+      (way) => way.via === "Landing plug",
+    );
+    expect(over?.device).toEqual({ id: "hallway_plug", name: "Hallway plug" });
+    expect(over?.area).toBe("Hallway");
+  });
+
   it("takes hearing over Bluetooth for no way to another floor", () => {
     const floor = read([
       link("hallway_plug", "coordinator", {

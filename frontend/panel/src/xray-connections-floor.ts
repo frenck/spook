@@ -182,8 +182,9 @@ export const cutConnections = (
       if (ids.has(way.device.id)) {
         return [way];
       }
-      // A hop of a node without a device is everyone's who leans on it:
-      // here it is the first of these that does.
+      // A hop of a device elsewhere, or of a node without one, is
+      // everyone's who leans on it: here it is the first of these that
+      // does, going over the one whose hop it is.
       const own = way.leaning?.find((id) => ids.has(id));
       return own === undefined
         ? []
@@ -192,6 +193,7 @@ export const cutConnections = (
               ...way,
               device: { id: own, name: devices.get(own)?.name ?? own },
               area: areaOf(own),
+              via: way.via ?? way.device.name,
             },
           ];
     }),
