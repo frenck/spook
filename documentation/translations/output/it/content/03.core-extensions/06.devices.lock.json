@@ -49,8 +49,8 @@
     },
     {
       "id": "disable-a-device",
-      "hash": "a849fbca9da7f22d",
-      "source": "473f955b9d11e437",
+      "hash": "2a9dd6f90eede976",
+      "source": "3c653d1606285c9d",
       "glossary": {
         "Disable": "Disabilita",
         "Add action": "Aggiungi azione",
@@ -71,6 +71,7 @@
         "script": "script",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
         "example actions in YAML": "esempi di azioni in YAML",
         "action properties": "proprietà dell'azione",
         "action data parameters": "parametri dei dati dell'azione",
@@ -88,12 +89,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "enable-a-device",
-      "hash": "24d046eb3756d5fc",
-      "source": "1b4557497f87f08e",
+      "hash": "ec85b1a672da7992",
+      "source": "d2232d25202d8a81",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Enable a device 👻": "Home Assistant Core Integration: Attiva un dispositivo 👻",
@@ -111,6 +112,7 @@
         "script": "script",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
+        "known limitations": "limiti noti",
         "example actions in YAML": "esempi di azioni in YAML",
         "action properties": "proprietà dell'azione",
         "action data parameters": "parametri dei dati dell'azione",
@@ -128,12 +130,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "update-a-device",
-      "hash": "aebb785ccb4e0033",
-      "source": "d99b2fa60e694fc5",
+      "hash": "e38f2c62eed25efe",
+      "source": "4419cdcfc72ca840",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Update a device 👻": "Home Assistant Core Integration: Aggiorna un dispositivo 👻",
@@ -176,7 +178,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

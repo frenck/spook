@@ -49,8 +49,8 @@
     },
     {
       "id": "disable-a-device",
-      "hash": "5073734e974af69c",
-      "source": "473f955b9d11e437",
+      "hash": "8decc98f50ebcf88",
+      "source": "3c653d1606285c9d",
       "glossary": {
         "Disable": "無効",
         "Add action": "アクションを追加",
@@ -71,6 +71,7 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -88,12 +89,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "enable-a-device",
-      "hash": "dc99a3adb4099431",
-      "source": "1b4557497f87f08e",
+      "hash": "3fd25de4b0cb89c2",
+      "source": "d2232d25202d8a81",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Enable a device 👻": "Home Assistant Core Integration: デバイスを有効化 👻",
@@ -111,6 +112,7 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -128,12 +130,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "update-a-device",
-      "hash": "041a54f96fb86dc2",
-      "source": "d99b2fa60e694fc5",
+      "hash": "9a01e84f950c744f",
+      "source": "4419cdcfc72ca840",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Update a device 👻": "Home Assistant Core Integration: デバイスを更新 👻",
@@ -176,7 +178,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",
