@@ -391,12 +391,15 @@ def readers_of(*modules: ModuleType) -> SimpleNamespace:
     By name, wherever they live: a reader that moves to another module is
     the same reader. Only what a module defines itself, not what it imports
     from another. A name two modules both define is a move half done: which
-    of the two answers would be chance, so it stops the comparison.
+    of the two answers would be chance, so it stops the comparison. Not a
+    private function: nobody asks it, so each module may keep its own. A
+    class always counts: answers are read by the name of theirs.
     """
     found: dict[str, Any] = {}
     for module in modules:
         for name, member in vars(module).items():
-            if not (inspect.isfunction(member) or inspect.isclass(member)):
+            is_reader = inspect.isfunction(member) and not name.startswith("_")
+            if not (is_reader or inspect.isclass(member)):
                 continue
             if member.__module__ != module.__name__:
                 continue

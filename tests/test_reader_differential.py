@@ -592,6 +592,27 @@ def test_a_reader_in_both_modules_is_a_half_done_move(script: ModuleType) -> Non
         script.readers_of(*modules)
 
 
+def test_a_helper_in_both_modules_is_no_reader(script: ModuleType) -> None:
+    """Test a private function both modules define is left alone.
+
+    Only public readers are asked, so a helper of the same name in each is
+    nobody's answer.
+    """
+
+    def _helper() -> None:
+        """Stand in for a helper."""
+
+    modules = []
+    for name in ("readers", "doubt"):
+        module = ModuleType(name)
+        helper = FunctionType(_helper.__code__, {}, "_helper")
+        helper.__module__ = name
+        vars(module)["_helper"] = helper
+        modules.append(module)
+
+    assert script.shape_of(script.readers_of(*modules))["template_readers"] == []
+
+
 def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     """Test the workflow runs on every module the readers import, and no other.
 
