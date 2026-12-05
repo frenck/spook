@@ -526,6 +526,33 @@ async def test_a_connection_that_drops_while_asked(
     assert [source.problem for source in found.sources] == [PROBLEM_COULD_NOT_READ]
 
 
+async def test_a_push_after_a_failed_read_is_the_answer(
+    hass: HomeAssistant, links: XrayLinks
+) -> None:
+    """Test a topology pushed after a read that failed is read, not asked again.
+
+    The ask that failed opted the connection in all the same: what it
+    sends is what the server knows, even while it answers nothing else.
+    """
+    house = await _house(hass)
+    matter = house.matter
+    matter.connection.answers = False
+    reading = hass.async_create_task(links.async_read())
+    await matter.connection.asked.wait()
+    for future in matter.client._result_futures.values():  # noqa: SLF001 # pylint: disable=protected-access
+        future.cancel()
+    assert [source.problem for source in (await reading).sources] == [
+        PROBLEM_COULD_NOT_READ
+    ]
+
+    matter.push()
+    found = await links.async_read()
+
+    assert [source.problem for source in found.sources] == [None]
+    assert found.links
+    assert matter.commands() == [_ASKED]
+
+
 async def test_how_old_each_link_is(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

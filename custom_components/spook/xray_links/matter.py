@@ -335,6 +335,10 @@ class MatterLinks(LinkReader):
         if server_info is None:
             return
 
+        # Only a connection that asked is sent one, even when the ask got no
+        # answer: what it sends is what the server knows, no need to ask.
+        self._following.asked_on = server_info
+
         # Built whole to compare: 0.8 ms for 60 devices, once per push.
         answered = _words(
             self._found(self._client, topology, server_info, self._following)
