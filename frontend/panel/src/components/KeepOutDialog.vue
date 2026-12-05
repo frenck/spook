@@ -95,13 +95,21 @@ const groupsNow = (): CommandPaletteGroup[] => [
   },
 ];
 
-// Built when the dialog opens, and again only when Spook's answer, the names
-// or the reach change. Not on every `hass`: Home Assistant sends a new one
-// for every state that changes, and Nuxt UI jumps back to the first item on
-// new groups. A busy sensor made the list impossible to scroll.
+// Built when the dialog opens, and again only when Spook's answer, the names,
+// the reach or the words change. Not on every `hass`: Home Assistant sends a
+// new one for every state that changes, and Nuxt UI jumps back to the first
+// item on new groups. A busy sensor made the list impossible to scroll. Its
+// `localize` stays the same until the strings or the language change.
 const groups = shallowRef<CommandPaletteGroup[]>([]);
 watch(
-  [open, () => props.answer, () => props.names, () => props.reach],
+  [
+    open,
+    () => props.answer,
+    () => props.names,
+    () => props.reach,
+    () => hass.value.localize,
+    () => hass.value.language,
+  ],
   () => {
     if (open.value) {
       groups.value = groupsNow();

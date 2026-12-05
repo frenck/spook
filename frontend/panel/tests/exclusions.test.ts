@@ -687,6 +687,24 @@ describe("changing the list on the page", () => {
     expect(highlighted()).toBe(before);
   });
 
+  it("speaks the new language when it changes while open", async () => {
+    const { hass } = homeAssistant();
+    const { wrapper, hassRef } = await mountPanel(hass, "/exclusions");
+    await wrapper.find("[data-keep-out-open]").trigger("click");
+    await flushPromises();
+
+    hassRef.value = {
+      ...hassRef.value,
+      language: "nl",
+      localize: (key: string) => `nl:${key}`,
+    };
+    await flushPromises();
+
+    expect(document.querySelector("[data-keep-out]")?.textContent).toContain(
+      "nl:component.spook.config_panel.exclusions_page.kinds.dashboard",
+    );
+  });
+
   it("makes the label again, and goes back to showing it", async () => {
     const { hass, state: ha, callWS } = homeAssistant();
     ha.exclusions.label_id = null;
