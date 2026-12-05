@@ -78,6 +78,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
             )
             return
 
-        model = await async_get_xray(hass).async_index()
+        # The model after the links: a device that joined while a network
+        # was read is on its own link.
         found = await links.async_read(msg.get("protocol"))
+        model = await async_get_xray(hass).async_index()
         connection.send_result(msg["id"], links_answer(model, found))
