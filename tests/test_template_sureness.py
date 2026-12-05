@@ -303,6 +303,7 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% macro m(f='A') %}{{ f.lower() }}{% endmacro %}{{ m(*['B']) }}",
         "{{ expand(['light.a', 'light.b'][1:]) }}",
         "{% set t = ['light.a', 'light.b'] %}{{ expand(t[1:]) }}",
+        "{% macro m(p) %}{{ p.lower() }}{% endmacro %}{% set f = 'A' %}{{ m(f) }}",
         "{{ area_entities('kitchen') | select('eq', 'light.a') | list }}",
         "{{ [1, 2] | select('eq', *wanted) | list | length }}",
         # A default no call runs.
@@ -434,6 +435,21 @@ def test_a_list_joined_with_itself_is_read_in_time() -> None:
     """
     template = "{% set t = ['A'] %}" + "{% set t = t + t %}" * 60
     template += "{{ (t | first).lower() }}"
+
+    started = time.perf_counter()
+    read_template(template)
+
+    assert time.perf_counter() - started < SECONDS_TO_READ
+
+
+def test_a_get_default_called_on_over_and_over_is_read_in_time() -> None:
+    """Test a `.get()` default called on over and over reads fast.
+
+    Added to the list kept for the container, each call would add it once
+    more, and every next call go over all of them again.
+    """
+    template = "{% set f = {} %}{% set g = f.get('x', 'A') %}"
+    template += "{{ g.lower() }}" * 8000
 
     started = time.perf_counter()
     read_template(template)
@@ -644,6 +660,17 @@ def test_a_list_joined_with_itself_is_read_in_time() -> None:
         "{{ items | selectattr('entity_id', 'eq', *wanted) | list }}",
         "{{ trigger.entity_id is eq(*wanted) }}",
         "{{ area_entities('kitchen') | select('eq', *wanted) | list }}",
+        # A macro turned into a function where it is called, or handed a
+        # name given another value too: what the call hands is not known.
+        (
+            "{% macro m(f='A', returns=none) %}{{ f.lower(trigger.payload, 'on') }}"
+            "{% do returns(true) %}{% endmacro %}"
+            "{{ (m | as_function)(f={'lower': is_state}) }}"
+        ),
+        (
+            "{% macro m(p) %}{{ p.lower(trigger.payload, 'on') }}{% endmacro %}"
+            "{% set f = 'A' %}{% set f = {'lower': is_state} %}{{ m(f) }}"
+        ),
         "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}{{ m(*[f]) }}",
         # What `autoescape` works out, and a recursive loop run again.
         "{% autoescape spooky() %}x{% endautoescape %}",

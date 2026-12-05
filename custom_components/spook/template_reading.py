@@ -964,6 +964,8 @@ _DICT = "dict"
 _ATTR = "attr"
 _COPY = "copy"
 _NAMESPACE = "namespace"
+# What may be anything at all, for `_written_holder`.
+_ANYTHING = "anything"
 # What makes one mapping of several, the later ones over the earlier.
 _COMBINE = "combine"
 
@@ -2300,6 +2302,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # `returns`.
         self._given_as: defaultdict[str, set[str]] = defaultdict(set)
         self._function_names: set[str] = set()
+        # The macros turned into a function and called where it is written:
+        # `(m | as_function)(...)`, not among `_calls`.
+        self._called_inline: set[str] = set()
+        # The macro parameters a call may hand what is not known where the
+        # macro is written, by identity: `_written_holder`.
+        self._unsettled: dict[int, _Env] = {}
         # The calls of call blocks, by identity: they hand over `caller`.
         self._block_calls: set[int] = set()
         # The names called that nothing in the template gives a value, where,
@@ -2498,6 +2506,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         for node in every_node(tree):
             if isinstance(node, nodes.CallBlock):
                 self._block_calls.add(id(node.call))
+            elif isinstance(node, nodes.Call) and (
+                (inline := _as_function_of(node.node)) is not None
+            ):
+                self._called_inline.add(inline)
             elif isinstance(node, nodes.Assign) and isinstance(node.target, nodes.Name):
                 given = node.node
                 source = _as_function_of(given) or (
@@ -2890,6 +2902,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 env,
                 default_runs=_left_out(calls, position, parameter.name),
             )
+            if not self._settled_at_calls(node.name, calls, position, parameter.name):
+                self._unsettled[id(inner)] = inner
 
         writing, self._writing = self._writing, False
         context, self._context = self._context, ("macro", node.name)
@@ -3196,6 +3210,32 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             [(value, env) for value in handed if value is not default or default_runs],
         )
 
+    def _settled_at_calls(
+        self, macro: str, calls: list[nodes.Call], position: int, parameter: str
+    ) -> bool:
+        """Return whether what the calls hand a parameter holds there what it holds here.
+
+        `_keep_handed` reads it with the names in force where the macro is
+        written. Not so for a call of the macro turned into a function where
+        it is written, `(m | as_function)(f=x)`, which is not among its
+        calls. Nor for a name the template gives another value too: at the
+        call it may hold that one.
+        """
+        if macro in self._called_inline:
+            return False
+
+        for call in calls:
+            handed = [call.args[position]] if position < len(call.args) else []
+            if (value := _keyword(call.kwargs, parameter)) is not None:
+                handed.append(value)
+            if any(
+                isinstance(part, nodes.Name) and self._bindings[part.name] > 1
+                for value in handed
+                for part in every_node(value)
+            ):
+                return False
+        return True
+
     def _spread_to(self, calls: list[nodes.Call], env: _Env | None) -> list[nodes.Node]:
         """Return what calls of a macro may hand any parameter with `*` or `**`."""
         return [
@@ -3284,7 +3324,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if self._may_change_before_the_call(callee.node, env):
             return False
         holds = self._written_holder(callee.node, env)
-        if holds == _NAMESPACE:
+        if holds in (_NAMESPACE, _ANYTHING):
             return False
         if holds is not None:
             return callee.attr in _METHODS_OF_MAPPINGS
@@ -3322,12 +3362,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         Followed through the names it is given, what it is picked from, and
         what hands its value on. A namespace wins: nothing of it is a method.
+        So does a macro parameter a call may hand what is not known here
+        (`_ANYTHING`).
         """
         found: str | None = None
         seen: set[int] = set()
         waiting = [(node, env)]
         while waiting:
             value, where = waiting.pop()
+            if (
+                isinstance(value, nodes.Name)
+                and (record := _in_force(value.name, where)) is not None
+                and self._unsettled.get(id(record)) is record
+            ):
+                return _ANYTHING
             if isinstance(value, nodes.Dict):
                 found = _DICT
             elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
@@ -3355,7 +3403,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return self._name_stands_for(value.name, env)
         if (member := _member_of(value)) is not None:
             holder, key, default = member
-            held = self._held_under(holder, key.key, env)
+            # A copy: the list is kept in `_held` for the next time.
+            held = list(self._held_under(holder, key.key, env))
             if default is not None and not _has_key(holder, key):
                 held.append((default, env))
             return held
