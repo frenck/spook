@@ -191,6 +191,14 @@ class TriggerData(dict[str, Any]):
         return self.missing(key)
 
 
+def surely_there(variables: Mapping[str, Any], name: str) -> bool:
+    """Return whether a variable is there for sure, not one a run may not set."""
+    if name not in variables:
+        return False
+    value = variables[name]
+    return not (isinstance(value, Unknown) and value.maybe_missing)
+
+
 @contextmanager
 def noticing_unknown_reads() -> Iterator[list[Unknown]]:
     """Note every unknown value used inside, also when the error was swallowed.

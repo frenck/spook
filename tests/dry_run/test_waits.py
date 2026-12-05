@@ -627,3 +627,139 @@ async def test_a_wait_template_that_stays_false_times_out(
     assert went_on["why"] == "it reads the house, after action/0 waits"
     assert ended["ends"] == "error"
     assert ended["at"] == "action/0"
+
+
+async def test_a_response_in_a_sequence_that_passes_errors(
+    hass: HomeAssistant,
+) -> None:
+    """Test continue_on_error around a call lets its response go missing too.
+
+    A failing call ends the sequence, and the step around it lets the error
+    pass: the run goes on after it without the response.
+    """
+    _register_forecasts(hass)
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "sequence": [
+                    {"action": "weather.get_forecasts", "response_variable": "forecast"}
+                ],
+                "continue_on_error": True,
+            },
+            {"variables": {"seen": "{{ forecast is defined }}"}},
+        ),
+    )
+
+    assert _step(answer, "action/1")["variables"]["seen"].startswith(
+        "unknown: it reads seen: it reads forecast"
+    )
+
+
+async def test_after_a_delay_an_unavailable_entity_may_be_back(
+    hass: HomeAssistant,
+) -> None:
+    """Test a light unavailable now is not passed by for sure after a wait."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {"delay": 60},
+            {"action": "light.turn_on", "target": {"entity_id": "light.porch"}},
+            {"action": "light.turn_on", "target": {"entity_id": "light.gone"}},
+        ),
+    )
+
+    assert _step(answer, "action/1")["entities"] == {
+        "light.porch": {"unknown": "it reads the house, after action/0 waits"}
+    }
+    assert _step(answer, "action/2")["entities"] == {
+        "light.gone": {"unknown": "it reads the house, after action/0 waits"}
+    }
+    assert answer["changes_nothing"] is None
+
+
+async def test_without_a_wait_an_unavailable_entity_is_passed_by(
+    hass: HomeAssistant,
+) -> None:
+    """Test a light unavailable now is passed by, with nothing waiting first."""
+    answer = await dry_run(
+        hass,
+        automation({"action": "light.turn_on", "target": {"entity_id": "light.porch"}}),
+    )
+
+    assert _step(answer, "action/0")["entities"] == {
+        "light.porch": "skipped_unavailable"
+    }
+    assert answer["changes_nothing"] is True
+
+
+async def test_a_trigger_that_fires_sets_its_variables(hass: HomeAssistant) -> None:
+    """Test the variables a trigger of a wait sets are unknown after it.
+
+    One that was there before is still there; one that was not may not be.
+    """
+    answer = await dry_run(
+        hass,
+        automation(
+            {"variables": {"level": 30}},
+            {
+                "wait_for_trigger": [
+                    {
+                        "trigger": "event",
+                        "event_type": "boo",
+                        "variables": {"level": 60, "who": "{{ trigger.event }}"},
+                    },
+                    {
+                        "trigger": "event",
+                        "event_type": "off",
+                        "enabled": False,
+                        "variables": {"never": 1},
+                    },
+                ],
+                "timeout": 30,
+            },
+            {
+                "variables": {
+                    "level_now": "{{ level }}",
+                    "is_there": "{{ level is defined }}",
+                    "who_there": "{{ who is defined }}",
+                    "never_there": "{{ never is defined }}",
+                }
+            },
+        ),
+    )
+
+    assert _step(answer, "action/1")["wait_for_trigger"][0]["variables"] == {
+        "level": 60,
+        "who": "{{ trigger.event }}",
+    }
+    seen = _step(answer, "action/2")["variables"]
+    assert seen["level_now"].startswith("unknown: it reads level_now: it reads level")
+    assert seen["is_there"] is True
+    assert seen["who_there"].startswith("unknown: it reads who_there: it reads who")
+    assert seen["never_there"] is False
+
+
+async def test_a_trigger_with_a_timeout_of_nothing_sets_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """Test a wait for a trigger with a timeout of 0 leaves the variables alone."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {"variables": {"level": 30}},
+            {
+                "wait_for_trigger": [
+                    {
+                        "trigger": "event",
+                        "event_type": "boo",
+                        "variables": {"level": 60},
+                    }
+                ],
+                "timeout": 0,
+            },
+            {"variables": {"level_now": "{{ level }}"}},
+        ),
+    )
+
+    assert _step(answer, "action/2")["variables"] == {"level_now": 30}

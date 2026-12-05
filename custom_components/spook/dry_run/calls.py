@@ -42,7 +42,7 @@ from homeassistant.helpers.target import (
 from ..trace_errors import safe_error_message
 from .plain import plain
 from .reading import NotKnown, check_reads, entity_ids_in, on_its_own, uses_random
-from .unknown import Unknown, noticing_unknown_reads
+from .unknown import Unknown, noticing_unknown_reads, surely_there
 from .verdicts import (
     ALREADY,
     EVERY_RUN,
@@ -71,8 +71,6 @@ _ACTION_KEYS: Final = (CONF_ACTION, CONF_SERVICE_TEMPLATE)
 _AIMED_KEYS: Final = (CONF_TARGET, ATTR_ENTITY_ID)
 _DRAWN: Final = "it is drawn at random"
 _DATA_KEYS: Final = (CONF_SERVICE_DATA, CONF_SERVICE_DATA_TEMPLATE)
-# What a variable holds before a call when it holds nothing.
-_NOTHING: Final = object()
 
 # Calls that run another automation or script, or a scene. Following them is
 # for a later round of the dry run; until then, the walk stops there.
@@ -194,13 +192,12 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
     _end_if_it_stops_itself(walk, call, set(reached), path, changed_before)
 
     if response_variable := config.get(CONF_RESPONSE_VARIABLE):
-        # With continue_on_error, a call the integration fails sets no
-        # response, and Spook cannot tell whether it fails. The variable
-        # keeps what it held before, so only one that held nothing for sure
-        # may be missing.
-        before = walk.variables.get(response_variable, _NOTHING)
-        maybe_missing = bool(config.get(CONF_CONTINUE_ON_ERROR)) and (
-            before is _NOTHING or (isinstance(before, Unknown) and before.maybe_missing)
+        # With continue_on_error, on this step or one around it, a call the
+        # integration fails sets no response, and the run goes on: Spook
+        # cannot tell whether it fails. The variable keeps what it held
+        # before, so only one that held nothing for sure may be missing.
+        maybe_missing = bool(walk.errors_pass) and not surely_there(
+            walk.variables, response_variable
         )
         why = f"it is the response of {path}, which only a real run gives"
         if maybe_missing:
@@ -612,10 +609,16 @@ def _verdict(
     outside its range: the call fails there. Ends the walk when whether it
     refuses is not known.
     """
-    if passed_by is not None:
+    if passed_by == _PASSED_BY:
         return passed_by
-    if (state := walk.hass.states.get(entity_id)) is None:
-        return _MISSING
+
+    # Missing or unavailable now, it may be back by the time the call is
+    # made, after an earlier step changes it or a wait.
+    state = walk.hass.states.get(entity_id)
+    if (passed_by is not None or state is None) and walk.taint.read(
+        [entity_id]
+    ) is None:
+        return passed_by or _MISSING
 
     # An earlier step changes it, or the data is not known: either way, what
     # the call does to it is not known. When the call could refuse it, and

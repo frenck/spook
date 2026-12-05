@@ -109,6 +109,7 @@ async def _async_walk_step(walk: Walk, step: dict[str, Any], path: str) -> None:
         raise Ended(CANNOT_TELL, at=path, why=f"Spook does not know a {kind} step")
 
     continue_on_error = step.get(CONF_CONTINUE_ON_ERROR, False)
+    walk.errors_pass += bool(continue_on_error)
     try:
         await handler(walk, step, path)
     except StepError as err:
@@ -126,6 +127,8 @@ async def _async_walk_step(walk: Walk, step: dict[str, Any], path: str) -> None:
         if not (end.how == ERROR and end.recoverable and continue_on_error):
             raise
         _note_error_passed_over(walk, path, end.details["error"])
+    finally:
+        walk.errors_pass -= bool(continue_on_error)
 
 
 def _note_error_passed_over(walk: Walk, path: str, message: str) -> None:

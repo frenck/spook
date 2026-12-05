@@ -23,9 +23,11 @@ import probatio
 from homeassistant.const import (
     CONF_CONTINUE_ON_TIMEOUT,
     CONF_DELAY,
+    CONF_ENABLED,
     CONF_PLATFORM,
     CONF_TIMEOUT,
     CONF_TRIGGER,
+    CONF_VARIABLES,
     CONF_WAIT_FOR_TRIGGER,
     CONF_WAIT_TEMPLATE,
 )
@@ -36,7 +38,7 @@ from homeassistant.helpers.template import Template
 from ..trace_errors import safe_error_message
 from .plain import plain
 from .reading import NotKnown, on_its_own, render, uses_random
-from .unknown import Unknown, noticing_unknown_reads, unknown_reads
+from .unknown import Unknown, noticing_unknown_reads, surely_there, unknown_reads
 from .walk import CANNOT_TELL, Ended, StepError
 
 if TYPE_CHECKING:
@@ -247,6 +249,9 @@ def _as_written(value: Any) -> Any:
     """Return part of a trigger the way it is written, templates as their text."""
     if isinstance(value, Template):
         return value.template
+    # Variables are validated into an object that holds them as written.
+    if hasattr(value, "as_dict"):
+        return _as_written(value.as_dict())
     if isinstance(value, dict):
         return {str(key): _as_written(inner) for key, inner in value.items()}
     if isinstance(value, (list, tuple)):
@@ -293,3 +298,30 @@ async def async_step_wait_for_trigger(
     if timeout is None:
         wait["remaining"] = None
     walk.variables.assign_parallel_protected("wait", wait)
+
+    # A trigger that fires hands its own variables on to the run. Whether
+    # one fired, and which, only the wait tells: a variable that was not
+    # there for sure before may still not be.
+    for name in _set_by_triggers(step[CONF_WAIT_FOR_TRIGGER]):
+        walk.variables[name] = Unknown(
+            name,
+            f"a trigger of {path} sets it, if one fires",
+            maybe_missing=not surely_there(walk.variables, name),
+        )
+
+
+def _set_by_triggers(triggers: list[dict[str, Any]]) -> list[str]:
+    """Return the names of the variables the triggers of a wait set, if they fire.
+
+    A trigger with a templated `enabled` may be set up, so it counts.
+    """
+    names: list[str] = []
+    for trigger in triggers:
+        if trigger.get(CONF_ENABLED, True) is False:
+            continue
+        variables = trigger.get(CONF_VARIABLES)
+        if variables is None:
+            continue
+        declared = variables.as_dict() if hasattr(variables, "as_dict") else variables
+        names.extend(name for name in declared if name not in names)
+    return names
