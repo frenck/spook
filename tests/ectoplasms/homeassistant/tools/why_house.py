@@ -28,10 +28,11 @@ class Light(LightEntity):
     _attr_supported_color_modes = frozenset({ColorMode.ONOFF})
     _attr_should_poll = False
 
-    def __init__(self, name: str) -> None:
-        """Start off."""
+    def __init__(self, name: str, *, registered: bool = True) -> None:
+        """Start off, in the entity registry unless asked not to be."""
         self._attr_name = name
-        self._attr_unique_id = name.lower().replace(" ", "_")
+        if registered:
+            self._attr_unique_id = name.lower().replace(" ", "_")
         self._attr_is_on = False
 
     async def async_turn_on(self, **kwargs: Any) -> None:  # noqa: ARG002

@@ -13,9 +13,13 @@ import pytest
 from homeassistant.util import dt as dt_util
 
 from custom_components.spook import why_tools
+from custom_components.spook.ectoplasms.homeassistant.tools.why_not import (
+    SpookTool as WhyNotTool,
+)
 from custom_components.spook.why_tools import (
     _row_summary,
     _summary_of_rows,
+    _verdict,
     describe_condition,
     describe_trigger,
     spoken_time,
@@ -180,6 +184,31 @@ def test_one_sentence_per_automation_most_telling_first() -> None:
     assert _row_summary({"name": "Quiet", "findings": []}) == (
         "Quiet has nothing on record in the window."
     )
+
+
+def test_the_verdict_comes_from_the_finding_the_summary_tells() -> None:
+    """Test the verdict and the summary rest on the same finding.
+
+    Every verdict there can be is in the description of the tool, so a model
+    knows the list.
+    """
+    row = {
+        "name": "Porch when dark",
+        "findings": [
+            {"finding": "acted", "detail": "It ran and called light.turn_on."},
+            {"finding": "condition_said_no", "detail": "It ran, but no."},
+        ],
+    }
+
+    assert _verdict(row) == "condition_failed"
+    assert _row_summary(row) == "Porch when dark ran, but no."
+    assert _verdict({"name": "Quiet", "findings": []}) == "cannot_tell"
+
+    verdicts = {*why_tools._VERDICTS.values(), why_tools.CANNOT_TELL}  # noqa: SLF001
+    for verdict in verdicts:
+        assert verdict in WhyNotTool.description
+    for finding in why_tools._TELLING:  # noqa: SLF001
+        assert _verdict({"findings": [{"finding": finding}]}) in verdicts
 
 
 def test_the_most_telling_automation_leads() -> None:
