@@ -34,7 +34,7 @@ const rows = computed(() =>
       icon: device ? deviceIcon(device) : "i-mdi-devices",
       sentence: weakSentence(way, t),
       detail: weakDetail(way, language.value, now.value, t),
-      word: strengthWord(way.strength, t),
+      word: strengthWord(way.strength, t, way.kind === "tried"),
     };
   }),
 );

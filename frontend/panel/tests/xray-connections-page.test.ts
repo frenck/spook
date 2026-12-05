@@ -340,6 +340,32 @@ describe("the Connections lens on the whole home", () => {
     expect(wrapper.find("[data-xray-lens=rooms]").exists()).toBe(true);
   });
 
+  it("says did not get there only for a try, and too weak for a reading", async () => {
+    const fake = kitchen();
+    fake.state.xrayLinks.links = [
+      link("plug", "coordinator", { to_home: true }),
+      // A reading of none: too weak, still heard.
+      link("sensor", "plug", { strength: "none", known_from: "child" }),
+      // A message tried over the plug, that did not get there.
+      link("coordinator", "plug", {
+        uses: false,
+        known_from: "tried",
+        strength: "none",
+      }),
+    ];
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=list&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-weak-row=sensor]").text()).toContain(
+      "strength.too_weak",
+    );
+    expect(wrapper.find("[data-xray-weak-row=coordinator]").text()).toContain(
+      "strength.none",
+    );
+  });
+
   it("says why when the links could not be read, and tries again on request", async () => {
     const fake = kitchen();
     fake.state.refuseXrayLinks = { code: "unknown_error", message: "Boom" };
