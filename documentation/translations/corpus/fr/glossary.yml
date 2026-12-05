@@ -24,6 +24,7 @@
 # - snooze: Spook's own action name, "Mettre en veille".
 terms:
   action: action
+  AI agent: agent IA
   alert: alerte
   area: pièce
   attribute: attribut

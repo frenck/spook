@@ -13,18 +13,19 @@
     },
     {
       "id": "intro",
-      "hash": "52b21dd06401e9b6",
-      "source": "28ef7a60f8166f22",
+      "hash": "68f40c020f39836a",
+      "source": "fb35064a2c0c7c06",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
         "your homie": "seu mano",
+        "AI agent": "agente de IA",
         "device": "dispositivo",
         "integration": "integração",
         "integration entry": "entrada da integração"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "check-what-you-use-first",
@@ -53,11 +54,13 @@
     },
     {
       "id": "remove-spook",
-      "hash": "e9f7b8aacf6840ff",
-      "source": "eac2d7aeef9d4871",
-      "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "hash": "3f86f46aa9301861",
+      "source": "9d90b5f1909773fd",
+      "glossary": {
+        "AI agent": "agente de IA"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "id-1-remove-the-helpers",

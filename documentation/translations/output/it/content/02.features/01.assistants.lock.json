@@ -5,49 +5,52 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "9c77cf3b4cb26f6a",
-      "source": "2263ce120dc6d3ae",
+      "hash": "a7be43bc0dd0a293",
+      "source": "cae5e200144050f6",
       "glossary": {
+        "AI agent": "agente IA",
         "automation": "automazione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "intro",
-      "hash": "c4ad73e3fcc221d8",
-      "source": "8966b82cf3afc16a",
+      "hash": "064b01f419143d10",
+      "source": "b2f2848f0f90a8b4",
       "glossary": {
         "Assist": "Assist",
+        "AI agent": "agente IA",
         "automation": "automazione",
         "repair": "riparazione",
         "user": "utente",
         "tools": "strumenti",
         "float": "decimale"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "using-them",
-      "hash": "4f2b0ec0c4d0e372",
-      "source": "a563e93542766f9d",
+      "hash": "6c0c25935385cfab",
+      "source": "c61d4093622e5871",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
+        "AI agent": "agente IA",
         "automation": "automazione",
         "issue": "problema",
         "repair": "riparazione",
         "user": "utente",
         "tools": "strumenti"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "the-tools",
-      "hash": "70b173cadf82b6dd",
-      "source": "8c6a0d80321b3a94",
+      "hash": "7d26cc9af834c0e1",
+      "source": "188478ad074400cc",
       "glossary": {
         "Tools": "Strumenti",
         "Settings": "Impostazioni",
@@ -57,6 +60,7 @@
         "Ignore": "Ignora",
         "Discovered": "Rilevato",
         "action": "azione",
+        "AI agent": "agente IA",
         "area": "area",
         "automation": "automazione",
         "blueprint": "progetto",
@@ -116,10 +120,11 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "4e67ad7f89600965",
-      "source": "6c9f499c07659d2f",
+      "hash": "02d865fd1c352c70",
+      "source": "a5312fdd79931d81",
       "glossary": {
         "action": "azione",
+        "AI agent": "agente IA",
         "automation": "automazione",
         "condition": "condizione",
         "entity": "entità",
@@ -132,7 +137,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "helpers",
@@ -151,18 +156,19 @@
     },
     {
       "id": "dashboards",
-      "hash": "f1c3821eb304bd10",
-      "source": "762c6e53147b9c9d",
+      "hash": "e8a86d34fded808d",
+      "source": "1eda2c88cf36dff2",
       "glossary": {
         "Settings": "Impostazioni",
+        "AI agent": "agente IA",
         "dashboard": "plancia",
         "icon": "icona",
         "repair": "riparazione",
         "made in the UI": "creato nell'interfaccia",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "energy",
@@ -301,22 +307,24 @@
     },
     {
       "id": "home-assistant-labs",
-      "hash": "316b64ae941175da",
-      "source": "1c31169a0dff27f1",
+      "hash": "6bdf5c850ed7aa7d",
+      "source": "62987d1405d2c7e0",
       "glossary": {
         "Settings": "Impostazioni",
         "System": "Sistema",
+        "AI agent": "agente IA",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "15f989652fe00366",
-      "source": "09ea65055ace898b",
+      "hash": "e8821a6301c55407",
+      "source": "9c3024426a0e458c",
       "glossary": {
         "action": "azione",
+        "AI agent": "agente IA",
         "condition": "condizione",
         "repair": "riparazione",
         "trigger": "attivazione",

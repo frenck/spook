@@ -5,46 +5,49 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "6379c7e8b1f15f75",
-      "source": "2263ce120dc6d3ae",
+      "hash": "d9e0ffdc97cd598a",
+      "source": "cae5e200144050f6",
       "glossary": {
+        "AI agent": "AI-agent",
         "automation": "automatisering"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "intro",
-      "hash": "de097eaaa0fdc1c6",
-      "source": "8966b82cf3afc16a",
+      "hash": "0a8b8a222aa73f76",
+      "source": "b2f2848f0f90a8b4",
       "glossary": {
         "Assist": "Assist",
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "repair": "reparatie",
         "user": "gebruiker"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "using-them",
-      "hash": "d2cda15b5d555f7d",
-      "source": "a563e93542766f9d",
+      "hash": "ab5440566e4351ed",
+      "source": "c61d4093622e5871",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "issue": "probleem",
         "repair": "reparatie",
         "user": "gebruiker"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "the-tools",
-      "hash": "466ad496b1958c23",
-      "source": "8c6a0d80321b3a94",
+      "hash": "947734d112de36f5",
+      "source": "188478ad074400cc",
       "glossary": {
         "Tools": "Hulpmiddelen",
         "Settings": "Instellingen",
@@ -54,6 +57,7 @@
         "Ignore": "Negeer",
         "Discovered": "Ontdekt",
         "action": "actie",
+        "AI agent": "AI-agent",
         "area": "ruimte",
         "automation": "automatisering",
         "blueprint": "blueprint",
@@ -107,10 +111,11 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "20e9e03f4ba423d6",
-      "source": "6c9f499c07659d2f",
+      "hash": "abad8cd66c3462f2",
+      "source": "a5312fdd79931d81",
       "glossary": {
         "action": "actie",
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "condition": "voorwaarde",
         "entity": "entiteit",
@@ -121,7 +126,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "helpers",
@@ -138,16 +143,17 @@
     },
     {
       "id": "dashboards",
-      "hash": "5e01f4ef925bfb02",
-      "source": "762c6e53147b9c9d",
+      "hash": "fe89f5ef96728c0d",
+      "source": "1eda2c88cf36dff2",
       "glossary": {
         "Settings": "Instellingen",
+        "AI agent": "AI-agent",
         "dashboard": "dashboard",
         "icon": "icoon",
         "repair": "reparatie"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "energy",
@@ -274,21 +280,23 @@
     },
     {
       "id": "home-assistant-labs",
-      "hash": "b8185100ff2b1628",
-      "source": "1c31169a0dff27f1",
+      "hash": "1b5749a55818adcd",
+      "source": "62987d1405d2c7e0",
       "glossary": {
         "Settings": "Instellingen",
-        "System": "Systeem"
+        "System": "Systeem",
+        "AI agent": "AI-agent"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "5b299d7884ab3f1e",
-      "source": "09ea65055ace898b",
+      "hash": "909546d8d3e5d882",
+      "source": "9c3024426a0e458c",
       "glossary": {
         "action": "actie",
+        "AI agent": "AI-agent",
         "condition": "voorwaarde",
         "repair": "reparatie",
         "trigger": "trigger"

@@ -17,17 +17,18 @@
     },
     {
       "id": "intro",
-      "hash": "145e4e9506b13ec6",
-      "source": "33b8acf8184308f1",
+      "hash": "ab25146126b4cd76",
+      "source": "8962b427a49f3fd8",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "device": "デバイス",
         "integration": "統合",
         "restart": "再起動",
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

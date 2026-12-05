@@ -21,13 +21,14 @@
     },
     {
       "id": "intro",
-      "hash": "249fac83a4b43446",
-      "source": "d582f680fa3b03dd",
+      "hash": "45b79bde98c9693f",
+      "source": "e2090cac79f73910",
       "glossary": {
         "Settings": "Configurações",
         "Dashboards": "Dashboards",
         "Energy": "Energia",
         "action": "ação",
+        "AI agent": "agente de IA",
         "automation": "automação",
         "dashboard": "dashboard",
         "device": "dispositivo",
@@ -38,7 +39,7 @@
         "by hand": "à mão"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

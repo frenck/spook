@@ -5,46 +5,49 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "1640c94cd60f9c5b",
-      "source": "2263ce120dc6d3ae",
+      "hash": "c59facb4027b72f3",
+      "source": "cae5e200144050f6",
       "glossary": {
+        "AI agent": "KI-Agent",
         "automation": "Automation"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "intro",
-      "hash": "f22cac33afcfc26b",
-      "source": "8966b82cf3afc16a",
+      "hash": "eca01998ce3d0349",
+      "source": "b2f2848f0f90a8b4",
       "glossary": {
         "Assist": "Assist",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "repair": "Reparatur",
         "user": "Benutzer"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "using-them",
-      "hash": "064c98cf9a751ee1",
-      "source": "a563e93542766f9d",
+      "hash": "d9a16309c449a4b5",
+      "source": "c61d4093622e5871",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "Assist",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "issue": "Problem",
         "repair": "Reparatur",
         "user": "Benutzer"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "the-tools",
-      "hash": "713d7e96ca040e9c",
-      "source": "8c6a0d80321b3a94",
+      "hash": "d471ca498e1417be",
+      "source": "188478ad074400cc",
       "glossary": {
         "Tools": "Werkzeuge",
         "Settings": "Einstellungen",
@@ -54,6 +57,7 @@
         "Ignore": "Ignorieren",
         "Discovered": "Entdeckt",
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "area": "Bereich",
         "automation": "Automation",
         "blueprint": "Blueprint",
@@ -106,10 +110,11 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "9513e483ec7cb7a5",
-      "source": "6c9f499c07659d2f",
+      "hash": "8e8cc7f3f9c67017",
+      "source": "a5312fdd79931d81",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "condition": "Bedingung",
         "entity": "Entität",
@@ -120,7 +125,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "helpers",
@@ -137,16 +142,17 @@
     },
     {
       "id": "dashboards",
-      "hash": "97efcc5047c6be24",
-      "source": "762c6e53147b9c9d",
+      "hash": "3e9e6d47e6d89b2f",
+      "source": "1eda2c88cf36dff2",
       "glossary": {
         "Settings": "Einstellungen",
+        "AI agent": "KI-Agent",
         "dashboard": "Dashboard",
         "icon": "Symbol",
         "repair": "Reparatur"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "energy",
@@ -272,21 +278,23 @@
     },
     {
       "id": "home-assistant-labs",
-      "hash": "12f62f278196f389",
-      "source": "1c31169a0dff27f1",
+      "hash": "f99ec0eb98618e0e",
+      "source": "62987d1405d2c7e0",
       "glossary": {
         "Settings": "Einstellungen",
-        "System": "System"
+        "System": "System",
+        "AI agent": "KI-Agent"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "44883597ca99b83f",
-      "source": "09ea65055ace898b",
+      "hash": "c150684655797b0b",
+      "source": "9c3024426a0e458c",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "condition": "Bedingung",
         "repair": "Reparatur",
         "trigger": "Auslöser"

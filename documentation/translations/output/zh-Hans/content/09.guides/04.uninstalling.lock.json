@@ -13,17 +13,18 @@
     },
     {
       "id": "intro",
-      "hash": "b2be0a64f04eba8d",
-      "source": "28ef7a60f8166f22",
+      "hash": "9ec179250974ca3b",
+      "source": "fb35064a2c0c7c06",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
+        "AI agent": "AI 智能体",
         "device": "设备",
         "integration": "集成",
         "integration entry": "集成条目"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "check-what-you-use-first",
@@ -53,13 +54,14 @@
     },
     {
       "id": "remove-spook",
-      "hash": "aab303739c77bd15",
-      "source": "eac2d7aeef9d4871",
+      "hash": "10b4fb534161d4ad",
+      "source": "9d90b5f1909773fd",
       "glossary": {
+        "AI agent": "AI 智能体",
         "tools": "工具"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "id-1-remove-the-helpers",

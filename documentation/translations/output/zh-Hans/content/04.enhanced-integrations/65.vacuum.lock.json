@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "cfabdb84a9785df9",
-      "source": "2d837a749b146a99",
+      "hash": "de8de1a7087a52fb",
+      "source": "43a6c6af38ecd46c",
       "glossary": {
         "action": "动作",
+        "AI agent": "AI 智能体",
         "area": "区域",
         "automation": "自动化",
         "integration": "集成",
@@ -29,7 +30,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

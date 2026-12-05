@@ -16,10 +16,11 @@
     },
     {
       "id": "intro",
-      "hash": "dfdd826713bb9fd5",
-      "source": "a77d600fbf1b943e",
+      "hash": "9f3a845265f8aa18",
+      "source": "642e650b370a7d8e",
       "glossary": {
         "action": "acción",
+        "AI agent": "agente de IA",
         "automation": "automatización",
         "integration": "integración",
         "script": "script",
@@ -27,7 +28,7 @@
         "tools": "herramientas"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

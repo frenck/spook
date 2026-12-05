@@ -23,6 +23,7 @@
 # - snooze: Spook's own action name, "打盹".
 terms:
   action: 动作
+  AI agent: AI 智能体
   alert: 警报
   area: 区域
   attribute: 属性

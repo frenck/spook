@@ -207,8 +207,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "f2e1afa26b3c2160",
-      "source": "e0f56d23db030b13",
+      "hash": "3d53c15c280909ef",
+      "source": "1321392c2da49d3c",
       "glossary": {
         "Add action": "添加动作",
         "Response variable": "响应变量",
@@ -217,6 +217,7 @@
         "Type": "类型",
         "Description": "描述",
         "action": "动作",
+        "AI agent": "AI 智能体",
         "area": "区域",
         "attribute": "属性",
         "automation": "自动化",
@@ -246,7 +247,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

@@ -13,17 +13,18 @@
     },
     {
       "id": "intro",
-      "hash": "c7d2950bc37240f2",
-      "source": "28ef7a60f8166f22",
+      "hash": "d5026f2f7e02aa7c",
+      "source": "fb35064a2c0c7c06",
       "glossary": {
         "Settings": "Instellingen",
         "Devices & services": "Apparaten en diensten",
+        "AI agent": "AI-agent",
         "device": "apparaat",
         "integration": "integratie",
         "integration entry": "integratie-instantie"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "check-what-you-use-first",
@@ -52,11 +53,13 @@
     },
     {
       "id": "remove-spook",
-      "hash": "e9f7b8aacf6840ff",
-      "source": "eac2d7aeef9d4871",
-      "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "hash": "c402656c7558bb5c",
+      "source": "9d90b5f1909773fd",
+      "glossary": {
+        "AI agent": "AI-agent"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "id-1-remove-the-helpers",

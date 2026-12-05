@@ -16,10 +16,11 @@
     },
     {
       "id": "intro",
-      "hash": "dbcab4ffdaf96528",
-      "source": "a77d600fbf1b943e",
+      "hash": "e634d73d629bc16d",
+      "source": "642e650b370a7d8e",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "integration": "統合",
         "person": "人",
@@ -28,7 +29,7 @@
         "tools": "ツール"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

@@ -16,19 +16,20 @@
     },
     {
       "id": "intro",
-      "hash": "0600f7f0610f7ad6",
-      "source": "2165c2400856a78f",
+      "hash": "ba03afbe30a170bf",
+      "source": "83d78792ffe7af65",
       "glossary": {
         "Settings": "设置",
         "Voice assistants": "语音助手",
         "action": "动作",
+        "AI agent": "AI 智能体",
         "automation": "自动化",
         "integration": "集成",
         "tools": "工具",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

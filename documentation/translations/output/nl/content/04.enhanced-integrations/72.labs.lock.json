@@ -16,18 +16,19 @@
     },
     {
       "id": "intro",
-      "hash": "3c2ec66249c4cc6a",
-      "source": "ce8a31805e225780",
+      "hash": "c92ff6c9aa0c6310",
+      "source": "3b87b4cb3def80f1",
       "glossary": {
         "Settings": "Instellingen",
         "System": "Systeem",
         "action": "actie",
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "integration": "integratie",
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

@@ -89,8 +89,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "a62b75290b523087",
-      "source": "f0cdac1120c40490",
+      "hash": "36a5c5384f377205",
+      "source": "4629937194af975e",
       "glossary": {
         "Add action": "添加动作",
         "Configuration": "配置",
@@ -99,6 +99,7 @@
         "Type": "类型",
         "Required": "必填",
         "action": "动作",
+        "AI agent": "AI 智能体",
         "attribute": "属性",
         "automation": "自动化",
         "dashboard": "仪表盘",
@@ -129,7 +130,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "create-a-dashboard",

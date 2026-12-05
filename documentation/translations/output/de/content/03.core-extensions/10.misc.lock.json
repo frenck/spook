@@ -141,8 +141,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "90039d2216b49974",
-      "source": "e0f56d23db030b13",
+      "hash": "bea0fb7cd5c366f4",
+      "source": "1321392c2da49d3c",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Response variable": "Antwortvariable",
@@ -151,6 +151,7 @@
         "Type": "Typ",
         "Description": "Beschreibung",
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "area": "Bereich",
         "attribute": "Attribut",
         "automation": "Automation",
@@ -166,7 +167,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

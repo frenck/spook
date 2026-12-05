@@ -16,17 +16,18 @@
     },
     {
       "id": "intro",
-      "hash": "55efb9af8e878daa",
-      "source": "2d837a749b146a99",
+      "hash": "3f46a62a181766ec",
+      "source": "43a6c6af38ecd46c",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "area": "Bereich",
         "automation": "Automation",
         "integration": "Integration",
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

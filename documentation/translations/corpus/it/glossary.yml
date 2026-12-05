@@ -26,6 +26,7 @@
 # - integration entry: the frontend counts entries as "voci".
 terms:
   action: azione
+  AI agent: agente IA
   alert: allarme
   area: area
   attribute: attributo

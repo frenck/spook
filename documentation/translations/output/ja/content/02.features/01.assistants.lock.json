@@ -5,20 +5,22 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "2b4c60d8259a0ad4",
-      "source": "2263ce120dc6d3ae",
+      "hash": "1c23215a2e721f96",
+      "source": "cae5e200144050f6",
       "glossary": {
+        "AI agent": "AIエージェント",
         "automation": "オートメーション"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "intro",
-      "hash": "250e6cba5df24e86",
-      "source": "8966b82cf3afc16a",
+      "hash": "46c2b339c9504c94",
+      "source": "b2f2848f0f90a8b4",
       "glossary": {
         "Assist": "アシスト",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "person": "人",
         "repair": "修復",
@@ -26,29 +28,30 @@
         "tools": "ツール",
         "float": "浮動小数点数"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "using-them",
-      "hash": "d8c8ea933965e465",
-      "source": "a563e93542766f9d",
+      "hash": "b806f76bf5422145",
+      "source": "c61d4093622e5871",
       "glossary": {
         "Home Assistant": "Home Assistant",
         "Assist": "アシスト",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "issue": "問題",
         "repair": "修復",
         "user": "ユーザー",
         "tools": "ツール"
       },
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "the-tools",
-      "hash": "10730875d4054ec2",
-      "source": "8c6a0d80321b3a94",
+      "hash": "f172df798bc6580c",
+      "source": "188478ad074400cc",
       "glossary": {
         "Tools": "ツール",
         "Settings": "設定",
@@ -58,6 +61,7 @@
         "Ignore": "無視",
         "Discovered": "発見",
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "area": "エリア",
         "automation": "オートメーション",
         "blueprint": "ブループリント",
@@ -115,10 +119,11 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "babaf84946b96481",
-      "source": "6c9f499c07659d2f",
+      "hash": "af214522a9e133df",
+      "source": "a5312fdd79931d81",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "condition": "条件",
         "entity": "エンティティ",
@@ -130,7 +135,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "helpers",
@@ -148,17 +153,18 @@
     },
     {
       "id": "dashboards",
-      "hash": "2237a29d0f5df86e",
-      "source": "762c6e53147b9c9d",
+      "hash": "fdb7ebbae092660b",
+      "source": "1eda2c88cf36dff2",
       "glossary": {
         "Settings": "設定",
+        "AI agent": "AIエージェント",
         "dashboard": "ダッシュボード",
         "icon": "アイコン",
         "repair": "修復",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "energy",
@@ -298,22 +304,24 @@
     },
     {
       "id": "home-assistant-labs",
-      "hash": "2bc8e4845348d3e0",
-      "source": "1c31169a0dff27f1",
+      "hash": "9aa0cc8f8487bc9e",
+      "source": "62987d1405d2c7e0",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
+        "AI agent": "AIエージェント",
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "an-agent-skill-too",
-      "hash": "5c0103af5a40d46e",
-      "source": "09ea65055ace898b",
+      "hash": "d99832abbb26705d",
+      "source": "9c3024426a0e458c",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "condition": "条件",
         "repair": "修復",
         "trigger": "トリガー",

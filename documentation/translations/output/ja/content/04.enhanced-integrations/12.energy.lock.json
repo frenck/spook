@@ -21,13 +21,14 @@
     },
     {
       "id": "intro",
-      "hash": "7d0a980781fcfc3d",
-      "source": "d582f680fa3b03dd",
+      "hash": "a08c69cdf28d6952",
+      "source": "e2090cac79f73910",
       "glossary": {
         "Settings": "設定",
         "Dashboards": "ダッシュボード",
         "Energy": "エネルギー",
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
         "device": "デバイス",
@@ -39,7 +40,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

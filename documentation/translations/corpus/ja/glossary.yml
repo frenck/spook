@@ -25,6 +25,7 @@
 # - snooze: Spook's own action name, "スヌーズ".
 terms:
   action: アクション
+  AI agent: AIエージェント
   alert: アラート
   area: エリア
   attribute: 属性

@@ -21,13 +21,14 @@
     },
     {
       "id": "intro",
-      "hash": "31dd6a65df08ac11",
-      "source": "d582f680fa3b03dd",
+      "hash": "689f8ef0d716fd60",
+      "source": "e2090cac79f73910",
       "glossary": {
         "Settings": "Impostazioni",
         "Dashboards": "Plance",
         "Energy": "Energia",
         "action": "azione",
+        "AI agent": "agente IA",
         "automation": "automazione",
         "dashboard": "plancia",
         "device": "dispositivo",
@@ -40,7 +41,7 @@
         "number": "numero"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

@@ -17,16 +17,17 @@
     },
     {
       "id": "intro",
-      "hash": "47eaa525692b575c",
-      "source": "33b8acf8184308f1",
+      "hash": "6c75c83d04b7c030",
+      "source": "8962b427a49f3fd8",
       "glossary": {
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "device": "Gerät",
         "integration": "Integration",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

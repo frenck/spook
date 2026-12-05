@@ -17,16 +17,17 @@
     },
     {
       "id": "intro",
-      "hash": "d832e3414d32be82",
-      "source": "33b8acf8184308f1",
+      "hash": "41023c690452b6b1",
+      "source": "8962b427a49f3fd8",
       "glossary": {
         "action": "ação",
+        "AI agent": "agente de IA",
         "device": "dispositivo",
         "integration": "integração",
         "restart": "reiniciar"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

@@ -206,8 +206,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "72c3d7dd57faa0f1",
-      "source": "e0f56d23db030b13",
+      "hash": "db12f4d263afcfac",
+      "source": "1321392c2da49d3c",
       "glossary": {
         "Add action": "Ajouter une action",
         "Response variable": "Variable de réponse",
@@ -216,6 +216,7 @@
         "Type": "Type",
         "Description": "Description",
         "action": "action",
+        "AI agent": "agent IA",
         "area": "pièce",
         "attribute": "attribut",
         "automation": "automatisation",
@@ -246,7 +247,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

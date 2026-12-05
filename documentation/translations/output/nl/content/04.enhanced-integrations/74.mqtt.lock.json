@@ -17,16 +17,17 @@
     },
     {
       "id": "intro",
-      "hash": "9499b030eae60cf1",
-      "source": "33b8acf8184308f1",
+      "hash": "afd5545d6ef2f5b3",
+      "source": "8962b427a49f3fd8",
       "glossary": {
         "action": "actie",
+        "AI agent": "AI-agent",
         "device": "apparaat",
         "integration": "integratie",
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

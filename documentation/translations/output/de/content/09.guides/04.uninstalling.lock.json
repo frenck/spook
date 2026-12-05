@@ -13,17 +13,18 @@
     },
     {
       "id": "intro",
-      "hash": "4fef035aca5498ec",
-      "source": "28ef7a60f8166f22",
+      "hash": "22aee560ee2b8b4a",
+      "source": "fb35064a2c0c7c06",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
+        "AI agent": "KI-Agent",
         "device": "Gerät",
         "integration": "Integration",
         "integration entry": "Integrationseintrag"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "check-what-you-use-first",
@@ -52,11 +53,13 @@
     },
     {
       "id": "remove-spook",
-      "hash": "e9f7b8aacf6840ff",
-      "source": "eac2d7aeef9d4871",
-      "glossary": {},
-      "model": "claude-opus-5-5 (manual)",
-      "date": "2026-12-03"
+      "hash": "c152ea25fc5f8d33",
+      "source": "9d90b5f1909773fd",
+      "glossary": {
+        "AI agent": "KI-Agent"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "id-1-remove-the-helpers",

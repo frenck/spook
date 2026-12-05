@@ -21,13 +21,14 @@
     },
     {
       "id": "intro",
-      "hash": "ca9d259e73ae4b23",
-      "source": "d582f680fa3b03dd",
+      "hash": "b93f26d167e0fe19",
+      "source": "e2090cac79f73910",
       "glossary": {
         "Settings": "Configuración",
         "Dashboards": "Paneles de control",
         "Energy": "Energía",
         "action": "acción",
+        "AI agent": "agente de IA",
         "automation": "automatización",
         "dashboard": "panel de control",
         "device": "dispositivo",
@@ -40,7 +41,7 @@
         "number": "número"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",
