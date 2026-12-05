@@ -10,6 +10,7 @@ any more has to fail.
 from __future__ import annotations
 
 import ast
+from dataclasses import fields
 import importlib.util
 import inspect
 import json
@@ -22,7 +23,12 @@ from typing import TYPE_CHECKING, Protocol
 import pytest
 import yaml
 
-from custom_components.spook import template_doubt, template_reading
+from custom_components.spook import (
+    dashboard_extraction,
+    template_doubt,
+    template_reading,
+    usage_finding,
+)
 
 if TYPE_CHECKING:
     from types import SimpleNamespace
@@ -68,14 +74,46 @@ TEMPLATE = "{{ states('sensor.outside') | float > 20 }}"
 DIFFERENCES = 1
 
 
+# The modules the comparison reads. A version of its own holds a copy of
+# each: a link leads back here, and the comparison refuses to read this
+# checkout as another version.
+COMPARED = (template_reading, template_doubt, dashboard_extraction, usage_finding)
+
 # Where the doubt starts in its own module: what main held at the end of the
 # readers' module, before it moved.
 DOUBT_STARTS = "# Why part of what a configuration names"
 
 
 def _readers(script: ModuleType) -> SimpleNamespace:
-    """Return the readers of this checkout, from both of their modules."""
-    return script.readers_of(template_reading, template_doubt)
+    """Return the readers of this checkout, from every one of their modules."""
+    return script.readers_of(*COMPARED)
+
+
+def _version(folder: Path, changed: dict[str, str | None] | None = None) -> Path:
+    """Return a version of Spook, in a folder of its own.
+
+    Everything but the compared modules is a link to this checkout. Those
+    are copies, or the text `changed` hands for one, or left out where it
+    hands `None`.
+    """
+    changed = changed or {}
+    package = folder / "custom_components" / "spook"
+    package.mkdir(parents=True)
+    compared = {
+        f"{module.__name__.rpartition('.')[2]}.py": module for module in COMPARED
+    }
+    for entry in (ROOT / "custom_components" / "spook").iterdir():
+        if entry.name not in {*compared, "__pycache__"}:
+            (package / entry.name).symlink_to(entry)
+
+    for name, module in compared.items():
+        text = changed.get(
+            name.removesuffix(".py"),
+            Path(module.__file__ or "").read_text(encoding="utf-8"),
+        )
+        if text is not None:
+            (package / name).write_text(text, encoding="utf-8")
+    return folder
 
 
 def _script() -> ModuleType:
@@ -98,34 +136,13 @@ def script() -> ModuleType:
 
 @pytest.fixture
 def regression(tmp_path: Path) -> Path:
-    """Return a version of Spook with the regression put back.
-
-    Everything but the readers' modules is a link to this checkout: only
-    the reader differs. The doubt is a copy, as it is the same: a link
-    leads back here, and the comparison refuses to read this checkout as
-    another version.
-    """
-    package = tmp_path / "regression" / "custom_components" / "spook"
-    package.mkdir(parents=True)
-    for entry in (ROOT / "custom_components" / "spook").iterdir():
-        if entry.name not in {
-            "template_reading.py",
-            "template_doubt.py",
-            "__pycache__",
-        }:
-            (package / entry.name).symlink_to(entry)
-    (package / "template_doubt.py").write_text(
-        Path(template_doubt.__file__).read_text(encoding="utf-8"), encoding="utf-8"
-    )
-
-    reader = (ROOT / "custom_components" / "spook" / "template_reading.py").read_text(
-        encoding="utf-8"
-    )
+    """Return a version of Spook with the regression put back: only the reader differs."""
+    reader = Path(template_reading.__file__).read_text(encoding="utf-8")
     assert reader.count(KEEPS_THE_LITERALS) == 1
-    (package / "template_reading.py").write_text(
-        reader.replace(KEEPS_THE_LITERALS, FORGETS_THE_LITERALS), encoding="utf-8"
+    return _version(
+        tmp_path / "regression",
+        {"template_reading": reader.replace(KEEPS_THE_LITERALS, FORGETS_THE_LITERALS)},
     )
-    return tmp_path / "regression"
 
 
 @pytest.fixture
@@ -310,12 +327,14 @@ def test_every_reader_is_asked_the_way_it_takes_it(script: ModuleType) -> None:
         "action": "light.turn_on",
         "target": {"entity_id": "{{ 'light.' ~ room }}"},
     }
+    card = {"type": "markdown", "content": "{{ states('light.kitchen') }}"}
 
     wrongly_called = [
         script.reader_name(reader, kind)
         for asked, value in (
             (shape["template_readers"], template),
             (shape["configuration_readers"], configuration),
+            (shape["dashboard_readers"], card),
         )
         for reader in asked
         for kind in script.kinds(reader, shape)
@@ -374,7 +393,7 @@ def test_every_reader_and_kind_the_base_has_is_asked(script: ModuleType) -> None
     helpers = {"compared_states", "every_node", "is_template_string", "template_tree"}
     assert public - helpers == set(shape["template_readers"]) | set(
         shape["configuration_readers"]
-    )
+    ) - set(script.USAGE_READERS)
     assert script.ask(
         readers,
         "whole_literal_lookups",
@@ -458,19 +477,9 @@ def test_a_comment_is_a_template_too(script: ModuleType, tmp_path: Path) -> None
 def _moved_back(tmp_path: Path, *, changed: str = "") -> Path:
     """Return a version with the doubt back in the readers' module, as main had it.
 
-    Everything else is a link to this checkout. With `changed`, one reason
-    of doubt says that instead.
+    The dashboards and who uses what get the doubt from there too. With
+    `changed`, one reason of doubt says that instead.
     """
-    package = tmp_path / "moved-back" / "custom_components" / "spook"
-    package.mkdir(parents=True)
-    for entry in (ROOT / "custom_components" / "spook").iterdir():
-        if entry.name not in {
-            "template_reading.py",
-            "template_doubt.py",
-            "__pycache__",
-        }:
-            (package / entry.name).symlink_to(entry)
-
     doubt = Path(template_doubt.__file__).read_text(encoding="utf-8")
     assert doubt.count(DOUBT_STARTS) == 1
     block = doubt[doubt.index(DOUBT_STARTS) :]
@@ -478,11 +487,25 @@ def _moved_back(tmp_path: Path, *, changed: str = "") -> Path:
         assert block.count('"worked_out_when_it_runs"') == 1
         block = block.replace('"worked_out_when_it_runs"', f'"{changed}"')
     reader = Path(template_reading.__file__).read_text(encoding="utf-8")
-    (package / "template_reading.py").write_text(
-        f"{reader}\nfrom functools import partial  # noqa: E402\n\n\n{block}",
-        encoding="utf-8",
+
+    def doubt_from_the_readers(module: ModuleType) -> str:
+        text = Path(module.__file__ or "").read_text(encoding="utf-8")
+        assert text.count("from .template_doubt import") == 1
+        return text.replace(
+            "from .template_doubt import", "from .template_reading import"
+        )
+
+    return _version(
+        tmp_path / "moved-back",
+        {
+            "template_reading": (
+                f"{reader}\nfrom functools import partial  # noqa: E402\n\n\n{block}"
+            ),
+            "template_doubt": None,
+            "dashboard_extraction": doubt_from_the_readers(dashboard_extraction),
+            "usage_finding": doubt_from_the_readers(usage_finding),
+        },
     )
-    return tmp_path / "moved-back"
 
 
 def test_a_reader_that_moved_is_compared_where_it_lives(
@@ -521,25 +544,19 @@ def test_a_reader_gone_from_every_module_is_reported(
     compare: Compare, tmp_path: Path
 ) -> None:
     """Test a reader the head has in neither module answers that, and differs."""
-    package = tmp_path / "gone" / "custom_components" / "spook"
-    package.mkdir(parents=True)
-    for entry in (ROOT / "custom_components" / "spook").iterdir():
-        if entry.name not in {
-            "template_reading.py",
-            "template_doubt.py",
-            "__pycache__",
-        }:
-            (package / entry.name).symlink_to(entry)
-    # A copy, not a link: a link leads back here, and the comparison refuses
-    # to read this checkout as another version.
-    (package / "template_reading.py").write_text(
-        Path(template_reading.__file__).read_text(encoding="utf-8"), encoding="utf-8"
-    )
     doubt = Path(template_doubt.__file__).read_text(encoding="utf-8")
     assert doubt.count("def unsure_in_template(") == 1
-    (package / "template_doubt.py").write_text(
-        doubt.replace("def unsure_in_template(", "def unsure_in_one_template("),
-        encoding="utf-8",
+    renamed = doubt.replace("def unsure_in_template(", "def unsure_in_one_template(")
+    # The dashboards ask for it by its name.
+    dashboards = Path(dashboard_extraction.__file__).read_text(encoding="utf-8")
+    _version(
+        tmp_path / "gone",
+        {
+            "template_doubt": renamed,
+            "dashboard_extraction": dashboards.replace(
+                "unsure_in_template", "unsure_in_one_template"
+            ),
+        },
     )
     corpus = tmp_path / "corpus"
     corpus.mkdir()
@@ -625,23 +642,32 @@ def test_a_helper_in_both_modules_is_no_reader(script: ModuleType) -> None:
 def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     """Test the workflow runs on every module the readers import, and no other.
 
-    The readers, the doubt next to them, and every module of Spook they
-    lean on, however far down: each can change what they say.
+    The readers, the doubt next to them, the dashboards, who uses what, and
+    every module of Spook they lean on, however far down: each can change
+    what they say. A module in a package runs that package first, so the
+    package counts too.
     """
     package = ROOT / "custom_components" / "spook"
-    leaned_on: set[str] = set()
-    to_read = ["template_reading", "template_doubt"]
+    leaned_on: set[Path] = set()
+    to_read = [module.__name__.rpartition(".")[2] for module in COMPARED]
     while to_read:
-        module = to_read.pop()
-        if module in leaned_on:
+        dotted = to_read.pop()
+        if (path := _file_of(package, dotted)) is None or path in leaned_on:
             continue
-        leaned_on.add(module)
-        tree = ast.parse((package / f"{module}.py").read_text(encoding="utf-8"))
-        to_read += [
-            node.module
-            for node in ast.walk(tree)
-            if isinstance(node, ast.ImportFrom) and node.level == 1 and node.module
-        ]
+        leaned_on.add(path)
+
+        parts = dotted.split(".")
+        to_read += [".".join(parts[:depth]) for depth in range(1, len(parts))]
+        # Where a relative import starts from: the package the module is in.
+        here = parts if path.name == "__init__.py" else parts[:-1]
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.ImportFrom) or not node.level:
+                continue
+            start = here[: len(here) - node.level + 1]
+            if node.module:
+                to_read.append(".".join([*start, node.module]))
+            else:
+                to_read += [".".join([*start, alias.name]) for alias in node.names]
 
     workflow = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "reader-differential.yaml").read_text(
@@ -651,6 +677,256 @@ def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     # YAML reads a key `on` as true.
     paths = workflow[True]["pull_request"]["paths"]
 
+    assert {path for path in paths if path.startswith("custom_components/")} == {
+        path.relative_to(ROOT).as_posix() for path in leaned_on
+    }
+
+
+def _file_of(package: Path, dotted: str) -> Path | None:
+    """Return the file of a module of Spook, a package's `__init__.py` for a package."""
+    path = package.joinpath(*dotted.split("."))
+    if path.with_suffix(".py").is_file():
+        return path.with_suffix(".py")
+    if (path / "__init__.py").is_file():
+        return path / "__init__.py"
+    return None
+
+
+def test_every_dashboard_reader_is_asked(script: ModuleType) -> None:
+    """Test every reader of a dashboard node is asked, and who uses what where it reads.
+
+    Picked by name: a reader of that shape added later is asked without
+    being listed.
+    """
+    shape = script.shape_of(_readers(script))
+    public = {
+        name
+        for name, function in inspect.getmembers(
+            dashboard_extraction, inspect.isfunction
+        )
+        if function.__module__ == dashboard_extraction.__name__
+        and not name.startswith("_")
+    }
+    # A card type to look for, or a text instead of a node.
+    not_readers = {"cards_of_type", "javascript_number", "javascript_trim"}
+
+    assert public - not_readers == set(shape["dashboard_readers"]) - set(
+        script.USAGE_READERS
+    )
+    assert set(script.USAGE_READERS) <= set(shape["dashboard_readers"]) | set(
+        shape["configuration_readers"]
+    )
+    assert script.kinds("registry_names_in_configuration", shape) == (
+        "area",
+        "floor",
+        "label",
+    )
+
+
+def test_the_dashboards_are_read_with_or_without_a_template(
+    script: ModuleType, tmp_path: Path
+) -> None:
+    """Test a card in Python and in YAML is a dashboard node, a template or not.
+
+    And a list of cards. A mapping that is part of no dashboard is not one.
+    """
+    (tmp_path / "sample.py").write_text(
+        'CARD = {"type": "markdown", "content": "{{ states(\'light.kitchen\') }}"}\n'
+        'PLAIN = {"type": "tile", "entity": "light.hall"}\n'
+        'CARDS = [{"type": "tile", "entity": "light.attic"}]\n'
+        'ACTION = {"action": "light.turn_on", "target": {"entity_id": "light.hall"}}\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "view.yaml").write_text(
+        "title: Home\ncards:\n  - type: entities\n    entities:\n      - light.hall\n",
+        encoding="utf-8",
+    )
+
+    dashboards = script.collect_corpus(tmp_path)["dashboards"]
+
     assert {
-        Path(path).stem for path in paths if path.startswith("custom_components/")
-    } == leaned_on
+        "type": "markdown",
+        "content": "{{ states('light.kitchen') }}",
+    } in dashboards
+    assert {"type": "tile", "entity": "light.hall"} in dashboards
+    assert [{"type": "tile", "entity": "light.attic"}] in dashboards
+    assert {
+        "title": "Home",
+        "cards": [{"type": "entities", "entities": ["light.hall"]}],
+    } in dashboards
+    assert not any("action" in node for node in dashboards if isinstance(node, dict))
+
+
+def test_the_parts_of_a_yaml_dashboard_are_read_on_their_own(
+    script: ModuleType, tmp_path: Path
+) -> None:
+    """Test the views and cards in a YAML dashboard are nodes of their own.
+
+    Python gives every list and mapping in it; YAML only whole documents.
+    A dashboard made by a strategy, a sections view and a view of only
+    badges count too.
+    """
+    (tmp_path / "dashboard.yaml").write_text(
+        "views:\n"
+        "  - sections:\n"
+        "      - cards:\n"
+        "          - type: tile\n"
+        "            entity: light.hall\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "strategy.yaml").write_text(
+        "strategy:\n  type: original-states\n", encoding="utf-8"
+    )
+    (tmp_path / "badges.yaml").write_text(
+        "badges:\n  - entity: person.frenck\n", encoding="utf-8"
+    )
+
+    dashboards = script.collect_corpus(tmp_path)["dashboards"]
+
+    assert {"type": "tile", "entity": "light.hall"} in dashboards
+    assert {"sections": [{"cards": [{"type": "tile", "entity": "light.hall"}]}]} in (
+        dashboards
+    )
+    assert {"strategy": {"type": "original-states"}} in dashboards
+    assert {"badges": [{"entity": "person.frenck"}]} in dashboards
+
+
+def test_a_dashboard_reader_that_answers_another_way_differs(
+    compare: Compare, tmp_path: Path
+) -> None:
+    """Test a dashboard reader with another answer on the head is a difference."""
+    dashboards = Path(dashboard_extraction.__file__).read_text(encoding="utf-8")
+    assert dashboards.count('_ICON_KEY = "icon"') == 1
+    other = _version(
+        tmp_path / "other",
+        {
+            "dashboard_extraction": dashboards.replace(
+                '_ICON_KEY = "icon"', '_ICON_KEY = "icons"'
+            )
+        },
+    )
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "sample.py").write_text(
+        'BUTTON = {"type": "button", "entity": "light.kitchen", "icon": "mdi:lamp"}\n',
+        encoding="utf-8",
+    )
+
+    ended, said = compare(ROOT, other, "--corpus", corpus)
+
+    assert ended == 1
+    assert "extract_icons_from_dashboard_node answers another way" in said
+    assert '"mdi:lamp"' in said
+
+
+def test_a_field_one_version_drops_is_told_once_per_reader(
+    compare: Compare, tmp_path: Path
+) -> None:
+    """Test a field the head drops is one difference per reader, not one per answer.
+
+    Named in the expected file, it passes. The answers are compared on the
+    fields both have, so nothing else differs. The other way around, the
+    head adds the field: that is never compared.
+    """
+    reader = Path(template_reading.__file__).read_text(encoding="utf-8")
+    field = "    entities_worked_out: tuple[str, ...] = ()\n"
+    assert reader.count(field) == 1
+    spare = _version(
+        tmp_path / "spare",
+        {
+            "template_reading": reader.replace(
+                field, f"{field}    spare: bool = False\n"
+            )
+        },
+    )
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "sample.py").write_text(
+        "TEMPLATE = \"{{ states('sensor.outside') }}\"\n"
+        "OTHER = \"{{ is_state('light.kitchen', 'on') }}\"\n",
+        encoding="utf-8",
+    )
+    expected = tmp_path / "expected.jsonl"
+    expected.touch()
+
+    ended, said = compare(spare, ROOT, "--corpus", corpus, "--expected", expected)
+
+    assert ended == 1
+    assert "answers another way" not in said
+    assert (
+        "TemplateReading.spare is gone from the head, and read_template answers with it."
+        in said
+    )
+    assert ", 2 differ." in said
+
+    ended, said = compare(
+        spare, ROOT, "--corpus", corpus, "--expected", expected, "--write-expected"
+    )
+
+    assert ended == 0, said
+    assert [json.loads(line) for line in expected.read_text().splitlines()] == [
+        {"dropped_field": "spare", "of": "TemplateReading", "reader": reader_name}
+        for reader_name in ("read_template", "whole_literal_lookups")
+    ]
+
+    ended, said = compare(spare, ROOT, "--corpus", corpus, "--expected", expected)
+
+    assert ended == 0, said
+    assert "Every answer is the same, or meant to differ." in said
+
+    # Added on the head, the field is nothing to compare, and the lines
+    # about dropping it match nothing any more.
+    ended, said = compare(ROOT, spare, "--corpus", corpus)
+
+    assert ended == 0, said
+    assert ", 0 differ." in said
+
+    ended, said = compare(ROOT, spare, "--corpus", corpus, "--expected", expected)
+
+    assert ended == 1
+    assert "expected.jsonl:1 matches no difference any more" in said
+    assert "It says TemplateReading.spare is gone from the head" in said
+
+
+def test_a_dataclass_only_in_a_dropped_field_is_still_met(script: ModuleType) -> None:
+    """Test a field left out is still gone through for the dataclasses in it.
+
+    The head may drop `TemplateReading.findings` and `Finding.span` both:
+    the second is told only when `Finding` is met.
+    """
+    reading = template_reading.read_template("{{ states('light.kitchen') }}")
+    kept = [field.name for field in fields(reading) if field.name != "findings"]
+    met: set[str] = set()
+
+    answer = script.plain(reading, {"TemplateReading": kept}, met=met)
+
+    assert "findings" not in answer
+    assert {"Finding", "Span"} <= met
+
+
+def test_a_module_one_version_lacks_has_no_such_reader(
+    compare: Compare, tmp_path: Path
+) -> None:
+    """Test a version without who uses what is read all the same.
+
+    Without it on the base, its readers are not asked, and nothing differs.
+    Without it on the head, they answer that there is no such reader.
+    """
+    without = _version(tmp_path / "without", {"usage_finding": None})
+    corpus = tmp_path / "corpus"
+    corpus.mkdir()
+    (corpus / "sample.py").write_text(
+        'VIEW = {"title": "Home", "cards": [{"type": "tile", "entity": "light.hall"}]}\n',
+        encoding="utf-8",
+    )
+
+    ended, said = compare(without, ROOT, "--corpus", corpus)
+
+    assert ended == 0, said
+    assert ", 0 differ." in said
+
+    ended, said = compare(ROOT, without, "--corpus", corpus)
+
+    assert ended == 1
+    assert "read_dashboard answers another way" in said
+    assert "head: no such reader" in said

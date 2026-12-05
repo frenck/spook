@@ -361,9 +361,6 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     `entities_worked_out` are the lookups of an entity handed a value only
     rendering tells, like `states('sensor.' ~ room)`: which entity that is,
     the text does not say. Not a name left open, that is in `names`.
-    `worked_out` says the same for any entity, device, area, floor or
-    label, by how it is used: looked up, like `area_entities('room_' ~ x)`,
-    or written out, like `'light.' ~ x`.
 
     `doubts` are every part whose value reading cannot tell, where that
     value is looked up, written out, compared or handed on, and every
@@ -407,7 +404,6 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     tested: tuple[str, ...] = ()
     read_deep: tuple[str, ...] = ()
     entities_worked_out: tuple[str, ...] = ()
-    worked_out: tuple[How, ...] = ()
     doubts: tuple[Doubt, ...] = ()
     states_gone_through: bool = False
     used_as_numbers: tuple[StateAsNumber, ...] = ()
@@ -2326,10 +2322,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._filtered: dict[tuple[_Context, str], None] = {}
         self._tested: dict[tuple[_Context, str], None] = {}
         self._read_deep: dict[tuple[_Context, str], None] = {}
-        # The lookups of an entity handed a value only rendering tells, and
-        # how any reference to a thing is used that is handed one.
+        # The lookups of an entity handed a value only rendering tells.
         self._entities_worked_out: dict[tuple[_Context, str], None] = {}
-        self._worked_out_how: dict[tuple[_Context, How], None] = {}
         # Every part whose value reading cannot tell, and how it is used.
         self._doubts: dict[tuple[_Context, Doubt], None] = {}
         # The doubts of each follow, for where the same binding is followed
@@ -2397,11 +2391,6 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     lookup
                     for context, lookup in self._entities_worked_out
                     if context in reached
-                )
-            ),
-            worked_out=tuple(
-                dict.fromkeys(
-                    how for context, how in self._worked_out_how if context in reached
                 )
             ),
             doubts=tuple(
@@ -4441,7 +4430,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         parts = self._passed_on(node, env, use)
         if not parts:
-            self._worked_out(use, node)
+            self._worked_out(use)
             self._doubt_value(node, env, use)
         for part, part_use in parts:
             self._reference(part, env, part_use)
@@ -4472,30 +4461,23 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         return bool(waiting)
 
-    def _worked_out(self, use: _Use, node: nodes.Node | None = None) -> None:
-        """Note a thing used by a value only rendering tells.
+    def _worked_out(self, use: _Use) -> None:
+        """Note an entity looked up by a value only rendering tells.
 
         Like `states('sensor.' ~ room)`, or `expand(area_entities('x'))`:
-        which entity that is, nobody can say from the text. Written out,
-        the things a lookup of Home Assistant hands back are no such value:
-        `area_entities('Kitchen')` is the kitchen, and whether its own
-        argument is known, the lookup says. The same for `states`.
+        which entity that is, nobody can say from the text.
         """
         if use.how is How.LOOKED_UP and Kind.ENTITY_ID in use.kinds:
             self._entities_worked_out.setdefault((self._context, use.lookup))
-        if _KINDS_OF_THINGS.isdisjoint(use.kinds):
-            return
-        if use.how is How.WRITTEN and node is not None and _hands_back_things(node):
-            return
-        self._worked_out_how.setdefault((self._context, use.how))
 
     def _doubt_value(self, node: nodes.Node, env: _Env | None, use: _Use) -> None:
         """Note a value the reader does not follow, unless it names nothing.
 
-        Written out, a lookup that hands back things is no such value: see
-        `_worked_out`. Nor is anything that gives back a number or a
-        boolean, like `x | int` or `x > 3`: see `_NODES` and the tables
-        of filters and functions.
+        Written out, the things a lookup of Home Assistant hands back are no
+        such value: `area_entities('Kitchen')` is the kitchen, and whether
+        its own argument is known, the lookup says. Nor is anything that
+        gives back a number or a boolean, like `x | int` or `x > 3`: see
+        `_NODES` and the tables of filters and functions.
         """
         if (
             use.how is How.WRITTEN

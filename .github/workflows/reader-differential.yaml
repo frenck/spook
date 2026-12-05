@@ -2,26 +2,64 @@
 name: Reader differential
 
 # The repairs, the checks and X-ray all lean on the template readers. This
-# reads every template and configuration of the tests with the base of the
-# pull request and with the pull request, and fails on an answer that
-# differs without being listed in script/reader_differential_expected.jsonl.
+# reads every template, configuration and dashboard node of the tests with
+# the base of the pull request and with the pull request, and fails on an
+# answer that differs without being listed in
+# script/reader_differential_expected.jsonl.
 
 # yamllint disable-line rule:truthy
 on:
   pull_request:
     paths:
-      # The modules of the readers it compares (the readers, and X-ray's
-      # doubt next to them), and every module of Spook those import, however
-      # far down: a change in any of them can change an answer. A test keeps
-      # this list equal to the imports.
+      # The modules of the readers it compares (the readers, X-ray's doubt
+      # next to them, the dashboards and who uses what), and every module of
+      # Spook those import, however far down, with the packages they sit
+      # in: a change in any of them can change an answer. A test keeps this
+      # list equal to the imports.
+      - "custom_components/spook/action_extraction.py"
+      - "custom_components/spook/attribute_checking.py"
+      - "custom_components/spook/attribute_value_checking.py"
       - "custom_components/spook/configuration_cache.py"
       - "custom_components/spook/const.py"
       - "custom_components/spook/core_compat.py"
+      - "custom_components/spook/custom_integration_usage.py"
+      - "custom_components/spook/dashboard_extraction.py"
+      - "custom_components/spook/dashboard_resources.py"
+      - "custom_components/spook/device_references.py"
+      - "custom_components/spook/dismissals.py"
+      - "custom_components/spook/ectoplasms/__init__.py"
+      - "custom_components/spook/ectoplasms/automation/__init__.py"
+      - "custom_components/spook/ectoplasms/automation/repairs/__init__.py"
+      - "custom_components/spook/ectoplasms/automation/repairs/unknown_entity_references.py"
+      - "custom_components/spook/ectoplasms/lovelace/__init__.py"
+      - "custom_components/spook/ectoplasms/lovelace/dashboards.py"
+      - "custom_components/spook/ectoplasms/spook/__init__.py"
+      - "custom_components/spook/ectoplasms/spook/triggers/__init__.py"
+      - "custom_components/spook/ectoplasms/spook/triggers/state_changed.py"
+      - "custom_components/spook/ectoplasms/template/__init__.py"
+      - "custom_components/spook/ectoplasms/template/configuration.py"
+      - "custom_components/spook/energy_preferences.py"
       - "custom_components/spook/entity_filtering.py"
       - "custom_components/spook/entity_renames.py"
+      - "custom_components/spook/entity_suggestions.py"
+      - "custom_components/spook/exclusions.py"
+      - "custom_components/spook/helper_sources.py"
       - "custom_components/spook/listeners.py"
+      - "custom_components/spook/recorder_questions.py"
+      - "custom_components/spook/reference_extraction.py"
+      - "custom_components/spook/registry_usage.py"
+      - "custom_components/spook/removal_evidence.py"
+      - "custom_components/spook/repair_documentation.py"
+      - "custom_components/spook/repairs.py"
+      - "custom_components/spook/settings.py"
+      - "custom_components/spook/state_change_wakes.py"
+      - "custom_components/spook/state_checking.py"
+      - "custom_components/spook/statistics_sources.py"
+      - "custom_components/spook/target_touching.py"
+      - "custom_components/spook/target_watching.py"
       - "custom_components/spook/template_doubt.py"
       - "custom_components/spook/template_reading.py"
+      - "custom_components/spook/usage_finding.py"
       # And the comparison itself.
       - "script/reader_differential.py"
       - "script/reader_differential_expected.jsonl"
