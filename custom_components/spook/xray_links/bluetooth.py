@@ -178,6 +178,22 @@ class BluetoothLinks(LinkReader):
         return entry.unique_id is not None
 
     @override
+    @classmethod
+    def has_device(
+        cls, hass: HomeAssistant, entry: ConfigEntry, device: dr.DeviceEntry
+    ) -> bool:
+        """Return whether a device is this entry's scanner itself.
+
+        A device it hears is of its own integration, never of this entry:
+        its page finds this network through its links instead.
+        """
+        if (source := entry.unique_id) is None:
+            return False
+        return _key(source) in {
+            same_connection(kind, value) for kind, value in device.connections
+        }
+
+    @override
     @callback
     def async_start(self) -> None:
         """Look again every few minutes. Listens to no advertisement."""

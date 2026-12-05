@@ -330,7 +330,11 @@ const entityPage = computed(() =>
       </p>
     </div>
 
-    <section v-if="hops.length > 0" data-xray-focus-route>
+    <section
+      v-if="hops.length > 0"
+      data-xray-focus-route
+      :data-state="measured?.state"
+    >
       <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
         <h3
           class="text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
@@ -348,6 +352,7 @@ const entityPage = computed(() =>
           class="xray-side-hop"
           :data-strength="hop.strength ?? 'unknown'"
           :data-probably="hop.probably || undefined"
+          :data-tried="hop.tried || undefined"
         >
           <p class="sr-only">{{ hopSentence(hop, t) }}</p>
           <div class="flex items-start gap-3" aria-hidden="true">
@@ -370,14 +375,27 @@ const entityPage = computed(() =>
           </div>
           <div
             class="xray-side-hop-word flex items-center gap-2 py-2 ps-10 text-[12.5px] font-semibold"
-            :class="HOP_TONES[hop.strength ?? 'unknown']"
+            :class="
+              hop.tried && hop.strength !== 'none'
+                ? 'text-dimmed'
+                : HOP_TONES[hop.strength ?? 'unknown']
+            "
             aria-hidden="true"
           >
             <span>
-              <template v-if="hop.probably">
-                {{ t("xray.focus.route.probably") }} ·
+              <template v-if="hop.tried">
+                {{
+                  t("xray.focus.route.tried_pill", {
+                    strength: strengthWord(hop.strength, t),
+                  })
+                }}
               </template>
-              {{ strengthWord(hop.strength, t) }}
+              <template v-else>
+                <template v-if="hop.probably">
+                  {{ t("xray.focus.route.probably") }} ·
+                </template>
+                {{ strengthWord(hop.strength, t) }}
+              </template>
             </span>
           </div>
         </li>
@@ -413,6 +431,12 @@ const entityPage = computed(() =>
             {{ t("xray.focus.route.home", { device: end?.name ?? "" }) }}
           </span>
           <span aria-hidden="true">{{ t("xray.focus.walk.home_short") }}</span>
+        </li>
+        <li
+          v-else-if="measured?.state === 'tried'"
+          class="mt-3 text-[13px] text-muted"
+        >
+          {{ t("xray.focus.route.tried_short") }}
         </li>
         <li v-else class="mt-3 text-[13px] text-muted">
           {{ t("xray.focus.route.not_home", { device: end?.name ?? "" }) }}

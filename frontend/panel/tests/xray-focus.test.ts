@@ -96,6 +96,7 @@ const focusOf = (overrides: Partial<XrayFocus> = {}): XrayFocus => ({
   route_known: false,
   links: [],
   route_sources: [],
+  route_tried: [],
   behind: [],
   parts: [],
   others: {},
@@ -308,6 +309,28 @@ const measuredClimate = (): XrayFocus => {
   focus.route_known = true;
   focus.links = [focus.route[0]!];
   focus.route_sources = [zigbee];
+  return focus;
+};
+
+/**
+ * The climate sensor as Z-Wave last tried it: over the kitchen plug, and
+ * the message broke between the plug and the stick. No route: nothing
+ * arrived.
+ */
+const triedClimate = (): XrayFocus => {
+  const focus = measuredClimate();
+  const tried = { uses: false, known_from: "tried", protocol: "zwave" };
+  focus.route = [];
+  focus.route_known = false;
+  focus.links = [];
+  focus.route_tried = [
+    hop("climate", "kitchen", { ...tried, strength: "weak" }),
+    hop("kitchen", "coordinator", {
+      ...tried,
+      strength: "none",
+      to_home: true,
+    }),
+  ];
   return focus;
 };
 
@@ -984,6 +1007,45 @@ describe("the way home, as measured", () => {
     );
   });
 
+  it("says a scanner that does not listen in its own sentence", () => {
+    const source = {
+      ...zigbee,
+      protocol: "bluetooth",
+      integration: "bluetooth",
+      title: "Kitchen proxy",
+      problem: "not_listening",
+    };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.not_listening {"integration":"Kitchen proxy"}',
+    );
+  });
+
+  it("reads the way last tried as tried, never as the way in use", () => {
+    const focus = triedClimate();
+    const route = readRoute(focus, picked(focus));
+
+    expect(route.state).toBe("tried");
+    expect(route.hops.map((each) => [each.from.name, each.to.name])).toEqual([
+      ["Climate sensor", "Kitchen plug"],
+      ["Kitchen plug", "Zigbee coordinator"],
+    ]);
+    expect(route.hops.every((each) => each.tried)).toBe(true);
+    expect(route.none).toBe(1);
+    expect(routeSummary(route, t)).toEqual(["xray.focus.route.say.tried"]);
+    expect(hopSentence(route.hops[1]!, t)).toBe(
+      'xray.focus.route.hop_tried {"from":"Kitchen plug","to":"Zigbee coordinator","strength":"xray.focus.route.said.none"}',
+    );
+  });
+
+  it("takes a route that arrived over a way last tried", () => {
+    const focus = triedClimate();
+    focus.route = measuredClimate().route;
+    focus.route_known = true;
+
+    expect(readRoute(focus, undefined).state).toBe("home");
+  });
+
   it("says a server too old to know its links in its own sentence", () => {
     const source = {
       ...zigbee,
@@ -1429,8 +1491,8 @@ describe("the way home on the page", () => {
         .map((each) => each.text()),
     ).toEqual([
       '<component.spook.config_panel.xray.focus.route.hop {"from":"Climate sensor","to":"Kitchen plug","strength":"<component.spook.config_panel.xray.focus.route.said.weak>"}>',
-      // The picked tile says itself, with every mark it has.
-      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}>',
+      // The picked tile says itself and its room, with every mark it has.
+      '<component.spook.config_panel.xray.focus.route.tile {"device":"Climate sensor","area":"Living room"}>',
       '<component.spook.config_panel.xray.focus.route.hop {"from":"Kitchen plug","to":"Zigbee coordinator","strength":"<component.spook.config_panel.xray.focus.route.said.strong>"}>',
       '<component.spook.config_panel.xray.focus.route.home {"device":"Zigbee coordinator"}>',
     ]);
@@ -1511,6 +1573,58 @@ describe("the way home on the page", () => {
       .find('[data-xray-stop="kitchen"]');
     expect(kitchen.attributes("aria-label")).toContain(
       "xray.focus.since.unknown",
+    );
+  });
+
+  it("says the room of a device on the route to a screen reader", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const kitchen = wrapper
+      .find("[data-xray-route]")
+      .find('[data-xray-stop="kitchen"]');
+    expect(kitchen.attributes("aria-label")).toContain(
+      'xray.focus.route.tile {"device":"Kitchen plug","area":"kitchen"}',
+    );
+  });
+
+  it("draws the way last tried, and never says it is the way in use", async () => {
+    const { hass } = withFocus(triedClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    expect(route.attributes("data-state")).toBe("tried");
+    expect(route.find("[data-xray-route-intro]").exists()).toBe(false);
+    expect(route.find("[data-xray-route-tried]").text()).toContain(
+      'xray.focus.route.tried {"integration":"Zigbee Home Automation","device":"Climate sensor"}',
+    );
+    const links = route.findAll(".xray-route-link[data-tried]");
+    expect(links.map((each) => each.attributes("data-strength"))).toEqual([
+      "weak",
+      "none",
+    ]);
+    // One sentence per pill, so a language can put the word where it goes.
+    expect(links[0]!.text()).toMatch(
+      /^<\S+\.route\.tried_pill \{"strength":"<\S+\.route\.strength\.weak>"\}>$/,
+    );
+    // Nobody knows a way that works: no "both are true" below it either.
+    expect(wrapper.find("[data-xray-registry]").text()).not.toContain(
+      "xray.focus.route.registry.both",
+    );
+    // Nothing arrived: no Home Assistant at its end, and no word it does.
+    expect(route.find("[data-xray-route-home]").exists()).toBe(false);
+    expect(route.text()).not.toContain("xray.focus.route.home");
+    expect(route.text()).not.toContain("xray.focus.route.intro");
+
+    const side = wrapper.find("[data-xray-focus-route]");
+    expect(side.attributes("data-state")).toBe("tried");
+    expect(side.text()).toContain("xray.focus.route.tried_short");
+    expect(side.text()).toMatch(
+      /route\.tried_pill \{"strength":"<\S+\.route\.strength\.none>"\}/,
+    );
+    expect(side.text()).not.toContain("xray.focus.walk.home_short");
+    expect(wrapper.find("[data-xray-focus-said]").text()).toContain(
+      "xray.focus.route.say.tried",
     );
   });
 

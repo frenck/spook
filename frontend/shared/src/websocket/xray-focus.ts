@@ -183,6 +183,11 @@ export interface XrayFocus {
   route: XrayRealLink[];
   /** Whether that route reaches Home Assistant. */
   route_known: boolean;
+  /**
+   * When its last message did not arrive and there is no route: the way it
+   * was tried, hop by hop. Never the way in use. Empty otherwise.
+   */
+  route_tried: XrayRealLink[];
   /** Every real link of the device: the route and what it only hears. */
   links: XrayRealLink[];
   /**

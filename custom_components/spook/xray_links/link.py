@@ -441,6 +441,67 @@ def route_of(links: Iterable[Link], device_ids: Iterable[str]) -> list[Link]:
     )
 
 
+def tried_route_of(links: Iterable[Link], device_ids: Iterable[str]) -> list[Link]:
+    """Return the way a device's last message was tried, when it did not arrive.
+
+    Only for a network that routes by source, like Z-Wave: each hop of the
+    try is a `tried` link of the device's own route. Never a route: nothing
+    arrived by it, and the page and tools never say it is the way in use.
+    Of a device, then its twins, the first try found. Empty for a device
+    whose last message arrived: its route is the newer word.
+
+    A network can name a failure off the hops of the try for the same
+    node, like a link the stick says broke. So a node can have more than
+    one next hop here: of every way through them, the one that reaches
+    home, the longest. The try runs all the way to the stick; a failure
+    off it is one link.
+    """
+    next_hops: dict[tuple[str, str | None], dict[tuple[str, str], list[Link]]] = {}
+    first_hops: dict[str, list[Link]] = {}
+    for link in links:
+        if link.known_from != KNOWN_TRIED or link.route_for is None:
+            continue
+        next_hops.setdefault((link.entry_id, link.route_for), {}).setdefault(
+            node_of(link), []
+        ).append(link)
+        if link.from_device is not None and link.from_node == link.route_for:
+            first_hops.setdefault(link.from_device, []).append(link)
+
+    for device_id in device_ids:
+        if firsts := first_hops.get(device_id):
+            ways = [
+                way
+                for first in firsts
+                for way in _ways(first, next_hops[first.entry_id, first.route_for])
+            ]
+            return max(ways, key=lambda way: (route_known(way), len(way)))
+    return []
+
+
+def _ways(
+    link: Link,
+    next_hops: dict[tuple[str, str], list[Link]],
+    seen: frozenset[tuple[str, str]] = frozenset(),
+) -> list[list[Link]]:
+    """Return every way from one link on, up to home or where it stops.
+
+    No node is passed twice, so a loop ends, with the hops up to it.
+    """
+    seen = seen | {node_of(link)}
+    onward = [
+        following
+        for following in next_hops.get(next_node_of(link), ())
+        if not link.to_home and node_of(following) not in seen
+    ]
+    if not onward:
+        return [[link]]
+    return [
+        [link, *way]
+        for following in onward
+        for way in _ways(following, next_hops, seen)
+    ]
+
+
 def _walk(first: Link, next_hop: dict[tuple[str, str], Link]) -> list[Link]:
     """Return the hops from one link on, in its own network, up to home."""
     route: list[Link] = []

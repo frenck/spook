@@ -83,8 +83,34 @@ const unknownSentence = computed(() =>
 const sub = (node: RouteNode) =>
   node.stop ? props.names.area(node.stop.area) : undefined;
 
-/** What a screen reader hears of a node: its name, and every mark. */
-const label = (stop: FocusStop) => stopWords(stop, props.when, t).label;
+/**
+ * The way last tried, said once above it: it is no way in use, and the
+ * message did not get there.
+ */
+const triedSentence = computed(() =>
+  props.route.integration
+    ? t("xray.focus.route.tried", {
+        integration: props.route.integration,
+        device: props.device,
+      })
+    : t("xray.focus.route.tried_no_name", { device: props.device }),
+);
+
+/**
+ * What a screen reader hears of a node: its name and its room, the way a
+ * sighted reader sees them on the tile, then every mark.
+ */
+const label = (stop: FocusStop) => {
+  const { label: words } = stopWords(stop, props.when, t);
+  const name = t("xray.room.device.label", { device: stop.name });
+  const where = t("xray.focus.route.tile", {
+    device: stop.name,
+    area: props.names.area(stop.area),
+  });
+  return words.startsWith(name)
+    ? `${where}${words.slice(name.length)}`
+    : `${where} ${words}`;
+};
 
 const isPicked = (node: RouteNode) =>
   node.stop !== undefined && node.stop.id === props.picked;
@@ -129,6 +155,16 @@ const isPicked = (node: RouteNode) =>
     </p>
 
     <p
+      v-if="route.state === 'tried'"
+      class="xray-route-note"
+      data-tone="bad"
+      data-xray-route-tried
+    >
+      <UIcon name="i-mdi-close-circle-outline" class="size-4 shrink-0" />
+      <span>{{ triedSentence }}</span>
+    </p>
+
+    <p
       v-if="route.state === 'unknown' && route.problems.length === 0"
       class="xray-route-note"
       data-xray-route-unknown
@@ -144,7 +180,11 @@ const isPicked = (node: RouteNode) =>
         class="xray-route-step"
         data-xray-route-step
       >
-        <p class="sr-only">
+        <!-- The way tried ends where the try did: the note above says it. -->
+        <p
+          v-if="index < hops.length || route.state !== 'tried'"
+          class="sr-only"
+        >
           {{
             index < hops.length
               ? hopSentence(hops[index]!, t)
@@ -182,6 +222,7 @@ const isPicked = (node: RouteNode) =>
           class="xray-route-link"
           :data-strength="hops[index]!.strength ?? 'unknown'"
           :data-probably="hops[index]!.probably || undefined"
+          :data-tried="hops[index]!.tried || undefined"
           aria-hidden="true"
         >
           <span class="xray-route-pill">
@@ -196,10 +237,19 @@ const isPicked = (node: RouteNode) =>
               class="size-3.5"
             />
             <span>
-              <template v-if="hops[index]!.probably">
-                {{ t("xray.focus.route.probably") }} ·
+              <template v-if="hops[index]!.tried">
+                {{
+                  t("xray.focus.route.tried_pill", {
+                    strength: strengthWord(hops[index]!.strength, t),
+                  })
+                }}
               </template>
-              {{ strengthWord(hops[index]!.strength, t) }}
+              <template v-else>
+                <template v-if="hops[index]!.probably">
+                  {{ t("xray.focus.route.probably") }} ·
+                </template>
+                {{ strengthWord(hops[index]!.strength, t) }}
+              </template>
             </span>
           </span>
         </span>
@@ -221,7 +271,7 @@ const isPicked = (node: RouteNode) =>
         </div>
       </li>
       <li
-        v-else
+        v-else-if="route.state === 'short'"
         class="xray-route-step"
         aria-hidden="true"
         data-xray-route-short

@@ -8,6 +8,7 @@ The network is zigpy's own topology, filled the way a scan fills it. See
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import timedelta
 from importlib.metadata import version
 import json
@@ -35,6 +36,7 @@ from custom_components.spook.xray_links.link import (
     KNOWN_CHILD,
     KNOWN_HEARING,
     KNOWN_ROUTE_TABLE,
+    KNOWN_TRIED,
     MEDIUM,
     NONE,
     PROBLEM_COULD_NOT_READ,
@@ -54,6 +56,7 @@ from custom_components.spook.xray_links.link import (
     older,
     route_known,
     route_of,
+    tried_route_of,
 )
 from custom_components.spook.xray_links.zha import ZIGBEE_LQI
 
@@ -553,6 +556,76 @@ def test_a_route_of_its_own_is_never_stitched() -> None:
     assert route_of([*sensor, lock], ["lock"]) == [lock]
     # The light has no route of its own: being on the sensor's is not one.
     assert route_of([lock, *sensor], ["light"]) == []
+
+
+def test_the_route_last_tried() -> None:
+    """Test a message that did not get through leaves the way it was tried.
+
+    The garden sensor's last message went over the light and broke there.
+    It is no route: nothing arrived by it. The way it was tried is, hop by
+    hop, with the hop that broke, and only its own hops: never the light's.
+    """
+    tried = [
+        replace(
+            _hop(
+                "zwave",
+                "4",
+                "3",
+                from_device="sensor",
+                to_device="light",
+                route_for="4",
+            ),
+            uses=False,
+            known_from=KNOWN_TRIED,
+        ),
+        replace(
+            _hop("zwave", "3", "1", from_device="light", to_home=True, route_for="4"),
+            uses=False,
+            known_from=KNOWN_TRIED,
+            strength=NONE,
+        ),
+    ]
+    light = _hop("zwave", "3", "1", from_device="light", to_home=True, route_for="3")
+
+    assert route_of([*tried, light], ["sensor"]) == []
+    assert tried_route_of([light, *tried], ["sensor"]) == tried
+    # A way that arrived is no try, and a repeater on a try has none.
+    assert not tried_route_of([light, *tried], ["light"])
+
+
+def test_the_route_last_tried_past_a_failure_off_it() -> None:
+    """Test a failure off the way tried never takes its place.
+
+    Z-Wave gives a link the stick says broke, off the hops of the try, the
+    same node it was for. Before the try, straight to the stick, and on
+    from the light to the hallway plug: in whatever order the reader sorts
+    them, the way tried is still over the light, all the way home.
+    """
+
+    def tried(from_node: str, to_node: str, **kwargs: Any) -> Link:
+        return replace(
+            _hop("zwave", from_node, to_node, route_for="4", **kwargs),
+            uses=False,
+            known_from=KNOWN_TRIED,
+        )
+
+    way = [
+        tried("4", "3", from_device="sensor", to_device="light"),
+        tried("3", "1", from_device="light", to_home=True),
+    ]
+    straight = replace(
+        tried("4", "1", from_device="sensor", to_home=True), strength=NONE
+    )
+    sideways = replace(
+        tried("3", "2", from_device="light", to_device="hallway"), strength=NONE
+    )
+
+    for links in (
+        [straight, sideways, *way],
+        [*way, sideways, straight],
+        [sideways, way[1], straight, way[0]],
+    ):
+        assert tried_route_of(links, ["sensor"]) == way
 
 
 def test_a_shared_next_hop_never_goes_on_by_a_route_of_its_own() -> None:

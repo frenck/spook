@@ -163,6 +163,7 @@ async def test_one_thing_in_focus(
         "route_known": False,
         "links": [],
         "route_sources": [],
+        "route_tried": [],
     }
     assert response["result"]["area"]["id"] == kitchen_id
 
