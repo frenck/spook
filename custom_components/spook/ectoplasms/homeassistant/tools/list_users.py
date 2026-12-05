@@ -81,12 +81,14 @@ class SpookTool(AbstractSpookTool):
     description = (
         "List the users who can sign in to Home Assistant, by name: their "
         "username, whether they are an administrator, whether they can sign "
-        "in at all (active) and only from the home network (local_only), "
-        "the person they are linked to, and when they were last active. "
-        "Answers 'who has access' and 'who has not used Home Assistant in a "
-        "while'. Users Home Assistant made for itself, like the Supervisor "
-        "and the cloud, are left out unless asked for. Use spook__whoami for "
-        "who is asking, spook__list_people for where people are."
+        "in at all (active) and only from the home network (local_only), the "
+        "person they are linked to, and when they were last active. Use it "
+        "when someone asks who has an account, who is an admin, who can log "
+        "in from outside the home, or which accounts are unused. Answers 'who "
+        "has access' and 'who has not used Home Assistant in a while'. Users "
+        "Home Assistant made for itself, like the Supervisor and the cloud, "
+        "are left out unless asked for. Use spook__whoami for who is asking, "
+        "spook__list_people for where people are."
     )
     annotations = READ_ONLY
     about_people = True

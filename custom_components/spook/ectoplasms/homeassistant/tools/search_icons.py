@@ -100,7 +100,9 @@ class SpookTool(AbstractSpookTool):
     title = "Search icons"
     description = (
         "Find the name of an icon by what it shows, before setting one: a "
-        "guessed name is drawn as nothing at all. Searches Spook's own "
+        "guessed name is drawn as nothing at all. Use it when someone wants "
+        "an icon for an entity, area, button or dashboard card, or asks which "
+        "icons there are (mdi, Material Design Icons). Searches Spook's own "
         "'spook:' icons, thousands that Material Design Icons misses, like "
         "positions of covers, off states and appliances of the modern home, "
         "and the 'mdi:' icons this Home Assistant draws. By name and "

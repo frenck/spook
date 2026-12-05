@@ -29,11 +29,14 @@ class SpookTool(AbstractSpookTool):
         "List where the users of Home Assistant are signed in: each session "
         "in a browser or an app (type normal), and each long-lived access "
         "token (type long_lived_access_token), with when it was made, when "
-        "and from which address it was last used, and its ID. Most recent "
-        "first, users by name. Answers 'who is signed in', 'from where' and "
-        "'which tokens are there'. A long-lived access token with no last "
-        "use has none on record, which does not mean it is unused. Never "
-        "the tokens themselves. Use spook__sign_out to sign one out."
+        "and from which address it was last used, and its ID. Use it when "
+        "someone asks who is logged in, on which phone or browser, or which "
+        "API tokens exist and when they were last used. For how the house can "
+        "be reached from outside, use spook__access_audit. Most recent first, "
+        "users by name. Answers 'who is signed in', 'from where' and 'which "
+        "tokens are there'. A long-lived access token with no last use has "
+        "none on record, which does not mean it is unused. Never the tokens "
+        "themselves. Use spook__sign_out to sign one out."
     )
     annotations = READ_ONLY
     about_people = True
