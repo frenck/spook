@@ -283,6 +283,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ (['A'] + ['B'])[0].lower() }}",
         "{% set f = {'a': 'B'}.copy() %}{{ f.a.lower() }}",
         "{{ items | selectattr('x', 'eq', c) | list }}",
+        # A default no call runs.
+        "{% macro m(f={}) %}{{ f.lower() }}{% endmacro %}{{ m('ABC') }}",
         "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
         "{{ trigger.to_state.entity_id.startswith('light.') }}",
         "{% macro m(f='A') %}{{ f.lower() }}{% endmacro %}{{ m() }}",
@@ -581,6 +583,16 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
         "{% macro m(a=[] | selectattr(k, 'eq', 'light.a')) %}{% endmacro %}{{ m() }}",
         # A mapping a spread hands to what hands it on.
         "{% set f = iif(c, 'A', **{'if_false': {'lower': is_state}}) %}{{ f.lower(x) }}",
+        # A namespace attribute by `[...]`, set again before the call.
+        (
+            "{% set ns = namespace(f='x') %}{% macro m() %}{{ ns['f'].lower(x) }}"
+            "{% endmacro %}{% set ns.f = {'lower': is_state} %}{{ m() }}"
+        ),
+        # A macro default that is a name of the template's own.
+        (
+            "{% set tools = {'lower': is_state} %}"
+            "{% macro m(p=tools) %}{{ p.lower(x, 'on') }}{% endmacro %}{{ m() }}"
+        ),
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.

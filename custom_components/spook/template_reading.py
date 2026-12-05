@@ -2280,7 +2280,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._spread_into: list[tuple[_Context, str, frozenset[str]]] = []
         # What a macro parameter may be handed, by the names in force that
         # give it: `_name_stands_for`.
-        self._handed_to_parameters: dict[int, tuple[_Env, list[nodes.Node]]] = {}
+        self._handed_to_parameters: dict[
+            int, tuple[_Env, list[tuple[nodes.Node, _Env | None]]]
+        ] = {}
         # What a container holds under a key, once worked out: `_held_under`.
         self._held: dict[
             tuple[int, int, str | int | None, bool],
@@ -2858,9 +2860,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     else None
                 ),
             )
-            # Not followed for the repairs; only to tell what a member is
-            # called on: `{% macro m(f={'lower': is_state}) %}`.
-            self._handed_to_parameters[id(inner)] = (inner, handed)
+            self._keep_handed(
+                inner,
+                handed,
+                defaults.get(parameter.name),
+                env,
+                default_runs=_left_out(calls, position, parameter.name),
+            )
 
         writing, self._writing = self._writing, False
         context, self._context = self._context, ("macro", node.name)
@@ -3139,6 +3145,27 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # like one in a scope of its own.
             self._may_look_up(f"{type(callee).__name__}()")
 
+    def _keep_handed(
+        self,
+        parameter: _Env,
+        handed: list[nodes.Node],
+        default: nodes.Node | None,
+        env: _Env | None,
+        *,
+        default_runs: bool,
+    ) -> None:
+        """Keep what a macro parameter may be handed, for `_name_stands_for`.
+
+        Not followed for the repairs; only to tell what a member is called
+        on: `{% macro m(f={'lower': is_state}) %}`. The default only where
+        a call may leave the parameter out. Each with the names in force
+        where the macro is written: those at a call are not known here.
+        """
+        self._handed_to_parameters[id(parameter)] = (
+            parameter,
+            [(value, env) for value in handed if value is not default or default_runs],
+        )
+
     def _handed_by_a_call(self, macro: str, parameter: str) -> bool:
         """Return whether a call of a macro may hand a parameter a value of its own.
 
@@ -3205,11 +3232,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._seen_from_the_call(root.name, record)
         ):
             return True
+        member = _member_of(node)
         return (
             bool(self._outside_macro)
-            and isinstance(node, nodes.Getattr)
-            and node.node is root
-            and any(key == node.attr for _through, key in self._namespace_sets)
+            and member is not None
+            and member[0] is root
+            and any(key == member[1].key for _through, key in self._namespace_sets)
             and self._holds_a_namespace(root.name, env)
         )
 
@@ -3345,12 +3373,18 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     ) -> list[tuple[nodes.Node, _Env | None]]:
         """Return what a name stands for where it is in force: see `_stands_for`.
 
-        A macro parameter also stands for whatever a call or its default
-        may hand it, literal or not.
+        A macro parameter stands for whatever a call or its default may
+        hand it, literal or not, the default only where a call may leave
+        it out.
         """
         record = _in_force(name, env)
         if record is None:
             return []
+        if (handed := self._handed_to_parameters.get(id(record))) is not None and (
+            handed[0] is record
+        ):
+            return handed[1]
+
         stands_for: list[tuple[nodes.Node, _Env | None]] = []
         for bound in record.bound:
             if bound.each is None:
@@ -3361,10 +3395,6 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                         bound.node, None, bound.env, keys=bound.each == "item"
                     )
                 )
-        if (handed := self._handed_to_parameters.get(id(record))) is not None and (
-            handed[0] is record
-        ):
-            stands_for.extend((value, None) for value in handed[1])
         return stands_for
 
     def _held_under(
