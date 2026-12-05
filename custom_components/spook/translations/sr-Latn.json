@@ -8412,7 +8412,6 @@
                         "weak": "Slaba"
                     },
                     "say": {
-                        "none": "Nije stigao dotle: {count}.",
                         "steps": "Koraka do doma, prema merenju: {count}.",
                         "weak": "Slaba veza: {count}.",
                         "tried": "Poslednja poruka nije stigla dotle."
