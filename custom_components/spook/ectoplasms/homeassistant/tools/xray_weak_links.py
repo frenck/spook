@@ -130,9 +130,11 @@ def _weakest(links: Iterable[Link]) -> list[Link]:
     Of a hop on the routes of several nodes, the weakest reading.
     """
 
-    def rank(link: Link) -> tuple[int, float, str]:
+    def rank(link: Link) -> tuple[int, bool, float, str]:
         return (
             _RANK[link.strength or WEAK],
+            # Of the same word, where a try broke first: no number to compare.
+            link.known_from != KNOWN_TRIED,
             link.value if link.value is not None else 0,
             link.from_node,
         )

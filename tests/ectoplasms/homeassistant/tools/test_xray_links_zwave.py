@@ -13,8 +13,18 @@ from typing import TYPE_CHECKING
 from homeassistant.helpers import device_registry as dr
 import pytest
 
+from custom_components.spook.ectoplasms.homeassistant.tools.xray_weak_links import (
+    _weakest,
+)
 from custom_components.spook.xray import DATA_XRAY
 from custom_components.spook.xray_links import async_setup_xray_links
+from custom_components.spook.xray_links.link import (
+    KNOWN_ROUTE_TABLE,
+    KNOWN_TRIED,
+    NONE,
+    UNKNOWN,
+    Link,
+)
 from tests.test_xray_links_zwave import (  # noqa: F401
     LIGHT,
     LOCK,
@@ -228,3 +238,38 @@ async def test_an_endpoint_takes_the_route_of_its_node(
         device_id(hass, LIGHT),
     ]
     assert result.data["route_known"] is True
+
+
+def test_a_hop_tried_and_broken_comes_before_a_route_at_none() -> None:
+    """Test a try that broke comes first, also next to a route heard at none.
+
+    A Zigbee route at LQI 0 is `none` too, at 0. The try has no number at
+    all: it broke there, and that comes first.
+    """
+
+    def hop(from_node: str, **kwargs: object) -> Link:
+        return Link(
+            protocol="any",
+            source="any",
+            entry_id="entry",
+            from_node=from_node,
+            to_node="home",
+            from_device=None,
+            to_device=None,
+            strength=NONE,
+            heard_by=None,
+            measured=UNKNOWN,
+            **kwargs,  # type: ignore[arg-type]
+        )
+
+    route = hop("a", uses=True, known_from=KNOWN_ROUTE_TABLE, value=0, unit="lqi")
+    tried = hop(
+        "b",
+        uses=False,
+        known_from=KNOWN_TRIED,
+        value=None,
+        unit=None,
+        route_for="b",
+    )
+
+    assert _weakest([route, tried]) == [tried, route]
