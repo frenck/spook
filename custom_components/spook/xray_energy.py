@@ -771,13 +771,17 @@ def home_flows(parts: Iterable[tuple[str, float | None]]) -> HomeFlows | None:
     says 0. That is the one place X-ray says less than it: a home whose
     meters say nothing does not use nothing.
     """
+    parts = list(parts)
+    if not any(part in _TELLING_PARTS and value is not None for part, value in parts):
+        return None
+    return _flows_of(parts)
+
+
+def _flows_of(parts: Iterable[tuple[str, float | None]]) -> HomeFlows:
+    """Return the flows of the home from its parts, a value of None as 0."""
     totals: dict[str, float] = defaultdict(float)
-    told = False
     for part, value in parts:
         totals[part] += value or 0.0
-        told = told or (part in _TELLING_PARTS and value is not None)
-    if not told:
-        return None
 
     net = totals.get("battery_net", 0.0)
     measured = {
@@ -913,12 +917,14 @@ class EnergyToday:
 
 def changes_since(
     hass: HomeAssistant, statistic_ids: set[str], since: datetime, now: datetime
-) -> tuple[dict[str, float], datetime | None]:
+) -> tuple[dict[str, dict[float, float]], datetime | None]:
     """Return how much each statistic went up since `since`, and up to when.
 
-    Hours first, then the five minutes after the last hour each one has: the
-    hour going on now is compiled only once it is over, five minutes are
-    compiled every five minutes. Run in the recorder's threads.
+    By statistic, what it went up in each period, by the start of the
+    period as a timestamp. Hours first, then the five minutes after the
+    last hour compiled: the hour going on now is compiled only once it is
+    over, five minutes are compiled every five minutes. Run in the
+    recorder's threads.
 
     Both from the first hour of statistics at or after `since`. In a time
     zone a half hour off the hour, that leaves the first half hour out, the
@@ -937,15 +943,24 @@ def changes_since(
         hass, recent, None, statistic_ids, "5minute", _IN_KWH, {"change"}
     )
 
-    changes: dict[str, float] = {}
+    # A row without a change, of a statistic without a sum, is no row: not
+    # 0 kWh, and not how far the statistics go.
+    hours = {
+        statistic_id: [row for row in rows if _has_change(row)]
+        for statistic_id, rows in hours.items()
+    }
+    # One last hour for all, so the periods of all statistics line up: the
+    # home is worked out period by period.
+    last_hour = max(
+        (row["end"] for rows in hours.values() for row in rows),
+        default=first_hour.timestamp(),
+    )
+
+    periods: dict[str, dict[float, float]] = {}
     until: float | None = None
     for statistic_id in statistic_ids:
-        # A row without a change, of a statistic without a sum, is no row:
-        # not 0 kWh, and not how far the statistics go.
-        rows = [row for row in hours.get(statistic_id, []) if _has_change(row)]
-        last_hour = max((row["end"] for row in rows), default=first_hour.timestamp())
         rows = [
-            *rows,
+            *hours.get(statistic_id, []),
             *(
                 row
                 for row in fives.get(statistic_id, [])
@@ -954,11 +969,11 @@ def changes_since(
         ]
         if not rows:
             continue
-        changes[statistic_id] = sum(row["change"] for row in rows)
+        periods[statistic_id] = {row["start"]: row["change"] for row in rows}
         last = max(row["end"] for row in rows)
         until = last if until is None else max(until, last)
 
-    return changes, None if until is None else dt_util.utc_from_timestamp(until)
+    return periods, None if until is None else dt_util.utc_from_timestamp(until)
 
 
 def _first_hour_from(moment: datetime) -> datetime:
@@ -990,29 +1005,47 @@ def today_asks(energy: EnergyMap) -> set[str]:
     return asks
 
 
-def _home_today(
-    sources: Iterable[EnergySource], kwh: Mapping[str, float | None]
+def home_today(
+    sources: Iterable[EnergySource], periods: Mapping[str, Mapping[float, float]]
 ) -> tuple[float | None, list[str]]:
     """Return what the home used today, the energy dashboard's way.
 
-    And the statistics of the sources without a row today, counted as 0 the
-    way the energy view counts them (`energy.ts:2168` to `:2172`). A home
-    meter without one is left out: then the sources add up to what the home
-    used (`energy.ts:2155` and `:2186`). None when no grid, sun or home meter
-    tells it, or none of those has a row today.
+    Period by period, then added up, like the energy view
+    (`energy.ts:2154` to `:2186`): a source without a row in a period
+    counts as 0 there, and a home meter is the answer in the periods it has
+    a row for, the sources in the others. And the statistics of the sources
+    without a row today. None when no grid, sun or home meter tells it, or
+    none of those has a row today.
     """
-    parts: list[tuple[str, float | None]] = []
-    missing: list[str] = []
-    for source in sources:
-        for part, statistic_id in source.energy.items():
-            if (value := kwh.get(statistic_id)) is None:
-                missing.append(statistic_id)
-                if part == "home":
-                    continue
-            parts.append((part, value))
-    if (flows := home_flows(parts)) is None:
+    parts = [
+        (part, statistic_id)
+        for source in sources
+        for part, statistic_id in source.energy.items()
+    ]
+    missing = [
+        statistic_id for _part, statistic_id in parts if statistic_id not in periods
+    ]
+    told = any(
+        part in _TELLING_PARTS and statistic_id in periods
+        for part, statistic_id in parts
+    )
+    if not told:
         return None, missing
-    return home_use(flows), missing
+
+    starts = {
+        start
+        for _part, statistic_id in parts
+        for start in periods.get(statistic_id, {})
+    }
+    used = 0.0
+    for start in starts:
+        in_period = [
+            (part, periods.get(statistic_id, {}).get(start))
+            for part, statistic_id in parts
+            if part != "home" or start in periods.get(statistic_id, {})
+        ]
+        used += home_use(_flows_of(in_period))
+    return used, missing
 
 
 async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyToday:
@@ -1024,23 +1057,30 @@ async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyTo
     now = dt_util.utcnow()
     since = dt_util.start_of_local_day()
     asks = today_asks(energy)
-    changes: dict[str, float] = {}
+    periods: dict[str, dict[float, float]] = {}
     until: datetime | None = None
     statistics = recorder_can_answer(hass)
     if statistics and asks:
         try:
-            changes, until = await async_ask_in_time(
+            periods, until = await async_ask_in_time(
                 hass, changes_since, hass, asks, since, now
             )
         except RecorderDidNotAnswer:
             statistics = False
 
-    kwh = {statistic_id: changes.get(statistic_id) for statistic_id in asks}
+    kwh = {
+        statistic_id: sum(periods[statistic_id].values())
+        if statistic_id in periods
+        else None
+        for statistic_id in asks
+    }
     meters = energy.meters.values()
     # Nothing compiled today yet is not a home that used nothing: then no
     # source has a row, and the home is not known.
     home, home_missing = (
-        _home_today(energy.sources, kwh) if energy.set_up and statistics else (None, [])
+        home_today(energy.sources, periods)
+        if energy.set_up and statistics
+        else (None, [])
     )
     return EnergyToday(
         since=since,

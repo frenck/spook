@@ -33,8 +33,10 @@ from custom_components.spook.xray import DATA_XRAY
 from custom_components.spook import xray_energy
 from custom_components.spook.xray_energy import (
     DATA_XRAY_ENERGY,
+    EnergySource,
     async_energy_today,
     async_get_xray_energy,
+    home_today,
     today_answer,
     today_asks,
 )
@@ -475,7 +477,7 @@ def test_rows_without_a_change(
         midnight + timedelta(hours=3),
     )
 
-    assert changes == {"sensor.idle": 0.0}
+    assert changes == {"sensor.idle": {hour: 0.0}}
     assert until == midnight + timedelta(hours=1)
 
 
@@ -517,7 +519,45 @@ async def test_a_day_inside_an_hour_never_goes_down(
     )
 
     # 00:30 to 00:50: four times five minutes.
-    assert changes["sensor.kettle_energy"] == pytest.approx(0.4)
+    assert sum(changes["sensor.kettle_energy"].values()) == pytest.approx(0.4)
+
+
+def test_a_home_meter_with_an_hour_missing() -> None:
+    """Test a home meter counts for the hours it has, the sources for the rest.
+
+    Like the energy dashboard, hour by hour (`energy.ts:2154` to `:2186`):
+    two hours from the grid, the home meter only has the second.
+    """
+    sources = [
+        _source("grid", {"from_grid": "sensor.grid_import"}),
+        _source("home", {"home": "sensor.home_energy"}),
+    ]
+    hour = 3600.0
+
+    home, missing = home_today(
+        sources,
+        {
+            "sensor.grid_import": {0.0: 1.0, hour: 1.0},
+            "sensor.home_energy": {hour: 1.5},
+        },
+    )
+
+    assert home == pytest.approx(2.5)
+    assert missing == []
+
+
+def _source(kind: str, energy: dict[str, str]) -> EnergySource:
+    """Return a source of the energy settings, with its energy only."""
+    return EnergySource(
+        type=kind,
+        name=None,
+        power=None,
+        power_flows={},
+        power_from=(),
+        energy=energy,
+        device_id=None,
+        area_id=None,
+    )
 
 
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:
