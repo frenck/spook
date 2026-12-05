@@ -231,7 +231,9 @@ class SpookTool(AbstractSpookAppTool):
     title = "Show the host"
     description = (
         "Show the machine Home Assistant runs on, as its Supervisor knows "
-        "it: hostname, board, architecture, operating system and kernel; "
+        "it. Use it when someone asks about their hardware, disk space, "
+        "the operating system version, network connections or why the "
+        "system is unhealthy or unsupported. It gives: hostname, board, architecture, operating system and kernel; "
         "the Home Assistant OS version and its update, which boot slot it "
         "booted from and what the other slot holds; data disk use and wear; "
         "every network interface with its addresses, wifi or ethernet and "

@@ -602,6 +602,24 @@ def test_every_tool_declares_its_annotations(hass: HomeAssistant) -> None:
             assert annotations.idempotent, tool_class.name
 
 
+def test_every_tool_says_when_to_use_it(hass: HomeAssistant) -> None:
+    """Test every tool says when to use it, in the words people ask with.
+
+    A client that loads tools deferred finds one by searching names and
+    descriptions with the words of the question. A description that only
+    says what a tool returns is not found for "what could I do next".
+    """
+    tool_classes = hass.data[llm_tools.DATA_TOOLS]
+
+    missing = [
+        tool_class.name
+        for tool_class in tool_classes
+        if tool_class.description.count("Use it when") != 1
+    ]
+
+    assert not missing, f"Say once when to use it: {missing}"
+
+
 def _schema_keys(schema: Any) -> set[str]:
     """Return every key anywhere in a converted schema."""
     if isinstance(schema, list):
