@@ -23,8 +23,8 @@
     },
     {
       "id": "intro",
-      "hash": "db6293f3147692f0",
-      "source": "676b64d23543073c",
+      "hash": "bf741547c861c588",
+      "source": "cba6af7c2c22241f",
       "glossary": {
         "Settings": "設定",
         "action": "アクション",
@@ -41,10 +41,12 @@
         "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",
-        "user": "ユーザー"
+        "state": "状態",
+        "user": "ユーザー",
+        "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     }
   ]
 }
