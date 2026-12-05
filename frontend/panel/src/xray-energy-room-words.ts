@@ -40,10 +40,15 @@ export const tileWords = (
   language: string,
   t: Translate,
 ): { value?: string; sub?: string } => {
-  const value =
+  const amount =
     device.value === null
       ? undefined
       : amountText(device.value, when, language);
+  // A lower bound says so wherever it shows, not only to a screen reader.
+  const value =
+    amount !== undefined && device.atLeast
+      ? t("xray.energy.room.tile.at_least", { value: amount })
+      : amount;
 
   switch (device.role) {
     case "nothing":
@@ -62,15 +67,12 @@ export const tileWords = (
   if (value === undefined) {
     return { sub: t(`xray.energy.room.tile.unknown_${when}`) };
   }
-  if (device.atLeast) {
-    return {
-      value: t("xray.energy.room.tile.at_least", { value }),
-      sub: device.missing
-        ? t(`xray.energy.room.tile.unknown_${when}`)
-        : undefined,
-    };
-  }
-  return { value };
+  return {
+    value,
+    sub: device.missing
+      ? t(`xray.energy.room.tile.unknown_${when}`)
+      : undefined,
+  };
 };
 
 /** What a screen reader hears of a device: all of it, in sentences. */

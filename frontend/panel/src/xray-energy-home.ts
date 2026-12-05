@@ -198,6 +198,30 @@ export const deviceUsage = (
   return usage;
 };
 
+/** What a source gives right now, in W; null when nothing of it reads. */
+export const sourceNow = (
+  source: XrayEnergySource,
+  watts: ReadonlyMap<string, number | null>,
+): number | null => {
+  const flows = Object.entries(source.power_flows);
+  if (source.power && (source.type !== "battery" || flows.length === 0)) {
+    return watts.get(source.power) ?? null;
+  }
+
+  // A battery measured per direction, like the home adds it up: what it
+  // gives, minus what it takes. Home Assistant's net sensor for it is
+  // unavailable as soon as one direction is.
+  const read = (flow: string) =>
+    watts.get(source.power_flows[flow] ?? "") ?? null;
+  const known = flows.some(([flow]) => read(flow) !== null);
+  return known
+    ? (read("battery_to_home") ?? 0) +
+        (read("battery_to_grid") ?? 0) -
+        (read("grid_to_battery") ?? 0) -
+        (read("solar_to_battery") ?? 0)
+    : null;
+};
+
 /**
  * Read the lens for the page. `states` for Now; `today` for Today, which
  * is undefined until its first answer.
@@ -339,35 +363,12 @@ export const readEnergyHome = (
         .filter(
           (source) => source.power || Object.keys(source.power_flows).length,
         )
-        .map((source, index) => {
-          const flows = Object.entries(source.power_flows);
-          let value: number | null;
-          if (
-            source.power &&
-            (source.type !== "battery" || flows.length === 0)
-          ) {
-            value = now.watts.get(source.power) ?? null;
-          } else {
-            // A battery measured per direction, like the home adds it up:
-            // what it gives, minus what it takes. Home Assistant's net
-            // sensor for it is unavailable as soon as one direction is.
-            const read = (flow: string) =>
-              now.watts.get(source.power_flows[flow] ?? "") ?? null;
-            const known = flows.some(([flow]) => read(flow) !== null);
-            value = known
-              ? (read("battery_to_home") ?? 0) +
-                (read("battery_to_grid") ?? 0) -
-                (read("grid_to_battery") ?? 0) -
-                (read("solar_to_battery") ?? 0)
-              : null;
-          }
-          return {
-            key: `${source.type}:${index}`,
-            type: source.type,
-            name: source.name,
-            value,
-          };
-        })
+        .map((source, index) => ({
+          key: `${source.type}:${index}`,
+          type: source.type,
+          name: source.name,
+          value: sourceNow(source, now.watts),
+        }))
     : [];
 
   const counting = (

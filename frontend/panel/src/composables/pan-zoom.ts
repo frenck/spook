@@ -18,7 +18,9 @@ import {
   computed,
   onScopeDispose,
   ref,
+  toValue,
   watch,
+  type MaybeRefOrGetter,
   type Ref,
   type ShallowRef,
 } from "vue";
@@ -105,8 +107,11 @@ const prefersLessMotion = (): boolean =>
 
 /** How a picture fits its box. One object, so another way to fit is a key. */
 export interface PanZoomOptions {
-  /** Where the top of the picture goes when it fits, see `fitView`. */
-  top?: number;
+  /**
+   * Where the top of the picture goes when it fits, see `fitView`. Live,
+   * like the height of what floats over it: it fits again when it changes.
+   */
+  top?: MaybeRefOrGetter<number | undefined>;
 }
 
 export const usePanZoom = (
@@ -126,7 +131,7 @@ export const usePanZoom = (
       return;
     }
     gliding.value = glide && !prefersLessMotion();
-    view.value = fitView(picture.value, boxSize.value, options.top);
+    view.value = fitView(picture.value, boxSize.value, toValue(options.top));
   };
 
   /** Fit, from a button or a key: the picture is back where it started. */
@@ -155,7 +160,7 @@ export const usePanZoom = (
   // Fits while nobody moved it: the first time, and when the box or the
   // picture changes size. Once moved, it stays.
   watch(
-    [boxSize, picture],
+    [boxSize, picture, () => toValue(options.top)],
     () => {
       if (!moved.value) {
         fit();

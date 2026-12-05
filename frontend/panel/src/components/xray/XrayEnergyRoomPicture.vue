@@ -8,7 +8,7 @@
  * On top of it, where it does not move along: where you are, the lenses,
  * Now or Today, zoom, and the legend.
  */
-import { computed, useTemplateRef } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { usePanZoom } from "../../composables/pan-zoom";
@@ -44,8 +44,27 @@ const when = computed(() => props.reading.when);
 
 const box = useTemplateRef<HTMLElement>("box");
 // Under where you are, the lenses and Now or Today: every room starts at
-// the same place, however tall it is.
-const UNDER_THE_BAR = 104;
+// the same place, however tall it is. As tall as the bar is drawn: a long
+// name wraps it to another row.
+const bar = useTemplateRef<HTMLElement>("bar");
+const barHeight = ref(100);
+// The bar's own distance from the top; the picture has room of its own
+// above the card already.
+const BAR_TOP = 16;
+
+let barObserver: ResizeObserver | undefined;
+onMounted(() => {
+  if (bar.value && typeof ResizeObserver !== "undefined") {
+    barObserver = new ResizeObserver(() => {
+      barHeight.value = bar.value?.offsetHeight || barHeight.value;
+    });
+    barObserver.observe(bar.value);
+  }
+});
+onBeforeUnmount(() => barObserver?.disconnect());
+
+const underTheBar = computed(() => BAR_TOP + barHeight.value);
+
 // The room, not the space Rooms keeps for an open device's entities: no
 // device opens here.
 const size = computed(() => ({
@@ -62,7 +81,7 @@ const {
   canZoomOut,
   handlers,
   onClickCapture,
-} = usePanZoom(box, size, { top: UNDER_THE_BAR });
+} = usePanZoom(box, size, { top: underTheBar });
 
 const deviceOf = computed(
   () =>
@@ -255,6 +274,7 @@ const place = (box: {
 
     <!-- What floats on the picture: it does not move along. -->
     <div
+      ref="bar"
       class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col items-start gap-3"
     >
       <div class="flex flex-wrap items-start gap-3">

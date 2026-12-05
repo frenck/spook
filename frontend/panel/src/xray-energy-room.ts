@@ -23,6 +23,7 @@ import { partOfNow, partOfToday, powerNow } from "./xray-energy";
 import {
   deviceUsage,
   readEnergyHome,
+  sourceNow,
   standsFor,
   type EnergyRoom,
   type EnergyWhen,
@@ -185,9 +186,13 @@ export const readEnergyRoom = (
   const devices: EnergyDevice[] = [];
   for (const group of drawn.groups) {
     for (const tile of group.devices) {
-      const ids = new Set([tile.id, ...tile.twins.map((twin) => twin.id)]);
-      const on = (device: string | null) => device !== null && ids.has(device);
-      const leads = new Set([...ids].map(stand));
+      // By the device each stands for: a twin in another room is the same
+      // thing, and its meters are this tile's, like its number is.
+      const leads = new Set(
+        [tile.id, ...tile.twins.map((twin) => twin.id)].map(stand),
+      );
+      const on = (device: string | null) =>
+        device !== null && leads.has(stand(device));
 
       const itsMeters = energy.set_up
         ? energy.meters.filter((meter) => on(meter.device))
@@ -209,12 +214,14 @@ export const readEnergyRoom = (
 
       let value: number | null = null;
       let atLeast = false;
+      let used = false;
       if (role === "counted" || role === "not_counted") {
         for (const lead of leads) {
-          const used = usage.get(lead);
-          if (used !== undefined) {
-            value = (value ?? 0) + used.value;
-            atLeast ||= used.atLeast;
+          const its = usage.get(lead);
+          if (its !== undefined) {
+            value = (value ?? 0) + its.value;
+            atLeast ||= its.atLeast;
+            used = true;
           }
           const sensorToday = notCountedToday.get(lead);
           if (role === "not_counted" && sensorToday !== undefined) {
@@ -230,18 +237,20 @@ export const readEnergyRoom = (
           role = "nothing";
         }
       } else if (role === "source" && now) {
+        // A battery measured per direction adds up like on the whole home.
         const [source] = sources;
-        value =
-          source?.power === null || source?.power === undefined
-            ? null
-            : (now.watts.get(source.power) ?? null);
+        value = source ? sourceNow(source, now.watts) : null;
       }
 
       // Only once there is something to read: before Today's first answer
-      // nothing has a number, and nothing is missing either.
+      // nothing has a number, and nothing is missing either. A meter
+      // without a number that a known one covers leaves nothing out: what
+      // the device uses says so itself.
       const missing =
+        role === "counted" &&
         (now !== undefined || todayKnown !== undefined) &&
-        taking.some((meter) => valueOfMeter(meter) === null);
+        taking.some((meter) => valueOfMeter(meter) === null) &&
+        (!used || atLeast);
       const outside = taking
         .map((meter) => meters.get(partOf.get(meter.energy) ?? ""))
         .find((parent) => parent !== undefined && parent.area !== areaId);
@@ -250,7 +259,7 @@ export const readEnergyRoom = (
         tile,
         role,
         value,
-        atLeast: atLeast || (missing && value !== null),
+        atLeast,
         missing,
         energyOnly:
           role === "counted" &&
@@ -352,10 +361,13 @@ export const readEnergyRoom = (
     }
   }
 
+  // What the energy dashboard does not count uses power all the same.
   const most = devices
     .filter(
       (device) =>
-        device.role === "counted" && device.value !== null && device.value > 0,
+        (device.role === "counted" || device.role === "not_counted") &&
+        device.value !== null &&
+        device.value > 0,
     )
     .sort((first, second) => second.value! - first.value!)[0];
 

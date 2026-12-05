@@ -43,12 +43,11 @@ const when = computed(() => props.reading.when);
 const room = computed(() => props.reading.room);
 
 const devicesLine = computed(() =>
-  t(`xray.energy.room.side.devices_${when.value}`, {
+  t("xray.energy.room.side.devices", {
     devices: props.reading.count,
     // What the Measured list shows, so the two say the same.
-    measured: props.reading.devices.filter(
-      (device) => device.role === "counted",
-    ).length,
+    counted: props.reading.devices.filter((device) => device.role === "counted")
+      .length,
   }),
 );
 
@@ -61,6 +60,9 @@ const share = computed(() => shareSentence(room.value, when.value, t));
 const ghost = computed(() => roomGhost(props.reading, language.value, t));
 
 const rowOf = (device: EnergyDevice) => {
+  if (device.energyOnly) {
+    return t("xray.energy.room.tile.energy_only");
+  }
   if (device.value === null) {
     return t(`xray.energy.room.tile.unknown_${when.value}`);
   }

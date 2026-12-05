@@ -8948,8 +8948,7 @@
             "nothing": "Measures nothing"
           },
           "side": {
-            "devices_now": "Devices: {devices}. Measuring their power: {measured}.",
-            "devices_today": "Devices: {devices}. Measuring their energy: {measured}.",
+            "devices": "Devices: {devices}. On your energy dashboard: {counted}.",
             "now": "now",
             "so_far": "so far today",
             "say_most_now": "{device} uses the most here right now.",
