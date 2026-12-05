@@ -76,8 +76,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "f26355effe557977",
-      "source": "bccb92651b7c9e57",
+      "hash": "ef6d1b7d0cf9d674",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "Se-então",
         "Add action": "Adicionar ação",
@@ -102,7 +102,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -374,8 +374,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "ec2ae94156476c8d",
-      "source": "e4455cb21fba22aa",
+      "hash": "1e3626a3c2d61b6f",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Adicionar gatilho",
@@ -393,13 +393,14 @@
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparo",
+        "restart": "reiniciar",
         "trigger": "gatilho",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -1000,8 +1001,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "979151734a4b534b",
-      "source": "e505dd87c6bef811",
+      "hash": "cd8cf834d9108017",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "E se",
         "Add condition": "Adicionar condição",
@@ -1017,17 +1018,20 @@
         "automation": "automação",
         "automation editor": "editor de automação",
         "condition": "condição",
+        "dashboard": "dashboard",
         "integration": "integração",
+        "integration entry": "entrada da integração",
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparo",
+        "repairs dashboard": "página de reparos",
         "restart": "reiniciar",
         "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",

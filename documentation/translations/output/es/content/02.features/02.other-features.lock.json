@@ -96,8 +96,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "53bd8be8c7a60799",
-      "source": "bccb92651b7c9e57",
+      "hash": "6ec7d059c5bf2244",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "Si-entonces",
         "Add action": "Añadir acción",
@@ -135,7 +135,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -475,8 +475,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "5d67d8f3f9ca1113",
-      "source": "e4455cb21fba22aa",
+      "hash": "52ab4a914eb82418",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "Cuando",
         "Add trigger": "Añadir disparador",
@@ -494,6 +494,7 @@
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparación",
+        "restart": "reiniciar",
         "trigger": "disparador",
         "technical details": "detalles técnicos",
         "example triggers in yaml": "ejemplos de disparadores en YAML",
@@ -508,7 +509,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -1272,8 +1273,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "7e0e097fa1ca9ee2",
-      "source": "e505dd87c6bef811",
+      "hash": "675a53f6afb6f340",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "Y si",
         "Add condition": "Añadir condición",
@@ -1289,10 +1290,13 @@
         "automation": "automatización",
         "automation editor": "editor de automatización",
         "condition": "condición",
+        "dashboard": "panel de control",
         "integration": "integración",
+        "integration entry": "entrada de integración",
         "issue": "problema",
         "label": "etiqueta",
         "repair": "reparación",
+        "repairs dashboard": "página de reparaciones",
         "restart": "reiniciar",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
@@ -1308,7 +1312,7 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",
