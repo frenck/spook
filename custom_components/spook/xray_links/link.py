@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from homeassistant.config_entries import ConfigEntry
+    from homeassistant.helpers import device_registry as dr
 
 # The networks, the way X-ray names them.
 PROTOCOL_ZIGBEE: Final = "zigbee"
@@ -133,13 +134,13 @@ UNKNOWN: Final = Measured(at=None, exact=False)
 def older(first: Measured, second: Measured) -> Measured:
     """Return the older of two: what rests on both is as old as that one.
 
-    One nobody knows the age of makes the answer unknown too.
+    One nobody knows the age of makes the answer unknown too. Exact only
+    when both are: one measured at some moment or before may be older than
+    the other, however late its moment.
     """
     if first.at is None or second.at is None:
         return UNKNOWN
-    if first.at == second.at:
-        return Measured(first.at, exact=first.exact and second.exact)
-    return first if first.at < second.at else second
+    return Measured(min(first.at, second.at), exact=first.exact and second.exact)
 
 
 @dataclass(frozen=True, slots=True)
@@ -361,6 +362,21 @@ class LinkReader:
 
         Asked before an entry that is not loaded is said to be so. By what
         stays while it is not loaded, like the registries.
+        """
+        return True
+
+    @classmethod
+    def has_device(  # pylint: disable=unused-argument
+        cls,
+        hass: HomeAssistant,  # noqa: ARG003
+        entry: ConfigEntry,  # noqa: ARG003
+        device: dr.DeviceEntry,  # noqa: ARG003
+    ) -> bool:
+        """Return whether a device of the entry is a device of this network.
+
+        Most entries are one network: all of it. A broker's entry holds
+        anything that talks MQTT, and only some of it is Zigbee2MQTT's. By
+        the registries, so it answers while the entry is not loaded too.
         """
         return True
 

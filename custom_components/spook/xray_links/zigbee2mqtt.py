@@ -192,6 +192,19 @@ class Zigbee2MqttLinks(LinkReader):
             )
         )
 
+    @override
+    @classmethod
+    def has_device(
+        cls, hass: HomeAssistant, entry: ConfigEntry, device: dr.DeviceEntry
+    ) -> bool:
+        """Return whether a device on this broker is a bridge, or hangs on one."""
+        bridges = _bridges(
+            dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+        )
+        return device.id in bridges or (
+            device.via_device_id in bridges and _ieee_of(device) is not None
+        )
+
     def _devices(self) -> list[_Device]:
         """Return the Zigbee2MQTT devices of this entry, by its registries.
 

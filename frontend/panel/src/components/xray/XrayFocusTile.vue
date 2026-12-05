@@ -3,7 +3,9 @@
  * A device on the walk: its icon, its name, and a line on what stands out.
  * A link to its own walk, except for the one picked: that is this page.
  *
- * Every mark has its own icon and words, never a colour alone.
+ * Every mark has its own icon and words, never a colour alone. A screen
+ * reader hears the label, with every mark in words: as the link's name,
+ * or as text for the one picked.
  */
 import { computed } from "vue";
 import type { RouteLocationRaw } from "vue-router";
@@ -53,15 +55,9 @@ const icon = computed(() =>
         <UIcon name="i-mdi-battery-alert-variant-outline" class="size-3" />
       </span>
     </span>
-    <span class="xray-node-name" :aria-hidden="to ? 'true' : undefined">
-      {{ stop.name }}
-    </span>
-    <span
-      v-if="sub"
-      class="xray-node-sub"
-      :aria-hidden="to ? 'true' : undefined"
-    >
-      {{ sub }}
-    </span>
+    <span class="xray-node-name" aria-hidden="true">{{ stop.name }}</span>
+    <span v-if="sub" class="xray-node-sub" aria-hidden="true">{{ sub }}</span>
+    <!-- A link says it as its name; the one picked says it as text. -->
+    <span v-if="!to" class="sr-only">{{ label }}</span>
   </component>
 </template>

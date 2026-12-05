@@ -2,20 +2,30 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, override
 
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.helpers import area_registry as ar, device_registry as dr
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.spook import xray_links
+from custom_components.spook.xray_links.link import (
+    PROBLEM_LINK_QUALITY_OFF,
+    CouldNotReadError,
+    Found,
+    LinkReader,
+)
 from tests.bare_spook_helpers import bare_spook
 from tests.test_xray_links import BEDROOM_SENSOR, HALLWAY_PLUG, STRANGER, House
+from tests.xray_zigbee import Zigbee
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from pytest_homeassistant.typing import MockHAClientWebSocket, WebSocketGenerator
 
+    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
 LINKS = "spook/xray/links"
@@ -37,8 +47,9 @@ def fixture_set_up_spook(
 def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """Leave the stand-in network not loaded, once the test is done."""
     yield
-    for entry in hass.config_entries.async_entries("zha"):
-        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+    for entry in hass.config_entries.async_entries():
+        if entry.domain in ("zha", "broken", "shared"):
+            entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
 async def _call(client: MockHAClientWebSocket, **message: Any) -> dict[str, Any]:
@@ -149,3 +160,156 @@ async def test_the_real_route_in_focus(
         device_id: other["area"] is not None
         for device_id, other in focus["others"].items()
     } == {house.coordinator: False, house.hallway: True, house.kitchen: True}
+
+
+async def test_the_networks_read_for_the_focus(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test the focus says which of the device's networks X-ray read.
+
+    The sensor is in one Zigbee network, read fine. A device of an
+    integration X-ray reads no network of has none: no route to look for.
+    """
+    await set_up_spook()
+    house = House(hass)
+    hue = MockConfigEntry(domain="hue", title="Hue")
+    hue.add_to_hass(hass)
+    lamp = dr.async_get(hass).async_get_or_create(
+        config_entry_id=hue.entry_id, identifiers={("hue", "lamp")}, name="Lamp"
+    )
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=house.sensor)
+    assert response["result"]["route_sources"] == [
+        {
+            "protocol": "zigbee",
+            "integration": "zha",
+            "entry_id": house.zigbee.entry.entry_id,
+            "title": "Zigbee",
+            "problem": None,
+        }
+    ]
+
+    response = await _call(client, type=FOCUS, device_id=lamp.id)
+    assert response["result"]["route_sources"] == []
+    assert response["result"]["route"] == []
+    assert response["result"]["route_known"] is False
+
+
+async def test_the_networks_of_the_focus_not_loaded(
+    hass: HomeAssistant, hass_ws_client: WebSocketGenerator, set_up_spook: Any
+) -> None:
+    """Test a network set up but not loaded says so in the focus."""
+    await set_up_spook()
+    zigbee = Zigbee(hass, loaded=False)
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=zigbee.coordinator)
+
+    assert response["success"], response
+    assert [source["problem"] for source in response["result"]["route_sources"]] == [
+        "not_loaded"
+    ]
+    assert response["result"]["route"] == []
+
+
+async def test_the_networks_of_the_focus_unreadable(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a reader that fails says it could not read, for that device only."""
+
+    class Broken(LinkReader):
+        """A network whose integration changed under Spook."""
+
+        domain = "broken"
+        protocol = "zwave"
+
+        @override
+        async def async_read(self) -> Found:
+            """Fail to read."""
+            msg = "read"
+            raise AttributeError(msg)
+
+    monkeypatch.setitem(xray_links.READERS, "broken", Broken)
+    house = House(hass)
+    broken = MockConfigEntry(domain="broken", title="Broken")
+    broken.add_to_hass(hass)
+    broken.mock_state(hass, ConfigEntryState.LOADED)
+    lock = dr.async_get(hass).async_get_or_create(
+        config_entry_id=broken.entry_id, identifiers={("broken", "lock")}, name="Lock"
+    )
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=lock.id)
+    assert response["result"]["route_sources"] == [
+        {
+            "protocol": "zwave",
+            "integration": "broken",
+            "entry_id": broken.entry_id,
+            "title": "Broken",
+            "problem": "could_not_read",
+        }
+    ]
+
+    response = await _call(client, type=FOCUS, device_id=house.sensor)
+    assert [
+        source["integration"] for source in response["result"]["route_sources"]
+    ] == ["zha"]
+
+
+async def test_the_networks_of_the_focus_share_an_entry(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a device on a network's entry, but not in its network, gets none.
+
+    Like a Tasmota plug on the MQTT broker Zigbee2MQTT talks over: one
+    entry, two networks. Not even the problem of the other one.
+    """
+
+    class Shared(LinkReader):
+        """A network on an entry that holds other devices too."""
+
+        domain = "shared"
+        protocol = "zigbee"
+
+        @override
+        @classmethod
+        def has_device(
+            cls, hass: HomeAssistant, entry: ConfigEntry, device: dr.DeviceEntry
+        ) -> bool:
+            """Return whether the device is a sensor of this network."""
+            return device.name == "Sensor"
+
+        @override
+        async def async_read(self) -> Found:
+            """Fail to read, the way a network with a problem does."""
+            raise CouldNotReadError(PROBLEM_LINK_QUALITY_OFF)
+
+    monkeypatch.setitem(xray_links.READERS, "shared", Shared)
+    shared = MockConfigEntry(domain="shared", title="Broker")
+    shared.add_to_hass(hass)
+    shared.mock_state(hass, ConfigEntryState.LOADED)
+    registry = dr.async_get(hass)
+    sensor = registry.async_get_or_create(
+        config_entry_id=shared.entry_id, identifiers={("shared", "s")}, name="Sensor"
+    )
+    plug = registry.async_get_or_create(
+        config_entry_id=shared.entry_id, identifiers={("shared", "p")}, name="Plug"
+    )
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=sensor.id)
+    assert [source["problem"] for source in response["result"]["route_sources"]] == [
+        PROBLEM_LINK_QUALITY_OFF
+    ]
+
+    response = await _call(client, type=FOCUS, device_id=plug.id)
+    assert response["result"]["route_sources"] == []
