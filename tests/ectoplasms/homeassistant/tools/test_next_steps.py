@@ -271,6 +271,29 @@ async def test_grow_holds_ideas_and_helpers(
     assert result.data["credit"] == CREDIT
 
 
+async def test_grow_points_to_more_ideas(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test grow points to spook__list_ideas, and only when grow is answered.
+
+    Grow names only a few ideas. Without the pointer, an agent takes those
+    for all there is, and never finds the catalogue.
+    """
+    for group in (None, "grow"):
+        arguments = {} if group is None else {"group": group}
+        result = await call(_NAME, hass_admin_user, **arguments)
+
+        assert _steps(result) == []
+        assert result.data["more_ideas"] == (
+            "For more ideas that fit this house, call spook__list_ideas."
+        )
+
+    for group in ("fix", "maintain"):
+        result = await call(_NAME, hass_admin_user, group=group)
+
+        assert "more_ideas" not in result.data
+
+
 async def test_a_failing_source_is_said_and_the_rest_answers(
     hass: HomeAssistant,
     call: CallTool,
