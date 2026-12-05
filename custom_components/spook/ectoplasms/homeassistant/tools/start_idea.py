@@ -12,14 +12,14 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers.llm import ToolResult
 
-from ....configuration_cache import read_once
-from ....guide import best_practices_for
+from ....draft_checking import async_review_draft
 from ....house_ideas import (
     Filling,
     async_energy_names,
     async_ideas,
     every_one_of,
     fill,
+    left_out_of,
     match_idea,
     notify_actions,
     notify_fallback,
@@ -27,7 +27,6 @@ from ....house_ideas import (
 )
 from ....house_matching import area_id_of, describe
 from ....idea_catalogue import HouseLook, async_catalogue, fits_an_area
-from ....lint_rules import lint, lint_rows
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -244,21 +243,29 @@ def _ask_first(data: dict[str, Any]) -> str:
     )
 
 
-def _add_what_the_linter_finds(
+async def _async_add_what_the_check_finds(
     hass: HomeAssistant, kind: str, data: dict[str, Any]
 ) -> None:
-    """Add what the linter finds in a started draft, and where to read on.
+    """Add what spook__check_draft would find in a started draft.
 
-    A draft is written to pass the linter. Some rules go by what this house
-    has, though, like the actions that answer: what one of those finds is
-    told here, with the topic that says how to write it.
+    A draft is written to pass the check. Some of it goes by what this
+    house has, though, like the actions that answer, or the entities it
+    names: what the check finds there is told here, the way
+    spook__check_draft tells it, so it gets fixed before it is saved.
     """
-    with read_once():
-        found = lint(hass, kind, data["draft"])
-
-    if read := best_practices_for(rule for rule, _ in found):
-        data |= lint_rows(found)
-        data["next"] += f" The draft breaks a rule in this house, see lint. {read}"
+    review = await async_review_draft(hass, kind, data["draft"])
+    if review["unknown"]:
+        data["unknown"] = review["unknown"]
+        data["next"] += (
+            " The draft names what this house does not have, see unknown: "
+            "fix it before saving."
+        )
+    if review["lint"]:
+        data["lint"] = review["lint"]
+        data["rules"] = review["rules"]
+        data["next"] += (
+            f" The draft breaks a rule in this house, see lint. {review['next']}"
+        )
 
 
 def _credit(idea: CatalogueIdea) -> str:
@@ -402,7 +409,9 @@ class SpookTool(AbstractSpookTool):
         "with this house's entities. It saves nothing. Show the draft to the "
         "person first. Then save an automation with spook__save_config, "
         "which checks and lints it; make a helper with "
-        "spook__create_helper. It picks the entities named for the role "
+        "spook__create_helper. A draft comes checked the way "
+        "spook__check_draft checks one: unknown and lint say what to fix "
+        "before saving. It picks the entities named for the role "
         "first, and the rest by name; give entities to pick others, and area "
         "for an idea about one area. assumes says what is guessed, like "
         "'your washing machine', and named which entities say so. unsure "
@@ -469,6 +478,11 @@ class SpookTool(AbstractSpookTool):
         filling = Filling(
             picks=place.picks,
             pick_all=frozenset(need.role for need in idea.needs if need.pick_all),
+            left_out={
+                need.role: left_out_of(hass, need)
+                for need in idea.needs
+                if need.not_named
+            },
             area_id=place.area.area_id if place.area else None,
             area_name=place.area.name if place.area else None,
             notify=notify[0],
@@ -510,5 +524,5 @@ class SpookTool(AbstractSpookTool):
             "back: it checks and lints what it saves." + _ask_first(data)
         )
 
-        _add_what_the_linter_finds(hass, idea.kind, data)
+        await _async_add_what_the_check_finds(hass, idea.kind, data)
         return ToolResult(data=data)

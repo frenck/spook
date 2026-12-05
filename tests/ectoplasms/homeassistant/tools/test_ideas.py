@@ -23,12 +23,13 @@ from homeassistant.helpers import (
     condition,
     device_registry as dr,
     entity_registry as er,
+    floor_registry as fr,
     template,
 )
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 
-from custom_components.spook.ectoplasms.homeassistant.tools import start_idea
+from custom_components.spook import draft_checking
 from custom_components.spook.house_ideas import IDEAS_PATH, load_ideas
 from custom_components.spook.house_matching import wanted_states
 from custom_components.spook.lint_rules import RULES_BY_ID, Hit
@@ -397,7 +398,7 @@ async def test_a_draft_that_breaks_a_rule_in_this_house_says_where_to_read(
     rule = RULES_BY_ID["light_mireds"]
     found = [(rule, Hit("actions[0]", "color_temp"))]
 
-    with patch.object(start_idea, "lint", return_value=found):
+    with patch.object(draft_checking, "lint", return_value=found):
         result = await call(_START, hass_admin_user, idea="lights_off_when_empty")
 
     assert not result.error, result.data
@@ -526,7 +527,7 @@ async def test_start_idea_takes_a_phone_to_notify(
         "notify.mobile_app_iphone",
         "notify.mobile_app_pixel",
     ]
-    assert result.data["draft"]["actions"][0]["action"] == "notify.mobile_app_iphone"
+    assert result.data["draft"]["actions"][-1]["action"] == "notify.mobile_app_iphone"
 
     # A phone to tell: the list has nothing to say about notifications.
     rows = _rows(await call(_LIST, hass_admin_user, limit=50, draft=True))
@@ -1200,3 +1201,182 @@ async def test_an_energy_dashboard_name_stays_with_its_meter(
         row = _rows(await call(_LIST, hass_admin_user, draft=True))["appliance_done"]
 
     assert row["named"] == {"appliance": ["sensor.plug_channel_1_power"]}
+
+
+def _phone_of(hass: HomeAssistant, person: str, device_name: str, tracker: str) -> None:
+    """Give a person a phone with the companion app, the way the app sets it up.
+
+    The app's entry holds the name of the phone, which names its notify
+    action, and its device tracker is the one the person follows.
+    """
+    entry = MockConfigEntry(domain="mobile_app", data={"device_name": device_name})
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create(
+        "device_tracker",
+        "mobile_app",
+        tracker,
+        suggested_object_id=tracker,
+        config_entry=entry,
+    )
+    hass.states.async_set(
+        f"person.{person}",
+        "home",
+        {"device_trackers": [f"device_tracker.{tracker}"]},
+    )
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_warning_goes_to_the_phone_of_a_person(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the phone of a person is picked over a display with the app.
+
+    A display at a desk has the companion app too, and comes first by name.
+    Nobody carries it: a leak reported there reaches nobody who is out.
+    """
+
+    def _nothing(_call: ServiceCall) -> None:
+        return None
+
+    hass.services.async_register("notify", "mobile_app_desk_display", _nothing)
+    hass.services.async_register("notify", "mobile_app_frenck_s_phone", _nothing)
+    _phone_of(hass, "frenck", "Frenck's Phone", "frenck_s_phone")
+
+    result = await call(_START, hass_admin_user, idea="leak_alert")
+
+    assert result.data["notify"] == {"via": "notify.mobile_app_frenck_s_phone"}
+    assert result.data["notify_choices"] == [
+        "notify.mobile_app_frenck_s_phone",
+        "notify.mobile_app_desk_display",
+    ]
+    assert (
+        result.data["draft"]["actions"][-1]["action"]
+        == "notify.mobile_app_frenck_s_phone"
+    )
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_moisture_sensor_outside_is_no_leak_sensor(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    services: list[ServiceCall],
+) -> None:
+    """Test a rain sensor is left out of the leak alert, and never warns.
+
+    Outside by its name, by its area, or by the floor of its area: each
+    tells rain, not a leak. The draft picks by device class, so it has to
+    leave them out by entity ID, or a shower would set it off.
+    """
+    floor = fr.async_get(hass).async_create("Outside")
+    area_registry = ar.async_get(hass)
+    garden = area_registry.async_create("Garden")
+    shed = area_registry.async_create("Shed", floor_id=floor.floor_id)
+
+    moisture = {"device_class": "moisture"}
+    _put(hass, "binary_sensor.rain_detector", "off", moisture, None)
+    _put(hass, "binary_sensor.water_sensor", "off", moisture, garden.id)
+    _put(hass, "binary_sensor.shed_moisture", "off", moisture, shed.id)
+    outside = [
+        "binary_sensor.rain_detector",
+        "binary_sensor.shed_moisture",
+        "binary_sensor.water_sensor",
+    ]
+
+    # Only sensors outside: there is no leak sensor in this house.
+    assert "leak_alert" not in _rows(
+        await call(_LIST, hass_admin_user, fit="all", draft=True)
+    )
+
+    _put(hass, "binary_sensor.sink_leak", "off", moisture, "kitchen")
+    hass.services.async_register("notify", "mobile_app_pixel", services.append)
+
+    result = await call(_START, hass_admin_user, idea="leak_alert")
+    assert not result.error, result.data
+    assert result.data["filled_in"] == {"leak": ["binary_sensor.sink_leak"]}
+    draft = result.data["draft"]
+    assert draft["variables"] == {"left_out": outside}
+    assert draft["triggers"][0]["options"]["exclude_target"] == {"entity_id": outside}
+    assert "unknown" not in result.data
+    assert "lint" not in result.data
+
+    validated = await async_validate_config_item(hass, "leak_alert", draft)
+    assert validated is not None
+    assert validated.validation_error is None, validated.validation_error
+
+    await _run_draft(hass, hass_admin_user, call, "leak_alert")
+
+    # It rains: nothing to warn about.
+    for entity_id in outside:
+        hass.states.async_set(entity_id, "on", moisture)
+    await hass.async_block_till_done()
+    assert services == []
+
+    # The sink leaks: only the sink is named.
+    sink = {**moisture, "friendly_name": "Sink leak"}
+    hass.states.async_set("binary_sensor.sink_leak", "on", sink)
+    await hass.async_block_till_done()
+    assert [service.data["message"] for service in services] == [
+        "Water detected by Sink leak."
+    ]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_leak_while_nothing_watched_is_still_told(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    services: list[ServiceCall],
+) -> None:
+    """Test the leak alert looks at the house again after a reload.
+
+    The sink started leaking while Home Assistant was down, or before the
+    automation was saved. No sensor changes after: an alert that only waits
+    for a change would never say a word about it. Run at any moment, the
+    draft says what is wet now, and nothing when nothing is.
+    """
+    moisture = {"device_class": "moisture"}
+    _put(hass, "binary_sensor.sink_leak", "on", moisture, "kitchen")
+    _put(hass, "binary_sensor.boiler_leak", "off", moisture, "kitchen")
+    hass.services.async_register("notify", "mobile_app_pixel", services.append)
+    await _run_draft(hass, hass_admin_user, call, "leak_alert")
+
+    hass.bus.async_fire("automation_reloaded")
+    await hass.async_block_till_done()
+    assert [service.data["message"] for service in services] == [
+        "Water detected by Sink leak."
+    ]
+
+    # Dry again: another look says nothing.
+    services.clear()
+    sink = {**moisture, "friendly_name": "Sink leak"}
+    hass.states.async_set("binary_sensor.sink_leak", "off", sink)
+    hass.bus.async_fire("automation_reloaded")
+    await hass.async_block_till_done()
+    assert services == []
+
+
+@pytest.mark.usefixtures("house")
+async def test_a_draft_that_names_what_is_not_there_says_so(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a started draft comes with what spook__check_draft finds in it.
+
+    Each draft is made to be clean, and the test above holds them to that
+    in the house of these tests. A house can still differ, so the check is
+    told to find a ghost, and the answer has to carry it.
+    """
+    with patch.object(
+        draft_checking,
+        "async_check_draft",
+        AsyncMock(return_value={"services": ["notify.mobile_app_gone"]}),
+    ):
+        result = await call(_START, hass_admin_user, idea="leak_alert")
+
+    assert not result.error, result.data
+    assert result.data["unknown"] == {"services": ["notify.mobile_app_gone"]}
+    assert "lint" not in result.data
+    assert result.data["next"].endswith(
+        "The draft names what this house does not have, see unknown: "
+        "fix it before saving."
+    )

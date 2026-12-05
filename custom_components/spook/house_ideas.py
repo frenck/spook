@@ -20,10 +20,14 @@ can show the same ones. A file holds:
   of, like a mode of a thermostat that heats. `by_device_class` is for a draft that picks
   entities by their device class: that goes by the entity registry, so the
   role does too, and an entity that is not in it does not count.
+  `not_named` lists whole words that say an entity is no such thing, by
+  its name, device, entity ID, area or floor, like a moisture sensor in the
+  garden: that one tells rain, not a leak.
 - `draft` for an automation or script, or `helper` with its `domain` and
   `options` for a helper. `${role}` in it is filled in with the entity ID of
   that role, or the list of them; `${role.name}` with its name, without a
-  trailing "power". A role that takes all of them takes the ones that are
+  trailing "power"; `${role.left_out}` with the list of entities
+  `not_named` left out, for a draft that picks by device class. A role that takes all of them takes the ones that are
   unavailable right now too. `${area}` and `${area.name}` are the area of an
   idea about one area, and `${notify}` the action that sends a
   notification.
@@ -44,7 +48,12 @@ import probatio
 
 from homeassistant.components.energy.data import async_get_manager
 from homeassistant.const import ATTR_ICON, EntityCategory
-from homeassistant.helpers import area_registry as ar, entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    entity_registry as er,
+    floor_registry as fr,
+)
+from homeassistant.util import slugify
 from homeassistant.util.hass_dict import HassKey
 from homeassistant.util.yaml import load_yaml_dict
 
@@ -70,15 +79,24 @@ _DATA_IDEAS: HassKey[tuple[Idea, ...]] = HassKey("spook_ideas")
 KINDS: Final = ("automation", "script", "helper")
 
 # The placeholders a draft can hold: a role, or a part of it.
-_PLACEHOLDER: Final = re.compile(r"\$\{(?P<role>[a-z_]+)(?:\.(?P<part>name))?\}")
+_PLACEHOLDER: Final = re.compile(
+    r"\$\{(?P<role>[a-z_]+)(?:\.(?P<part>name|left_out))?\}"
+)
 
 AREA: Final = "area"
 NOTIFY: Final = "notify"
+LEFT_OUT: Final = "left_out"
 
 # What sends a notification when no phone has the companion app: the
 # notification in Home Assistant's own sidebar, which every house has.
 FALLBACK_NOTIFY: Final = "persistent_notification.create"
 _MOBILE_APP_PREFIX: Final = "mobile_app_"
+
+# Where the companion app keeps the name of the phone, which names its
+# notify action. Not imported: that would set up the companion app's
+# integration in a house that has none.
+_MOBILE_APP: Final = "mobile_app"
+_DEVICE_NAME: Final = "device_name"
 
 _NEED_SCHEMA: Final = probatio.Schema(
     {
@@ -95,6 +113,7 @@ _NEED_SCHEMA: Final = probatio.Schema(
         probatio.Optional("with_attribute"): str,
         probatio.Optional("holding", default=[]): [str],
         probatio.Optional("by_device_class", default=False): bool,
+        probatio.Optional("not_named", default=[]): [str],
         probatio.Optional("guess"): {
             probatio.Required("as"): str,
             probatio.Required("words"): [str],
@@ -139,6 +158,7 @@ class Need:
     with_attribute: str | None = None
     holding: tuple[str, ...] = ()
     by_device_class: bool = False
+    not_named: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,6 +271,7 @@ def _read_idea(path: Path) -> Idea:
             with_attribute=need.get("with_attribute"),
             holding=tuple(need["holding"]),
             by_device_class=need["by_device_class"],
+            not_named=tuple(word.casefold() for word in need["not_named"]),
         )
         for role, need in config["needs"].items()
     )
@@ -270,8 +291,13 @@ def _read_idea(path: Path) -> Idea:
     known = {need.role for need in needs} | {NOTIFY}
     if idea.about_an_area:
         known.add(AREA)
+    leaves_out = {need.role for need in needs if need.not_named}
     for role, part in placeholders(idea.template):
-        if role not in known or (role == NOTIFY and part):
+        if (
+            role not in known
+            or (role == NOTIFY and part)
+            or (part == LEFT_OUT and role not in leaves_out)
+        ):
             message = f"{path.name}: nothing fills in ${{{role}}}"
             raise IdeaFileError(message)
 
@@ -313,12 +339,52 @@ def _says_so(
             *also_called.get(state.entity_id, []),
         )
         if part
-    ).casefold()
-    return any(re.search(rf"\b{re.escape(word)}\b", said) for word in words)
+    )
+    return _has_a_word(said, words)
+
+
+def _has_a_word(text: str, words: tuple[str, ...]) -> bool:
+    """Return whether a text holds one of the words, as a whole word."""
+    text = text.casefold()
+    return any(re.search(rf"\b{re.escape(word)}\b", text) for word in words)
+
+
+def _named_as_not_it(hass: HomeAssistant, need: Need, state: State) -> bool:
+    """Return whether what an entity is called, or where it is, says it is not it.
+
+    Its name, device, entity ID, area and floor: a moisture sensor in the
+    garden, or one called rain sensor, tells the weather, not a leak. Whole
+    words only, like a guess. Unlike a guess, the area counts: a lamp in the
+    laundry room is no washing machine, but a sensor in the garden is
+    outdoors.
+    """
+    if not need.not_named:
+        return False
+
+    parts = [
+        state.name,
+        device_name_of(hass, state.entity_id),
+        state.entity_id.replace("_", " "),
+    ]
+    if (area_id := area_id_of(hass, state.entity_id)) and (
+        area := ar.async_get(hass).async_get_area(area_id)
+    ):
+        parts.append(area.name)
+        if area.floor_id and (
+            floor := fr.async_get(hass).async_get_floor(area.floor_id)
+        ):
+            parts.append(floor.name)
+
+    return _has_a_word(" ".join(part for part in parts if part), need.not_named)
 
 
 def _counts(hass: HomeAssistant, need: Need, state: State) -> bool:
-    """Return whether an entity that is what a need wants counts for it.
+    """Return whether an entity that is what a need wants counts for it."""
+    return _is_one(hass, need, state) and not _named_as_not_it(hass, need, state)
+
+
+def _is_one(hass: HomeAssistant, need: Need, state: State) -> bool:
+    """Return whether an entity is what a need wants, whatever it is called.
 
     Not one of the entities of a device that are about the device itself,
     like its signal strength, nor a setting of it. An idea is about what the
@@ -375,6 +441,20 @@ def _candidates(
 def _by_name(states: Iterable[State]) -> list[State]:
     """Return entities the way a person reads them: by name."""
     return sorted(states, key=lambda state: (state.name.casefold(), state.entity_id))
+
+
+def left_out_of(hass: HomeAssistant, need: Need) -> list[str]:
+    """Return the entities a need would take, but for what they are called.
+
+    For a draft that picks by device class: it would pick these too, unless
+    it leaves them out by name. Unavailable right now included, like
+    `every_one_of`.
+    """
+    return [
+        state.entity_id
+        for state in _by_name(wanted_states(hass, need.wanted, also_unavailable=True))
+        if _is_one(hass, need, state) and _named_as_not_it(hass, need, state)
+    ]
 
 
 def every_one_of(hass: HomeAssistant, need: Need, area_id: str | None) -> list[State]:
@@ -499,13 +579,50 @@ def _area_matches(
 
 
 def notify_actions(hass: HomeAssistant) -> list[str]:
-    """Return the actions that notify a phone, or the one every house has."""
+    """Return the actions that notify a phone, or the one every house has.
+
+    The phones of people first. The companion app runs on a wall tablet or
+    a display at a desk too, and a warning on one of those reaches nobody
+    who is out. A phone that follows a person goes where that person goes.
+    """
+    of_people = _notify_actions_of_people(hass)
     phones = sorted(
-        f"notify.{service}"
-        for service in hass.services.async_services_for_domain("notify")
-        if service.startswith(_MOBILE_APP_PREFIX)
+        (
+            f"notify.{service}"
+            for service in hass.services.async_services_for_domain("notify")
+            if service.startswith(_MOBILE_APP_PREFIX)
+        ),
+        key=lambda action: (action not in of_people, action),
     )
     return phones or [FALLBACK_NOTIFY]
+
+
+def _notify_actions_of_people(hass: HomeAssistant) -> set[str]:
+    """Return the notify actions of the companion apps that follow a person.
+
+    A person follows device trackers. One of the companion app belongs to
+    the entry of that app, whose device name names its notify action.
+    """
+    entity_registry = er.async_get(hass)
+    actions = set()
+    for person in hass.states.async_all("person"):
+        for tracker in person.attributes.get("device_trackers") or ():
+            entry = entity_registry.async_get(tracker)
+            if (
+                entry is None
+                or entry.platform != _MOBILE_APP
+                or entry.config_entry_id is None
+                or (
+                    config_entry := hass.config_entries.async_get_entry(
+                        entry.config_entry_id
+                    )
+                )
+                is None
+                or not (device_name := config_entry.data.get(_DEVICE_NAME))
+            ):
+                continue
+            actions.add(f"notify.{slugify(f'{_MOBILE_APP_PREFIX}{device_name}')}")
+    return actions
 
 
 def notify_fallback(hass: HomeAssistant) -> dict[str, str] | None:
@@ -532,6 +649,7 @@ class Filling:
 
     picks: dict[str, list[State]]
     pick_all: frozenset[str]
+    left_out: dict[str, list[str]] = field(default_factory=dict)
     area_id: str | None = None
     area_name: str | None = None
     notify: str | None = None
@@ -542,6 +660,9 @@ class Filling:
             return self.area_name if part else self.area_id
         if role == NOTIFY:
             return self.notify
+
+        if part == LEFT_OUT:
+            return self.left_out.get(role, [])
 
         states = self.picks[role]
         if part:
