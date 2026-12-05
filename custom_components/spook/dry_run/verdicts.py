@@ -305,7 +305,10 @@ def _judge_persistent_notification(
     earlier: Mapping[str, dict[str, Any] | None],
 ) -> str | dict[str, Any]:
     """Return what creating or dismissing a persistent notification by its ID does."""
+    # Home Assistant takes the ID as text, so 1 and "1" are the same one.
     notification_id = data.get(_NOTIFICATION_ID)
+    if notification_id is not None:
+        notification_id = str(notification_id)
     if notification_id in earlier:
         shown = earlier[notification_id]
     else:

@@ -102,6 +102,29 @@ async def test_a_later_step_sees_what_an_earlier_one_did(
     assert again["verdict"] == {"changes": {"notification": [None, "Water!"]}}
 
 
+async def test_a_number_and_its_text_are_the_same_notification(
+    hass: HomeAssistant,
+) -> None:
+    """Test an ID given as a number is the same one as that number as text."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {
+                "action": "persistent_notification.create",
+                "data": {"message": "Water!", "notification_id": 1},
+            },
+            {
+                "action": "persistent_notification.dismiss",
+                "data": {"notification_id": "1"},
+            },
+        ),
+    )
+
+    assert answer["steps"][1]["verdict"] == {
+        "changes": {"notification": ["Water!", None]}
+    }
+
+
 async def test_dismissing_leaves_the_house_known(hass: HomeAssistant) -> None:
     """Test a dismiss changes no state, so what comes after is still known."""
     answer = await dry_run(

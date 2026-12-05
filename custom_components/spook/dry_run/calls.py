@@ -878,9 +878,9 @@ def _remember_notification(walk: Walk, call: _Call, data: dict[str, Any]) -> Non
         return
 
     if call.service == "dismiss":
-        walk.notifications[notification_id] = None
+        walk.notifications[str(notification_id)] = None
         return
-    walk.notifications[notification_id] = {
+    walk.notifications[str(notification_id)] = {
         "message": data.get("message"),
         "title": data.get("title"),
     }
