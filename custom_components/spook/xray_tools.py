@@ -73,9 +73,11 @@ KNOWN_DESCRIPTION = (
     "out from hearing is the likely one: say 'probably', like 'probably "
     "straight to the coordinator'. Bluetooth has no mesh: a device is "
     "heard by every scanner in range, and `uses` is the one Home Assistant "
-    "picks, its route one hop straight to that scanner. `strength` is in words: `none` when nothing gets over it, like "
-    "where a message did not get there. Null when nobody measured it: no "
-    "reading, never weak."
+    "picks, its route one hop straight to that scanner. `strength` is in "
+    "words. `none` is the lowest: too faint to count on, though a faint "
+    "Bluetooth device may still be heard. Only a `tried` link with `none` "
+    "is where a message did not get there. Null when nobody measured it: "
+    "no reading, never weak."
 )
 
 #: What a model needs to know about how old a link is.
