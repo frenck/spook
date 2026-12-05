@@ -42,6 +42,12 @@ _USE = (
     "Use a name exactly as found: any other name is drawn as nothing at all."
 )
 
+_PARTIAL = (
+    "Nothing matched every word. These match all but a word or so: the "
+    "closest there is, not the icon asked for. Try that word another way, "
+    "or leave it out."
+)
+
 _NO_SPOOK = (
     "Spook's own icons are left out: its dashboard bundle is not built in "
     "this Home Assistant, so nothing draws them."
@@ -100,8 +106,10 @@ class SpookTool(AbstractSpookTool):
         "and the 'mdi:' icons this Home Assistant draws. By name and "
         "keywords, in the user's language where Spook's icons have them, and "
         "in English. Send the same wish in a few phrasings at once, like "
-        "['heat pump', 'warmtepomp']. Each result has the full icon name to "
-        "set, its keywords, and for Spook's icons its group."
+        "['heat pump', 'warmtepomp']. When nothing matches every word, what "
+        "matches all but a word or so comes back with `partial`. Each result "
+        "has the full icon name to set, its keywords, and for Spook's icons "
+        "its group."
     )
     prompt_hint = "Use spook__search_icons to find an icon name before setting an icon."
     annotations = READ_ONLY
@@ -113,7 +121,8 @@ class SpookTool(AbstractSpookTool):
                     "One to five phrasings of what the icon shows, like "
                     "['ceiling fan', 'plafondventilator'] or ['shutter half "
                     "open']. An icon matches when every word of one phrasing "
-                    "matches its name or keywords."
+                    "matches its name or keywords, or partly when nothing "
+                    "matches every word."
                 ),
             ): probatio.All([str], probatio.Length(min=1, max=5)),
             probatio.Optional(
@@ -152,7 +161,7 @@ class SpookTool(AbstractSpookTool):
                 f"{_NO_SPOOK} {_NO_MDI}"
             )
 
-        hits = await hass.async_add_executor_job(search, icon_sets, queries)
+        hits, partly = await hass.async_add_executor_job(search, icon_sets, queries)
 
         notes = [
             note
@@ -179,10 +188,11 @@ class SpookTool(AbstractSpookTool):
                 }
             )
 
-        return ToolResult(
-            data={
-                "total": len(hits),
-                "results": [_row(icon) for icon in hits[: args["limit"]]],
-                "hint": " ".join((_USE, *notes)),
-            }
-        )
+        data: JsonObjectType = {
+            "total": len(hits),
+            "results": [_row(icon) for icon in hits[: args["limit"]]],
+            "hint": " ".join((_PARTIAL, _USE, *notes) if partly else (_USE, *notes)),
+        }
+        if partly:
+            data["partial"] = True
+        return ToolResult(data=data)

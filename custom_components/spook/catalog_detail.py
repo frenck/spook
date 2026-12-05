@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from copy import deepcopy
 from enum import IntFlag
+import re
 import sys
 from typing import TYPE_CHECKING, Any, Final
 
@@ -29,6 +30,7 @@ from homeassistant.helpers import (
     trigger as trigger_helper,
 )
 from homeassistant.util.yaml import dump
+from homeassistant.util.yaml.dumper import add_representer
 
 from .catalog_search import target_summary
 from .catalog_search_words import ACTION, CONDITION, HELPER, TRIGGER
@@ -63,6 +65,35 @@ _STAND_IN_TARGET: Final = {"area_id": "example"}
 _TARGET_NOTE: Final = (
     "# Add a target: entity_id, device_id, area_id, floor_id or label_id.\n"
 )
+
+# A time or a duration, like `00:05:00`. YAML 1.1 reads some of those as a
+# number of seconds, so the style guide puts every one in quotes.
+_TIME: Final = re.compile(r"\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?")
+
+
+class _Time(str):
+    """A time in an example, written in quotes."""
+
+    __slots__ = ()
+
+
+add_representer(
+    _Time,
+    lambda dumper, value: dumper.represent_scalar(
+        "tag:yaml.org,2002:str", str(value), style='"'
+    ),
+)
+
+
+def _quoted_times(value: Any) -> Any:
+    """Return a value with every time in it marked to be written in quotes."""
+    if isinstance(value, str) and _TIME.fullmatch(value):
+        return _Time(value)
+    if isinstance(value, Mapping):
+        return {key: _quoted_times(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_quoted_times(item) for item in value]
+    return value
 
 
 def _as_list(value: Any) -> list[Any]:
@@ -385,7 +416,7 @@ async def async_example(hass: HomeAssistant, item: CatalogItem) -> str | None:
     if not await _async_passes(hass, item, written):
         return None
 
-    text = _EXAMPLE_HEADER + dump(written)
+    text = _EXAMPLE_HEADER + dump(_quoted_times(written))
     if item.target is not None:
         text += _TARGET_NOTE
     return text

@@ -21,24 +21,27 @@ import re
 from typing import TYPE_CHECKING, Any, Final
 
 import probatio
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import aliased
 
 from homeassistant.components.automation import (
     DOMAIN as AUTOMATION_DOMAIN,
+    EVENT_AUTOMATION_RELOADED,
     EVENT_AUTOMATION_TRIGGERED,
 )
 from homeassistant.components.recorder.db_schema import (
     EventData,
     Events,
     EventTypes,
+    RecorderRuns,
     States,
     StatesMeta,
 )
 from homeassistant.components.recorder.models import (
     bytes_to_ulid_or_none,
     bytes_to_uuid_hex_or_none,
+    process_timestamp,
     ulid_to_bytes_or_none,
 )
 from homeassistant.components.script import (
@@ -66,6 +69,7 @@ from homeassistant.const import (
     EVENT_CALL_SERVICE,
     EVENT_HOMEASSISTANT_START,
     EVENT_HOMEASSISTANT_STARTED,
+    SERVICE_RELOAD,
     STATE_OFF,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
@@ -127,7 +131,8 @@ _STATES_PER_WINDOW: Final = 2000
 _RUNS_PER_WINDOW: Final = 5000
 
 # How long after Home Assistant started a first state still counts as one
-# that came with the start. Integrations take a while to set up.
+# that came with the start. Integrations take a while to set up. Also how
+# long the setup before the start may take.
 _STARTED_WITHIN: Final = timedelta(minutes=10)
 
 # How much later than a change a run may start and still be its cause. The
@@ -143,6 +148,19 @@ _SAME_WRITE: Final = timedelta(milliseconds=1)
 # float the recorder stores. A removal and the state that follows it can be
 # well under a millisecond apart.
 _SAME_ROW: Final = timedelta(microseconds=10)
+
+# How long before an entity is set up again a reload may be on record and
+# still be what did it, and how long after. A reload is called before the
+# entities go, and Home Assistant says an automation reload is done after
+# they are back.
+_RELOAD_BEFORE: Final = timedelta(minutes=1)
+_RELOAD_AFTER: Final = timedelta(seconds=10)
+
+# The events Home Assistant fires once a reload of a domain is done.
+_RELOADED: Final = {
+    EVENT_AUTOMATION_RELOADED: AUTOMATION_DOMAIN,
+    "scene_reloaded": "scene",
+}
 
 _UNAVAILABLE: Final = frozenset({STATE_UNAVAILABLE, STATE_UNKNOWN})
 _TARGET_KEYS: Final = (
@@ -180,6 +198,13 @@ SET_UP_AGAIN: Final = (
     "reload of its integration: right before it, Home Assistant held no "
     "state of it at all. Whether the value came from the device or was "
     "restored from before, Home Assistant does not record."
+)
+
+SET_UP_AT_START: Final = (
+    "It is the first state of the entity after Home Assistant restarted: it "
+    "was set up while Home Assistant started. Whether the value came from the "
+    "device or was restored from before the restart, Home Assistant does not "
+    "record."
 )
 
 BACK_FROM_UNAVAILABLE: Final = (
@@ -565,23 +590,140 @@ def _read_change(
     return None if row is None else _change_from_row(entity_id, *row)
 
 
-def _read_start_before(hass: HomeAssistant, moment: float) -> float | None:
-    """Return when Home Assistant started, if it did shortly before a moment.
+def _read_start_of(hass: HomeAssistant, moment: float) -> float | None:
+    """Return when Home Assistant started, if a change came with that start.
 
-    Runs in the recorder's threads.
+    Runs in the recorder's threads. Home Assistant sets up its integrations
+    before it fires its start, and the slow ones go on after it. So a state
+    written during setup is older than the start event of its own run. The
+    recorder starts a run of its own before any of that, and that run says
+    which start event a state belongs to. A run without a start event, like
+    after the recorder lost its database, is not Home Assistant starting.
     """
+    within = _STARTED_WITHIN.total_seconds()
     with session_scope(hass=hass, read_only=True) as session:
-        return session.execute(
+        run_started = session.execute(
+            select(RecorderRuns.start)
+            .where(RecorderRuns.start <= dt_util.utc_from_timestamp(moment))
+            .order_by(RecorderRuns.start.desc())
+            .limit(1)
+        ).scalar()
+        if run_started is None:
+            return None
+
+        run_start = process_timestamp(run_started).timestamp()
+        started = session.execute(
             select(Events.time_fired_ts)
             .join(EventTypes, Events.event_type_id == EventTypes.event_type_id)
             .where(
                 EventTypes.event_type == EVENT_HOMEASSISTANT_START,
-                Events.time_fired_ts <= moment,
-                Events.time_fired_ts >= moment - _STARTED_WITHIN.total_seconds(),
+                Events.time_fired_ts >= run_start,
+                Events.time_fired_ts <= run_start + within,
             )
-            .order_by(Events.time_fired_ts.desc())
+            .order_by(Events.time_fired_ts)
             .limit(1)
         ).scalar()
+
+    if started is None or moment - started > within:
+        return None
+    return started
+
+
+@dataclass(slots=True, frozen=True)
+class _Reload:
+    """A reload on record that sets an entity up again."""
+
+    when: datetime
+    what: str
+
+
+def _reloads_its_entry(data: dict[str, Any], entry: er.RegistryEntry | None) -> bool:
+    """Return whether a reload of config entries names the entity's own one.
+
+    By its ID, or by the entity. One by device or area is not followed.
+    """
+    service_data = data.get("service_data")
+    if entry is None or not isinstance(service_data, dict):
+        return False
+    if entry.config_entry_id and service_data.get("entry_id") == entry.config_entry_id:
+        return True
+    return entry.entity_id in _list(service_data.get(ATTR_ENTITY_ID))
+
+
+def _reloads_entity(
+    event_type: str, data: dict[str, Any], entry: er.RegistryEntry | None, domain: str
+) -> str | None:
+    """Return what a recorded event reloaded, when that sets the entity up again.
+
+    Only what names the entity's own domain, integration or config entry
+    counts, or everything at once.
+    """
+    if _RELOADED.get(event_type) == domain:
+        return event_type
+    if event_type != EVENT_CALL_SERVICE:
+        return None
+
+    called_domain, service = data.get("domain"), data.get("service")
+    action = f"{called_domain}.{service}"
+    if service == SERVICE_RELOAD:
+        platform = None if entry is None else entry.platform
+        return action if called_domain in (domain, platform) else None
+    if called_domain != HOMEASSISTANT_DOMAIN:
+        return None
+    if service == "reload_all" or (
+        service == "reload_config_entry" and _reloads_its_entry(data, entry)
+    ):
+        return action
+    return None
+
+
+def _read_reload_around(
+    hass: HomeAssistant,
+    entity_id: str,
+    entry: er.RegistryEntry | None,
+    moment: float,
+) -> _Reload | None:
+    """Return the reload on record around a moment that set an entity up again.
+
+    Runs in the recorder's threads. The newest one before the moment wins,
+    else the first one right after it.
+    """
+    domain = entity_id.partition(".")[0]
+    with session_scope(hass=hass, read_only=True) as session:
+        rows = session.execute(
+            select(EventTypes.event_type, Events.time_fired_ts, EventData.shared_data)
+            .join(EventTypes, Events.event_type_id == EventTypes.event_type_id)
+            .outerjoin(EventData, Events.data_id == EventData.data_id)
+            .where(
+                or_(
+                    EventTypes.event_type.in_(list(_RELOADED)),
+                    # Only the calls of a reload action, in a busy house
+                    # most calls in a minute are something else.
+                    and_(
+                        EventTypes.event_type == EVENT_CALL_SERVICE,
+                        EventData.shared_data.like('%"reload%'),
+                    ),
+                ),
+                Events.time_fired_ts >= moment - _RELOAD_BEFORE.total_seconds(),
+                Events.time_fired_ts <= moment + _RELOAD_AFTER.total_seconds(),
+            )
+            .order_by(Events.time_fired_ts)
+            .limit(_ROWS_PER_CONTEXT)
+        ).all()
+
+    found: list[_Reload] = []
+    for event_type, fired_ts, shared_data in rows:
+        try:
+            data = json_loads_object(shared_data) if shared_data else {}
+        except ValueError:
+            continue
+        if what := _reloads_entity(event_type, dict(data), entry, domain):
+            found.append(_Reload(dt_util.utc_from_timestamp(fired_ts), what))
+
+    before = [reload for reload in found if reload.when.timestamp() <= moment]
+    if before:
+        return before[-1]
+    return next(iter(found), None)
 
 
 def _read_removed_before(
@@ -1548,10 +1690,12 @@ class _Why(_Investigation):
             change = first
 
         if not change.old_known and (
-            started := await self.async_ask(_read_start_before, change.when.timestamp())
+            started := await self.async_ask(_read_start_of, change.when.timestamp())
         ):
             return self._started_end(
-                dt_util.utc_from_timestamp(started), {FROM_RECORDER_EVENT}
+                dt_util.utc_from_timestamp(started),
+                {FROM_RECORDER_EVENT},
+                SET_UP_AT_START,
             )
 
         if (set_up := await self._set_up_end(facts, change)) is not None:
@@ -1599,6 +1743,8 @@ class _Why(_Investigation):
                 change.when.timestamp() - _SAME_ROW.total_seconds(),
             )
         ):
+            if reloaded := await self._reload_end(change):
+                return {**reloaded, "removed": as_time(removed)}
             return {
                 "kind": "set_up_again",
                 ATTR_ENTITY_ID: change.entity_id,
@@ -1608,8 +1754,11 @@ class _Why(_Investigation):
             }
 
         # The recorder leaves out the mark of the placeholder, so after the
-        # fact a reload and a device that reconnects look the same.
+        # fact a reload and a device that reconnects look the same. Unless
+        # a reload is on record right then.
         if change.old_known and change.old == STATE_UNAVAILABLE:
+            if reloaded := await self._reload_end(change):
+                return reloaded
             return {
                 "kind": "back_from_unavailable",
                 ATTR_ENTITY_ID: change.entity_id,
@@ -1619,13 +1768,40 @@ class _Why(_Investigation):
 
         return None
 
+    async def _reload_end(self, change: _Change) -> JsonObjectType | None:
+        """Return the end of a chain at a reload, if one is on record right then."""
+        entry = er.async_get(self.hass).async_get(change.entity_id)
+        reload = await self.async_ask(
+            _read_reload_around, change.entity_id, entry, change.when.timestamp()
+        )
+        if reload is None:
+            return None
+        return {
+            "kind": "reload",
+            ATTR_ENTITY_ID: change.entity_id,
+            "reload": reload.what,
+            "when": as_time(reload.when),
+            "explanation": (
+                f"A reload is on record right around it, {reload.what} "
+                f"{spoken_time(reload.when)}, and a reload sets the entities "
+                "it covers up again, which writes a state like this one. "
+                "Whether the value came from the device or was restored from "
+                "before, Home Assistant does not record."
+            ),
+            "rests_on": [FROM_RECORDER_EVENT],
+        }
+
     @staticmethod
-    def _started_end(when: datetime, found_in: set[str]) -> JsonObjectType:
+    def _started_end(
+        when: datetime,
+        found_in: set[str],
+        explanation: str = "It came with Home Assistant starting.",
+    ) -> JsonObjectType:
         """Return the end of a chain at Home Assistant starting."""
         return {
             "kind": "home_assistant_started",
             "when": as_time(when),
-            "explanation": "It came with Home Assistant starting.",
+            "explanation": explanation,
             "rests_on": sources(found_in),
         }
 

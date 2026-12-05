@@ -10,6 +10,7 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.helpers.translation import async_get_translations
 
+from ....energy_checks import energy_findings
 from ....energy_findings import PARTS, async_validate_in_time, with_issues
 from ....energy_tools import ENERGY_DOMAIN, PASSING_ISSUES
 from ....llm_tools import (
@@ -87,7 +88,12 @@ class SpookTool(AbstractSpookTool):
         "entity it is about. Like a sensor that is gone, has the wrong unit, "
         "or has no statistics yet. Issues of a sensor made minutes ago go "
         "away by themselves: goes_away_by_itself says which. Only what has "
-        "an issue is listed. Use spook__energy_gaps for what is missing "
+        "an issue is listed. On top, findings: what Home Assistant does not "
+        "check, each with the sensor it is about and why. A battery's state "
+        "of charge or power sensor on another device than its energy "
+        "sensors, a solar device counted as a device that uses energy, an "
+        "estimate next to a meter of the same device, devices with the same "
+        "name or without one. Use spook__energy_gaps for what is missing "
         "from the energy dashboard."
     )
     annotations = READ_ONLY
@@ -136,10 +142,13 @@ class SpookTool(AbstractSpookTool):
         checked, found = with_issues(preferences, validation)
         rows = [_item(strings, part, item, issues) for part, item, issues in found]
 
+        findings = energy_findings(hass, preferences)
         data: dict[str, Any] = {
             "checked": checked,
             "total": len(rows),
             "with_issues": rows[: args["limit"]],
+            "findings_total": len(findings),
+            "findings": [finding.as_dict() for finding in findings[: args["limit"]]],
         }
         if not checked:
             data["note"] = (

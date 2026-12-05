@@ -16,12 +16,15 @@ from typing import TYPE_CHECKING, Any
 
 from annotatedyaml.loader import parse_yaml
 
+import homeassistant
 from homeassistant.components.automation import config as automation_config
 from homeassistant.components.script import config as script_config
 from homeassistant.components.template import config as template_config
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook import llm_tools
 from custom_components.spook.configuration_cache import read_once
+from custom_components.spook.const import DOMAIN
 from custom_components.spook.guide import (
     EXAMPLE_KINDS,
     GUIDES_PATH,
@@ -48,6 +51,12 @@ _DOCS_LINK = re.compile(
     r"^https://(www|developers|companion)\.home-assistant\.io"
     r"/[a-z0-9_./-]*(#[a-z0-9_-]+)?$"
 )
+
+# A tool, as a sentence names it: its integration, two underscores, its name.
+_TOOL_NAME = re.compile(r"\b[a-z][a-z0-9_]*__[A-Za-z0-9_]+\b")
+
+# A tool's name, as Home Assistant's source gives it one.
+_TOOL_NAME_IN_SOURCE = re.compile(r'name\s*=\s*"([a-z][a-z0-9_]*__[A-Za-z0-9_]+)"')
 
 # What stays a dash in prose, and gives away who wrote it.
 _DASHES = re.compile("[\u2013\u2014]")
@@ -232,6 +241,48 @@ def test_see_also_points_at_other_topics() -> None:
         assert set(topic.see_also) <= set(TOPICS)
 
 
+def _home_assistant_tools() -> set[str]:
+    """Return the names of the tools Home Assistant itself has.
+
+    Read from its source, the way it names them, rather than from tools set
+    up here: that would take every integration with one, set up and loaded.
+    """
+    source = Path(homeassistant.__file__).parent
+    files = [*source.glob("components/*/llm.py"), source / "helpers" / "llm.py"]
+    return {
+        name
+        for path in files
+        for name in _TOOL_NAME_IN_SOURCE.findall(path.read_text(encoding="utf-8"))
+    }
+
+
+async def test_every_tool_the_guide_names_exists(hass: HomeAssistant) -> None:
+    """Test a tool a topic lists, or a sentence names, is one there is.
+
+    Spook's own, registered the way setting Spook up registers them, or one
+    of Home Assistant's. A renamed or removed tool otherwise lives on in the
+    guide, and an assistant asks for a tool nobody has.
+
+    Only names: the guide names no parameter in a way that ties it to a tool.
+    """
+    assert await async_setup_component(hass, "homeassistant", {})
+    await llm_tools.async_setup_spook_tools(hass)
+    spook_tools = {tool.name for tool in hass.data[llm_tools.DATA_TOOLS]}
+    home_assistant_tools = _home_assistant_tools()
+    assert "config__configure_flow" in home_assistant_tools
+
+    named = {f"{topic.id}: tools": set(topic.tools) for topic in GUIDE.topics.values()}
+    for said in _everything_said():
+        named.setdefault(said[:60], set()).update(_TOOL_NAME.findall(said))
+
+    for where, names in named.items():
+        for name in names:
+            if name.startswith(f"{DOMAIN}__"):
+                assert name in spook_tools, f"{where}: {name}"
+            else:
+                assert name in home_assistant_tools, f"{where}: {name}"
+
+
 def test_the_guide_is_written_the_way_spook_writes() -> None:
     """Test the house rules hold for every sentence handed out."""
     for said in _everything_said():
@@ -327,7 +378,12 @@ def _as_automation(example: Example, parsed: Any) -> dict[str, Any]:
     if example.kind == "automation":
         return parsed
 
-    automation: dict[str, Any] = {"alias": "Example", "triggers": [], "actions": []}
+    automation: dict[str, Any] = {
+        "alias": "Example",
+        "description": "An example of the guide.",
+        "triggers": [],
+        "actions": [],
+    }
     automation[example.kind] = parsed
     return automation
 

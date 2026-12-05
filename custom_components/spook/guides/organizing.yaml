@@ -10,10 +10,12 @@ tools:
   - spook__set_category
   - spook__search_icons
   - spook__manifest
+  - spook__organizing_audit
 see_also:
   - naming
   - targets
   - energy
+  - devices_and_networks
 lines:
   - write: >-
       Put a device in the area it is in, and the area on its floor. Give an

@@ -4,6 +4,7 @@ title: An alert the moment a leak sensor gets wet
 summary: >-
   A notification as soon as any moisture sensor in the house detects water,
   naming the ones that do, and again after a restart while one still does.
+  Cleared once every one is dry.
 kind: automation
 spook:
   - spook.state_changed
@@ -40,9 +41,11 @@ needs:
 draft:
   alias: Water leak
   description: >-
-    Keeps the house told about water while a moisture sensor detects it: the
-    moment one gets wet, and again after a restart or a reload while one
-    still is.
+    Idempotent. Keeps one notification up while a moisture sensor detects
+    water, naming the ones that do, and clears it once every one is dry. Looks
+    again after a restart or a reload.
+  mode: queued
+  max_exceeded: silent
   variables:
     # Moisture sensors outside: they tell rain, not a leak.
     left_out: ${leak.left_out}
@@ -51,7 +54,6 @@ draft:
       options:
         domain: binary_sensor
         device_class: moisture
-        to: "on"
         exclude_target:
           entity_id: ${leak.left_out}
     - trigger: homeassistant
@@ -63,13 +65,42 @@ draft:
         wet: >-
           {{ states.binary_sensor
              | selectattr('attributes.device_class', 'eq', 'moisture')
-             | selectattr('state', 'eq', 'on')
              | rejectattr('entity_id', 'in', left_out)
+             | selectattr('state', 'eq', 'on')
              | map(attribute='name')
              | list }}
-    - condition: template
-      value_template: "{{ wet | count > 0 }}"
-    - action: ${notify}
-      data:
-        title: Water leak
-        message: "Water detected by {{ wet | join(', ') }}."
+        unsure: >-
+          {{ states.binary_sensor
+             | selectattr('attributes.device_class', 'eq', 'moisture')
+             | rejectattr('entity_id', 'in', left_out)
+             | selectattr('state', 'in', ['unavailable', 'unknown'])
+             | list
+             | count }}
+    - choose:
+        - alias: "Water somewhere: say where"
+          conditions:
+            - condition: template
+              value_template: "{{ wet | count > 0 }}"
+          sequence:
+            # The tag replaces the notification instead of adding one, so a
+            # look again after a restart does not pile them up. An Android
+            # phone alerts once for it; an iPhone alerts on every look.
+            - action: ${notify}
+              data:
+                title: Water leak
+                message: "Water detected by {{ wet | join(', ') }}."
+                data:
+                  tag: water_leak
+                  alert_once: true
+        # A sensor that dropped off the network is no dry one: while one
+        # is missing, nothing is cleared.
+        - alias: "Every sensor dry, none missing: clear it"
+          conditions:
+            - condition: template
+              value_template: "{{ unsure == 0 }}"
+          sequence:
+            - action: ${notify}
+              data:
+                message: clear_notification
+                data:
+                  tag: water_leak

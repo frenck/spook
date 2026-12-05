@@ -289,10 +289,46 @@ def _closest_known_entity_id(
     matches = difflib.get_close_matches(
         object_id,
         [known_id.partition(".")[2] for known_id in known],
-        n=1,
+        n=max(len(known), 1),
         cutoff=_RENAME_SIMILARITY_CUTOFF,
     )
-    return f"{domain}.{matches[0]}" if matches else None
+    return next(
+        (
+            f"{domain}.{match}"
+            for match in matches
+            if not _another_of_the_same_device(object_id, match)
+        ),
+        None,
+    )
+
+
+def _another_of_the_same_device(object_id: str, match: str) -> bool:
+    """Return whether a match only shares the name of a device, not the entity.
+
+    The entities of one device share its name, often with a serial number:
+    `shelly1lg3_28372f3e1950_input_1` and `shelly1lg3_28372f3e1950_cloud`
+    are alike for most of their length, and two different things. So the
+    words they share at the start are set aside, and what is left has to be
+    alike too. Unless one of them ends there, or one rest starts the other,
+    like `temp` and `temperature`: that is the same thing, named longer.
+    """
+    words, other_words = object_id.split("_"), match.split("_")
+    shared = 0
+    while (
+        shared < min(len(words), len(other_words))
+        and words[shared] == other_words[shared]
+    ):
+        shared += 1
+
+    rest, other_rest = "_".join(words[shared:]), "_".join(other_words[shared:])
+    if not shared or not rest or not other_rest:
+        return False
+    if rest.startswith(other_rest) or other_rest.startswith(rest):
+        return False
+    return (
+        difflib.SequenceMatcher(None, other_rest, rest).ratio()
+        < _RENAME_SIMILARITY_CUTOFF
+    )
 
 
 def similarity(entity_id: str, suggestion: str) -> float:

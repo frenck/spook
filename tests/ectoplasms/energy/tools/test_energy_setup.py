@@ -4,10 +4,16 @@
 from __future__ import annotations
 
 import copy
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.recorder import get_instance
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import (
+    area_registry as ar,
+    device_registry as dr,
+    entity_registry as er,
+)
 
 from custom_components.spook import energy_tools
 
@@ -17,6 +23,7 @@ import pytest
 from tests.ectoplasms.energy.tools.conftest import (
     POWER,
     PREFERENCES,
+    add_powercalc_energy,
     before,
     integral_entries,
     set_sensor,
@@ -27,10 +34,27 @@ if TYPE_CHECKING:
 
     from homeassistant.components.energy.data import EnergyManager
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import ToolResult
 
     from tests.ectoplasms.energy.tools.conftest import CallTool
 
 _NAME = "spook__energy_setup"
+
+
+async def _setup(call: CallTool, user: MockUser | None, **args: Any) -> ToolResult:
+    """Plan, and carry the plan out with its token, the way a model does.
+
+    A plan that adds nothing has no token: that plan is the answer.
+    """
+    plan = await call(_NAME, user, **args)
+    if plan.error or "confirm" not in plan.data:
+        return plan
+    return await call(_NAME, user, **args, confirm=plan.data["confirm"])
+
+
+def _rows(result: ToolResult) -> list[dict[str, Any]]:
+    """Return the devices of an answer: how each went, or the plan."""
+    return result.data.get("results") or result.data["plan"]
 
 
 def _made_from(hass: HomeAssistant, power_entity_id: str) -> str:
@@ -60,8 +84,8 @@ async def test_energy_setup(
     """
     preferences = before(energy)
 
-    result = await call(
-        _NAME,
+    result = await _setup(
+        call,
         hass_admin_user,
         entity_ids=["sensor.washing_machine_power", "sensor.dishwasher_power"],
     )
@@ -74,7 +98,7 @@ async def test_energy_setup(
 
     washing_machine = _made_from(hass, "sensor.washing_machine_power")
     dishwasher = _made_from(hass, "sensor.dishwasher_power")
-    first, second = result.data["results"]
+    first, second = _rows(result)
     assert first["power_entity_id"] == "sensor.washing_machine_power"
     assert first["energy_entity_id"] == washing_machine
     assert first["energy_sensor_made"] is True
@@ -100,18 +124,18 @@ async def test_twice_changes_nothing(
     energy: EnergyManager,
     call: CallTool,
 ) -> None:
-    """Test asking again makes nothing, adds nothing, and says it is done."""
-    await call(_NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"])
+    """Test asking again plans nothing, has no token, and says it is done."""
+    await _setup(call, hass_admin_user, entity_ids=["sensor.washing_machine_power"])
     preferences = before(energy)
 
-    result = await call(
-        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    result = await _setup(
+        call, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
     )
 
     assert not result.error
-    assert result.data["energy_sensors_made"] == 0
-    assert result.data["added"] == 0
-    (row,) = result.data["results"]
+    assert result.data["will_add"] == 0
+    assert "confirm" not in result.data
+    (row,) = _rows(result)
     assert row["status"] == "already_on_dashboard"
     assert row["energy_sensor_made"] is False
     assert len(integral_entries(hass)) == 1
@@ -131,11 +155,11 @@ async def test_a_sensor_made_before_is_used(
         entity_id="sensor.washing_machine_power",
     )
 
-    result = await call(
-        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    result = await _setup(
+        call, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
     )
 
-    (row,) = result.data["results"]
+    (row,) = _rows(result)
     assert row["status"] == "added"
     assert row["energy_sensor_made"] is False
     assert row["energy_entity_id"] == made.data["entity_id"]
@@ -156,8 +180,8 @@ async def test_says_per_sensor_what_was_not_done(
     """Test what cannot be done is skipped with why, and the rest goes on."""
     preferences = before(energy)
 
-    result = await call(
-        _NAME,
+    result = await _setup(
+        call,
         hass_admin_user,
         entity_ids=[
             "sensor.smart_plug_power",
@@ -165,6 +189,7 @@ async def test_says_per_sensor_what_was_not_done(
             "sensor.grid_power",
             "sensor.nothing_here",
             "sensor.fridge_energy",
+            "sensor.living_room_temperature",
             "sensor.washing_machine_power",
             # Asked twice, done once.
             " Sensor.Washing_Machine_Power ",
@@ -172,21 +197,22 @@ async def test_says_per_sensor_what_was_not_done(
     )
 
     assert not result.error
-    rows = {row["power_entity_id"]: row for row in result.data["results"]}
-    assert len(rows) == result.data["total"] == 6  # noqa: PLR2004
+    rows = {row["entity_id"]: row for row in _rows(result)}
+    assert len(rows) == result.data["total"] == 7  # noqa: PLR2004
     assert {entity_id: row["status"] for entity_id, row in rows.items()} == {
         "sensor.smart_plug_power": "skipped",
         "sensor.heater_power": "skipped",
         "sensor.grid_power": "skipped",
         "sensor.nothing_here": "skipped",
-        "sensor.fridge_energy": "skipped",
+        "sensor.fridge_energy": "already_on_dashboard",
+        "sensor.living_room_temperature": "skipped",
         "sensor.washing_machine_power": "added",
     }
     assert "sensor.smart_plug_energy" in rows["sensor.smart_plug_power"]["reason"]
     assert "BTU/h" in rows["sensor.heater_power"]["reason"]
     assert "twice" in rows["sensor.grid_power"]["reason"]
     assert "There is no sensor" in rows["sensor.nothing_here"]["reason"]
-    assert "measures energy already" in rows["sensor.fridge_energy"]["reason"]
+    assert "device class none" in rows["sensor.living_room_temperature"]["reason"]
 
     # Only the washing machine got a sensor, and only it went on.
     assert [entry.options["source"] for entry in integral_entries(hass)] == [
@@ -208,11 +234,11 @@ async def test_what_the_dashboard_would_not_take(
     get_instance(hass).entity_filter = lambda entity_id: "washing" not in entity_id
     preferences = before(energy)
 
-    result = await call(
-        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    result = await _setup(
+        call, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
     )
 
-    (row,) = result.data["results"]
+    (row,) = _rows(result)
     assert row["status"] == "skipped"
     assert row["energy_sensor_made"] is True
     assert "recorder's exclude" in row["reason"]
@@ -233,11 +259,11 @@ async def test_home_assistant_refuses(
     energy.data = broken  # type: ignore[assignment]
     preferences = before(energy)
 
-    result = await call(
-        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    result = await _setup(
+        call, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
     )
 
-    (row,) = result.data["results"]
+    (row,) = _rows(result)
     assert row["status"] == "failed"
     assert "nothing was saved" in row["reason"]
     assert row["energy_sensor_made"] is True
@@ -249,13 +275,13 @@ async def test_home_assistant_refuses(
 async def test_at_most_so_many(hass_admin_user: MockUser, call: CallTool) -> None:
     """Test the list of power sensors is not endless, nor empty."""
     with pytest.raises(probatio.Invalid):
-        await call(
-            _NAME,
+        await _setup(
+            call,
             hass_admin_user,
             entity_ids=[f"sensor.p{index}" for index in range(MAX_SENSORS + 1)],
         )
     with pytest.raises(probatio.Invalid):
-        await call(_NAME, hass_admin_user, entity_ids=[])
+        await _setup(call, hass_admin_user, entity_ids=[])
 
 
 async def test_setup_is_for_administrators(
@@ -267,8 +293,8 @@ async def test_setup_is_for_administrators(
     """Test a user who is not an administrator makes and adds nothing."""
     preferences = before(energy)
 
-    result = await call(
-        _NAME, hass_read_only_user, entity_ids=["sensor.washing_machine_power"]
+    result = await _setup(
+        call, hass_read_only_user, entity_ids=["sensor.washing_machine_power"]
     )
 
     assert result.error
@@ -283,7 +309,7 @@ async def test_setup_needs_a_user(
     """Test a request without a user makes and adds nothing."""
     preferences = before(energy)
 
-    result = await call(_NAME, None, entity_ids=["sensor.washing_machine_power"])
+    result = await _setup(call, None, entity_ids=["sensor.washing_machine_power"])
 
     assert result.error
     assert "no user" in result.data["error"]
@@ -313,8 +339,8 @@ async def test_energy_setup_with_two_power_sensors_on_one_device(
     )
     set_sensor(hass, "washing_machine_heater_power", "2000", "W", POWER)
 
-    result = await call(
-        _NAME,
+    result = await _setup(
+        call,
         hass_admin_user,
         entity_ids=[
             "sensor.washing_machine_power",
@@ -323,7 +349,7 @@ async def test_energy_setup_with_two_power_sensors_on_one_device(
     )
 
     assert not result.error, result.data
-    assert [row["status"] for row in result.data["results"]] == ["added", "added"]
+    assert [row["status"] for row in _rows(result)] == ["added", "added"]
     assert len(integral_entries(hass)) == 2  # noqa: PLR2004
 
 
@@ -340,9 +366,9 @@ async def test_energy_setup_with_an_energy_sensor_counted_already(
     assert isinstance(made, str)
     preferences = before(energy)
 
-    result = await call(_NAME, hass_admin_user, entity_ids=["sensor.grid_power"])
+    result = await _setup(call, hass_admin_user, entity_ids=["sensor.grid_power"])
 
-    (row,) = result.data["results"]
+    (row,) = _rows(result)
     assert row["status"] == "skipped"
     assert "twice" in row["reason"]
     assert before(energy) == preferences
@@ -376,11 +402,11 @@ async def test_energy_setup_uses_the_energy_sensor_on_the_dashboard(
     )
     preferences = before(energy)
 
-    result = await call(
-        _NAME, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
+    result = await _setup(
+        call, hass_admin_user, entity_ids=["sensor.washing_machine_power"]
     )
 
-    (row,) = result.data["results"]
+    (row,) = _rows(result)
     assert row["status"] == "already_on_dashboard"
     assert row["energy_entity_id"] == on_dashboard
     assert before(energy) == preferences
@@ -402,9 +428,290 @@ async def test_energy_setup_leaves_a_helper_of_a_device_that_measures_itself(
     assert isinstance(made, str)
     preferences = before(energy)
 
-    result = await call(_NAME, hass_admin_user, entity_ids=["sensor.smart_plug_power"])
+    result = await _setup(call, hass_admin_user, entity_ids=["sensor.smart_plug_power"])
 
-    (row,) = result.data["results"]
+    (row,) = _rows(result)
     assert row["status"] == "skipped"
     assert "sensor.smart_plug_energy" in row["reason"]
     assert before(energy) == preferences
+
+
+async def test_the_plan_changes_nothing(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test without confirm it makes and adds nothing, and shows the plan.
+
+    Per device: the sensor that goes on, measured, integral or estimate, the
+    name the dashboard shows, and what it is part of.
+    """
+    estimate = add_powercalc_energy(hass, "hue_estimate", "Washing machine")
+    preferences = before(energy)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=[
+            "sensor.dishwasher_power",
+            "sensor.smart_plug_energy",
+            estimate,
+        ],
+        settings=[
+            {"entity_id": "sensor.smart_plug_energy", "name": "Desk"},
+            {"entity_id": estimate, "included_in": "sensor.fridge_energy"},
+        ],
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "nothing_changed"
+    assert result.data["will_add"] == 3  # noqa: PLR2004
+    assert result.data["will_make"] == 1
+    assert result.data["confirm"]
+    dishwasher, plug, hue = result.data["plan"]
+    assert dishwasher == {
+        "entity_id": "sensor.dishwasher_power",
+        "status": "will_add",
+        "kind": "integral",
+        "power_entity_id": "sensor.dishwasher_power",
+        "energy_entity_id": None,
+        "energy_sensor_to_make": "Dishwasher energy",
+        "energy_sensor_made": False,
+        "included_in": None,
+        "name": "Dishwasher energy",
+    }
+    assert plug["kind"] == "measured"
+    assert plug["name"] == "Desk"
+    assert hue["kind"] == "estimate"
+    assert hue["included_in"] == "sensor.fridge_energy"
+
+    assert not integral_entries(hass)
+    assert energy.data == preferences
+
+
+async def test_confirm_does_the_plan(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a device part of another one on the same plan gets that one's energy.
+
+    The upstream device is named by its power sensor: its energy sensor is
+    only made when the plan is carried out.
+    """
+    result = await _setup(
+        call,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power", "sensor.dishwasher_power"],
+        settings=[
+            {
+                "entity_id": "sensor.dishwasher_power",
+                "included_in": "sensor.washing_machine_power",
+                "name": "Dishes",
+            }
+        ],
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "carried_out"
+    assert result.data["added"] == 2  # noqa: PLR2004
+    washing_machine = _made_from(hass, "sensor.washing_machine_power")
+    dishwasher = _made_from(hass, "sensor.dishwasher_power")
+    assert energy.data is not None
+    assert energy.data["device_consumption"][-2:] == [
+        {
+            "stat_consumption": washing_machine,
+            "stat_rate": "sensor.washing_machine_power",
+        },
+        {
+            "stat_consumption": dishwasher,
+            "stat_rate": "sensor.dishwasher_power",
+            "name": "Dishes",
+            "included_in_stat": washing_machine,
+        },
+    ]
+
+
+async def test_confirm_refuses_another_plan(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a token of another plan, or a plan that changed since, does nothing."""
+    plan = await call(_NAME, hass_admin_user, entity_ids=["sensor.smart_plug_energy"])
+    preferences = before(energy)
+
+    wrong = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.smart_plug_energy"],
+        confirm="not-the-token",
+    )
+    other = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.smart_plug_energy"],
+        settings=[{"entity_id": "sensor.smart_plug_energy", "name": "Desk"}],
+        confirm=plan.data["confirm"],
+    )
+
+    assert wrong.error
+    assert "not the plan" in wrong.data["error"]
+    assert other.error
+    assert energy.data == preferences
+
+    # Put on by hand in between: the plan the person saw is no more.
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *preferences["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+            ]
+        }
+    )
+    changed = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.smart_plug_energy"],
+        confirm=plan.data["confirm"],
+    )
+
+    assert changed.error
+    assert "not the plan" in changed.data["error"]
+
+
+@pytest.mark.parametrize(
+    ("included_in", "reason"),
+    [
+        ("sensor.nothing_here", "not on the energy dashboard as an individual"),
+        ("sensor.smart_plug_energy", "part of itself"),
+        ("sensor.grid_import", "not on the energy dashboard as an individual"),
+    ],
+)
+async def test_included_in_that_cannot_be(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    included_in: str,
+    reason: str,
+) -> None:
+    """Test a device is only part of a device on the dashboard, or on the plan."""
+    preferences = before(energy)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.smart_plug_energy"],
+        settings=[
+            {"entity_id": "sensor.smart_plug_energy", "included_in": included_in}
+        ],
+    )
+
+    (row,) = result.data["plan"]
+    assert row["status"] == "skipped"
+    assert reason in row["reason"]
+    assert "confirm" not in result.data
+    assert energy.data == preferences
+
+
+@pytest.mark.usefixtures("energy")
+async def test_included_in_a_loop(hass_admin_user: MockUser, call: CallTool) -> None:
+    """Test two devices that are each part of the other are both refused."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power", "sensor.dishwasher_power"],
+        settings=[
+            {
+                "entity_id": "sensor.washing_machine_power",
+                "included_in": "sensor.dishwasher_power",
+            },
+            {
+                "entity_id": "sensor.dishwasher_power",
+                "included_in": "sensor.washing_machine_power",
+            },
+        ],
+    )
+
+    assert [row["status"] for row in result.data["plan"]] == ["skipped", "skipped"]
+    assert all("part of itself" in row["reason"] for row in result.data["plan"])
+
+
+@pytest.mark.usefixtures("energy")
+async def test_settings_for_a_sensor_not_asked_for(
+    hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test settings for a sensor that is not on the plan are refused."""
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power"],
+        settings=[{"entity_id": "sensor.dishwasher_power", "name": "Dishes"}],
+    )
+
+    assert result.error
+    assert "sensor.dishwasher_power" in result.data["error"]
+
+
+async def test_names_the_dashboard_shows_already(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a default name the dashboard shows already gets the area along.
+
+    Three speakers on the plan, one called like a device on the dashboard:
+    each gets its room. Without a room, the plan says so, and asks for a name.
+    """
+    for object_id, device, area in (
+        ("kitchen_speaker_power", "Kitchen speaker", "Kitchen"),
+        ("attic_speaker_power", "Attic speaker", "Attic"),
+        ("garage_speaker_power", "Garage speaker", None),
+    ):
+        config_entry = MockConfigEntry(domain="test")
+        config_entry.add_to_hass(hass)
+        made = dr.async_get(hass).async_get_or_create(
+            config_entry_id=config_entry.entry_id,
+            identifiers={("test", device)},
+            name=device,
+        )
+        if area is not None:
+            dr.async_get(hass).async_update_device(
+                made.id, area_id=ar.async_get(hass).async_get_or_create(area).id
+            )
+        er.async_get(hass).async_get_or_create(
+            "sensor",
+            "test",
+            object_id,
+            suggested_object_id=object_id,
+            device_id=made.id,
+        )
+        set_sensor(
+            hass, object_id, "5", "W", {**POWER, "friendly_name": "Speaker power"}
+        )
+    await energy.async_update(
+        {
+            "device_consumption": [
+                {"stat_consumption": "sensor.fridge_energy", "name": "Speaker energy"}
+            ]
+        }
+    )
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=[
+            "sensor.kitchen_speaker_power",
+            "sensor.attic_speaker_power",
+            "sensor.garage_speaker_power",
+        ],
+    )
+
+    kitchen, attic, garage = result.data["plan"]
+    assert kitchen["name"] == "Speaker energy (Kitchen)"
+    assert attic["name"] == "Speaker energy (Attic)"
+    assert garage["name"] == "Speaker energy"
+    assert any("no area" in warning for warning in garage["warnings"])

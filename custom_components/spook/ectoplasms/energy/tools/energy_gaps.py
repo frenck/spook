@@ -2,52 +2,97 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers.llm import ToolResult
 
-from ....energy_findings import async_energy_gaps
-from ....energy_tools import (
-    ENERGY_DOMAIN,
-    energy_sensors_on_device,
-    is_estimate,
-    measured_on_device,
+from ....energy_device_gaps import (
+    SKIP,
+    USED_OVER_DAYS,
+    async_device_gaps,
+    async_used_recently,
 )
+from ....energy_tools import ENERGY_DOMAIN
 from ....house_matching import describe
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
 if TYPE_CHECKING:
-    from homeassistant.core import HomeAssistant, State
+    from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
+
+    from ....energy_device_gaps import DeviceGap
+
+#: What a device used, by the key it is handed over with.
+USED: Final = f"used_last_{USED_OVER_DAYS}_days_kwh"
+
+
+def _row(
+    hass: HomeAssistant, gap: DeviceGap, used: dict[str, float | None] | None
+) -> JsonObjectType:
+    """Return one device, with what to do with it and why."""
+    row: dict[str, Any] = {
+        **describe(hass, gap.state),
+        "recommendation": gap.recommendation,
+        "unit": gap.state.attributes.get(ATTR_UNIT_OF_MEASUREMENT),
+        "power_entity_id": gap.power_entity_id,
+        "included_in": gap.included_in,
+        "estimate": gap.is_estimate,
+        "production": gap.production,
+        USED: None if used is None else used.get(gap.entity_id),
+        "reason": gap.reason,
+    }
+    if gap.alternatives:
+        row["alternatives"] = gap.alternatives
+    if gap.ask:
+        row["ask"] = gap.ask
+    return row
+
+
+def _ranked(rows: list[JsonObjectType]) -> list[JsonObjectType]:
+    """Return the rows by what they used, the most first, unknown last.
+
+    Sorted by name before, which stays the order among the unknown.
+    """
+    return sorted(
+        rows,
+        key=lambda row: (
+            row[USED] is None,
+            -float(row[USED] or 0),  # type: ignore[arg-type]
+        ),
+    )
 
 
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
-    """List what could be on the energy dashboard, and is not."""
+    """List what could be on the energy dashboard, and is not, per device."""
 
     domain = ENERGY_DOMAIN
     name = "spook__energy_gaps"
     title = "Find what is missing from the energy dashboard"
     description = (
         "Find what could be on the energy dashboard of Home Assistant and is "
-        "not, in two lists. Power sensors (W, kW) that no energy sensor is "
-        "made from yet: make one with spook__create_energy_sensor, or make "
-        "it and add it in one go with spook__energy_setup. And energy "
-        "sensors the energy dashboard would take that are not on it: add "
-        "one with spook__add_to_energy. Each with its device and area, so "
-        "the user knows what it is about. A power sensor whose device "
-        "already has an energy sensor of its own says so: then that one "
-        "belongs on the dashboard, not a new one. An energy sensor that is "
-        "an estimate by PowerCalc says so, with the energy sensors that "
-        "measure its device: a measured one beats the estimate, unless the "
-        "estimate is of what the meter does not measure, like a smart "
-        "plug's own use. Sensors that are part of "
-        "the energy dashboard in any way are left out."
+        "not, one recommendation per device, the biggest user first (by what "
+        f"it used over the last {USED_OVER_DAYS} days, from the long-term "
+        "statistics, where there are any). Each says what to do: "
+        "'add_existing' (an energy sensor of the device: "
+        "spook__add_to_energy, or spook__energy_setup), 'create_integral' "
+        "(only a power sensor: spook__energy_setup makes its energy sensor "
+        "and adds it), 'estimate' (only an estimate by PowerCalc: call it an "
+        "estimate) or 'skip', each with the reason. A device that measures "
+        "its own energy gets that sensor, never an integral of its power. "
+        "'included_in' suggests the individual device on the dashboard it is "
+        "part of, only where the device registry shows it is connected "
+        "through that one's device. 'production' marks a device that is part "
+        "of a solar source, battery or grid on the dashboard: no consumer. "
+        "'ask' is a question for the person, like a name that sounds like "
+        "solar. Each with its device and area. Sensors that are part of the "
+        "energy dashboard in any way are left out, and so are power sensors "
+        "of a device that is on it already."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -55,7 +100,7 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "limit",
                 description=(
-                    "Maximum number of sensors to return in each list "
+                    "Maximum number of devices to return in each list "
                     f"(default: {DEFAULT_LIMIT}, max: {MAX_LIMIT})."
                 ),
                 default=DEFAULT_LIMIT,
@@ -67,43 +112,24 @@ class SpookTool(AbstractSpookTool):
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
-        """List the power and energy sensors that are not on the dashboard."""
-        gaps = await async_energy_gaps(hass)
+        """List the devices that are not on the dashboard, biggest first."""
+        gaps = await async_device_gaps(hass)
+        used = await async_used_recently(hass, [gap.entity_id for gap in gaps])
         limit = args["limit"]
 
-        return ToolResult(
-            data={
-                "power_sensors_total": len(gaps.power),
-                "power_sensors": [
-                    self._power_row(hass, state) for state in gaps.power[:limit]
-                ],
-                "energy_sensors_total": len(gaps.energy),
-                "energy_sensors": [
-                    self._energy_row(hass, state, gaps.made_from)
-                    for state in gaps.energy[:limit]
-                ],
-            }
-        )
+        rows = [_row(hass, gap, used) for gap in gaps]
+        devices = _ranked([row for row in rows if row["recommendation"] != SKIP])
+        skipped = [row for row in rows if row["recommendation"] == SKIP]
 
-    @staticmethod
-    def _power_row(hass: HomeAssistant, state: State) -> JsonObjectType:
-        """Return a power sensor, with what its device measures of energy itself."""
-        return {
-            **describe(hass, state),
-            "unit": state.attributes.get(ATTR_UNIT_OF_MEASUREMENT),
-            "energy_sensors_on_device": energy_sensors_on_device(hass, state.entity_id),
+        data: dict[str, Any] = {
+            "devices_total": len(devices),
+            "devices": devices[:limit],
+            "skipped_total": len(skipped),
+            "skipped": skipped[:limit],
         }
-
-    @staticmethod
-    def _energy_row(
-        hass: HomeAssistant, state: State, made_from: dict[str, str]
-    ) -> JsonObjectType:
-        """Return an energy sensor, and for an estimate, what measures its device."""
-        row: JsonObjectType = {
-            **describe(hass, state),
-            "made_from": made_from.get(state.entity_id),
-            "estimate": is_estimate(hass, state.entity_id),
-        }
-        if row["estimate"]:
-            row["measured_on_device"] = measured_on_device(hass, state.entity_id)
-        return row
+        if used is None and gaps:
+            data["note"] = (
+                "The recorder did not answer in time, so what each device used "
+                "is not known: the devices are by name, not by what they use."
+            )
+        return ToolResult(data=data)

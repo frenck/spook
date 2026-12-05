@@ -6,6 +6,7 @@ from __future__ import annotations
 from datetime import timedelta
 import re
 from typing import TYPE_CHECKING
+from unittest.mock import patch
 
 from pytest_homeassistant.common import (
     async_fire_time_changed,
@@ -15,7 +16,7 @@ from pytest_homeassistant.components.recorder.common import async_wait_purge_don
 
 from homeassistant.components.person import async_create_person
 from homeassistant.components.trace.const import DATA_TRACE
-from homeassistant.core import Context
+from homeassistant.core import Context, CoreState
 from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util, ulid as ulid_util
 
@@ -666,4 +667,108 @@ async def test_back_from_unavailable_says_both(
     result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
 
     assert result.data["chain"][0]["from"] == "unavailable"
+    assert result.data["end"]["kind"] == "back_from_unavailable"
+
+
+_QUIET_AUTOMATION = {
+    "id": "hallway_quiet",
+    "alias": "Hallway quiet",
+    "triggers": [{"trigger": "state", "entity_id": _MOTION, "to": "off"}],
+    "actions": [{"action": "light.turn_off", "target": {"entity_id": _HALLWAY}}],
+}
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_automation_set_up_while_home_assistant_starts(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an automation that turned on at startup is not the device.
+
+    Home Assistant sets up its integrations before it fires its start, so
+    the first state of the automation is older than the start event.
+    """
+    hass.set_state(CoreState.not_running)
+    await async_automations(hass, _QUIET_AUTOMATION)
+    await hass.async_start()
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id="automation.hallway_quiet")
+
+    [change] = result.data["chain"]
+    assert change["to"] == "on"
+    end = result.data["end"]
+    assert end["kind"] == "home_assistant_started"
+    assert end["rests_on"] == ["recorder_event"]
+    assert "set up while Home Assistant started" in end["explanation"]
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_first_state_long_after_the_start_is_not_the_start(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a sensor that shows up long after Home Assistant started is not it."""
+    hass.set_state(CoreState.not_running)
+    await hass.async_start()
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=30))
+    hass.states.async_set("sensor.power", "10")
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.power")
+
+    assert result.data["end"]["kind"] == "device"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_automation_set_up_again_by_its_reload(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an automation changed and reloaded ends at the reload.
+
+    A reload takes a changed automation away, which leaves the unavailable
+    state Home Assistant writes itself, and adds it again.
+    """
+    await async_automations(hass, _QUIET_AUTOMATION)
+    changed = {**_QUIET_AUTOMATION, "alias": "Hallway gone quiet"}
+    with patch(
+        "homeassistant.config.load_yaml_config_file",
+        return_value={"automation": [changed]},
+    ):
+        await hass.services.async_call("automation", "reload", blocking=True)
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id="automation.hallway_quiet")
+
+    [change] = result.data["chain"]
+    assert change["from"] == "unavailable"
+    assert change["to"] == "on"
+    end = result.data["end"]
+    assert end["kind"] == "reload"
+    assert end["reload"] == "automation.reload"
+    assert end["rests_on"] == ["recorder_event"]
+    assert "does not record" in end["explanation"]
+
+
+@pytest.mark.usefixtures("recorder_mock", "hallway")
+async def test_a_reload_of_something_else_is_not_the_reload(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a light back from unavailable after an automation reload is not it."""
+    await async_automations(hass, _QUIET_AUTOMATION)
+    light = hass.data["light"].get_entity(_HALLWAY)
+    light.make_unavailable()
+    await hass.async_block_till_done()
+    with patch(
+        "homeassistant.config.load_yaml_config_file",
+        return_value={"automation": [_QUIET_AUTOMATION]},
+    ):
+        await hass.services.async_call("automation", "reload", blocking=True)
+    light.make_available()
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
     assert result.data["end"]["kind"] == "back_from_unavailable"

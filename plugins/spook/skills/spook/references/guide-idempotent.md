@@ -227,3 +227,11 @@ See also: [Triggers](guide-triggers.md), [Waits and delays](guide-waits.md), [Mo
   **Why:** This automation also runs when nothing happened: at start, after a reload, or on a time pattern next to its other triggers. A toggle then flips the entity once more each time.
 
   Rule `toggle_when_reevaluating` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/actions/light.toggle/#good-to-know
+
+- **Write:** Gate that branch on the one trigger it belongs to with a condition: trigger, or move it to an automation of its own for that event.
+
+  **Not:** tts, media_player.play_media, an increment, timer.start, button.press or vacuum.start in an automation that also starts at homeassistant start, on automation_reloaded, or on a time_pattern next to another trigger
+
+  **Why:** This automation also runs when nothing happened: at start, after a reload, or on a time pattern next to its other triggers. This action does something new on every run: it speaks, plays, presses, counts or starts again each time.
+
+  Rule `not_safe_to_repeat_when_reevaluating` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#startup-reload-and-restart

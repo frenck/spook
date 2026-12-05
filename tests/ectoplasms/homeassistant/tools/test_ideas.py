@@ -17,6 +17,9 @@ from unittest.mock import AsyncMock, Mock, patch
 from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from homeassistant.components.automation.config import async_validate_config_item
+from homeassistant.components.persistent_notification.helpers import (
+    _async_get_or_create_notifications,
+)
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import (
     area_registry as ar,
@@ -527,7 +530,10 @@ async def test_start_idea_takes_a_phone_to_notify(
         "notify.mobile_app_iphone",
         "notify.mobile_app_pixel",
     ]
-    assert result.data["draft"]["actions"][-1]["action"] == "notify.mobile_app_iphone"
+    assert _notify_steps(result.data["draft"]) == [
+        "notify.mobile_app_iphone",
+        "notify.mobile_app_iphone",
+    ]
 
     # A phone to tell: the list has nothing to say about notifications.
     rows = _rows(await call(_LIST, hass_admin_user, limit=50, draft=True))
@@ -711,6 +717,22 @@ async def _run_draft(
     )
     await hass.async_block_till_done()
     return draft
+
+
+def _notify_steps(draft: dict[str, Any]) -> list[str]:
+    """Return the actions the leak alert notifies with: the warning, then the clear."""
+    return [
+        option["sequence"][0]["action"] for option in draft["actions"][-1]["choose"]
+    ]
+
+
+def _warnings(services: list[ServiceCall]) -> list[str]:
+    """Return what was said, without taking a notification away."""
+    return [
+        service.data["message"]
+        for service in services
+        if service.data["message"] != "clear_notification"
+    ]
 
 
 async def _wait(hass: HomeAssistant, minutes: int) -> None:
@@ -1249,10 +1271,10 @@ async def test_a_warning_goes_to_the_phone_of_a_person(
         "notify.mobile_app_frenck_s_phone",
         "notify.mobile_app_desk_display",
     ]
-    assert (
-        result.data["draft"]["actions"][-1]["action"]
-        == "notify.mobile_app_frenck_s_phone"
-    )
+    assert _notify_steps(result.data["draft"]) == [
+        "notify.mobile_app_frenck_s_phone",
+        "notify.mobile_app_frenck_s_phone",
+    ]
 
 
 @pytest.mark.usefixtures("areas")
@@ -1290,6 +1312,10 @@ async def test_a_moisture_sensor_outside_is_no_leak_sensor(
 
     _put(hass, "binary_sensor.sink_leak", "off", moisture, "kitchen")
     hass.services.async_register("notify", "mobile_app_pixel", services.append)
+    # An Android phone, which alerts once for a notification it replaces.
+    MockConfigEntry(
+        domain="mobile_app", data={"device_name": "Pixel", "os_name": "Android"}
+    ).add_to_hass(hass)
 
     result = await call(_START, hass_admin_user, idea="leak_alert")
     assert not result.error, result.data
@@ -1347,12 +1373,156 @@ async def test_a_leak_while_nothing_watched_is_still_told(
         "Water detected by Sink leak."
     ]
 
-    # Dry again: another look says nothing.
+    # Dry again: the notification is taken away, by its tag.
     services.clear()
     sink = {**moisture, "friendly_name": "Sink leak"}
     hass.states.async_set("binary_sensor.sink_leak", "off", sink)
+    await hass.async_block_till_done()
+    assert [service.data for service in services] == [
+        {"message": "clear_notification", "data": {"tag": "water_leak"}}
+    ]
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_leak_without_a_phone_keeps_one_notification_in_the_sidebar(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the leak alert without a phone replaces its notification, and dismisses it.
+
+    Home Assistant's own notifications take no tag: the draft goes by the
+    ID of the notification instead. Another look while it is wet keeps one.
+    """
+    moisture = {"device_class": "moisture"}
+    _put(hass, "binary_sensor.sink_leak", "off", moisture, "kitchen")
+    draft = await _run_draft(hass, hass_admin_user, call, "leak_alert")
+    assert _notify_steps(draft) == [
+        "persistent_notification.create",
+        "persistent_notification.dismiss",
+    ]
+
+    sink = {**moisture, "friendly_name": "Sink leak"}
+    hass.states.async_set("binary_sensor.sink_leak", "on", sink)
+    await hass.async_block_till_done()
     hass.bus.async_fire("automation_reloaded")
     await hass.async_block_till_done()
+    shown = _async_get_or_create_notifications(hass)
+    assert list(shown) == ["water_leak"]
+    assert shown["water_leak"]["message"] == "Water detected by Sink leak."
+
+    hass.states.async_set("binary_sensor.sink_leak", "off", sink)
+    await hass.async_block_till_done()
+    assert not _async_get_or_create_notifications(hass)
+
+
+@pytest.mark.usefixtures("house")
+async def test_an_automation_that_does_it_already_is_named(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a leak alert written by hand is named, and only that one.
+
+    One that triggers on the same sensor and does something else, and one
+    that notifies about another sensor, do not cover the idea.
+    """
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": [
+                {
+                    "id": "kitchen_leak_detected",
+                    "alias": "Kitchen leak detected",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": ["binary_sensor.sink_leak"],
+                            "to": "on",
+                        }
+                    ],
+                    "actions": [
+                        {
+                            "action": "persistent_notification.create",
+                            "data": {"message": "Leak!"},
+                        }
+                    ],
+                },
+                {
+                    "id": "close_the_water",
+                    "alias": "Close the water",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": "binary_sensor.sink_leak",
+                            "to": "on",
+                        }
+                    ],
+                    "actions": [
+                        {"action": "light.turn_off", "target": {"entity_id": "all"}}
+                    ],
+                },
+                {
+                    "id": "front_door_open",
+                    "alias": "Front door open",
+                    "triggers": [
+                        {"trigger": "state", "entity_id": "binary_sensor.front_door"}
+                    ],
+                    "actions": [
+                        {
+                            "action": "persistent_notification.create",
+                            "data": {"message": "Door!"},
+                        }
+                    ],
+                },
+            ]
+        },
+    )
+    await hass.async_block_till_done()
+
+    result = await call(_START, hass_admin_user, idea="leak_alert")
+
+    assert result.data["already_covered_by"] == [
+        {
+            "entity_id": "automation.kitchen_leak_detected",
+            "name": "Kitchen leak detected",
+            "why": (
+                "It triggers on binary_sensor.sink_leak and calls "
+                "persistent_notification.create, like this draft."
+            ),
+        }
+    ]
+    assert "already_covered_by" in result.data["next"]
+    # And why the draft goes by Spook's trigger, for whoever reads it.
+    assert "device class" in result.data["why_spook"]
+
+    # The list says so too, before anything is started.
+    rows = _rows(await call(_LIST, hass_admin_user, limit=50, draft=True))
+    assert (
+        rows["leak_alert"]["already_covered_by"] == (result.data["already_covered_by"])
+    )
+    assert "already_covered_by" not in rows["lights_off_when_empty"]
+
+    # Nothing like it for a door: nothing said.
+    result = await call(_START, hass_admin_user, idea="lights_off_when_empty")
+    assert "already_covered_by" not in result.data
+
+
+@pytest.mark.usefixtures("areas")
+async def test_a_leak_sensor_gone_missing_clears_nothing(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    services: list[ServiceCall],
+) -> None:
+    """Test a sensor that dropped off the network is not taken for a dry one."""
+    moisture = {"device_class": "moisture"}
+    _put(hass, "binary_sensor.sink_leak", "on", moisture, "kitchen")
+    _put(hass, "binary_sensor.boiler_leak", "off", moisture, "kitchen")
+    hass.services.async_register("notify", "mobile_app_pixel", services.append)
+    await _run_draft(hass, hass_admin_user, call, "leak_alert")
+
+    hass.states.async_set("binary_sensor.boiler_leak", "unavailable", moisture)
+    hass.states.async_set("binary_sensor.sink_leak", "off", moisture)
+    await hass.async_block_till_done()
+
     assert services == []
 
 
@@ -1410,12 +1580,12 @@ async def test_every_moisture_sensor_outside_is_left_out(
     # Another look at the house: only rain is wet, nothing to warn about.
     hass.bus.async_fire("automation_reloaded")
     await hass.async_block_till_done()
-    assert services == []
+    assert _warnings(services) == []
 
     # The roof sensor comes up: it rains on it, still nothing.
     hass.states.async_set("binary_sensor.roof_moisture", "on", moisture)
     await hass.async_block_till_done()
-    assert services == []
+    assert _warnings(services) == []
 
 
 @pytest.mark.usefixtures("areas")

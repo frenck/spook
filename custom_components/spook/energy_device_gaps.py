@@ -1,0 +1,410 @@
+"""Spook - Your homie. What each device could get on the energy dashboard.
+
+The sensors that could be on the energy dashboard and are not, grouped by
+the device they are on: one recommendation per device, the way a person
+thinks about it. A meter the device has beats energy made from its power,
+and that beats an estimate. A device that is part of a source on the
+dashboard, like an inverter of the solar panels, is no consumer.
+
+Only what the registries and the states say counts. Nothing here says a
+lamp hangs behind a metered plug unless the device registry says it is
+connected through it. When unsure, it says nothing.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import timedelta
+from functools import partial
+from typing import TYPE_CHECKING, Any, Final
+
+from homeassistant.components.recorder.statistics import statistics_during_period
+from homeassistant.const import UnitOfEnergy, UnitOfPower
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.util import dt as dt_util
+
+from .energy_findings import async_energy_gaps
+from .energy_tools import (
+    async_preferences,
+    is_estimate,
+    measured_on_device,
+    on_dashboard,
+)
+from .recorder_questions import (
+    RecorderDidNotAnswer,
+    async_ask_in_time,
+    recorder_can_answer,
+)
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Mapping
+
+    from homeassistant.core import HomeAssistant, State
+
+ADD_EXISTING: Final = "add_existing"
+CREATE_INTEGRAL: Final = "create_integral"
+ESTIMATE: Final = "estimate"
+SKIP: Final = "skip"
+
+# The sources on the dashboard whose devices make, store or bring energy in.
+# Their power is not what a device uses.
+_SOURCE_PLACES: Final = frozenset({"solar", "battery", "grid"})
+
+# Words in a name that hint at energy made rather than used. Weak: a name is
+# what somebody typed. Said to the person as a question, never acted on.
+_PRODUCTION_WORDS: Final = (
+    "solar",
+    "inverter",
+    "pv ",
+    " pv",
+    "photovoltaic",
+    "production",
+    "yield",
+    "generation",
+    "feed-in",
+    "feed in",
+    "returned",
+    "export",
+)
+
+
+@dataclass(slots=True)
+class DeviceGap:  # pylint: disable=too-many-instance-attributes
+    """One device that could be on the energy dashboard, and what to do."""
+
+    #: What the person knows it by: the sensor it is about.
+    state: State
+    #: What to do: add_existing, create_integral, estimate or skip.
+    recommendation: str
+    #: Why, in words.
+    reason: str
+    #: The energy sensor it would be made from, or the power sensor that
+    #: an energy sensor would be made from.
+    power_entity_id: str | None = None
+    #: The individual device on the dashboard it is part of, when the
+    #: device registry says it is connected through that one's device.
+    included_in: str | None = None
+    #: The other sensors of the device that could go on instead.
+    alternatives: list[str] = field(default_factory=list)
+    #: Whether it is energy made, not used: part of a source on the dashboard.
+    production: bool = False
+    #: A question for the person, when a name hints at energy made.
+    ask: str | None = None
+
+    @property
+    def entity_id(self) -> str:
+        """Return the sensor the recommendation is about."""
+        return self.state.entity_id
+
+    @property
+    def is_estimate(self) -> bool:
+        """Return whether what goes on is an estimate."""
+        return self.recommendation == ESTIMATE
+
+
+@dataclass(slots=True)
+class _Device:
+    """The sensors of one device that are not on the dashboard."""
+
+    energy: list[State] = field(default_factory=list)
+    power: list[State] = field(default_factory=list)
+
+
+def _device_of(entity_registry: er.EntityRegistry, entity_id: str) -> str | None:
+    """Return the device of an entity, if it has one."""
+    entry = entity_registry.async_get(entity_id)
+    return entry.device_id if entry is not None else None
+
+
+def _devices_on_dashboard(
+    hass: HomeAssistant, preferences: Mapping[str, Any]
+) -> tuple[dict[str, dict[str, set[str]]], dict[str, str]]:
+    """Return what the devices on the dashboard are there as.
+
+    Per device: each place, with its sensors there. And per device, the
+    sensor it is on the dashboard with as an individual device.
+    """
+    entity_registry = er.async_get(hass)
+    places: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    individual: dict[str, str] = {}
+
+    # The individual devices in the order of the list, so the first one of
+    # a device is the one named.
+    for item in preferences.get("device_consumption") or []:
+        statistic_id = item.get("stat_consumption")
+        if (device_id := _device_of(entity_registry, statistic_id)) is not None:
+            individual.setdefault(device_id, statistic_id)
+
+    for statistic_id, found in on_dashboard(preferences).items():
+        if (device_id := _device_of(entity_registry, statistic_id)) is None:
+            continue
+        for place in found:
+            places[device_id][place].add(statistic_id)
+
+    return places, individual
+
+
+def _production_hint(hass: HomeAssistant, state: State) -> str | None:
+    """Return a question for the person when a name hints at energy made."""
+    names = [state.name]
+    entry = er.async_get(hass).async_get(state.entity_id)
+    if entry is not None and entry.device_id is not None:
+        device = dr.async_get(hass).async_get(entry.device_id)
+        if device is not None:
+            names.append(device.name_by_user or device.name or "")
+
+    folded = " ".join(names).casefold()
+    if not any(word in f" {folded} " for word in _PRODUCTION_WORDS):
+        return None
+    return (
+        f"Its name, {state.name!r}, sounds like energy made, like solar panels "
+        "or an inverter, rather than used. Ask the person before it goes on "
+        "as a device: what a source makes belongs with the sources."
+    )
+
+
+def _upstream(
+    hass: HomeAssistant, state: State, individual: Mapping[str, str]
+) -> str | None:
+    """Return the individual device this one is part of, as the registry says.
+
+    Only a device connected through another device whose energy is on the
+    dashboard: a lamp behind a metered plug that the registry knows about.
+    """
+    entity_registry = er.async_get(hass)
+    if (device_id := _device_of(entity_registry, state.entity_id)) is None:
+        return None
+    device = dr.async_get(hass).async_get(device_id)
+    if device is None or device.via_device_id is None:
+        return None
+    return individual.get(device.via_device_id)
+
+
+def _source_skip(state: State, places: Mapping[str, set[str]]) -> DeviceGap | None:
+    """Return the skip of a device that is part of a source on the dashboard."""
+    sources = sorted(set(places) & _SOURCE_PLACES)
+    if not sources:
+        return None
+
+    counted = sorted({sensor for place in sources for sensor in places[place]})
+    production = "solar" in sources
+    what = (
+        "what it makes is a solar source, not what a device uses"
+        if production
+        else "its energy belongs to that source, not to a device"
+    )
+    return DeviceGap(
+        state=state,
+        recommendation=SKIP,
+        reason=(
+            f"Its device is on the energy dashboard as {' and '.join(sources)} "
+            f"already, with {', '.join(counted)}: {what}. On it as a device too, "
+            "the same energy would count twice."
+        ),
+        production=production,
+    )
+
+
+def _already_a_device_skip(state: State, counted: str) -> DeviceGap:
+    """Return the skip of another meter of a device that is on the dashboard."""
+    return DeviceGap(
+        state=state,
+        recommendation=SKIP,
+        reason=(
+            f"Its device is on the energy dashboard already, with {counted}. "
+            "A second meter of the same device counts its energy twice. Only "
+            "when it measures a part of it, like one channel, add it with "
+            f"included_in {counted}. Ask the person."
+        ),
+    )
+
+
+def _estimate_stays_off(estimates: list[State], better: str) -> str:
+    """Return why the estimates of a device stay off, next to something better."""
+    names = ", ".join(state.entity_id for state in estimates)
+    return f"The estimate {names} stays off: {better} beats it."
+
+
+def _recommend(  # pylint: disable=too-many-return-statements
+    hass: HomeAssistant, sensors: _Device, made_from: Mapping[str, str]
+) -> DeviceGap | None:
+    """Return what to do with a device that is not on the dashboard at all.
+
+    A meter of its own first, then energy made from its power before, then
+    energy to make from its power, then an estimate. None when only power
+    sensors are left and its device measures energy in a way the dashboard
+    does not take: that one is said, rather than made around.
+    """
+    measured = [
+        state
+        for state in sensors.energy
+        if state.entity_id not in made_from and not is_estimate(hass, state.entity_id)
+    ]
+    made = [state for state in sensors.energy if state.entity_id in made_from]
+    estimates = [
+        state for state in sensors.energy if is_estimate(hass, state.entity_id)
+    ]
+
+    if candidates := [*measured, *made]:
+        first, *rest = candidates
+        reason = (
+            "Its device measures its own energy with this sensor."
+            if measured
+            else (
+                f"An energy sensor made from {made_from[first.entity_id]} "
+                "already: it counts from when it was made."
+            )
+        )
+        if estimates:
+            reason += f" {_estimate_stays_off(estimates, 'a measurement')}"
+        return DeviceGap(
+            state=first,
+            recommendation=ADD_EXISTING,
+            reason=reason,
+            power_entity_id=made_from.get(first.entity_id),
+            alternatives=[state.entity_id for state in rest],
+        )
+
+    if sensors.power:
+        first, *rest = sensors.power
+        if own := measured_on_device(hass, first.entity_id):
+            return DeviceGap(
+                state=first,
+                recommendation=SKIP,
+                reason=(
+                    f"Its device measures energy itself, with {', '.join(own)}, "
+                    "which the energy dashboard would not take as it is now. "
+                    "spook__add_to_energy says why. That one belongs on the "
+                    "dashboard, not an integral of its power."
+                ),
+            )
+        reason = (
+            "Only a power sensor: an integral helper makes its energy, and "
+            "counts from when it is made."
+        )
+        if estimates:
+            reason += f" {_estimate_stays_off(estimates, 'a measured power')}"
+        return DeviceGap(
+            state=first,
+            recommendation=CREATE_INTEGRAL,
+            reason=reason,
+            power_entity_id=first.entity_id,
+            alternatives=[state.entity_id for state in rest],
+        )
+
+    if estimates:
+        first, *rest = estimates
+        return DeviceGap(
+            state=first,
+            recommendation=ESTIMATE,
+            reason=(
+                "Nothing on its device measures: an estimate by PowerCalc is "
+                "all there is. Call it an estimate when telling the person."
+            ),
+            alternatives=[state.entity_id for state in rest],
+        )
+
+    return None
+
+
+async def async_device_gaps(hass: HomeAssistant) -> list[DeviceGap]:
+    """Return one recommendation per device that could be on the dashboard.
+
+    Sorted by name. Sensors without a device are a device each. A device on
+    the dashboard as an individual device already is left out for its power
+    sensors, and skipped for a second energy sensor.
+    """
+    preferences = await async_preferences(hass)
+    gaps = await async_energy_gaps(hass)
+    places, individual = _devices_on_dashboard(hass, preferences)
+    entity_registry = er.async_get(hass)
+
+    devices: dict[str, _Device] = defaultdict(_Device)
+    for state in gaps.energy:
+        key = _device_of(entity_registry, state.entity_id) or state.entity_id
+        devices[key].energy.append(state)
+    for state in gaps.power:
+        key = _device_of(entity_registry, state.entity_id) or state.entity_id
+        devices[key].power.append(state)
+
+    found: list[DeviceGap] = []
+    for key, sensors in devices.items():
+        first = (sensors.energy or sensors.power)[0]
+        if (skip := _source_skip(first, places.get(key, {}))) is not None:
+            found.append(skip)
+            continue
+
+        if key in individual:
+            # Its power is counted with the energy on the dashboard.
+            if sensors.energy:
+                found.append(_already_a_device_skip(sensors.energy[0], individual[key]))
+            continue
+
+        if (gap := _recommend(hass, sensors, gaps.made_from)) is None:
+            continue
+        if gap.recommendation != SKIP:
+            gap.included_in = _upstream(hass, gap.state, individual)
+            gap.ask = _production_hint(hass, gap.state)
+        found.append(gap)
+
+    return sorted(found, key=lambda gap: (gap.state.name.casefold(), gap.entity_id))
+
+
+# How far back what a device used is read, to rank them.
+USED_OVER_DAYS: Final = 30
+
+
+def _used(rows: list[Any]) -> float | None:
+    """Return the kWh a statistic counted over its rows, None without numbers.
+
+    An energy meter keeps a sum, so its change is what it used. A power
+    sensor keeps a mean, in kW here, so the mean of each day times its hours
+    is what it used. Close enough to rank them.
+    """
+    changes = [row["change"] for row in rows if row.get("change") is not None]
+    if changes:
+        return round(sum(changes), 3)
+
+    used = [
+        row["mean"] * (row["end"] - row["start"]) / 3600
+        for row in rows
+        if row.get("mean") is not None
+    ]
+    return round(sum(used), 3) if used else None
+
+
+async def async_used_recently(
+    hass: HomeAssistant, entity_ids: Iterable[str]
+) -> dict[str, float | None] | None:
+    """Return what each sensor counted over the last 30 days, in kWh.
+
+    From the long-term statistics the recorder keeps, by the day. None when
+    the recorder cannot answer in time, or is busy migrating: then nothing
+    is ranked, rather than ranked wrong.
+    """
+    wanted = set(entity_ids)
+    if not wanted:
+        return {}
+    if not recorder_can_answer(hass):
+        return None
+
+    start = dt_util.utcnow() - timedelta(days=USED_OVER_DAYS)
+    try:
+        rows = await async_ask_in_time(
+            hass,
+            partial(
+                statistics_during_period,
+                hass,
+                start,
+                None,
+                wanted,
+                "day",
+                {"energy": UnitOfEnergy.KILO_WATT_HOUR, "power": UnitOfPower.KILO_WATT},
+                {"change", "mean"},
+            ),
+        )
+    except RecorderDidNotAnswer:
+        return None
+
+    return {entity_id: _used(rows.get(entity_id, [])) for entity_id in wanted}

@@ -30,7 +30,9 @@ can show the same ones. A file holds:
   `not_named` left out, for a draft that picks by device class. A role that takes all of them takes the ones that are
   unavailable right now too. `${area}` and `${area.name}` are the area of an
   idea about one area, and `${notify}` the action that sends a
-  notification.
+  notification. A step of `${notify}` is written for the companion app, with
+  a `tag` and `clear_notification`; without a phone it is rewritten for Home
+  Assistant's own notifications.
 
 Nothing in Home Assistant says a plug sits on a washing machine. A role that
 needs to know says so with its guess, and the answer says it is one.
@@ -693,9 +695,41 @@ class Filling:
         return states[0].entity_id
 
 
+def _for_the_sidebar(step: dict[str, Any]) -> dict[str, Any]:
+    """Return a notify step of a draft, written for Home Assistant's own notifications.
+
+    A draft is written for the companion app: a `tag` in `data` replaces the
+    notification with that tag, and the message `clear_notification` takes
+    it away. A persistent notification does both by its ID instead, and
+    takes no `data` at all.
+    """
+    data = step.get("data")
+    if not isinstance(data, dict):
+        return step
+
+    inner = data.get("data")
+    tag = inner.get("tag") if isinstance(inner, dict) else None
+    if data.get("message") == "clear_notification":
+        return {
+            **step,
+            "action": "persistent_notification.dismiss",
+            "data": {"notification_id": tag},
+        }
+
+    written = {key: value for key, value in data.items() if key != "data"}
+    if tag is not None:
+        written["notification_id"] = tag
+    return {**step, "data": written}
+
+
 def fill(template: Any, filling: Filling) -> Any:
     """Return the draft with its placeholders filled in."""
     if isinstance(template, dict):
+        if (
+            template.get("action") == f"${{{NOTIFY}}}"
+            and filling.notify == FALLBACK_NOTIFY
+        ):
+            template = _for_the_sidebar(template)
         return {str(key): fill(value, filling) for key, value in template.items()}
     if isinstance(template, list):
         return [fill(value, filling) for value in template]

@@ -503,3 +503,42 @@ async def test_a_phone_without_push_does_not_take_the_name(
         "device": {"device_id": phone.id, "name": "Frenck's Pixel"},
         "person": {"entity_id": "person.frenck", "name": "Frenck"},
     }
+
+
+@pytest.fixture
+async def motion_catalog(
+    hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
+    skip_dependency_setup: None,  # noqa: ARG001 # pylint: disable=unused-argument
+) -> AsyncIterator[None]:
+    """Set up a catalog with lights and motion, to look for both at once."""
+    stop = await async_load_catalog(
+        hass, monkeypatch, ("homeassistant", "light", "binary_sensor", "motion")
+    )
+    yield
+    if (catalog_search := hass.data.get(DATA_CATALOG_SEARCH)) is not None:
+        catalog_search.async_stop()
+    stop()
+
+
+@pytest.mark.usefixtures("motion_catalog")
+@pytest.mark.parametrize(
+    ("language", "query"),
+    [
+        ("en", "keep light on while motion"),
+        ("nl", "lamp aan bij beweging"),
+    ],
+)
+async def test_every_concept_of_a_question_counts(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    language: str,
+    query: str,
+) -> None:
+    """Test a question about a light and motion finds the motion trigger too."""
+    hass.config.language = language
+
+    result = await call(_TOOL, hass_admin_user, queries=[query], limit=5)
+
+    assert "trigger:motion.detected" in _ids(result)

@@ -36,12 +36,15 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 
 - Before deleting anything, or changing something other things use.
 - Before a test that makes real devices act.
-- Before exposing a lock, an alarm, a garage door or a camera to a voice assistant.
+- Before exposing a lock, an alarm, a garage door or a camera to a voice assistant. The voice topic has what else is exposed.
+- Before installing an update, an app or anything from the Marketplace. The maintenance topic says what to read and back up first.
+- Before removing a device, or interviewing or reconfiguring one. The devices_and_networks topic says when each one helps.
 - Before an action whose consequence cannot be undone. That an inverse action exists does not mean the consequence is undone.
 
 ## Never
 
 - Rename or change an entity ID. Entity IDs are the person's.
+- Hand out a secret: a network key, a Thread dataset, a backup encryption key, a password.
 - Use toggle, a notification, or anything else that is not safe to repeat in an automation that runs on start, on reload or on a heartbeat.
 - Claim something is unused because a search found nothing.
 - Rewrite the style of what Home Assistant hands back. The editor's single quotes and written defaults are the same data.
@@ -52,7 +55,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - Look: spook__search, spook__describe, spook__notes.
 - Decide: idempotent or event, and say the rule in one plain sentence.
 - Read the topics the draft needs.
-- Draft. A dashboard draft, then spook__check_draft.
+- Draft, then spook__check_draft. An automation or script draft also goes through spook__dry_run, to see what it would do in the house as it is now.
 - Save an automation, script or scene with spook__save_config, a dashboard card or view with spook__save_card or spook__save_view, and read what it reports back.
 - Test with spook__test_trigger and spook__test_condition, then read the trace of the first real run.
 
@@ -60,7 +63,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 
 - [Automations](guide-automations.md): What an automation is made of: its top-level keys, its ID, alias and description, and what the editor does to what you save.
 - [Idempotent automations](guide-idempotent.md): The first decision for any automation: idempotent, or an event. How to write one that keeps something in a state and heals after a restart, a reload or a missed change.
-- [Triggers](guide-triggers.md): Which trigger to reach for, how the ones named after a thing are written, what they skip, and how the state trigger reads to, from and for.
+- [Triggers](guide-triggers.md): Which trigger to reach for, how the ones named after a thing are written, what they skip, how the state trigger reads to, from and for, and when one of Spook's own fits better.
 - [Conditions](guide-conditions.md): When a condition is checked, which one to reach for, how any and all read targets that are offline, and what a template condition has to render.
 - [Actions](guide-actions.md): How a step is written: action and target, the building blocks, variables and response data, and what happens when a target is offline.
 - [Waits and delays](guide-waits.md): What a restart, a reload and a save do to a delay, a wait and a for duration, what survives, and what to write so the wait cannot be lost.
@@ -70,6 +73,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Helpers](guide-helpers.md): Which helper fits which need, what each one does at a restart, and when a helper beats a template or a number written into an automation.
 - [Targets, areas, floors and labels](guide-targets.md): How to say what an action, trigger or condition is about: entities, areas, floors and labels, what a target skips, and exclude.
 - [Notifications and speech](guide-notifications.md): Which notify action to use, what a phone needs for buttons and updates, how to speak through a speaker or a satellite, and how to stay quiet.
+- [Voice](guide-voice.md): What a voice assistant can reach and what it is exposed to by itself, the names and aliases it hears, sentence triggers, pipelines and the preferred one, and what a sentence test does and does not tell.
 - [Scenes](guide-scenes.md): When a scene, a script or a plain action fits, and how to save the state of things and put it back, with what that loses.
 - [Lights](guide-lights.md): How a light is told what to do today: colour temperature in kelvin, turn_on on a light that is already on, and why toggle is rarely right.
 - [Dashboards](guide-dashboards.md): How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, and what Spook's tools can and cannot do.
@@ -78,6 +82,8 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Naming](guide-naming.md): What to call an automation, a script, a step and an entity, and why an entity ID is never an assistant's to change.
 - [Organizing](guide-organizing.md): Where floors, areas, labels and categories each fit, so a house stays easy to find your way in and easy to automate.
 - [Energy](guide-energy.md): What goes on the energy dashboard and how: a meter the device has, an energy sensor made from its power, or an estimate when nothing is measured. And how never to count the same energy twice.
+- [Devices and networks](guide-devices_and_networks.md): How to read the health of a Z-Wave, Zigbee, Matter or Thread device: what a signal says and how old it is, when to ping, interview or reconfigure, what a border router and a preferred network are, and what never to hand out.
+- [Maintenance](guide-maintenance.md): Updates, backups, apps and the Marketplace: read before installing, have a backup that can come back, and know that what comes from the Marketplace is code from GitHub nobody at Home Assistant reviewed.
 - [YAML style](guide-style.md): The official YAML style of Home Assistant, for what you write: quotes, lists, what to leave out. And why the editor's own style is not a mistake.
 - [Changing and removing](guide-changing.md): How to change something that already works without breaking what leans on it: find what uses it, save the whole thing, turn off before deleting.
 - [Testing and traces](guide-testing.md): The second half of the work, after the save: read it back, test it, say what a test proved, and read the trace of the first real run.

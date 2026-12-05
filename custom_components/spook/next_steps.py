@@ -778,40 +778,33 @@ async def _async_ideas(hass: HomeAssistant, _llm_context: LLMContext) -> list[St
 async def _async_energy_gaps(
     hass: HomeAssistant, _llm_context: LLMContext
 ) -> list[Step]:
-    """Return what could be on the energy dashboard, and is not."""
+    """Return the devices that could be on the energy dashboard, and are not.
+
+    Counted per device, the way spook__energy_gaps lists them: a smart plug
+    with a power and an energy sensor is one device. Not the skipped ones.
+    """
     # pylint: disable-next=import-outside-toplevel
-    from .energy_findings import async_energy_gaps  # noqa: PLC0415
+    from .energy_device_gaps import SKIP, async_device_gaps  # noqa: PLC0415
 
-    gaps = await async_energy_gaps(hass)
+    # pylint: disable-next=import-outside-toplevel
+    from .house_matching import device_name_of  # noqa: PLC0415
 
-    steps = []
-    if gaps.power:
-        steps.append(
-            Step(
-                group=GROW,
-                fact=(
-                    "Power sensors no energy sensor is made from yet: "
-                    f"{_names([state.name for state in gaps.power])}"
-                ),
-                count=len(gaps.power),
-                unit="power sensors",
-                tool="spook__energy_gaps",
-            )
+    devices = [
+        gap for gap in await async_device_gaps(hass) if gap.recommendation != SKIP
+    ]
+    if not devices:
+        return []
+
+    names = [device_name_of(hass, gap.entity_id) or gap.state.name for gap in devices]
+    return [
+        Step(
+            group=GROW,
+            fact=f"Devices that could be on the energy dashboard: {_names(names)}",
+            count=len(devices),
+            unit="devices",
+            tool="spook__energy_gaps",
         )
-    if gaps.energy:
-        steps.append(
-            Step(
-                group=GROW,
-                fact=(
-                    "Energy sensors the energy dashboard would take, not on "
-                    f"it: {_names([state.name for state in gaps.energy])}"
-                ),
-                count=len(gaps.energy),
-                unit="energy sensors",
-                tool="spook__energy_gaps",
-            )
-        )
-    return steps
+    ]
 
 
 async def _async_helper_candidates(

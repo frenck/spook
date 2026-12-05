@@ -60,6 +60,7 @@ from homeassistant.util.hass_dict import HassKey
 from .const import LOGGER
 from .llm_tools import async_on_put_away
 from .repairs import INSPECTION_YIELD_INTERVAL
+from .target_touching import async_touches
 from .usage_finding import (
     Place,
     async_sources,
@@ -75,6 +76,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import CALLBACK_TYPE, State
 
+    from .target_touching import Touches
     from .usage_finding import Source
 
 DATA_XRAY_USAGE: HassKey[XrayUsage] = HassKey("spook_xray_usage")
@@ -618,11 +620,27 @@ def _async_direct(
 
 @callback
 def _async_through(
-    hass: HomeAssistant, usages: Usages, ways: _Ways, uses: dict[PlaceKey, _Use]
+    reached: _ReachedByWay,
+    usages: Usages,
+    ways: _Ways,
+    asked: Iterable[str],
+    uses: dict[PlaceKey, _Use],
 ) -> None:
-    """Add the places that reach something through an area, floor or label."""
+    """Add the places that reach one of the entities asked about through an area, floor or label.
+
+    A place whose steps only touch some entities there, like a moisture
+    trigger on the kitchen, reaches only those: see `_async_place_touches`.
+    """
+    asked = set(asked)
     for kind, way_id in ways.all():
-        for key in _async_naming_way(hass, usages, kind, way_id):
+        for key in _async_naming_way(reached.hass, usages, kind, way_id):
+            touches = _async_place_touches(
+                reached.hass, usages.places[key], kind, way_id
+            )
+            if touches is not None and reached.entities(
+                kind, way_id, touches
+            ).isdisjoint(asked):
+                continue
             uses[key].through.append((kind, way_id))
 
 
@@ -634,6 +652,55 @@ def _async_naming_way(
     if (entry := _async_way_entry(hass, kind, way_id)) is None:
         return ()
     return usages.naming(kind, way_id, normalized_names_of(entry))
+
+
+@callback
+def _async_place_touches(
+    hass: HomeAssistant, place: Place, kind: str, way_id: str
+) -> Touches | None:
+    """Return what a place can touch through one area, floor or label, None for anything.
+
+    What all its steps that name it can touch, by its ID, name or alias.
+    None as soon as one of those takes whatever is in there.
+    """
+    if not place.touches:
+        return None
+
+    entry = _async_way_entry(hass, kind, way_id)
+    also_called = normalized_names_of(entry) if entry is not None else frozenset()
+    found: set[tuple[str, str | None]] = set()
+    for value in place.named.get(kind, ()):
+        if value != way_id and normalize_name(value) not in also_called:
+            continue
+        if (touches := place.touches.get((kind, value))) is None:
+            return None
+        found |= touches
+    return frozenset(found) if found else None
+
+
+@dataclass(slots=True)
+class _ReachedByWay:
+    """What each area, floor or label reaches, for what a place can touch, each resolved once."""
+
+    hass: HomeAssistant
+    model: Model
+    known: dict[tuple[str, str, Touches | None], tuple[set[str], set[str]]] = field(
+        default_factory=dict
+    )
+
+    def reach(
+        self, kind: str, way_id: str, touches: Touches | None = None
+    ) -> tuple[set[str], set[str]]:
+        """Return the devices and entities, see `_async_reached_by_way`."""
+        if (kind, way_id, touches) not in self.known:
+            self.known[(kind, way_id, touches)] = _async_reached_by_way(
+                self.hass, self.model, kind, way_id, touches
+            )
+        return self.known[(kind, way_id, touches)]
+
+    def entities(self, kind: str, way_id: str, touches: Touches | None) -> set[str]:
+        """Return the entities only, see `reach`."""
+        return self.reach(kind, way_id, touches)[1]
 
 
 def _off(hass: HomeAssistant, place: Place) -> str | None:
@@ -904,7 +971,9 @@ def _async_behind_reached(
                 uses[key].through.append((kind, way_id))
 
     _async_share(hass, model, usages, uses, gone_things)
-    return uses
+    # A place whose steps touch nothing behind the hub there, like a
+    # moisture trigger on a room of lamps, does not reach it.
+    return {key: use for key, use in uses.items() if use.devices}
 
 
 @callback
@@ -921,10 +990,12 @@ def _async_share(
     with nothing behind the hub. Each one resolved once. A thing is a
     device by the one that stands for it, or an entity without a device.
     """
-    things_through: dict[tuple[str, str], set[str]] = {}
+    things_through: dict[tuple[str, str, Touches | None], set[str]] = {}
     for key, use in uses.items():
+        place = usages.places[key]
         reaching: set[str] = set()
-        for way in {*use.through, *_async_resolve_ways(hass, usages.places[key])}:
+        for way_in in {*use.through, *_async_resolve_ways(hass, place)}:
+            way = (*way_in, _async_place_touches(hass, place, *way_in))
             if way not in things_through:
                 devices, entities = _async_reached_by_way(hass, model, *way)
                 things_through[way] = {
@@ -1010,7 +1081,13 @@ def async_impact(
             return None
         device_ids = (entity.device_id,) if entity.device_id else ()
         uses = _async_direct(usages, device_ids, (entity_id,))
-        _async_through(hass, usages, async_ways_in(hass, model, (), (entity_id,)), uses)
+        _async_through(
+            _ReachedByWay(hass, model),
+            usages,
+            async_ways_in(hass, model, (), (entity_id,)),
+            (entity_id,),
+            uses,
+        )
         nothing = _async_grouped(hass, usages, {})
         return {
             "thing": {"device_id": entity.device_id, "entity_id": entity_id},
@@ -1031,7 +1108,13 @@ def async_impact(
     devices = twins_of(model, device_id)
     entity_ids = entities_of(model, devices)
     uses = _async_direct(usages, devices, entity_ids)
-    _async_through(hass, usages, async_ways_in(hass, model, devices, entity_ids), uses)
+    _async_through(
+        _ReachedByWay(hass, model),
+        usages,
+        async_ways_in(hass, model, devices, entity_ids),
+        entity_ids,
+        uses,
+    )
 
     return {
         "thing": {"device_id": device_id, "entity_id": None},
@@ -1056,11 +1139,22 @@ class _Reached:
     """The places each area, floor and label reaches, each looked up once."""
 
     hass: HomeAssistant
+    model: Model
     usages: Usages
     known: dict[tuple[str, str], set[PlaceKey]] = field(default_factory=dict)
+    reached: _ReachedByWay = field(init=False)
 
-    def by(self, ways: _Ways) -> set[PlaceKey]:
-        """Return the places that reach something through any of these ways."""
+    def __post_init__(self) -> None:
+        """Resolve each area, floor and label once, for what a place touches."""
+        self.reached = _ReachedByWay(self.hass, self.model)
+
+    def by(self, ways: _Ways, asked: Iterable[str] | None = None) -> set[PlaceKey]:
+        """Return the places that reach something through any of these ways.
+
+        Given `asked`, only those that can touch one of those entities
+        there: see `_async_place_touches`.
+        """
+        asked = None if asked is None else set(asked)
         found: set[PlaceKey] = set()
         for way in ways.all():
             if way not in self.known:
@@ -1070,8 +1164,23 @@ class _Reached:
                     if entry is not None
                     else set()
                 )
-            found |= self.known[way]
+            if asked is None:
+                found |= self.known[way]
+                continue
+            for key in self.known[way] - found:
+                touches = _async_place_touches(self.hass, self.usages.places[key], *way)
+                if touches is None or not self.reached.entities(
+                    *way, touches
+                ).isdisjoint(asked):
+                    found.add(key)
         return found
+
+    def by_things(self, device_ids: Iterable[str]) -> set[PlaceKey]:
+        """Return the places that reach one of these devices through an area, floor or label."""
+        entity_ids = entities_of(self.model, device_ids)
+        return self.by(
+            async_ways_in(self.hass, self.model, device_ids, entity_ids), entity_ids
+        )
 
 
 @callback
@@ -1088,13 +1197,16 @@ def async_usage_counts(
     places only name the area itself, its floor or one of its labels. A
     thing or area nothing uses is not in it.
     """
-    reached = _Reached(hass, usages)
+    reached = _Reached(hass, model, usages)
 
     things: dict[str, dict[str, int]] = {}
     for leader, devices in _things(model).items():
         entity_ids = entities_of(model, devices)
         direct = set(_async_direct(usages, devices, entity_ids))
-        through = reached.by(async_ways_in(hass, model, devices, entity_ids)) - direct
+        through = (
+            reached.by(async_ways_in(hass, model, devices, entity_ids), entity_ids)
+            - direct
+        )
         if direct or through:
             things[leader] = {"direct": len(direct), "through": len(through)}
 
@@ -1135,7 +1247,10 @@ def _async_ways_in_area(hass: HomeAssistant, area_id: str) -> _Ways:
     return ways
 
 
-def single_points(model: Model, usages: Usages) -> list[dict[str, Any]]:
+@callback
+def async_single_points(
+    hass: HomeAssistant, model: Model, usages: Usages
+) -> list[dict[str, Any]]:
     """Return the things the most depends on: hubs, by what uses what is behind them.
 
     Each hub once, by the device that stands for it. `behind` is how many
@@ -1143,9 +1258,13 @@ def single_points(model: Model, usages: Usages) -> list[dict[str, Any]]:
     `places` how many places name one of those, by kind in `by_kind`.
     `another_network` and `places_another_network` are the same for what
     connects through a twin in the network of another integration, and
-    may find another way: kept apart, never added up. Most places first,
-    then most things behind.
+    may find another way: kept apart, never added up. `places_reached`
+    is how many more only reach one of what is behind it through an area,
+    floor or label, the way `async_impact` has them in `reached`: kept
+    apart too, one lamp in a room of six is not the whole room. Most places
+    first, then most places reached, then most things behind.
     """
+    reached = _Reached(hass, model, usages)
     found: list[dict[str, Any]] = []
     for leader, devices in _things(model).items():
         if not any(model.devices[device].behind for device in devices):
@@ -1158,6 +1277,7 @@ def single_points(model: Model, usages: Usages) -> list[dict[str, Any]]:
         )
         elsewhere = gone_too - own_network
         maybe = set(_async_direct(usages, elsewhere, entities_of(model, elsewhere)))
+        through = reached.by_things(gone_too)
         own_things = {leader_of(model, other) for other in own_network}
         found.append(
             {
@@ -1175,10 +1295,18 @@ def single_points(model: Model, usages: Usages) -> list[dict[str, Any]]:
                     {leader_of(model, other) for other in elsewhere} - own_things
                 ),
                 "places_another_network": len(maybe - certain),
+                "places_reached": len(through - certain - maybe),
             }
         )
 
-    found.sort(key=lambda hub: (-hub["places"], -hub["behind"], hub["device_id"]))
+    found.sort(
+        key=lambda hub: (
+            -hub["places"],
+            -hub["places_reached"],
+            -hub["behind"],
+            hub["device_id"],
+        )
+    )
     return found
 
 
@@ -1219,20 +1347,31 @@ def _async_resolve_ways(hass: HomeAssistant, place: Place) -> list[tuple[str, st
 
 @callback
 def _async_reached_by_way(
-    hass: HomeAssistant, model: Model, kind: str, way_id: str
+    hass: HomeAssistant,
+    model: Model,
+    kind: str,
+    way_id: str,
+    touches: Touches | None = None,
 ) -> tuple[set[str], set[str]]:
     """Return the devices and entities an area, floor or label reaches.
 
     Asked of Home Assistant itself, the way an action resolves its target,
     so it never goes its own way. A device counts as reached when one of
     its entities is, too: a label on just the lamp's light still touches
-    the lamp.
+    the lamp. Given what a step can touch, only those entities, and only
+    the devices of those: a moisture trigger on the kitchen touches no lamp.
     """
     selected = async_extract_referenced_entity_ids(
         hass, TargetSelection({f"{kind}_id": way_id})
     )
     entities = selected.referenced | selected.indirectly_referenced
-    devices = set(selected.referenced_devices)
+    if touches is not None:
+        entities = {
+            entity_id
+            for entity_id in entities
+            if async_touches(hass, touches, entity_id)
+        }
+    devices = set(selected.referenced_devices) if touches is None else set()
     devices.update(
         entity.device_id
         for entity_id in entities
@@ -1290,7 +1429,9 @@ def async_reach(
 
     ways = _async_resolve_ways(hass, place)
     for kind, way_id in ways:
-        reached_devices, _entities = _async_reached_by_way(hass, model, kind, way_id)
+        reached_devices, _entities = _async_reached_by_way(
+            hass, model, kind, way_id, _async_place_touches(hass, place, kind, way_id)
+        )
         for device_id in reached_devices:
             how[leader_of(model, device_id)].add(f"{kind}:{way_id}")
 

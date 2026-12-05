@@ -350,6 +350,87 @@ async def test_the_conditions_of_an_automation(hass: HomeAssistant) -> None:
     assert skipped["ends"] == "finished"
 
 
+async def test_a_condition_that_holds_others_shows_its_parts(
+    hass: HomeAssistant,
+) -> None:
+    """Test a `not`, `and` or `or` shows what each part saw, not one part's values.
+
+    Flattened, a `not` around "the switch is unknown" read as a condition
+    that wants the switch unknown. A part that was not needed says so.
+    """
+    not_unknown = {
+        "condition": "not",
+        "conditions": [
+            _is("switch.coffee", "unknown"),
+            {
+                "condition": "or",
+                "conditions": [
+                    _is("light.hall", "on"),
+                    {
+                        "condition": "template",
+                        "value_template": "{{ is_state('light.lounge', 'off') }}",
+                    },
+                ],
+            },
+        ],
+    }
+    hall_and_coffee = {
+        "condition": "and",
+        "conditions": [_is("light.hall", "on"), _is("switch.coffee", "off")],
+    }
+
+    answer = await dry_run(
+        hass, automation(HALL_ON, conditions=[not_unknown, hall_and_coffee])
+    )
+
+    assert answer["conditions"]["checked"] == [
+        {
+            "path": "condition/0",
+            "condition": "not",
+            "result": True,
+            "parts": [
+                {
+                    "condition": "state",
+                    "result": False,
+                    "state": "off",
+                    "wanted_state": "unknown",
+                },
+                {
+                    "condition": "or",
+                    "result": False,
+                    "parts": [
+                        {
+                            "condition": "state",
+                            "result": False,
+                            "state": "off",
+                            "wanted_state": "on",
+                        },
+                        {
+                            "condition": "template",
+                            "result": False,
+                            "entities": ["light.lounge"],
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            "path": "condition/1",
+            "condition": "and",
+            "result": False,
+            "parts": [
+                {
+                    "condition": "state",
+                    "result": False,
+                    "state": "off",
+                    "wanted_state": "on",
+                },
+                {"condition": "state", "skipped": "not_needed"},
+            ],
+        },
+    ]
+
+
 async def test_one_condition_that_fails_decides_unknown_ones(
     hass: HomeAssistant,
 ) -> None:

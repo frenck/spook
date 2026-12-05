@@ -161,6 +161,198 @@ async def test_add_a_source(  # noqa: PLR0913, PLR0917  # pylint: disable=too-ma
     assert energy.data["device_consumption"] == preferences["device_consumption"]
 
 
+@pytest.mark.parametrize(
+    ("place", "key", "attributes", "unit"),
+    [
+        (
+            "water_device",
+            "device_consumption_water",
+            {**ENERGY, "device_class": "water"},
+            "L",
+        ),
+        (
+            "gas_device",
+            "device_consumption_gas",
+            {**ENERGY, "device_class": "gas"},
+            "m³",
+        ),
+        # A gas device takes energy too, like a boiler metered in kWh.
+        ("gas_device", "device_consumption_gas", ENERGY, "kWh"),
+    ],
+)
+async def test_add_a_water_or_gas_device(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    place: str,
+    key: str,
+    attributes: dict[str, object],
+    unit: str,
+) -> None:
+    """Test the meter of one appliance goes on its own list, part of another."""
+    set_sensor(hass, "shower_meter", "12", unit, attributes)
+    set_sensor(hass, "bathroom_meter", "40", unit, attributes)
+    preferences = before(energy)
+
+    parent = await call(
+        _NAME, hass_admin_user, entity_id="sensor.bathroom_meter", **{"as": place}
+    )
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_id="sensor.shower_meter",
+        name="Shower",
+        included_in="sensor.bathroom_meter",
+        **{"as": place},
+    )
+
+    assert not parent.error, parent.data
+    assert not result.error, result.data
+    assert result.data["as"] == place
+    assert result.data["included_in"] == "sensor.bathroom_meter"
+    assert energy.data is not None
+    assert energy.data[key] == [
+        {"stat_consumption": "sensor.bathroom_meter"},
+        {
+            "stat_consumption": "sensor.shower_meter",
+            "name": "Shower",
+            "included_in_stat": "sensor.bathroom_meter",
+        },
+    ]
+    assert energy.data["device_consumption"] == preferences["device_consumption"]
+    assert energy.data["energy_sources"] == preferences["energy_sources"]
+
+
+@pytest.mark.parametrize(
+    ("place", "key", "attributes", "unit"),
+    [
+        (
+            "water_device",
+            "device_consumption_water",
+            {**ENERGY, "device_class": "water"},
+            "L",
+        ),
+        (
+            "gas_device",
+            "device_consumption_gas",
+            {**ENERGY, "device_class": "gas"},
+            "m³",
+        ),
+    ],
+)
+async def test_remove_a_water_or_gas_device(  # noqa: PLR0913, PLR0917  # pylint: disable=too-many-arguments,too-many-positional-arguments
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    place: str,
+    key: str,
+    attributes: dict[str, object],
+    unit: str,
+) -> None:
+    """Test a water or gas device comes off again, and what was part of it stays.
+
+    The shower stays on, and no longer says it is part of the bathroom.
+    """
+    set_sensor(hass, "shower_meter", "12", unit, attributes)
+    set_sensor(hass, "bathroom_meter", "40", unit, attributes)
+    await call(
+        _NAME, hass_admin_user, entity_id="sensor.bathroom_meter", **{"as": place}
+    )
+    await call(
+        _NAME,
+        hass_admin_user,
+        entity_id="sensor.shower_meter",
+        included_in="sensor.bathroom_meter",
+        **{"as": place},
+    )
+    preferences = before(energy)
+
+    result = await call(
+        "spook__remove_energy_device",
+        hass_admin_user,
+        entity_id="sensor.bathroom_meter",
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "removed"
+    assert result.data["no_longer_part_of"] == ["sensor.shower_meter"]
+    assert energy.data is not None
+    assert energy.data[key] == [{"stat_consumption": "sensor.shower_meter"}]
+    assert energy.data["device_consumption"] == preferences["device_consumption"]
+    assert energy.data["energy_sources"] == preferences["energy_sources"]
+
+
+async def test_a_water_device_takes_no_energy(
+    hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test a water device takes water, the way the dashboard's own check says."""
+    preferences = before(energy)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_id="sensor.smart_plug_energy",
+        **{"as": "water_device"},
+    )
+
+    assert result.error
+    assert "device class water" in result.data["error"]
+    assert energy.data == preferences
+
+
+async def test_a_name_on_the_dashboard_already_gets_its_area(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a sensor named like a device on the dashboard gets its area along.
+
+    The fridge is on it as 'Fridge'. A second sensor called 'Fridge', in the
+    office, shows as 'Fridge (Office)'. A third one there is said to clash.
+    """
+    set_sensor(
+        hass, "smart_plug_energy", "3.2", "kWh", {**ENERGY, "friendly_name": "fridge"}
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert not result.error, result.data
+    assert result.data["name"] == "fridge (Office)"
+    assert not any("Ask the person" in warning for warning in result.data["warnings"])
+    assert energy.data is not None
+    assert energy.data["device_consumption"][-1] == {
+        "stat_consumption": "sensor.smart_plug_energy",
+        "name": "fridge (Office)",
+    }
+
+    plug = er.async_get(hass).async_get("sensor.smart_plug_energy")
+    assert plug is not None
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "office_fridge_energy",
+        suggested_object_id="office_fridge_energy",
+        device_id=plug.device_id,
+    )
+    set_sensor(
+        hass, "office_fridge_energy", "1", "kWh", {**ENERGY, "friendly_name": "Fridge"}
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.office_fridge_energy")
+
+    assert not result.error, result.data
+    assert result.data["name"] == "Fridge"
+    assert any(
+        "Ask the person for a name" in warning for warning in result.data["warnings"]
+    )
+    assert energy.data["device_consumption"][-1] == {
+        "stat_consumption": "sensor.office_fridge_energy"
+    }
+
+
 async def test_twice_adds_once(
     hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
 ) -> None:

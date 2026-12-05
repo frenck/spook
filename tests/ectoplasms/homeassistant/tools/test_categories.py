@@ -5,10 +5,11 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from homeassistant.helpers import entity_registry as er
 import pytest
 
 if TYPE_CHECKING:
-    from homeassistant.helpers import category_registry as cr, entity_registry as er
+    from homeassistant.helpers import category_registry as cr
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
@@ -112,6 +113,34 @@ async def test_lists_one_scope_capped(
     assert helpers["uncategorized"]["more"] == 1
 
 
+@pytest.mark.usefixtures("house")
+async def test_disabled_ones_in_no_category_are_counted_apart(
+    hass_admin_user: MockUser,
+    call: CallTool,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """Test a disabled entity is no work to sort: not listed as uncategorized.
+
+    One in a category stays listed in it, disabled or not.
+    """
+    entity_registry.async_update_entity(
+        _GOOD_NIGHT, disabled_by=er.RegistryEntryDisabler.USER
+    )
+    entity_registry.async_update_entity(
+        _WAKE_UP, disabled_by=er.RegistryEntryDisabler.USER
+    )
+
+    result = await call(_LIST, hass_admin_user, scope="automation")
+
+    [automations] = result.data["scopes"]
+    assert automations["uncategorized"] == {"total": 0, "entities": []}
+    assert automations["uncategorized_disabled"] == 1
+    lighting = automations["categories"][1]
+    assert lighting["entities"] == [
+        {"entity_id": _WAKE_UP, "name": _WAKE_UP, "disabled": True}
+    ]
+
+
 async def test_finds_a_category_by_name_in_any_case(
     hass_admin_user: MockUser,
     call: CallTool,
@@ -163,6 +192,7 @@ async def test_makes_a_missing_category_in_each_scope(
         entity_ids=[_GOOD_NIGHT, _GUESTS],
         category="Presence",
         icon="spook:pendant-lights",
+        create=True,
     )
 
     assert not result.error
@@ -184,6 +214,36 @@ async def test_makes_a_missing_category_in_each_scope(
     assert guests is not None
     assert good_night.categories == {"automation": made["automation"]["category_id"]}
     assert guests.categories == {"helpers": made["helpers"]["category_id"]}
+
+
+@pytest.mark.usefixtures("house")
+async def test_an_unknown_category_is_made_only_when_asked(
+    hass_admin_user: MockUser,
+    call: CallTool,
+    entity_registry: er.EntityRegistry,
+    category_registry: cr.CategoryRegistry,
+) -> None:
+    """Test a name the page does not have is refused, with what it has.
+
+    A typo in a name would otherwise be a new category nobody asked for.
+    """
+    result = await call(
+        _SET, hass_admin_user, entity_ids=[_GOOD_NIGHT], category="Lightning"
+    )
+
+    assert not result.error
+    assert result.data["changed"] == []
+    [refused] = result.data["refused"]
+    assert refused["entity_id"] == _GOOD_NIGHT
+    assert "no category 'Lightning'" in refused["reason"]
+    assert "Holidays, Lighting" in refused["reason"]
+    assert "create: true" in refused["reason"]
+    assert len(list(category_registry.async_list_categories(scope="automation"))) == (
+        _AUTOMATION_CATEGORIES
+    )
+    entry = entity_registry.async_get(_GOOD_NIGHT)
+    assert entry is not None
+    assert entry.categories == {}
 
 
 async def test_clears_the_category(
@@ -232,6 +292,7 @@ async def test_a_mixed_batch_refuses_only_what_cannot(
         hass_admin_user,
         entity_ids=[_FEELS_LIKE, "sensor.nope", "sensor.from_yaml", _KITCHEN_LAMP],
         category="Comfort",
+        create=True,
     )
 
     assert not result.error

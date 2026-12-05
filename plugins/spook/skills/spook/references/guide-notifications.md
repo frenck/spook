@@ -8,15 +8,23 @@ Documentation: https://www.home-assistant.io/integrations/notify/ and https://ww
 
 Spook's tools for this: `spook__search`, `spook__list_pipelines`, `spook__check_draft`.
 
-See also: [Idempotent automations](guide-idempotent.md), [Modes](guide-modes.md), [Waits and delays](guide-waits.md).
+See also: [Idempotent automations](guide-idempotent.md), [Modes](guide-modes.md), [Waits and delays](guide-waits.md), [Voice](guide-voice.md).
 
-- **Write:** Send a plain message with notify.send_message to a notify entity. Look the entity up first.
+- **Write:** Send with notify.send_message to a notify entity, or with the action of one phone, notify.mobile_app_ followed by its name. Look it up first.
 
-  **Not:** notify.notify.
+  **Not:** - action: notify.notify
 
-  **Why:** notify.notify goes to the first notifier Home Assistant can find, which may not be where the person expects it. send_message picks its target like any other action: by entity, area or label.
+  **Why:** notify.notify is the action of whichever notify platform was set up without a name. The companion app is one: it sends to every phone at once. Where the message goes depends on what is installed, not on what the automation says.
 
-  Documentation: https://www.home-assistant.io/actions/notify.notify/
+  Rule `notify_notify` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/actions/notify.notify/
+
+- **Write:** Give notify.send_message a notify entity as its target, a message, and a title when wanted. Nothing more.
+
+  **Not:** Buttons, a tag, an image or a critical setting in its data.
+
+  **Why:** send_message picks its target like any other action: by entity, area or label. A notify entity takes message and title only. The extras of a phone need the action of the mobile app itself, notify.mobile_app_ followed by the name of the device, with those extras under a data inside its data.
+
+  Documentation: https://www.home-assistant.io/actions/notify.send_message/
 
   ```yaml
   - alias: "Tell the phone the garage door is still open"
@@ -28,19 +36,35 @@ See also: [Idempotent automations](guide-idempotent.md), [Modes](guide-modes.md)
       message: "The garage door has been open for ten minutes."
   ```
 
-- **Write:** Give notify.send_message a message, and a title when wanted. Nothing more.
+- **Write:** A notification in an automation that runs on start, on reload or on a heartbeat is a state, or it does not belong there: one fixed tag or notification_id, sent while the thing is true, and cleared by that tag or ID once it is not. On a phone add alert_once, which only Android reads.
 
-  **Not:** Buttons, a tag, an image or a critical setting in its data.
+  **Not:** A plain message on every run, and a notification that is never cleared.
 
-  **Why:** A notify entity takes message and title only. The extras of a phone need the action of the mobile app itself, notify.mobile_app_ followed by the name of the device, with those extras under a data inside its data.
+  **Why:** An idempotent automation runs often. With one identity every run replaces the same notification, and it disappears when the reason does. A phone still alerts on a replacement unless it alerts once, and an iPhone has no such setting.
 
-  Documentation: https://www.home-assistant.io/actions/notify.send_message/
+  Documentation: https://companion.home-assistant.io/docs/notifications/notifications-basic/#replacing
 
-- **Write:** Never send a notification from an automation that runs on start, on reload or on a heartbeat. A notification belongs to an event.
-
-  **Why:** Every run is a new message. An idempotent automation runs often, and then says the same thing every time.
-
-  Documentation: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#triggers-react-to-changes
+  ```yaml
+  - choose:
+      - alias: "Water somewhere: keep the notification up"
+        conditions: "{{ wet | count > 0 }}"
+        sequence:
+          - action: notify.mobile_app_pixel
+            data:
+              title: "Water leak"
+              message: "Water detected by {{ wet | join(', ') }}."
+              data:
+                tag: water_leak
+                alert_once: true
+      - alias: "All dry: take it away"
+        conditions: "{{ wet | count == 0 }}"
+        sequence:
+          - action: notify.mobile_app_pixel
+            data:
+              message: clear_notification
+              data:
+                tag: water_leak
+  ```
 
 - **Write:** Keep it quiet. Give the trigger a for duration, so a sensor that flaps does not send a message per flap. Throttle with mode: single, a closing delay and max_exceeded: silent. Or start a timer helper after sending, and add the condition that it is idle.
 
@@ -87,3 +111,11 @@ See also: [Idempotent automations](guide-idempotent.md), [Modes](guide-modes.md)
   **Why:** A new phone is then one change, not one per automation.
 
   Documentation: https://www.home-assistant.io/integrations/notify/
+
+- **Write:** Gate it on the one trigger it belongs to with a condition: trigger. Or make it a state: a persistent notification with a fixed notification_id, or a phone notification with a fixed tag and alert_once, cleared once the reason is gone.
+
+  **Not:** A notification without a fixed tag or notification_id in an automation that also starts at homeassistant start, on automation_reloaded, or on a time_pattern next to another trigger
+
+  **Why:** This automation also runs when nothing happened: at start, after a reload, or on a heartbeat next to its other triggers. A notification without its own identity is a new message on every run, and a tagged one on a phone still alerts again.
+
+  Rule `notification_when_reevaluating` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/actions/persistent_notification.create/

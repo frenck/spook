@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "067a561d138b3fd2",
-      "source": "188478ad074400cc",
+      "hash": "714d87f07cd5dd6d",
+      "source": "087555d3e952cef7",
       "glossary": {
         "Tools": "Herramientas",
         "Settings": "Configuración",
@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "f3d47e707a1292b2",
-      "source": "6bea3ff4d18498ca",
+      "hash": "10e12e772c8ff3e6",
+      "source": "082df5b9f7c06f07",
       "glossary": {
         "area": "área",
         "automation": "automatización",
@@ -114,13 +114,13 @@
         "trigger": "disparador",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "automations-and-scripts",
-      "hash": "6b2126dac8692116",
-      "source": "60f5576b9f997493",
+      "hash": "255c798df045ceaa",
+      "source": "728448c6d4cbac2d",
       "glossary": {
         "action": "acción",
         "AI agent": "agente de IA",
@@ -131,6 +131,7 @@
         "restart": "reiniciar",
         "scene": "escena",
         "script": "script",
+        "state": "estado",
         "trigger": "disparador",
         "list": "lista"
       },
@@ -168,28 +169,29 @@
     },
     {
       "id": "energy",
-      "hash": "21f80c53438323a3",
-      "source": "1756668e951b8299",
+      "hash": "5adf6d0829212b37",
+      "source": "4ca9ea56d0237936",
       "glossary": {
         "dashboard": "panel de control",
         "device": "dispositivo",
+        "user": "usuario",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "updates-and-backups",
-      "hash": "36b2c1ddec77b57f",
-      "source": "b8503423c9f932d2",
+      "hash": "40708e40894a11d3",
+      "source": "ed300d74c052672c",
       "glossary": {
         "device": "dispositivo",
         "integration": "integración",
         "restart": "reiniciar",
         "list": "lista"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "apps",
@@ -211,8 +213,8 @@
     },
     {
       "id": "the-marketplace",
-      "hash": "547f296578e344f8",
-      "source": "cd08338dfedfb8f9",
+      "hash": "1d59d8e97149aa8b",
+      "source": "dfb173696d8c14ab",
       "glossary": {
         "custom integration": "integración personalizada",
         "integration": "integración",
@@ -220,31 +222,31 @@
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "people-users-and-zones",
-      "hash": "3d1d04a8d70c18e2",
-      "source": "baf9e5751277d32a",
+      "hash": "1c7b057604571b70",
+      "source": "d9257a1766d2d8e2",
       "glossary": {
         "device": "dispositivo",
         "user": "usuario",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "voice",
-      "hash": "b96b07fa2aa4c93b",
-      "source": "de03cabd7bbfa21c",
+      "hash": "bedb337f40af8ebc",
+      "source": "08bc37840f96837b",
       "glossary": {
         "cover": "persiana",
         "device": "dispositivo",
         "list": "lista"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "to-do-lists",
@@ -258,13 +260,13 @@
     },
     {
       "id": "calendars-and-vacuums",
-      "hash": "24f61da8eb71f831",
-      "source": "269d3a85d169db02",
+      "hash": "ef440b08fb190549",
+      "source": "bd4aabaf860ad31a",
       "glossary": {
         "area": "área"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "diagnostics-and-the-database",

@@ -14,6 +14,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....dashboard_tools import fingerprint
 from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
 from ....voice_tools import (
     ASSIST,
@@ -21,6 +22,7 @@ from ....voice_tools import (
     ASSISTANT_NAMES,
     CLOUD_NOT_SET_UP,
     IN_USE,
+    SENSITIVE_DOMAINS,
     STATUS_NOTES,
     YAML_FILTER,
     assistant_status,
@@ -33,6 +35,41 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
 _MAX_ENTITIES: Final = DEFAULT_LIMIT
+
+_NOT_WHAT_WAS_SHOWN: Final = (
+    "What this would expose is not what the list with this confirm token "
+    "showed: something changed since, or the token is of another list. "
+    "Nothing was changed. Call again without confirm, show the person that "
+    "list, and confirm with its token."
+)
+
+
+def _sensitive(
+    hass: HomeAssistant, entity_ids: list[str], assistants: list[str]
+) -> list[JsonObjectType]:
+    """Return the locks, alarms, covers and cameras this would newly expose.
+
+    The ones spook__exposure_audit puts first. One already exposed to that
+    assistant lets nobody in who was not in before, so it is left out.
+    """
+    entity_registry = er.async_get(hass)
+    sensitive: list[JsonObjectType] = []
+    for entity_id in entity_ids:
+        if entity_id.partition(".")[0] not in SENSITIVE_DOMAINS:
+            continue
+
+        state = hass.states.get(entity_id)
+        entry = entity_registry.async_get(entity_id)
+        if state is None and entry is None:
+            continue
+
+        name = state.name if state is not None else entry.name or entry.original_name
+        sensitive.extend(
+            {ATTR_ENTITY_ID: entity_id, "name": name, "assistant": assistant}
+            for assistant in assistants
+            if not is_exposed(hass, assistant, entity_id)
+        )
+    return sensitive
 
 
 def _write(
@@ -72,6 +109,42 @@ def _write(
     return changed, already, not_found
 
 
+def _held_back(
+    hass: HomeAssistant,
+    entity_ids: list[str],
+    assistants: list[str],
+    confirm: str | None,
+) -> ToolResult | None:
+    """Return the list to show, or why the confirm is refused, None to go ahead.
+
+    Only when exposing lets people in who were not before. Anything else
+    goes in one step.
+    """
+    entity_ids = list(dict.fromkeys(entity_ids))
+    if not (sensitive := _sensitive(hass, entity_ids, assistants)):
+        return None
+
+    token = fingerprint([entity_ids, assistants, sensitive])
+    if confirm is None:
+        return ToolResult(
+            data={
+                "action": "nothing_changed",
+                "sensitive": sensitive,
+                "confirm": token,
+                "next": (
+                    "Show the person what anyone who can talk to these "
+                    "assistants could then open, unlock, disarm or watch. "
+                    "Only when they agree, call again with the same "
+                    "entities and assistants, and confirm set to this "
+                    "confirm token."
+                ),
+            }
+        )
+    if confirm != token:
+        return error(_NOT_WHAT_WAS_SHOWN)
+    return None
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -87,10 +160,18 @@ class SpookTool(AbstractSpookTool):
         f"and which entities do not exist. {ASSISTANT_DESCRIPTION} Where a "
         "YAML filter of Home Assistant Cloud decides for one of those, "
         "nothing is written for it and assistants_not_in_use says so. "
-        "Exposing a "
-        "lock, alarm, garage door or camera lets anyone who can talk to that "
-        "assistant use it: ask the person first. Use spook__exposure_audit "
-        "to see what is exposed now."
+        "Exposing a lock, alarm, cover like a garage door, or camera lets "
+        "anyone who can talk to that assistant use it, so that takes two "
+        "steps: without confirm it changes nothing, and returns the locks, "
+        "alarms, covers and cameras it would expose, with a confirm token. "
+        "Show that to the person. Only after they agree, call again with the "
+        "same entities and assistants, and confirm set to that token. It "
+        "refuses when anything in the list changed since. Hiding, and "
+        "exposing anything else, is one step. Use spook__exposure_audit to see what is exposed now."
+    )
+    prompt_hint = (
+        "Before exposing a lock, alarm, cover or camera to an assistant, call "
+        "spook__set_exposure without confirm and show the person what it lists."
     )
     # Setting it again does the same, and it is undone by setting it back.
     annotations = ToolAnnotations(
@@ -115,6 +196,14 @@ class SpookTool(AbstractSpookTool):
             ): probatio.All(
                 [probatio.In(list(ASSISTANT_NAMES))], probatio.Length(min=1)
             ),
+            probatio.Optional(
+                "confirm",
+                description=(
+                    "The confirm token of the list the person saw and agreed "
+                    "to, to expose a lock, alarm, cover or camera. Only asked "
+                    "for then."
+                ),
+            ): str,
         }
     )
 
@@ -145,6 +234,16 @@ class SpookTool(AbstractSpookTool):
         ]
 
         should_expose: bool = args["expose"]
+
+        # Nothing awaited from this look to the write: the confirm exposes
+        # what the list showed, or nothing.
+        if should_expose and (
+            held_back := _held_back(
+                hass, args["entity_ids"], writable, args.get("confirm")
+            )
+        ):
+            return held_back
+
         changed, already, not_found = _write(
             hass, list(dict.fromkeys(args["entity_ids"])), writable, should_expose
         )

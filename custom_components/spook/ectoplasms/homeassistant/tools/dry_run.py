@@ -99,7 +99,12 @@ class SpookTool(AbstractSpookTool):
         "every time), or unknown with why. changes_nothing says whether a "
         "run right now would change nothing at all. Every entity already "
         "where the run takes it is what an idempotent automation leaves "
-        "behind after its first run; every_run never is. "
+        "behind after its first run; every_run never is. A notification "
+        "with a fixed notification_id is judged by what is shown now. A "
+        "phone notification cleared by its tag, or replaced by it on an "
+        "Android phone told alert_once, is safe to repeat but unknown: the "
+        "phone is not seen. A tagged one that still alerts is every_run, "
+        "with a note. "
         "Whatever Spook does not know, like trigger data not given, an "
         "action's response, or the state of an entity an earlier step "
         "changes, is said to be unknown, never guessed. A delay or a wait "
@@ -111,7 +116,12 @@ class SpookTool(AbstractSpookTool):
         "scene, a device action, or a call that runs a script, end the walk "
         "as cannot_tell with why. Paths are those of Home Assistant's "
         "traces. Checking a draft with a device trigger, condition or action "
-        "can install what that integration needs first, as the editor does."
+        "can install what that integration needs first, as the editor does. "
+        "With assume, the walk reads states you pretend instead of the real "
+        "ones, everywhere it reads them, and the house stays as it is: what "
+        "would it do if the leak sensor were wet. The answer says which "
+        "assumptions the walk read, which it never read, and which entity "
+        "Home Assistant has no state for (not assumed: read as missing)."
     )
     prompt_hint = (
         "Use spook__dry_run for what an automation or script would do right "
@@ -163,6 +173,15 @@ class SpookTool(AbstractSpookTool):
                 ),
             ): dict,
             probatio.Optional(
+                "assume",
+                description=(
+                    "States to pretend instead of the real ones, by entity ID, "
+                    "like {'binary_sensor.kitchen_leak': 'on'}. A state can be "
+                    "a state, or {'state', 'attributes'}: attributes given go "
+                    "over the real ones. Nothing in the house changes."
+                ),
+            ): dict,
+            probatio.Optional(
                 "skip_conditions",
                 description=(
                     "Leave an automation's conditions out, like running its "
@@ -197,6 +216,7 @@ class SpookTool(AbstractSpookTool):
                 variables=draft_config(args.get("variables") or {}),
                 skip_conditions=args["skip_conditions"],
                 limit=args["limit"],
+                assume=draft_config(args.get("assume") or {}),
             )
         except (DraftError, DryRunError) as err:
             return error(str(err))

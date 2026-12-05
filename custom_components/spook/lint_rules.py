@@ -30,8 +30,11 @@ from typing import TYPE_CHECKING, Any, Literal
 from jinja2 import nodes
 
 from homeassistant.const import (
+    ATTR_DEVICE_CLASS,
     CONF_ACTION,
+    CONF_ALIAS,
     CONF_CONDITION,
+    CONF_DESCRIPTION,
     CONF_ENABLED,
     CONF_SERVICE,
     CONF_VALUE_TEMPLATE,
@@ -41,6 +44,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 
 from .dashboard_extraction import cards_of_type, is_view_node
+from .dry_run.verdicts import not_safe_to_repeat, repeat_safe
 from .reference_extraction import (
     VALUE_KEYS,
     names_given_to_templates,
@@ -1145,6 +1149,65 @@ def _toggle_when_reevaluating(draft: Draft) -> Iterator[Hit]:
             yield Hit(place.path, action)
 
 
+# What sends a notification. Its own rule, in the topic of notifications.
+_NOTIFYING_DOMAINS = frozenset({"notify", "persistent_notification"})
+
+
+def _only_looks_again(triggers: list[Place]) -> bool:
+    """Return whether an automation only runs at start or after a reload.
+
+    Then the start is the event: a notification that Home Assistant
+    started, or a chime.
+    """
+    return all(
+        _is_start(place.node) or _AUTOMATION_RELOADED in _event_types(place.node)
+        for place in triggers
+    )
+
+
+def _repeated_on_another_look(
+    draft: Draft, *, notifications: bool
+) -> Iterator[tuple[Place, str]]:
+    """Yield the steps that do something new on every run of an automation that looks again.
+
+    What counts is the dry run's own table (`not_safe_to_repeat`, and
+    `repeat_safe` for a notification that replaces itself), so a check of a
+    draft and a dry run say the same about a call. A toggle has a rule of
+    its own.
+    """
+    triggers = _top_level_triggers(draft)
+    if not _looks_again(triggers) or _only_looks_again(triggers):
+        return
+    if _tells_triggers_apart(draft):
+        return
+
+    for place in draft.places:
+        if place.role != "step":
+            continue
+        if (action := _called_action(place.node)) is None:
+            continue
+        domain, _, service = action.partition(".")
+        if service == "toggle" or (domain in _NOTIFYING_DOMAINS) != notifications:
+            continue
+        if not not_safe_to_repeat(domain, service):
+            continue
+        if repeat_safe(draft.hass, domain, service, place.node.get("data")):
+            continue
+        yield place, action
+
+
+def _not_safe_to_repeat_when_reevaluating(draft: Draft) -> Iterator[Hit]:
+    """Find actions that do something new on every run, in automations that look again."""
+    for place, action in _repeated_on_another_look(draft, notifications=False):
+        yield Hit(place.path, action)
+
+
+def _notification_when_reevaluating(draft: Draft) -> Iterator[Hit]:
+    """Find notifications sent again on every look, in automations that look again."""
+    for place, action in _repeated_on_another_look(draft, notifications=True):
+        yield Hit(place.path, action)
+
+
 def _dashboard_call_service(draft: Draft) -> Iterator[Hit]:
     """Find action configs that perform an action under the old names."""
     for place in draft.places:
@@ -1187,6 +1250,235 @@ def _section_title(draft: Draft) -> Iterator[Hit]:
     for place in draft.places:
         if place.role == "section" and place.node.get("title"):
             yield Hit(_at(place.path, "title"), f"title: {place.node['title']}")
+
+
+# The notify action of a notify platform set up without a name. The
+# companion app sets its platform up that way, and sends to every phone.
+_NOTIFY_WITHOUT_NAME = "notify.notify"
+
+
+def _notify_notify(draft: Draft) -> Iterator[Hit]:
+    """Find steps that notify through the notify action without a name."""
+    for place in draft.places:
+        if place.role == "step" and _called_action(place.node) == _NOTIFY_WITHOUT_NAME:
+            yield Hit(place.path, _NOTIFY_WITHOUT_NAME)
+
+
+def _without_alias_or_description(draft: Draft) -> Iterator[Hit]:
+    """Find automations without an alias, or without a description.
+
+    Empty is missing too: the editor saves an empty description for one
+    that was never given any.
+    """
+    for key in (CONF_ALIAS, CONF_DESCRIPTION):
+        written = draft.config.get(key)
+        if not isinstance(written, str) or not written.strip():
+            yield Hit(key, f"no {key}")
+
+
+# What `default` is called as: Jinja's filter, and its short name.
+_DEFAULT_FILTERS = frozenset({"default", "d"})
+
+# What `default` is handed: the value, and whether it replaces what is false.
+_DEFAULT_BOOLEAN_AT = 1
+
+
+def _replaces_false(default: nodes.Filter) -> bool | None:
+    """Return whether a `default` replaces what is false, None when only rendering tells."""
+    boolean: nodes.Node | None = None
+    if len(default.args) > _DEFAULT_BOOLEAN_AT:
+        boolean = default.args[_DEFAULT_BOOLEAN_AT]
+    for keyword in default.kwargs:
+        if keyword.key == "boolean":
+            boolean = keyword.value
+
+    if boolean is None:
+        return False
+    if isinstance(boolean, nodes.Const):
+        return bool(boolean.value)
+    return None
+
+
+def _default_never_used(draft: Draft) -> Iterator[Hit]:
+    """Find a `default` after state_attr or states, where it is never used.
+
+    `state_attr` gives none for what is not there, and `default` without
+    `true` only replaces what is undefined. `states` gives text, unknown
+    for what is not there, which neither form replaces.
+    """
+    for where, template, given in draft.templates:
+        if "state" not in template or (tree := template_tree(template)) is None:
+            continue
+
+        called = frozenset(read_template(template, given).called)
+        found = set()
+        for node in every_node(tree):
+            if not isinstance(node, nodes.Filter) or node.name not in _DEFAULT_FILTERS:
+                continue
+            if node.node is None or node.dyn_args or node.dyn_kwargs:
+                continue
+
+            if _one_call(node.node, "states", called) is not None:
+                found.add(f"states(...) | {node.name}(...)")
+            elif (
+                _one_call(node.node, "state_attr", called) is not None
+                and _replaces_false(node) is False
+            ):
+                found.add(f"state_attr(...) | {node.name}(...)")
+
+        for written in sorted(found):
+            yield Hit(where, written)
+
+
+# What turns a state into a number, as a filter and as a function.
+_NUMBER_CASTS = frozenset({"float", "int"})
+
+# How a comparison is written in the tree, and what it does.
+_COMPARISONS: dict[str, tuple[str, Callable[[float, float], bool]]] = {
+    "lt": ("<", lambda left, right: left < right),
+    "lteq": ("<=", lambda left, right: left <= right),
+    "gt": (">", lambda left, right: left > right),
+    "gteq": (">=", lambda left, right: left >= right),
+    "eq": ("==", lambda left, right: left == right),
+    "ne": ("!=", lambda left, right: left != right),
+}
+
+# What a template, or the automation around it, says it knows about a
+# sensor that is gone. Any of it, and the default is not the only guard.
+_GUARDS = ("has_value", "is_number", "unavailable", "unknown")
+
+_TEMPERATURE = "temperature"
+
+
+def _literal_number(node: nodes.Node) -> float | None:
+    """Return the number a node is, when it is written as one."""
+    sign = 1
+    if isinstance(node, nodes.Neg):
+        sign, node = -1, node.node
+    if (
+        isinstance(node, nodes.Const)
+        and isinstance(node.value, int | float)
+        and not isinstance(node.value, bool)
+    ):
+        return sign * node.value
+    return None
+
+
+def _cast_with_zero(node: nodes.Node, called: frozenset[str]) -> tuple[str, str] | None:
+    """Return the entity and the cast of `states(entity) | float(0)`, if a node is one.
+
+    As a filter, or as a function: `float(states('sensor.x'), 0)`. The
+    default by position or by name, and only zero.
+    """
+    if isinstance(node, nodes.Filter) and node.name in _NUMBER_CASTS:
+        cast, value, arguments = node.name, node.node, list(node.args)
+    elif (
+        isinstance(node, nodes.Call)
+        and isinstance(node.node, nodes.Name)
+        and node.node.name in _NUMBER_CASTS
+        and node.node.name in called
+        and node.args
+    ):
+        cast, value, arguments = node.node.name, node.args[0], list(node.args[1:])
+    else:
+        return None
+
+    default = arguments[0] if arguments else None
+    for keyword in node.kwargs:
+        if keyword.key == "default":
+            default = keyword.value
+    if default is None or _literal_number(default) != 0:
+        return None
+
+    if value is None or (handed := _one_call(value, "states", called)) is None:
+        return None
+    if len(handed) != 1 or (entity := _literal_text(handed[0])) is None:
+        return None
+    return entity, cast
+
+
+def _is_temperature(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether an entity is a temperature, the way it says so now."""
+    state = hass.states.get(entity_id)
+    return state is not None and state.attributes.get(ATTR_DEVICE_CLASS) == (
+        _TEMPERATURE
+    )
+
+
+def _guarded(draft: Draft, entity_id: str) -> bool:
+    """Return whether a draft looks at whether a sensor is gone, anywhere.
+
+    Read wide on purpose: a guard can sit in another condition, another
+    branch, or a trigger that leaves unavailable out. A numeric state
+    condition on the entity is one too: it fails when the sensor is gone.
+    """
+    if any(
+        guard in text
+        for _, text in _paths_of_strings(draft.config, "")
+        for guard in _GUARDS
+    ):
+        return True
+
+    for place in draft.places:
+        if (
+            place.role == "condition"
+            and place.node.get(CONF_CONDITION) == "numeric_state"
+            and entity_id in cv.ensure_list(place.node.get("entity_id"))
+        ):
+            return True
+    return False
+
+
+def _passing_at_zero(
+    node: nodes.Compare, called: frozenset[str]
+) -> tuple[str, str] | None:
+    """Return the entity and short form of a comparison a zero default passes.
+
+    One comparison, `states(entity) | float(0)` on one side and a number
+    on the other, either way round.
+    """
+    if len(node.ops) != 1 or (operand := node.ops[0]).op not in _COMPARISONS:
+        return None
+    symbol, compare = _COMPARISONS[operand.op]
+
+    for sensor, other, sensor_first in (
+        (node.expr, operand.expr, True),
+        (operand.expr, node.expr, False),
+    ):
+        if (cast := _cast_with_zero(sensor, called)) is None:
+            continue
+        if (number := _literal_number(other)) is None:
+            continue
+
+        entity, how = cast
+        written = f"states('{entity}') | {how}(0)"
+        if sensor_first and compare(0, number):
+            return entity, f"{written} {symbol} {number:g}"
+        if not sensor_first and compare(number, 0):
+            return entity, f"{number:g} {symbol} {written}"
+    return None
+
+
+def _zero_degrees_passes(draft: Draft) -> Iterator[Hit]:
+    """Find comparisons a gone temperature sensor passes, read as zero degrees."""
+    for where, template, given in draft.templates:
+        if "states" not in template or (tree := template_tree(template)) is None:
+            continue
+
+        called = frozenset(read_template(template, given).called)
+        found = set()
+        for node in every_node(tree):
+            if not isinstance(node, nodes.Compare):
+                continue
+            if (passing := _passing_at_zero(node, called)) is None:
+                continue
+
+            entity, written = passing
+            if _is_temperature(draft.hass, entity) and not _guarded(draft, entity):
+                found.add(written)
+
+        for written in sorted(found):
+            yield Hit(where, written)
 
 
 _AUTOMATIONS_AND_SCRIPTS: frozenset[LintKind] = frozenset({"automation", "script"})
@@ -1592,6 +1884,162 @@ RULES: tuple[Rule, ...] = (
         core="homeassistant/helpers/entity.py:1973-1982",
         docs="https://www.home-assistant.io/actions/light.toggle/#good-to-know",
         check=_toggle_when_reevaluating,
+    ),
+    Rule(
+        id="not_safe_to_repeat_when_reevaluating",
+        family=Family.ADVICE,
+        topic="idempotent",
+        applies_to=frozenset({"automation"}),
+        says=(
+            "This automation also runs when nothing happened: at start, after "
+            "a reload, or on a time pattern next to its other triggers. This "
+            "action does something new on every run: it speaks, plays, "
+            "presses, counts or starts again each time."
+        ),
+        avoid=(
+            "tts, media_player.play_media, an increment, timer.start, "
+            "button.press or vacuum.start in an automation that also starts at "
+            "homeassistant start, on automation_reloaded, or on a time_pattern "
+            "next to another trigger"
+        ),
+        instead=(
+            "Gate that branch on the one trigger it belongs to with a "
+            "condition: trigger, or move it to an automation of its own for "
+            "that event."
+        ),
+        core=(
+            "homeassistant/components/homeassistant/triggers/homeassistant.py:66-68; "
+            "homeassistant/components/automation/services.py:44-54"
+        ),
+        docs="https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#startup-reload-and-restart",
+        check=_not_safe_to_repeat_when_reevaluating,
+    ),
+    Rule(
+        id="notification_when_reevaluating",
+        family=Family.ADVICE,
+        topic="notifications",
+        applies_to=frozenset({"automation"}),
+        says=(
+            "This automation also runs when nothing happened: at start, after "
+            "a reload, or on a heartbeat next to its other triggers. A "
+            "notification without its own identity is a new message on every "
+            "run, and a tagged one on a phone still alerts again."
+        ),
+        avoid=(
+            "A notification without a fixed tag or notification_id in an "
+            "automation that also starts at homeassistant start, on "
+            "automation_reloaded, or on a time_pattern next to another trigger"
+        ),
+        instead=(
+            "Gate it on the one trigger it belongs to with a condition: "
+            "trigger. Or make it a state: a persistent notification with a "
+            "fixed notification_id, or a phone notification with a fixed tag "
+            "and alert_once, cleared once the reason is gone."
+        ),
+        core=(
+            "homeassistant/components/homeassistant/triggers/homeassistant.py:66-68; "
+            "homeassistant/components/automation/services.py:44-54"
+        ),
+        docs="https://www.home-assistant.io/actions/persistent_notification.create/",
+        check=_notification_when_reevaluating,
+    ),
+    Rule(
+        id="notify_notify",
+        family=Family.ADVICE,
+        topic="notifications",
+        applies_to=_AUTOMATIONS_AND_SCRIPTS,
+        says=(
+            "notify.notify is the action of whichever notify platform was set "
+            "up without a name. The companion app is one: it sends to every "
+            "phone at once. Where the message goes depends on what is "
+            "installed, not on what the automation says."
+        ),
+        avoid="- action: notify.notify",
+        instead=(
+            "Send with notify.send_message to a notify entity, or with the "
+            "action of one phone, notify.mobile_app_ followed by its name. "
+            "Look it up first."
+        ),
+        core=(
+            "homeassistant/components/notify/legacy.py:126-128; "
+            "homeassistant/components/mobile_app/__init__.py:109; "
+            "homeassistant/components/mobile_app/notify.py:212-213"
+        ),
+        docs="https://www.home-assistant.io/actions/notify.notify/",
+        check=_notify_notify,
+    ),
+    Rule(
+        id="without_alias_or_description",
+        family=Family.ADVICE,
+        topic="automations",
+        applies_to=frozenset({"automation"}),
+        says=(
+            "Without an alias, Home Assistant names the automation by its "
+            "number, and that is what people search for and what a trace "
+            "shows. Without a description, nobody knows why it is there. Home "
+            "Assistant writes the file from the parsed data, so a YAML comment "
+            "is gone after the next save. A description stays."
+        ),
+        avoid=(
+            "An automation without an alias or a description, an alias like "
+            '"Automation 3", and a YAML comment for the reason'
+        ),
+        instead=(
+            "Give every automation an alias that says what it does, and a "
+            'description that says why and which kind it is: "Idempotent. '
+            'Keeps..." or "Event. When...".'
+        ),
+        core=(
+            "homeassistant/components/automation/util.py:89; "
+            "homeassistant/components/automation/config.py:54-55"
+        ),
+        docs="https://www.home-assistant.io/docs/automation/yaml/",
+        check=_without_alias_or_description,
+    ),
+    Rule(
+        id="default_never_used",
+        family=Family.ADVICE,
+        topic="templates",
+        applies_to=_WITH_TEMPLATES,
+        says=(
+            "default alone only replaces a value that is undefined. state_attr "
+            "gives none for what is not there, which is defined, and states "
+            "gives the text unknown, which default never replaces. The default "
+            "is never used."
+        ),
+        avoid=(
+            "state_attr('sensor.x', 'y') | default(0), and states('sensor.x') "
+            "| default('off')"
+        ),
+        instead=(
+            "Use state_attr('sensor.x', 'y') | default(0, true), and "
+            "has_value('sensor.x') for a state."
+        ),
+        core=(
+            "homeassistant/helpers/template/extensions/state.py:360-364; "
+            "homeassistant/helpers/template/states.py:148-161"
+        ),
+        docs="https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values",
+        check=_default_never_used,
+    ),
+    Rule(
+        id="zero_degrees_passes",
+        family=Family.ADVICE,
+        topic="templates",
+        applies_to=_WITH_TEMPLATES,
+        says=(
+            "When this temperature sensor is unavailable, float(0) reads it "
+            "as zero degrees, and this comparison passes on that. Zero degrees "
+            "is a real reading: the template decides as if it were that cold."
+        ),
+        avoid="states('sensor.temperature') | float(0) < 18",
+        instead=(
+            "Guard with has_value('sensor.temperature') first, or give float "
+            "a default that fails the comparison."
+        ),
+        core="homeassistant/helpers/template/extensions/type_cast.py:61-70",
+        docs="https://www.home-assistant.io/docs/templating/patterns/#safe-numbers-from-a-sensor",
+        check=_zero_degrees_passes,
     ),
 )
 

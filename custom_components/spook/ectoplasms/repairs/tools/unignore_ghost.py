@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from homeassistant.components.repairs import DOMAIN
+from homeassistant.helpers.llm import ToolAnnotations
 
 from ....issue_tools import AbstractSpookIgnoreTool
 
@@ -19,6 +20,10 @@ class SpookTool(AbstractSpookIgnoreTool):
         "Stop ignoring one repair issue, so it shows up again. Spook's own "
         "ghosts by default, or any integration's issue from "
         "repairs__get_issues when its domain is given."
+    )
+    # Undone with spook__ignore_ghost, and an issue shown is shown.
+    annotations = ToolAnnotations(
+        read_only=False, destructive=False, idempotent=True, open_world=False
     )
     ignore = False
     undo_tool = "spook__ignore_ghost"

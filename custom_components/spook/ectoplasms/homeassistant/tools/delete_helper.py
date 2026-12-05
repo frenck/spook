@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
@@ -10,6 +10,7 @@ from homeassistant.components.homeassistant import DOMAIN
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
+from ....dashboard_tools import fingerprint
 from ....helper_collections import async_get_storage_collection
 from ....helper_writing import (
     ENTITY_ID_DESCRIPTION,
@@ -18,37 +19,64 @@ from ....helper_writing import (
     async_used_by,
     writing,
 )
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
 from ....usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
+_NOT_WHAT_WAS_SHOWN: Final = (
+    "The helper, or what uses it, is not what the list with this confirm "
+    "token showed: something changed since, or the token is of another "
+    "list. Nothing was deleted. List again without confirm, show the person "
+    "that list, and confirm with its token."
+)
 
-async def _async_delete(hass: HomeAssistant, helper: Helper) -> str | None:
+
+def _stored(hass: HomeAssistant, helper: Helper) -> str | None:
+    """Return a hash of what the helper is stored as now, None once it is gone.
+
+    Its item in the storage collection, or its config entry: what a save
+    in the UI changes, so a confirm of an older list is turned down.
+    """
+    if helper.entry is not None:
+        if (
+            entry := hass.config_entries.async_get_entry(helper.entry.entry_id)
+        ) is None:
+            return None
+        return fingerprint([entry.title, dict(entry.data), dict(entry.options)])
+
+    collection = async_get_storage_collection(hass, helper.integration)
+    if (item_id := helper.item_id) is None or item_id not in collection.data:
+        return None
+    return fingerprint(collection.data[item_id])
+
+
+async def _async_delete(
+    hass: HomeAssistant, helper: Helper, seen: str | None
+) -> str | None:
     """Delete the helper that was looked up, and return why not, None if it was.
 
     By what it is stored as, never by its entity ID: the usages were looked
     up in between, and an entity ID can move to another helper meanwhile.
     A UI helper goes from its storage collection, the way Spook's delete
     action removes it, a helper with an integration of its own by removing
-    its config entry. Both are checked to still be there right before,
-    with nothing awaited in between.
+    its config entry. Both are checked to still be what the list showed
+    right before, with nothing awaited in between.
     """
+    if seen is None or _stored(hass, helper) != seen:
+        return _NOT_WHAT_WAS_SHOWN
+
     try:
         if helper.entry is not None:
-            if hass.config_entries.async_get_entry(helper.entry.entry_id) is None:
-                return "it was removed just now"
             await hass.config_entries.async_remove(helper.entry.entry_id)
             return None
 
         collection = async_get_storage_collection(hass, helper.integration)
-        if (item_id := helper.item_id) is None or item_id not in collection.data:
-            return "it was removed just now"
-        await collection.async_delete_item(item_id)
+        await collection.async_delete_item(helper.item_id)
     except HomeAssistantError as err:
-        return str(err)
+        return f"{helper.entity_id} could not be deleted: {err}"
     return None
 
 
@@ -62,13 +90,15 @@ class SpookTool(AbstractSpookTool):
     title = "Delete a helper"
     description = (
         "Remove one helper made in the UI, with all of its entities, or a "
-        "person or a tag. A person's user account stays. Two "
-        "steps: called without confirm, it deletes nothing, and returns the "
-        "helper and every automation, script, scene, dashboard and helper "
-        "that uses it. Show that to the person. Only after they agree, call "
-        "again with confirm set to true, which looks again and deletes. "
-        "Anything that used the helper then points at something that is not "
-        "there. A helper from YAML is left alone: only the YAML can remove it."
+        "person or a tag. A person's user account stays. Two steps: without "
+        "confirm it deletes nothing, and returns the helper and every "
+        "automation, script, scene, dashboard and helper that uses it, "
+        "naming any dashboard it could not read, with a confirm token. Show "
+        "that to the person. Only after they agree, call again with confirm "
+        "set to that token. It refuses when anything in the list changed "
+        "since. Anything that used the helper then points at something that "
+        "is not there. A helper from YAML is left alone: only the YAML can "
+        "remove it."
     )
     prompt_hint = (
         "Before removing a helper, call spook__delete_helper without confirm "
@@ -84,13 +114,10 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "confirm",
                 description=(
-                    "True to delete, once the person has seen what uses it "
-                    "(default: false, which only shows that)."
+                    "The confirm token of the list the person saw and agreed "
+                    "to, to delete it. Left out, it only lists."
                 ),
-                default=False,
-                # Pylint reads the validator factory as the validator itself.
-                # pylint: disable-next=no-value-for-parameter
-            ): probatio.All(probatio.Boolean(), bool),
+            ): str,
         }
     )
 
@@ -99,6 +126,8 @@ class SpookTool(AbstractSpookTool):
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
         """Show what uses the helper, or delete it when that is confirmed."""
+        confirm: str | None = args.get("confirm")
+
         # Looked up again on the confirming call, right before the delete:
         # what the person agreed to may have changed in between.
         async with writing(hass):
@@ -108,13 +137,14 @@ class SpookTool(AbstractSpookTool):
                 return helper
 
             described = helper.as_dict(hass)
+            seen = _stored(hass, helper)
             unreadable: set[str] = set()
             used_by = await async_used_by(
                 hass, helper.entity_ids(hass), unreadable_dashboards=unreadable
             )
             usages: dict[str, Any] = {
                 "used_by_total": len(used_by),
-                "used_by": used_by[:DEFAULT_LIMIT],
+                "used_by": used_by[:MAX_LIMIT],
             }
 
             # A dashboard that would not load was not read: said, so the
@@ -122,21 +152,43 @@ class SpookTool(AbstractSpookTool):
             if not_read := dashboards_not_read(unreadable):
                 usages["not_looked_at"] = list(not_read)
 
-            if not args["confirm"]:
+            # A confirm only deletes what the person saw, so a list too
+            # long to show gets no token.
+            if len(used_by) > MAX_LIMIT:
                 return ToolResult(
                     data={
                         "action": "nothing_deleted",
                         **described,
                         **usages,
                         "next": (
-                            "Show the person the helper and what uses it. "
-                            "Only when they agree, call again with confirm "
-                            "set to true."
+                            f"{len(used_by)} places use it, more than the "
+                            f"{MAX_LIMIT} one answer can show. A confirm "
+                            "only deletes what the person saw. Delete it "
+                            "on the helpers page under Settings instead."
                         ),
                     }
                 )
 
-            if (failure := await _async_delete(hass, helper)) is not None:
-                return error(f"{helper.entity_id} could not be deleted: {failure}")
+            # Everything the list shows, and what it is now, in short.
+            token = fingerprint([described, usages, seen])
+            if confirm is None:
+                return ToolResult(
+                    data={
+                        "action": "nothing_deleted",
+                        **described,
+                        **usages,
+                        "confirm": token,
+                        "next": (
+                            "Show the person the helper and what uses it. "
+                            "Only when they agree, call again with confirm "
+                            "set to this confirm token."
+                        ),
+                    }
+                )
+            if confirm != token:
+                return error(_NOT_WHAT_WAS_SHOWN)
+
+            if (failure := await _async_delete(hass, helper, seen)) is not None:
+                return error(failure)
 
         return ToolResult(data={"action": "deleted", **described, **usages})

@@ -6,9 +6,9 @@ What goes on the energy dashboard and how: a meter the device has, an energy sen
 
 Documentation: https://www.home-assistant.io/docs/energy/ and https://www.home-assistant.io/docs/energy/individual-devices/
 
-Spook's tools for this: `spook__energy_validate`, `spook__energy_gaps`, `spook__energy_setup`, `spook__create_energy_sensor`, `spook__add_to_energy`, `spook__remove_energy_device`, `spook__marketplace_search`, `spook__marketplace_install`, `spook__ignore_discovery`.
+Spook's tools for this: `spook__energy_validate`, `spook__energy_gaps`, `spook__energy_report`, `spook__energy_setup`, `spook__create_energy_sensor`, `spook__add_to_energy`, `spook__remove_energy_device`, `spook__marketplace_search`, `spook__marketplace_install`, `spook__ignore_discovery`.
 
-See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md).
+See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md), [Maintenance](guide-maintenance.md).
 
 - **Write:** Put energy on the energy dashboard: a sensor in kWh with state class total_increasing or total. Power, in W, is the live view only.
 
@@ -18,11 +18,17 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md).
 
   Documentation: https://www.home-assistant.io/docs/energy/faq/#energy-vs-power
 
-- **Write:** Look first. spook__energy_validate says what the dashboard thinks of itself, spook__energy_gaps what could be on it and is not.
+- **Write:** Look first. spook__energy_validate says what the dashboard thinks of itself, and what does not add up: a battery with the charge of another, solar counted as a device, two devices with one name. spook__energy_gaps says per device what could be on it and is not, biggest user first, with what to do.
 
   **Why:** The person may have set most of it up already. Adding next to what is there is how energy gets counted twice.
 
   Documentation: https://www.home-assistant.io/docs/energy/#setting-up-the-energy-dashboard
+
+- **Write:** Asked what the house used, made or paid: spook__energy_report, with the period. Give its numbers and its notes, nothing made up.
+
+  **Why:** It adds up the dashboard's own statistics, the way the dashboard does. A meter without statistics stays empty, and a note says why.
+
+  Documentation: https://www.home-assistant.io/docs/energy/
 
 - **Write:** A device that reports its own energy: put that sensor on the dashboard.
 
@@ -32,7 +38,7 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md).
 
   Documentation: https://www.home-assistant.io/docs/energy/individual-devices/#hardware-for-energy-monitoring
 
-- **Write:** A device with only a power sensor gets an integral helper. spook__energy_setup makes it and puts it on the dashboard, spook__create_energy_sensor only makes it. Tell the person it counts from now.
+- **Write:** A device with only a power sensor gets an integral helper. spook__energy_setup makes it and puts it on the dashboard, spook__create_energy_sensor only makes it, and says which settings it chose and why. Tell the person it counts from now.
 
   **Why:** An integral adds power up over time into energy. It has no history: what the device used before it was made is not in it.
 
@@ -46,13 +52,13 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md).
 
   Documentation: https://www.home-assistant.io/docs/energy/individual-devices/
 
-- **Write:** For PowerCalc: find it with spook__marketplace_search, install it with spook__marketplace_install, and restart Home Assistant once the person agrees. Start its flow with config__start_flow, domain powercalc, and pick global_configuration in the menu with config__configure_flow. That opens a form, then more: answer each one config__configure_flow hands back, with the person, until the entry is created. Then list what it found with config__get_flows_in_progress, show the person, confirm each wanted one with config__configure_flow, and skip the rest with spook__ignore_discovery.
+- **Write:** For PowerCalc, check first that the config__ tools are offered to you. They are not unless the person turned on Home Assistant's administrator API "Home Assistant" for you, next to Spook's. Without them, say so, and stop there: do not install PowerCalc to leave it half set up. With them: find it with spook__marketplace_search, show the person what spook__marketplace_install lists, install it with its confirm token once they agree, and restart Home Assistant once they agree to that too. Start its flow with config__start_flow, domain powercalc, and pick global_configuration in the menu with config__configure_flow. That opens a form, then more: answer each one config__configure_flow hands back, with the person, until the entry is created. Then list what it found with config__get_flows_in_progress, show the person, confirm each wanted one with config__configure_flow, and skip the rest with spook__ignore_discovery.
 
-  **Why:** PowerCalc only looks for devices once its global configuration entry exists. Picking it in the menu does not make it, the last form does. Each device it finds then waits as a discovered flow. The config__ tools are Home Assistant's own, from 2026.12, in its administrator API "Home Assistant". The person turns that one on next to Spook's.
+  **Why:** PowerCalc only looks for devices once its global configuration entry exists. Picking it in the menu does not make it, the last form does. Each device it finds then waits as a discovered flow. The config__ tools are Home Assistant's own, from 2026.12, in its administrator API "Home Assistant". Spook cannot turn that on: the person does, in the settings of their assistant.
 
   Documentation: https://www.home-assistant.io/docs/energy/individual-devices/
 
-- **Write:** A device inside another metered one, like a lamp on a metered smart plug or a heat pump behind its own circuit meter, goes on with included_in: the meter it is part of.
+- **Write:** A device inside another metered one, like a lamp on a metered smart plug or a heat pump behind its own circuit meter, goes on with included_in: the meter it is part of. spook__add_to_energy and spook__energy_setup take it. spook__energy_gaps suggests it only where the device registry shows it; otherwise, ask the person.
 
   **Not:** Two meters of the same energy side by side. An estimate next to a real meter of the same device. A group and its members.
 
@@ -66,7 +72,9 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md).
 
   Documentation: https://www.home-assistant.io/docs/energy/electricity-grid/#add-the-data-to-the-energy-dashboard
 
-- **Write:** Show the person the plan first: each device, the sensor that goes on, measured or estimated, and what it is part of. Then do it in one go.
+- **Write:** Show the person the plan first: each device, the sensor that goes on, measured or estimated, its name and what it is part of. spook__energy_setup without confirm returns that plan and a confirm token. Then, after a yes, do it in one go: the same call with confirm.
+
+  **Not:** Two devices with the same name. Five speakers called Speaker tell the person nothing: the tools add the area when a name is taken.
 
   **Why:** A new integral helper counts from now, and a sensor with statistics brings its history along. Either way, the person should know what the dashboard will show. One go, after a yes, leaves nothing half done.
 

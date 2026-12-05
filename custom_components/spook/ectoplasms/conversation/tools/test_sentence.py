@@ -12,6 +12,8 @@ from homeassistant.helpers.llm import ToolResult
 from homeassistant.util import language as language_util
 
 from ....llm_tools import DEFAULT_LIMIT, READ_ONLY, AbstractSpookTool, error
+from ....pipeline_writing import HOME_ASSISTANT_AGENT
+from ....voice_tools import find_pipeline, preferred_pipeline_id
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -68,6 +70,25 @@ async def _async_recognize(
     )
 
 
+def _other_preferred_agent(hass: HomeAssistant) -> JsonObjectType | None:
+    """Return the agent the preferred pipeline hands sentences to, if not the built-in one.
+
+    What is tested here is the built-in agent. When people talk to another
+    one, an answer about the built-in agent is not what they get.
+    """
+    pipeline = find_pipeline(hass, preferred_pipeline_id(hass))
+    if pipeline is None or pipeline.conversation_engine == HOME_ASSISTANT_AGENT:
+        return None
+
+    state = hass.states.get(pipeline.conversation_engine)
+    return {
+        "pipeline": pipeline.name,
+        "agent": pipeline.conversation_engine,
+        "name": None if state is None else state.name,
+        "prefer_local_intents": pipeline.prefer_local_intents,
+    }
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -85,7 +106,11 @@ class SpookTool(AbstractSpookTool):
         "or a sentence trigger of an automation matched. A sentence that "
         "did not match has no intent; the closest one comes apart, with the "
         "slots it could not fill. Only the built-in "
-        "agent: an AI agent decides for itself and cannot be tested this way."
+        "agent: an AI agent decides for itself and cannot be tested this way. "
+        "When the preferred pipeline talks to another agent, "
+        "`preferred_agent` names it: with `prefer_local_intents` the "
+        "built-in agent still gets a sentence first, without it the answer "
+        "here is not what people get."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -126,6 +151,8 @@ class SpookTool(AbstractSpookTool):
             "language": language,
             "nothing_was_run": True,
         }
+        if (other := _other_preferred_agent(hass)) is not None:
+            data["preferred_agent"] = other
         if result is None:
             data["match"] = False
             data["hint"] = (

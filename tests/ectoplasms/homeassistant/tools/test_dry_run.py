@@ -148,6 +148,32 @@ async def test_trigger_data_as_a_json_string(
     assert result.data["ends"] == "stopped"
 
 
+async def test_assume_a_state(
+    hass: HomeAssistant,
+    call: CallTool,
+    hass_admin_user: MockUser,
+    evening: list[ServiceCall],
+) -> None:
+    """Test a state assumed, also as one JSON string, without touching the house."""
+    assume = '{"light.hall": {"state": "on", "attributes": {"brightness": 153}}}'
+    result = await call(
+        _TOOL,
+        hass_admin_user,
+        entity_id="automation.evening",
+        trigger={"id": "sunset"},
+        assume={"json": assume},
+    )
+
+    assert result.data["steps"][0]["entities"] == {
+        "light.hall": "already",
+        "light.lounge": "already",
+    }
+    assert result.data["changes_nothing"] is True
+    assert result.data["assume"] == {"read": ["light.hall"], "not_read": []}
+    assert hass.states.get("light.hall").state == "off"
+    assert not evening
+
+
 @pytest.mark.usefixtures("evening")
 @pytest.mark.parametrize(
     ("arguments", "message"),

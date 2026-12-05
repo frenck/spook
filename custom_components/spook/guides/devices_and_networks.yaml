@@ -1,0 +1,192 @@
+title: Devices and networks
+summary: >-
+  How to read the health of a Z-Wave, Zigbee, Matter or Thread device: what a
+  signal says and how old it is, when to ping, interview or reconfigure, what
+  a border router and a preferred network are, and what never to hand out.
+docs:
+  - https://www.home-assistant.io/integrations/zwave_js/
+  - https://www.home-assistant.io/integrations/zha/
+  - https://www.home-assistant.io/integrations/matter/
+  - https://www.home-assistant.io/integrations/thread/
+tools:
+  - spook__xray_overview
+  - spook__xray_path
+  - spook__xray_weak_links
+  - spook__xray_neighbours
+  - spook__xray_between
+  - spook__xray_impact
+  - spook__xray_single_points
+  - spook__zwave_network
+  - spook__zwave_node
+  - spook__zwave_ping
+  - spook__zwave_config_parameters
+  - spook__zha_network
+  - spook__zha_device
+  - spook__zha_reconfigure
+  - spook__matter_network
+  - spook__matter_node
+  - spook__matter_ping
+  - spook__matter_interview
+  - spook__thread_network
+  - spook__thread_set_preferred_network
+  - spook__remove_device
+see_also:
+  - maintenance
+  - organizing
+lines:
+  - write: >-
+      Start from the network, then the device. spook__zwave_network,
+      spook__zha_network, spook__matter_network or spook__thread_network
+      first, then the node or device tool for the one in question. For how
+      it reaches Home Assistant, spook__xray_path and
+      spook__xray_weak_links.
+    not: >-
+      Answering "why is this sensor slow" from the device alone.
+    why: >-
+      The network tools list the devices with a problem by default, and
+      several dead devices behind one router tell more than one device does.
+      A slow sensor is often a weak hop on the way, not the sensor.
+    docs: https://www.home-assistant.io/integrations/zha/#visualization-of-the-zigbee-network-topology-and-device-links
+  - write: >-
+      Read RSSI and LQI together, never one alone. RSSI is in dBm, and
+      closer to zero is stronger: -60 and above is strong, -80 and below is
+      noisy and may lose messages. LQI has no common scale: each
+      manufacturer and stack works it out differently.
+    not: >-
+      Calling a device broken for one low LQI. And reading RSSI as the
+      signal to the coordinator.
+    why: >-
+      The documentation says to judge them only in combination. RSSI is
+      measured to the first hop, which may be a router nearby, not the
+      coordinator.
+    docs: https://www.home-assistant.io/integrations/zha/#how-to-interpret-rssi-and-lqi-values
+  - write: >-
+      Always say how old a measurement is, next to the value. Z-Wave
+      statistics count since the Z-Wave JS server started. Zigbee neighbours
+      and routes are what the last topology scan found. A device that sleeps
+      is as old as its last message. X-ray says when in measured.
+    not: >-
+      "The signal is weak" from a reading of yesterday. And a missing link
+      of a battery device on the map read as a lost device.
+    why: >-
+      A strength is a hint, never a promise. Sleepy end devices often show
+      no link on the map while they still report fine: their router dropped
+      them from its child table, and they talk through it anyway.
+    docs: https://www.home-assistant.io/integrations/zha/#why-some-links-are-missing-in-zigbee-network-topology-maps
+  - write: >-
+      Ping a device that is dead or unavailable, to see whether it answers:
+      spook__zwave_ping or spook__matter_ping. Ping once, and read the status
+      after.
+    not: >-
+      Pinging a battery device that sleeps, over and over.
+    why: >-
+      A ping changes nothing, and tells whether the device is reachable at
+      all. A sleeping Z-Wave node is not pinged, and a sleeping Thread device
+      only answers once it wakes up, which can take a while.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#entities-available-for-every-z-wave-device
+  - write: >-
+      Interview or reconfigure only for what it fixes: entities or values
+      that are missing or wrong, a Matter device after a firmware update, a
+      Zigbee device that stopped reporting. Only once the device answers.
+      For a battery device, have the person wake it, like with a button
+      press, right before.
+    not: >-
+      An interview or a reconfigure for a device that does not answer. And
+      reconfiguring a whole network to fix one sensor.
+    why: >-
+      Both have to reach the device, and a battery device that sleeps only
+      hears a command right after it wakes up. spook__zha_reconfigure runs
+      in the background and can take minutes. Z-Wave has no tool for it: the
+      person selects Re-interview on the device page.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#network-devices
+  - write: >-
+      For many weak links, suggest the cheap fixes first: a USB extension
+      cable for the adapter, away from USB 3 ports and computers, and more
+      mains powered routers or repeaters. Leave rebuilding routes to the
+      person.
+    why: >-
+      Interference near the adapter causes many of the problems reported,
+      and an extension cable is the first step the documentation asks for.
+      Rebuilding routes sends a lot of traffic, and devices answer slower
+      while it runs.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#im-having-a-problem-what-to-do-first
+  - write: >-
+      For a Matter device, read icd next to available. available says
+      whether Home Assistant reaches the node. When icd says supported, it
+      is an intermittently connected device: it sleeps, and is only
+      reachable for a moment after it checks in. awake, available and
+      next_expected_checkin under icd are what the Matter server keeps of
+      it.
+    not: >-
+      Calling a sleeping device broken, or a ping or an interview that waits
+      on it a failure, before its next check-in has passed.
+    why: >-
+      A sleepy end device wakes only on occasion to check for messages. Until
+      then, nothing can reach it, and that is how it saves its battery.
+    docs: https://www.home-assistant.io/integrations/matter/#about-matter-device-information
+  - write: >-
+      Know what a Thread border router is: it connects the Thread mesh to
+      the home network, and does not control devices. Matter does that. Each
+      vendor tends to form its own Thread network, and devices cannot move
+      between networks with different credentials.
+    not: >-
+      Blaming the Matter device first when no border router of its network
+      is on, or IPv6 does not reach it.
+    why: >-
+      A Thread device reaches Home Assistant only through a border router of
+      its own network. spook__thread_network lists the border routers, the
+      routes to them and the problems it found.
+    docs: https://www.home-assistant.io/integrations/thread/#about-different-thread-networks
+  - write: >-
+      The preferred network is the one new Matter devices are meant to join.
+      Change it with spook__thread_set_preferred_network only after asking,
+      and only to a network whose credentials Home Assistant has.
+    not: >-
+      Changing the preferred network to fix a device that is already on a
+      network.
+    why: >-
+      Devices on the other networks stay where they are. The documentation
+      also says it is not complete yet: adding a Matter device with the
+      companion app uses the preferred network of the phone.
+    docs: https://www.home-assistant.io/integrations/thread/#about-the-preferred-network
+  - write: >-
+      Never hand out network credentials: a Thread dataset, the Z-Wave
+      security keys, the Zigbee network key, a Wi-Fi password. Not in an
+      answer, a note, a file or a log. Tell the person where Home Assistant
+      shows them.
+    why: >-
+      They are like a Wi-Fi password: whoever has them can join the network
+      or read what goes over it. The tools never return them, on purpose.
+    docs: https://www.home-assistant.io/integrations/thread/#about-different-thread-networks
+  - write: >-
+      Before replacing a coordinator, an adapter or a border router, or
+      updating its firmware, look with spook__xray_single_points and
+      spook__xray_impact, and have a network backup: Download backup for
+      Z-Wave, the network backup of ZHA.
+    not: >-
+      Calling what sits behind it broken for certain. Say it may drop out.
+    why: >-
+      A hub carries every device behind it, and what uses them. A network
+      backup brings the paired devices along to a new adapter.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#backing-up-your-z-wave-network
+  - write: >-
+      Read a Z-Wave device's settings with spook__zwave_config_parameters
+      before changing one with zwave_js.set_config_parameter. Ask first, and
+      tell the person the value it had.
+    why: >-
+      A parameter changes how the device behaves, sometimes in ways the
+      manual names only by number. With the old value at hand, it goes back.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#network-devices
+  - write: >-
+      A device that has been unavailable for months, last seen as long ago,
+      is probably gone: a battery that died, a device that broke or moved
+      house. Show the person what uses it with spook__xray_impact, ask, and
+      only then remove it with spook__remove_device.
+    not: >-
+      Removing a device on your own, or after a day or a week offline.
+    why: >-
+      Removing deletes its entities and their settings, and whatever names
+      them breaks. A device offline for a week may only need a new battery.
+      The integration decides whether the device may go: a Matter device
+      behind a bridge, for one, cannot be removed on its own.
+    docs: https://www.home-assistant.io/integrations/zwave_js/#removing-a-device-from-the-current-z-wave-network

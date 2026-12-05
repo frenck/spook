@@ -144,6 +144,9 @@ _ON_OFF_LIGHT = State("light.porch", "off", {"supported_color_modes": ["onoff"]}
         # Every run.
         ("light.toggle", {}, _ON_LIGHT, "every_run"),
         ("tts.speak", {"message": "Boo"}, State("tts.cloud", "unknown"), "every_run"),
+        # A button's state is when it was last pressed.
+        ("button.press", {}, State("button.restart", "unknown"), "every_run"),
+        ("timer.start", {}, State("timer.laundry", "active"), "every_run"),
         # Steps, which stop at the end of their range.
         (
             "input_number.increment",

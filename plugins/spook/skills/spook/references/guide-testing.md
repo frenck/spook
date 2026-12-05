@@ -8,9 +8,9 @@ Documentation: https://www.home-assistant.io/docs/automation/testing/ and https:
 
 Spook's tools for this: `spook__check_draft`, `spook__test_trigger`, `spook__test_condition`, `spook__dry_run`, `spook__test_sentence`, `spook__diagnose_automation`, `spook__automation_runs`, `spook__why`, `spook__why_not`.
 
-See also: [Changing and removing](guide-changing.md), [Idempotent automations](guide-idempotent.md).
+See also: [Changing and removing](guide-changing.md), [Idempotent automations](guide-idempotent.md), [Voice](guide-voice.md).
 
-- **Write:** Work in this order. Look at what is there. Say in plain words what it will do. Draft. Check the draft. Save. Test. Read the trace of the first run.
+- **Write:** Work in this order. Look at what is there. Say in plain words what it will do. Draft. Check the draft, and dry run it with spook__dry_run. Save. Test. Read the trace of the first run.
 
   **Not:** Stopping at "saved".
 
@@ -48,9 +48,9 @@ See also: [Changing and removing](guide-changing.md), [Idempotent automations](g
 
   Documentation: https://www.home-assistant.io/docs/automation/testing/
 
-- **Write:** For an idempotent automation, test the healing: run it when everything is already right and see that nothing happens. Then set the device it controls wrong, leave the inputs as they are, run it again and see the device put right.
+- **Write:** For an idempotent automation, test the healing with spook__dry_run first: with everything right, changes_nothing is true. Then assume the device it controls wrong, leave the inputs as they are, and see the call that puts it right. Set a real device wrong only when the person wants a real test, and tell them first.
 
-  **Not:** Changing an input for this test. That shows it reacts to a change, which every automation does.
+  **Not:** Changing an input for this test. That shows it reacts to a change, which every automation does. Nor setting a real device wrong when a dry run with assume answers the question.
 
   **Why:** Its promise is that running it at any moment is harmless, and that it ends in the right state from wherever it starts. That is the thing to see once.
 
