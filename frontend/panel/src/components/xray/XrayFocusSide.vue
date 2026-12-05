@@ -386,7 +386,7 @@ const entityPage = computed(() =>
               <template v-if="hop.tried">
                 {{
                   t("xray.focus.route.tried_pill", {
-                    strength: strengthWord(hop.strength, t),
+                    strength: strengthWord(hop.strength, t, true),
                   })
                 }}
               </template>
