@@ -47,6 +47,7 @@ from .dashboard_extraction import (
     extract_labels_from_dashboard_node,
     extract_markdown_registry_lookups_from_dashboard_node,
     read_markdown_templates,
+    unsure_in_markdown,
 )
 from .device_references import (
     device_ids_named_in,
@@ -56,6 +57,7 @@ from .ectoplasms.automation.repairs.unknown_entity_references import (
 )
 from .ectoplasms.lovelace.dashboards import (
     async_dashboard_configs,
+    async_last_change_of_dashboard,
     async_last_dashboard_change,
 )
 from .ectoplasms.template.configuration import (
@@ -87,10 +89,17 @@ from .template_reading import (
     async_entity_ids_in_configuration,
     registry_lookups_in_configuration,
     registry_lookups_in_reading,
+    unsure_in_configuration,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import AsyncIterator, Callable, Hashable, Iterable
+    from collections.abc import (
+        AsyncIterator,
+        Awaitable,
+        Callable,
+        Hashable,
+        Iterable,
+    )
 
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
@@ -1133,11 +1142,7 @@ async def _async_named_by_helper(
     if "entity" not in wanted:
         return named
 
-    if entry.domain == _MIN_MAX_HELPER_DOMAIN:
-        sources = min_max_members(entry)
-    elif entry.domain in SOURCE_OPTION_KEYS or entry.domain == "bayesian":
-        sources = async_helper_sources(entry)
-    else:
+    if not (sources := _helper_sources(entry)):
         return named
 
     entity_registry = er.async_get(hass)
@@ -1146,6 +1151,18 @@ async def _async_named_by_helper(
         for source in sources
     }
     return named
+
+
+def _helper_sources(entry: ConfigEntry) -> Iterable[str]:
+    """Return the entities a helper other than a template helper is made from.
+
+    As it keeps them: by entity ID, or by entity registry ID.
+    """
+    if entry.domain == _MIN_MAX_HELPER_DOMAIN:
+        return min_max_members(entry)
+    if entry.domain in SOURCE_OPTION_KEYS or entry.domain == "bayesian":
+        return async_helper_sources(entry)
+    return ()
 
 
 async def _async_read_helpers(
@@ -1584,3 +1601,530 @@ async def async_registry_names_everywhere(
         ),
     )
     return known.named[kind]
+
+
+# Everything the places of the house are read for at once, for X-ray. The
+# actions are left out: X-ray asks about things, not about what they do.
+EVERYTHING_NAMED: Final[tuple[ReferenceType, ...]] = (
+    "entity",
+    "area",
+    "floor",
+    "label",
+)
+
+# Why part of a place cannot be told, on top of what its templates hide
+# (`template_reading.unsure_in_configuration`).
+#
+# An automation or script Home Assistant could not load, and kept nothing of
+# to read.
+UNSURE_NOT_LOADED: Final = "not_loaded"
+# A dashboard run by a strategy, like the areas dashboard: it makes its views
+# when it is opened. Only the options of the strategy are read.
+UNSURE_DRAWN_WHEN_OPENED: Final = "drawn_when_opened"
+
+
+@dataclass(frozen=True, slots=True)
+class Place:  # pylint: disable=too-many-instance-attributes
+    """One place that names things, and what it names, as written.
+
+    Read by the very readers `async_find_usages` uses, the way the repairs
+    read them, so the two never disagree about what a place names. `named`
+    is by kind: `entity`, `device`, `area`, `floor` and `label`, each as
+    written. An area, floor or label can be named by its name or an alias
+    too; telling which one that is, is for whoever asks (`_matches`).
+
+    `views` is, for a dashboard, what each of its views names, to point at
+    the first one that names something. `unsure` says why part of it cannot
+    be told from reading it, so nobody takes what is missing for unused.
+    """
+
+    kind: str
+    id: str
+    name: str
+    named: dict[str, frozenset[str]]
+    edit_url: str | None = None
+    views: tuple[tuple[int | str, dict[ReferenceType, set[str]]], ...] = ()
+    unsure: frozenset[str] = frozenset()
+    #: An automation or script Home Assistant could not load.
+    failed: bool = False
+    #: The blueprint it was made from: what it names, it names with the
+    #: inputs filled in.
+    blueprint: str | None = None
+    config_entry_id: str | None = None
+
+    def names(
+        self, kind: str, reference: str, also_called: frozenset[str] = frozenset()
+    ) -> bool:
+        """Return whether this place names a reference, the way `_matches` says."""
+        found = self.named.get(kind, frozenset())
+        if reference in found:
+            return True
+        return bool(also_called) and any(
+            normalize_name(value) in also_called for value in found
+        )
+
+
+def _frozen(named: dict[ReferenceType, set[str]]) -> dict[str, frozenset[str]]:
+    """Return what a place names, the way a `Place` keeps it."""
+    return {kind: frozenset(values) for kind, values in named.items() if values}
+
+
+async def async_read_automation_or_script(
+    hass: HomeAssistant, domain: str, entity: Any, known_services: set[str]
+) -> Place:
+    """Return what one automation or script names, the way `async_find_usages` reads it.
+
+    The devices too, the way `async_find_device_usages` reads them. One made
+    from a blueprint is read with its inputs filled in: Home Assistant fills
+    them in before it hands over its configuration, so an input that is an
+    entity or a target is named like any other.
+    """
+    reader = (
+        _async_named_by_automation
+        if domain == automation.DOMAIN
+        else _async_named_by_script
+    )
+    raw_config = getattr(entity, "raw_config", None)
+    with reading_for(entity):
+        named = _frozen(await reader(hass, entity, EVERYTHING_NAMED, known_services))
+        if devices := device_ids_named_in(entity):
+            named["device"] = frozenset(devices)
+        unsure = (
+            unsure_in_configuration(
+                without_never_rendered(raw_config), names_given_to_templates(raw_config)
+            )
+            if raw_config
+            else frozenset({UNSURE_NOT_LOADED})
+        )
+
+    return Place(
+        kind=domain,
+        id=entity.entity_id,
+        name=entity.name or entity.entity_id,
+        named=named,
+        edit_url=_edit_url(domain, entity),
+        unsure=unsure,
+        failed=isinstance(
+            entity,
+            (automation.UnavailableAutomationEntity, script.UnavailableScriptEntity),
+        ),
+        blueprint=getattr(entity, "referenced_blueprint", None),
+    )
+
+
+def read_scene(entity: Any) -> Place:
+    """Return what one scene names: the entities it sets."""
+    return Place(
+        kind="scene",
+        id=entity.entity_id,
+        name=entity.name or entity.entity_id,
+        named=_frozen({"entity": set(entity.scene_config.states)}),
+        edit_url=_edit_url("scene", entity),
+    )
+
+
+def read_group(entity: Any, members: Iterable[str]) -> Place:
+    """Return what one group names: its members."""
+    return Place(
+        kind="group",
+        id=entity.entity_id,
+        name=entity.name or entity.entity_id,
+        named=_frozen({"entity": set(members)}),
+    )
+
+
+def reads_helper(entry: ConfigEntry) -> bool:
+    """Return whether a config entry is a helper that names anything to read.
+
+    The ones `_async_named_by_helper` reads. The rest name nothing it can
+    read, so there is no place to keep for them.
+    """
+    return entry.domain in (
+        _TEMPLATE_HELPER_DOMAIN,
+        _MIN_MAX_HELPER_DOMAIN,
+        "bayesian",
+        *SOURCE_OPTION_KEYS,
+    )
+
+
+async def async_read_helper(
+    hass: HomeAssistant, entry: ConfigEntry, known_services: set[str]
+) -> Place:
+    """Return what one helper names, the way `async_find_usages` reads it."""
+    named = _frozen(
+        await _async_named_by_helper(hass, entry, EVERYTHING_NAMED, known_services)
+    )
+    is_template = entry.domain == _TEMPLATE_HELPER_DOMAIN
+    unsure: frozenset[str] = frozenset()
+    if is_template:
+        options = options_to_read(entry)
+        unsure = unsure_in_configuration(options, names_given_to_templates(options))
+
+    return Place(
+        kind="template" if is_template else "helper",
+        id=async_name_helper_in_the_registry(hass, entry.entry_id),
+        name=entry.title,
+        named=named,
+        unsure=unsure,
+        config_entry_id=entry.entry_id,
+    )
+
+
+def read_yaml_template_entity(
+    template_entity: YamlTemplateEntity,
+    remembered: dict[str, tuple[YamlTemplateEntity, dict[ReferenceType, set[str]]]],
+) -> Place:
+    """Return what one template entity from YAML names, the way `async_find_usages` reads it.
+
+    Only the areas, floors and labels: see `YAML_TEMPLATE_ENTITIES_NOT_READ`.
+    What its templates leave to running is said all the same, like an area
+    a trigger hands on.
+    """
+    config = template_entity.config
+    # Read without remembering: no one hands this very configuration in again.
+    with read_once():
+        unsure = unsure_in_configuration(config, names_given_to_templates(config))
+    return Place(
+        kind="template",
+        id=template_entity.entity_id,
+        name=template_entity.name,
+        named=_frozen(_named_by_yaml_template_entity(template_entity, remembered)),
+        unsure=unsure,
+    )
+
+
+# What the template entities from YAML are not read for, like
+# `async_find_usages` does not either.
+YAML_TEMPLATE_ENTITIES_NOT_READ: Final = (
+    "The entities and devices template entities from YAML name: only the "
+    "areas, floors and labels they name are read."
+)
+
+
+def _unsure_in_dashboard(config: Any) -> frozenset[str]:
+    """Return why part of what a dashboard uses is not told, its decluttering cards filled in.
+
+    A markdown card can be a decluttering template, its content a
+    placeholder that each card using it fills in. Only the views: a
+    template no card uses draws nothing.
+    """
+    views = config.get("views")
+    with read_once():
+        drawn = decluttering_cards_drawn_in(views, config)
+        return unsure_in_markdown(views) | unsure_in_markdown(drawn)
+
+
+def read_dashboard(dashboard: Dashboard, url_path: str, config: Any) -> Place:
+    """Return what one dashboard names, view by view, the way `async_find_usages` reads it."""
+    with reading_dashboard(dashboard):
+        views = _named_by_dashboard(config, EVERYTHING_NAMED)
+
+    named: dict[ReferenceType, set[str]] = {kind: set() for kind in EVERYTHING_NAMED}
+    for _view_path, view_named in views:
+        _add_named(named, view_named)
+
+    return Place(
+        kind="dashboard",
+        id=url_path,
+        name=(dashboard.config or {}).get("title", url_path),
+        named=_frozen(named),
+        views=tuple(views),
+        unsure=_unsure_in_dashboard(config)
+        | (
+            frozenset({UNSURE_DRAWN_WHEN_OPENED})
+            if _drawn_when_opened(config)
+            else frozenset()
+        ),
+    )
+
+
+def _helper_made_of(hass: HomeAssistant, entry: ConfigEntry) -> tuple[object, ...]:
+    """Return what a helper is read from.
+
+    A changed helper gets new options, a renamed one a new title. A Bayesian helper keeps its
+    observations apart, each with data of its own. And what the registry
+    says: the entity ID of the helper, and of each source a helper keeps by
+    registry ID, which a rename changes without touching the helper.
+    """
+    entity_registry = er.async_get(hass)
+    return (
+        entry,
+        entry.title,
+        entry.options,
+        tuple(subentry.data for subentry in entry.subentries.values()),
+        (
+            async_name_helper_in_the_registry(hass, entry.entry_id),
+            *sorted(
+                er.async_resolve_entity_id(entity_registry, source) or source
+                for source in _helper_sources(entry)
+            ),
+        ),
+    )
+
+
+def _drawn_when_opened(config: Any) -> bool:
+    """Return whether Home Assistant draws part of a dashboard when it is opened.
+
+    A strategy of the dashboard, of a view or of a section. Never of a
+    card: what a custom card does with a key of that name is its own.
+    """
+    if not isinstance(config, dict):
+        return False
+    if isinstance(config.get("strategy"), dict):
+        return True
+
+    views = config.get("views")
+    for view in views if isinstance(views, list) else ():
+        if not isinstance(view, dict):
+            continue
+        if isinstance(view.get("strategy"), dict):
+            return True
+        sections = view.get("sections")
+        if isinstance(sections, list) and any(
+            isinstance(section, dict) and isinstance(section.get("strategy"), dict)
+            for section in sections
+        ):
+            return True
+    return False
+
+
+def dashboard_edit_url(
+    place: Place,
+    kind: ReferenceType,
+    values: Iterable[str],
+    also_called: frozenset[str] = frozenset(),
+) -> str:
+    """Return where to edit a dashboard: the first view that names one of the values.
+
+    By the value, or for an area, floor or label by a name or an alias in
+    `also_called`, normalized, the way `async_find_usages` finds it.
+    """
+    wanted = set(values)
+    for view_path, named in place.views:
+        written = named.get(kind, ())
+        if not wanted.isdisjoint(written) or (
+            also_called
+            and not also_called.isdisjoint(normalize_name(value) for value in written)
+        ):
+            return f"/{place.id}/{view_path}?edit=1"
+    return f"/{place.id}/0?edit=1"
+
+
+@dataclass(frozen=True, slots=True)
+class Source:
+    """One place, what it is read from, and how to read it.
+
+    `made_of` are the very objects it is read from. Home Assistant never
+    changes those in place: a change is a new one (see `_async_read_from`
+    for the one exception, a dashboard, which `made_of` holds the last
+    change of). So while every one of them is the same, so is the place,
+    and nothing needs reading again. A tuple of text in there, like the
+    members of a group, is compared by what it holds.
+    """
+
+    key: tuple[str, str]
+    made_of: tuple[object, ...]
+    read: Callable[[], Awaitable[Place]]
+
+    def is_made_of(self, other: tuple[object, ...]) -> bool:
+        """Return whether this place is read from the very same as `other`."""
+        return len(self.made_of) == len(other) and all(
+            mine is theirs or (isinstance(mine, tuple) and mine == theirs)
+            for mine, theirs in zip(self.made_of, other, strict=True)
+        )
+
+
+@dataclass(slots=True)
+class _Round:
+    """What reading the sources of one round shares, worked out once if asked."""
+
+    hass: HomeAssistant
+    known_services: set[str] | None = None
+    template_entities: dict[str, YamlTemplateEntity] | None = None
+
+    def services(self) -> set[str]:
+        """Return the actions Home Assistant knows, once per round."""
+        if self.known_services is None:
+            self.known_services = async_get_all_services(self.hass)
+        return self.known_services
+
+    async def async_read_automation_or_script(self, domain: str, entity: Any) -> Place:
+        """Read an automation or script, the way a source does."""
+        return await async_read_automation_or_script(
+            self.hass, domain, entity, self.services()
+        )
+
+    async def async_read_helper(self, entry: ConfigEntry) -> Place:
+        """Read a helper, the way a source does."""
+        return await async_read_helper(self.hass, entry, self.services())
+
+    async def async_read_yaml_template_entity(self, entity_id: str) -> Place:
+        """Read a template entity from YAML, the way a source does."""
+        remembered = self.hass.data.setdefault(_NAMED_BY_YAML_TEMPLATE_ENTITIES, {})
+        if (template_entity := self.template_entity(entity_id)) is None:
+            # Gone between the look and the read: it names nothing any more.
+            return Place(kind="template", id=entity_id, name=entity_id, named={})
+        return read_yaml_template_entity(template_entity, remembered)
+
+    def template_entity(self, entity_id: str) -> YamlTemplateEntity | None:
+        """Return a template entity from YAML, all of them put together once per round."""
+        if self.template_entities is None:
+            self.template_entities = {
+                template_entity.entity_id: template_entity
+                for template_entity in async_get_yaml_template_entities(self.hass)
+            }
+        return self.template_entities.get(entity_id)
+
+
+async def _async_read_scene(entity: Any) -> Place:
+    """Read a scene, the way a source does."""
+    return read_scene(entity)
+
+
+async def _async_read_group(entity: Any, members: Iterable[str]) -> Place:
+    """Read a group, the way a source does."""
+    return read_group(entity, members)
+
+
+async def _async_dashboard_sources(
+    hass: HomeAssistant, unreadable: set[str], drawn_by_home_assistant: set[str]
+) -> list[Source]:
+    """Return every dashboard with a configuration as a source, see `async_sources`."""
+    if (lovelace_data := hass.data.get(lovelace.DOMAIN)) is None:
+        return []
+
+    sources: list[Source] = []
+    async for dashboard, url_path, config in async_dashboard_configs(
+        lovelace_data.dashboards, unreadable=unreadable
+    ):
+        if isinstance(config, dict):
+            sources.append(
+                Source(
+                    ("dashboard", url_path),
+                    # Saved, a dashboard can keep the very same configuration.
+                    # Home Assistant says which by its own URL path: none
+                    # for the default one.
+                    (
+                        dashboard,
+                        config,
+                        async_last_change_of_dashboard(hass, dashboard.url_path),
+                    ),
+                    partial(_async_read_dashboard, dashboard, url_path, config),
+                )
+            )
+        elif url_path not in unreadable:
+            drawn_by_home_assistant.add(url_path)
+    return sources
+
+
+async def async_sources(
+    hass: HomeAssistant,
+    *,
+    unreadable_dashboards: set[str] | None = None,
+    drawn_by_home_assistant: set[str] | None = None,
+) -> list[Source]:
+    """Return every place of the house, what each is read from, and how to read it.
+
+    The automations and scripts, the scenes, the groups, the helpers, the
+    template entities from YAML and the dashboards: what
+    `async_find_usages` reads, with the same readers, each place once for
+    everything it names. Nothing is read yet: whoever keeps the places
+    reads again only those no longer made of the same, see
+    `Source.is_made_of`.
+
+    Loading the dashboards hands the event loop a turn. The rest is taken
+    after, in one go. Given `unreadable_dashboards`, the URL path of one
+    that would not load goes in it, see `async_dashboard_configs`. Given
+    `drawn_by_home_assistant`, the URL path of one with nothing stored goes
+    in that: Home Assistant makes it up when it is opened, like the
+    Overview before anybody took it over.
+    """
+    sources = await _async_dashboard_sources(
+        hass,
+        set() if unreadable_dashboards is None else unreadable_dashboards,
+        set() if drawn_by_home_assistant is None else drawn_by_home_assistant,
+    )
+
+    # Nothing is read here, only taken: what each place is read from, and
+    # how to read it. A read is a `partial`, not a function made for each
+    # place: this runs at every ask.
+    shared = _Round(hass)
+    instances = hass.data.get(DATA_INSTANCES, {})
+    for domain in (automation.DOMAIN, script.DOMAIN):
+        if (component := instances.get(domain)) is not None:
+            sources.extend(
+                Source(
+                    (domain, entity.entity_id),
+                    (entity, getattr(entity, "raw_config", None)),
+                    partial(shared.async_read_automation_or_script, domain, entity),
+                )
+                for entity in list(component.entities)
+            )
+
+    if (scenes := hass.data.get(_SCENES)) is not None:
+        sources.extend(
+            Source(
+                ("scene", entity.entity_id),
+                (entity, entity.scene_config),
+                partial(_async_read_scene, entity),
+            )
+            for entity in list(scenes.entities.values())
+        )
+
+    for entity, members in async_group_members(hass):
+        held = tuple(members)
+        sources.append(
+            Source(
+                ("group", entity.entity_id),
+                (entity, held),
+                partial(_async_read_group, entity, held),
+            )
+        )
+
+    sources.extend(
+        Source(
+            ("config_entry", entry.entry_id),
+            _helper_made_of(hass, entry),
+            partial(shared.async_read_helper, entry),
+        )
+        for entry in hass.config_entries.async_entries()
+        if reads_helper(entry)
+    )
+    yaml_templates = async_yaml_template_sources(hass)
+    sources.extend(
+        Source(
+            ("yaml_template", entity_id),
+            made_of,
+            partial(shared.async_read_yaml_template_entity, entity_id),
+        )
+        for entity_id, made_of in yaml_templates.items()
+    )
+    # One that is gone is forgotten, what it was read from with it.
+    remembered = hass.data.get(_NAMED_BY_YAML_TEMPLATE_ENTITIES, {})
+    for gone in remembered.keys() - yaml_templates.keys():
+        del remembered[gone]
+    return sources
+
+
+async def _async_read_dashboard(
+    dashboard: Dashboard, url_path: str, config: Any
+) -> Place:
+    """Read a dashboard, the way a source does."""
+    return read_dashboard(dashboard, url_path, config)
+
+
+async def async_read_every_place(
+    hass: HomeAssistant, *, unreadable_dashboards: set[str] | None = None
+) -> list[Place]:
+    """Return every place of the house and what it names, read now.
+
+    Each place once, for everything it names, see `async_sources`. The
+    event loop gets a turn now and then, like the repairs give it one.
+    """
+    places: list[Place] = []
+    sources = await async_sources(hass, unreadable_dashboards=unreadable_dashboards)
+    for index, source in enumerate(sources):
+        if index and index % INSPECTION_YIELD_INTERVAL == 0:
+            await asyncio.sleep(0)
+        places.append(await source.read())
+    return places

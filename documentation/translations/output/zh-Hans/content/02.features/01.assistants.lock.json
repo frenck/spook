@@ -89,8 +89,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "2dfb197be3d834d8",
-      "source": "9909f94b4cb931e0",
+      "hash": "a7b5bc80e15e698a",
+      "source": "6bea3ff4d18498ca",
       "glossary": {
         "area": "区域",
         "automation": "自动化",
@@ -100,9 +100,11 @@
         "entity": "实体",
         "entity ID": "实体标识符",
         "floor": "楼层",
+        "helper": "辅助元素",
         "integration": "集成",
         "issue": "问题",
         "label": "标签",
+        "scene": "场景",
         "script": "脚本",
         "trigger": "触发条件",
         "list": "列表"

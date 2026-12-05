@@ -140,6 +140,10 @@ CHANGED_DEVICES: Final = "devices"
 CHANGED_ENTITIES: Final = "entities"
 # A device became reachable or not, or how its battery is doing changed.
 CHANGED_STATES: Final = "states"
+# What uses a device may have changed: an automation, script, scene, group,
+# helper or dashboard changed, or what an area, floor or label reaches.
+CHANGED_USAGES: Final = "usages"
+
 # A real link of a device, its route or one it only hears, came, went, or
 # got another strength in words. Not in the model: the networks know, see
 # `xray_links`.
@@ -1463,6 +1467,15 @@ class Xray(KeptIndex[Model]):
         self._changed.add(what)
         self._changed_areas.update(areas)
         self._tick.async_schedule_call()
+
+    @callback
+    def async_note_usages_changed(self) -> None:
+        """Tick in a moment: who uses what may have changed.
+
+        The model stays as it is. Which areas show it, nobody can tell
+        without reading every place again, so the tick names none.
+        """
+        self._async_tick_about(CHANGED_USAGES, ())
 
     @callback
     def _async_state_changed(self, event: Event[EventStateChangedData]) -> None:
