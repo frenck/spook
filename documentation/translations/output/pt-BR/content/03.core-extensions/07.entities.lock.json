@@ -47,8 +47,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "f830241275d480b4",
-      "source": "ae9d746f2effa399",
+      "hash": "2ecc533eea506630",
+      "source": "24fe741e00906b5f",
       "glossary": {
         "Enabled": "Habilitado",
         "Add action": "Adicionar ação",
@@ -72,13 +72,13 @@
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "enable-an-entity",
-      "hash": "c1fae3b7feac5675",
-      "source": "4bf26fbb57855741",
+      "hash": "caa2d1e5054a9ad8",
+      "source": "7833255fbf6321ae",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Enable an entity 👻": "Home Assistant Core Integration: Ativar uma entidade 👻",
@@ -99,12 +99,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "hide-an-entity",
-      "hash": "a323dd6b132cd74f",
-      "source": "b8395981b64f0878",
+      "hash": "897b0f0b6d4b2b4e",
+      "source": "b869568524145e2c",
       "glossary": {
         "Visible": "Visível",
         "Add action": "Adicionar ação",
@@ -132,8 +132,8 @@
     },
     {
       "id": "unhide-an-entity",
-      "hash": "2ee45b8d1a33f4b7",
-      "source": "d6df4822aa9e88a8",
+      "hash": "6729d9cc17641ae2",
+      "source": "c88856447bd25288",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Unhide an entity 👻": "Home Assistant Core Integration: Mostrar uma entidade de novo 👻",
@@ -154,7 +154,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "expose-an-entity-to-assistants",
@@ -300,8 +300,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "a6b6814d2a493e55",
-      "source": "525f6efa934a0e19",
+      "hash": "f7b93938b7f2450b",
+      "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Nome",
         "Add action": "Adicionar ação",

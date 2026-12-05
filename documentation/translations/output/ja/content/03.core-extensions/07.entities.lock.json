@@ -46,8 +46,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "1f103e84dfcc9a67",
-      "source": "ae9d746f2effa399",
+      "hash": "7141e09b264e43cb",
+      "source": "24fe741e00906b5f",
       "glossary": {
         "Enabled": "有効",
         "Add action": "アクションを追加",
@@ -69,6 +69,7 @@
         "state": "状態",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -85,13 +86,13 @@
         "list": "リスト",
         "try this action": "このアクションを試す"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "enable-an-entity",
-      "hash": "d01be979d8005d88",
-      "source": "4bf26fbb57855741",
+      "hash": "0af189a7cc9de303",
+      "source": "7833255fbf6321ae",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Enable an entity 👻": "Home Assistant Core Integration: エンティティを有効化 👻",
@@ -127,12 +128,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "hide-an-entity",
-      "hash": "ff111856a4b384c5",
-      "source": "b8395981b64f0878",
+      "hash": "7f8b20047e5c19e0",
+      "source": "b869568524145e2c",
       "glossary": {
         "Visible": "ダッシュボードに表示",
         "Add action": "アクションを追加",
@@ -153,6 +154,7 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -174,8 +176,8 @@
     },
     {
       "id": "unhide-an-entity",
-      "hash": "14c9185a88505f4f",
-      "source": "d6df4822aa9e88a8",
+      "hash": "5731678a327b4e67",
+      "source": "c88856447bd25288",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Unhide an entity 👻": "Home Assistant Core Integration: エンティティを再表示 👻",
@@ -193,6 +195,7 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -210,7 +213,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "expose-an-entity-to-assistants",
@@ -425,8 +428,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "4390dbe8b252b7a8",
-      "source": "525f6efa934a0e19",
+      "hash": "c05c88c58297cca2",
+      "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "名前",
         "Add action": "アクションを追加",

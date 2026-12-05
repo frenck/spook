@@ -66,8 +66,8 @@
     },
     {
       "id": "sensors",
-      "hash": "d8025b6792b19ecc",
-      "source": "f6cf72e7a7b4bf4a",
+      "hash": "0d30d17aad3b68f6",
+      "source": "2bede7ea24cbf79c",
       "glossary": {
         "Diagnostic": "Diagnostic",
         "area": "pièce",
@@ -80,6 +80,7 @@
         "helper": "entrée",
         "integration": "intégration",
         "label": "étiquette",
+        "restart": "redémarrer",
         "scene": "scène",
         "script": "script",
         "state": "état",
@@ -88,7 +89,7 @@
         "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

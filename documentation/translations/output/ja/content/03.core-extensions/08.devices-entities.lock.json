@@ -66,8 +66,8 @@
     },
     {
       "id": "sensors",
-      "hash": "a64db94e67754b82",
-      "source": "f6cf72e7a7b4bf4a",
+      "hash": "150aebe1bec01c00",
+      "source": "2bede7ea24cbf79c",
       "glossary": {
         "Diagnostic": "診断",
         "area": "エリア",
@@ -81,6 +81,7 @@
         "integration": "統合",
         "label": "ラベル",
         "person": "人",
+        "restart": "再起動",
         "scene": "シーン",
         "script": "スクリプト",
         "state": "状態",
@@ -89,7 +90,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

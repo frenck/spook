@@ -311,8 +311,8 @@
     },
     {
       "id": "add-a-device-to-an-area",
-      "hash": "8bc98aba9a85aa9a",
-      "source": "b734bd1497f93095",
+      "hash": "b3eee6516f6e4dad",
+      "source": "09a058c2355cfdc5",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Add a device to an area 👻": "Home Assistant Core Integration: エリアにデバイスを追加 👻",
@@ -333,6 +333,7 @@
         "template": "テンプレート",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -350,12 +351,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-a-device-from-an-area",
-      "hash": "4f6cb31b22bc272a",
-      "source": "3973063fd11292fc",
+      "hash": "b286d01b8fef3ea8",
+      "source": "232c180e75f31485",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Remove a device from an area 👻": "Home Assistant Core Integration: エリアからデバイスを削除 👻",
@@ -374,6 +375,7 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -391,12 +393,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-entity-to-an-area",
-      "hash": "d699b88dac6cb6e9",
-      "source": "7c68fcf7df41a7d0",
+      "hash": "6e405d8e2cd2d4e7",
+      "source": "04b6c5764362cd2d",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Add an entity to an area 👻": "Home Assistant Core Integration: エリアにエンティティを追加 👻",
@@ -419,6 +421,7 @@
         "template": "テンプレート",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -436,12 +439,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-entity-from-an-area",
-      "hash": "d39d650455114e20",
-      "source": "85277d734d5d3ced",
+      "hash": "0239156d9e8fed9d",
+      "source": "7b22cccac71c5b80",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Remove an entity from an area 👻": "Home Assistant Core Integration: エリアからエンティティを削除 👻",
@@ -462,6 +465,7 @@
         "script": "スクリプト",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
+        "known limitations": "既知の制限",
         "example actions in YAML": "YAMLでのアクションの例",
         "action properties": "アクションのプロパティ",
         "action data parameters": "アクションのデータパラメーター",
@@ -479,7 +483,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

@@ -304,8 +304,8 @@
     },
     {
       "id": "add-a-device-to-an-area",
-      "hash": "0103154d996d2323",
-      "source": "b734bd1497f93095",
+      "hash": "06c3d2bf64a55186",
+      "source": "09a058c2355cfdc5",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Add a device to an area 👻": "Home Assistant Core Integration: Añadir un dispositivo a un área 👻",
@@ -325,6 +325,7 @@
         "script": "script",
         "template": "plantilla",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -342,12 +343,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-a-device-from-an-area",
-      "hash": "970ded955c518da8",
-      "source": "3973063fd11292fc",
+      "hash": "85af0f73d771345c",
+      "source": "232c180e75f31485",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Remove a device from an area 👻": "Home Assistant Core Integration: Quitar un dispositivo de un área 👻",
@@ -365,6 +366,7 @@
         "label": "etiqueta",
         "script": "script",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -382,12 +384,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-entity-to-an-area",
-      "hash": "68938acadf84e3d2",
-      "source": "7c68fcf7df41a7d0",
+      "hash": "ac251f7371d12915",
+      "source": "04b6c5764362cd2d",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Add an entity to an area 👻": "Home Assistant Core Integration: Añadir una entidad a un área 👻",
@@ -409,6 +411,7 @@
         "script": "script",
         "template": "plantilla",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -426,12 +429,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-entity-from-an-area",
-      "hash": "e8e2ec382c0655c4",
-      "source": "85277d734d5d3ced",
+      "hash": "074cf67749d12dd4",
+      "source": "7b22cccac71c5b80",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Remove an entity from an area 👻": "Home Assistant Core Integration: Quitar una entidad de un área 👻",
@@ -451,6 +454,7 @@
         "label": "etiqueta",
         "script": "script",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -468,7 +472,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

@@ -227,8 +227,8 @@
     },
     {
       "id": "add-a-device-to-an-area",
-      "hash": "533ad74a503fb2a4",
-      "source": "b734bd1497f93095",
+      "hash": "1cd1260660a2a507",
+      "source": "09a058c2355cfdc5",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Add a device to an area 👻": "Home Assistant Core Integration: Adicionar um dispositivo a uma área 👻",
@@ -252,12 +252,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-a-device-from-an-area",
-      "hash": "07ba1bbc1bf16165",
-      "source": "3973063fd11292fc",
+      "hash": "529847b84e3a27ff",
+      "source": "232c180e75f31485",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Remove a device from an area 👻": "Home Assistant Core Integration: Remover um dispositivo de uma área 👻",
@@ -279,12 +279,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-entity-to-an-area",
-      "hash": "4fb7d59655ef18e9",
-      "source": "7c68fcf7df41a7d0",
+      "hash": "ab231be446904432",
+      "source": "04b6c5764362cd2d",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Add an entity to an area 👻": "Home Assistant Core Integration: Adicionar uma entidade a uma área 👻",
@@ -310,12 +310,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-entity-from-an-area",
-      "hash": "38b2ab1b0ea87fd4",
-      "source": "85277d734d5d3ced",
+      "hash": "5bb1b30ec98f990c",
+      "source": "7b22cccac71c5b80",
       "glossary": {
         "Add action": "Adicionar ação",
         "Home Assistant Core Integration: Remove an entity from an area 👻": "Home Assistant Core Integration: Remover uma entidade de uma área 👻",
@@ -339,7 +339,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

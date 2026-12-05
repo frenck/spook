@@ -46,8 +46,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "54599923403ab980",
-      "source": "ae9d746f2effa399",
+      "hash": "e492668f12c2ed89",
+      "source": "24fe741e00906b5f",
       "glossary": {
         "Enabled": "已启用",
         "Add action": "添加动作",
@@ -69,6 +69,7 @@
         "state": "状态",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -85,13 +86,13 @@
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "enable-an-entity",
-      "hash": "8e102886c76fcb9f",
-      "source": "4bf26fbb57855741",
+      "hash": "f1fb6ca29097ab60",
+      "source": "7833255fbf6321ae",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Enable an entity 👻": "Home Assistant Core Integration: 启用实体 👻",
@@ -127,12 +128,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "hide-an-entity",
-      "hash": "9ac2189457ecbec6",
-      "source": "b8395981b64f0878",
+      "hash": "67d78a5bb36867fb",
+      "source": "b869568524145e2c",
       "glossary": {
         "Visible": "可见",
         "Add action": "添加动作",
@@ -153,6 +154,7 @@
         "script": "脚本",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -174,8 +176,8 @@
     },
     {
       "id": "unhide-an-entity",
-      "hash": "aa6f45b545832efe",
-      "source": "d6df4822aa9e88a8",
+      "hash": "cb60a799296505d5",
+      "source": "c88856447bd25288",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Unhide an entity 👻": "Home Assistant Core Integration: 取消隐藏实体 👻",
@@ -193,6 +195,7 @@
         "script": "脚本",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -210,7 +213,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "expose-an-entity-to-assistants",
@@ -424,8 +427,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "5e0c6bf4e7e70d1a",
-      "source": "525f6efa934a0e19",
+      "hash": "528606c2a6cc8bb6",
+      "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "名称",
         "Add action": "添加动作",

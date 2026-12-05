@@ -46,8 +46,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "b18060696e0561e6",
-      "source": "ae9d746f2effa399",
+      "hash": "a6abb366c26f945e",
+      "source": "24fe741e00906b5f",
       "glossary": {
         "Enabled": "Habilitado",
         "Add action": "Añadir acción",
@@ -68,6 +68,7 @@
         "script": "script",
         "state": "estado",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -84,13 +85,13 @@
         "list": "lista",
         "try this action": "prueba esta acción"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "enable-an-entity",
-      "hash": "c6b1a44d6db19337",
-      "source": "4bf26fbb57855741",
+      "hash": "a2a4e3f7458c07be",
+      "source": "7833255fbf6321ae",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Enable an entity 👻": "Home Assistant Core Integration: Activar una entidad 👻",
@@ -125,12 +126,12 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "hide-an-entity",
-      "hash": "b9c930bc1464004e",
-      "source": "b8395981b64f0878",
+      "hash": "b84dcb9b4a34f13f",
+      "source": "b869568524145e2c",
       "glossary": {
         "Visible": "Visible",
         "Add action": "Añadir acción",
@@ -150,6 +151,7 @@
         "label": "etiqueta",
         "script": "script",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -171,8 +173,8 @@
     },
     {
       "id": "unhide-an-entity",
-      "hash": "1f52b3fb885d5ead",
-      "source": "d6df4822aa9e88a8",
+      "hash": "ece8276ceb83b186",
+      "source": "c88856447bd25288",
       "glossary": {
         "Add action": "Añadir acción",
         "Home Assistant Core Integration: Unhide an entity 👻": "Home Assistant Core Integration: Volver a mostrar una entidad 👻",
@@ -189,6 +191,7 @@
         "label": "etiqueta",
         "script": "script",
         "technical details": "detalles técnicos",
+        "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
         "action properties": "propiedades de la acción",
         "action data parameters": "parámetros de datos de la acción",
@@ -206,7 +209,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "expose-an-entity-to-assistants",
@@ -417,8 +420,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "c2c2b8dec4516f0d",
-      "source": "525f6efa934a0e19",
+      "hash": "ac7c628b4ff3a286",
+      "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Nombre",
         "Add action": "Añadir acción",

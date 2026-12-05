@@ -310,8 +310,8 @@
     },
     {
       "id": "add-a-device-to-an-area",
-      "hash": "e1f742bd8d6e4bc8",
-      "source": "b734bd1497f93095",
+      "hash": "01070ad0435dd54e",
+      "source": "09a058c2355cfdc5",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Add a device to an area 👻": "Home Assistant Core Integration: 将设备添加到区域 👻",
@@ -332,6 +332,7 @@
         "template": "模板",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -349,12 +350,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-a-device-from-an-area",
-      "hash": "4aab01053a05fbf4",
-      "source": "3973063fd11292fc",
+      "hash": "6584a08fb116ebbb",
+      "source": "232c180e75f31485",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Remove a device from an area 👻": "Home Assistant Core Integration: 从区域移除设备 👻",
@@ -373,6 +374,7 @@
         "script": "脚本",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -390,12 +392,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-entity-to-an-area",
-      "hash": "220f2301ce93f05b",
-      "source": "7c68fcf7df41a7d0",
+      "hash": "f84b343331588a60",
+      "source": "04b6c5764362cd2d",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Add an entity to an area 👻": "Home Assistant Core Integration: 将实体添加到区域 👻",
@@ -418,6 +420,7 @@
         "template": "模板",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -435,12 +438,12 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-entity-from-an-area",
-      "hash": "525c909f048a012e",
-      "source": "85277d734d5d3ced",
+      "hash": "2bec76c499182e10",
+      "source": "7b22cccac71c5b80",
       "glossary": {
         "Add action": "添加动作",
         "Home Assistant Core Integration: Remove an entity from an area 👻": "Home Assistant Core Integration: 从区域移除实体 👻",
@@ -461,6 +464,7 @@
         "script": "脚本",
         "how to use it": "使用方法",
         "technical details": "技术细节",
+        "known limitations": "已知限制",
         "example actions in YAML": "YAML 动作示例",
         "action properties": "动作属性",
         "action data parameters": "动作数据参数",
@@ -478,7 +482,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",
