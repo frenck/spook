@@ -46,8 +46,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "cf93464821b233e4",
-      "source": "b8bdaef868873f9f",
+      "hash": "3be92fe031d9eeeb",
+      "source": "8c6a0d80321b3a94",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -84,8 +84,8 @@
         "optional": "可选",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "your-home-at-a-glance",

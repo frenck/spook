@@ -1,0 +1,86 @@
+title: Organizing
+summary: >-
+  Where floors, areas, labels and categories each fit, so a house stays easy
+  to find your way in and easy to automate.
+docs:
+  - https://www.home-assistant.io/docs/organizing/
+  - https://www.home-assistant.io/docs/organizing/tables/
+tools:
+  - spook__list_categories
+  - spook__set_category
+  - spook__search_icons
+  - spook__manifest
+see_also:
+  - naming
+  - targets
+lines:
+  - write: >-
+      Put a device in the area it is in, and the area on its floor. Give an
+      entity an area of its own only when it sits somewhere else than its
+      device.
+    why: >-
+      Its entities follow the device. An area and a floor are targets, so
+      "the lights upstairs" works without a list, and dashboards and voice
+      know where things are.
+    docs: https://www.home-assistant.io/docs/organizing/areas/
+  - write: >-
+      Use a label for what belongs together but is not one place: "Night
+      lights", "Heavy energy usage", "Christmas". An automation can target
+      the label.
+    not: >-
+      The same list of entities in automation after automation.
+    why: >-
+      A label works across areas, devices, entities, automations and
+      helpers, and a thing can have many. Add a lamp to the label and every
+      automation that targets it follows.
+    docs: https://www.home-assistant.io/docs/organizing/labels/
+  - write: >-
+      Use a category to sort the table of one page: automations, scripts,
+      scenes or helpers. Each page has its own categories.
+    not: >-
+      A category for something an action has to act on.
+    why: >-
+      A category does nothing outside its own table. It is no target, and
+      an automations category is not on the scripts page.
+    docs: https://www.home-assistant.io/docs/organizing/categories/
+  - write: >-
+      Keep categories few, named for what things are for: "Lighting",
+      "Notifications", "Climate". Sort the rest of the table with filters.
+    not: >-
+      A category per room, or one per automation.
+    why: >-
+      The table already filters and groups by area, floor and label. A
+      category earns its place by saying what the area cannot.
+    docs: https://www.home-assistant.io/docs/organizing/tables/#grouping-and-sorting-items-in-a-table
+  - write: >-
+      Show the person the plan first: which category or label each thing
+      goes in. Then sort them in one go.
+    why: >-
+      How a house is sorted is taste, and the person has to find things in
+      it after. One go keeps the tables tidy while it happens.
+    docs: https://www.home-assistant.io/docs/organizing/categories/#assigning-a-category
+  - write: >-
+      Give a category, label, area or floor an icon found with
+      spook__search_icons, by its full name, like "mdi:lightbulb".
+    not: >-
+      An icon name from memory.
+    why: >-
+      A name that does not exist is drawn as nothing at all, and Home
+      Assistant does not say so.
+    docs: https://www.home-assistant.io/docs/organizing/categories/#creating-a-category
+  - write: >-
+      Name an area for the room the way people say it, and leave the room
+      out of the names of what is in it.
+    why: >-
+      Home Assistant puts the area and the name together where that helps.
+      A room in both reads twice, and voice hears it twice.
+    docs: https://www.home-assistant.io/docs/configuration/customizing-entities/#recommendations-on-entity-naming-and-related-elements
+  - write: >-
+      Use a group helper when several entities should act as one, like one
+      switch for all garden lights.
+    not: >-
+      A group to organize a page or to sort a table.
+    why: >-
+      A group is an entity of its own. It does not sort or filter anything
+      else, a label does.
+    docs: https://www.home-assistant.io/docs/organizing/#group-integration

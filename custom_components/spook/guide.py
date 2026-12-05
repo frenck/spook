@@ -64,6 +64,7 @@ TOPICS: Final = (
     "template_entities",
     "blueprints",
     "naming",
+    "organizing",
     "style",
     "changing",
     "testing",

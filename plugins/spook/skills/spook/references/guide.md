@@ -76,6 +76,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Template entities](guide-template_entities.md): For advising a person on a template sensor or binary sensor: the format of today, availability before a default, and what was removed. Spook does not write YAML itself.
 - [Blueprints](guide-blueprints.md): When a blueprint fits, and the rules for inputs when helping a person write one. Short: Spook cannot save a blueprint.
 - [Naming](guide-naming.md): What to call an automation, a script, a step and an entity, and why an entity ID is never an assistant's to change.
+- [Organizing](guide-organizing.md): Where floors, areas, labels and categories each fit, so a house stays easy to find your way in and easy to automate.
 - [YAML style](guide-style.md): The official YAML style of Home Assistant, for what you write: quotes, lists, what to leave out. And why the editor's own style is not a mistake.
 - [Changing and removing](guide-changing.md): How to change something that already works without breaking what leans on it: find what uses it, save the whole thing, turn off before deleting.
 - [Testing and traces](guide-testing.md): The second half of the work, after the save: read it back, test it, say what a test proved, and read the trace of the first real run.
