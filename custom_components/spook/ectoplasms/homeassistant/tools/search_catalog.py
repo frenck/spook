@@ -8,7 +8,6 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.llm import ToolResult
@@ -70,7 +69,9 @@ def async_catalog_search(hass: HomeAssistant) -> CatalogSearch:
 
 
 @callback
-def _async_phones(hass: HomeAssistant) -> dict[str, JsonObjectType]:
+def _async_phones(
+    hass: HomeAssistant, *, with_people: bool
+) -> dict[str, JsonObjectType]:
     """Return who and what each notify action of the companion app reaches.
 
     By the action's ID. Home Assistant names each one after the device name
@@ -79,17 +80,35 @@ def _async_phones(hass: HomeAssistant) -> dict[str, JsonObjectType]:
     person and the device it lands on, which are in the app's config entry
     and the device it made.
 
+    The phones are the ones Home Assistant itself sends to: its own list of
+    push targets. An app that registered without push is no target, and of
+    two phones with the same name, the one that list keeps wins.
+
     The person is named, nothing more: where they are is not for a search.
+    And only with `with_people`: who a phone belongs to is about people, and
+    Spook only tells about people to a signed-in administrator.
     """
+    if "mobile_app" not in hass.config.components:
+        return {}
+
+    # Not at the top: it brings the camera along, and by now the app has
+    # loaded it anyway.
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components.mobile_app.notify import (  # noqa: PLC0415
+        push_registrations,
+    )
+
     devices = dr.async_get(hass)
+    entries = {
+        entry.data.get("webhook_id"): entry
+        for entry in hass.config_entries.async_entries("mobile_app")
+    }
     phones: dict[str, JsonObjectType] = {}
-    for entry in hass.config_entries.async_entries("mobile_app"):
-        if entry.state is not ConfigEntryState.LOADED or not (
-            device_name := entry.data.get("device_name")
-        ):
+    for device_name, webhook_id in push_registrations(hass).items():
+        if not (entry := entries.get(webhook_id)):
             continue
 
-        reaches: JsonObjectType = {"device": None, "person": None}
+        reaches: JsonObjectType = {"device": None}
         # The app makes one device for its entry.
         if device := next(
             iter(dr.async_entries_for_config_entry(devices, entry.entry_id)), None
@@ -98,10 +117,15 @@ def _async_phones(hass: HomeAssistant) -> dict[str, JsonObjectType]:
                 "device_id": device.id,
                 "name": device.name_by_user or device.name,
             }
-        if (user_id := entry.data.get("user_id")) and (
-            person := person_of_user(hass, user_id)
-        ):
-            reaches["person"] = {"entity_id": person.entity_id, "name": person.name}
+        if with_people:
+            reaches["person"] = None
+            if (user_id := entry.data.get("user_id")) and (
+                person := person_of_user(hass, user_id)
+            ):
+                reaches["person"] = {
+                    "entity_id": person.entity_id,
+                    "name": person.name,
+                }
 
         phones[f"notify.{slugify(f'mobile_app_{device_name}')}"] = reaches
     return phones
@@ -171,7 +195,8 @@ class SpookTool(AbstractSpookTool):
         "partial. Each result has its ID, its target, its fields or "
         "options, why it matched, and the call to spook__catalog_detail "
         "that tells what each field takes. A notify action of the companion "
-        "app says which device and which person it reaches."
+        "app says which device it reaches, and for a signed-in "
+        "administrator, which person."
     )
     prompt_hint = (
         "Use spook__search_catalog to find the action, trigger or condition for a task."
@@ -269,7 +294,12 @@ class SpookTool(AbstractSpookTool):
 
         # Only looked up when there is one to say it of.
         if any(row["id"].startswith("notify.mobile_app_") for row in results):
-            phones = _async_phones(hass)
+            phones = _async_phones(
+                hass,
+                # A request without a user passed the check only because the
+                # tool reads; with one, it is a signed-in administrator.
+                with_people=bool(llm_context.context and llm_context.context.user_id),
+            )
             for row in results:
                 if row["kind"] == "action" and (reaches := phones.get(row["id"])):
                     row["reaches"] = reaches

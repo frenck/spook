@@ -438,3 +438,68 @@ async def test_a_phone_notification_says_whom_and_what_it_reaches(
     }
     # Only the app's own actions.
     assert "reaches" not in _row(result, "action", "notify.send_message")
+
+
+@pytest.mark.usefixtures("phone_catalog")
+async def test_a_phone_notification_names_no_person_without_a_user(
+    call: CallTool,
+) -> None:
+    """Test a request without a user is told the device, not whose it is.
+
+    The search reads, so it answers a voice satellite without a user. Who a
+    phone belongs to is about people, which Spook only tells a signed-in
+    administrator.
+    """
+    result = await call(_TOOL, None, queries=["notification"], kind="action")
+
+    row = _row(result, "action", "notify.mobile_app_frenck_s_pixel")
+    assert row["reaches"]["device"]["name"] == "Frenck's Pixel"
+    assert "person" not in row["reaches"]
+
+
+@pytest.mark.usefixtures("phone_catalog")
+async def test_a_phone_without_push_does_not_take_the_name(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test an app without push does not claim a pushing phone's action.
+
+    Home Assistant only sends to registrations that can take a push, so the
+    notify action keeps reaching the first phone. A second registration of
+    the same name, without push, is not what it reaches.
+    """
+    (phone,) = dr.async_entries_for_config_entry(
+        dr.async_get(hass),
+        hass.config_entries.async_entries("mobile_app")[0].entry_id,
+    )
+    tablet = MockConfigEntry(
+        domain="mobile_app",
+        data={
+            "app_data": {},
+            "app_id": "io.homeassistant.companion.android",
+            "app_name": "Home Assistant",
+            "app_version": "1.0",
+            "device_id": "tablet-device",
+            "device_name": "Frenck's Pixel",
+            "manufacturer": "Google",
+            "model": "Pixel Tablet",
+            "os_name": "Android",
+            "os_version": "16",
+            "secret": "tablet-secret",
+            "supports_encryption": False,
+            "user_id": None,
+            "webhook_id": "tablet-webhook",
+        },
+        source="registration",
+        title="Frenck's Pixel Tablet",
+    )
+    tablet.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(tablet.entry_id)
+    await hass.async_block_till_done()
+
+    result = await call(_TOOL, hass_admin_user, queries=["notification"], kind="action")
+
+    row = _row(result, "action", "notify.mobile_app_frenck_s_pixel")
+    assert row["reaches"] == {
+        "device": {"device_id": phone.id, "name": "Frenck's Pixel"},
+        "person": {"entity_id": "person.frenck", "name": "Frenck"},
+    }

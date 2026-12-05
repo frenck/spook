@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Any, Final, override
 import probatio
 
 from homeassistant.components.repairs import DOMAIN
+from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import ToolResult
 
 from ....entity_suggestions import (
@@ -52,8 +54,67 @@ _REPORTS_UNKNOWN_ENTITIES: Final = frozenset(
         "template_unknown_entity_references",
         "unknown_area_sensors",
         "unknown_customized_entities",
+        "unknown_engines",
+        "unknown_integration_option_references",
     }
 )
+
+# What a template repair adds to a reference nothing running uses any more.
+_DISABLED_SUFFIX: Final = " (disabled)"
+
+
+def _decode(repair: str, finding: str) -> tuple[str, JsonObjectType]:
+    """Return the entity ID in a finding, and what the repair said with it.
+
+    A few repairs keep more than the entity ID in a finding, so an ignore of
+    one is no answer to the same entity somewhere else: the area setting it
+    is in, whether HomeKit excludes or links it, whether only a disabled
+    step uses it. Taken apart here, or the explainer reads the whole thing
+    as something that is no entity ID at all.
+    """
+    if repair == "unknown_area_sensors":
+        field, _, entity_id = finding.partition(":")
+        return entity_id, {"field": field}
+
+    if repair == "homekit_unknown_entity_references":
+        if finding.startswith("excluded:"):
+            return finding.removeprefix("excluded:"), {"role": "excluded"}
+        if finding.startswith("linked:"):
+            # An entity ID has no colon, so the last one ends the accessory.
+            accessory, _, entity_id = finding.removeprefix("linked:").rpartition(":")
+            return entity_id, {"role": "linked", "accessory": accessory}
+        return finding, {"role": "included"}
+
+    if repair == "template_unknown_entity_references" and finding.endswith(
+        _DISABLED_SUFFIX
+    ):
+        return finding.removesuffix(_DISABLED_SUFFIX), {"disabled": True}
+
+    return finding, {}
+
+
+@callback
+def _async_referenced_by(
+    hass: HomeAssistant, repair: str, owner: IssueOwner
+) -> set[str]:
+    """Return the entities that reference the findings, never a suggestion.
+
+    A template sensor told it meant itself is no help. #1967. A template
+    helper made in the UI is filed under its config entry, so its entities
+    are the ones of that entry, the way the repair itself looks them up.
+    """
+    if owner.kind == "entity":
+        return {owner.thing_id}
+
+    if repair == "template_unknown_entity_references" and owner.kind == "config_entry":
+        return {
+            entity.entity_id
+            for entity in er.async_entries_for_config_entry(
+                er.async_get(hass), owner.thing_id
+            )
+        }
+
+    return set()
 
 
 async def _async_findings(
@@ -75,18 +136,29 @@ async def _async_findings(
     findings = sorted(owner.findings)
     # By the ID, which starts with the repair's name: a repair can word one
     # of its issues with a translation of another name.
-    if not any(
-        issue.issue_id.startswith(f"{repair}_") for repair in _REPORTS_UNKNOWN_ENTITIES
-    ):
+    repair = next(
+        (
+            repair
+            for repair in _REPORTS_UNKNOWN_ENTITIES
+            if issue.issue_id.startswith(f"{repair}_")
+        ),
+        None,
+    )
+    if repair is None:
         found["findings"] = [{"reference": finding} for finding in findings]
         return found
 
-    await async_warm_rename_suggestions(hass, findings)
-    # A template sensor told it meant itself is no help. #1967.
-    referenced_by = {owner.thing_id} if owner.kind == "entity" else set()
+    decoded = [_decode(repair, finding) for finding in findings]
+    await async_warm_rename_suggestions(hass, [entity_id for entity_id, _ in decoded])
+    referenced_by = _async_referenced_by(hass, repair, owner)
     found["findings"] = [
-        async_explain_warmed_unknown_entity(hass, finding, referenced_by=referenced_by)
-        for finding in findings
+        {
+            **async_explain_warmed_unknown_entity(
+                hass, entity_id, referenced_by=referenced_by
+            ),
+            **qualifiers,
+        }
+        for entity_id, qualifiers in decoded
     ]
     return found
 
