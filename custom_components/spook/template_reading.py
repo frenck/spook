@@ -4145,12 +4145,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if (lookup := LOOKUPS.get(test)) is not None and lookup.as_test:
             self._run_on_each(test, lookup, node, env)
-        elif (
-            test in _COMPARING_TESTS
-            and len(node.args) > 1
-            and self._holds_entity_ids(node.node, env)
-        ):
+        elif test not in _COMPARING_TESTS or not self._holds_entity_ids(node.node, env):
+            return
+        elif len(node.args) > 1:
             self._reference(node.args[1], env, _COMPARED)
+        elif _spread(node):
+            # What is held against them, a spread hands it: `*wanted`.
+            self._doubt(_COMPARED, f"| {node.name}(*)")
 
     def _map(self, node: nodes.Filter, env: _Env | None) -> None:
         """Read `map('states')` and the like: a lookup run on each item."""

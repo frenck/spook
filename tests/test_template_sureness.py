@@ -302,6 +302,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ (['A', 'B'] | reverse | list)[0].lower() }}",
         "{% macro m(f='A') %}{{ f.lower() }}{% endmacro %}{{ m(*['B']) }}",
         "{{ expand(['light.a', 'light.b'][1:]) }}",
+        "{{ area_entities('kitchen') | select('eq', 'light.a') | list }}",
+        "{{ [1, 2] | select('eq', *wanted) | list | length }}",
         # A default no call runs.
         "{% macro m(f={}) %}{{ f.lower() }}{% endmacro %}{{ m('ABC') }}",
         "{% set f = iif(c, 'A', **{'if_false': 'B'}) %}{{ f.lower() }}",
@@ -640,6 +642,7 @@ def test_a_list_joined_with_itself_is_read_in_time() -> None:
         # An entity ID held against what a spread hands.
         "{{ items | selectattr('entity_id', 'eq', *wanted) | list }}",
         "{{ trigger.entity_id is eq(*wanted) }}",
+        "{{ area_entities('kitchen') | select('eq', *wanted) | list }}",
         "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}{{ m(*[f]) }}",
         # What `autoescape` works out, and a recursive loop run again.
         "{% autoescape spooky() %}x{% endautoescape %}",
