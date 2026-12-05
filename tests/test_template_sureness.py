@@ -275,6 +275,18 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set x = states('sensor.a') if c else '' %}{{ x.lower() }}",
         "{% set x = states('sensor.a') or 'none' %}{{ x.upper() }}",
         "{% for f in ['A', 'B'] %}{{ f.lower() }}{% endfor %}",
+        "{% for f in {'ABC': {'lower': has_value}} %}{{ f.lower() }}{% endfor %}",
+        "{{ {'in': 'ABC'}.get('in', {'lower': has_value}).lower() }}",
+        "{{ ('ABC' if true else {'lower': has_value}).lower() }}",
+        "{% macro m(a=[] | selectattr('x', 'eq', 1) | list) %}{% endmacro %}{{ m() }}",
+        (
+            "{% macro m(returns=states(trigger.payload)) %}{% endmacro %}"
+            "{% set f = m | as_function %}{{ f(*[]) }}"
+        ),
+        (
+            "{% macro m(caller=states(trigger.payload)) %}{% endmacro %}"
+            "{% call m(*[]) %}x{% endcall %}"
+        ),
         "{% set t = dict(**{'in': 'A'}) %}{{ t.in.lower() }}",
         "{% macro m(a=states.light.a) %}{% endmacro %}{{ m(1) }}",
         "{% set f = {'in': 'A'} %}{{ f.get('in').lower() }}",
@@ -466,6 +478,14 @@ def test_an_operator_that_makes_text_is_no_number(
         # A state picked in a default that runs, also by a spread call.
         "{% macro m(a=states[trigger.payload]) %}{% endmacro %}{{ m(*[]) }}",
         "{% macro m(a=states.light.a) %}{% endmacro %}{{ m() }}",
+        # Entity IDs held against a value by attribute, in a default.
+        (
+            "{% macro m(a=[] | selectattr('entity_id', 'eq', 'light.a') | list) %}"
+            "{% endmacro %}{{ m() }}"
+        ),
+        # A filter block that runs a lookup on each part of what it writes.
+        "{% filter map('area_entities') | list %}{{ room }}{% endfilter %}",
+        "{% for f in {'A': {'lower': is_state}}.values() %}{{ f.lower(x) }}{% endfor %}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.

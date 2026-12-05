@@ -2275,7 +2275,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # called.
         self._namespace_sets: set[tuple[str, str]] = set()
         # Where a call spreads a list or a mapping into a macro, and which.
-        self._spread_into: list[tuple[_Context, str]] = []
+        self._spread_into: list[tuple[_Context, str, frozenset[str]]] = []
         # The defaults of `caller` and `returns` a call runs because it is
         # no call block or `as_function`: for the doubt only, by where.
         self._runs_for_doubt: defaultdict[_Context, set[_Context]] = defaultdict(set)
@@ -2406,12 +2406,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             more := (
                 {
                     (_DEFAULT_CONTEXT, macro, parameter.name)
-                    for where, macro in self._spread_into
+                    for where, macro, handed_over in self._spread_into
                     if where in maybe
                     for definition in self._macros.get(macro, [])
                     for parameter in definition.args[
                         len(definition.args) - len(definition.defaults) :
                     ]
+                    if parameter.name not in handed_over
                 }
                 | {
                     context
@@ -2864,6 +2865,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             )
         ):
             self._doubt(_COMPARED, f"is {node.name} in a default")
+        elif isinstance(node, nodes.Filter) and _selects_by_entity_id(node):
+            self._doubt(_COMPARED, f"| {node.name} in a default")
         elif isinstance(node, nodes.Filter) and _is_lookup(node.name, "as_filter"):
             self._may_look_up(f"| {node.name}")
         elif (
@@ -3177,12 +3180,18 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 if bound.each is None:
                     stands_for.append((bound.node, bound.env))
                 else:
-                    stands_for.extend(self._held_under(bound.node, None, bound.env))
+                    stands_for.extend(
+                        self._held_under(
+                            bound.node, None, bound.env, keys=bound.each == "item"
+                        )
+                    )
             return stands_for
         if (member := _member_of(value)) is not None:
             holder, key, default = member
             held = self._held_under(holder, key.key, env)
-            return held if default is None else [*held, (default, env)]
+            if default is not None and not _has_key(holder, key):
+                held.append((default, env))
+            return held
         if either := _either_of(value):
             return [(branch, env) for branch in either]
         if (handing := self._handing_on(value, env)) is not None:
@@ -3204,13 +3213,19 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         return handed
 
     def _held_under(
-        self, node: nodes.Node, key: str | int | None, env: _Env | None
+        self,
+        node: nodes.Node,
+        key: str | int | None,
+        env: _Env | None,
+        *,
+        keys: bool = False,
     ) -> list[tuple[nodes.Node, _Env | None]]:
         """Return what a container the template writes holds under a key.
 
         Under no key the reader can tell, like `[room]`, anything it holds,
         and so does a mapping under a key it works out. Each with the names
-        in force where the container is written.
+        in force where the container is written. With `keys`, the keys of
+        a mapping instead, as a loop over it gives them.
         """
         held: list[tuple[nodes.Node, _Env | None]] = []
         seen: set[int] = set()
@@ -3219,7 +3234,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             value, where = waiting.pop()
             if isinstance(value, nodes.Dict):
                 held.extend(
-                    (pair.value, where)
+                    (pair.key if keys else pair.value, where)
                     for pair in value.items
                     if key is None
                     or not isinstance(pair.key, nodes.Const)
@@ -3373,7 +3388,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if call.dyn_args is not None or call.dyn_kwargs is not None:
             # Which defaults it leaves out, nobody can tell: any may run,
             # which only the doubt counts (`read`).
-            self._spread_into.append((self._context, name))
+            # Not those Jinja and Home Assistant hand over themselves.
+            handed_over = frozenset(
+                parameter
+                for parameter in _HANDED_OVER_BY_THE_CALLER
+                if self._hands_over(parameter, call, as_function)
+            )
+            self._spread_into.append((self._context, name, handed_over))
             return
 
         handed = {keyword.key for keyword in call.kwargs}
@@ -5351,9 +5372,9 @@ def _root_of(node: nodes.Node) -> nodes.Node:
 def _either_of(value: nodes.Node) -> list[nodes.Node]:
     """Return the values a branch or `and`/`or` may give back as they are."""
     if isinstance(value, nodes.CondExpr):
-        return [branch for branch in (value.expr1, value.expr2) if branch is not None]
+        return _branches(value)
     if isinstance(value, (nodes.And, nodes.Or)):
-        return [value.left, value.right]
+        return _operands(value)
     return []
 
 
@@ -5367,7 +5388,22 @@ def _looks_up_the_body(node: nodes.Filter) -> str | None:
         first = first.node
     if first.node is None and _is_lookup(first.name, "as_filter"):
         return first.name
+    if first.node is None and (named := _runs_on_each(first)) is not None:
+        return f"{first.name}('{named}')"
     return None
+
+
+def _selects_by_entity_id(node: nodes.Filter) -> bool:
+    """Return whether `selectattr` or `rejectattr` holds entity IDs against a value.
+
+    `selectattr('entity_id', 'eq', 'light.a')`.
+    """
+    return (
+        node.name in _SELECTING_BY_ATTRIBUTE
+        and len(node.args) >= 2  # noqa: PLR2004
+        and _string(node.args[0]) in _ENTITY_ID_ATTRIBUTES
+        and _string(node.args[1]) in _TESTS_AS_OPERATORS
+    )
 
 
 def _runs_on_each(node: nodes.Filter) -> str | None:
