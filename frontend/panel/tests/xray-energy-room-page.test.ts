@@ -367,6 +367,28 @@ describe("a room through the Energy lens", () => {
     ).toBe(true);
   });
 
+  it("says in the side when a number is a reading the settings leave out", async () => {
+    // The oven is counted for its energy only; its power sensor is not in
+    // the settings.
+    const energy = structuredClone(ENERGY);
+    energy.meters = energy.meters.map((each) =>
+      each.device === "oven" ? { ...each, power: null } : each,
+    );
+    energy.sensors = energy.sensors.map((each) =>
+      each.device === "oven" ? { ...each, counted: false } : each,
+    );
+    const { hass } = home(energy);
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/area/kitchen?lens=energy",
+    );
+
+    const oven = wrapper
+      .findAll("[data-xray-energy-measured]")
+      .find((row) => row.text().includes("Oven"))!;
+    expect(oven.text()).toContain(said("tile.power_not_counted"));
+  });
+
   it("says plainly when nothing in the room measures", async () => {
     const { hass } = home();
     const { wrapper } = await mountPanel(
