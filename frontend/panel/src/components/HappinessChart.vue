@@ -141,7 +141,7 @@ const lastDate = computed(() => dateFormat.value.format(props.now));
           :x="LEFT - 6"
           :y="line.y + 3.5"
           text-anchor="end"
-          class="fill-current font-mono text-[10px]"
+          class="fill-current text-xs tabular-nums"
         >
           {{ line.number }}
         </text>
@@ -149,7 +149,7 @@ const lastDate = computed(() => dateFormat.value.format(props.now));
       <text
         :x="LEFT"
         :y="HEIGHT - 4"
-        class="fill-current font-mono text-[10px]"
+        class="fill-current text-xs tabular-nums"
         data-chart-from
       >
         {{ firstDate }}
@@ -158,7 +158,7 @@ const lastDate = computed(() => dateFormat.value.format(props.now));
         :x="width - RIGHT"
         :y="HEIGHT - 4"
         text-anchor="end"
-        class="fill-current font-mono text-[10px]"
+        class="fill-current text-xs tabular-nums"
         data-chart-to
       >
         {{ lastDate }}

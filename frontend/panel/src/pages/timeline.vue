@@ -163,7 +163,7 @@ const deltaLook = (move: HappinessMove) => {
             </div>
             <div
               v-if="deltaLook(move).text"
-              class="font-mono text-[11px] tabular-nums"
+              class="text-xs font-medium tabular-nums"
               :class="deltaLook(move).color"
               data-move-delta
             >
@@ -179,10 +179,7 @@ const deltaLook = (move: HappinessMove) => {
                 data-reason
               >
                 {{ reasonText(reason) }}
-                <span
-                  v-if="statesOf(reason)"
-                  class="ms-1 font-mono text-[11px] text-dimmed"
-                >
+                <span v-if="statesOf(reason)" class="ms-1 text-xs text-muted">
                   {{ statesOf(reason) }}
                 </span>
                 <p
@@ -202,10 +199,7 @@ const deltaLook = (move: HappinessMove) => {
                 </p>
               </li>
             </ul>
-            <time
-              :datetime="move.at"
-              class="mt-1 block font-mono text-[11px] text-dimmed"
-            >
+            <time :datetime="move.at" class="mt-1 block text-xs text-muted">
               {{ timeAgo(move.at, hass.language, now) }} ·
               {{ dateFormat.format(new Date(move.at)) }}
             </time>

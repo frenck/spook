@@ -6962,6 +6962,12 @@
       "open_issues": "{count} open",
       "ignored_issues": "{count} ignored",
       "documentation": "Read about this rule",
+      "details": "Details of {name}",
+      "key": "Key:",
+      "copy_key": "Copy the key",
+      "copied": "Copied",
+      "skippable": "What you can skip for this check: {kinds}",
+      "not_skippable": "Nothing to skip here: this check puts everything it finds in one repair.",
       "refused": "I could not confirm that switch. The switches show how things are now.",
       "empty": {
         "title": "No rule matches",
@@ -7690,7 +7696,6 @@
         "failed": "Spook could not ask Home Assistant what it keeps out. Reload this page to try again."
       },
       "left_out": "{count} kept out",
-      "not_excludable": "nothing can be kept out of this rule: it files one issue for everything it finds",
       "via_label": "via label",
       "remove": "Take off",
       "nothing_has_it": "Nothing has this ID right now. It stays on the list, for when it is back.",
@@ -7713,7 +7718,6 @@
         "reaches": "Reaches {count} of my rules"
       },
       "reaches": "reaches {count} of my rules",
-      "kept_out_by": "kept out by: {kinds}",
       "kind_names": {
         "floor": "floor",
         "area": "area",
@@ -7903,7 +7907,8 @@
         "gain_title": "About what putting this right adds to the number",
         "shared": "Fails on other things too: {count}",
         "renamed": "renamed to {renamed_to} {time}",
-        "removed": "removed {time}"
+        "removed": "removed {time}",
+        "gone_device": "A device that no longer exists"
       },
       "checks": {
         "automations_not_loading": {

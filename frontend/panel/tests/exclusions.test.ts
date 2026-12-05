@@ -698,10 +698,10 @@ describe("the label on the rules page", () => {
     const { wrapper } = await mountPanel(hass, "/rules");
 
     expect(
-      wrapper.find('[data-rule="reached"] [data-not-excludable]').exists(),
+      wrapper.find('[data-rule="reached"] [data-not-skippable]').exists(),
     ).toBe(false);
     expect(
-      wrapper.find('[data-rule="not_reached"] [data-not-excludable]').exists(),
+      wrapper.find('[data-rule="not_reached"] [data-not-skippable]').exists(),
     ).toBe(true);
   });
 
@@ -801,7 +801,7 @@ describe("how far a kind reaches", () => {
   });
 });
 
-describe("what keeps things out of a rule, on the rules page", () => {
+describe("what can be skipped for a check, on the rules page", () => {
   it("names the kinds, the entity by what it is", async () => {
     const { hass } = homeAssistant(
       [],
@@ -818,16 +818,16 @@ describe("what keeps things out of a rule, on the rules page", () => {
 
     const { wrapper } = await mountPanel(hass, "/rules");
 
-    const keptOutBy = (ruleId: string) =>
-      wrapper.find(`[data-rule="${ruleId}"] [data-kept-out-by]`);
-    expect(keptOutBy("automations").text()).toContain(
+    const skippable = (ruleId: string) =>
+      wrapper.find(`[data-rule="${ruleId}"] [data-skippable]`);
+    expect(skippable("automations").text()).toContain(
       "entity_names.automation>, <component.spook.config_panel.exclusions_page.kind_names.device>",
     );
-    expect(keptOutBy("templates").text()).toContain("kind_names.entity>");
-    expect(keptOutBy("templates").text()).toContain("kind_names.config_entry>");
-    expect(keptOutBy("energy").exists()).toBe(false);
+    expect(skippable("templates").text()).toContain("kind_names.entity>");
+    expect(skippable("templates").text()).toContain("kind_names.config_entry>");
+    expect(skippable("energy").exists()).toBe(false);
     expect(
-      wrapper.find('[data-rule="energy"] [data-not-excludable]').exists(),
+      wrapper.find('[data-rule="energy"] [data-not-skippable]').exists(),
     ).toBe(true);
   });
 });

@@ -92,7 +92,7 @@ const stateText = computed(() => {
     <div class="min-w-0 flex-1">
       <div
         v-if="lens"
-        class="font-mono text-[10px] tracking-wide text-dimmed uppercase"
+        class="text-xs font-medium tracking-wide text-muted uppercase"
         data-check-lens
       >
         {{ lens }}
@@ -105,7 +105,7 @@ const stateText = computed(() => {
     </div>
     <span
       v-if="gain"
-      class="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] font-semibold whitespace-nowrap text-primary tabular-nums"
+      class="shrink-0 rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-primary tabular-nums"
       :title="t('happiness.cheer.gain_title')"
       data-gain
     >
@@ -113,8 +113,8 @@ const stateText = computed(() => {
     </span>
     <span
       v-else-if="!finding"
-      class="shrink-0 font-mono text-[11px] whitespace-nowrap"
-      :class="check.state === 'failed' ? 'text-warning' : 'text-dimmed'"
+      class="shrink-0 text-xs whitespace-nowrap"
+      :class="check.state === 'failed' ? 'text-warning' : 'text-muted'"
     >
       {{ stateText }}
     </span>

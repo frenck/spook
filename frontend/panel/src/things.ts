@@ -118,3 +118,67 @@ export const groupThings = (
       ),
     }));
 };
+
+/** How the Things page names one finding. */
+export interface FindingName {
+  /** What a person calls it, or its ID when it has no name. */
+  name: string;
+  /** Whether the name is the ID itself, shown as the ID it is. */
+  raw: boolean;
+  /** The ID, under a name that is not the ID: what people search for. */
+  detail?: string;
+}
+
+// An entity ID, maybe behind the option it was found in, like
+// `temperature_entity_id:sensor.living_room_temperature`.
+const ENTITY_FINDING = /^(?:[a-z0-9_]+:)?([a-z0-9_]+\.[a-z0-9_]+)$/;
+
+// The ID the device registry gives a device.
+const DEVICE_ID = /^[0-9a-f]{32}$/;
+
+/**
+ * A finding the way a person reads it: the name first, the ID as the
+ * detail. A device that is gone has no name left: it says so, and keeps
+ * its ID. Anything else, like an icon or an area that is gone, is its ID.
+ */
+export const findingName = (
+  check: string,
+  finding: string,
+  hass: HomeAssistant,
+  goneDevice: string,
+): FindingName => {
+  if (check.includes("_device_") && DEVICE_ID.test(finding)) {
+    const device = hass.devices[finding];
+    if (!device) {
+      return { name: goneDevice, raw: false, detail: finding };
+    }
+
+    const name = device.name_by_user || device.name;
+    return name
+      ? { name, raw: false, detail: finding }
+      : { name: finding, raw: true };
+  }
+
+  if (check.includes("_area_")) {
+    const name = hass.areas[finding]?.name;
+    if (name) {
+      return { name, raw: false, detail: finding };
+    }
+  }
+
+  // An action is spelled like an entity, and a script has both: what is
+  // missing is the action, not the script's name.
+  const entityId = check.includes("_service_")
+    ? undefined
+    : ENTITY_FINDING.exec(finding)?.[1];
+  if (entityId) {
+    const friendlyName = hass.states[entityId]?.attributes.friendly_name;
+    if (typeof friendlyName === "string" && friendlyName) {
+      return { name: friendlyName, raw: false, detail: entityId };
+    }
+
+    return { name: entityId, raw: true };
+  }
+
+  return { name: finding, raw: true };
+};

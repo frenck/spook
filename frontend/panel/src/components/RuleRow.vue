@@ -4,7 +4,7 @@
  * went, and its switch.
  */
 import { timeAgo } from "@spook/shared/time";
-import { computed } from "vue";
+import { computed, onScopeDispose, ref, useId } from "vue";
 import { useNow } from "../composables/now";
 import { useStrings } from "../composables/strings";
 import { useHass } from "../hass";
@@ -83,9 +83,9 @@ const ENTITY_NAMES = new Set([
   "script",
 ]);
 
-// What on Spook's list keeps things out of this rule, in words: an
-// automation, a device, an area, a floor.
-const keptOutBy = computed(() =>
+// What on Spook's list this check skips, in words: an automation, a
+// device, an area, a floor.
+const skippable = computed(() =>
   props.rule.excluded_by
     .map((kind) =>
       kind === "entity" && ENTITY_NAMES.has(props.rule.domain)
@@ -94,6 +94,27 @@ const keptOutBy = computed(() =>
     )
     .join(", "),
 );
+
+// The key and what can be skipped are for the few who look for them: behind
+// a button, not a line under every check.
+const detailsOpen = ref(false);
+const detailsId = useId();
+
+const copied = ref(false);
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+const copyKey = async () => {
+  try {
+    await navigator.clipboard.writeText(props.rule.rule_id);
+  } catch {
+    // No clipboard outside a secure page: the key is there to select.
+    return;
+  }
+
+  copied.value = true;
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => (copied.value = false), 2000);
+};
+onScopeDispose(() => clearTimeout(copiedTimer));
 </script>
 
 <template>
@@ -178,23 +199,62 @@ const keptOutBy = computed(() =>
       </div>
       <div
         v-if="detail"
-        class="mt-0.5 font-mono text-[11px] break-words text-muted"
+        class="mt-0.5 text-xs break-words text-muted"
         data-detail
       >
         {{ detail }}
       </div>
-      <div class="mt-1 font-mono text-[11px] break-words text-dimmed">
-        <span class="break-all">{{ rule.rule_id }}</span>
-        <span v-if="!rule.excludable" data-not-excludable>
-          · {{ t("exclusions_page.not_excludable") }}</span
-        >
-        <span v-else-if="keptOutBy" data-kept-out-by>
-          · {{ t("exclusions_page.kept_out_by", { kinds: keptOutBy }) }}</span
-        >
+      <div
+        v-show="detailsOpen"
+        :id="detailsId"
+        class="mt-2 flex flex-col gap-1 rounded-md bg-elevated/60 px-3 py-2 text-xs text-muted"
+        data-rule-details
+      >
+        <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+          <span>{{ t("rules_page.key") }}</span>
+          <code
+            class="font-mono break-all text-default select-all"
+            data-rule-key
+            >{{ rule.rule_id }}</code
+          >
+          <UButton
+            size="xs"
+            variant="ghost"
+            color="neutral"
+            :icon="copied ? 'i-mdi-check' : 'i-mdi-content-copy'"
+            class="-my-1 p-0.5"
+            :ui="{ leadingIcon: 'size-3.5' }"
+            :aria-label="t('rules_page.copy_key')"
+            :title="t('rules_page.copy_key')"
+            data-copy-key
+            @click="copyKey"
+          />
+          <span role="status" class="text-primary">
+            <template v-if="copied">{{ t("rules_page.copied") }}</template>
+          </span>
+        </div>
+        <p v-if="!rule.excludable" data-not-skippable>
+          {{ t("rules_page.not_skippable") }}
+        </p>
+        <p v-else-if="skippable" data-skippable>
+          {{ t("rules_page.skippable", { kinds: skippable }) }}
+        </p>
       </div>
     </div>
 
     <div class="flex shrink-0 items-start gap-2">
+      <UButton
+        size="xs"
+        variant="ghost"
+        color="neutral"
+        :icon="detailsOpen ? 'i-mdi-information' : 'i-mdi-information-outline'"
+        :aria-label="t('rules_page.details', { name: rule.name })"
+        :title="t('rules_page.details', { name: rule.name })"
+        :aria-expanded="detailsOpen"
+        :aria-controls="detailsId"
+        data-rule-details-toggle
+        @click="detailsOpen = !detailsOpen"
+      />
       <UButton
         v-if="rule.documentation_url"
         :href="rule.documentation_url"
@@ -209,7 +269,7 @@ const keptOutBy = computed(() =>
         :title="t('rules_page.documentation')"
       />
       <span
-        class="mt-0.5 hidden min-w-6.5 text-right font-mono text-[11px] sm:inline"
+        class="mt-0.5 hidden min-w-6.5 text-right text-xs sm:inline"
         :class="
           rule.state === 'failed_to_set_up'
             ? 'text-error'

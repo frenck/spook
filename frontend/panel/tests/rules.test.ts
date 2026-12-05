@@ -401,6 +401,49 @@ describe("the rules page", () => {
   });
 });
 
+describe("the details of a check", () => {
+  it("keeps the key behind a button that says it opens", async () => {
+    const { hass } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/rules");
+
+    const row = wrapper.find(
+      '[data-rule="automation_unknown_area_references"]',
+    );
+    const toggle = row.find("[data-rule-details-toggle]");
+    const details = row.find("[data-rule-details]");
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    expect(toggle.attributes("aria-controls")).toBe(details.attributes("id"));
+    expect(details.isVisible()).toBe(false);
+
+    await toggle.trigger("click");
+
+    expect(toggle.attributes("aria-expanded")).toBe("true");
+    expect(details.isVisible()).toBe(true);
+    expect(row.find("[data-rule-key]").text()).toBe(
+      "automation_unknown_area_references",
+    );
+  });
+
+  it("copies the key", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const { hass } = homeAssistant([], RULES);
+    const { wrapper } = await mountPanel(hass, "/rules");
+
+    const row = wrapper.find(
+      '[data-rule="automation_unknown_area_references"]',
+    );
+    await row.find("[data-copy-key]").trigger("click");
+    await flushPromises();
+
+    expect(writeText).toHaveBeenCalledWith(
+      "automation_unknown_area_references",
+    );
+    expect(row.find('[role="status"]').text()).toContain("rules_page.copied");
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("the rules on Overview", () => {
   it("says how many rules are on, and links to them", async () => {
     const { hass } = homeAssistant([], RULES);

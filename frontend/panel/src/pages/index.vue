@@ -225,7 +225,7 @@ const cells = computed(() => [
               </span>
               <span
                 v-if="moodName"
-                class="font-mono text-xs tracking-wide text-primary"
+                class="text-xs tracking-wide text-primary"
                 data-mood-name
               >
                 {{ moodName }}
@@ -280,7 +280,7 @@ const cells = computed(() => [
           </template>
           <p
             v-if="confidence.length"
-            class="mt-2 font-mono text-[11px] text-dimmed"
+            class="mt-2 text-xs text-muted"
             data-confidence
           >
             {{ confidence.join(" · ") }}
@@ -296,9 +296,7 @@ const cells = computed(() => [
               size="sm"
               class="flex-1"
             />
-            <span
-              class="font-mono text-[11px] whitespace-nowrap text-muted tabular-nums"
-            >
+            <span class="text-xs whitespace-nowrap text-muted tabular-nums">
               {{ t("rule_health.scan.progress", progress) }}
             </span>
           </div>
@@ -335,7 +333,7 @@ const cells = computed(() => [
           <!-- Each part whole, and the second on a line of its own when a
                phone has no room for both. -->
           <span
-            class="flex flex-wrap justify-end gap-x-1 font-mono text-[11px] text-dimmed max-sm:justify-start"
+            class="flex flex-wrap justify-end gap-x-1 text-xs text-muted max-sm:justify-start"
             data-last-look
           >
             <template v-if="rulesReady">
@@ -350,7 +348,7 @@ const cells = computed(() => [
           </span>
           <span
             v-if="info"
-            class="font-mono text-[11px] whitespace-nowrap text-dimmed"
+            class="text-xs whitespace-nowrap text-muted"
             data-version
           >
             {{ t("overview.version", { version: info.version }) }}
@@ -385,7 +383,7 @@ const cells = computed(() => [
           >
             {{ cell.value }}
           </div>
-          <div class="mt-1.5 font-mono text-[11px] tracking-wide text-muted">
+          <div class="mt-1.5 text-xs text-muted">
             {{ cell.label }}
           </div>
         </div>

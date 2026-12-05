@@ -230,10 +230,7 @@ const change = async (switches: Record<string, boolean>) => {
              rules that do not show. The row has its own. -->
         <template v-if="!onlyRule" #aside>
           <div class="flex items-center gap-2.5">
-            <span
-              class="font-mono text-[11px] whitespace-nowrap text-dimmed"
-              data-count
-            >
+            <span class="text-xs whitespace-nowrap text-muted" data-count>
               {{
                 t("rules_page.group_count", {
                   on: group.on,
