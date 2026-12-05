@@ -35,7 +35,7 @@ class SpookTool(AbstractSpookTool):
         "entity. "
         "Use it when the energy dashboard or a history graph shows wrong, "
         "missing or jumping values, a repair names statistics, or the "
-        "Statistics page in the developer tools lists issues. "
+        "Statistics page under Settings, Tools lists issues. "
         "Grouped by kind, each with what the problem is and the fix "
         "in Home Assistant's own words, and where to do it. A statistic "
         "without a state that is 'known_to_home_assistant' belongs to a "
