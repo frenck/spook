@@ -15,6 +15,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from homeassistant.components import frontend
 from homeassistant.components.frontend import DATA_PANELS
 from homeassistant.core import CoreState
+from homeassistant.loader import async_get_integration
 from homeassistant.setup import async_setup_component
 
 from custom_components import spook
@@ -262,6 +263,7 @@ async def test_only_administrators_get_the_panel(
 
 async def test_a_new_build_busts_the_cache(
     hass: HomeAssistant,
+    monkeypatch: pytest.MonkeyPatch,
     static_path: Path,
     set_up_spook: MockConfigEntry,
 ) -> None:
@@ -271,6 +273,10 @@ async def test_a_new_build_busts_the_cache(
     of main stamped with a version keeps that one through every build. So
     the URL carries a hash of the build, or the browser keeps the old one.
     """
+    integration = await async_get_integration(hass, DOMAIN)
+    monkeypatch.setattr(
+        integration, "manifest", {**integration.manifest, "version": "4.0.0"}
+    )
     _build(static_path, "// Boo!\n")
     await _set_up(hass, set_up_spook)
     first = _spook_panel(hass).config["_panel_custom"]["module_url"]
@@ -281,7 +287,7 @@ async def test_a_new_build_busts_the_cache(
     second = _spook_panel(hass).config["_panel_custom"]["module_url"]
 
     assert first != second
-    assert "0.0.0" not in first
+    assert "4.0.0" not in first
 
 
 def _xray_item(hass: HomeAssistant) -> Any:
