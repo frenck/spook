@@ -22,6 +22,10 @@ own check reports, and through the recorder's own writers:
   their values stay as they are, like the Statistics page does it. Home
   Assistant only reports this problem for units it cannot convert, so
   there is never anything to convert.
+
+`spook__adjust_statistic` adjusts the sum of a meter from one moment on,
+the Adjust sum of Home Assistant's Developer tools, through the same
+recorder task. It has its own preview and token, of the hour it changes.
 """
 
 from __future__ import annotations
@@ -55,6 +59,7 @@ from .usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from datetime import datetime
 
     from homeassistant.core import HomeAssistant
     from homeassistant.util.json import JsonObjectType
@@ -325,7 +330,11 @@ def unit_refusal(look: StatisticsLook, statistic_id: str) -> str | None:
 
 
 async def _async_landed(
-    hass: HomeAssistant, start: Callable[[Callable[[], None]], None], what: str
+    hass: HomeAssistant,
+    start: Callable[[Callable[[], None]], None],
+    what: str,
+    *,
+    look_again: str = "Ask spook__statistics_problems again in a minute to see.",
 ) -> str | None:
     """Start a fix in the recorder; return why it is not known to have landed.
 
@@ -348,8 +357,7 @@ async def _async_landed(
         return (
             f"Spook asked the recorder to {what}, and it did not say it was "
             f"done within {FIX_TAKES_AT_MOST} seconds. It may still land, or it "
-            "may have failed. Ask spook__statistics_problems again in a "
-            "minute to see."
+            f"may have failed. {look_again}"
         )
     return None
 
@@ -387,3 +395,43 @@ async def async_set_unit(
         return await _async_landed(hass, _start, "change the unit")
     except HomeAssistantError as err:
         return f"Home Assistant did not take the unit: {err}. Nothing was changed."
+
+
+async def async_adjust_sum(
+    hass: HomeAssistant,
+    statistic_id: str,
+    start_time: datetime,
+    adjustment: float,
+    unit: str | None,
+) -> str | None:
+    """Adjust the sum from a moment on, the way Developer tools does.
+
+    Returns why it is not known to be done, None once it is.
+    """
+    instance = get_instance(hass)
+
+    def _start(on_done: Callable[[], None]) -> None:
+        # The websocket command lets a statistic without a unit be adjusted
+        # with None, which the recorder's typing does not say.
+        instance.async_adjust_statistics(
+            statistic_id,
+            start_time,
+            adjustment,
+            unit,  # type: ignore[arg-type]
+        )
+
+        # The adjustment does not say when it is done. The recorder works
+        # its queue in order, so a commit asked for after it lands after it.
+        if (commit := instance.async_get_commit_future()) is None:
+            on_done()
+            return
+        commit.add_done_callback(lambda _: on_done())
+
+    return await _async_landed(
+        hass,
+        _start,
+        "adjust the sum",
+        look_again=(
+            "Ask spook__adjust_statistic again without confirm in a minute to see."
+        ),
+    )
