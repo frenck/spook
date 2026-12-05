@@ -167,13 +167,15 @@ def _with_a_fix(finding: JsonObjectType) -> JsonObjectType:
     """Return a finding, with the swap to its one candidate when it has one.
 
     Only one: with more, or none, there is nothing to pick for the person.
-    Not one that differs in case only: the swap reads an entity ID in lower
-    case, and would find the two the same.
+    Not for a reference with capitals in it: the swap reads an entity ID in
+    lower case, and finds a place that wrote it otherwise nowhere, or, when
+    it differs in case only, the two the same.
     """
     candidates = finding.get("candidates")
     if not isinstance(candidates, list) or len(candidates) != 1:
         return finding
-    if candidates[0].get("reason") == "same_id_other_case":
+    reference = str(finding["reference"])
+    if reference != reference.lower():
         return finding
 
     return {

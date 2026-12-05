@@ -49,7 +49,8 @@ def _row(
     says which ones it is missing. Nothing else does: a backup kept only on
     this machine looks fine in a list of locations, until the machine dies.
     A location that could not be asked is not one it misses: it may well
-    be there.
+    be there. Nor is one whose integration is not loaded: it is not asked
+    at all, and the answer names it apart.
     """
     described = row(manager, backup)
     described["failed_locations"] = [
@@ -64,7 +65,9 @@ def _row(
     if missing := [
         {"id": agent_id, "name": location_name(manager, agent_id)}
         for agent_id in automatic_locations
-        if agent_id not in backup.agents and agent_id not in not_reached
+        if agent_id in manager.backup_agents
+        and agent_id not in backup.agents
+        and agent_id not in not_reached
     ]:
         described["missing_locations"] = missing
     return described

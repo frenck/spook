@@ -542,7 +542,7 @@ async def test_the_leak_notification_stays_while_a_sensor_is_missing(
 
     hass.states.async_set("binary_sensor.sink_leak", "on", moisture)
     hass.states.async_set("binary_sensor.boiler_leak", "off", moisture)
-    assert await _run() != ["clear_notification"]
+    assert await _run() == ["Water detected by sink leak."]
 
     hass.states.async_set("binary_sensor.sink_leak", "unavailable", moisture)
     assert await _run() == []

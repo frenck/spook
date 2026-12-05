@@ -277,17 +277,40 @@ def _on_dashboard_or_twice(
         row.warnings.append(estimate)
 
 
-def _settings(rows: list[Planned], settings: Iterable[Mapping[str, Any]]) -> None:
-    """Give the devices the names and the upstream devices asked for them."""
-    by_id = {row.entity_id: row for row in rows}
+def _settings(
+    rows: list[Planned],
+    settings: Iterable[Mapping[str, Any]],
+    aliases: Mapping[str, Planned],
+) -> None:
+    """Give the devices the names and the upstream devices asked for them.
+
+    A sensor that went off the plan because another one puts the same
+    energy sensor on is that same device, so its settings go to that one.
+    Two different answers for one device are no answer: it goes off too.
+    """
+    by_id = {row.entity_id: row for row in rows} | dict(aliases)
+    given: dict[tuple[str, str], str] = {}
     for setting in settings:
         row = by_id.get(str(setting["entity_id"]).strip().lower())
         if row is None:
             continue
-        if name := (setting.get("name") or "").strip():
-            row.name = name
-        if upstream := (setting.get("included_in") or "").strip().lower():
-            row.included_in = upstream
+
+        for field_name, value in (
+            ("name", (setting.get("name") or "").strip()),
+            ("included_in", (setting.get("included_in") or "").strip().lower()),
+        ):
+            if not value:
+                continue
+
+            first = given.setdefault((row.entity_id, field_name), value)
+            if first != value and row.status in (WILL_ADD, ALREADY):
+                row.skip(
+                    f"It was given two {field_name} settings, {first} and "
+                    f"{value}, as {row.entity_id} and as a sensor that stands "
+                    "for it. Give it one."
+                )
+                continue
+            setattr(row, field_name, value)
 
 
 def _resolve(row: Planned, rows: list[Planned]) -> Planned | None:
@@ -403,7 +426,9 @@ async def async_plan(
     seen: set[str] = set()
     # A power sensor and the energy sensor made from it put the same energy
     # sensor on: asked for both, it goes on once.
-    going_on: dict[str, str] = {}
+    going_on: dict[str, Planned] = {}
+    # The sensors taken off for that, and the one that puts it on instead.
+    aliases: dict[str, Planned] = {}
     for entity_id in entity_ids:
         row = _plan_sensor(hass, entity_id.strip().lower(), helpers, preferences)
         if row.entity_id in seen:
@@ -415,11 +440,13 @@ async def async_plan(
             continue
         if (first := going_on.get(row.energy_entity_id)) is not None:
             row.skip(
-                f"{row.energy_entity_id} goes on for {first} already, and once "
-                "is enough: twice would count the same energy twice."
+                f"{row.energy_entity_id} goes on for {first.entity_id} already, "
+                "and once is enough: twice would count the same energy twice. "
+                "Its settings go to that one."
             )
+            aliases[row.entity_id] = first
             continue
-        going_on[row.energy_entity_id] = row.entity_id
+        going_on[row.energy_entity_id] = row
 
     existing = [
         str(row.energy_entity_id)
@@ -442,7 +469,7 @@ async def async_plan(
 
     # The recorder was asked in between: read what is on the dashboard again.
     preferences = await async_preferences(hass)
-    _settings(rows, settings)
+    _settings(rows, settings, aliases)
     _check_upstream(rows, preferences)
     _names(hass, rows, preferences)
     return Plan(rows)

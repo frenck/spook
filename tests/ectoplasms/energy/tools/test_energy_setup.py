@@ -208,6 +208,85 @@ async def test_a_power_sensor_and_its_energy_sensor_go_on_once(
     ]
 
 
+async def test_the_settings_of_a_sensor_put_on_once_go_along(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the settings given for the name that went off go to the one that stays.
+
+    Both name one device. Part of the fridge as the energy sensor, it is
+    part of the fridge as the power sensor too, or the fridge counts its
+    energy a second time.
+    """
+    made = await call(
+        "spook__create_energy_sensor",
+        hass_admin_user,
+        entity_id="sensor.washing_machine_power",
+    )
+    preferences = before(energy)
+
+    result = await _setup(
+        call,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power", made.data["entity_id"]],
+        settings=[
+            {
+                "entity_id": made.data["entity_id"],
+                "included_in": "sensor.fridge_energy",
+                "name": "Washer",
+            }
+        ],
+    )
+
+    assert not result.error, result.data
+    first, second = _rows(result)
+    assert first["status"] == "added"
+    assert first["included_in"] == "sensor.fridge_energy"
+    assert first["name"] == "Washer"
+    assert second["status"] == "skipped"
+    assert energy.data is not None
+    assert energy.data["device_consumption"] == [
+        *preferences["device_consumption"],
+        {
+            "stat_consumption": made.data["entity_id"],
+            "stat_rate": "sensor.washing_machine_power",
+            "name": "Washer",
+            "included_in_stat": "sensor.fridge_energy",
+        },
+    ]
+
+
+async def test_two_answers_for_a_sensor_put_on_once(
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test two different settings for the two names of one device take it off."""
+    made = await call(
+        "spook__create_energy_sensor",
+        hass_admin_user,
+        entity_id="sensor.washing_machine_power",
+    )
+    preferences = before(energy)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.washing_machine_power", made.data["entity_id"]],
+        settings=[
+            {"entity_id": "sensor.washing_machine_power", "name": "Washer"},
+            {"entity_id": made.data["entity_id"], "name": "Laundry"},
+        ],
+    )
+
+    first, _ = result.data["plan"]
+    assert first["status"] == "skipped"
+    assert "two name settings, Washer and Laundry" in first["reason"]
+    assert "confirm" not in result.data
+    assert energy.data == preferences
+
+
 async def test_a_power_sensor_gone_unavailable_while_making_the_one_before(
     hass: HomeAssistant,
     hass_admin_user: MockUser,

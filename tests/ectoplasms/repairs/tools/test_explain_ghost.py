@@ -256,3 +256,40 @@ def test_a_candidate_in_other_case_gets_no_swap() -> None:
 
     # pylint: disable-next=protected-access
     assert explain_ghost._with_a_fix(finding) == finding  # noqa: SLF001
+
+
+def test_a_reference_with_capitals_gets_no_swap() -> None:
+    """Test a typo with capitals in it gets its candidate, but no swap.
+
+    spook__replace_reference reads the old entity ID in lower case, and
+    swaps only a place that wrote it that way: light.kitchenX it never finds.
+    """
+    finding = {
+        "reference": "light.kitchenX",
+        "status": "unknown",
+        "candidates": [
+            {"entity_id": "light.kitchen", "reason": "similar_name", "similarity": 0.9}
+        ],
+    }
+
+    # pylint: disable-next=protected-access
+    assert explain_ghost._with_a_fix(finding) == finding  # noqa: SLF001
+
+
+def test_a_lower_case_typo_gets_a_swap() -> None:
+    """Test a typo in lower case gets the swap to its one candidate."""
+    finding = {
+        "reference": "light.kitchenx",
+        "status": "unknown",
+        "candidates": [
+            {"entity_id": "light.kitchen", "reason": "similar_name", "similarity": 0.9}
+        ],
+    }
+
+    # pylint: disable-next=protected-access
+    fixed = explain_ghost._with_a_fix(finding)  # noqa: SLF001
+
+    assert fixed["replace_with"]["arguments"] == {
+        "old": "light.kitchenx",
+        "new": "light.kitchen",
+    }

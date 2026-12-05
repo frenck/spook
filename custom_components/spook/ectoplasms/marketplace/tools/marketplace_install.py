@@ -73,6 +73,42 @@ def _token(what: JsonObjectType) -> str:
     return fingerprint({key: value for key, value in what.items() if key != "stars"})
 
 
+def _listed(what: JsonObjectType, token: str | None) -> ToolResult:
+    """Return the list of what would be installed, with its confirm token.
+
+    Without a token for a repository that replaces a built-in and has no
+    release to pin: the person can say yes to that in the Marketplace only.
+    """
+    if token is None:
+        return ToolResult(
+            data={
+                "action": "nothing_installed",
+                **what,
+                "next": (
+                    "It takes the place of a built-in integration, and it "
+                    "has no release to pin: it installs whatever its default "
+                    "branch holds at that moment. This tool does not install "
+                    "that. Tell the person: if they want it, they install it "
+                    "in the Marketplace, which asks them."
+                ),
+            }
+        )
+
+    return ToolResult(
+        data={
+            "action": "nothing_installed",
+            **what,
+            "confirm": token,
+            "next": (
+                "Show the person what would be installed, who made it, and "
+                "whether it takes the place of a built-in integration. It "
+                "runs code from GitHub. Only when they agree, call again with "
+                "the same version and confirm set to this confirm token."
+            ),
+        }
+    )
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookMarketplaceTool):
@@ -93,7 +129,9 @@ class SpookTool(AbstractSpookMarketplaceTool):
         "a confirm token. Show that to the person. Only after they agree, "
         "call again with the same version and confirm set to that token. It "
         "refuses when anything in the list changed since, like a new "
-        "release. The result says whether Home "
+        "release. A repository without releases that replaces a built-in "
+        "integration is not installed here: the Marketplace asks for that "
+        "itself. The result says whether Home "
         "Assistant needs a restart; this tool never restarts it. Use "
         "spook__marketplace_set_version for something already installed."
     )
@@ -166,24 +204,6 @@ class SpookTool(AbstractSpookMarketplaceTool):
         what = await _async_what_comes(repository, version)
         token = _token(what)
 
-        if (confirm := args.get("confirm")) is None:
-            return ToolResult(
-                data={
-                    "action": "nothing_installed",
-                    **what,
-                    "confirm": token,
-                    "next": (
-                        "Show the person what would be installed, who made "
-                        "it, and whether it takes the place of a built-in "
-                        "integration. It runs code from GitHub. Only when "
-                        "they agree, call again with the same version and "
-                        "confirm set to this confirm token."
-                    ),
-                }
-            )
-        if confirm != token:
-            return error(_NOT_WHAT_WAS_SHOWN)
-
         # Asked for the newest, the Marketplace refreshes the repository
         # first and would take a release that came out since. The version
         # the list showed is the one the person agreed to. Without releases
@@ -192,12 +212,23 @@ class SpookTool(AbstractSpookMarketplaceTool):
         if to_install is None and repository.display_version_or_commit == "version":
             to_install = repository.display_available_version or None
 
+        # Unpinned, the install takes whatever the branch holds by then,
+        # which can declare another built-in than the one the list named.
+        # A yes to the list is no yes to that, so it hands out no token.
+        unpinned_replacement = bool(what["replaces_built_in"]) and to_install is None
+        if (confirm := args.get("confirm")) is None or unpinned_replacement:
+            return _listed(what, None if unpinned_replacement else token)
+        if confirm != token:
+            return error(_NOT_WHAT_WAS_SHOWN)
+
         return await async_install(
             hass,
             repository,
             action="installed",
             version=to_install,
             confirm_replace_built_in=(
-                version is None and bool(what["replaces_built_in"])
+                version is None
+                and to_install is not None
+                and bool(what["replaces_built_in"])
             ),
         )

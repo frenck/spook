@@ -332,7 +332,8 @@ async def test_a_backup_missing_from_an_automatic_location(
 
     The real case: kept on this machine only, while the automatic backups
     go to the cloud and Backblaze B2 too. A location whose integration is
-    not loaded is named, so the gap has a reason.
+    not loaded is not asked, so no backup is said to miss it: older ones
+    may well be there. It is named apart instead.
     """
     automatic_backups.backup_agents["backblaze_b2.bucket"] = SimpleNamespace(
         name="Backblaze B2"
@@ -356,7 +357,6 @@ async def test_a_backup_missing_from_an_automatic_location(
     newest, middle, _ = result.data["backups"]
     assert newest["missing_locations"] == [
         {"id": "backblaze_b2.bucket", "name": "Backblaze B2"},
-        {"id": "cloud.cloud", "name": "cloud.cloud"},
     ]
     assert "missing_locations" not in middle
     assert result.data["automatic_backup_locations_not_available"] == ["cloud.cloud"]

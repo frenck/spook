@@ -23,6 +23,9 @@ from homeassistant.core import callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
+from custom_components.spook.ectoplasms.marketplace.tools import (
+    marketplace_install,
+)
 import pytest
 from tests.ectoplasms.marketplace.conftest import fake_install
 
@@ -300,6 +303,92 @@ async def test_install_of_a_version_agrees_to_no_built_in(
     repository.data.installed = False
     await _install(call, hass_admin_user, repository="someone/better-light")
     assert confirmed == [False, True]
+
+
+async def test_install_of_a_branch_replaces_no_built_in(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a repository without releases never replaces a built-in here.
+
+    It installs whatever its default branch holds by then, refreshed first.
+    A new commit can declare sun where the list named light. The person
+    never saw that, so the list hands out no token to agree with.
+    """
+    repository = add_repository(
+        "someone/branch-light",
+        domain="light",
+        releases=False,
+        last_version=None,
+        published_tags=[],
+        last_commit="abc1234",
+    )
+    confirmed: list[bool] = []
+
+    async def _async_install_repository(_ref: str | None) -> None:
+        # pylint: disable-next=protected-access
+        confirmed.append(repository._replace_built_in_confirmed)  # noqa: SLF001
+        repository.data.installed = True
+
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001
+
+    listed = await call(_NAME, hass_admin_user, repository="someone/branch-light")
+
+    assert not listed.error
+    assert listed.data["replaces_built_in"] is True
+    assert listed.data["domain"] == "light"
+    assert "confirm" not in listed.data
+    assert "in the Marketplace" in listed.data["next"]
+
+    # The token the list would have had, had it handed one out.
+    shown = {
+        key: value
+        for key, value in listed.data.items()
+        if key not in ("action", "next")
+    }
+    # pylint: disable-next=protected-access
+    token = marketplace_install._token(shown)  # noqa: SLF001
+    result = await call(
+        _NAME, hass_admin_user, repository="someone/branch-light", confirm=token
+    )
+
+    assert not confirmed
+    assert result.data["action"] == "nothing_installed"
+    assert not repository.data.installed
+
+
+async def test_install_of_a_branch_without_a_built_in(
+    hass_admin_user: MockUser, add_repository: AddRepository, call: CallTool
+) -> None:
+    """Test a repository without releases installs its branch, agreeing to nothing.
+
+    Should the branch declare a built-in by the time it is installed, the
+    Marketplace asks about that itself.
+    """
+    repository = add_repository(
+        "someone/branch-thing",
+        domain="thing",
+        releases=False,
+        last_version=None,
+        published_tags=[],
+        last_commit="abc1234",
+    )
+    calls: list[tuple[str | None, bool]] = []
+
+    async def _async_install_repository(ref: str | None) -> None:
+        calls.append(
+            # pylint: disable-next=protected-access
+            (ref, repository._replace_built_in_confirmed)  # noqa: SLF001
+        )
+        repository.data.installed = True
+
+    # pylint: disable-next=protected-access
+    repository._async_install_repository = _async_install_repository  # noqa: SLF001
+
+    result = await _install(call, hass_admin_user, repository="someone/branch-thing")
+
+    assert not result.error, result.data
+    assert calls == [(None, False)]
 
 
 async def test_install_tells_core_finding_a_built_in(
