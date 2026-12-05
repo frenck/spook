@@ -131,7 +131,7 @@ const openEnergy = (event: MouseEvent) => {
       <h2
         class="flex items-center gap-2 font-display text-2xl font-bold text-highlighted"
       >
-        <UIcon :name="areaIcon(area.icon)" class="size-6 text-muted" />
+        <UIcon :name="areaIcon(area.icon)" class="size-6 shrink-0 text-muted" />
         {{ area.name }}
       </h2>
       <p class="text-[13.5px] text-muted">{{ devicesLine }}</p>

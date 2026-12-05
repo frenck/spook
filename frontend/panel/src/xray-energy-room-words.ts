@@ -40,10 +40,11 @@ export const tileWords = (
   language: string,
   t: Translate,
 ): { value?: string; sub?: string } => {
+  // A source says what it gives or takes, without a sign.
   const amount =
     device.value === null
       ? undefined
-      : amountText(device.value, when, language);
+      : amountText(Math.abs(device.value), when, language);
   // A lower bound says so wherever it shows, not only to a screen reader.
   const value =
     amount !== undefined && device.atLeast
@@ -54,7 +55,13 @@ export const tileWords = (
     case "nothing":
       return { sub: t("xray.energy.room.tile.nothing") };
     case "source":
-      return { value, sub: t("xray.energy.room.tile.source") };
+      return {
+        value,
+        sub:
+          device.value !== null && device.value < 0
+            ? t("xray.energy.room.tile.source_taking")
+            : t("xray.energy.room.tile.source"),
+      };
     case "not_counted":
       return { value, sub: t("xray.energy.room.tile.not_counted") };
     default:
@@ -89,13 +96,24 @@ export const deviceLabel = (
   const value =
     device.value === null
       ? undefined
-      : amountText(device.value, when, language);
+      : amountText(Math.abs(device.value), when, language);
 
   if (device.role === "nothing") {
     said.push(t("xray.energy.room.device.nothing"));
     return said.join(" ");
   }
-  if (value !== undefined) {
+  if (value !== undefined && device.role === "source") {
+    // Supply, not use: what it gives the home, or takes, like a battery
+    // that charges.
+    said.push(
+      t(
+        device.value! < 0
+          ? "xray.energy.room.device.source_takes"
+          : "xray.energy.room.device.source_gives",
+        { value },
+      ),
+    );
+  } else if (value !== undefined) {
     said.push(
       device.atLeast
         ? t("xray.energy.room.device.at_least", { value })
