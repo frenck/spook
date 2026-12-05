@@ -287,6 +287,8 @@ def _settings(
     A sensor that went off the plan because another one puts the same
     energy sensor on is that same device, so its settings go to that one.
     Two different answers for one device are no answer: it goes off too.
+    Not a device on the dashboard already: it keeps what it has there, so
+    two answers change nothing, and it stays there for what is part of it.
     """
     by_id = {row.entity_id: row for row in rows} | dict(aliases)
     given: dict[tuple[str, str], str] = {}
@@ -303,7 +305,9 @@ def _settings(
                 continue
 
             first = given.setdefault((row.entity_id, field_name), value)
-            if first != value and row.status in (WILL_ADD, ALREADY):
+            if first != value and row.status == ALREADY:
+                continue
+            if first != value and row.status == WILL_ADD:
                 row.skip(
                     f"It was given two {field_name} settings, {first} and "
                     f"{value}, as {row.entity_id} and as a sensor that stands "

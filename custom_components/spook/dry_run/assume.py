@@ -173,6 +173,19 @@ def state_of(hass: HomeAssistant, entity_id: str) -> State | None:
     return hass.states.get(entity_id)
 
 
+def glance_at(hass: HomeAssistant, entity_id: str) -> State | None:
+    """Return the state the dry run sees for an entity, without reading it.
+
+    For Spook's own bookkeeping, like which groups hold an entity: that
+    walks the whole house, and would mark every assumption as read.
+    """
+    if (assumed := _ASSUMED.get()) is not None and (
+        state := assumed.states.get(entity_id)
+    ) is not None:
+        return state
+    return hass.states.get(entity_id)
+
+
 @contextmanager
 def pretending() -> Iterator[None]:
     """Let Home Assistant's own code read the pretended states, inside.

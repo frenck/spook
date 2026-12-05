@@ -287,6 +287,40 @@ async def test_two_answers_for_a_sensor_put_on_once(
     assert energy.data == preferences
 
 
+async def test_two_names_for_a_device_on_the_dashboard_already(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test two names for a device on the dashboard leave it, and what is part of it.
+
+    It keeps what it has there whatever it is asked, so two answers change
+    nothing. Taking it off the plan would take a new device part of it
+    along, while it stays right where it is.
+    """
+    estimate = add_powercalc_energy(hass, "hue_estimate", "Washing machine")
+    preferences = before(energy)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_ids=["sensor.fridge_energy", estimate],
+        settings=[
+            {"entity_id": "sensor.fridge_energy", "name": "Fridge"},
+            {"entity_id": "sensor.fridge_energy", "name": "Cooler"},
+            {"entity_id": estimate, "included_in": "sensor.fridge_energy"},
+        ],
+    )
+
+    assert not result.error, result.data
+    fridge, hue = result.data["plan"]
+    assert fridge["status"] == "already_on_dashboard"
+    assert hue["status"] == "will_add"
+    assert hue["included_in"] == "sensor.fridge_energy"
+    assert energy.data == preferences
+
+
 async def test_a_power_sensor_gone_unavailable_while_making_the_one_before(
     hass: HomeAssistant,
     hass_admin_user: MockUser,

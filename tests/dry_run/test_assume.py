@@ -150,6 +150,37 @@ async def test_a_target_reads_the_assumed_group_members(
     assert assumed["assume"] == {"read": ["group.downstairs"], "not_read": []}
 
 
+async def test_a_change_taints_the_assumed_group(hass: HomeAssistant) -> None:
+    """Test a change taints the groups an entity is in by their assumed members.
+
+    The downstairs group holds the lounge, assumed to hold the hall. A call
+    on the hall changes the group too, so a later read of the group is
+    unknown. Working out which groups hold the hall reads no assumption:
+    the coffee machine, assumed and never read, stays not read.
+    """
+    hass.states.async_set("group.downstairs", "on", {"entity_id": ["light.lounge"]})
+
+    answer = await dry_run(
+        hass,
+        automation(
+            {"action": "light.turn_on", "target": {"entity_id": "group.downstairs"}},
+            _is("group.downstairs", "on"),
+        ),
+        assume={
+            "group.downstairs": {"attributes": {"entity_id": ["light.hall"]}},
+            "switch.coffee": "on",
+        },
+    )
+
+    assert "changes" in answer["steps"][0]["entities"]["light.hall"]
+    assert answer["ends"] == "cannot_tell"
+    assert answer["why"] == "it reads group.downstairs, which action/0 changes"
+    assert answer["assume"] == {
+        "read": ["group.downstairs"],
+        "not_read": ["switch.coffee"],
+    }
+
+
 async def test_an_earlier_change_still_wins(hass: HomeAssistant) -> None:
     """Test an assumption is the state now, not after a step changes it.
 

@@ -210,7 +210,10 @@ lines:
       class across the whole house, without a target, leaves things out
       again, and rides out a short dropout with blip_tolerance. So
       device_class: door alone is every door in the entity registry, the
-      one added next year included. A door sensor without a unique ID is
+      one added next year and hidden ones included, but no configuration
+      or diagnostic entity. Add a domain, like domain: binary_sensor, and
+      those are in it too. A disabled door has no state, so it fires once
+      it is enabled. A door sensor without a unique ID is
       not in it, not even named as a target: the device class comes from
       the entity registry. Give that one its own spook.state_changed
       trigger, with the sensor as the target and no device_class, which
