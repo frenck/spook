@@ -264,8 +264,8 @@
     },
     {
       "id": "entity-came-back",
-      "hash": "4381779083ce2a6f",
-      "source": "17071d04e133565e",
+      "hash": "627d28f4cf9f34e0",
+      "source": "e09278bc6c9b4a28",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -302,7 +302,7 @@
         "string": "chaîne"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "device-added",
@@ -407,8 +407,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "3155fa204c3f0481",
-      "source": "5de7a67d8ea1e2d2",
+      "hash": "e27f4d96339623b7",
+      "source": "ccbb82b045005f71",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -443,7 +443,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "position-reached",
@@ -564,8 +564,8 @@
     },
     {
       "id": "target-temperature-reached",
-      "hash": "3cb64f3f4d7a0259",
-      "source": "01ea680097faed16",
+      "hash": "f0aa42e205460713",
+      "source": "189fbe28465c31a9",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -595,10 +595,11 @@
         "default / example": "par défaut / exemple",
         "Spook's influence": "influence de Spook",
         "newly added trigger": "nouveau déclencheur",
-        "float": "nombre décimal"
+        "float": "nombre décimal",
+        "number": "nombre"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "update-installed",
@@ -753,8 +754,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "94024b016cff75b1",
-      "source": "d654229687fc88f9",
+      "hash": "6f3f7a851402d0dc",
+      "source": "719b49a586c858a2",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -785,7 +786,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "all-of-these-happened",

@@ -268,8 +268,8 @@
     },
     {
       "id": "entity-came-back",
-      "hash": "a7bd6ced94bf4d04",
-      "source": "17071d04e133565e",
+      "hash": "56fc1eb8a105c075",
+      "source": "e09278bc6c9b4a28",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -306,7 +306,7 @@
         "string": "文字列"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "device-added",
@@ -412,8 +412,8 @@
     },
     {
       "id": "integration-failed-to-set-up",
-      "hash": "9bd4602298b7d426",
-      "source": "5de7a67d8ea1e2d2",
+      "hash": "930b7af1b9ed7b89",
+      "source": "ccbb82b045005f71",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -449,7 +449,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "position-reached",
@@ -572,8 +572,8 @@
     },
     {
       "id": "target-temperature-reached",
-      "hash": "fedadd92d311ebff",
-      "source": "01ea680097faed16",
+      "hash": "97d75ae28db8f104",
+      "source": "189fbe28465c31a9",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -607,7 +607,7 @@
         "float": "浮動小数点数"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "update-installed",
@@ -765,8 +765,8 @@
     },
     {
       "id": "somebody-signed-in",
-      "hash": "b19e6126664a2be4",
-      "source": "d654229687fc88f9",
+      "hash": "49b5c9c4d4c267ee",
+      "source": "719b49a586c858a2",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -783,6 +783,7 @@
         "script": "スクリプト",
         "trigger": "トリガー",
         "user": "ユーザー",
+        "zone": "ゾーン",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",
@@ -799,7 +800,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "all-of-these-happened",
