@@ -7,7 +7,10 @@ from datetime import timedelta
 import re
 from typing import TYPE_CHECKING
 
-from pytest_homeassistant.common import async_fire_time_changed
+from pytest_homeassistant.common import (
+    async_fire_time_changed,
+    setup_test_component_platform,
+)
 from pytest_homeassistant.components.recorder.common import async_wait_purge_done
 
 from homeassistant.components.person import async_create_person
@@ -20,6 +23,7 @@ from custom_components.spook.why_tools import MAX_DEPTH
 
 import pytest
 from tests.ectoplasms.homeassistant.tools.why_house import (
+    Light,
     async_automations,
     async_lights,
     async_recorded,
@@ -501,3 +505,110 @@ async def test_a_later_attribute_change_is_not_dated_back(
         hass.states.get(_HALLWAY).last_updated
     ).isoformat(timespec="seconds")
     assert "attribute" in result.data["notes"][-1]
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_unloaded_light_is_not_the_device(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test the state Home Assistant writes for an unloaded light is told.
+
+    Unloading a registered entity leaves a state Home Assistant writes
+    itself: unavailable, marked as restored, in a context of its own and
+    without a user, just like what a device reports.
+    """
+    lights = await async_lights(hass, "Hallway")
+    await lights["Hallway"].platform.async_reset()
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    assert result.data["chain"][0]["to"] == "unavailable"
+    end = result.data["end"]
+    assert end["kind"] == "not_loaded"
+    assert end["entity_id"] == _HALLWAY
+    assert end["rests_on"] == ["live_state"]
+    assert "marked it unavailable itself, as restored" in end["explanation"]
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_reload_of_a_registered_light_is_not_only_the_device(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a light back after a reload says it can be the reload.
+
+    The recorder leaves out the restored mark of the state before, so a
+    reload and a device that reconnects cannot be told apart, and both are
+    named.
+    """
+    lights = await async_lights(hass, "Hallway")
+    platform = lights["Hallway"].platform
+    await platform.async_reset()
+    await hass.async_block_till_done()
+    await platform.async_add_entities([Light("Hallway")])
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    [change] = result.data["chain"]
+    assert change["from"] == "unavailable"
+    assert change["to"] == "off"
+    end = result.data["end"]
+    assert end["kind"] == "back_from_unavailable"
+    assert (
+        "the device reconnecting, or its integration being set up again"
+        in (end["explanation"])
+    )
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_light_added_again_after_its_removal(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a light without a registry entry, added again, ends at that.
+
+    Unloading it removes its state, and the recorder keeps that removal.
+    """
+    light = Light("Hallway", registered=False)
+    setup_test_component_platform(hass, "light", [light])
+    assert await async_setup_component(hass, "light", {"light": {"platform": "test"}})
+    await hass.async_block_till_done()
+
+    platform = light.platform
+    await platform.async_reset()
+    await hass.async_block_till_done()
+    assert hass.states.get(_HALLWAY) is None
+
+    await platform.async_add_entities([Light("Hallway", registered=False)])
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    [change] = result.data["chain"]
+    assert change["to"] == "off"
+    end = result.data["end"]
+    assert end["kind"] == "set_up_again"
+    assert end["entity_id"] == _HALLWAY
+    assert end["removed"]
+    assert end["rests_on"] == ["live_state", "recorder_state"]
+    assert "added again" in result.data["summary"]
+
+
+@pytest.mark.usefixtures("recorder_mock", "hallway")
+async def test_back_from_unavailable_says_both(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a light that comes back on the network is not called a reload.
+
+    It is not called the device alone either: the records cannot tell.
+    """
+    light = hass.data["light"].get_entity(_HALLWAY)
+    light.make_unavailable()
+    await hass.async_block_till_done()
+    light.make_available()
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id=_HALLWAY)
+
+    assert result.data["chain"][0]["from"] == "unavailable"
+    assert result.data["end"]["kind"] == "back_from_unavailable"

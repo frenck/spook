@@ -122,8 +122,11 @@ async def test_the_automation_was_off(
     assert findings["was_off"]["state"] == "off"
     assert findings["was_off"]["rests_on"] == ["recorder_state"]
     assert "never_triggered" in findings
+    assert result.data["automations"][0]["verdict"] == "off"
     assert re.match(
-        r"Porch motion was off from (today|yesterday) at ", result.data["summary"]
+        r"Porch did not change in the window\. "
+        r"Porch motion was off from (today|yesterday) at ",
+        result.data["summary"],
     )
 
 
@@ -153,7 +156,9 @@ async def test_a_condition_said_no(
     assert finding["rests_on"] == ["trace"]
     assert finding["trace_id"].startswith("automation:")
     assert "never_triggered" not in _findings(result)
+    assert result.data["automations"][0]["verdict"] == "condition_failed"
     assert result.data["summary"] == (
+        "Porch did not change in the window. "
         "Porch motion ran, but the condition that Dark is on said no: Dark was off."
     )
 
@@ -184,6 +189,7 @@ async def test_it_never_triggered(
     assert watched["deduction"] == "Porch motion never became on"
     assert "recorder_state" in finding["rests_on"]
     assert result.data["automations"][0]["runs_in_window"] == 0
+    assert result.data["automations"][0]["verdict"] == "did_not_trigger"
 
 
 @pytest.mark.usefixtures("recorder_mock")
@@ -264,7 +270,10 @@ async def test_nothing_acts_on_it(
 
     assert not result.error
     assert result.data["automations"] == []
-    assert result.data["summary"].startswith("No automation acts on Porch")
+    assert result.data["entity_changed"] is False
+    assert result.data["summary"].startswith(
+        "Porch did not change in the window. No automation acts on Porch"
+    )
 
 
 @pytest.mark.usefixtures("recorder_mock", "porch")
@@ -299,6 +308,57 @@ async def test_through_a_script_and_an_area(
     acted = _findings(result)["acted"]
     assert acted["action"] == "light.turn_on"
     assert acted["at_step"] == "action/0 > script.welcome: sequence/0"
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_runs_without_a_trace_are_not_nothing_on_record(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test runs the recorder saw are told, when their traces are gone.
+
+    Traces are saved when Home Assistant stops: after a crash, the runs are
+    in the recorder and no trace of them is kept. The count and the summary
+    come from the same records, so they never disagree.
+    """
+    await async_automations(hass, _porch_automation())
+    await _motion(hass, "on")
+    hass.data[DATA_TRACE].clear()
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    [row] = result.data["automations"]
+    assert row["runs_in_window"] == 1
+    finding = _findings(result)["ran_without_trace"]
+    assert finding["detail"] == (
+        "It started its actions once in the window, and no trace of those "
+        "runs is kept, so what they did to Porch is not known."
+    )
+    assert finding["rests_on"] == ["recorder_event", "trace"]
+    assert row["verdict"] == "cannot_tell"
+    assert "nothing on record" not in result.data["summary"]
+    assert result.data["summary"] == (
+        "Porch did change in the window, once, the last time to on "
+        f"{why_tools.spoken_time(result.data['entity_changes'][0]['when'])}. "
+        "Porch motion started its actions once in the window, and no trace "
+        "of those runs is kept, so what they did to Porch is not known."
+    )
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_it_acted_and_the_light_changed(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test it first says the light did change, then what turned it on."""
+    await async_automations(hass, _porch_automation())
+    await _motion(hass, "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    assert result.data["entity_changed"] is True
+    [change] = result.data["entity_changes"]
+    assert change["to"] == "on"
+    assert result.data["automations"][0]["verdict"] == "acted"
+    assert result.data["summary"].startswith("Porch did change in the window, once")
 
 
 @pytest.mark.usefixtures("recorder_mock", "porch")
