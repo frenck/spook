@@ -8,10 +8,13 @@ shaped like the one Home Assistant ships: a name with its keywords.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
 from typing import TYPE_CHECKING
 
 from custom_components.spook import icon_search, static_files
+from custom_components.spook.ectoplasms.homeassistant.tools import search_icons
 from custom_components.spook.icon_search import keyword_language, split_keywords
 import pytest
 from tests.icon_helpers import install_frontend, uninstall_frontend
@@ -205,3 +208,35 @@ def test_the_keywords_ship_with_the_integration() -> None:
     assert folder.is_symlink()
     assert folder.resolve().parts[-3:] == ("design", "icons", "keywords")
     assert (folder / "nl.json").is_file()
+
+
+@pytest.mark.usefixtures("frontend", "bundle")
+async def test_a_cancelled_search_leaves_the_read_to_the_next(
+    call: CallTool, hass_admin_user: MockUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a search cancelled while the icons are read does not break the next.
+
+    The read is shared: cancelling one search must not cancel it under the
+    others, or leave a cancelled read behind for every search after.
+    """
+    reading = threading.Event()
+    go_on = threading.Event()
+    read = search_icons.read_icon_sets
+
+    def slow_read(*args: object, **kwargs: object) -> icon_search.IconSets:
+        reading.set()
+        go_on.wait(5)
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(search_icons, "read_icon_sets", slow_read)
+
+    first = asyncio.ensure_future(call(_TOOL, hass_admin_user, queries=["lamp"]))
+    assert await asyncio.to_thread(reading.wait, 5)
+    first.cancel()
+    go_on.set()
+    with pytest.raises(asyncio.CancelledError):
+        await first
+
+    result = await call(_TOOL, hass_admin_user, queries=["lamp"])
+
+    assert "mdi:lamp" in _icons(result)

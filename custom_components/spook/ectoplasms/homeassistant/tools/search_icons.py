@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from functools import partial
 from typing import TYPE_CHECKING, Any, override
 
@@ -17,8 +18,6 @@ from ....llm_tools import READ_ONLY, AbstractSpookTool, conversation_language, e
 from ....word_matching import has_words
 
 if TYPE_CHECKING:
-    import asyncio
-
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
@@ -64,7 +63,16 @@ async def _async_icon_sets(
         loading = loaded[key] = hass.async_add_executor_job(
             partial(read_icon_sets, language, with_spook=with_spook)
         )
-    return await loading
+
+    # Shared by every search that asks while it reads: one search being
+    # cancelled must not cancel the read under the others, or the next.
+    try:
+        return await asyncio.shield(loading)
+    except Exception:
+        # A read that failed is tried again next time, not remembered.
+        if loaded.get(key) is loading:
+            del loaded[key]
+        raise
 
 
 def _row(icon: Icon) -> JsonObjectType:
