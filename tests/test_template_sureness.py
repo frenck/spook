@@ -269,6 +269,10 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% macro m(e) %}ok{% endmacro %}{{ m('light.a') }}",
         "{% set unused | lower %}x{% endset %}",
         "{{ ['A', 'B'][0].lower() }}",
+        (
+            "{% macro m(caller=states(trigger.payload)) %}{{ caller() }}{% endmacro %}"
+            "{% call m() %}x{% endcall %}"
+        ),
         "{{ ['light.a'] | map('states') | list }}",
         "{% set x = states('sensor.a') %}{{ x.lower() }}",
         "{% set s = trigger.to_state %}{{ s.entity_id.startswith('light.') }}",
@@ -394,6 +398,14 @@ def test_an_operator_that_makes_text_is_no_number(
         (
             "{% macro m(returns) %}{{ returns('light.' ~ room) }}{% endmacro %}"
             "{{ m(has_value) }}"
+        ),
+        # The default of `returns` or `caller` a plain call runs.
+        "{% macro m(returns=states(trigger.payload)) %}ok{% endmacro %}{{ m() }}",
+        "{% macro m(caller=states(trigger.payload)) %}ok{% endmacro %}{{ m() }}",
+        # What a mapping holds, with the names in force where it is written.
+        (
+            "{% set inner = {'lower': is_state} %}{% set f = {'inner': inner} %}"
+            "{% set inner = 'text' %}{{ f.inner.lower(trigger.payload, 'on') }}"
         ),
         # A member of an item of a list the template writes.
         "{{ [{'lower': is_state}][0].lower(trigger.payload, 'on') }}",

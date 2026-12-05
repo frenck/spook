@@ -2273,6 +2273,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._namespace_sets: set[tuple[str, str]] = set()
         # Where a call spreads a list or a mapping into a macro, and which.
         self._spread_into: list[tuple[_Context, str]] = []
+        # The defaults of `caller` and `returns` a call runs because it is
+        # no call block or `as_function`: for the doubt only, by where.
+        self._runs_for_doubt: defaultdict[_Context, set[_Context]] = defaultdict(set)
+        # The calls of call blocks, by identity: they hand over `caller`.
+        self._block_calls: set[int] = set()
         # The names called that nothing in the template gives a value, where,
         # in the order they are met. And which contexts each context runs.
         self._called: dict[tuple[_Context, str], None] = {}
@@ -2389,20 +2394,29 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Return the contexts that may run: those reached, and what a spread may run.
 
         A call that spreads into a macro may run any of its defaults, and
-        whatever those call in turn. Not reached as far as the repairs go:
-        which ones run, nobody can tell. For the doubt, any may.
+        whatever those call in turn. So may the default of `caller` or
+        `returns` a call does not hand over. Not reached as far as the
+        repairs go: which ones run, nobody can tell. For the doubt, any may.
         """
         maybe = set(reached)
         while (
-            more := {
-                ("default", macro, parameter.name)
-                for where, macro in self._spread_into
-                if where in maybe
-                for definition in self._macros.get(macro, [])
-                for parameter in definition.args[
-                    len(definition.args) - len(definition.defaults) :
-                ]
-            }
+            more := (
+                {
+                    ("default", macro, parameter.name)
+                    for where, macro in self._spread_into
+                    if where in maybe
+                    for definition in self._macros.get(macro, [])
+                    for parameter in definition.args[
+                        len(definition.args) - len(definition.defaults) :
+                    ]
+                }
+                | {
+                    context
+                    for where, runs in self._runs_for_doubt.items()
+                    if where in maybe
+                    for context in runs
+                }
+            )
             - maybe
         ):
             maybe |= more
@@ -2640,6 +2654,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         does. One whose macro is no macro here never runs as far as this
         can tell.
         """
+        self._block_calls.add(id(node.call))
         self._expression(node.call, env)
         # What it writes is what the macro writes, the body among it: not
         # followed, like `{{ m() }}`.
@@ -3122,17 +3137,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 # `f.inner`, where `f` is `{'inner': {...}}`: what it holds
                 # under that key.
                 seen.add(id(value))
-                waiting.extend(
-                    (held, where)
-                    for held in self._held_under(value.node, value.attr, where)
-                )
+                waiting.extend(self._held_under(value.node, value.attr, where))
             elif isinstance(value, nodes.Getitem) and id(value) not in seen:
                 # `f['inner']` the same, and `items[0]` any item.
                 seen.add(id(value))
                 key = value.arg.value if isinstance(value.arg, nodes.Const) else None
                 waiting.extend(
-                    (held, where)
-                    for held in self._held_under(
+                    self._held_under(
                         value.node, key if isinstance(key, str) else None, where
                     )
                 )
@@ -3140,29 +3151,30 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
     def _held_under(
         self, node: nodes.Node, key: str | None, env: _Env | None
-    ) -> list[nodes.Node]:
+    ) -> list[tuple[nodes.Node, _Env | None]]:
         """Return what a container the template writes holds under a key.
 
         Under no key the reader can tell, like `[0]`, anything it holds.
+        Each with the names in force where the container is written.
         """
-        held: list[nodes.Node] = []
+        held: list[tuple[nodes.Node, _Env | None]] = []
         seen: set[int] = set()
         waiting = [(node, env)]
         while waiting:
             value, where = waiting.pop()
             if isinstance(value, nodes.Dict):
                 held.extend(
-                    pair.value
+                    (pair.value, where)
                     for pair in value.items
                     if key is None
                     or (isinstance(pair.key, nodes.Const) and pair.key.value == key)
                 )
             elif isinstance(value, (nodes.List, nodes.Tuple)) and key is None:
-                held.extend(value.items)
+                held.extend((item, where) for item in value.items)
             elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
                 if value.node.name in _CONTAINER_FUNCTIONS:
                     held.extend(
-                        keyword.value
+                        (keyword.value, where)
                         for keyword in value.kwargs
                         if key is None or keyword.key == key
                     )
@@ -3183,7 +3195,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._callees.add(id(callee))
         if (as_function := _as_function_of(callee)) is not None:
             if macro := self._macro_named(as_function):
-                self._runs_macro(macro, node)
+                self._runs_macro(macro, node, as_function=True)
             return
         if not isinstance(callee, nodes.Name):
             return
@@ -3266,7 +3278,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return name
         return self._aliases.get(name)
 
-    def _runs_macro(self, name: str, call: nodes.Call) -> None:
+    def _runs_macro(
+        self, name: str, call: nodes.Call, *, as_function: bool = False
+    ) -> None:
         """Note a call of a macro: its body runs, and the defaults it leaves out.
 
         A call that spreads a list or a mapping into it may hand over any
@@ -3290,9 +3304,21 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     position >= first_default
                     and position >= len(call.args)
                     and parameter.name not in handed
-                    and parameter.name not in _HANDED_OVER_BY_THE_CALLER
                 ):
-                    runs.add(("default", name, parameter.name))
+                    default = ("default", name, parameter.name)
+                    if parameter.name not in _HANDED_OVER_BY_THE_CALLER:
+                        runs.add(default)
+                    elif not self._hands_over(parameter.name, call, as_function):
+                        # Neither a call block nor `as_function`: the default
+                        # runs. Counted for the doubt only, as the repairs
+                        # never read these.
+                        self._runs_for_doubt[self._context].add(default)
+
+    def _hands_over(self, parameter: str, call: nodes.Call, as_function: bool) -> bool:  # noqa: FBT001
+        """Return whether a call hands `caller` or `returns` over: a call block, or `as_function`."""
+        if parameter == _CALLER:
+            return id(call) in self._block_calls
+        return as_function
 
     def _hand_on(self, name: str, node: nodes.Call, env: _Env | None) -> None:
         """Read what is handed to a call of the template's or configuration's own."""
