@@ -208,8 +208,8 @@
     },
     {
       "id": "add-a-device-to-an-area",
-      "hash": "39cc94b76fea68ae",
-      "source": "b734bd1497f93095",
+      "hash": "cc8d4e2cce02e517",
+      "source": "09a058c2355cfdc5",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Add a device to an area 👻": "Home Assistant Core Integration: Een apparaat aan een ruimte toevoegen 👻",
@@ -230,12 +230,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-a-device-from-an-area",
-      "hash": "9b1c48ceeb52a15c",
-      "source": "3973063fd11292fc",
+      "hash": "6b91987f1a401c98",
+      "source": "232c180e75f31485",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Remove a device from an area 👻": "Home Assistant Core Integration: Een apparaat uit een ruimte verwijderen 👻",
@@ -254,12 +254,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-entity-to-an-area",
-      "hash": "be4bf4d7cdc5b6cc",
-      "source": "7c68fcf7df41a7d0",
+      "hash": "046312d9f7953580",
+      "source": "04b6c5764362cd2d",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Add an entity to an area 👻": "Home Assistant Core Integration: Een entiteit aan een ruimte toevoegen 👻",
@@ -282,12 +282,12 @@
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-entity-from-an-area",
-      "hash": "6cb215d550ec2c91",
-      "source": "85277d734d5d3ced",
+      "hash": "3ea00ebccd9efc30",
+      "source": "7b22cccac71c5b80",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Remove an entity from an area 👻": "Home Assistant Core Integration: Een entiteit uit een ruimte verwijderen 👻",
@@ -308,7 +308,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

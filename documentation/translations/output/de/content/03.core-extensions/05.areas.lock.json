@@ -208,8 +208,8 @@
     },
     {
       "id": "add-a-device-to-an-area",
-      "hash": "40fc5f831758af58",
-      "source": "b734bd1497f93095",
+      "hash": "c4d98b26377269b4",
+      "source": "09a058c2355cfdc5",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Add a device to an area 👻": "Home Assistant Core Integration: Ein Gerät einem Bereich zuweisen 👻",
@@ -230,12 +230,12 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-a-device-from-an-area",
-      "hash": "25228f033b7ac491",
-      "source": "3973063fd11292fc",
+      "hash": "2f9f5a5312302406",
+      "source": "232c180e75f31485",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Remove a device from an area 👻": "Home Assistant Core Integration: Ein Gerät aus einem Bereich entfernen 👻",
@@ -254,12 +254,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "add-an-entity-to-an-area",
-      "hash": "20a0c3490eee28d2",
-      "source": "7c68fcf7df41a7d0",
+      "hash": "75de3182032b382d",
+      "source": "04b6c5764362cd2d",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Add an entity to an area 👻": "Home Assistant Core Integration: Eine Entität einem Bereich zuordnen 👻",
@@ -282,12 +282,12 @@
         "template": "Template"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "remove-an-entity-from-an-area",
-      "hash": "e0d3cde0d46bf72d",
-      "source": "85277d734d5d3ced",
+      "hash": "19a6d4c91e87da66",
+      "source": "7b22cccac71c5b80",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Home Assistant Core Integration: Remove an entity from an area 👻": "Home Assistant Core Integration: Eine Entität von einem Bereich entfernen 👻",
@@ -308,7 +308,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",

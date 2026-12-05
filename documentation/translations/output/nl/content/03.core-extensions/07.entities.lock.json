@@ -46,8 +46,8 @@
     },
     {
       "id": "disable-an-entity",
-      "hash": "403a8d05eeaa3637",
-      "source": "ae9d746f2effa399",
+      "hash": "6c833ffe11e7dfbd",
+      "source": "24fe741e00906b5f",
       "glossary": {
         "Enabled": "Ingeschakeld",
         "Add action": "Actie toevoegen",
@@ -68,13 +68,13 @@
         "script": "script",
         "state": "status"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "enable-an-entity",
-      "hash": "9a6f7b7da45b4c42",
-      "source": "4bf26fbb57855741",
+      "hash": "94cd4c2e292967d1",
+      "source": "7833255fbf6321ae",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Enable an entity 👻": "Home Assistant Core Integration: Een entiteit activeren 👻",
@@ -92,12 +92,12 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "hide-an-entity",
-      "hash": "81e3ba153f229581",
-      "source": "b8395981b64f0878",
+      "hash": "379b4b6ac3875fed",
+      "source": "b869568524145e2c",
       "glossary": {
         "Visible": "Zichtbaar",
         "Add action": "Actie toevoegen",
@@ -122,8 +122,8 @@
     },
     {
       "id": "unhide-an-entity",
-      "hash": "b6cb46644f6ee26d",
-      "source": "d6df4822aa9e88a8",
+      "hash": "5c7d43eed91fac9f",
+      "source": "c88856447bd25288",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Home Assistant Core Integration: Unhide an entity 👻": "Home Assistant Core Integration: Een entiteit weer zichtbaar maken 👻",
@@ -141,7 +141,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "expose-an-entity-to-assistants",
@@ -277,8 +277,8 @@
     },
     {
       "id": "rename-an-entity",
-      "hash": "308a3a1efa46f356",
-      "source": "525f6efa934a0e19",
+      "hash": "923aeb1dae939997",
+      "source": "97265bb7f86de49d",
       "glossary": {
         "Name": "Naam",
         "Add action": "Actie toevoegen",

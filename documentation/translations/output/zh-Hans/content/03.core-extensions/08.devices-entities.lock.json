@@ -66,8 +66,8 @@
     },
     {
       "id": "sensors",
-      "hash": "616827d50b581ed9",
-      "source": "f6cf72e7a7b4bf4a",
+      "hash": "d89bd784fc99329a",
+      "source": "2bede7ea24cbf79c",
       "glossary": {
         "Diagnostic": "诊断",
         "area": "区域",
@@ -80,6 +80,7 @@
         "helper": "辅助元素",
         "integration": "集成",
         "label": "标签",
+        "restart": "重启",
         "scene": "场景",
         "script": "脚本",
         "state": "状态",
@@ -87,7 +88,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",
