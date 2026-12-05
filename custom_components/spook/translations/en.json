@@ -1012,6 +1012,9 @@
     "calendar_range_required": {
       "message": "Say how far to look: give an end date and time, or a duration."
     },
+    "calendar_range_too_long": {
+      "message": "That is too far to look at once: {days} days at most."
+    },
     "cannot_disable_system_user": {
       "message": "Cannot disable a system-generated user: {user_id}."
     },
@@ -1743,6 +1746,30 @@
     },
     "repairs_snooze_no_end": {
       "message": "Cannot snooze {issue_id} of {domain} without an end: give a duration, or a time until when."
+    },
+    "logbook_left_out_by_logbook": {
+      "message": "The logbook is set to leave out {entity_id}, so it shows nothing of it."
+    },
+    "logbook_left_out_by_recorder": {
+      "message": "The recorder is set to leave out {entity_id}, so nothing of it is kept."
+    },
+    "logbook_left_out_measured": {
+      "message": "The logbook leaves out {entity_id}: it measures all the time, like a temperature. Its values are in its history instead."
+    },
+    "logbook_not_ready": {
+      "message": "The logbook cannot be read right now: the recorder is not running, or busy upgrading its database."
+    },
+    "logbook_unreadable": {
+      "message": "Spook could not get the logbook entries. {error}"
+    },
+    "logbook_window_backwards": {
+      "message": "The end of what to read has to come after its start."
+    },
+    "logbook_window_too_long": {
+      "message": "That is too much to read at once: {days} days at most."
+    },
+    "logbook_entities_required": {
+      "message": "Say which entities to get the logbook entries of."
     }
   },
   "issues": {
@@ -2839,6 +2866,28 @@
       "name": "Stop fade",
       "description": "Stops the fades running on lights, leaving each where it is."
     },
+    "calendar_find_events": {
+      "name": "Find events",
+      "description": "Finds events in calendars, by text in their title, description or place. Hands each back the way get events does, with the uid that update event and delete event take.",
+      "fields": {
+        "search": {
+          "name": "Search",
+          "description": "Text to find in the title, description or place of an event, without minding capitals. Leave it out for every event."
+        },
+        "start_date_time": {
+          "name": "Start date and time",
+          "description": "Where to start looking. Defaults to now."
+        },
+        "end_date_time": {
+          "name": "End date and time",
+          "description": "Where to stop looking. Defaults to a week after the start, and a year after it at most."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How far to look from the start, instead of an end date and time. A year at most."
+        }
+      }
+    },
     "calendar_delete_event": {
       "name": "Delete event",
       "description": "Deletes events from a calendar, found by their title or uid in a stretch of time. Hands back what it deleted, uid included.",
@@ -2850,6 +2899,10 @@
         "uid": {
           "name": "UID",
           "description": "The identifier of the event to delete, for when you have it."
+        },
+        "recurrence_id": {
+          "name": "Recurrence ID",
+          "description": "Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid."
         },
         "start_date_time": {
           "name": "Start date and time",
@@ -2880,6 +2933,10 @@
         "uid": {
           "name": "UID",
           "description": "The identifier of the event to change, for when you have it."
+        },
+        "recurrence_id": {
+          "name": "Recurrence ID",
+          "description": "Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid."
         },
         "start_date_time": {
           "name": "Start date and time",
@@ -3244,6 +3301,10 @@
           "description": "Only step through these, in this order, like quiet, balanced and turbo. Leave it out to step through all of the vacuum's own."
         }
       }
+    },
+    "vacuum_get_segments": {
+      "name": "Get segments",
+      "description": "Gets the rooms a vacuum can clean, as its own map has them, with the areas each one is set up to stand for."
     },
     "homeassistant_create_area": {
       "name": "Create an area",
@@ -4562,6 +4623,32 @@
     "persistent_notification_list": {
       "name": "List notifications",
       "description": "Lists the persistent notifications, oldest first: the ones under Notifications in the sidebar, with their ID, title, message and when they were created."
+    },
+    "logbook_get_events": {
+      "name": "Get logbook entries",
+      "description": "Gets what the logbook shows for entities in a stretch of time, newest first, with who or what caused each entry.",
+      "fields": {
+        "entity_id": {
+          "name": "Entities",
+          "description": "The entities to get the logbook entries of."
+        },
+        "start_date_time": {
+          "name": "Start date and time",
+          "description": "Where to start reading. Defaults to a day before the end."
+        },
+        "end_date_time": {
+          "name": "End date and time",
+          "description": "Where to stop reading. Defaults to now."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How far to read, instead of an end date and time: back from now, or on from the start when there is one. A week at most."
+        },
+        "limit": {
+          "name": "Limit",
+          "description": "At most this many entries, the most recent ones."
+        }
+      }
     },
     "logger_set_integration_level": {
       "name": "Set integration log level",

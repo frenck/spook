@@ -1,0 +1,79 @@
+{
+  "//": "GENERATED FILE. Do not edit: the next translation run overwrites it. Translated by a machine from documentation/content/04.enhanced-integrations/75.logbook.md. Something wrong? Report it, and it is fixed in what the machine works from: https://github.com/frenck/spook/issues/new/choose (see documentation/translations/corpus/README.md).",
+  "source": "documentation/content/04.enhanced-integrations/75.logbook.md",
+  "language": "de",
+  "sections": [
+    {
+      "id": "frontmatter",
+      "hash": "cd78c3312784ccac",
+      "source": "c4fde92755fdb757",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "intro",
+      "hash": "544cacfcd7c73bbc",
+      "source": "a77d600fbf1b943e",
+      "glossary": {
+        "action": "Aktion",
+        "automation": "Automation",
+        "integration": "Integration",
+        "script": "Skript",
+        "sidebar": "Seitenleiste"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "c2a42efa6a3dac53",
+      "source": "89bf06180c5a37ef",
+      "glossary": {
+        "action": "Aktion"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-logbook-entries",
+      "hash": "fdde95f5ceb89287",
+      "source": "ba915de450149913",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Duration": "Dauer",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "state": "Zustand",
+        "trigger": "Auslöser",
+        "user": "Benutzer"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "use-cases",
+      "hash": "fe5908dbd2ef5e17",
+      "source": "7d4b9df473d5fa95",
+      "glossary": {
+        "automation": "Automation"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    }
+  ]
+}

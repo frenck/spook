@@ -248,6 +248,16 @@
       "date": "2026-12-04"
     },
     {
+      "id": "calendars-and-vacuums",
+      "hash": "2e835a1c6a033a4a",
+      "source": "269d3a85d169db02",
+      "glossary": {
+        "area": "区域"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "diagnostics-and-the-database",
       "hash": "c98cacda2f7c805b",
       "source": "c5c9a41fbef33461",

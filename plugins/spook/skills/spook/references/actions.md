@@ -170,12 +170,30 @@ Data:
 
 - `summary` (optional, text): The title of the events to delete, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to delete, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.
 - `whole_series` (optional, boolean): For a recurring event, delete the whole series rather than only the occurrence that was found. Default: `false`.
 
 Documentation: https://spook.boo/calendar#delete-event
+
+### `calendar.find_events`: Find events
+
+Finds events in calendars, by text in their title, description or place. Hands each back the way get events does, with the uid that update event and delete event take.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `calendar` entities, or the devices, areas, floors and labels holding them.
+
+Data:
+
+- `search` (optional, text): Text to find in the title, description or place of an event, without minding capitals. Leave it out for every event. Example: `bins`.
+- `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
+- `end_date_time` (optional, datetime): Where to stop looking. Defaults to a week after the start, and a year after it at most. Example: `2026-10-11 08:00:00`.
+- `duration` (optional, duration): How far to look from the start, instead of an end date and time. A year at most.
+
+Documentation: https://spook.boo/calendar#find-events
 
 ### `calendar.update_event`: Update event
 
@@ -189,6 +207,7 @@ Data:
 
 - `summary` (optional, text): The title of the events to change, exactly as it is in the calendar. Example: `Dentist`.
 - `uid` (optional, text): The identifier of the event to change, for when you have it.
+- `recurrence_id` (optional, text): Only the occurrence of a repeating event with this recurrence ID, as find events hands it back. Every occurrence has the same uid.
 - `start_date_time` (optional, datetime): Where to start looking. Defaults to now. Example: `2026-10-04 08:00:00`.
 - `end_date_time` (optional, datetime): Where to stop looking. Give this or a duration. Example: `2026-10-04 20:00:00`.
 - `duration` (optional, duration): How far to look from the start. Give this or an end date and time.
@@ -2302,6 +2321,24 @@ Data:
 
 Documentation: https://spook.boo/lock#set-default-code
 
+## logbook
+
+### `logbook.get_events`: Get logbook entries
+
+Gets what the logbook shows for entities in a stretch of time, newest first, with who or what caused each entry.
+
+Response: always. Call it asking for the response, or it fails.
+
+Data:
+
+- `entity_id` (required, entity, one or a list): The entities to get the logbook entries of. Example: `lock.front_door`.
+- `start_date_time` (optional, datetime): Where to start reading. Defaults to a day before the end. Example: `2026-10-04 08:00:00`.
+- `end_date_time` (optional, datetime): Where to stop reading. Defaults to now. Example: `2026-10-04 20:00:00`.
+- `duration` (optional, duration): How far to read, instead of an end date and time: back from now, or on from the start when there is one. A week at most.
+- `limit` (optional, number, 1 to 1000): At most this many entries, the most recent ones. Default: `100`.
+
+Documentation: https://spook.boo/logbook#get-logbook-entries
+
 ## logger
 
 ### `logger.set_integration_level`: Set integration log level
@@ -3455,6 +3492,16 @@ Data:
 Documentation: https://spook.boo/update#install-all-updates
 
 ## vacuum
+
+### `vacuum.get_segments`: Get segments
+
+Gets the rooms a vacuum can clean, as its own map has them, with the areas each one is set up to stand for.
+
+Response: always. Call it asking for the response, or it fails.
+
+Target: `vacuum` entities, or the devices, areas, floors and labels holding them.
+
+Documentation: https://spook.boo/vacuum#get-segments
 
 ### `vacuum.next_fan_speed`: Next fan speed
 

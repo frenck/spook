@@ -292,6 +292,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "calendar-find-events",
+      "hash": "c31592864ef9b222",
+      "source": "3c51f7f9ea9e8da7",
+      "glossary": {
+        "action": "action",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "calendar-delete-event",
       "hash": "525157001737ef9e",
       "source": "c41a3ca47547624e",
@@ -2254,6 +2265,18 @@
       "date": "2026-12-04"
     },
     {
+      "id": "logbook-get-logbook-entries",
+      "hash": "2ea0bfde3e03c554",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "bfe46f97b3283aea",
       "source": "133597b330abff63",
@@ -3366,6 +3389,18 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "963c31d3809d34fe",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "action",
+        "area": "pièce",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "valve-increase-position",

@@ -292,6 +292,17 @@
       "date": "2026-11-25"
     },
     {
+      "id": "calendar-find-events",
+      "hash": "fed041af37c0a4e4",
+      "source": "3c51f7f9ea9e8da7",
+      "glossary": {
+        "action": "动作",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "calendar-delete-event",
       "hash": "e142ccc1341fefd0",
       "source": "c41a3ca47547624e",
@@ -2247,6 +2258,18 @@
       "date": "2026-12-04"
     },
     {
+      "id": "logbook-get-logbook-entries",
+      "hash": "e8eadfa26bd93e53",
+      "source": "4ca4eaf2ef636827",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "logger-set-integration-log-level",
       "hash": "93fb4781ff10f735",
       "source": "133597b330abff63",
@@ -3354,6 +3377,18 @@
       },
       "model": "manual",
       "date": "2026-12-03"
+    },
+    {
+      "id": "vacuum-get-segments",
+      "hash": "09af66dd5a990995",
+      "source": "f07c11a883f4e078",
+      "glossary": {
+        "action": "动作",
+        "area": "区域",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "valve-increase-position",

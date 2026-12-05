@@ -5,41 +5,68 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3861ebb8176c3949",
-      "source": "a2cb7404bc13b053",
+      "hash": "53464ac624d9c780",
+      "source": "1cc320ac68ddb342",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "bd9aa68889fe0afe",
-      "source": "954726ad6a4b2131",
+      "hash": "8047057caf2021ae",
+      "source": "8f72619d9e36ad61",
       "glossary": {
         "action": "Aktion",
         "automation": "Automation",
         "integration": "Integration"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "cf64225875c7ca15",
-      "source": "e9a0d8241ce28db5",
+      "hash": "ec7bb2ffddec7429",
+      "source": "9e5c1144b5286fb3",
       "glossary": {
         "action": "Aktion"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "find-events",
+      "hash": "dfdb27e0be5a23c5",
+      "source": "f4db1b0ceaeff05b",
+      "glossary": {
+        "Add action": "Aktion hinzufügen",
+        "Targets": "Ziele",
+        "Duration": "Dauer",
+        "Response variable": "Antwortvariable",
+        "Save": "Speichern",
+        "Attribute": "Attribut",
+        "Type": "Typ",
+        "Required": "Erforderlich",
+        "Description": "Beschreibung",
+        "action": "Aktion",
+        "attribute": "Attribut",
+        "automation": "Automation",
+        "entity": "Entität",
+        "entity ID": "Entitäts-ID",
+        "integration": "Integration",
+        "label": "Label",
+        "script": "Skript",
+        "template": "Template"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "delete-event",
-      "hash": "ed4ab1ec1fe09b44",
-      "source": "15858af92d35a11b",
+      "hash": "3da41bbfa98a2b4f",
+      "source": "c8861d626912e98f",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Calendar: Delete event 👻": "Kalender: Ereignis löschen 👻",
@@ -58,12 +85,12 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-event",
-      "hash": "aff85101b5ad0b97",
-      "source": "b933467f2e368319",
+      "hash": "a99697eaecf503fa",
+      "source": "d3361885343254e4",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Calendar: Update event 👻": "Kalender: Ereignis aktualisieren 👻",
@@ -87,7 +114,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     }
   ]
 }

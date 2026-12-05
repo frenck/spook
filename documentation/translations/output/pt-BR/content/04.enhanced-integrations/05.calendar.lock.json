@@ -5,41 +5,71 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "5be69bda3c014f58",
-      "source": "a2cb7404bc13b053",
+      "hash": "4629a3502be8841a",
+      "source": "1cc320ac68ddb342",
       "glossary": {
         "action": "ação",
         "automation": "automação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "becbba9be3622c91",
-      "source": "954726ad6a4b2131",
+      "hash": "670e47dc9072c5fc",
+      "source": "8f72619d9e36ad61",
       "glossary": {
         "action": "ação",
         "automation": "automação",
         "integration": "integração"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
     },
     {
       "id": "actions",
-      "hash": "9827c73aecbe91cd",
-      "source": "e9a0d8241ce28db5",
+      "hash": "179407d8969b5ccf",
+      "source": "9e5c1144b5286fb3",
       "glossary": {
         "action": "ação"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "find-events",
+      "hash": "85b10ea6956071f6",
+      "source": "f4db1b0ceaeff05b",
+      "glossary": {
+        "Add action": "Adicionar ação",
+        "Targets": "Alvos",
+        "Duration": "Duração",
+        "Response variable": "Variável de resposta",
+        "Save": "Salvar",
+        "Attribute": "Atributo",
+        "Type": "Tipo",
+        "Required": "Obrigatório",
+        "Description": "Descrição",
+        "action": "ação",
+        "attribute": "atributo",
+        "automation": "automação",
+        "cover": "cobertura",
+        "entity": "entidade",
+        "entity ID": "ID da entidade",
+        "integration": "integração",
+        "label": "etiqueta",
+        "script": "script",
+        "template": "template",
+        "search for": "pesquise por",
+        "string": "texto"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "delete-event",
-      "hash": "fd616d78b5a6f478",
-      "source": "15858af92d35a11b",
+      "hash": "11a2c9a4b7bbbdff",
+      "source": "c8861d626912e98f",
       "glossary": {
         "Add action": "Adicionar ação",
         "Calendar: Delete event 👻": "Calendário: Excluir evento 👻",
@@ -60,12 +90,12 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "update-event",
-      "hash": "848cdc8f00dc6eb0",
-      "source": "b933467f2e368319",
+      "hash": "736be861754245a1",
+      "source": "d3361885343254e4",
       "glossary": {
         "Add action": "Adicionar ação",
         "Calendar: Update event 👻": "Calendário: Atualizar evento 👻",
@@ -91,7 +121,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     }
   ]
 }

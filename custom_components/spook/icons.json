@@ -139,6 +139,9 @@
     "calendar_delete_event": {
       "service": "mdi:calendar-remove"
     },
+    "calendar_find_events": {
+      "service": "mdi:calendar-search"
+    },
     "calendar_update_event": {
       "service": "mdi:calendar-edit"
     },
@@ -730,6 +733,9 @@
     "persistent_notification_list": {
       "service": "mdi:bell-badge"
     },
+    "logbook_get_events": {
+      "service": "mdi:format-list-bulleted-type"
+    },
     "logger_set_integration_level": {
       "service": "mdi:bug-check"
     },
@@ -909,6 +915,9 @@
     },
     "update_install_all": {
       "service": "mdi:update"
+    },
+    "vacuum_get_segments": {
+      "service": "mdi:floor-plan"
     },
     "vacuum_next_fan_speed": {
       "service": "mdi:fan"
