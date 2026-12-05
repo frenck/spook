@@ -846,6 +846,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "quoted_pair": "login password='open sesame' user=admin",
             "inside_quotes": 'message="login password=hunter2 user=bob"',
             "embedded": """login {'payload': '{"password": "hunter2"}'}""",
+            "tuple": "login {'tokens': ('first-secret', 'second-secret')}",
             "double_encoded": r'login {"payload": "{\"password\": \"hunter2\"}"}',
             "nested_login": (
                 'login {"credentials": {"username": "a", "value": "x"}, "user": "bob"}'
@@ -889,6 +890,7 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "quoted_pair": f"login password='{REDACTED}' user=admin",
         "inside_quotes": f'message="login password={REDACTED} user=bob"',
         "embedded": f"""login {{'payload': '{{"password": "{REDACTED}"}}'}}""",
+        "tuple": f"login {{'tokens': {REDACTED}}}",
         "double_encoded": rf'login {{"payload": "{{\"password\": {REDACTED}}}"}}',
         "nested_login": f'login {{"credentials": {REDACTED}, "user": "bob"}}',
         "listed": f"keys {{'private_keys': {REDACTED}, 'n': 2}}",

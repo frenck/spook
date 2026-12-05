@@ -128,7 +128,7 @@ _QUOTED_STOP: Final = {
 }
 
 # What a scan inside a mapping or a list stops at.
-_CONTAINER_STOP: Final = re.compile(r"""[\[\]{}"'\\]""")
+_CONTAINER_STOP: Final = re.compile(r"""[\[\]{}()"'\\]""")
 
 # About 5,000 tokens. Big enough for most integrations whole, small enough
 # that one with a device list of its own does not fill the conversation.
@@ -174,7 +174,7 @@ def _quoted_end(text: str, start: int) -> tuple[int, bool]:
 
 
 def _container_end(text: str, start: int) -> int:
-    """Return where the mapping or list that opens at start ends.
+    """Return where the mapping, list or tuple that opens at start ends.
 
     Brackets inside a quoted value do not count. Unclosed, it runs to the
     end of the text: the rest is what it holds.
@@ -184,9 +184,9 @@ def _container_end(text: str, start: int) -> int:
     while (found := _CONTAINER_STOP.search(text, position)) is not None:
         character = found[0]
         position = found.end()
-        if character in "[{":
+        if character in "[{(":
             depth += 1
-        elif character in "]}":
+        elif character in "]})":
             depth -= 1
             if depth == 0:
                 return position
@@ -238,7 +238,7 @@ def _without_secret_values(
                 kept.append(REDACTED)
             continue
 
-        if text[start : start + 1] in ("{", "["):
+        if text[start : start + 1] in ("{", "[", "("):
             if secret:
                 kept.append(REDACTED)
                 position = _container_end(text, start)
