@@ -962,6 +962,7 @@ METHODS: dict[str, HandingOn] = {
 _CONTAINER_FUNCTIONS = frozenset({"dict", "namespace"})
 _DICT = "dict"
 _ATTR = "attr"
+_COPY = "copy"
 _NAMESPACE = "namespace"
 # What makes one mapping of several, the later ones over the earlier.
 _COMBINE = "combine"
@@ -2288,6 +2289,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The defaults of `caller` and `returns` a call runs because it is
         # no call block or `as_function`: for the doubt only, by where.
         self._runs_for_doubt: defaultdict[_Context, set[_Context]] = defaultdict(set)
+        # The other names a `set` gives a name: `{% set run = m %}`.
+        self._given_as: defaultdict[str, set[str]] = defaultdict(set)
         # The calls of call blocks, by identity: they hand over `caller`.
         self._block_calls: set[int] = set()
         # The names called that nothing in the template gives a value, where,
@@ -2476,6 +2479,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             scoped = scoped or isinstance(node, _SCOPES)
             stack.extend((child, scoped) for child in node.iter_child_nodes())
 
+    def _collect_calls_handing_over(self, tree: nodes.Template) -> None:
+        """Note the calls of call blocks, and the other names a `set` gives a name.
+
+        Before any macro body is read: a spread call of a call block still
+        hands over `caller`, and a call by another name of a macro hands
+        over what it hands over too.
+        """
+        for node in every_node(tree):
+            if isinstance(node, nodes.CallBlock):
+                self._block_calls.add(id(node.call))
+            elif isinstance(node, nodes.Assign) and isinstance(node.target, nodes.Name):
+                given = node.node
+                source = _as_function_of(given) or (
+                    given.name if isinstance(given, nodes.Name) else None
+                )
+                if source is not None:
+                    self._given_as[source].add(node.target.name)
+
     def _collect_definitions(self, tree: nodes.Template) -> None:  # noqa: C901
         """Note every name the template gives a value, and its imports.
 
@@ -2484,13 +2505,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """
         callees: set[int] = set()
         loaded: list[str] = []
-        # Before any macro body is read: a spread call of a call block still
-        # hands over `caller`.
-        self._block_calls = {
-            id(block.call)
-            for block in every_node(tree)
-            if isinstance(block, nodes.CallBlock)
-        }
+        self._collect_calls_handing_over(tree)
         for node in every_node(tree):
             self._follows_left += _FOLLOWS_PER_NODE
             if isinstance(node, nodes.Call):
@@ -3114,9 +3129,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         elif isinstance(callee, nodes.Getattr):
             if self._is_a_method(callee, env):
                 return
-            root = _root_of(callee)
-            if not isinstance(root, nodes.Name) or self._may_be_own(root.name, env):
-                self._may_look_up(f".{callee.attr}()")
+            # Of anything: a name of the template's own, a global of a
+            # custom integration, or a variable, what it holds is not read.
+            self._may_look_up(f".{callee.attr}()")
         elif (as_function := _as_function_of(callee)) is None or (
             self._macro_named(as_function) is None
         ):
@@ -3134,7 +3149,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if parameter not in names:
                 continue
             position = names.index(parameter)
-            for call in self._calls.get(macro, []):
+            for call in self._calls_of(macro):
                 if (
                     position < len(call.args)
                     or _keyword(call.kwargs, parameter) is not None
@@ -3146,6 +3161,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 ):
                     return True
         return False
+
+    def _calls_of(self, macro: str) -> list[nodes.Call]:
+        """Return the calls of a macro, by its name or any other a `set` gives it."""
+        names, waiting = {macro}, [macro]
+        while waiting:
+            for other in self._given_as.get(waiting.pop(), ()):
+                if other not in names:
+                    names.add(other)
+                    waiting.append(other)
+        return [call for name in names for call in self._calls.get(name, [])]
 
     def _is_a_method(self, callee: nodes.Getattr, env: _Env | None) -> bool:
         """Return whether a member called is a method of what it is a member of.
@@ -3254,6 +3279,15 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and isinstance(key := _string(value.args[0]), str)
         ):
             return self._held_under(value.node, key, env)
+
+        if (
+            isinstance(value, nodes.Call)
+            and isinstance(value.node, nodes.Getattr)
+            and value.node.attr == _COPY
+            and not value.args
+        ):
+            # `.copy()` of a mapping or a list: the same, again.
+            return [(value.node.node, env)]
 
         if (handing := self._handing_on(value, env)) is None:
             return []
