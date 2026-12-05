@@ -1798,6 +1798,8 @@ describe("its power on the page", () => {
       "2.14",
     );
     expect(block.find("[data-xray-power-bars]").exists()).toBe(true);
+    // Every hour with a number, in words, for a screen reader.
+    expect(block.findAll("[data-xray-power-hours] li")).toHaveLength(1);
     expect(block.find("[data-xray-power-sentence]").text()).toBe(
       said("focus.power.counted_as", { name: "Heater" }),
     );

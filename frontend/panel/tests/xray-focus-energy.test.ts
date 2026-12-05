@@ -220,6 +220,27 @@ describe("how the energy settings count a device", () => {
     }
   });
 
+  it("is never part of its own meter, kept by a helper on its sensor", () => {
+    // A helper in no device adds up what the heater's own sensor says; the
+    // heater's plug meter is inside that one.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.heater_total_energy", "heater", {
+          device: null,
+          power: "sensor.heater_total",
+        }),
+        meter("sensor.heater_energy", "heater", {
+          included_in: "sensor.heater_total_energy",
+        }),
+      ],
+      sensors: [...ENERGY.sensors, sensor("sensor.heater_total", "heater")],
+    };
+
+    expect(focusCounting("heater", overview, energy)?.partOf).toBeNull();
+  });
+
   it("knows a source, and a sensor no settings count", () => {
     expect(focusCounting("inverter", overview, ENERGY)?.role).toBe("source");
     expect(focusCounting("stove", overview, ENERGY)?.role).toBe("not_counted");
@@ -253,6 +274,22 @@ describe("what a device uses, gives or reads", () => {
     expect(reading.now.value).toBe(50);
     expect(reading.countedAs).toBeNull();
     expect(reading.powerSensor).toBeNull();
+  });
+
+  it("has no hours for a source's sensor set up as a device too", () => {
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.solar_energy", "inverter", {
+          power: "sensor.solar_power",
+        }),
+      ],
+    };
+
+    expect(
+      readFocusEnergy("inverter", overview, energy, STATES)?.powerSensor,
+    ).toBeNull();
   });
 
   it("says a device measuring energy only has no power right now", () => {

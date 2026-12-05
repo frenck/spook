@@ -386,6 +386,12 @@ const sentence = computed(() => {
       >
         <span v-for="tick in bars.ticks" :key="tick">{{ tick }}</span>
       </div>
+      <!-- Every hour in words, for a screen reader: the picture says less. -->
+      <ul class="sr-only" data-xray-power-hours>
+        <template v-for="bar in bars.bars" :key="bar.hour">
+          <li v-if="bar.title">{{ bar.title }}</li>
+        </template>
+      </ul>
     </figure>
 
     <p class="mt-3 text-[13px] text-(--xray-text)" data-xray-power-sentence>

@@ -7,7 +7,10 @@
  * the two pages cannot tell another story.
  */
 import type { HassEntity } from "@spook/shared/hass";
-import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type {
+  XrayEnergy,
+  XrayEnergyMeter,
+} from "@spook/shared/websocket/xray-energy";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { PowerHour } from "@spook/shared/websocket/recorder-statistics";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
@@ -63,13 +66,14 @@ export const focusCounting = (
   const on = (device: string | null) =>
     device !== null && stand(device) === lead;
 
-  const meters = energy.meters.filter(
-    (meter) =>
-      on(meter.device) ||
-      energy.sensors.some(
-        (sensor) => sensor.entity_id === meter.power && on(sensor.device),
-      ),
-  );
+  // Its meter: on it, or measured by a power sensor on it, like a helper
+  // in an area that adds up what one of its sensors says.
+  const owns = (meter: XrayEnergyMeter) =>
+    on(meter.device) ||
+    energy.sensors.some(
+      (sensor) => sensor.entity_id === meter.power && on(sensor.device),
+    );
+  const meters = energy.meters.filter(owns);
   if (meters.length > 0) {
     const names = new Map(
       overview.devices.map((device) => [device.id, device.name]),
@@ -82,7 +86,7 @@ export const focusCounting = (
     // that measures it too.
     const parent = meters
       .map((meter) => byEnergy.get(partOf.get(meter.energy) ?? ""))
-      .find((up) => up !== undefined && !on(up.device));
+      .find((up) => up !== undefined && !owns(up));
     const one = meters.length === 1 ? meters[0]! : undefined;
     return {
       role: "counted",
@@ -159,11 +163,29 @@ export const readFocusEnergy = (
     today: known ? readEnergyDevice(todayLook, [deviceId], null) : undefined,
     until: known ? (today?.until ?? null) : null,
     powerSensor:
-      counting.role === "counted" && powers.size === 1 && !now.reads
+      counting.role === "counted" &&
+      powers.size === 1 &&
+      !now.reads &&
+      !ofSource(energy, [...powers][0]!)
         ? [...powers][0]!
         : null,
   };
 };
+
+/**
+ * Whether a power sensor is a source's, like the grid's also set up as an
+ * individual device: it gives or takes, its hours are not what a device
+ * used.
+ */
+const ofSource = (energy: XrayEnergy, entityId: string): boolean =>
+  energy.sensors.some(
+    (sensor) => sensor.entity_id === entityId && sensor.source,
+  ) ||
+  energy.sources.some(
+    (source) =>
+      source.power === entityId ||
+      Object.values(source.power_flows).includes(entityId),
+  );
 
 /** One bar: an hour of today, and what it averaged, null for no number. */
 export interface HourBar {
