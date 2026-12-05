@@ -124,13 +124,18 @@ export const weakSentence = (way: WeakWay, t: Translate): Part[] => {
         { device, via, to: way.to },
       );
     }
-    return withNames(
-      t,
-      way.toHome
-        ? "xray.connections.weak_row.passes_home"
-        : "xray.connections.weak_row.passes_unnamed",
-      { device, via },
-    );
+    const hardly = way.strength === "none";
+    let key: string;
+    if (way.toHome) {
+      key = hardly
+        ? "xray.connections.weak_row.passes_home_none"
+        : "xray.connections.weak_row.passes_home";
+    } else {
+      key = hardly
+        ? "xray.connections.weak_row.passes_unnamed_none"
+        : "xray.connections.weak_row.passes_unnamed";
+    }
+    return withNames(t, key, { device, via });
   }
   if (way.to === undefined && way.toHome) {
     return way.strength === "none"

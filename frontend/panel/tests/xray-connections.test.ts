@@ -557,6 +557,20 @@ describe("reading the whole home", () => {
         weakSentence({ ...way, to: undefined, toHome: false }, (key) => key),
       ),
     ).toBe("xray.connections.weak_row.passes_unnamed");
+    // Hardly is worse than only just, also without a name to reach.
+    expect(
+      keys(
+        weakSentence({ ...way, to: undefined, strength: "none" }, (key) => key),
+      ),
+    ).toBe("xray.connections.weak_row.passes_home_none");
+    expect(
+      keys(
+        weakSentence(
+          { ...way, to: undefined, toHome: false, strength: "none" },
+          (key) => key,
+        ),
+      ),
+    ).toBe("xray.connections.weak_row.passes_unnamed_none");
   });
 
   it("lists the weak signal of a repeater on another node's route", () => {
