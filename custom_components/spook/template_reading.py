@@ -961,6 +961,7 @@ METHODS: dict[str, HandingOn] = {
 # What a container made in the template holds by keyword.
 _CONTAINER_FUNCTIONS = frozenset({"dict", "namespace"})
 _DICT = "dict"
+_ATTR = "attr"
 _NAMESPACE = "namespace"
 # What makes one mapping of several, the later ones over the earlier.
 _COMBINE = "combine"
@@ -3163,7 +3164,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and isinstance(node, nodes.Getattr)
             and node.node is root
             and any(key == node.attr for _through, key in self._namespace_sets)
+            and self._holds_a_namespace(root.name, env)
         )
+
+    def _holds_a_namespace(self, name: str, env: _Env | None) -> bool:
+        """Return whether a name may hold a namespace the template writes, by whichever name."""
+        return self._written_holder(nodes.Name(name, "load"), env) == _NAMESPACE
 
     def _written_holder(self, node: nodes.Node, env: _Env | None) -> str | None:
         """Return whether a value may be a mapping or namespace the template writes, and which.
@@ -3222,9 +3228,35 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return held
         if either := _either_of(value):
             return [(branch, env) for branch in either]
-        if (handing := self._handing_on(value, env)) is not None:
-            return [(handed, env) for handed in handing[1]]
-        return []
+        return self._handed_back(value, env)
+
+    def _handed_back(
+        self, value: nodes.Node, env: _Env | None
+    ) -> list[tuple[nodes.Node, _Env | None]]:
+        """Return what a filter or function hands back of what it is handed.
+
+        The value itself, like `| default({})`, or the item it picks, like
+        `| first`. And the member `| attr('key')` picks.
+        """
+        if (
+            isinstance(value, nodes.Filter)
+            and value.name == _ATTR
+            and value.node is not None
+            and len(value.args) == 1
+            and isinstance(key := _string(value.args[0]), str)
+        ):
+            return self._held_under(value.node, key, env)
+
+        if (handing := self._handing_on(value, env)) is None:
+            return []
+        entry, handed = handing
+        if entry.hands not in _PLACE_PICKED:
+            return [(part, env) for part in handed]
+        return [
+            held
+            for part in handed
+            for held in self._held_under(part, _PLACE_PICKED[entry.hands], env)
+        ]
 
     def _mappings_handed(
         self, call: nodes.Call, env: _Env | None
@@ -4315,8 +4347,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # another name for the same namespace too, so any write of the
             # key counts.
             namespace = _namespace_named(name, env)
-            if self._outside_macro and any(
-                key == step.key for _written_through, key in self._namespace_sets
+            if (
+                self._outside_macro
+                and any(
+                    key == step.key for _written_through, key in self._namespace_sets
+                )
+                and self._holds_a_namespace(name, env)
             ):
                 self._doubt(replace(use, path=use.path[1:]), _SEEN_FROM_THE_CALL)
             set_on = _set_on_namespace(namespace, step.key, env)
@@ -6427,6 +6463,12 @@ def _handed(hands: Hands, part: nodes.Node, use: _Use) -> list[tuple[nodes.Node,
 
 
 _PICKS = {Hands.FIRST: _Pick.FIRST, Hands.LAST: _Pick.LAST, Hands.ANY: _Pick.ANY}
+# The place of the item they pick in a list; any for `ANY`.
+_PLACE_PICKED: dict[Hands, int | None] = {
+    Hands.FIRST: 0,
+    Hands.LAST: -1,
+    Hands.ANY: None,
+}
 
 
 def _bound_for(

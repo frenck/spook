@@ -277,6 +277,14 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set x = states('sensor.a') if c else '' %}{{ x.lower() }}",
         "{% set x = states('sensor.a') or 'none' %}{{ x.upper() }}",
         "{% for f in ['A', 'B'] %}{{ f.lower() }}{% endfor %}",
+        "{% set ns = namespace(f='A') %}{{ (ns | attr('f')).lower() }}",
+        "{% set f = ['A', {'lower': is_state}] | first %}{{ f.lower() }}",
+        # A mapping that shares a key with a namespace the template sets.
+        (
+            "{% set ns = namespace(e='x') %}{% set ns.e = 'y' %}"
+            "{% set data = {'e': 'light.a'} %}"
+            "{% macro m() %}{{ states(data.e) }}{% endmacro %}{{ m() }}"
+        ),
         "{% set f = 'x' %}{% macro m() %}{{ f.lower() }}{% endmacro %}{{ m() }}",
         "{% set t = dict([('in', 'A')]) %}{{ t.in.lower() }}",
         "{% for f in {'ABC': {'lower': has_value}} %}{{ f.lower() }}{% endfor %}",
@@ -524,6 +532,11 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
             "{{ t.in.lower(x, 'on') }}"
         ),
         "{% set t = dict(*[[('in', {'lower': is_state})]]) %}{{ t.in.lower(x) }}",
+        # A mapping `| attr()` picks, or the item `first`, `last`, `random` picks.
+        "{% set ns = namespace(f={'lower': is_state}) %}{{ (ns | attr('f')).lower(x) }}",
+        "{% set f = [{'lower': is_state}] | first %}{{ f.lower(x, 'on') }}",
+        "{% set f = ['A', {'lower': is_state}] | last %}{{ f.lower(x, 'on') }}",
+        "{% set f = ['A', {'lower': is_state}] | random %}{{ f.lower(x, 'on') }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
