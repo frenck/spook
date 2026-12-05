@@ -238,6 +238,19 @@ def _without_secret_values(
                 kept.append(REDACTED)
             continue
 
+        # A value in JSON that was encoded twice, `{\"password\": \"a b\"}`:
+        # its quotes are escaped, and it ends at the next escaped quote.
+        escaped = text[start : start + 2]
+        if secret and escaped in ('\\"', "\\'"):
+            end = text.find(escaped, start + 2)
+            if end == -1:
+                kept.append(REDACTED)
+                position = len(text)
+            else:
+                kept.append(f"{escaped}{REDACTED}{escaped}")
+                position = end + 2
+            continue
+
         if text[start : start + 1] in ("{", "[", "("):
             if secret:
                 kept.append(REDACTED)
