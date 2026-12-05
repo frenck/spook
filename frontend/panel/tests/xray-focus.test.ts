@@ -4,6 +4,8 @@ import type {
   XrayFocus,
   XrayFocusDevice,
   XrayFocusOther,
+  XrayLinkSource,
+  XrayRealLink,
 } from "@spook/shared/websocket/xray-focus";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
@@ -11,6 +13,14 @@ import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { focusTickMatters } from "../src/composables/xray-focus";
 import { readFocus } from "../src/xray-focus";
+import { believableAt, older, readRoute } from "../src/xray-route";
+import {
+  hopSentence,
+  measuredWords,
+  problemSentence,
+  routeSummary,
+  strengthWord,
+} from "../src/xray-route-words";
 import {
   momentWords,
   sinceWords,
@@ -82,6 +92,10 @@ const focusOf = (overrides: Partial<XrayFocus> = {}): XrayFocus => ({
   area: null,
   floor: null,
   way_home: [],
+  route: [],
+  route_known: false,
+  links: [],
+  route_sources: [],
   behind: [],
   parts: [],
   others: {},
@@ -238,6 +252,64 @@ const lamp = (): XrayFocus =>
       }),
     },
   });
+
+/** The Zigbee network the climate sensor is in, read fine. */
+const zigbee: XrayLinkSource = {
+  protocol: "zigbee",
+  integration: "zha",
+  entry_id: "zha-entry",
+  title: "Zigbee",
+  problem: null,
+};
+
+/** A hop of a real route, strong and measured exactly, unless told. */
+const hop = (
+  from: string | null,
+  to: string | null,
+  overrides: Partial<XrayRealLink> = {},
+): XrayRealLink => ({
+  from,
+  to,
+  from_node: `node-${from ?? "nobody"}`,
+  to_node: `node-${to ?? "nobody"}`,
+  protocol: "zigbee",
+  source: "zha",
+  entry_id: "zha-entry",
+  uses: true,
+  known_from: "route_table",
+  strength: "strong",
+  value: 200,
+  unit: "lqi",
+  heard_by: "to",
+  measured: { at: "2026-12-04T10:00:00+00:00", exact: true },
+  to_home: false,
+  sleeps: false,
+  ...overrides,
+});
+
+/**
+ * The climate sensor as its network sees it: over the kitchen plug, not the
+ * hallway plug the registry names, weak first, then strong, then home.
+ */
+const measuredClimate = (): XrayFocus => {
+  const focus = climate();
+  focus.others.kitchen = row("kitchen", {
+    name: "Kitchen plug",
+    hub: "coordinator",
+    area: "kitchen",
+  });
+  focus.route = [
+    hop("climate", "kitchen", {
+      strength: "weak",
+      measured: { at: "2026-12-04T08:00:00+00:00", exact: true },
+    }),
+    hop("kitchen", "coordinator", { to_home: true }),
+  ];
+  focus.route_known = true;
+  focus.links = [focus.route[0]!];
+  focus.route_sources = [zigbee];
+  return focus;
+};
 
 /** A device as the overview has it: the row, without what only focus adds. */
 const overviewRow = (
@@ -725,6 +797,53 @@ describe("which ticks ask again", () => {
     );
   });
 
+  it("asks again on every link tick when it reads a network of it", () => {
+    // A link tick can come in one with a state tick elsewhere: its rooms
+    // are then not the link's. A network's problem may have changed.
+    const measured = { focus: measuredClimate(), overview: xrayOverview() };
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["kitchen"] }, measured),
+    ).toBe(true);
+    expect(
+      focusTickMatters(
+        { changed: ["links", "states"], areas: ["bedroom"] },
+        measured,
+      ),
+    ).toBe(true);
+  });
+
+  it("asks again for a link tick only where something on the page is, when it reads no network of it", () => {
+    const unread = { focus: climate(), overview: xrayOverview() };
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["hallway"] }, unread),
+    ).toBe(true);
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["bedroom"] }, unread),
+    ).toBe(false);
+  });
+
+  it("asks again for a link tick that names no room, when it reads a network of it", () => {
+    // A network that loads or goes without links, or a hop between two
+    // nodes without a device, ticks without a room.
+    const notLoaded = {
+      focus: focusOf({
+        device: device("climate"),
+        route_sources: [{ ...zigbee, problem: "not_loaded" }],
+      }),
+      overview: xrayOverview(),
+    };
+    expect(focusTickMatters({ changed: ["links"], areas: [] }, notLoaded)).toBe(
+      true,
+    );
+  });
+
+  it("stays quiet on a link tick without a room for a device no network I read has", () => {
+    const unread = { focus: climate(), overview: xrayOverview() };
+    expect(focusTickMatters({ changed: ["links"], areas: [] }, unread)).toBe(
+      false,
+    );
+  });
+
   it("asks again for a state only where something on the page is", () => {
     expect(
       focusTickMatters({ changed: ["states"], areas: ["hallway"] }, view),
@@ -788,6 +907,260 @@ describe("which ticks ask again", () => {
         { focus: undefined, overview: xrayOverview() },
       ),
     ).toBe(true);
+  });
+});
+
+describe("the way home, as measured", () => {
+  const picked = (focus: XrayFocus) => readFocus(focus).picked;
+
+  it("reads the route hop by hop, from the device up to Home Assistant", () => {
+    const focus = measuredClimate();
+    const walked = picked(focus);
+    const route = readRoute(focus, walked);
+
+    expect(route.state).toBe("home");
+    expect(
+      route.hops.map((each) => [each.from.name, each.to.name, each.strength]),
+    ).toEqual([
+      ["Climate sensor", "Kitchen plug", "weak"],
+      ["Kitchen plug", "Zigbee coordinator", "strong"],
+    ]);
+    // The picked device is the stop the walk drew, not a new one.
+    expect(route.hops[0]!.from.stop).toBe(walked);
+    expect(route.integration).toBe("Zigbee Home Automation");
+    expect(route.weak).toBe(1);
+    expect(route.none).toBe(0);
+  });
+
+  it("is as old as its oldest hop", () => {
+    const route = readRoute(measuredClimate(), undefined);
+    expect(route.measured).toEqual({
+      at: "2026-12-04T08:00:00+00:00",
+      exact: true,
+    });
+  });
+
+  it("says a route that stops short of Home Assistant as such", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen")];
+    focus.route_known = false;
+    expect(readRoute(focus, undefined).state).toBe("short");
+  });
+
+  it("tells a network that says nothing from one I do not read", () => {
+    const silent = focusOf({ device: device("lamp"), route_sources: [zigbee] });
+    expect(readRoute(silent, undefined).state).toBe("unknown");
+
+    const unread = focusOf({ device: device("lamp") });
+    expect(readRoute(unread, undefined).state).toBe("not_read");
+  });
+
+  it("keeps the networks that could not be read", () => {
+    const focus = focusOf({
+      device: device("lamp"),
+      route_sources: [{ ...zigbee, problem: "not_loaded" }],
+    });
+    const route = readRoute(focus, undefined);
+
+    expect(route.state).toBe("unknown");
+    expect(route.problems.map((source) => source.problem)).toEqual([
+      "not_loaded",
+    ]);
+    expect(problemSentence(route.problems[0]!, t)).toBe(
+      'xray.links.problems.not_loaded {"integration":"Zigbee"}',
+    );
+  });
+
+  it("says a network with its link quality off in its own sentence", () => {
+    const source = {
+      ...zigbee,
+      integration: "mqtt",
+      title: "Zigbee2MQTT",
+      problem: "link_quality_off",
+    };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.link_quality_off {"integration":"Zigbee2MQTT"}',
+    );
+  });
+
+  it("says a server too old to know its links in its own sentence", () => {
+    const source = {
+      ...zigbee,
+      protocol: "thread",
+      integration: "matter",
+      title: "Matter",
+      problem: "server_too_old",
+    };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.server_too_old {"integration":"Matter"}',
+    );
+  });
+
+  it("names a border router without a device by its host name", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", null, {
+        protocol: "thread",
+        to_node: "4a:2f:00:00:00:00:00:01",
+        to_name: "otbr-living-room",
+        to_home: true,
+      }),
+    ];
+    const route = readRoute(focus, picked(focus));
+
+    expect(route.hops[0]!.to).toEqual({
+      address: "4a:2f:00:00:00:00:00:01",
+      stop: undefined,
+      name: "otbr-living-room",
+    });
+  });
+
+  it("says a problem it has no sentence for as could not read", () => {
+    const source = { ...zigbee, problem: "something_new" };
+
+    expect(problemSentence(source, t)).toBe(
+      'xray.links.problems.could_not_read {"integration":"Zigbee"}',
+    );
+  });
+
+  it("draws a node without a device by its address, with no page", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", null, { to_node: "00:12:4b:00:00:00:00:ee" }),
+      hop(null, "coordinator", {
+        from_node: "00:12:4b:00:00:00:00:ee",
+        to_home: true,
+      }),
+    ];
+    const route = readRoute(focus, picked(focus));
+
+    expect(route.hops[0]!.to).toEqual({
+      address: "00:12:4b:00:00:00:00:ee",
+      stop: undefined,
+      name: "00:12:4b:00:00:00:00:ee",
+    });
+  });
+
+  it("names a node without a device the way its network does, when it does", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", null, { to_name: "Garden router" })];
+    expect(readRoute(focus, undefined).hops[0]!.to.name).toBe("Garden router");
+  });
+
+  it("never says a hop without a reading is fine", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { strength: null })];
+    const [only] = readRoute(focus, undefined).hops;
+
+    expect(strengthWord(only!.strength, t)).toBe(
+      "xray.focus.route.strength.unknown",
+    );
+    expect(hopSentence(only!, t)).toContain("xray.focus.route.said.unknown");
+  });
+
+  it("says Okay for medium, and that a message did not get there for none", () => {
+    expect(strengthWord("medium", t)).toBe("xray.focus.route.strength.medium");
+    expect(strengthWord("none", t)).toBe("xray.focus.route.strength.none");
+  });
+
+  it("says a hop worked out from who hears whom is probably the way", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { known_from: "hearing" })];
+    const [only] = readRoute(focus, undefined).hops;
+
+    expect(only!.probably).toBe(true);
+    expect(hopSentence(only!, t)).toContain("xray.focus.route.hop_probably");
+  });
+
+  it("takes a way of knowing it has not heard of yet as sure as its table", () => {
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { known_from: "tried" })];
+    expect(readRoute(focus, undefined).hops[0]!.probably).toBe(false);
+  });
+
+  it("tells the steps, and how many are weak or did not get there", () => {
+    const focus = measuredClimate();
+    focus.route = [
+      hop("climate", "kitchen", { strength: "none" }),
+      hop("kitchen", "coordinator", { strength: "weak", to_home: true }),
+    ];
+    expect(routeSummary(readRoute(focus, undefined), t)).toEqual([
+      'xray.focus.route.say.steps {"count":2}',
+      'xray.focus.route.say.weak {"count":1}',
+      'xray.focus.route.say.none {"count":1}',
+    ]);
+    expect(routeSummary(readRoute(focusOf(), undefined), t)).toEqual([]);
+  });
+});
+
+describe("how old the route is", () => {
+  const now = new Date("2026-12-04T12:00:00Z");
+  const words = (at: string | null, exact: boolean) =>
+    measuredWords({ measured: { at, exact }, hops: [] }, "en", now, t);
+
+  it("says how long ago, at least how long ago, or that I do not know", () => {
+    expect(words("2026-12-04T10:00:00Z", true)).toBe(
+      'xray.focus.route.age.exact {"when":"2 hours ago"}',
+    );
+    expect(words("2026-12-04T10:00:00Z", false)).toBe(
+      'xray.focus.route.age.at_least {"when":"2 hours ago"}',
+    );
+    expect(words(null, false)).toBe("xray.focus.route.age.unknown");
+  });
+
+  it("does not believe a clock that is ahead, or one never set", () => {
+    // A minute ahead is a clock a bit off: that is now.
+    expect(words("2026-12-04T12:01:00Z", true)).toBe(
+      'xray.focus.route.age.exact {"when":"now"}',
+    );
+    expect(words("2026-12-05T12:00:00Z", true)).toBe(
+      "xray.focus.route.age.unknown",
+    );
+    expect(words("1970-01-01T00:00:00Z", true)).toBe(
+      "xray.focus.route.age.unknown",
+    );
+    expect(words("2000-01-01T00:00:00Z", false)).toBe(
+      "xray.focus.route.age.unknown",
+    );
+    expect(words("not a moment", true)).toBe("xray.focus.route.age.unknown");
+    // Long ago, but a real moment: said as it is.
+    expect(believableAt({ at: "2024-12-04T12:00:00Z", exact: true }, now)).toBe(
+      "2024-12-04T12:00:00Z",
+    );
+  });
+
+  it("takes the older of two, and unknown over both", () => {
+    const early = { at: "2026-12-04T08:00:00Z", exact: false };
+    const late = { at: "2026-12-04T10:00:00Z", exact: true };
+    expect(older(early, late)).toEqual(early);
+    expect(older(late, early)).toEqual(early);
+    expect(older(late, { at: null, exact: false })).toEqual({
+      at: null,
+      exact: false,
+    });
+    expect(older(late, { ...late, exact: false })).toEqual({
+      at: late.at,
+      exact: false,
+    });
+  });
+
+  it("says at least when the other hop is only at least, even a later one", () => {
+    // Measured at 10:00 or before: it may be older than the exact 08:00.
+    const exact = { at: "2026-12-04T08:00:00Z", exact: true };
+    const atMost = { at: "2026-12-04T10:00:00Z", exact: false };
+    expect(older(exact, atMost)).toEqual({ at: exact.at, exact: false });
+    expect(older(atMost, exact)).toEqual({ at: exact.at, exact: false });
+  });
+
+  it("does not know when, if any hop has a moment it cannot believe", () => {
+    const focus = measuredClimate();
+    focus.route[1]!.measured = { at: "2026-12-05T12:00:00Z", exact: true };
+    const read = readRoute(focus, undefined);
+    expect(measuredWords(read, "en", now, t)).toBe(
+      "xray.focus.route.age.unknown",
+    );
   });
 });
 
@@ -897,6 +1270,8 @@ describe("the page of a device", () => {
       .map((sentence) => sentence.text());
     expect(said).toEqual([
       '<component.spook.config_panel.xray.focus.walk.picked {"device":"Climate sensor","area":"Living room"}>',
+      // The picked tile says itself, with every mark it has.
+      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}>',
       '<component.spook.config_panel.xray.focus.walk.through {"device":"Hallway plug","area":"Hallway","from":"Climate sensor"}>',
       '<component.spook.config_panel.xray.focus.walk.through {"device":"Zigbee coordinator","area":"Utility room","from":"Hallway plug"}>',
     ]);
@@ -1036,5 +1411,156 @@ describe("the page of a device", () => {
     expect(
       (document.activeElement as HTMLElement).dataset.xrayFocusHeading,
     ).toBeDefined();
+  });
+});
+
+describe("the way home on the page", () => {
+  it("draws the measured route with a sentence a hop, next to the walk", async () => {
+    const { hass } = withFocus(measuredClimate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    expect(route.attributes("data-state")).toBe("home");
+    const hops = route.find("[data-xray-route-hops]");
+    expect(hops.element.tagName).toBe("OL");
+    expect(
+      hops
+        .findAll("[data-xray-route-step] .sr-only")
+        .map((each) => each.text()),
+    ).toEqual([
+      '<component.spook.config_panel.xray.focus.route.hop {"from":"Climate sensor","to":"Kitchen plug","strength":"<component.spook.config_panel.xray.focus.route.said.weak>"}>',
+      // The picked tile says itself, with every mark it has.
+      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}>',
+      '<component.spook.config_panel.xray.focus.route.hop {"from":"Kitchen plug","to":"Zigbee coordinator","strength":"<component.spook.config_panel.xray.focus.route.said.strong>"}>',
+      '<component.spook.config_panel.xray.focus.route.home {"device":"Zigbee coordinator"}>',
+    ]);
+    // Its end is said by the hop before it: no empty item in the list.
+    expect(route.find("[data-xray-route-home]").attributes("aria-hidden")).toBe(
+      "true",
+    );
+
+    // What Home Assistant says stays, with the sentence that both are true.
+    expect(wrapper.find("[data-xray-registry]").text()).toContain(
+      "route.registry.both",
+    );
+    expect(wrapper.find("[data-xray-walk]").exists()).toBe(true);
+
+    // The side lists the same way, with how old it is.
+    expect(wrapper.find("[data-xray-focus-route]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-focus-way]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-focus-route-age]").text()).toContain(
+      "route.age.exact",
+    );
+  });
+
+  it("links a device on the route to its own page, and an address to none", async () => {
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.route = [
+        hop("climate", null, { to_node: "00:12:4b:00:00:00:00:ee" }),
+        hop(null, "kitchen", { from_node: "00:12:4b:00:00:00:00:ee" }),
+      ];
+      focus.route_known = false;
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    expect(route.attributes("data-state")).toBe("short");
+    const address = route.find(
+      '[data-xray-route-address="00:12:4b:00:00:00:00:ee"]',
+    );
+    expect(address.element.tagName).toBe("DIV");
+    expect(address.find("a").exists()).toBe(false);
+    expect(route.find('[data-xray-stop="kitchen"]').attributes("href")).toBe(
+      "/xray/device/kitchen",
+    );
+    expect(
+      route.find("[data-xray-route-short]").attributes("aria-hidden"),
+    ).toBe("true");
+    // No "up to Home Assistant" for a way that does not get there.
+    expect(route.find("[data-xray-route-intro]").exists()).toBe(false);
+    expect(route.find("[data-xray-route-home]").exists()).toBe(false);
+  });
+
+  it("links the first device on the route when it is not the picked one", async () => {
+    // The route of a part can start at the device it is part of.
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.route = [hop("kitchen", "coordinator", { to_home: true })];
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    const kitchen = route.find('[data-xray-stop="kitchen"]');
+    expect(kitchen.attributes("href")).toBe("/xray/device/kitchen");
+    expect(kitchen.attributes("aria-current")).toBeUndefined();
+  });
+
+  it("says the marks of a device on the route to a screen reader", async () => {
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.others.kitchen = { ...focus.others.kitchen!, state: "unavailable" };
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const kitchen = wrapper
+      .find("[data-xray-route]")
+      .find('[data-xray-stop="kitchen"]');
+    expect(kitchen.attributes("aria-label")).toContain(
+      "xray.focus.since.unknown",
+    );
+  });
+
+  it("says in one sentence that the network has not told the way", async () => {
+    const { hass } = withFocus(() => ({
+      ...climate(),
+      route_sources: [zigbee],
+    }));
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-route-unknown]").text()).toContain(
+      "route.unknown_no_name",
+    );
+    expect(wrapper.find("[data-xray-route-hops]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-walk]").exists()).toBe(true);
+  });
+
+  it("says a network that could not be read, with its own sentence", async () => {
+    const { hass } = withFocus(() => ({
+      ...climate(),
+      route_sources: [{ ...zigbee, problem: "could_not_read" }],
+    }));
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-route-problem]").text()).toContain(
+      'xray.links.problems.could_not_read {"integration":"Zigbee"}',
+    );
+    expect(wrapper.find("[data-xray-route-unknown]").exists()).toBe(false);
+  });
+
+  it("draws no route at all for a device of a network I do not read", async () => {
+    const { hass } = withFocus(climate);
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    expect(wrapper.find("[data-xray-route]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-registry]").exists()).toBe(false);
+    expect(wrapper.find("[data-xray-focus-way]").exists()).toBe(true);
+  });
+
+  it("asks again on a link tick, and on a state tick only about a room on the page", async () => {
+    const { hass, tick, asks } = withFocus(measuredClimate);
+    await mountPanel(hass, "/xray/device/climate");
+    expect(asks()).toHaveLength(1);
+
+    tick({ changed: ["states"], areas: ["bedroom"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(1);
+
+    tick({ changed: ["links", "states"], areas: ["bedroom"] });
+    await flushPromises();
+    expect(asks()).toHaveLength(2);
   });
 });

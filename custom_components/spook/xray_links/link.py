@@ -10,12 +10,14 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.device_registry import CONNECTION_BLUETOOTH
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
     from datetime import datetime
 
     from homeassistant.config_entries import ConfigEntry
+    from homeassistant.helpers import device_registry as dr
 
 # The networks, the way X-ray names them.
 PROTOCOL_ZIGBEE: Final = "zigbee"
@@ -51,11 +53,15 @@ PROBLEM_LINK_QUALITY_OFF: Final = "link_quality_off"
 # The server it reads from is too old to tell, like a Matter server before
 # it had the network topology.
 PROBLEM_SERVER_TOO_OLD: Final = "server_too_old"
+# It is loaded, but its radio is not there to hear anything right now. Like
+# a Bluetooth proxy that is offline.
+PROBLEM_NOT_LISTENING: Final = "not_listening"
 PROBLEMS: Final = (
     PROBLEM_NOT_LOADED,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_LINK_QUALITY_OFF,
     PROBLEM_SERVER_TOO_OLD,
+    PROBLEM_NOT_LISTENING,
 )
 
 # How a network knows a link. From its own routing table: the route `from`
@@ -89,6 +95,20 @@ class NothingHereError(Exception):
     """
 
 
+def same_connection(kind: str, value: str) -> tuple[str, str]:
+    """Return a device's connection the way two devices compare by it.
+
+    A Bluetooth address in capitals, the way Bluetooth itself says it: Home
+    Assistant keeps it the way an integration gives it, and some give it
+    in lower case. A MAC address it formats itself, and any other kind
+    compares as it is. What says two devices are one thing and what finds
+    the device of an address both use this, so they cannot drift apart.
+    """
+    if kind == CONNECTION_BLUETOOTH:
+        return kind, value.upper()
+    return kind, value
+
+
 @dataclass(frozen=True, slots=True)
 class Measured:
     """When something was measured, the way X-ray says since when."""
@@ -114,13 +134,13 @@ UNKNOWN: Final = Measured(at=None, exact=False)
 def older(first: Measured, second: Measured) -> Measured:
     """Return the older of two: what rests on both is as old as that one.
 
-    One nobody knows the age of makes the answer unknown too.
+    One nobody knows the age of makes the answer unknown too. Exact only
+    when both are: one measured at some moment or before may be older than
+    the other, however late its moment.
     """
     if first.at is None or second.at is None:
         return UNKNOWN
-    if first.at == second.at:
-        return Measured(first.at, exact=first.exact and second.exact)
-    return first if first.at < second.at else second
+    return Measured(min(first.at, second.at), exact=first.exact and second.exact)
 
 
 @dataclass(frozen=True, slots=True)
@@ -342,6 +362,21 @@ class LinkReader:
 
         Asked before an entry that is not loaded is said to be so. By what
         stays while it is not loaded, like the registries.
+        """
+        return True
+
+    @classmethod
+    def has_device(  # pylint: disable=unused-argument
+        cls,
+        hass: HomeAssistant,  # noqa: ARG003
+        entry: ConfigEntry,  # noqa: ARG003
+        device: dr.DeviceEntry,  # noqa: ARG003
+    ) -> bool:
+        """Return whether a device of the entry is a device of this network.
+
+        Most entries are one network: all of it. A broker's entry holds
+        anything that talks MQTT, and only some of it is Zigbee2MQTT's. By
+        the registries, so it answers while the entry is not loaded too.
         """
         return True
 

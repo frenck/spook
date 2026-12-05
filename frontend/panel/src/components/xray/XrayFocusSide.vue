@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
  * Beside the walk: what I know of the thing, in words. The way home step by
- * step, what connects through it, who sees it, its parts, and the way into
- * Home Assistant, one select away. Only what the answer says.
+ * step, as measured when its network says, with a word a hop and its age.
+ * What connects through it, who sees it, its parts, and the way into Home
+ * Assistant, one select away. Only what the answer says.
  */
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import { computed } from "vue";
@@ -23,6 +24,14 @@ import {
   type FocusNames,
 } from "../../xray-focus-words";
 import { devicePath } from "../../xray-no-room";
+import { deviceIcon } from "../../xray-area-icons";
+import type { RouteNode, RouteRead } from "../../xray-route";
+import {
+  hopSentence,
+  measuredWords,
+  routeSummary,
+  strengthWord,
+} from "../../xray-route-words";
 import SpookGhost from "../SpookGhost.vue";
 
 const props = defineProps<{
@@ -32,6 +41,10 @@ const props = defineProps<{
   when: (at: string) => string;
   /** The level a battery is low at, by Spook's setting, once known. */
   lowAt: number | undefined;
+  /** The way home as measured, once read. */
+  measured?: RouteRead;
+  language?: string;
+  now?: Date;
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -104,6 +117,9 @@ const said = computed((): string[] => {
         : t("xray.focus.say.cause", { hub: read.cause.name }),
     );
   }
+  if (props.measured) {
+    said.push(...routeSummary(props.measured, t));
+  }
   if (read.behindCount > 0) {
     said.push(t("xray.focus.say.hub", { count: read.behindCount }));
   }
@@ -115,6 +131,40 @@ const said = computed((): string[] => {
   }
   return said;
 });
+
+/** The measured hops, when there are any: those go first in the list. */
+const hops = computed(() => props.measured?.hops ?? []);
+
+/** Where the measured way ends: Home Assistant's radio, or where I lose it. */
+const end = computed(() => hops.value[hops.value.length - 1]?.to);
+
+const nodeIcon = (node: RouteNode) =>
+  node.stop
+    ? deviceIcon({
+        kind: node.stop.device.kind,
+        domain: node.stop.device.domain,
+      })
+    : "i-mdi-help";
+
+const age = computed(() =>
+  props.measured
+    ? measuredWords(
+        props.measured,
+        props.language ?? "en",
+        props.now ?? new Date(),
+        t,
+      )
+    : "",
+);
+
+/** The colour of a hop's word. Its line and the word say it without. */
+const HOP_TONES = {
+  strong: "text-primary",
+  medium: "text-primary",
+  weak: "text-warning",
+  none: "text-error",
+  unknown: "text-muted",
+} as const;
 
 interface Row {
   key: string;
@@ -280,7 +330,97 @@ const entityPage = computed(() =>
       </p>
     </div>
 
-    <section v-if="read.stops.length > 1" data-xray-focus-way>
+    <section v-if="hops.length > 0" data-xray-focus-route>
+      <div class="mb-2 flex flex-wrap items-baseline justify-between gap-x-3">
+        <h3
+          class="text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
+        >
+          {{ t("xray.focus.side.way_home") }}
+        </h3>
+        <span class="text-[12px] text-muted" data-xray-focus-route-age>
+          {{ age }}
+        </span>
+      </div>
+      <ol>
+        <li
+          v-for="(hop, index) in hops"
+          :key="`${index}-${hop.from.address}`"
+          class="xray-side-hop"
+          :data-strength="hop.strength ?? 'unknown'"
+          :data-probably="hop.probably || undefined"
+        >
+          <p class="sr-only">{{ hopSentence(hop, t) }}</p>
+          <div class="flex items-start gap-3" aria-hidden="true">
+            <span
+              class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
+            >
+              <UIcon :name="nodeIcon(hop.from)" class="size-4" />
+            </span>
+            <span class="min-w-0 flex-1 text-[13px] leading-snug">
+              <strong
+                class="block font-semibold break-words text-highlighted"
+                :class="{ 'font-mono text-[12px]': !hop.from.stop }"
+              >
+                {{ hop.from.name }}
+              </strong>
+              <span v-if="hop.from.stop" class="text-muted">
+                {{ names.area(hop.from.stop.area) }}
+              </span>
+            </span>
+          </div>
+          <div
+            class="xray-side-hop-word flex items-center gap-2 py-2 ps-10 text-[12.5px] font-semibold"
+            :class="HOP_TONES[hop.strength ?? 'unknown']"
+            aria-hidden="true"
+          >
+            <span>
+              <template v-if="hop.probably">
+                {{ t("xray.focus.route.probably") }} ·
+              </template>
+              {{ strengthWord(hop.strength, t) }}
+            </span>
+          </div>
+        </li>
+        <li v-if="end" class="flex items-start gap-3" aria-hidden="true">
+          <span
+            class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-elevated text-muted"
+          >
+            <UIcon :name="nodeIcon(end)" class="size-4" />
+          </span>
+          <span class="min-w-0 flex-1 text-[13px] leading-snug">
+            <strong
+              class="block font-semibold break-words text-highlighted"
+              :class="{ 'font-mono text-[12px]': !end.stop }"
+            >
+              {{ end.name }}
+            </strong>
+            <span v-if="end.stop" class="text-muted">
+              {{ names.area(end.stop.area) }}
+            </span>
+          </span>
+        </li>
+        <li
+          v-if="measured?.state === 'home'"
+          class="mt-3 flex items-center gap-3 text-[13px] font-semibold text-highlighted"
+        >
+          <span
+            class="grid size-7.5 shrink-0 place-items-center rounded-lg bg-primary text-inverted"
+            aria-hidden="true"
+          >
+            <UIcon name="i-mdi-home-assistant" class="size-4" />
+          </span>
+          <span class="sr-only">
+            {{ t("xray.focus.route.home", { device: end?.name ?? "" }) }}
+          </span>
+          <span aria-hidden="true">{{ t("xray.focus.walk.home_short") }}</span>
+        </li>
+        <li v-else class="mt-3 text-[13px] text-muted">
+          {{ t("xray.focus.route.not_home", { device: end?.name ?? "" }) }}
+        </li>
+      </ol>
+    </section>
+
+    <section v-else-if="read.stops.length > 1" data-xray-focus-way>
       <h3
         class="mb-1 text-[10.5px] font-bold tracking-[0.09em] text-dimmed uppercase"
       >

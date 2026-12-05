@@ -7,10 +7,11 @@ from typing import TYPE_CHECKING, Any, override
 import voluptuous as vol
 
 from homeassistant.components.websocket_api import ERR_INVALID_FORMAT, ERR_NOT_FOUND
+from homeassistant.helpers import device_registry as dr
 
 from ....websocket import AbstractSpookWebSocketCommand
 from ....xray import async_focus, async_focus_rows, async_get_xray, one_thing
-from ....xray_links import async_get_links
+from ....xray_links import READERS, async_get_links
 from ....xray_links.link import links_of, route_known, route_of
 
 if TYPE_CHECKING:
@@ -18,7 +19,7 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from ....xray import Model
-    from ....xray_links.link import Link
+    from ....xray_links.link import Link, Source
 
 
 # A command does one thing, so it has one method to show.
@@ -99,12 +100,30 @@ async def _async_with_links(
     """
     route: list[Link] = []
     links: list[Link] = []
+    sources: list[Source] = []
     device = model.devices.get(focus["device"]["id"]) if focus["device"] else None
     if device is not None and (readers := async_get_links(hass)) is not None:
         found = await readers.async_read()
         thing = one_thing(model, device.id)
         route = route_of(found.links, thing)
         links = links_of(found.links, thing)
+        # The networks of the same devices the route is looked for in, from
+        # the same read: the route and its sources never disagree. In the
+        # order of the thing, each device's entries sorted. An entry can
+        # hold more than its network, like a broker: only a network the
+        # device is in counts.
+        registry = dr.async_get(hass)
+        by_entry = {source.entry_id: source for source in found.sources}
+        sources = list(
+            dict.fromkeys(
+                source
+                for device_id in thing
+                if (registered := registry.async_get(device_id)) is not None
+                for entry_id in sorted(registered.config_entries)
+                if (source := by_entry.get(entry_id)) is not None
+                and _in_network(hass, source, registered)
+            )
+        )
 
     ends = {
         end
@@ -118,5 +137,15 @@ async def _async_with_links(
         "route": [link.as_dict() for link in route],
         "route_known": route_known(route),
         "links": [link.as_dict() for link in links],
+        "route_sources": [source.as_dict() for source in sources],
         "others": {**focus["others"], **async_focus_rows(hass, model, ends)},
     }
+
+
+def _in_network(hass: HomeAssistant, source: Source, device: dr.DeviceEntry) -> bool:
+    """Return whether a device is in the network a source reads."""
+    reader = READERS.get(source.integration)
+    entry = hass.config_entries.async_get_entry(source.entry_id)
+    if reader is None or entry is None:
+        return True
+    return reader.has_device(hass, entry, device)

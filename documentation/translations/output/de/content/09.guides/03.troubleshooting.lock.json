@@ -25,12 +25,13 @@
     },
     {
       "id": "no-repairs-showed-up-after-installing",
-      "hash": "524d31bdeea367b7",
-      "source": "fd0d23d75a623aba",
+      "hash": "89236c2bb32dd838",
+      "source": "37d7d86ab1418496",
       "glossary": {
         "Settings": "Einstellungen",
         "Devices & services": "Geräte & Dienste",
         "Repairs": "Reparaturen",
+        "Marketplace": "Marketplace",
         "dashboard": "Dashboard",
         "device": "Gerät",
         "integration": "Integration",
@@ -38,8 +39,8 @@
         "repair": "Reparatur",
         "repairs dashboard": "Reparaturen-Dashboard"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "a-repair-is-wrong",
@@ -117,15 +118,14 @@
     },
     {
       "id": "an-action-is-not-in-the-list",
-      "hash": "f3d1736336c61922",
-      "source": "06496fd3ad74964b",
+      "hash": "23bfac9a84f00b78",
+      "source": "10bbd8dbde6582ff",
       "glossary": {
         "action": "Aktion",
-        "integration": "Integration",
-        "restart": "neu starten"
+        "integration": "Integration"
       },
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "searching-for-finds-no-trigger-or-condition",

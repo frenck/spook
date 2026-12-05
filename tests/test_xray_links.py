@@ -1364,6 +1364,23 @@ def test_older() -> None:
     assert older(Measured(now, exact=True), Measured(None, exact=False)).at is None
 
 
+def test_older_is_exact_only_when_both_are() -> None:
+    """Test a later "at least" makes the older moment "at least" too.
+
+    Measured at some moment or before may be older than an exact one: what
+    rests on both is at least as old as the earlier moment, no more exact.
+    """
+    now = dt_util.utcnow()
+    before = now - timedelta(hours=2)
+    exact_before = Measured(before, exact=True)
+    at_most_now = Measured(now, exact=False)
+
+    assert older(exact_before, at_most_now) == Measured(before, exact=False)
+    assert older(at_most_now, exact_before) == Measured(before, exact=False)
+    assert older(exact_before, Measured(now, exact=True)) == exact_before
+    assert older(Measured(now, exact=True), exact_before) == exact_before
+
+
 async def test_links_of_a_thing(hass: HomeAssistant) -> None:
     """Test the links of a device, and its route through a twin."""
     house = House(hass)

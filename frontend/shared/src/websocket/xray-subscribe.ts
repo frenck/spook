@@ -11,8 +11,11 @@ import type { HomeAssistant } from "../hass";
 /** What changed in the home. */
 export interface XrayTick {
   /**
-   * Which of `floors`, `areas`, `devices`, `entities` and `states` changed.
+   * Which of `floors`, `areas`, `devices`, `entities`, `states` and `links`
+   * changed.
    * `states`: a device became reachable or not, or its battery changed.
+   * `links`: a real link of a device came, went, or changed its strength in
+   * words; `areas` are where those devices are.
    */
   changed: string[];
   /** The areas whose content changed, null for the devices in no room. */

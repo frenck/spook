@@ -92,6 +92,72 @@ export interface XrayFocusStep {
   area_inherited: boolean;
 }
 
+/**
+ * When a link was measured. `exact` false means "at least this old": it was
+ * measured at `at` or before. `at` is null when nobody knows.
+ */
+export interface XrayMeasured {
+  /** An ISO 8601 moment, or null when nobody knows. */
+  at: string | null;
+  exact: boolean;
+}
+
+/**
+ * How strong a link is, in words. `none`: the last message did not get
+ * there. Null: there is no reading, which is never "fine".
+ */
+export type XrayLinkStrength = "strong" | "medium" | "weak" | "none" | null;
+
+/**
+ * A real link between two nodes of a network, the way the network knows it.
+ * `to` is the end nearer Home Assistant. See `Link` in
+ * `custom_components/spook/xray_links/link.py`.
+ */
+export interface XrayRealLink {
+  /** The device of each node, null when Home Assistant has none for it. */
+  from: string | null;
+  to: string | null;
+  /** The address of each node in its own network. */
+  from_node: string;
+  to_node: string;
+  /** What the network calls a node without a device, when it says. */
+  from_name?: string | null;
+  to_name?: string | null;
+  protocol: string;
+  /** The integration it was read from, like zha. */
+  source: string;
+  entry_id: string;
+  /** The route `from` takes home. Without, the two only hear each other. */
+  uses: boolean;
+  /**
+   * How the network knows: `route_table`, `child`, or `hearing`, worked out
+   * from who hears whom, which for a route is the likely one. More may come.
+   */
+  known_from: string;
+  strength: XrayLinkStrength;
+  value: number | null;
+  unit: string | null;
+  /** Which end measured the number. */
+  heard_by: string | null;
+  measured: XrayMeasured;
+  /** `to` is Home Assistant's own radio, like the Zigbee coordinator. */
+  to_home: boolean;
+  /** `from` sleeps: what is known of it is as old as its last word. */
+  sleeps: boolean;
+  /** The device whose route this is, when the network says. */
+  route_for?: string | null;
+}
+
+/** A network X-ray reads, and why it could not, when it could not. */
+export interface XrayLinkSource {
+  protocol: string;
+  integration: string;
+  entry_id: string;
+  title: string;
+  /** `not_loaded` or `could_not_read`, null when it was read. More may come. */
+  problem: string | null;
+}
+
 /** The devices that connect through it, in one room. */
 export interface XrayFocusBehind {
   /** Null for the ones in no room yet, which come last. */
@@ -110,6 +176,20 @@ export interface XrayFocus {
   floor: XrayFocusFloor | null;
   /** From the device up to the hub it all ends at. Empty for none. */
   way_home: XrayFocusStep[];
+  /**
+   * The real route, hop by hop, from the device (a twin, or the device it is
+   * part of) toward Home Assistant, as its network knows it. Empty for none.
+   */
+  route: XrayRealLink[];
+  /** Whether that route reaches Home Assistant. */
+  route_known: boolean;
+  /** Every real link of the device: the route and what it only hears. */
+  links: XrayRealLink[];
+  /**
+   * The networks of the device X-ray reads. Empty when it reads none: there
+   * is no route to look for.
+   */
+  route_sources: XrayLinkSource[];
   /** What connects through it, by room. */
   behind: XrayFocusBehind[];
   /** Its child devices, by name. */

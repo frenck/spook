@@ -16,7 +16,7 @@ from pytest_homeassistant.common import async_fire_mqtt_message, async_fire_time
 
 from homeassistant import const as ha_const
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 import pytest
 
@@ -33,6 +33,7 @@ from custom_components.spook.xray_links.link import (
     Signal,
     route_of,
 )
+from custom_components.spook.xray_links.zigbee2mqtt import Zigbee2MqttLinks
 from tests.xray_zigbee import COORDINATOR, Zigbee
 from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
 
@@ -251,6 +252,48 @@ async def test_a_broker_without_zigbee2mqtt_is_no_network(
     found = await readers.async_read()
 
     assert found == Links((), (), ())
+
+
+async def test_a_device_of_the_broker_is_no_device_of_zigbee2mqtt(
+    hass: HomeAssistant,
+) -> None:
+    """Test only what hangs on a bridge is of Zigbee2MQTT, not all on the broker.
+
+    A Tasmota plug shares the broker's entry with Zigbee2MQTT, never its
+    network.
+    """
+    zigbee2mqtt = Zigbee2Mqtt(hass)
+    bridge = await zigbee2mqtt.async_bridge()
+    kitchen = await zigbee2mqtt.async_device(KITCHEN, "Kitchen sensor")
+    async_fire_mqtt_message(
+        hass,
+        "homeassistant/sensor/tasmota_A1B2C3/rssi/config",
+        json.dumps(
+            {
+                "device": {
+                    "identifiers": ["A1B2C3"],
+                    "name": "Garage plug",
+                    "manufacturer": "Tasmota",
+                },
+                "name": "RSSI",
+                "state_topic": "tele/garage/STATE",
+                "unique_id": "A1B2C3_rssi",
+            }
+        ),
+    )
+    await hass.async_block_till_done()
+    registry = dr.async_get(hass)
+    (entry,) = hass.config_entries.async_entries("mqtt")
+    plug = zigbee2mqtt.device_id("A1B2C3")
+
+    def is_of(device_id: str) -> bool:
+        device = registry.async_get(device_id)
+        assert device is not None
+        return Zigbee2MqttLinks.has_device(hass, entry, device)
+
+    assert is_of(kitchen)
+    assert is_of(bridge)
+    assert not is_of(plug)
 
 
 async def test_only_what_hangs_on_a_bridge(
