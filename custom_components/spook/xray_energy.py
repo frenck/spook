@@ -1302,7 +1302,9 @@ class XrayEnergy:
         )
         entry = er.async_get(self.hass).async_get(entity_id)
         matters = entity_id in self._named or old_entity_id in self._named
-        if entry is not None and _kind_of(entry, None) is not None:
+        # Its state too: a device class given with customize is only there.
+        state = self.hass.states.get(entity_id)
+        if entry is not None and _kind_of(entry, state) is not None:
             matters = True
 
         if data["action"] == "update":

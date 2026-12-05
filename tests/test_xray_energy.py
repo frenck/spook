@@ -815,6 +815,8 @@ async def test_tick_when_a_new_device_is_a_twin_of_a_meter(
         name="Router client",
     )
     await _settle(hass, freezer)
+    # Coming already makes it the plug's twin.
+    assert any("energy" in changed for changed, _areas in heard)
     heard.clear()
     devices.async_update_device(client.id, area_id=attic.id)
     await _settle(hass, freezer)
@@ -844,6 +846,32 @@ async def test_a_power_sensor_by_customize(
     energy = await async_get_xray_energy(hass).async_map()
 
     assert energy.sensors[entry.entity_id].kind == "power"
+
+
+async def test_tick_when_a_power_sensor_by_customize_moves(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a sensor that is power only by its state ticks when it moves.
+
+    It came after the last ask, with no device class in the registry.
+    """
+    registry = er.async_get(hass)
+    await async_get_xray_energy(hass).async_map()
+    entry = registry.async_get_or_create(
+        "sensor", "test", "customized", suggested_object_id="customized"
+    )
+    hass.states.async_set(
+        entry.entity_id, "25", {"device_class": "power", "unit_of_measurement": "W"}
+    )
+    await _settle(hass, freezer)
+    heard = _ticks(hass)
+
+    registry.async_update_entity(
+        entry.entity_id, name="Customized", area_id=energy_home["Bathroom"]
+    )
+    await _settle(hass, freezer)
+
+    assert any("energy" in changed for changed, _areas in heard)
 
 
 async def test_a_source_placed_by_its_energy(
