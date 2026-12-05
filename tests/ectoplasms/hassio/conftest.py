@@ -9,6 +9,7 @@ hands its client out.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
@@ -74,7 +75,6 @@ APP_TOOLS = {
 
 SYSTEM_TOOLS = {
     "spook__apply_suggestion",
-    "spook__host_info",
     "spook__system_issues",
 }
 
@@ -679,9 +679,12 @@ async def spook_tools(hass: HomeAssistant) -> None:
     await llm_tools.async_setup_spook_tools(hass)
 
 
-@pytest.fixture
-def supervisor(hass: HomeAssistant) -> Iterator[Supervisor]:
-    """Return the Supervisor stand-in, on a system with the integration loaded."""
+@contextmanager
+def supervisor_stand_in(hass: HomeAssistant) -> Iterator[Supervisor]:
+    """Return the Supervisor stand-in, on a system with the integration loaded.
+
+    For tests elsewhere that want the Supervisor too, like the host's.
+    """
     hass.config.components.add("hassio")
     stand_in = Supervisor(
         repositories=[
@@ -732,6 +735,13 @@ def supervisor(hass: HomeAssistant) -> Iterator[Supervisor]:
         ),
     )
     with patch.object(hassio, "get_supervisor_client", return_value=client):
+        yield stand_in
+
+
+@pytest.fixture
+def supervisor(hass: HomeAssistant) -> Iterator[Supervisor]:
+    """Return the Supervisor stand-in, on a system with the integration loaded."""
+    with supervisor_stand_in(hass) as stand_in:
         yield stand_in
 
 

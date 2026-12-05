@@ -1,0 +1,247 @@
+"""Spook - Your homie. What the machine tells about itself, without the Supervisor.
+
+Memory, processor, temperature, uptime and disk come from the kernel, read
+with psutil the way Home Assistant's own hardware and system monitor
+integrations read them. Home Assistant ships psutil itself, so it is there
+on every installation. The serial ports come from Home Assistant's own USB
+integration, the list its serial port picker shows.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Final
+
+import psutil
+
+from homeassistant.util import dt as dt_util
+
+if TYPE_CHECKING:
+    from datetime import datetime
+
+    from homeassistant.core import HomeAssistant
+    from homeassistant.util.json import JsonObjectType
+
+USB_DOMAIN: Final = "usb"
+
+# Why a part only the Supervisor knows is not known.
+WITHOUT_SUPERVISOR: Final = (
+    "Home Assistant runs without the Supervisor here, and only the "
+    "Supervisor knows this."
+)
+
+# How long the processor is watched to say how busy it is. Asked without
+# one, psutil compares with its previous call, and answers 0.0 the first
+# time: a quiet machine it never measured.
+CPU_SAMPLE_SECONDS: Final = 0.5
+
+# Sensors that measure the processor, by the name of their kernel driver.
+# A board sensor like `acpitz` or a disk's `nvme` is not the processor.
+_CPU_SENSORS: Final = frozenset(
+    {
+        "coretemp",
+        "cpu-thermal",
+        "cpu_thermal",
+        "k10temp",
+        "soc-thermal",
+        "soc_thermal",
+        "zenpower",
+    }
+)
+
+_MEBI: Final = 1024**2
+_GIBI: Final = 1024**3
+
+_BY_ID: Final = "/dev/serial/by-id/"
+
+
+@dataclass(slots=True)
+class Reading:
+    """What the kernel told, and why a part of it is not there."""
+
+    booted_at: datetime | None = None
+    memory: JsonObjectType | None = None
+    cpu: JsonObjectType | None = None
+    cpu_temperature: JsonObjectType | None = None
+    disk: JsonObjectType | None = None
+    not_known: dict[str, str] = field(default_factory=dict)
+
+
+def _memory() -> JsonObjectType:
+    """Return the memory, counted as Home Assistant's hardware page counts it.
+
+    Used is what is not available: the cache the kernel gives back when it
+    is asked for is free, as it should be.
+    """
+    memory = psutil.virtual_memory()
+    return {
+        "total_mb": round(memory.total / _MEBI, 1),
+        "used_mb": round((memory.total - memory.available) / _MEBI, 1),
+        "free_mb": round(memory.available / _MEBI, 1),
+        "used_percent": memory.percent,
+    }
+
+
+def _cpu() -> JsonObjectType:
+    """Return how busy the processor is, measured, not guessed."""
+    data: JsonObjectType = {
+        "used_percent": psutil.cpu_percent(interval=CPU_SAMPLE_SECONDS),
+        "measured_over_seconds": CPU_SAMPLE_SECONDS,
+        "cores": psutil.cpu_count(),
+    }
+
+    # Not every system counts a load average, and it is no less busy for it.
+    try:
+        data["load_average"] = [round(load, 2) for load in psutil.getloadavg()]
+    except OSError:
+        data["load_average"] = None
+    return data
+
+
+def _cpu_temperature() -> tuple[JsonObjectType | None, str | None]:
+    """Return the hottest reading of the processor, or why there is none."""
+    if not hasattr(psutil, "sensors_temperatures"):
+        return None, "This operating system does not tell temperatures."
+
+    readings = [
+        (reading.current, sensor, reading.label or None)
+        for sensor, sensor_readings in psutil.sensors_temperatures().items()
+        if sensor in _CPU_SENSORS or "cpu" in sensor
+        for reading in sensor_readings
+        if reading.current is not None
+    ]
+    if not readings:
+        return None, (
+            "The machine has no processor temperature sensor Home Assistant "
+            "can read. A virtual machine or a container on another operating "
+            "system often has none."
+        )
+
+    celsius, sensor, label = max(readings, key=lambda reading: reading[0])
+    return {"celsius": round(celsius, 1), "sensor": sensor, "label": label}, None
+
+
+def _disk(path: str) -> JsonObjectType:
+    """Return the use of the disk a path is on, in GB as the Supervisor counts."""
+    usage = psutil.disk_usage(path)
+    return {
+        "total_gb": round(usage.total / _GIBI, 1),
+        "used_gb": round(usage.used / _GIBI, 1),
+        "free_gb": round(usage.free / _GIBI, 1),
+        "used_percent": usage.percent,
+        "measured_at": path,
+    }
+
+
+def read_machine(config_dir: str) -> Reading:
+    """Return what the kernel tells about the machine. Blocks: run it in the executor.
+
+    It watches the processor for a moment, which is why. Each part that
+    fails is said to have failed, the others are still read.
+    """
+    reading = Reading()
+
+    try:
+        reading.booted_at = dt_util.utc_from_timestamp(psutil.boot_time())
+    except OSError as err:
+        reading.not_known["uptime"] = f"The kernel did not tell: {err}"
+
+    try:
+        reading.memory = _memory()
+    except OSError as err:
+        reading.not_known["memory"] = f"The kernel did not tell: {err}"
+
+    try:
+        reading.cpu = _cpu()
+    except OSError as err:
+        reading.not_known["cpu"] = f"The kernel did not tell: {err}"
+
+    try:
+        reading.cpu_temperature, reason = _cpu_temperature()
+    except OSError as err:
+        reason = f"The kernel did not tell: {err}"
+    if reason is not None:
+        reading.not_known["cpu_temperature"] = reason
+
+    try:
+        reading.disk = _disk(config_dir)
+    except OSError as err:
+        reading.not_known["disk"] = f"The kernel did not tell: {err}"
+
+    return reading
+
+
+def uptime(booted_at: datetime) -> JsonObjectType:
+    """Return when the machine booted, and how long ago, in words too."""
+    seconds = max(0, int((dt_util.utcnow() - booted_at).total_seconds()))
+    days, rest = divmod(seconds, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes = rest // 60
+
+    parts = [
+        f"{count} {unit}{'' if count == 1 else 's'}"
+        for count, unit in ((days, "day"), (hours, "hour"), (minutes, "minute"))
+        if count
+    ]
+    return {
+        "booted_at": booted_at.isoformat(),
+        "up_seconds": seconds,
+        "up_for": ", ".join(parts[:2]) or "less than a minute",
+    }
+
+
+async def async_serial_ports(
+    hass: HomeAssistant,
+) -> tuple[list[JsonObjectType] | None, str | None]:
+    """Return the serial ports and what uses each, or why they are not known.
+
+    The stable path under `/dev/serial/by-id/` comes first: a USB stick can
+    be `/dev/ttyUSB0` today and `/dev/ttyUSB1` after a reboot, its by-id
+    path stays. The integrations and apps using a port are the ones Home
+    Assistant itself attributes it to, from their configuration.
+    """
+    if USB_DOMAIN not in hass.config.components:
+        return None, (
+            "Home Assistant's USB integration is not loaded, so the serial "
+            "ports are not scanned."
+        )
+
+    # Imported here: it is only ever used once the USB integration is
+    # loaded, and then it already is. A test swaps what is on the module.
+    # pylint: disable-next=import-outside-toplevel
+    from homeassistant.components import usb  # noqa: PLC0415
+
+    try:
+        ports = await usb.async_scan_serial_ports(hass)
+    except OSError as err:
+        return None, f"Scanning the serial ports failed: {err}"
+
+    consumers = await usb.async_get_serial_port_consumers(hass, ports)
+
+    rows = [
+        {
+            "by_id_path": port.device if port.device.startswith(_BY_ID) else None,
+            "device": port.resolved_device or port.device,
+            "vid": getattr(port, "vid", None),
+            "pid": getattr(port, "pid", None),
+            "serial_number": port.serial_number,
+            "manufacturer": port.manufacturer,
+            "description": port.description,
+            "used_by": [
+                {
+                    "kind": consumer.kind,
+                    "title": consumer.title,
+                    "integration": consumer.domain,
+                    "config_entry_id": consumer.config_entry_id,
+                    "app": consumer.slug,
+                    "active": consumer.active,
+                }
+                for consumer in consumers.get(port.device, [])
+            ],
+        }
+        for port in ports
+    ]
+
+    # A USB stick first, the ports built into the board after it.
+    rows.sort(key=lambda row: (row["vid"] is None, row["device"]))
+    return rows, None
