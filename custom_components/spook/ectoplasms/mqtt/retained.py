@@ -14,6 +14,7 @@ by the public API of its MQTT integration.
 from __future__ import annotations
 
 import asyncio
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import timedelta
 from functools import partial
@@ -25,7 +26,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from ...const import DOMAIN
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import AsyncIterator, Callable
 
     from homeassistant.components.mqtt import ReceiveMessage
     from homeassistant.config_entries import ConfigEntry
@@ -220,7 +221,7 @@ def own_topics(entry: ConfigEntry[Any]) -> set[str]:
     }
 
 
-class _NotConfirmedError(Exception):
+class NotConfirmedError(Exception):
     """The broker did not confirm a subscription in time.
 
     What that means depends on when: before clearing, nothing is known; in
@@ -233,35 +234,24 @@ class _NotConfirmedError(Exception):
         self.topic_filters = topic_filters
 
 
-async def _async_find(
-    hass: HomeAssistant, topic_filters: list[str], wait: timedelta
-) -> list[str]:
-    """Return the topics that hold a retained message, sorted.
+@asynccontextmanager
+async def async_subscribed(
+    hass: HomeAssistant,
+    topic_filters: list[str],
+    received: Callable[[ReceiveMessage], None],
+) -> AsyncIterator[None]:
+    """Subscribe to each filter, and wait for the broker to confirm them.
 
-    Subscribes to each filter, waits for the broker to confirm them, and
-    listens a while for what it sends. Unsubscribed again afterwards, also
-    when something fails or the action is stopped.
+    What the broker sends comes in raw, as bytes, at `received`, from the
+    moment of subscribing until the block ends. Unsubscribed again
+    afterwards, also when something fails or the caller is stopped.
+    Raises `NotConfirmedError` when the broker did not confirm in time.
 
     Home Assistant also tells a subscription is done when the broker did
-    not answer it in time, and there is no telling the two apart. A broker
-    that does not answer sends nothing, so nothing is found: what is
-    cleared is only ever a topic the broker sent as retained.
+    not answer it in time, and there is no telling the two apart.
     """
     # pylint: disable-next=import-outside-toplevel
     from homeassistant.components import mqtt  # noqa: PLC0415
-
-    found: set[str] = set()
-
-    @callback
-    def _async_received(message: ReceiveMessage) -> None:
-        """Remember the topic of a retained message.
-
-        A broker flags a message retained only when it sends it for a new
-        subscription. One that arrives because something publishes it right
-        now is not flagged, retained or not: that topic is in use.
-        """
-        if message.retain:
-            found.add(message.topic)
 
     confirmations: dict[asyncio.Future[None], str] = {}
     undo: list[CALLBACK_TYPE] = []
@@ -278,7 +268,7 @@ async def _async_find(
             # decode, and its message would never arrive here.
             undo.append(
                 await mqtt.async_subscribe(
-                    hass, topic_filter, _async_received, qos=0, encoding=None
+                    hass, topic_filter, received, qos=0, encoding=None
                 )
             )
 
@@ -300,14 +290,42 @@ async def _async_find(
             confirmations, timeout=_CONFIRM_TIMEOUT * (len(topic_filters) + 1)
         )
         if unconfirmed:
-            raise _NotConfirmedError(
+            raise NotConfirmedError(
                 ", ".join(confirmations[confirmation] for confirmation in unconfirmed)
             )
 
-        await asyncio.sleep(wait.total_seconds())
+        yield
     finally:
         for undo_one in undo:
             undo_one()
+
+
+async def _async_find(
+    hass: HomeAssistant, topic_filters: list[str], wait: timedelta
+) -> list[str]:
+    """Return the topics that hold a retained message, sorted.
+
+    Subscribes to each filter, waits for the broker to confirm them, and
+    listens a while for what it sends.
+
+    A broker that does not answer sends nothing, so nothing is found: what
+    is cleared is only ever a topic the broker sent as retained.
+    """
+    found: set[str] = set()
+
+    @callback
+    def _async_received(message: ReceiveMessage) -> None:
+        """Remember the topic of a retained message.
+
+        A broker flags a message retained only when it sends it for a new
+        subscription. One that arrives because something publishes it right
+        now is not flagged, retained or not: that topic is in use.
+        """
+        if message.retain:
+            found.add(message.topic)
+
+    async with async_subscribed(hass, topic_filters, _async_received):
+        await asyncio.sleep(wait.total_seconds())
 
     return sorted(found)
 
@@ -350,7 +368,7 @@ async def _async_still_retained(
     """
     try:
         still_retained = await _async_find(hass, topic_filters, wait)
-    except _NotConfirmedError as err:
+    except NotConfirmedError as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="mqtt_clear_retained_not_checked",
@@ -412,7 +430,7 @@ async def async_clear_retained(
 
     try:
         found = await _async_find(hass, topic_filters, wait)
-    except _NotConfirmedError as err:
+    except NotConfirmedError as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="mqtt_subscription_not_confirmed",

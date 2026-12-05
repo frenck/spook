@@ -501,6 +501,7 @@ def test_every_tool_is_prefixed_and_tagged(hass: HomeAssistant) -> None:
         "spook__delete_config",
         "spook__test_condition",
         "spook__test_trigger",
+        "spook__event_listen",
         "spook__dry_run",
         "spook__exposure_audit",
         "spook__set_exposure",
