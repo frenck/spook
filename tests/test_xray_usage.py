@@ -1803,6 +1803,54 @@ async def test_one_role_through_an_area_is_its_own_next_to_a_lookup_in_the_descr
     assert row.get("roles", []) == []
 
 
+async def test_a_name_a_response_gives_is_no_lookup_in_another_role(
+    hass: HomeAssistant,
+) -> None:
+    """Test a response called `area_entities` is no lookup in a condition either.
+
+    The response is given in an action, the condition uses it: it is the
+    response, not everything in the kitchen.
+    """
+    for domain in ("light", "moisture"):
+        assert await async_setup_component(hass, domain, {})
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    entity_registry = er.async_get(hass)
+    lamp = entity_registry.async_get_or_create("light", "hue", "lamp").entity_id
+    entity_registry.async_update_entity(lamp, area_id=kitchen.id)
+    hass.states.async_set(lamp, "off")
+
+    area = {"area_id": kitchen.id}
+    assert await async_setup_component(
+        hass,
+        "automation",
+        {
+            "automation": {
+                "id": "shadowed_lookup",
+                "alias": "Shadowed lookup",
+                "triggers": [{"trigger": "homeassistant", "event": "start"}],
+                "conditions": [{"condition": "moisture.is_detected", "target": area}],
+                "actions": [
+                    {
+                        "action": "light.turn_off",
+                        "target": area,
+                        "response_variable": "area_entities",
+                    },
+                    {
+                        "condition": "template",
+                        "value_template": (
+                            f"{{{{ area_entities('{kitchen.id}') is not none }}}}"
+                        ),
+                    },
+                ],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+
+    uses = (await _impact(hass, entity_id=lamp))["uses"]
+    assert _row(uses, "automation", "automation.shadowed_lookup")["roles"] == ["does"]
+
+
 async def test_a_role_through_an_area_by_another_spelling_is_its_own(
     hass: HomeAssistant,
 ) -> None:

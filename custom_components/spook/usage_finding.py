@@ -1902,7 +1902,10 @@ def _touches_by_role(
     )
     # A lookup only a binding makes takes no role, like a value only a
     # binding names: it does not make a role reach everything in there.
-    by_bindings = _looked_up(parts.bindings) if parts.bindings else set()
+    # A part names what the whole names, also when it does not hold what
+    # gives a template a name, like a response variable.
+    shadowed = names_given_to_templates(raw_config)
+    by_bindings = _looked_up(parts.bindings, shadowed) if parts.bindings else set()
     by_role: dict[tuple[str, str], dict[Role, Touches | None]] = {
         way: {} for way in ways
     }
@@ -1911,7 +1914,8 @@ def _touches_by_role(
         in_part = _touched_by_steps(
             parts.parts[role],
             step_touches,
-            by_bindings - _looked_up(parts.bare.get(role, {})),
+            by_bindings - _looked_up(parts.bare.get(role, {}), shadowed),
+            shadowed,
         )
         for way, role_touches in by_role.items():
             role_touches[role] = in_part.get(way)
@@ -1922,23 +1926,28 @@ def _touched_by_steps(
     raw_config: Any,
     step_touches: StepTouches,
     not_looked_up: AbstractSet[tuple[str, str]] = frozenset(),
+    shadowed: frozenset[str] | None = None,
 ) -> dict[tuple[str, str], Touches]:
     """Return the areas, floors and labels only named for steps that hold to a filter.
 
     A template that looks one up takes whatever is in it, so one of those
     is left out: it reaches everything. Except for the lookups in
-    `not_looked_up`.
+    `not_looked_up`. `shadowed` are the names the whole gives its
+    templates, for a part of it.
     """
     touches = touched_through(raw_config, step_touches)
     if not touches:
         return touches
-    looked_up = _looked_up(raw_config) - not_looked_up
+    looked_up = _looked_up(raw_config, shadowed) - not_looked_up
     return {way: found for way, found in touches.items() if way not in looked_up}
 
 
-def _looked_up(raw_config: Any) -> set[tuple[str, str]]:
+def _looked_up(
+    raw_config: Any, shadowed: frozenset[str] | None = None
+) -> set[tuple[str, str]]:
     """Return the areas, floors and labels a template in a configuration looks up."""
-    shadowed = names_given_to_templates(raw_config)
+    if shadowed is None:
+        shadowed = names_given_to_templates(raw_config)
     return {
         (kind, value)
         for kind, all_lookups in _TEMPLATE_LOOKUPS.items()
