@@ -80,6 +80,28 @@ async def test_dismissing_what_is_not_shown_changes_nothing(
     assert shown["row"]["verdict"] == {"changes": {"notification": ["Water!", None]}}
 
 
+async def test_a_later_step_sees_what_an_earlier_one_did(
+    hass: HomeAssistant,
+) -> None:
+    """Test a dismiss after a create in the same run takes that one away."""
+    answer = await dry_run(
+        hass,
+        automation(
+            {"action": "persistent_notification.create", "data": _LEAK},
+            {
+                "action": "persistent_notification.dismiss",
+                "data": {"notification_id": "leak"},
+            },
+            {"action": "persistent_notification.create", "data": _LEAK},
+        ),
+    )
+
+    created, dismissed, again = answer["steps"]
+    assert created["verdict"] == {"changes": {"notification": [None, "Water!"]}}
+    assert dismissed["verdict"] == {"changes": {"notification": ["Water!", None]}}
+    assert again["verdict"] == {"changes": {"notification": [None, "Water!"]}}
+
+
 async def test_dismissing_leaves_the_house_known(hass: HomeAssistant) -> None:
     """Test a dismiss changes no state, so what comes after is still known."""
     answer = await dry_run(

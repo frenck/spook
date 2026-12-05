@@ -57,6 +57,8 @@ from homeassistant.core import split_entity_id
 from homeassistant.util import slugify
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from homeassistant.core import HomeAssistant, State
 
 ALREADY: Final = "already"
@@ -297,12 +299,17 @@ def alerts_again(domain: str, service: str, data: dict[str, Any] | None) -> str 
 
 
 def _judge_persistent_notification(
-    hass: HomeAssistant, service: str, data: dict[str, Any]
+    hass: HomeAssistant,
+    service: str,
+    data: dict[str, Any],
+    earlier: Mapping[str, dict[str, Any] | None],
 ) -> str | dict[str, Any]:
     """Return what creating or dismissing a persistent notification by its ID does."""
-    shown = (hass.data.get(_PERSISTENT_NOTIFICATION) or {}).get(
-        data.get(_NOTIFICATION_ID)
-    )
+    notification_id = data.get(_NOTIFICATION_ID)
+    if notification_id in earlier:
+        shown = earlier[notification_id]
+    else:
+        shown = (hass.data.get(_PERSISTENT_NOTIFICATION) or {}).get(notification_id)
     before = None if shown is None else shown.get("message")
     if service == "dismiss":
         if shown is None:
@@ -318,18 +325,24 @@ def _judge_persistent_notification(
 
 
 def judge_notification(
-    hass: HomeAssistant, domain: str, service: str, data: dict[str, Any]
+    hass: HomeAssistant,
+    domain: str,
+    service: str,
+    data: dict[str, Any],
+    earlier: Mapping[str, dict[str, Any] | None] | None = None,
 ) -> str | dict[str, Any] | None:
     """Return what a notification that is safe to repeat does right now.
 
     None for any other call. A persistent notification is in Home
     Assistant, so whether it is shown is known. What a phone shows is not.
+    `earlier` holds what earlier steps of the run did to persistent
+    notifications, by ID; that wins over what is shown now.
     """
     if not repeat_safe(hass, domain, service, data):
         return None
 
     if domain == _PERSISTENT_NOTIFICATION:
-        return _judge_persistent_notification(hass, service, data)
+        return _judge_persistent_notification(hass, service, data, earlier or {})
 
     tag = _tag(data)
     if data.get("message") == _CLEAR_NOTIFICATION:

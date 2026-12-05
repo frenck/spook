@@ -1420,8 +1420,9 @@ async def test_an_automation_that_does_it_already_is_named(
 ) -> None:
     """Test a leak alert written by hand is named, and only that one.
 
-    One that triggers on the same sensor and does something else, and one
-    that notifies about another sensor, do not cover the idea.
+    One that triggers on the same sensor and does something else, one that
+    only hands an action name on as data, and one that notifies about
+    another sensor, do not cover the idea. Entity IDs split by commas count.
     """
     assert await async_setup_component(
         hass,
@@ -1434,7 +1435,7 @@ async def test_an_automation_that_does_it_already_is_named(
                     "triggers": [
                         {
                             "trigger": "state",
-                            "entity_id": ["binary_sensor.sink_leak"],
+                            "entity_id": "binary_sensor.front_door, binary_sensor.sink_leak",
                             "to": "on",
                         }
                     ],
@@ -1457,6 +1458,23 @@ async def test_an_automation_that_does_it_already_is_named(
                     ],
                     "actions": [
                         {"action": "light.turn_off", "target": {"entity_id": "all"}}
+                    ],
+                },
+                {
+                    "id": "tell_the_hub",
+                    "alias": "Tell the hub",
+                    "triggers": [
+                        {
+                            "trigger": "state",
+                            "entity_id": "binary_sensor.sink_leak",
+                            "to": "on",
+                        }
+                    ],
+                    "actions": [
+                        {
+                            "event": "leak",
+                            "event_data": {"action": "persistent_notification.create"},
+                        }
                     ],
                 },
                 {

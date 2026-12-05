@@ -867,17 +867,39 @@ def _not_known_why(taint: Taint, call: _Call, entity_id: str) -> str | None:
     return taint.read([entity_id])
 
 
+def _remember_notification(walk: Walk, call: _Call, data: dict[str, Any]) -> None:
+    """Remember what a persistent notification step leaves shown, for later steps."""
+    if (
+        call.domain != "persistent_notification"
+        or (notification_id := data.get("notification_id")) is None
+    ):
+        return
+
+    if call.service == "dismiss":
+        walk.notifications[notification_id] = None
+        return
+    walk.notifications[notification_id] = {
+        "message": data.get("message"),
+        "title": data.get("title"),
+    }
+
+
 def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> None:
     """Judge a call that aims at no entity, like a notification."""
     _taint_handed_entities(walk, call, set())
     data = None if call.data_unknown is not None else call.data
     if (
         data is not None
-        and (verdict := judge_notification(walk.hass, call.domain, call.service, data))
+        and (
+            verdict := judge_notification(
+                walk.hass, call.domain, call.service, data, walk.notifications
+            )
+        )
         is not None
     ):
         # A notification that replaces itself, or takes itself away.
         row["verdict"] = verdict
+        _remember_notification(walk, call, data)
         if isinstance(verdict, dict) and "unknown" in verdict:
             walk.unsure.append(verdict["unknown"])
         elif verdict != ALREADY:

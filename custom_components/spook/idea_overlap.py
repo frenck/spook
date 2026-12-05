@@ -34,14 +34,25 @@ _SAYS_SOMETHING: Final = "says something"
 # What a draft of an idea notifies with, before it is filled in.
 _NOTIFY: Final = "${notify}"
 
+# Where a step holds more steps. Anything else, like data or event_data,
+# is a payload: an "action" in there is a value, not a call.
+_HOLDS_STEPS: Final = frozenset(
+    {"choose", "default", "else", "parallel", "repeat", "sequence", "then"}
+)
+
 
 def _entity_ids(value: Any) -> set[str]:
-    """Return the entity IDs written out in a value, a string or a list."""
+    """Return the entity IDs written out in a value, a string or a list.
+
+    Home Assistant also takes one string with the IDs split by commas.
+    """
     values = value if isinstance(value, list) else [value]
     return {
-        found.strip().lower()
+        entity_id.strip().lower()
         for found in values
         if isinstance(found, str) and not is_template_string(found)
+        for entity_id in found.split(",")
+        if entity_id.strip()
     }
 
 
@@ -90,8 +101,7 @@ def _actions(value: Any) -> Iterator[str]:
     ):
         yield action.strip().lower()
     for key, nested in value.items():
-        # The triggers say what it waits for, not what it does.
-        if key not in ("triggers", "trigger"):
+        if key in _HOLDS_STEPS:
             yield from _actions(nested)
 
 
