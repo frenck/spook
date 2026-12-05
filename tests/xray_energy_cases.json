@@ -821,6 +821,50 @@
           "name": null
         }
       }
+    },
+    {
+      "name": "test_devices_now[a named meter and its tariff on one sensor]",
+      "why": "A tariff meter its meter covers adds nothing, so it names nothing: the row goes by the meter's name.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.heat_pump_power",
+          "device": "meter",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.heat_pump_energy",
+          "power": "sensor.heat_pump_power",
+          "device": "meter",
+          "name": "Heat pump",
+          "part_of_now": null
+        },
+        {
+          "energy": "sensor.heat_pump_energy_low",
+          "power": "sensor.heat_pump_power",
+          "device": "meter",
+          "name": "Heat pump, low tariff",
+          "part_of_now": "sensor.heat_pump_energy"
+        }
+      ],
+      "sources": [],
+      "its_power": {
+        "meter": ["sensor.heat_pump_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.heat_pump_power": 1200.0
+      },
+      "users": {
+        "meter": {
+          "value": 1200.0,
+          "at_least": false,
+          "name": "Heat pump"
+        }
+      }
     }
   ]
 }

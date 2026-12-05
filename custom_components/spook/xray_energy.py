@@ -1263,7 +1263,13 @@ def devices_now(
 
         # A channel of a meter that holds more, like the heat pump on the
         # grid meter, goes by the name the settings give it.
-        names = [meter.name for entity_id in adding for meter in meters_on[entity_id]]
+        # Only what adds: a tariff meter that its meter covers names nothing.
+        names = [
+            meter.name
+            for entity_id in adding
+            for meter in meters_on[entity_id]
+            if not covered([meter])
+        ]
         found[device_id] = DeviceNow(
             value=sum(known),
             at_least=len(known) < len(values),

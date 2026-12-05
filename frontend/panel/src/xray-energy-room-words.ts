@@ -222,7 +222,8 @@ export const roomGhost = (
   if (reading.most) {
     said.push(
       t(`xray.energy.room.side.say_most_${when}`, {
-        device: reading.most.tile.name,
+        // What uses it, by the name the energy settings give it.
+        device: reading.most.usedAs ?? reading.most.tile.name,
       }),
     );
   } else if (room.value === 0) {

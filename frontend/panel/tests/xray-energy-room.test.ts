@@ -11,7 +11,11 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readEnergyRoom, type EnergyDevice } from "../src/xray-energy-room";
-import { deviceLabel, tileWords } from "../src/xray-energy-room-words";
+import {
+  deviceLabel,
+  roomGhost,
+  tileWords,
+} from "../src/xray-energy-room-words";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { xrayOverview } from "./home-assistant";
 
@@ -217,6 +221,21 @@ describe("readEnergyRoom", () => {
     );
     expect(label).toContain("xray.energy.room.device.reads");
     expect(label).not.toContain("xray.energy.room.device.value");
+  });
+
+  it("says what uses the most by the name the energy settings give it", () => {
+    // A heat pump on a channel of the plug's meter, named in the settings.
+    const energy = structuredClone(ENERGY);
+    energy.meters[0]!.name = "Heat pump";
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", states);
+
+    expect(reading.most?.usedAs).toBe("Heat pump");
+    expect(
+      roomGhost(reading, "en", (key, params) =>
+        key.endsWith("say_most_now") ? `${params?.device}` : "",
+      ),
+    ).toContain("Heat pump");
   });
 
   it("leaves a device whole when a known meter covers the one without a number", () => {

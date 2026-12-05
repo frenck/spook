@@ -59,6 +59,11 @@ export interface EnergyDevice {
   partOf: NamedMeter | null;
   /** For a source: which one. */
   source: XrayEnergySource | null;
+  /**
+   * The name the energy settings give what it uses, when one named meter
+   * counts it: a heat pump on a channel of the grid meter.
+   */
+  usedAs: string | null;
 }
 
 /**
@@ -286,6 +291,7 @@ export const readEnergyRoom = (
       let value: number | null = null;
       let atLeast = false;
       let used = false;
+      const names: (string | null)[] = [];
       if (role === "counted") {
         for (const lead of leads) {
           const its = usage.get(lead);
@@ -293,6 +299,7 @@ export const readEnergyRoom = (
             value = (value ?? 0) + its.value;
             atLeast ||= its.atLeast;
             used = true;
+            names.push(its.name);
           }
         }
       } else if (role === "not_counted") {
@@ -335,6 +342,7 @@ export const readEnergyRoom = (
 
       devices.push({
         tile,
+        usedAs: names.length === 1 ? names[0]! : null,
         role,
         value,
         atLeast,

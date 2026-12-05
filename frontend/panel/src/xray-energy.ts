@@ -592,8 +592,11 @@ export const devicesNow = (
 
     // A channel of a meter that holds more, like the heat pump on the grid
     // meter, goes by the name the settings give it.
+    // Only what adds: a tariff meter that its meter covers names nothing.
     const names = adding.flatMap((entityId) =>
-      (metersOf.get(entityId) ?? []).map((meter) => meter.name),
+      (metersOf.get(entityId) ?? [])
+        .filter((meter) => !coveredNow(meter, meters, partOf, watts, deviceOf))
+        .map((meter) => meter.name),
     );
     used.set(device, {
       value: known.reduce((sum, value) => sum + value, 0),
