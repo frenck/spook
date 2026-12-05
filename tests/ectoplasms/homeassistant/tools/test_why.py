@@ -30,6 +30,7 @@ from tests.ectoplasms.homeassistant.tools.why_house import (
 )
 
 if TYPE_CHECKING:
+    from freezegun.api import FrozenDateTimeFactory
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.core import HomeAssistant
@@ -592,6 +593,60 @@ async def test_a_light_added_again_after_its_removal(
     assert end["removed"]
     assert end["rests_on"] == ["live_state", "recorder_state"]
     assert "added again" in result.data["summary"]
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_an_empty_state_is_not_a_removal(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an entity that was empty and changed is not called added again.
+
+    An empty string is a state like any other, of a text for example. The
+    recorder writes a removal as a row without a state, not an empty one.
+    """
+    hass.states.async_set("input_text.note", "", {"friendly_name": "Note"})
+    await hass.async_block_till_done()
+    hass.states.async_set("input_text.note", "Buy milk", {"friendly_name": "Note"})
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id="input_text.note")
+
+    [change] = result.data["chain"]
+    assert change["from"] == ""
+    assert change["to"] == "Buy milk"
+    assert result.data["end"]["kind"] == "device"
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_state_between_a_removal_and_the_change(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a removal with a state after it is not where the change came from.
+
+    All within microseconds: the state in between is what the change came
+    from, which the recorder links to it, so it was not added again.
+    """
+    hass.states.async_set("sensor.power", "10")
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(seconds=1))
+    hass.states.async_remove("sensor.power")
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(microseconds=8))
+    hass.states.async_set("sensor.power", "11")
+    await hass.async_block_till_done()
+    freezer.tick(timedelta(microseconds=7))
+    hass.states.async_set("sensor.power", "12")
+    await async_recorded(hass)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.power")
+
+    [change] = result.data["chain"]
+    assert change["from"] == "11"
+    assert change["to"] == "12"
+    assert result.data["end"]["kind"] == "device"
 
 
 @pytest.mark.usefixtures("recorder_mock", "hallway")

@@ -590,7 +590,8 @@ def _read_removed_before(
     """Return when an entity was removed, if that is its last row before a moment.
 
     Runs in the recorder's threads. The recorder keeps a removal from the
-    state machine as a row without a state.
+    state machine as a row without a state: NULL, not an empty string,
+    which is a state like any other, of a text for example.
     """
     instance = get_instance(hass)
     with session_scope(hass=hass, read_only=True) as session:
@@ -610,7 +611,7 @@ def _read_removed_before(
             .limit(1)
         ).first()
 
-    if row is None or row.state:
+    if row is None or row.state is not None:
         return None
     return dt_util.utc_from_timestamp(row.last_updated_ts)
 
@@ -1588,10 +1589,15 @@ class _Why(_Investigation):
                 "rests_on": [FROM_LIVE_STATE],
             }
 
-        if removed := await self.async_ask(
-            _read_removed_before,
-            change.entity_id,
-            change.when.timestamp() - _SAME_ROW.total_seconds(),
+        # The recorder links a state to the one before it, never to a
+        # removal: a change from a known state came after something else,
+        # however close the removal is.
+        if change.old is None and (
+            removed := await self.async_ask(
+                _read_removed_before,
+                change.entity_id,
+                change.when.timestamp() - _SAME_ROW.total_seconds(),
+            )
         ):
             return {
                 "kind": "set_up_again",
@@ -1768,14 +1774,26 @@ def _history(session: Session, metadata_id: int, start: float, end: float) -> _H
     )
 
 
+@dataclass(slots=True)
+class _RecordedRun:
+    """A run of an automation the recorder saw start its actions."""
+
+    when: datetime
+    # The run its trace is of. None for an automation without an id, which
+    # keeps no traces.
+    run_id: str | None
+
+
 def _runs_in_window(
     session: Session, automation_ids: list[str], start: float, end: float
-) -> tuple[dict[str, list[datetime]], bool]:
-    """Return when each automation started its actions in a window.
+) -> tuple[dict[str, list[_RecordedRun]], bool]:
+    """Return the runs each automation started its actions in, in a window.
 
     And whether that is all of them: there can be more than are read.
     """
-    runs: dict[str, list[datetime]] = {entity_id: [] for entity_id in automation_ids}
+    runs: dict[str, list[_RecordedRun]] = {
+        entity_id: [] for entity_id in automation_ids
+    }
     if not automation_ids:
         return runs, True
 
@@ -1807,7 +1825,13 @@ def _runs_in_window(
         except ValueError:
             continue
         if (entity_id := data.get(ATTR_ENTITY_ID)) in runs:
-            runs[entity_id].append(dt_util.utc_from_timestamp(fired))
+            run_id = data.get("run_id")
+            runs[entity_id].append(
+                _RecordedRun(
+                    when=dt_util.utc_from_timestamp(fired),
+                    run_id=run_id if isinstance(run_id, str) else None,
+                )
+            )
     return runs, complete
 
 
@@ -1817,7 +1841,7 @@ def _read_window(
     automation_ids: list[str],
     start: float,
     end: float,
-) -> tuple[dict[str, _History], tuple[dict[str, list[datetime]], bool]]:
+) -> tuple[dict[str, _History], tuple[dict[str, list[_RecordedRun]], bool]]:
     """Return what entities did in a window, and when automations ran.
 
     Runs in the recorder's threads, as one job in one session. A run is the
@@ -2152,7 +2176,7 @@ class _WhyNot(_Investigation):
         self.start = start
         self.end = end
         self.histories: dict[str, _History] = {}
-        self.runs: dict[str, list[datetime]] | None = None
+        self.runs: dict[str, list[_RecordedRun]] | None = None
         self.runs_complete = True
 
     async def async_read(self, automations: list[tuple[Any, str | None]]) -> None:
@@ -2211,6 +2235,7 @@ class _WhyNot(_Investigation):
         ]
 
         stored = _stored_traces(automation)
+        covered = automation.unique_id is not None and self._covered(stored, traces)
         if automation.unique_id is None or not stored:
             findings.append(
                 _finding(
@@ -2227,18 +2252,11 @@ class _WhyNot(_Investigation):
         # The recorder saw it start its actions, but no trace of those runs
         # is kept: lost in a crash, or never kept. That it ran is on record,
         # what it did is not.
-        if runs and not ran_in_window:
-            findings.append(self._ran_without_trace(len(runs)))
+        if untraced := self._untraced(runs, traces, covered=covered):
+            findings.append(self._ran_without_trace(untraced))
 
         if not ran_in_window and not runs:
-            findings.extend(
-                self._never_triggered(
-                    automation,
-                    runs,
-                    covered=automation.unique_id is not None
-                    and self._covered(stored, traces),
-                )
-            )
+            findings.extend(self._never_triggered(automation, runs, covered=covered))
 
         row: JsonObjectType = {
             ATTR_ENTITY_ID: automation.entity_id,
@@ -2253,6 +2271,33 @@ class _WhyNot(_Investigation):
         row["findings"] = findings
         row["verdict"] = _verdict(row)
         return row
+
+    @staticmethod
+    def _untraced(
+        runs: list[_RecordedRun] | None,
+        traces: list[tuple[dict[str, Any], bool]],
+        *,
+        covered: bool,
+    ) -> int:
+        """Return how many recorded runs have no trace, past what retention drops.
+
+        Matched by the run each trace is of, not by there being a trace in
+        the window: a later run its conditions turned down keeps a trace
+        too, and says nothing of the run that lost its own. When the traces
+        do not reach back, the runs before the oldest are told by that
+        finding already.
+        """
+        if not runs:
+            return 0
+
+        traced = {extended.get("run_id") for extended, _not_triggered in traces}
+        oldest = None if covered else min(_kept_starts(traces), default=None)
+        return sum(
+            1
+            for run in runs
+            if (run.run_id is None or run.run_id not in traced)
+            and (oldest is None or run.when >= oldest)
+        )
 
     def _ran_without_trace(self, runs: int) -> JsonObjectType:
         """Return a finding for runs the recorder saw and no trace keeps."""
@@ -2453,7 +2498,7 @@ class _WhyNot(_Investigation):
         self,
         stored: int,
         traces: list[tuple[dict[str, Any], bool]],
-        runs: list[datetime] | None,
+        runs: list[_RecordedRun] | None,
     ) -> list[JsonObjectType]:
         """Return a finding when the stored traces do not cover the window."""
         if self._covered(stored, traces):
@@ -2468,7 +2513,7 @@ class _WhyNot(_Investigation):
         extra: dict[str, Any] = {"oldest_trace": as_time(oldest)}
         found_in = {FROM_TRACE}
         if runs is not None:
-            untraced = sum(1 for run in runs if run < oldest)
+            untraced = sum(1 for run in runs if run.when < oldest)
             found_in.add(FROM_RECORDER_EVENT)
             # Not every run in the window was read: the count is a floor.
             if self.runs_complete:
@@ -2483,7 +2528,7 @@ class _WhyNot(_Investigation):
         return [_finding("traces_do_not_reach_back", detail, found_in, **extra)]
 
     def _never_triggered(
-        self, automation: Any, runs: list[datetime] | None, *, covered: bool
+        self, automation: Any, runs: list[_RecordedRun] | None, *, covered: bool
     ) -> list[JsonObjectType]:
         """Return what the automation waits for, and what that did.
 
@@ -2584,11 +2629,16 @@ class _WhyNot(_Investigation):
     ) -> tuple[bool | None, list[tuple[datetime, str | None]], bool]:
         """Return whether the entity itself changed in the window, and how.
 
-        None when that is not known: without its history, or when not all
-        of it was read and what was read held no change. Last, whether the
-        changes are all of them.
+        None when that is not known: without its history, without a single
+        state on record for the window, or when not all of it was read and
+        what was read held no change. Last, whether the changes are all of
+        them.
         """
         if (history := self.histories.get(self.entity_id)) is None:
+            return None, [], False
+        # Nothing before the window and nothing in it, like a window from
+        # before the recorder first saw it: nothing says it stayed the same.
+        if history.before is None and not history.changes:
             return None, [], False
         changes = history.distinct_changes()
         # Without a state before the window, the first one is where it

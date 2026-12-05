@@ -21,6 +21,7 @@ from homeassistant.helpers import (
     entity_registry as er,
 )
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 
 from custom_components.spook import why_tools
 from custom_components.spook.why_tools import describe_trigger
@@ -276,6 +277,33 @@ async def test_nothing_acts_on_it(
     )
 
 
+@pytest.mark.usefixtures("recorder_mock")
+async def test_a_window_before_the_first_record_is_not_known(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a window from before the recorder saw the entity is not known.
+
+    No state before the window and none in it: nothing says it stayed the
+    same, so "did not change" would be a guess.
+    """
+    before_it_existed = dt_util.now()
+    await async_lights(hass, "Porch")
+    await async_recorded(hass)
+
+    result = await call(
+        _NAME,
+        hass_admin_user,
+        entity_id=_PORCH,
+        end_time=before_it_existed.isoformat(),
+    )
+
+    assert not result.error
+    assert result.data["entity_changed"] is None
+    assert result.data["summary"].startswith(
+        "Whether Porch changed in the window is not on record."
+    )
+
+
 @pytest.mark.usefixtures("recorder_mock", "porch")
 async def test_through_a_script_and_an_area(
     hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
@@ -308,6 +336,46 @@ async def test_through_a_script_and_an_area(
     acted = _findings(result)["acted"]
     assert acted["action"] == "light.turn_on"
     assert acted["at_step"] == "action/0 > script.welcome: sequence/0"
+
+
+@pytest.mark.usefixtures("recorder_mock", "porch")
+async def test_a_lost_run_is_told_next_to_a_trace_its_conditions_stopped(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a run without a trace is told, while another run has one.
+
+    The run that started its actions lost its trace, like in a crash. The
+    trace of a later run its condition turned down does not stand in for
+    it: the recorder names the run its trace is of.
+    """
+    hass.states.async_set("input_boolean.allowed", "on")
+    await async_automations(
+        hass,
+        _porch_automation(
+            conditions=[
+                {
+                    "condition": "state",
+                    "entity_id": "input_boolean.allowed",
+                    "state": "on",
+                }
+            ]
+        ),
+    )
+    await _motion(hass, "on")
+    hass.data[DATA_TRACE].clear()
+
+    hass.states.async_set("input_boolean.allowed", "off")
+    await _motion(hass, "off", "on")
+
+    result = await call(_NAME, hass_admin_user, entity_id=_PORCH)
+
+    [row] = result.data["automations"]
+    assert row["runs_in_window"] == 1
+    finding = _findings(result)["ran_without_trace"]
+    assert finding["detail"] == (
+        "It started its actions once in the window, and no trace of those "
+        "runs is kept, so what they did to Porch is not known."
+    )
 
 
 @pytest.mark.usefixtures("recorder_mock", "porch")
