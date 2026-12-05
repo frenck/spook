@@ -10,6 +10,7 @@ the moment it was saved.
 
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -20,7 +21,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.script import Script
 
 from .action_extraction import ActionDescriptionsUnavailableError
-from .configuration_cache import reading_for
+from .configuration_cache import read_once, reading_for
 from .const import LOGGER
 from .dashboard_extraction import (
     extract_actions_from_dashboard_node,
@@ -111,6 +112,8 @@ from .entity_suggestions import (
     async_is_said_to_be_no_entity_id,
     async_warm_rename_suggestions,
 )
+from .guide import best_practices_for
+from .lint_rules import Family, lint, lint_rows
 from .repairs import AbstractSpookUnknownEntityNamesRepair, CouldNotLook
 from .user_references import (
     async_get_user_ids,
@@ -542,3 +545,41 @@ async def async_check_draft(
     if kind == "dashboard":
         return await _async_check_dashboard(hass, config)
     return await _async_check_with_repairs(hass, kind, config, blueprint)
+
+
+async def async_review_draft(
+    hass: HomeAssistant, kind: DraftKind, config: dict[str, Any]
+) -> dict[str, Any]:
+    """Return all spook__check_draft says of a draft: its ghosts, then its lint.
+
+    For every tool that hands out or takes a draft, so each says the same
+    of the same draft. `clean` is false when it names something that does
+    not exist, or breaks a rule; advice alone never makes it unclean.
+
+    Raises `DraftError` when the draft cannot be read as that kind.
+    """
+    # Linted first, on the draft as it is: validating the steps the way
+    # Home Assistant does rewrites an old `service` to `action` in place,
+    # and then the linter would never see it. Read once: nobody hands this
+    # draft in again, so remembering what was read only keeps it around.
+    with read_once():
+        found = lint(hass, kind, config)
+
+    # Checked on a copy, so the draft the caller holds stays as written.
+    unknown: dict[str, Any] = await async_check_draft(hass, kind, deepcopy(config))
+    if entities := unknown.get("entities"):
+        unknown["entities"] = await async_describe_unknown_entities(hass, entities)
+
+    # Advice is for writing it better: what works is no reason to hold the
+    # draft back.
+    wrong = [rule for rule, _ in found if rule.family is not Family.ADVICE]
+    review: dict[str, Any] = {
+        "clean": not unknown and not wrong,
+        "unknown": unknown,
+        **lint_rows(found),
+    }
+
+    # Where the guide tells the rules that were found, advice too.
+    if read := best_practices_for(rule for rule, _ in found):
+        review["next"] = read
+    return review
