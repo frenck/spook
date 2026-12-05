@@ -25,11 +25,18 @@ from homeassistant.util import dt as dt_util
 import pytest
 
 from custom_components.spook import xray_links
-from custom_components.spook.xray import CHANGED_LINKS, SIGNAL_XRAY_CHANGED, Xray
+from custom_components.spook.xray import (
+    CHANGED_LINKS,
+    SIGNAL_XRAY_CHANGED,
+    Xray,
+    async_integration_names,
+    async_read_model,
+)
 from custom_components.spook.xray_links import (
     DATA_XRAY_LINKS,
     SIGNAL_XRAY_LINKS_CHANGED,
     XrayLinks,
+    async_get_links,
     async_setup_xray_links,
 )
 from custom_components.spook.xray_links.link import (
@@ -58,6 +65,7 @@ from custom_components.spook.xray_links.link import (
     route_of,
     tried_route_of,
 )
+from custom_components.spook.xray_links.behind import links_answer
 from custom_components.spook.xray_links.zha import ZIGBEE_LQI
 
 from tests.xray_zigbee import COORDINATOR, Zigbee
@@ -849,6 +857,55 @@ async def test_ticks_on_a_new_word_not_a_new_number(
     zigbee.scanned(KITCHEN_PLUG)
     await settle()
     assert ticks[1:] == [{house.kitchen}]
+    stop()
+
+
+async def test_ticks_when_who_leans_on_a_route_changes(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a route that carries less ticks, though nothing of it changed.
+
+    The hallway plug finds its own way to the coordinator. The kitchen
+    plug's route is the same, but nobody leans on it any more: a page
+    counts that on its line, so it has to ask again.
+    """
+    ticks: list[set[str]] = []
+    async_dispatcher_connect(hass, SIGNAL_XRAY_LINKS_CHANGED, ticks.append)
+    house = House(hass)
+    zigbee = house.zigbee
+    stop = await async_setup_xray_links(hass)
+
+    async def settle() -> None:
+        freezer.tick(_PAST_COMPARE)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    async def leaning() -> dict[tuple[str, str], list[str]]:
+        readers = async_get_links(hass)
+        assert readers is not None
+        model = async_read_model(hass, await async_integration_names(hass))
+        answer = links_answer(model, await readers.async_read())
+        return {
+            (link["from_node"], link["to_node"]): link["behind"]
+            for link in answer["links"]
+            if link["uses"]
+        }
+
+    await settle()
+    assert (await leaning())[KITCHEN_PLUG, COORDINATOR] == [
+        house.kitchen,
+        house.sensor,
+        house.hallway,
+    ]
+
+    zigbee.topology.routes[t.EUI64.convert(HALLWAY_PLUG)].clear()
+    zigbee.hears(HALLWAY_PLUG, COORDINATOR, 200, kind="coordinator")
+    zigbee.routes_home(HALLWAY_PLUG, 0x0000)
+    zigbee.scanned(HALLWAY_PLUG)
+    await settle()
+
+    assert ticks
+    assert (await leaning())[KITCHEN_PLUG, COORDINATOR] == [house.kitchen]
     stop()
 
 

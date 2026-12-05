@@ -48,6 +48,7 @@ from custom_components.spook.xray_usage import (
     async_usage_counts,
 )
 from custom_components.spook.xray_links import XrayLinks
+from custom_components.spook.xray_links.behind import links_answer
 from custom_components.spook.xray_links.link import route_known, route_of
 from tests.xray_bluetooth import Bluetooth
 from tests.xray_matter import Matter
@@ -104,6 +105,8 @@ _BETWEEN_SECONDS = 0.002
 _LINKS_SECONDS = 0.02
 _LINKS_BYTES = 80_000
 _ROUTE_SECONDS = 0.002
+# What leans on every link, worked out for the answer each time it is asked.
+_BEHIND_SECONDS = 0.01
 # A Z-Wave node names every hop of its own route.
 _ZWAVE_LINKS_BYTES = 160_000
 # Five proxies of 400 addresses each, read every five minutes.
@@ -507,7 +510,7 @@ def zigbee_network(hass: HomeAssistant) -> tuple[Zigbee, list[str]]:
     return zigbee, end_devices
 
 
-async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:
+async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:  # pylint: disable=too-many-locals
     """Test the links of a large Zigbee network are read and sized well."""
     zigbee, end_devices = zigbee_network(hass)
     readers = XrayLinks(hass)
@@ -521,8 +524,11 @@ async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:
         started = time.perf_counter()
         await readers.async_read()
         best = min(best, time.perf_counter() - started)
-    links_bytes = len(json_bytes(found.as_dict()))
-    links_gzipped = len(gzip.compress(json_bytes(found.as_dict())))
+    model = async_read_model(hass, await async_integration_names(hass))
+    bare_bytes = len(json_bytes(found.as_dict()))
+    links_bytes = len(json_bytes(links_answer(model, found)))
+    links_gzipped = len(gzip.compress(json_bytes(links_answer(model, found))))
+    behind = _time(lambda: links_answer(model, found), 5)
 
     devices = dr.async_get(hass)
     sensor = devices.async_get_device_by_identifier(
@@ -536,14 +542,16 @@ async def test_a_large_zigbee_network(hass: HomeAssistant) -> None:
     report = (
         f"{len(found.links)} links, {len(found.signals)} signals: read "
         f"{cold * 1000:.1f} ms cold, {best * 1000:.1f} ms again, "
-        f"{links_bytes:,} bytes, {links_gzipped:,} gzipped, route of a sensor "
-        f"{route * 1000:.2f} ms"
+        f"{links_bytes:,} bytes ({bare_bytes:,} without behind), "
+        f"{links_gzipped:,} gzipped, answer with behind {behind * 1000:.2f} ms, "
+        f"route of a sensor {route * 1000:.2f} ms"
     )
     print(report)  # noqa: T201
 
     assert sum(link.uses for link in found.links) == 15 + 44
     assert best < _LINKS_SECONDS, report
     assert links_bytes < _LINKS_BYTES, report
+    assert behind < _BEHIND_SECONDS, report
     assert route < _ROUTE_SECONDS, report
 
 
@@ -737,7 +745,10 @@ async def test_a_large_zwave_network(
         started = time.perf_counter()
         await readers.async_read()
         best = min(best, time.perf_counter() - started)
-    links_bytes = len(json_bytes(found.as_dict()))
+    model = async_read_model(hass, await async_integration_names(hass))
+    bare_bytes = len(json_bytes(found.as_dict()))
+    links_bytes = len(json_bytes(links_answer(model, found)))
+    behind = _time(lambda: links_answer(model, found), 5)
     sensor = dr.async_get(hass).async_get_device_by_identifier(
         ("zwave_js", f"{HOME_ID}-60"), entry.entry_id
     )
@@ -750,7 +761,8 @@ async def test_a_large_zwave_network(
 
     report = (
         f"{len(found.links)} Z-Wave links, {len(found.signals)} signals: read "
-        f"{best * 1000:.1f} ms, {links_bytes:,} bytes, route of a sensor "
+        f"{best * 1000:.1f} ms, {links_bytes:,} bytes ({bare_bytes:,} without "
+        f"behind), answer with behind {behind * 1000:.2f} ms, route of a sensor "
         f"{route * 1000:.2f} ms"
     )
     print(report)  # noqa: T201
@@ -760,6 +772,7 @@ async def test_a_large_zwave_network(
     }
     assert best < _LINKS_SECONDS, report
     assert links_bytes < _ZWAVE_LINKS_BYTES, report
+    assert behind < _BEHIND_SECONDS, report
     assert route < _ROUTE_SECONDS, report
 
 

@@ -23,8 +23,14 @@ from custom_components.spook.xray_links.link import (
     LinkReader,
 )
 from tests.bare_spook_helpers import bare_spook
-from tests.test_xray_links import BEDROOM_SENSOR, HALLWAY_PLUG, STRANGER, House
-from tests.xray_zigbee import Zigbee
+from tests.test_xray_links import (
+    BEDROOM_SENSOR,
+    HALLWAY_PLUG,
+    KITCHEN_PLUG,
+    STRANGER,
+    House,
+)
+from tests.xray_zigbee import COORDINATOR, Zigbee
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -106,7 +112,24 @@ async def test_the_links_of_the_home(
         "from_name",
         "to_name",
         "route_for",
+        "behind",
     }
+    # Who leans on a route: its own device first, then by name. A link two
+    # nodes only hear each other over carries nobody.
+    behind = {
+        (link["from_node"], link["to_node"], link["uses"]): link["behind"]
+        for link in result["links"]
+    }
+    assert behind[KITCHEN_PLUG, COORDINATOR, True] == [
+        house.kitchen,
+        house.sensor,
+        house.hallway,
+    ]
+    assert behind[HALLWAY_PLUG, KITCHEN_PLUG, True] == [house.hallway, house.sensor]
+    assert behind[BEDROOM_SENSOR, HALLWAY_PLUG, True] == [house.sensor]
+    assert all(not things for (_, _, uses), things in behind.items() if not uses), (
+        behind
+    )
     # Zigbee nodes share their next hops: no route is anyone's own.
     assert {link["route_for"] for link in result["links"]} == {None}
     assert {link["from_node"] for link in result["links"]} == {
