@@ -12,6 +12,7 @@ from homeassistant.helpers.llm import ToolResult
 from ....house_ideas import notify_fallback
 from ....house_matching import describe
 from ....idea_catalogue import CATEGORIES, CREDIT, FITS, async_catalogue
+from ....idea_overlap import already_covered_by
 from ....idea_tools import IdeaCandidate, async_idea_candidates
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 from ....word_matching import words
@@ -92,6 +93,10 @@ def _drafted_row(
 
     if fallback and idea.notifies:
         row["notify"] = fallback
+
+    about = {state.entity_id for states in match.found.values() for state in states}
+    if covered := already_covered_by(hass, idea.template, about):
+        row["already_covered_by"] = covered
 
     return row
 
@@ -239,7 +244,9 @@ class SpookTool(AbstractSpookTool):
         "links in spook__start_idea. source is one place it was seen. A "
         "drafted idea has assumes when it depends on what a plug powers, "
         "like 'your washing machine', and named lists the entities whose "
-        "name says so. Without a query, the full fits: the drafted ones "
+        "name says so. already_covered_by on a drafted idea lists the "
+        "automations of the house that trigger on the same entities and call "
+        "the same kind of action. Without a query, the full fits: the drafted ones "
         "first, then the most popular. When you share an idea, tell the "
         "person Spook brought it up, and name its source when it has one."
     )

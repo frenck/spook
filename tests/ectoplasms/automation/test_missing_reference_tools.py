@@ -133,6 +133,16 @@ async def test_explain_ghost_has_the_missing_entities_as_data(
                     "similarity": 0.92,
                 }
             ],
+            # One candidate: the swap to it, ready to list first.
+            "replace_with": {
+                "tool": "spook__replace_reference",
+                "arguments": {"old": "light.kitchn", "new": "light.kitchen"},
+                "note": (
+                    "Without confirm it only lists the places it would "
+                    "change: show them to the person, and confirm once "
+                    "they agree."
+                ),
+            },
         },
     ]
     # And the markdown for people agrees.

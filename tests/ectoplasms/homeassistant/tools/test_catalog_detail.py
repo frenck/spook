@@ -211,6 +211,20 @@ async def test_a_trigger_and_a_condition_with_their_options(
 
 
 @pytest.mark.usefixtures("catalog")
+async def test_a_time_in_an_example_is_quoted(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a time in an example goes in quotes, the way the style guide writes it.
+
+    Unquoted, YAML 1.1 can read one as a number of seconds.
+    """
+    trigger = _data(await call(_TOOL, hass_admin_user, id="light.turned_on"))
+
+    assert '  for: "00:00:00"' in trigger["example_yaml"].splitlines()
+    assert parse_yaml(trigger["example_yaml"])["options"]["for"] == "00:00:00"
+
+
+@pytest.mark.usefixtures("catalog")
 async def test_a_classic_trigger_and_a_building_block(
     call: CallTool, hass_admin_user: MockUser
 ) -> None:

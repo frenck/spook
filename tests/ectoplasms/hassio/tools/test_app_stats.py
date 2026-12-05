@@ -156,3 +156,58 @@ async def test_supervisor_down_is_an_error(
 
     assert result.error
     assert "could not read what the apps use" in result.data["error"]
+
+
+async def test_host_network_is_not_measured(
+    hass_admin_user: MockUser, call: CallTool, supervisor: Supervisor
+) -> None:
+    """Test an app on the host network says not measured, never 0 B."""
+    supervisor.installed = {
+        "core_matter_server": installed_app(
+            "core_matter_server", "Matter Server", host_network=True
+        ),
+        "core_mosquitto": installed_app("core_mosquitto", "Mosquitto broker"),
+    }
+    supervisor.stats = {
+        "core_matter_server": stats(200 * 1024**2, network_rx=0, network_tx=0),
+        # Nothing counted on a network of its own is a real zero.
+        "core_mosquitto": stats(50 * 1024**2, network_rx=0, network_tx=0),
+    }
+
+    result = await call(_NAME, hass_admin_user)
+
+    matter, mosquitto = result.data["apps"]
+    assert matter["network_received"] is None
+    assert matter["network_sent"] is None
+    assert "host network" in matter["network_not_measured"]
+    assert mosquitto["network_received"] == "0 B"
+    assert "network_not_measured" not in mosquitto
+
+
+async def test_host_network_not_checked_is_not_a_zero(
+    hass_admin_user: MockUser, call: CallTool, supervisor: Supervisor
+) -> None:
+    """Test an app nothing is counted for, that could not be checked, is no 0 B.
+
+    It might be on the host network: the Supervisor did not say.
+    """
+    supervisor.installed = {
+        "core_matter_server": installed_app(
+            "core_matter_server", "Matter Server", host_network=True
+        ),
+    }
+    supervisor.stats = {
+        "core_matter_server": stats(200 * 1024**2, network_rx=0, network_tx=0),
+    }
+    supervisor.failing_info = {
+        "core_matter_server": SupervisorError("Can't read app info"),
+    }
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert not result.error
+    (matter,) = result.data["apps"]
+    assert matter["network_received"] is None
+    assert matter["network_sent"] is None
+    assert "could not be checked" in matter["network_not_measured"]
+    assert matter["memory_used"] == "200.0 MiB"

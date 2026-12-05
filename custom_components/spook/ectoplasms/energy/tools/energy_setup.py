@@ -2,201 +2,139 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, override
+import asyncio
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
+from homeassistant.util.hass_dict import HassKey
 
-from ....energy_tools import (
-    ENERGY_DOMAIN,
-    FILLS_IN,
-    async_add,
-    async_check,
-    async_make_integral,
-    async_preferences,
-    counted_already,
-    default_name,
-    energy_sensors_on_device,
-    integral_helpers,
-    lookup_sensor,
-    new_item,
-    on_dashboard,
-    place_words,
-    power_counted_elsewhere,
-    power_refusal,
+from ....energy_planning import (
+    ADDED,
+    NOT_WHAT_WAS_SHOWN,
+    async_carry_out,
+    async_plan,
 )
-from ....llm_tools import AbstractSpookTool
+from ....energy_tools import ENERGY_DOMAIN, FILLS_IN
+from ....llm_tools import AbstractSpookTool, error
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
-
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
+
+    from ....energy_planning import Plan
 
 # One helper per power sensor, each through its own flow. Enough for a
 # house full of smart plugs, short of a conversation that waits for long.
 MAX_SENSORS = 25
 
-_PLACE = "device"
+# One plan carried out at a time: two confirms of the same plan, close
+# together, would otherwise both find it still the same, and both do it.
+_CARRYING_OUT: HassKey[asyncio.Lock] = HassKey("spook_energy_setup_carrying_out")
+
+_NEXT: Final = (
+    "Show the person the plan: each device, the sensor that goes on, "
+    "measured, integral or estimate, its name and what it is part of. Only "
+    "when they agree, call again with the same entity_ids and settings, and "
+    "confirm set to this confirm token."
+)
 
 
-def _skipped(power_entity_id: str, reason: str, **extra: Any) -> JsonObjectType:
-    """Return the row of a power sensor that was not added, and why."""
-    return {
-        "power_entity_id": power_entity_id,
-        "status": "skipped",
-        "reason": reason,
-        **extra,
+def _preview(plan: Plan) -> JsonObjectType:
+    """Return the plan for the person, with a confirm token if it adds anything."""
+    adding = len(plan.adding())
+    data: dict[str, Any] = {
+        "action": "nothing_changed",
+        "total": len(plan.rows),
+        "will_add": adding,
+        "will_make": sum(1 for row in plan.adding() if row.make is not None),
+        "plan": [row.as_dict() for row in plan.rows],
+    }
+    if adding:
+        data["confirm"] = plan.token()
+        data["next"] = _NEXT
+    else:
+        data["next"] = (
+            "Nothing on this plan goes on the energy dashboard: the plan says why."
+        )
+    return data
+
+
+def _summary(plan: Plan) -> JsonObjectType:
+    """Return how each device went, how many of each, and what happens next."""
+    made = sum(1 for row in plan.rows if row.made)
+    added = sum(1 for row in plan.rows if row.status == ADDED)
+    data: dict[str, Any] = {
+        "action": "carried_out",
+        "total": len(plan.rows),
+        "energy_sensors_made": made,
+        "added": added,
+        "results": [row.as_dict() for row in plan.rows],
     }
 
-
-def _why_not_make(
-    hass: HomeAssistant, entity_id: str, dashboard: dict[str, set[str]]
-) -> str | None:
-    """Return why no energy sensor is made for this power sensor, or None.
-
-    In a batch, a device that measures its own energy is left alone. The
-    user asks for one by itself with spook__create_energy_sensor.
-    """
-    if (counted := counted_already(entity_id, dashboard)) is not None:
-        return counted
-
-    if own_sensors := energy_sensors_on_device(hass, entity_id):
-        return (
-            "Its device measures energy itself, with "
-            f"{', '.join(own_sensors)}. That one belongs on the energy "
-            "dashboard: spook__add_to_energy puts it there. If it measures "
-            "something else, spook__create_energy_sensor makes one anyway."
+    if added:
+        data["note"] = (
+            f"Added {added} as individual devices to the energy dashboard. "
+            f"{FILLS_IN} spook__energy_validate shows what the energy "
+            "dashboard says of them meanwhile."
         )
-
-    return None
-
-
-def _made_before(
-    hass: HomeAssistant,
-    entity_id: str,
-    made: list[str],
-    preferences: Mapping[str, Any],
-) -> JsonObjectType:
-    """Return the row of a power sensor that has an energy sensor already.
-
-    Skipped when its power is counted on the dashboard already, next to
-    another meter: its energy sensor would count that twice.
-    """
-    # More than one can be made from it. The one on the dashboard, if any.
-    dashboard = on_dashboard(preferences)
-    made = sorted(made, key=lambda helper: helper not in dashboard)
-
-    # Made by hand for a device that measures its own energy: in a batch,
-    # left off the dashboard as if it were not made, as below.
-    if (
-        made[0] not in dashboard
-        and (reason := _why_not_make(hass, entity_id, dashboard)) is not None
-    ):
-        return _skipped(
-            entity_id, reason, energy_entity_id=made[0], energy_sensor_made=False
+    elif made:
+        data["note"] = (
+            f"Made {made} energy sensors, none went on the energy dashboard: "
+            "the results say why."
         )
-
-    if (counted := power_counted_elsewhere(preferences, entity_id, made)) is not None:
-        return _skipped(
-            entity_id,
-            f"{made[0]} is not added. {counted}",
-            energy_entity_id=made[0],
-            energy_sensor_made=False,
-        )
-
-    return {
-        "power_entity_id": entity_id,
-        "energy_entity_id": made[0],
-        "energy_sensor_made": False,
-    }
+    return data
 
 
-async def _async_energy_sensor(
-    hass: HomeAssistant,
-    entity_id: str,
-    helpers: dict[str, list[str]],
-    preferences: Mapping[str, Any],
-) -> JsonObjectType:
-    """Return the energy sensor of one power sensor, made when there is none.
-
-    The row it returns has an energy sensor and no status yet, or is
-    skipped with the reason why.
-    """
-    if isinstance(state := lookup_sensor(hass, entity_id), ToolResult):
-        return _skipped(entity_id, state.data["error"])
-
-    if (refusal := power_refusal(state)) is not None:
-        return _skipped(state.entity_id, refusal)
-
-    if made := helpers.get(state.entity_id):
-        return _made_before(hass, state.entity_id, made, preferences)
-
-    dashboard = on_dashboard(preferences)
-    if (reason := _why_not_make(hass, state.entity_id, dashboard)) is not None:
-        return _skipped(state.entity_id, reason)
-
-    made_entity_id = await async_make_integral(hass, state, default_name(state))
-    if isinstance(made_entity_id, ToolResult):
-        return _skipped(state.entity_id, made_entity_id.data["error"])
-
-    return {
-        "power_entity_id": state.entity_id,
-        "energy_entity_id": made_entity_id,
-        "energy_sensor_made": True,
-    }
-
-
-def _on_dashboard_already(
-    row: JsonObjectType, dashboard: dict[str, set[str]]
-) -> JsonObjectType | None:
-    """Return the row of an energy sensor on the energy dashboard already, if so."""
-    energy_entity_id = str(row["energy_entity_id"])
-    if not (places := dashboard.get(energy_entity_id)):
+def _unknown_settings(args: dict[str, Any]) -> str | None:
+    """Return why the settings name a sensor that is not asked for, if they do."""
+    asked = {entity_id.strip().lower() for entity_id in args["entity_ids"]}
+    stray = sorted(
+        str(setting["entity_id"]).strip().lower()
+        for setting in args.get("settings") or []
+        if str(setting["entity_id"]).strip().lower() not in asked
+    )
+    if not stray:
         return None
-
-    if _PLACE in places:
-        return {**row, "status": "already_on_dashboard"}
-
-    where = " and ".join(sorted(place_words(place) for place in places))
-    return {
-        **row,
-        "status": "skipped",
-        "reason": (
-            f"{energy_entity_id} is on the energy dashboard already, as "
-            f"{where}. Adding it as an individual device too would count "
-            "the same energy twice."
-        ),
-    }
-
-
-def _unique(entity_ids: list[str]) -> list[str]:
-    """Return the entity IDs once each, in the order they were asked for."""
-    return list(dict.fromkeys(entity_id.strip().lower() for entity_id in entity_ids))
+    return (
+        f"The settings are for {', '.join(stray)}, which is not in entity_ids. "
+        "Settings go with a sensor of the plan."
+    )
 
 
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
-    """Make the energy sensors of power sensors, and put them on the dashboard."""
+    """Plan the devices for the energy dashboard, and set them up once agreed."""
 
     domain = ENERGY_DOMAIN
     name = "spook__energy_setup"
-    title = "Set power sensors up for the energy dashboard"
+    title = "Set devices up for the energy dashboard"
     description = (
-        "For a list of power sensors, in one go: make the energy sensor of "
-        "each that has none yet (as spook__create_energy_sensor does), and "
-        "put each on the energy dashboard of Home Assistant as an individual "
-        "device (as spook__add_to_energy does). Says per power sensor what "
-        "was done and what was not, and why. A sensor that is done already "
-        "is left as it is. A power sensor whose device measures energy "
-        "itself is skipped: its own energy sensor belongs on the dashboard. "
-        "Energy sensors made just now have no value or statistics for a few "
-        "minutes. They go on the dashboard all the same, and the energy "
-        "settings warn about them until then. Find the power sensors with "
-        "spook__energy_gaps first."
+        "Put a list of devices on the energy dashboard of Home Assistant as "
+        "individual devices, in two steps. Each sensor in entity_ids is one "
+        "device: a power sensor gets its energy sensor made (an integral "
+        "helper, as spook__create_energy_sensor does) unless it has one, an "
+        "energy sensor goes on as it is, measured or an estimate by "
+        "PowerCalc. Without confirm it changes nothing, and returns the "
+        "plan: per device the sensor that goes on, whether it is measured, "
+        "an integral or an estimate, its name on the dashboard and what it "
+        "is part of, with a confirm token. Show that to the person. Only "
+        "after they agree, call again with the same entity_ids and settings, "
+        "and confirm set to that token: it does exactly that plan, in one "
+        "go, and refuses when the plan changed since. settings gives a "
+        "device its name or included_in, the device it is part of. Without "
+        "a name, a name another device on the dashboard shows already gets "
+        "the area along. A power sensor whose device measures energy itself "
+        "is skipped: its own energy sensor belongs on the dashboard. Energy "
+        "sensors made just now have no value or statistics for a few "
+        "minutes. Find the devices with spook__energy_gaps first."
+    )
+    prompt_hint = (
+        "Before setting devices up for the energy dashboard, call "
+        "spook__energy_setup without confirm and show the person the plan."
     )
     # It adds helpers and devices and keeps what is there. Asked again, it
     # says each is done already.
@@ -208,10 +146,44 @@ class SpookTool(AbstractSpookTool):
             probatio.Required(
                 "entity_ids",
                 description=(
-                    "The power sensors, by their entity IDs, like "
-                    f"['sensor.washing_machine_power']. At most {MAX_SENSORS}."
+                    "The sensors, one per device, by their entity IDs: a "
+                    "power sensor like 'sensor.washing_machine_power', or an "
+                    "energy sensor like 'sensor.fridge_energy'. At most "
+                    f"{MAX_SENSORS}."
                 ),
             ): probatio.All([str], probatio.Length(min=1, max=MAX_SENSORS)),
+            probatio.Optional(
+                "settings",
+                description=(
+                    "What a device gets besides its sensor, per sensor of "
+                    "entity_ids: 'name', the name the dashboard shows, and "
+                    "'included_in', the individual device it is part of: its "
+                    "energy sensor on the dashboard, or a sensor of this "
+                    "same plan, like the power sensor of a metered plug."
+                ),
+            ): probatio.All(
+                [
+                    probatio.Schema(
+                        {
+                            probatio.Required("entity_id"): str,
+                            probatio.Optional("name"): probatio.All(
+                                str, probatio.Length(min=1)
+                            ),
+                            probatio.Optional("included_in"): probatio.All(
+                                str, probatio.Length(min=1)
+                            ),
+                        }
+                    )
+                ],
+                probatio.Length(max=MAX_SENSORS),
+            ),
+            probatio.Optional(
+                "confirm",
+                description=(
+                    "The confirm token of the plan the person saw and agreed "
+                    "to, to carry it out. Left out, it only plans."
+                ),
+            ): str,
         }
     )
 
@@ -219,97 +191,25 @@ class SpookTool(AbstractSpookTool):
     async def _async_run(
         self, hass: HomeAssistant, args: dict[str, Any], llm_context: LLMContext
     ) -> ToolResult:
-        """Make what is missing, then add what can go on the dashboard at once."""
-        helpers = integral_helpers(hass)
-        preferences = await async_preferences(hass)
-        dashboard = on_dashboard(preferences)
+        """Plan, or carry out the plan the person agreed to."""
+        if (stray := _unknown_settings(args)) is not None:
+            return error(stray)
 
-        rows: list[JsonObjectType] = []
-        for entity_id in _unique(args["entity_ids"]):
-            row = await _async_energy_sensor(hass, entity_id, helpers, preferences)
-            if "status" not in row:
-                row = _on_dashboard_already(row, dashboard) or row
-            rows.append(row)
-
-        rows = await self._async_add(hass, rows)
-
-        return ToolResult(data=self._summary(rows))
-
-    @staticmethod
-    async def _async_add(
-        hass: HomeAssistant, rows: list[JsonObjectType]
-    ) -> list[JsonObjectType]:
-        """Check the energy sensors the way the energy dashboard does, and add them.
-
-        All in one change of the energy settings. Any warnings of the
-        energy dashboard, like for a sensor made seconds ago, go along.
-        """
-        waiting = [str(row["energy_entity_id"]) for row in rows if "status" not in row]
-        if not waiting:
-            return rows
-
-        checked = await async_check(hass, waiting, _PLACE)
-        for index, row in enumerate(rows):
-            if "status" in row:
-                continue
-            result = checked[str(row["energy_entity_id"])]
-            if result.reasons:
-                rows[index] = _skipped(
-                    str(row["power_entity_id"]),
-                    "The energy dashboard does not take "
-                    f"{row['energy_entity_id']}: {'; and '.join(result.reasons)}.",
-                    energy_entity_id=row["energy_entity_id"],
-                    energy_sensor_made=row["energy_sensor_made"],
-                )
-            else:
-                rows[index] = {**row, "warnings": result.warnings}
-
-        adding = [row for row in rows if "status" not in row]
-        if not adding:
-            return rows
-
-        refusal = await async_add(
-            hass,
-            _PLACE,
-            [
-                new_item(
-                    str(row["energy_entity_id"]),
-                    _PLACE,
-                    None,
-                    str(row["power_entity_id"]),
-                )
-                for row in adding
-            ],
-        )
-
-        status = (
-            {"status": "added"}
-            if refusal is None
-            else {"status": "failed", "reason": refusal}
-        )
-        return [{**row, **status} if "status" not in row else row for row in rows]
-
-    @staticmethod
-    def _summary(rows: list[JsonObjectType]) -> JsonObjectType:
-        """Return the rows, with how many of each, and what happens next."""
-        made = sum(1 for row in rows if row.get("energy_sensor_made"))
-        added = sum(1 for row in rows if row["status"] == "added")
-        summary: dict[str, Any] = {
-            "total": len(rows),
-            "energy_sensors_made": made,
-            "added": added,
-            "results": rows,
-        }
-
-        if added:
-            summary["note"] = (
-                f"Added {added} as individual devices to the energy dashboard. "
-                f"{FILLS_IN} spook__energy_validate shows what the energy "
-                "dashboard says of them meanwhile."
+        confirm: str | None = args.get("confirm")
+        if confirm is None:
+            plan = await async_plan(
+                hass, args["entity_ids"], args.get("settings") or []
             )
-        elif made:
-            summary["note"] = (
-                f"Made {made} energy sensors, none went on the energy "
-                "dashboard: the results say why."
+            return ToolResult(data=_preview(plan))
+
+        lock = hass.data.setdefault(_CARRYING_OUT, asyncio.Lock())
+        async with lock:
+            # Worked out again: what the person agreed to may have changed.
+            plan = await async_plan(
+                hass, args["entity_ids"], args.get("settings") or []
             )
-        return summary
+            if not plan.adding() or confirm != plan.token():
+                return error(NOT_WHAT_WAS_SHOWN)
+            await async_carry_out(hass, plan)
+
+        return ToolResult(data=_summary(plan))

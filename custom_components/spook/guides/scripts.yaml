@@ -14,6 +14,7 @@ see_also:
   - actions
   - modes
   - naming
+  - voice
 lines:
   - write: >-
       Move steps into a script when more than one automation, button or voice

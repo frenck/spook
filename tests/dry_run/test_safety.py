@@ -106,7 +106,7 @@ _ALLOWED_IMPORTS: Final = {
 # From these, only these names: the rest of them acts.
 _ONLY_THESE: Final = {
     "homeassistant.helpers": {"config_validation", "entity_registry"},
-    "homeassistant.util": {"dt"},
+    "homeassistant.util": {"dt", "slugify"},
     # Rendering a call, and reading what the actions say of their fields.
     "homeassistant.helpers.service": {
         "async_get_all_descriptions",

@@ -66,6 +66,21 @@ async def _async_page(
     return [entry for entry in entries if entry.domain == scope]
 
 
+def _uncategorized(
+    hass: HomeAssistant, entries: list[er.RegistryEntry], limit: int
+) -> JsonObjectType:
+    """Return the entities in no category, the disabled ones only counted.
+
+    A disabled one does nothing, so it is no work to sort: like the 20
+    scenes of a hub nobody uses.
+    """
+    enabled = [entry for entry in entries if entry.disabled_by is None]
+    listed: JsonObjectType = {"uncategorized": _rows(hass, enabled, limit)}
+    if disabled := len(entries) - len(enabled):
+        listed["uncategorized_disabled"] = disabled
+    return listed
+
+
 async def _async_scope(hass: HomeAssistant, scope: str, limit: int) -> JsonObjectType:
     """Return the categories of one scope, and what sits in none of them."""
     entries = list(er.async_get(hass).entities.values())
@@ -99,15 +114,15 @@ async def _async_scope(hass: HomeAssistant, scope: str, limit: int) -> JsonObjec
     # A category ID the registry does not know is no category at all: the
     # page shows such an entity as having none.
     known = {category["category_id"] for category in categories}
-    uncategorized = [
-        entry for entry in page if entry.categories.get(scope) not in known
-    ]
-
     return {
         "scope": scope,
         "categories": categories,
         "empty_categories": empty,
-        "uncategorized": _rows(hass, uncategorized, limit),
+        **_uncategorized(
+            hass,
+            [entry for entry in page if entry.categories.get(scope) not in known],
+            limit,
+        ),
     }
 
 
@@ -124,7 +139,8 @@ class SpookTool(AbstractSpookTool):
         "pages. Each page has categories of its own, so per scope: each "
         "category with its ID, name, icon and the entities in it, the "
         "categories nobody uses, and the entities of that page in no "
-        "category. Use it before sorting a house, and to find a category's "
+        "category. Disabled entities in no category are only counted, in "
+        "`uncategorized_disabled`. Use it before sorting a house, and to find a category's "
         "ID. A category only sorts its own table; it is no target for an "
         "action."
     )

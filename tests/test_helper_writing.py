@@ -15,6 +15,8 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from unittest.mock import AsyncMock, patch
 
+import probatio
+
 from homeassistant.core import Context
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
@@ -75,6 +77,23 @@ async def _call(
             assistant="conversation",
             device_id=None,
         ),
+    )
+
+
+async def _delete(
+    hass: HomeAssistant, user: MockUser, entity_id: str, **tool_args: Any
+) -> ToolResult:
+    """Delete the way a model does: list first, then confirm with its token."""
+    listed = await _call(hass, _DELETE, user, entity_id=entity_id)
+    if listed.error:
+        return listed
+    return await _call(
+        hass,
+        _DELETE,
+        user,
+        entity_id=entity_id,
+        confirm=listed.data["confirm"],
+        **tool_args,
     )
 
 
@@ -432,6 +451,7 @@ async def test_delete_without_confirm_shows_usages(
     assert result.data["used_by_total"] == 1
     assert result.data["used_by"][0]["id"] == "automation.leave"
     assert result.data["used_by"][0]["uses"] == "input_boolean.away"
+    assert result.data["confirm"]
     assert hass.states.get("input_boolean.away") is not None
 
 
@@ -452,9 +472,7 @@ async def test_delete_with_confirm(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
     """With confirm, a UI helper goes through Spook's delete action."""
-    result = await _call(
-        hass, _DELETE, hass_admin_user, entity_id="input_boolean.away", confirm=True
-    )
+    result = await _delete(hass, hass_admin_user, "input_boolean.away")
     await hass.async_block_till_done()
 
     assert not result.error, result.data
@@ -464,6 +482,42 @@ async def test_delete_with_confirm(
     assert er.async_get(hass).async_get("input_boolean.away") is None
 
 
+async def test_delete_refuses_a_confirm_of_another_list(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """A helper changed since the list keeps its confirm token from deleting it."""
+    listed = await _call(hass, _DELETE, hass_admin_user, entity_id="input_boolean.away")
+    collection = async_get_storage_collection(hass, "input_boolean")
+    await collection.async_update_item("away", {"name": "Away", "icon": "mdi:car"})
+    await hass.async_block_till_done()
+
+    result = await _call(
+        hass,
+        _DELETE,
+        hass_admin_user,
+        entity_id="input_boolean.away",
+        confirm=listed.data["confirm"],
+    )
+
+    assert result.error
+    assert "Nothing was deleted" in result.data["error"]
+    assert "away" in collection.data
+    assert hass.states.get("input_boolean.away") is not None
+
+
+async def test_delete_takes_no_yes_without_the_list(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """The old confirm set to true deletes nothing: only a token of a list does."""
+    with pytest.raises(probatio.Invalid):
+        await _call(
+            hass, _DELETE, hass_admin_user, entity_id="input_boolean.away", confirm=True
+        )
+
+    assert hass.states.get("input_boolean.away") is not None
+    assert "away" in async_get_storage_collection(hass, "input_boolean").data
+
+
 async def test_delete_config_entry_helper(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -471,9 +525,7 @@ async def test_delete_config_entry_helper(
     entity_id = await _template_sensor(hass, hass_admin_user)
     entry_id = er.async_get(hass).async_get(entity_id).config_entry_id  # type: ignore[union-attr]
 
-    result = await _call(
-        hass, _DELETE, hass_admin_user, entity_id=entity_id, confirm=True
-    )
+    result = await _delete(hass, hass_admin_user, entity_id)
     await hass.async_block_till_done()
 
     assert not result.error, result.data
@@ -485,7 +537,7 @@ async def test_delete_config_entry_helper(
 @pytest.mark.parametrize(
     ("name", "args"),
     [
-        (_DELETE, {"confirm": True}),
+        (_DELETE, {"confirm": "0123456789ab"}),
         (_UPDATE, {"options": {"name": "Something else"}}),
     ],
 )
@@ -518,7 +570,7 @@ async def test_unknown_entity(hass: HomeAssistant, hass_admin_user: MockUser) ->
     [
         (_CREATE, {"helper": "input_boolean", "options": {"name": "Sneaky"}}),
         (_UPDATE, {"entity_id": "input_boolean.away", "options": {"name": "Sneaky"}}),
-        (_DELETE, {"entity_id": "input_boolean.away", "confirm": True}),
+        (_DELETE, {"entity_id": "input_boolean.away", "confirm": "0123456789ab"}),
     ],
 )
 async def test_non_admin_refused(
@@ -668,6 +720,7 @@ async def test_delete_removes_what_was_looked_up(
     await collection.async_create_item({"name": "Other"})
     await hass.async_block_till_done()
     registry = er.async_get(hass)
+    listed = await _call(hass, _DELETE, hass_admin_user, entity_id="input_boolean.away")
 
     async def _rename_meanwhile(*_: Any, **__: Any) -> list[dict[str, str]]:
         registry.async_update_entity(
@@ -683,7 +736,11 @@ async def test_delete_removes_what_was_looked_up(
         _rename_meanwhile,
     ):
         result = await _call(
-            hass, _DELETE, hass_admin_user, entity_id="input_boolean.away", confirm=True
+            hass,
+            _DELETE,
+            hass_admin_user,
+            entity_id="input_boolean.away",
+            confirm=listed.data["confirm"],
         )
     await hass.async_block_till_done()
 

@@ -15,7 +15,7 @@ readers too. See `async_registry_names_everywhere`.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final, Literal
@@ -85,6 +85,13 @@ from .reference_extraction import (
     without_never_rendered,
 )
 from .repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
+from .target_touching import (
+    NOTHING_KNOWN,
+    StepTouches,
+    Touches,
+    async_get_step_touches,
+    touched_through,
+)
 from .template_doubt import unsure_in_configuration
 from .template_reading import (
     async_entity_ids_in_configuration,
@@ -99,6 +106,7 @@ if TYPE_CHECKING:
         Callable,
         Hashable,
         Iterable,
+        Mapping,
     )
 
     from homeassistant.config_entries import ConfigEntry
@@ -1651,6 +1659,10 @@ class Place:  # pylint: disable=too-many-instance-attributes
     #: inputs filled in.
     blueprint: str | None = None
     config_entry_id: str | None = None
+    #: The areas, floors and labels it only names for steps that touch some
+    #: entities in there, by kind and value as written, see
+    #: `target_touching`. One not in here reaches everything in it.
+    touches: Mapping[tuple[str, str], Touches] = field(default_factory=dict)
 
     def names(
         self, kind: str, reference: str, also_called: frozenset[str] = frozenset()
@@ -1670,7 +1682,11 @@ def _frozen(named: dict[ReferenceType, set[str]]) -> dict[str, frozenset[str]]:
 
 
 async def async_read_automation_or_script(
-    hass: HomeAssistant, domain: str, entity: Any, known_services: set[str]
+    hass: HomeAssistant,
+    domain: str,
+    entity: Any,
+    known_services: set[str],
+    step_touches: StepTouches = NOTHING_KNOWN,
 ) -> Place:
     """Return what one automation or script names, the way `async_find_usages` reads it.
 
@@ -1696,6 +1712,7 @@ async def async_read_automation_or_script(
             if raw_config
             else frozenset({UNSURE_NOT_LOADED})
         )
+        touches = _touched_by_steps(raw_config, step_touches) if raw_config else {}
 
     return Place(
         kind=domain,
@@ -1709,7 +1726,29 @@ async def async_read_automation_or_script(
             (automation.UnavailableAutomationEntity, script.UnavailableScriptEntity),
         ),
         blueprint=getattr(entity, "referenced_blueprint", None),
+        touches=touches,
     )
+
+
+def _touched_by_steps(
+    raw_config: Any, step_touches: StepTouches
+) -> dict[tuple[str, str], Touches]:
+    """Return the areas, floors and labels only named for steps that hold to a filter.
+
+    A template that looks one up takes whatever is in it, so one of those
+    is left out: it reaches everything.
+    """
+    touches = touched_through(raw_config, step_touches)
+    if not touches:
+        return touches
+    shadowed = names_given_to_templates(raw_config)
+    looked_up = {
+        (kind, value)
+        for kind, all_lookups in _TEMPLATE_LOOKUPS.items()
+        for lookups in all_lookups
+        for value in registry_lookups_in_configuration(raw_config, lookups, shadowed)
+    }
+    return {way: found for way, found in touches.items() if way not in looked_up}
 
 
 def read_scene(entity: Any) -> Place:
@@ -1941,6 +1980,7 @@ class _Round:
     hass: HomeAssistant
     known_services: set[str] | None = None
     template_entities: dict[str, YamlTemplateEntity] | None = None
+    step_touches: StepTouches | None = None
 
     def services(self) -> set[str]:
         """Return the actions Home Assistant knows, once per round."""
@@ -1950,8 +1990,10 @@ class _Round:
 
     async def async_read_automation_or_script(self, domain: str, entity: Any) -> Place:
         """Read an automation or script, the way a source does."""
+        if self.step_touches is None:
+            self.step_touches = await async_get_step_touches(self.hass)
         return await async_read_automation_or_script(
-            self.hass, domain, entity, self.services()
+            self.hass, domain, entity, self.services(), self.step_touches
         )
 
     async def async_read_helper(self, entry: ConfigEntry) -> Place:

@@ -11,12 +11,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....energy_tools import (
     ENERGY_DOMAIN,
-    INTEGRAL_MAX_SUB_INTERVAL,
-    INTEGRAL_METHOD,
-    INTEGRAL_ROUND,
-    INTEGRAL_TIME_UNIT,
     POWER_ENTITY_ID_DESCRIPTION,
-    POWER_UNIT_PREFIXES,
     async_make_integral,
     async_preferences,
     counted_already,
@@ -24,6 +19,7 @@ from ....energy_tools import (
     energy_sensors_on_device,
     energy_unit,
     integral_helpers,
+    integral_settings,
     lookup_sensor,
     on_dashboard,
     power_refusal,
@@ -58,7 +54,8 @@ class SpookTool(AbstractSpookTool):
         "sensor, like a smart plug that only reports watts. It is an "
         "integral helper ('Integral' in the helper dialog of Home "
         "Assistant), set up the way the energy dashboard wants it: kWh, "
-        "counting up. Named after the power sensor, like 'Washing machine "
+        "counting up. It says which settings it chose for the helper, and "
+        "why. Named after the power sensor, like 'Washing machine "
         "energy', unless a name is given, and on the same device. A power "
         "sensor that has one already gets that one back, nothing is made "
         "twice. It counts from now on, with no history from before. It is "
@@ -156,13 +153,7 @@ class SpookTool(AbstractSpookTool):
                 "entity_id": entity_id,
                 "name": name,
                 "power_entity_id": state.entity_id,
-                "settings": {
-                    "method": INTEGRAL_METHOD,
-                    "unit_prefix": POWER_UNIT_PREFIXES[power_unit],
-                    "unit_time": INTEGRAL_TIME_UNIT,
-                    "round": INTEGRAL_ROUND,
-                    "max_sub_interval": INTEGRAL_MAX_SUB_INTERVAL,
-                },
+                "settings": integral_settings(power_unit),
                 "energy_sensors_on_device": own_sensors,
                 "note": note,
             }

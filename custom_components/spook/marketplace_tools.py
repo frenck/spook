@@ -302,14 +302,19 @@ def _state(
 
 
 def replaces_built_in(repository: Repository, domain: str) -> ToolResult:
-    """Return the answer for an install that would replace a built-in integration."""
+    """Return the answer for an install that would replace a built-in integration.
+
+    Only the Marketplace finds this out, once it downloaded the version:
+    one that declares another domain than the newest. The person never
+    saw that, so it is not installed.
+    """
     return error(
         f"{repository.data.full_name} replaces the built-in {domain} "
-        "integration of Home Assistant. Once it is installed, Home Assistant "
-        f"loads this custom integration instead of its own {domain} "
-        "integration, until it is uninstalled again. Ask the user whether "
-        "that is what they want, and only then call this tool again with "
-        "confirm_replace_built_in set to true."
+        "integration of Home Assistant, in this version. Once it is "
+        "installed, Home Assistant loads this custom integration instead of "
+        f"its own {domain} integration, until it is uninstalled again. "
+        "Nothing was installed. Tell the person: if that is what they want, "
+        "they install it in the Marketplace, which asks them."
     )
 
 

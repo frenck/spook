@@ -138,6 +138,54 @@ async def test_rename_suggestion_compares_the_names_not_the_domain(
     )
 
 
+async def test_another_entity_of_the_same_device_is_no_candidate(
+    hass: HomeAssistant,
+) -> None:
+    """Test the name of a device alone does not make a rename.
+
+    The input of a Shelly came out at 0.83 from its cloud connection: the
+    device's name and serial are most of both entity IDs.
+    """
+    hass.states.async_set("binary_sensor.shelly1lg3_28372f3e1950_cloud", "on")
+
+    assert (
+        await async_describe_unknown_entities(
+            hass, ["binary_sensor.shelly1lg3_28372f3e1950_input_1"]
+        )
+        == "- `binary_sensor.shelly1lg3_28372f3e1950_input_1`"
+    )
+
+
+async def test_the_closest_of_the_same_thing_is_still_found(
+    hass: HomeAssistant,
+) -> None:
+    """Test a name made longer, or with a typo, is still a candidate.
+
+    Past another entity of the same device that scores higher on the name.
+    """
+    hass.states.async_set("binary_sensor.shelly1lg3_28372f3e1950_cloud", "on")
+    hass.states.async_set("binary_sensor.shelly1lg3_28372f3e1950_input_1_state", "on")
+    hass.states.async_set("sensor.living_room_temperature", "21")
+
+    result = await async_describe_unknown_entities(
+        hass,
+        [
+            "binary_sensor.shelly1lg3_28372f3e1950_input_1",
+            "sensor.living_room_temp",
+            "sensor.living_room_temprature",
+        ],
+    )
+
+    assert result == (
+        "- `binary_sensor.shelly1lg3_28372f3e1950_input_1` "
+        "(did you mean `binary_sensor.shelly1lg3_28372f3e1950_input_1_state`?)\n"
+        "- `sensor.living_room_temp` "
+        "(did you mean `sensor.living_room_temperature`?)\n"
+        "- `sensor.living_room_temprature` "
+        "(did you mean `sensor.living_room_temperature`?)"
+    )
+
+
 async def test_an_unknown_entity_explained_as_data(
     hass: HomeAssistant, entity_registry: er.EntityRegistry
 ) -> None:

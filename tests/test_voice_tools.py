@@ -298,6 +298,121 @@ async def test_set_exposure_exposes(
 
 
 @pytest.mark.usefixtures("house")
+async def test_set_exposure_lists_a_lock_before_exposing_it(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test exposing what lets people in changes nothing until confirmed."""
+    hass.states.async_set("lock.back_door", "locked", {"friendly_name": "Back door"})
+    arguments = {"entity_ids": ["lock.back_door", "sensor.power"], "expose": True}
+
+    listed = await async_call_tool(
+        hass, "spook__set_exposure", hass_admin_user, **arguments
+    )
+
+    assert not listed.error, listed.data
+    assert listed.data["action"] == "nothing_changed"
+    assert listed.data["sensitive"] == [
+        {
+            "entity_id": "lock.back_door",
+            "name": "Back door",
+            "assistant": "conversation",
+        }
+    ]
+    assert listed.data["confirm"]
+    # Nothing at all, not even the sensor that needed no yes.
+    assert not is_exposed(hass, "conversation", "lock.back_door")
+    assert not is_exposed(hass, "conversation", "sensor.power")
+
+    result = await async_call_tool(
+        hass,
+        "spook__set_exposure",
+        hass_admin_user,
+        **arguments,
+        confirm=listed.data["confirm"],
+    )
+
+    assert not result.error, result.data
+    assert result.data["action"] == "exposed"
+    assert is_exposed(hass, "conversation", "lock.back_door")
+    assert is_exposed(hass, "conversation", "sensor.power")
+
+
+@pytest.mark.usefixtures("house")
+async def test_set_exposure_exposes_no_lock_in_one_step(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a single call never exposes a lock, alarm, cover or camera."""
+    hass.states.async_set("camera.hall", "idle")
+    hass.states.async_set("alarm_control_panel.house", "armed_away")
+
+    for entity_id in ("camera.hall", "alarm_control_panel.house"):
+        result = await async_call_tool(
+            hass,
+            "spook__set_exposure",
+            hass_admin_user,
+            entity_ids=[entity_id],
+            expose=True,
+        )
+
+        assert result.data["action"] == "nothing_changed"
+        assert not is_exposed(hass, "conversation", entity_id)
+
+
+@pytest.mark.usefixtures("house")
+async def test_set_exposure_refuses_a_confirm_of_another_list(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a token goes with its list: other entities, or a changed house."""
+    hass.states.async_set("lock.back_door", "locked")
+    hass.states.async_set("camera.hall", "idle")
+
+    listed = await async_call_tool(
+        hass,
+        "spook__set_exposure",
+        hass_admin_user,
+        entity_ids=["lock.back_door"],
+        expose=True,
+    )
+
+    # The token of one lock, for a lock and a camera.
+    result = await async_call_tool(
+        hass,
+        "spook__set_exposure",
+        hass_admin_user,
+        entity_ids=["lock.back_door", "camera.hall"],
+        expose=True,
+        confirm=listed.data["confirm"],
+    )
+
+    assert result.error
+    assert "Nothing was changed" in result.data["error"]
+    assert not is_exposed(hass, "conversation", "lock.back_door")
+    assert not is_exposed(hass, "conversation", "camera.hall")
+
+    # The list of a lock and a camera, and the camera exposed since.
+    listed = await async_call_tool(
+        hass,
+        "spook__set_exposure",
+        hass_admin_user,
+        entity_ids=["lock.back_door", "camera.hall"],
+        expose=True,
+    )
+    async_expose_entity(hass, "conversation", "camera.hall", should_expose=True)
+
+    result = await async_call_tool(
+        hass,
+        "spook__set_exposure",
+        hass_admin_user,
+        entity_ids=["lock.back_door", "camera.hall"],
+        expose=True,
+        confirm=listed.data["confirm"],
+    )
+
+    assert result.error
+    assert not is_exposed(hass, "conversation", "lock.back_door")
+
+
+@pytest.mark.usefixtures("house")
 async def test_set_exposure_stores_what_already_was_that_way(
     hass: HomeAssistant, hass_admin_user: MockUser
 ) -> None:
@@ -327,14 +442,30 @@ async def test_set_exposure_leaves_what_yaml_decides(
 ) -> None:
     """Test nothing is written or reported changed where a YAML filter decides."""
     _cloud(hass, google_filter={"include_domains": ["light"]})
+    arguments = {
+        "entity_ids": ["lock.front_door"],
+        "expose": True,
+        "assistants": ["cloud.alexa", "cloud.google_assistant"],
+    }
+
+    # A lock, so the list comes first: only Alexa gets it written.
+    listed = await async_call_tool(
+        hass, "spook__set_exposure", hass_admin_user, **arguments
+    )
+    assert listed.data["sensitive"] == [
+        {
+            "entity_id": "lock.front_door",
+            "name": "Front door",
+            "assistant": "cloud.alexa",
+        }
+    ]
 
     result = await async_call_tool(
         hass,
         "spook__set_exposure",
         hass_admin_user,
-        entity_ids=["lock.front_door"],
-        expose=True,
-        assistants=["cloud.alexa", "cloud.google_assistant"],
+        **arguments,
+        confirm=listed.data["confirm"],
     )
 
     assert not result.error
@@ -736,6 +867,66 @@ async def test_a_sentence_that_is_not_understood(
     assert not result.error
     assert result.data["match"] is False
     assert "custom sentence" in result.data["hint"]
+    assert "preferred_agent" not in result.data
+
+
+async def test_a_sentence_without_pipelines(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test conversation set up without Assist pipelines still answers."""
+    assert await async_setup_component(hass, "conversation", {})
+    assert "assist_pipeline" not in hass.config.components
+
+    result = await async_call_tool(
+        hass,
+        "spook__test_sentence",
+        hass_admin_user,
+        sentence="florp the wibble quietly",
+    )
+
+    assert not result.error
+    assert "preferred_agent" not in result.data
+
+
+@pytest.mark.usefixtures("assist")
+async def test_a_sentence_says_when_people_talk_to_another_agent(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test the agent of the preferred pipeline is named when it is not the built-in one."""
+    hass.states.async_set("conversation.openai", "on", {"friendly_name": "ChatGPT"})
+    store = pipeline_data(hass).pipeline_store
+    chatty = await store.async_create_item(
+        {
+            "conversation_engine": "conversation.openai",
+            "conversation_language": "en",
+            "language": "en",
+            "name": "Chatty",
+            "stt_engine": None,
+            "stt_language": None,
+            "tts_engine": None,
+            "tts_language": None,
+            "tts_voice": None,
+            "wake_word_entity": None,
+            "wake_word_id": None,
+            "prefer_local_intents": False,
+        }
+    )
+    store.async_set_preferred_item(chatty.id)
+
+    result = await async_call_tool(
+        hass,
+        "spook__test_sentence",
+        hass_admin_user,
+        sentence="florp the wibble quietly",
+    )
+
+    assert not result.error
+    assert result.data["preferred_agent"] == {
+        "pipeline": "Chatty",
+        "agent": "conversation.openai",
+        "name": "ChatGPT",
+        "prefer_local_intents": False,
+    }
 
 
 @pytest.mark.usefixtures("assist", "house")

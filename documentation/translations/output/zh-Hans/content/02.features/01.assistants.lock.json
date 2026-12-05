@@ -49,8 +49,8 @@
     },
     {
       "id": "the-tools",
-      "hash": "c8f56b40de401240",
-      "source": "188478ad074400cc",
+      "hash": "032d0625cc84aa9d",
+      "source": "c0ffe810e240ef35",
       "glossary": {
         "Tools": "工具",
         "Settings": "设置",
@@ -93,8 +93,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "216a66a45b04a4ae",
-      "source": "f95bd521a6d75bdc",
+      "hash": "ca4b0f5cc7a1271c",
+      "source": "71b0bb6750b95afc",
       "glossary": {
         "area": "区域",
         "automation": "自动化",
@@ -118,8 +118,8 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "a7b82f78d4a6846f",
-      "source": "60f5576b9f997493",
+      "hash": "17b4fbf83ba5cd3f",
+      "source": "728448c6d4cbac2d",
       "glossary": {
         "action": "动作",
         "AI agent": "AI 智能体",
@@ -130,6 +130,7 @@
         "restart": "重启",
         "scene": "场景",
         "script": "脚本",
+        "state": "状态",
         "trigger": "触发条件",
         "list": "列表"
       },
@@ -167,28 +168,29 @@
     },
     {
       "id": "energy",
-      "hash": "76e2b2cdbeb63fce",
-      "source": "1756668e951b8299",
+      "hash": "a18313891804b275",
+      "source": "4ca9ea56d0237936",
       "glossary": {
         "dashboard": "仪表盘",
         "device": "设备",
+        "user": "用户",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "updates-and-backups",
-      "hash": "369496da2a20a063",
-      "source": "b8503423c9f932d2",
+      "hash": "3b0fd2edcef59040",
+      "source": "ed300d74c052672c",
       "glossary": {
         "device": "设备",
         "integration": "集成",
         "restart": "重启",
         "list": "列表"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "apps",
@@ -210,8 +212,8 @@
     },
     {
       "id": "the-marketplace",
-      "hash": "caff63fc91afdb94",
-      "source": "cd08338dfedfb8f9",
+      "hash": "e784a15805279704",
+      "source": "dfb173696d8c14ab",
       "glossary": {
         "custom integration": "自定义集成",
         "integration": "集成",
@@ -219,31 +221,31 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "people-users-and-zones",
-      "hash": "062b8e0327af00b8",
-      "source": "baf9e5751277d32a",
+      "hash": "4990aab898b124f6",
+      "source": "d9257a1766d2d8e2",
       "glossary": {
         "device": "设备",
         "user": "用户",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "voice",
-      "hash": "d3d2c34ff78d13ad",
-      "source": "de03cabd7bbfa21c",
+      "hash": "e1715c986205ee77",
+      "source": "08bc37840f96837b",
       "glossary": {
         "cover": "卷帘",
         "device": "设备",
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "to-do-lists",
@@ -257,13 +259,13 @@
     },
     {
       "id": "calendars-and-vacuums",
-      "hash": "2e835a1c6a033a4a",
-      "source": "269d3a85d169db02",
+      "hash": "f7ec70c2ff2173b6",
+      "source": "bd4aabaf860ad31a",
       "glossary": {
         "area": "区域"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "diagnostics-and-the-database",

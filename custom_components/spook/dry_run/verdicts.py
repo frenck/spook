@@ -54,8 +54,11 @@ from homeassistant.const import (
     STATE_ON,
 )
 from homeassistant.core import split_entity_id
+from homeassistant.util import slugify
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from homeassistant.core import HomeAssistant, State
 
 ALREADY: Final = "already"
@@ -63,6 +66,27 @@ EVERY_RUN: Final = "every_run"
 
 # Actions that change something every time they run, whatever the state.
 _EVERY_RUN_ACTIONS: Final = frozenset({"media_play_pause", "toggle"})
+# The same, of one domain. The state of a button is when it was last
+# pressed, a timer starts over, and media plays from its start again.
+_EVERY_RUN_CALLS: Final = frozenset(
+    {
+        ("button", "press"),
+        ("input_button", "press"),
+        ("media_player", "play_media"),
+        ("timer", "start"),
+    }
+)
+
+# Actions that start something that then runs by itself, like a cleaning
+# round. Running one again while it runs may do nothing, or start over:
+# that is the device's to decide, so no verdict by state. Still never safe
+# to run just because an automation looked again.
+_STARTS_SOMETHING: Final = frozenset(
+    {
+        ("lawn_mower", "start_mowing"),
+        ("vacuum", "start"),
+    }
+)
 
 # Actions that step from where an entity is. Most stop at the end of their
 # range: an input_number at its max stays there, and so does a select_next
@@ -168,14 +192,185 @@ def says_something(domain: str, service: str) -> bool:
     )
 
 
+# Persistent notifications have no state since 2023.6, so dismissing one
+# changes nothing a condition or template could read.
+_CHANGES_NO_STATE_ACTIONS: Final = _SAYS_SOMETHING_ACTIONS | {
+    ("persistent_notification", "dismiss"),
+    ("persistent_notification", "dismiss_all"),
+}
+
+
 def changes_no_state(domain: str, service: str) -> bool:
     """Return whether this action changes no state, not even of what it reaches."""
-    return (domain, service) in _SAYS_SOMETHING_ACTIONS
+    return (domain, service) in _CHANGES_NO_STATE_ACTIONS
 
 
 def every_run(domain: str, service: str) -> bool:
     """Return whether this action changes something every time it runs."""
-    return service in _EVERY_RUN_ACTIONS or says_something(domain, service)
+    return (
+        service in _EVERY_RUN_ACTIONS
+        or (domain, service) in _EVERY_RUN_CALLS
+        or says_something(domain, service)
+    )
+
+
+def not_safe_to_repeat(domain: str, service: str) -> bool:
+    """Return whether running this action again can do something new.
+
+    What changes something on every run, what steps from where an entity
+    is, and what starts something that runs by itself. The linter reads
+    this, so a dry run and a check of a draft never disagree on a call.
+    """
+    return (
+        every_run(domain, service)
+        or _steps(service)
+        or (domain, service) in _STARTS_SOMETHING
+    )
+
+
+# A notification can be a state: shown while something is true, by one
+# identity, and taken away once it is not. A persistent notification by its
+# ID, a phone by its tag: the companion app's documentation of basic
+# notifications, under replacing. A phone still alerts again on a
+# replacement, unless it is told to alert once, which only Android reads.
+_PERSISTENT_NOTIFICATION: Final = "persistent_notification"
+_NOTIFICATION_ID: Final = "notification_id"
+_PHONE_PREFIX: Final = "mobile_app_"
+_CLEAR_NOTIFICATION: Final = "clear_notification"
+_ALERTS_ONCE: Final = "Android"
+
+
+def _tag(data: dict[str, Any]) -> Any:
+    """Return the tag of a phone notification, as written, or None."""
+    inner = data.get("data")
+    return inner.get("tag") if isinstance(inner, dict) else None
+
+
+def _phone_os(hass: HomeAssistant, service: str) -> str | None:
+    """Return the operating system of the phone a notify action reaches, if known.
+
+    The companion app names its notify action after the device name it
+    registered with, and keeps the operating system next to it.
+    """
+    for entry in hass.config_entries.async_entries("mobile_app"):
+        if slugify(f"{_PHONE_PREFIX}{entry.data.get('device_name')}") == service:
+            return entry.data.get("os_name")
+    return None
+
+
+def repeat_safe(
+    hass: HomeAssistant, domain: str, service: str, data: dict[str, Any] | None
+) -> bool:
+    """Return whether running this notification again shows nothing new.
+
+    A persistent notification with an ID, and dismissing one. On a phone:
+    clearing by a tag, and a tagged one an Android phone alerts about once.
+    """
+    if not isinstance(data, dict):
+        return False
+    if domain == _PERSISTENT_NOTIFICATION:
+        return service == "dismiss" or (
+            service == "create" and data.get(_NOTIFICATION_ID) is not None
+        )
+    if domain != "notify" or not service.startswith(_PHONE_PREFIX):
+        return False
+    if _tag(data) is None:
+        return False
+    if data.get("message") == _CLEAR_NOTIFICATION:
+        return True
+    return (data.get("data") or {}).get("alert_once") is True and (
+        _phone_os(hass, service) == _ALERTS_ONCE
+    )
+
+
+def alerts_again(domain: str, service: str, data: dict[str, Any] | None) -> str | None:
+    """Return what a tagged phone notification that is not safe to repeat does."""
+    if (
+        domain != "notify"
+        or not service.startswith(_PHONE_PREFIX)
+        or not isinstance(data, dict)
+        or (tag := _tag(data)) is None
+    ):
+        return None
+    return (
+        f"it replaces the notification with tag {tag} on the phone, and still "
+        "alerts again: only an Android phone told alert_once does not"
+    )
+
+
+def notification_text(value: Any) -> str | None:
+    """Return a notification field the way Home Assistant stores it: as text."""
+    return None if value is None else str(value)
+
+
+def _judge_persistent_notification(
+    hass: HomeAssistant,
+    service: str,
+    data: dict[str, Any],
+    earlier: Mapping[str, dict[str, Any] | None],
+) -> str | dict[str, Any]:
+    """Return what creating or dismissing a persistent notification by its ID does."""
+    # Home Assistant takes the ID, message and title as text, so 1 and "1"
+    # are the same one.
+    notification_id = notification_text(data.get(_NOTIFICATION_ID))
+    message = notification_text(data.get("message"))
+    title = notification_text(data.get("title"))
+    if notification_id in earlier:
+        shown = earlier[notification_id]
+    else:
+        shown = (hass.data.get(_PERSISTENT_NOTIFICATION) or {}).get(notification_id)
+    before = None if shown is None else shown.get("message")
+    if service == "dismiss":
+        if shown is None:
+            return ALREADY
+        return {"changes": {"notification": [before, None]}}
+
+    # An earlier step of the run shows it, with text that is not known.
+    if shown is not None and "unknown" in shown:
+        return unknown(
+            "an earlier step shows it with text that is not known, so whether "
+            f"this text is new is not known either: {shown['unknown']}"
+        )
+    if shown is not None and (shown.get("message"), shown.get("title")) == (
+        message,
+        title,
+    ):
+        return ALREADY
+    return {"changes": {"notification": [before, message]}}
+
+
+def judge_notification(
+    hass: HomeAssistant,
+    domain: str,
+    service: str,
+    data: dict[str, Any],
+    earlier: Mapping[str, dict[str, Any] | None] | None = None,
+) -> str | dict[str, Any] | None:
+    """Return what a notification that is safe to repeat does right now.
+
+    None for any other call. A persistent notification is in Home
+    Assistant, so whether it is shown is known. What a phone shows is not.
+    `earlier` holds what earlier steps of the run did to persistent
+    notifications, by ID; that wins over what is shown now.
+    """
+    if not repeat_safe(hass, domain, service, data):
+        return None
+
+    if domain == _PERSISTENT_NOTIFICATION:
+        return _judge_persistent_notification(hass, service, data, earlier or {})
+
+    tag = _tag(data)
+    if data.get("message") == _CLEAR_NOTIFICATION:
+        return unknown(
+            f"it clears the notification with tag {tag}; whether the phone "
+            "shows one now, Home Assistant does not know. A second run "
+            "changes nothing"
+        )
+    return unknown(
+        f"it replaces the notification with tag {tag} and alerts once; whether "
+        "the phone shows it now, Home Assistant does not know. A second run "
+        "changes nothing"
+    )
 
 
 def can_refuse(domain: str, service: str, data: dict[str, Any] | None) -> bool:

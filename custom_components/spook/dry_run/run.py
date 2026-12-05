@@ -49,6 +49,7 @@ from homeassistant.helpers.trace import suppress_template_error_logging
 from homeassistant.util import dt as dt_util
 
 from ..trace_errors import safe_error_message
+from .assume import NotAssumable, assuming, assumptions, state_of
 from .conditions import async_check_conditions
 from .plain import plain
 from .reading import NotKnown, render
@@ -89,13 +90,55 @@ async def async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     variables: dict[str, Any] | None = None,
     skip_conditions: bool = False,
     limit: int = 50,
+    assume: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Return what this automation or script would do right now, run nowhere.
 
-    `config` is the configuration as written. Raises `DryRunError` when it
-    does not validate, or the trigger asked for is not there.
+    `config` is the configuration as written. `assume` holds states to
+    pretend, by entity ID. Raises `DryRunError` when it does not validate,
+    the trigger asked for is not there, or an assumption is no state.
     """
-    state = hass.states.get(entity_id) if entity_id else None
+    try:
+        assumed = assumptions(hass, assume or {})
+    except NotAssumable as err:
+        raise DryRunError(str(err)) from None
+
+    with assuming(assumed):
+        answer = await _async_dry_run(
+            hass,
+            kind,
+            config,
+            entity_id=entity_id,
+            trigger=trigger,
+            variables=variables,
+            skip_conditions=skip_conditions,
+            limit=limit,
+        )
+
+    if assume:
+        report = assumed.report()
+        answer["assume"] = report
+        answer.setdefault("notes", []).extend(
+            f"Home Assistant has no state for {not_found}, so Spook did not "
+            "assume one: the walk reads it as missing, as a real run would."
+            for not_found in report.get("not_found", [])
+        )
+    return answer
+
+
+async def _async_dry_run(  # noqa: PLR0913 # pylint: disable=too-many-arguments
+    hass: HomeAssistant,
+    kind: str,
+    config: dict[str, Any],
+    *,
+    entity_id: str | None,
+    trigger: dict[str, Any] | None,
+    variables: dict[str, Any] | None,
+    skip_conditions: bool,
+    limit: int,
+) -> dict[str, Any]:
+    """Return what this automation or script would do right now, as assumed."""
+    state = state_of(hass, entity_id) if entity_id else None
     this = state.as_dict() if state is not None else None
     answer: dict[str, Any] = {"ran_as": entity_id or f"{kind} draft"}
 
@@ -365,7 +408,7 @@ def _could_not_have_fired(
     if not isinstance(wanted, list) or not all(isinstance(to, str) for to in wanted):
         return None
     entity_id = dict.get(data, ATTR_ENTITY_ID)
-    if not isinstance(entity_id, str) or (state := hass.states.get(entity_id)) is None:
+    if not isinstance(entity_id, str) or (state := state_of(hass, entity_id)) is None:
         return None
     if state.state in wanted:
         return None

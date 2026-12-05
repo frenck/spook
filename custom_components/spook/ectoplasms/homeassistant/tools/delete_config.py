@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
@@ -26,18 +26,26 @@ from ....config_writing import (
     stored,
     writing,
 )
-from ....llm_tools import DEFAULT_LIMIT, AbstractSpookTool, error
+from ....dashboard_tools import fingerprint
+from ....llm_tools import MAX_LIMIT, AbstractSpookTool, error
 from ....usage_finding import dashboards_not_read
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import LLMContext
 
+_NOT_WHAT_WAS_SHOWN: Final = (
+    "It, or what uses it, is not what the list with this confirm token "
+    "showed: something changed since, or the token is of another list. "
+    "Nothing was deleted. List again without confirm, show the person that "
+    "list, and confirm with its token."
+)
+
 
 async def _async_lookup(
     hass: HomeAssistant, entity_id: str
-) -> tuple[Kind, str] | ToolResult:
-    """Return the kind and the ID it is stored under, or why it cannot go.
+) -> tuple[Kind, str, str] | ToolResult:
+    """Return the kind, the ID it is stored under and a hash of it, or why not.
 
     Only what the editor's file holds. Anything else is written by hand.
     """
@@ -58,23 +66,25 @@ async def _async_lookup(
         key := await async_stored_key(hass, kind, entity_id, current), ToolResult
     ):
         return key
-    return kind, key
+    return kind, key, fingerprint(stored(hass, kind, current, key))
 
 
 async def _async_delete(
-    hass: HomeAssistant, kind: Kind, key: str, entity_id: str
+    hass: HomeAssistant, kind: Kind, key: str, seen: str
 ) -> dict[str, Any] | ToolResult:
     """Take it out of the file, and return what it was, or why it could not.
 
     Read once more right before the write: finding the usages waited, and
     the editor can have saved meanwhile. Under the editor's own lock, so its
-    save cannot land in between.
+    save cannot land in between. `seen` is the hash of what the list was
+    made from: anything else is not what the person agreed to.
     """
     async with mutation_lock(hass, kind):
         if isinstance(current := await async_read(hass, kind), ToolResult):
             return current
-        if (deleted := stored(hass, kind, current, key)) is None:
-            return error(f"{entity_id} was deleted just now. Nothing was deleted.")
+        deleted = stored(hass, kind, current, key)
+        if deleted is None or fingerprint(deleted) != seen:
+            return error(_NOT_WHAT_WAS_SHOWN)
 
         remove(hass, kind, current, key)
         try:
@@ -105,6 +115,54 @@ def _undo(kind: Kind, deleted: Any) -> dict[str, Any]:
     return before
 
 
+def _not_looked_at(unreadable: set[str]) -> dict[str, Any]:
+    """Return the dashboards that would not load, if there are any."""
+    if not_read := dashboards_not_read(unreadable):
+        return {"not_looked_at": list(not_read)}
+    return {}
+
+
+def _held_back(
+    described: dict[str, Any], seen: str, confirm: str | None
+) -> ToolResult | None:
+    """Return the list to show, or why the confirm is refused, None to delete.
+
+    The token is of everything the list shows, and of what is stored now.
+    """
+    token = fingerprint([described, seen])
+
+    # A confirm only deletes what the person saw, so a list too long to
+    # show gets no token.
+    if (total := described["used_by_total"]) > MAX_LIMIT:
+        return ToolResult(
+            data={
+                "action": "nothing_deleted",
+                **described,
+                "next": (
+                    f"{total} places use it, more than the {MAX_LIMIT} one "
+                    "answer can show. A confirm only deletes what the "
+                    "person saw. Delete it in the editor instead."
+                ),
+            }
+        )
+
+    if confirm is None:
+        return ToolResult(
+            data={
+                "action": "nothing_deleted",
+                **described,
+                "confirm": token,
+                "next": (
+                    "Show the person what uses it. Only when they agree, "
+                    "call again with confirm set to this confirm token."
+                ),
+            }
+        )
+    if confirm != token:
+        return error(_NOT_WHAT_WAS_SHOWN)
+    return None
+
+
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
 class SpookTool(AbstractSpookTool):
@@ -115,13 +173,15 @@ class SpookTool(AbstractSpookTool):
     title = "Delete an automation, script or scene"
     description = (
         "Delete one automation, script or scene made in the UI, the way the "
-        "editor deletes it. Two steps: called without confirm, it deletes "
-        "nothing, and returns every automation, script, scene, dashboard "
-        "and helper that uses it. Show that to the person. Only after they "
-        "agree, call again with confirm set to true, which looks again and "
-        "deletes, and returns what it was under before, to save again for "
-        "an undo. Anything that used it then points at something that is "
-        "not there. One written by hand in YAML is refused, with where it is."
+        "editor deletes it. Two steps: without confirm it deletes nothing, "
+        "and returns every automation, script, scene, dashboard and helper "
+        "that uses it, naming any dashboard it could not read, with a "
+        "confirm token. Show that to the person. Only after they agree, call "
+        "again with confirm set to that token. It refuses when anything in "
+        "the list changed since. Once deleted, it returns what it was under "
+        "before, to save again for an undo. Anything that used it then "
+        "points at something that is not there. One written by hand in YAML "
+        "is refused, with where it is."
     )
     prompt_hint = (
         "Before deleting an automation, script or scene, call "
@@ -140,13 +200,10 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "confirm",
                 description=(
-                    "True to delete, once the person has seen what uses it "
-                    "(default: false, which only shows that)."
+                    "The confirm token of the list the person saw and agreed "
+                    "to, to delete it. Left out, it only lists."
                 ),
-                default=False,
-                # Pylint reads the validator factory as the validator itself.
-                # pylint: disable-next=no-value-for-parameter
-            ): probatio.All(probatio.Boolean(), bool),
+            ): str,
         }
     )
 
@@ -162,7 +219,7 @@ class SpookTool(AbstractSpookTool):
         async with writing(hass):
             if isinstance(found := await _async_lookup(hass, entity_id), ToolResult):
                 return found
-            kind, key = found
+            kind, key, seen = found
 
             unreadable: set[str] = set()
             used_by = await async_used_by(
@@ -174,27 +231,16 @@ class SpookTool(AbstractSpookTool):
                 "id": key,
                 "file": kind.file,
                 "used_by_total": len(used_by),
-                "used_by": used_by[:DEFAULT_LIMIT],
+                "used_by": used_by[:MAX_LIMIT],
+                # A dashboard that would not load was not read: said, so the
+                # person does not take the list for all of it.
+                **_not_looked_at(unreadable),
             }
 
-            # A dashboard that would not load was not read: said, so the
-            # person does not take the list for all of it.
-            if not_read := dashboards_not_read(unreadable):
-                described["not_looked_at"] = list(not_read)
+            if (held := _held_back(described, seen, args.get("confirm"))) is not None:
+                return held
 
-            if not args["confirm"]:
-                return ToolResult(
-                    data={
-                        "action": "nothing_deleted",
-                        **described,
-                        "next": (
-                            "Show the person what uses it. Only when they "
-                            "agree, call again with confirm set to true."
-                        ),
-                    }
-                )
-
-            deleted = await _async_delete(hass, kind, key, entity_id)
+            deleted = await _async_delete(hass, kind, key, seen)
             if isinstance(deleted, ToolResult):
                 return deleted
 

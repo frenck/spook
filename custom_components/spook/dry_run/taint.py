@@ -18,6 +18,8 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import split_entity_id
 from homeassistant.helpers import entity_registry as er
 
+from .assume import glance_at
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
@@ -111,8 +113,11 @@ class Taint:
 
 
 def _members(hass: HomeAssistant, entity_id: str) -> list[str]:
-    """Return the entities a group, or anything listing them, holds."""
-    if (state := hass.states.get(entity_id)) is None:
+    """Return the entities a group, or anything listing them, holds.
+
+    As the dry run assumes them, like the call that reached them did.
+    """
+    if (state := glance_at(hass, entity_id)) is None:
         return []
     members = state.attributes.get(ATTR_ENTITY_ID)
     if isinstance(members, str):

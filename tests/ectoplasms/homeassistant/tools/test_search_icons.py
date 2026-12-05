@@ -36,6 +36,7 @@ _MDI_ICONS = {
     "lamp": ["home automation"],
     "lightbulb": ["home automation", "bulb", "light"],
     "robot-vacuum": ["device tech", "home automation", "roomba"],
+    "stove": ["food drink", "cooking", "cooker"],
 }
 
 
@@ -116,12 +117,33 @@ async def test_the_limit(call: CallTool, hass_admin_user: MockUser) -> None:
 @pytest.mark.usefixtures("frontend", "bundle")
 async def test_nothing_found(call: CallTool, hass_admin_user: MockUser) -> None:
     """Test a search that matches nothing says so, and what to try."""
-    result = await call(_TOOL, hass_admin_user, queries=["quasar xylophone"])
+    result = await call(_TOOL, hass_admin_user, queries=["quasar zyzzyva"])
 
     assert not result.error
     assert result.data["total"] == 0
     assert result.data["results"] == []
     assert result.data["hint"].startswith("Nothing matched")
+
+
+@pytest.mark.usefixtures("frontend")
+async def test_all_but_a_word_is_found_partly(
+    call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a wish no icon matches in full finds what matches all but a word.
+
+    Without Spook's own icons, there is no pellet stove: a stove is the
+    closest there is, and said to be partial.
+    """
+    result = await call(_TOOL, hass_admin_user, queries=["pellet stove"])
+
+    assert _icons(result) == ["mdi:stove"]
+    assert result.data["partial"] is True
+    assert result.data["hint"].startswith("Nothing matched every word")
+
+    # A full match is not partial, and a partial one never comes with it.
+    full = await call(_TOOL, hass_admin_user, queries=["stove"])
+    assert _icons(full) == ["mdi:stove"]
+    assert "partial" not in full.data
 
 
 @pytest.mark.usefixtures("frontend", "bundle")

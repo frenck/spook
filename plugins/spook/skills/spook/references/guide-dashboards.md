@@ -6,7 +6,7 @@ How a view is built today: sections, heading and tile cards, features, badges, v
 
 Documentation: https://www.home-assistant.io/dashboards/sections/ and https://www.home-assistant.io/dashboards/cards/ and https://www.home-assistant.io/dashboards/features/
 
-Spook's tools for this: `spook__list_dashboards`, `spook__get_dashboard`, `spook__save_view`, `spook__save_card`, `spook__list_resources`, `spook__check_draft`.
+Spook's tools for this: `spook__list_dashboards`, `spook__get_dashboard`, `spook__save_view`, `spook__save_card`, `spook__move_card`, `spook__delete_card`, `spook__move_view`, `spook__delete_view`, `spook__create_dashboard`, `spook__delete_dashboard`, `spook__list_resources`, `spook__add_resource`, `spook__marketplace_search`, `spook__marketplace_install`, `spook__check_draft`.
 
 See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 
@@ -123,7 +123,7 @@ See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 
   **Not:** A custom: card because another home has it.
 
-  **Why:** A custom card whose resource is missing draws an error card. Spook has no tool that installs one.
+  **Why:** A custom card whose resource is missing draws an error card. A card from the Marketplace comes with its resource: find it with spook__marketplace_search, and install it with spook__marketplace_install only when the person asked for it, because it runs code from GitHub. A file from elsewhere goes in with spook__add_resource.
 
   Documentation: https://www.home-assistant.io/integrations/marketplace/#dashboards
 
@@ -135,7 +135,7 @@ See also: [Scripts](guide-scripts.md), [Templates](guide-templates.md).
 
   Documentation: https://www.home-assistant.io/dashboards/cards/
 
-- **Write:** Say what the tools cannot do, and that the dashboard editor can: move or delete a card, change a section's own settings, create a dashboard, add a resource.
+- **Write:** Move or delete a card or view with spook__move_card, spook__delete_card, spook__move_view and spook__delete_view, with the hash you read. A new dashboard is spook__create_dashboard. Say what the tools cannot do, and that the dashboard editor can: change a section's own settings.
 
   **Not:** Writing to a dashboard kept in YAML, or to one drawn by a strategy, like the built-in Overview. And calling "take control" harmless.
 

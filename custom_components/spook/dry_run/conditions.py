@@ -35,6 +35,7 @@ from homeassistant.helpers.trace import (
 )
 
 from ..trace_errors import safe_error_message
+from .assume import pretending
 from .plain import plain
 from .reading import NotKnown, check_reads, entity_ids_in, render, uses_random
 from .unknown import UnknownRead, noticing_unknown_reads
@@ -44,6 +45,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.condition import ConditionChecker
+    from homeassistant.helpers.trace import TraceElement
 
     from .taint import Taint
 
@@ -71,6 +73,11 @@ _KNOWN_READS: Final = frozenset(
 # The kinds of condition that read the clock, which is not now anymore after
 # a step that waits.
 _READS_THE_CLOCK: Final = frozenset({"sun", "time"})
+
+# The kinds of condition that hold others. What they saw is what their parts
+# saw, so their row shows each part rather than one part's values: a `not`
+# with the values of the state it does not want reads like it wants it.
+_HOLDS_OTHERS: Final = frozenset({"and", "not", "or"})
 
 
 @dataclass(slots=True)
@@ -193,19 +200,83 @@ def _enabled(taint: Taint, config: Any) -> bool:
     return bool(enabled)
 
 
+def _kind(config: Any) -> str:
+    """Return the kind of a condition. A bare string is a template."""
+    if not isinstance(config, dict):
+        return "template"
+    return str(config.get(CONF_CONDITION, "template"))
+
+
+def _seen(elements: list[TraceElement]) -> dict[str, Any]:
+    """Return the values the trace elements of a condition saw.
+
+    They can be on the condition, or on an element of each entity it looked
+    at. The first of each is enough.
+    """
+    seen: dict[str, Any] = {}
+    for element in elements:
+        for key, value in element.as_dict().get("result", {}).items():
+            seen.setdefault(key, value)
+    seen.pop("result", None)
+    return seen
+
+
+def _parts(
+    trace: dict[str, list[TraceElement]], config: dict[str, Any], path: str
+) -> list[dict[str, Any]]:
+    """Return what each condition a condition holds said, and what it saw.
+
+    By their trace path: `conditions/<index>` below the one holding them.
+    One the trace has nothing of was not needed: an `and` stops at the
+    first that does not hold, an `or` and a `not` at the first that does.
+    """
+    parts: list[dict[str, Any]] = []
+    for index, inner in enumerate(config.get("conditions", [])):
+        inner_path = f"{path}/conditions/{index}" if path else f"conditions/{index}"
+        part: dict[str, Any] = {"condition": _kind(inner)}
+        parts.append(part)
+
+        if not (own := trace.get(inner_path)):
+            part["skipped"] = "not_needed"
+            continue
+
+        part["result"] = own[0].as_dict().get("result", {}).get("result")
+        if part["condition"] in _HOLDS_OTHERS:
+            part["parts"] = _parts(trace, inner, inner_path)
+            continue
+
+        part.update(
+            _seen(
+                [
+                    element
+                    for element_path, found in trace.items()
+                    if element_path == inner_path
+                    or element_path.startswith(f"{inner_path}/")
+                    for element in found
+                ]
+            )
+        )
+    return parts
+
+
 def _check(
-    checker: ConditionChecker, variables: Mapping[str, Any]
+    checker: ConditionChecker, config: Any, variables: Mapping[str, Any]
 ) -> tuple[bool, dict[str, Any]]:
     """Return what one condition says right now, and what it saw.
 
     In a context of its own: the trace is a context variable, and the
-    conversation that asked may have a trace of its own.
+    conversation that asked may have a trace of its own. It reads the
+    states the dry run assumes, if any.
     """
 
     def _in_own_context() -> tuple[bool, dict[str, Any]]:
         trace_path_stack_cv.set(None)
         trace = trace_get()
-        with suppress_template_error_logging(), noticing_unknown_reads() as touched:
+        with (
+            suppress_template_error_logging(),
+            noticing_unknown_reads() as touched,
+            pretending(),
+        ):
             try:
                 result = checker.async_check(variables=variables)
             except UnknownRead as err:
@@ -220,14 +291,13 @@ def _check(
 
         # The first element is the condition itself, the ones after it
         # what it holds, like the conditions of an `and`.
-        # The values it saw can be on the condition, or on an element of
-        # each entity it looked at. The first of each is enough.
         elements = [element for found in trace.values() for element in found]
-        seen: dict[str, Any] = {}
-        for element in elements:
-            for key, value in element.as_dict().get("result", {}).items():
-                seen.setdefault(key, value)
-        seen.pop("result", None)
+        seen = (
+            {"parts": _parts(trace, config, "")}
+            if _kind(config) in _HOLDS_OTHERS
+            else _seen(elements)
+        )
+
         if template_errors := [
             safe_error_message(template_error)
             for element in elements
@@ -300,7 +370,7 @@ async def _async_check_one(
         if isinstance(checker, DisabledConditionChecker):
             row["skipped"] = "disabled"
             return True, None
-        held, seen = _check(checker, variables)
+        held, seen = _check(checker, config, variables)
     except NotKnown as err:
         row["result"] = None
         row["unknown"] = err.why

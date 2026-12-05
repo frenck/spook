@@ -6,9 +6,9 @@ Where floors, areas, labels and categories each fit, so a house stays easy to fi
 
 Documentation: https://www.home-assistant.io/docs/organizing/ and https://www.home-assistant.io/docs/organizing/tables/
 
-Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`.
+Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`, `spook__organizing_audit`.
 
-See also: [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-targets.md), [Energy](guide-energy.md).
+See also: [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-targets.md), [Energy](guide-energy.md), [Devices and networks](guide-devices_and_networks.md).
 
 - **Write:** Put a device in the area it is in, and the area on its floor. Give an entity an area of its own only when it sits somewhere else than its device.
 

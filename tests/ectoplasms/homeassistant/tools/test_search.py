@@ -585,6 +585,25 @@ async def test_a_garage_door_cover_is_a_door(
     assert "cover.big_one" in _ids(await _search(hass, hass_admin_user, "deur"))
 
 
+@pytest.mark.parametrize("query", ["curtain", "curtains", "gordijn", "vorhang"])
+async def test_a_synonym_for_a_device_class_puts_that_class_first(
+    hass: HomeAssistant, hass_admin_user: MockUser, query: str
+) -> None:
+    """Test a curtain is found before an awning: both are covers, one is a curtain."""
+    hass.states.async_set(
+        "cover.awning",
+        "closed",
+        {"friendly_name": "Awning", "device_class": "awning"},
+    )
+    hass.states.async_set(
+        "cover.drapes",
+        "closed",
+        {"friendly_name": "Drapes", "device_class": "curtain"},
+    )
+
+    assert _ids(await _search(hass, hass_admin_user, query))[0] == "cover.drapes"
+
+
 @pytest.mark.usefixtures("home")
 async def test_a_child_device_is_where_its_parent_is(
     hass: HomeAssistant, hass_admin_user: MockUser

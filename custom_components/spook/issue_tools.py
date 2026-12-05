@@ -17,7 +17,7 @@ from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import UnknownFlow, UnknownStep
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.llm import ToolAnnotations, ToolResult
+from homeassistant.helpers.llm import ToolResult
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
@@ -302,9 +302,6 @@ class AbstractSpookIgnoreTool(AbstractSpookTool):
     and fix them, but has no tool to ignore one.
     """
 
-    annotations = ToolAnnotations(
-        read_only=False, destructive=False, idempotent=True, open_world=False
-    )
     parameters = probatio.Schema(
         {
             probatio.Required(

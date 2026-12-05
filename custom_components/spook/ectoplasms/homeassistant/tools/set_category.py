@@ -67,10 +67,13 @@ def _find_or_make(
     scope: str,
     category: str,
     icon: str | None,
+    *,
+    create: bool,
 ) -> tuple[cr.CategoryEntry, bool]:
-    """Return the category of this scope by ID or name, made when missing.
+    """Return the category of this scope by ID or name, made when missing and asked to.
 
     Raises `ValueError` with why, when there is none and none can be made.
+    A name that is not there is often a typo: it is made only when asked.
     """
     try:
         return async_resolve_category(hass, scope, category), False
@@ -84,7 +87,19 @@ def _find_or_make(
         )
         raise ValueError(msg)
 
-    return cr.async_get(hass).async_create(scope=scope, name=category, icon=icon), True
+    category_registry = cr.async_get(hass)
+    if not create:
+        existing = sorted(
+            entry.name for entry in category_registry.async_list_categories(scope=scope)
+        )
+        msg = (
+            f"The {scope} page has no category {category!r}. Its categories: "
+            f"{', '.join(existing) if existing else 'none yet'}. Pick one of "
+            "those, or send create: true to make this one."
+        )
+        raise ValueError(msg)
+
+    return category_registry.async_create(scope=scope, name=category, icon=icon), True
 
 
 def _registered(
@@ -175,12 +190,14 @@ def _by_scope(
     return by_scope
 
 
-def _targets(
+def _targets(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     by_scope: dict[str, list[er.RegistryEntry]],
     category: str | None,
     icon: str | None,
     refused: list[JsonObjectType],
+    *,
+    create: bool,
 ) -> tuple[dict[str, cr.CategoryEntry | None], list[JsonObjectType]]:
     """Return the category of each scope, found or made, and what it is.
 
@@ -196,7 +213,7 @@ def _targets(
             continue
 
         try:
-            target, created = _find_or_make(hass, scope, category, icon)
+            target, created = _find_or_make(hass, scope, category, icon, create=create)
         except ValueError as err:
             refused.extend(_refusal(entry.entity_id, str(err)) for entry in entries)
             continue
@@ -265,15 +282,19 @@ async def _async_on_helpers_page(
     )
 
 
-def _apply(
+def _apply(  # noqa: PLR0913 # pylint: disable=too-many-arguments
     hass: HomeAssistant,
     by_scope: dict[str, list[er.RegistryEntry]],
     category: str | None,
     icon: str | None,
     refused: list[JsonObjectType],
+    *,
+    create: bool,
 ) -> JsonObjectType:
     """Find or make the categories, sort the entities, and say what changed."""
-    targets, categories = _targets(hass, by_scope, category, icon, refused)
+    targets, categories = _targets(
+        hass, by_scope, category, icon, refused, create=create
+    )
     changed, already = _sort(hass, by_scope, targets)
 
     data: JsonObjectType = {"changed": changed, "already_that_way": already}
@@ -297,8 +318,9 @@ class SpookTool(AbstractSpookTool):
         "once, or take them out of the one they are in. Each page has its "
         "own categories, so each entity lands in the category of that name "
         "on its own page: automations on the automations page, helpers on "
-        "the helpers page. A category is found by ID or name, any case, and "
-        "made with that name where its page has no category of that name. "
+        "the helpers page. A category is found by ID or name, any case. One "
+        "its page does not have is only made with create: true; without it "
+        "the entities are refused, with the categories that page has. "
         "Leave category out to take them out of theirs. An entity that "
         "cannot have a category is left alone and listed under refused with "
         "why; the rest still changes. Says per entity what changed, and what "
@@ -325,11 +347,19 @@ class SpookTool(AbstractSpookTool):
             probatio.Optional(
                 "category",
                 description=(
-                    "The category, by its name or ID. Made where the page "
-                    "has none of that name. Null or left out takes them out "
-                    "of their category."
+                    "The category, by its name or ID. Null or left out takes "
+                    "them out of their category."
                 ),
             ): probatio.Any(None, str),
+            probatio.Optional(
+                "create",
+                description=(
+                    "Make the category where its page has none of that name. "
+                    "Only when the user asked for a new category (default: "
+                    "false)."
+                ),
+                default=False,
+            ): bool,
             probatio.Optional(
                 "icon",
                 description=(
@@ -358,4 +388,6 @@ class SpookTool(AbstractSpookTool):
         # was there right before it changed.
         entries, refused = _registered(hass, entity_ids)
         by_scope = _by_scope(entries, on_helpers_page, category, refused)
-        return ToolResult(data=_apply(hass, by_scope, category, icon, refused))
+        return ToolResult(
+            data=_apply(hass, by_scope, category, icon, refused, create=args["create"])
+        )

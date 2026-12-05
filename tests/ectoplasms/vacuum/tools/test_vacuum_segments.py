@@ -6,6 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from homeassistant.components.vacuum import VacuumEntityFeature
+from homeassistant.helpers import area_registry as ar
 import pytest
 
 from custom_components.spook.ectoplasms.vacuum.services import get_segments
@@ -124,3 +125,25 @@ async def test_the_tool_goes_as_the_user_who_asked(
     await hass.async_block_till_done()
 
     assert [context.user_id for context in contexts] == [hass_admin_user.id]
+
+
+@pytest.mark.usefixtures("robots")
+async def test_a_deleted_area_is_said_unknown(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test a segment mapped to an area that is gone names it, not an empty list."""
+    areas = ar.async_get(hass)
+    kitchen = areas.async_get_area_by_name("Kitchen")
+    assert kitchen is not None
+    areas.async_delete(kitchen.id)
+    await hass.async_block_till_done()
+
+    result = await async_call_tool(hass, TOOL, hass_admin_user, entity_id=DOWNSTAIRS)
+
+    assert not result.error
+    segment = result.data["vacuums"][DOWNSTAIRS]["segments"][0]
+    assert segment["name"] == "Kitchen"
+    assert segment["areas"] == []
+    assert segment["unknown_areas"] == [kitchen.id]
+    # A segment whose areas are all there says nothing about it.
+    assert "unknown_areas" not in result.data["vacuums"][DOWNSTAIRS]["segments"][1]

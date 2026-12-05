@@ -10,6 +10,7 @@ from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
 from ....energy_devices import async_remove_devices
 from ....energy_tools import (
+    DEVICE_PLACES,
     ENERGY_DOMAIN,
     async_preferences,
     on_dashboard,
@@ -32,12 +33,14 @@ class SpookTool(AbstractSpookTool):
     title = "Take a device off the energy dashboard"
     description = (
         "Take one individual device off the energy dashboard of Home "
-        "Assistant, the way deleting it in the energy settings does: the "
+        "Assistant, for electricity, water or gas, the way deleting it in "
+        "the energy settings does: the "
         "appliance that was replaced, sold or broke. Its statistics stay, "
         "with their history, and so does everything else on the dashboard. "
         "Devices that were part of it stay on, and stop saying so. A device "
         "that is not on it is told, and nothing changes. Not for the grid, "
-        "solar, a battery, gas or water: those are changed by the user under "
+        "solar, a battery, or the gas or water meter of the house: those are "
+        "changed by the user under "
         "Settings > Dashboards > Energy. spook__energy_validate lists what "
         "is on the dashboard."
     )
@@ -65,7 +68,7 @@ class SpookTool(AbstractSpookTool):
     ) -> ToolResult:
         """Take the device off, the way the energy.remove_device action does."""
         statistic_id = args["entity_id"].strip().lower()
-        done = await async_remove_devices(hass, [statistic_id])
+        done = await async_remove_devices(hass, [statistic_id], DEVICE_PLACES)
 
         if done.removed:
             return ToolResult(
@@ -83,15 +86,15 @@ class SpookTool(AbstractSpookTool):
             )
 
         note = (
-            f"{statistic_id} is not on the energy dashboard as "
-            f"{place_words('device')}. Nothing changed."
+            f"{statistic_id} is not on the energy dashboard as an individual "
+            "device. Nothing changed."
         )
         if places := on_dashboard(await async_preferences(hass)).get(statistic_id):
             where = " and ".join(sorted(place_words(place) for place in places))
             note = (
-                f"{statistic_id} is not on the energy dashboard as "
-                f"{place_words('device')}, but as {where}. That is changed "
-                "under Settings > Dashboards > Energy. Nothing changed."
+                f"{statistic_id} is not on the energy dashboard as an "
+                f"individual device, but as {where}. That is changed under "
+                "Settings > Dashboards > Energy. Nothing changed."
             )
 
         return ToolResult(

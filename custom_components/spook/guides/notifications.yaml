@@ -13,17 +13,21 @@ see_also:
   - idempotent
   - modes
   - waits
+  - voice
 lines:
+  - rule: notify_notify
   - write: >-
-      Send a plain message with notify.send_message to a notify entity. Look
-      the entity up first.
+      Give notify.send_message a notify entity as its target, a message, and
+      a title when wanted. Nothing more.
     not: >-
-      notify.notify.
+      Buttons, a tag, an image or a critical setting in its data.
     why: >-
-      notify.notify goes to the first notifier Home Assistant can find, which
-      may not be where the person expects it. send_message picks its target
-      like any other action: by entity, area or label.
-    docs: https://www.home-assistant.io/actions/notify.notify/
+      send_message picks its target like any other action: by entity, area
+      or label. A notify entity takes message and title only. The extras of
+      a phone need the action of the mobile app itself, notify.mobile_app_
+      followed by the name of the device, with those extras under a data
+      inside its data.
+    docs: https://www.home-assistant.io/actions/notify.send_message/
     kind: actions
     example: |
       - alias: "Tell the phone the garage door is still open"
@@ -34,23 +38,54 @@ lines:
           title: "Garage"
           message: "The garage door has been open for ten minutes."
   - write: >-
-      Give notify.send_message a message, and a title when wanted. Nothing
-      more.
+      A notification in an automation that runs on start, on reload or on a
+      heartbeat is a state, or it does not belong there: one fixed tag or
+      notification_id, sent while the thing is true, and cleared by that tag
+      or ID once it is not. On a phone add alert_once, which only Android
+      reads.
     not: >-
-      Buttons, a tag, an image or a critical setting in its data.
+      A plain message on every run, and a notification that is never cleared.
     why: >-
-      A notify entity takes message and title only. The extras of a phone
-      need the action of the mobile app itself, notify.mobile_app_ followed
-      by the name of the device, with those extras under a data inside its
-      data.
-    docs: https://www.home-assistant.io/actions/notify.send_message/
-  - write: >-
-      Never send a notification from an automation that runs on start, on
-      reload or on a heartbeat. A notification belongs to an event.
-    why: >-
-      Every run is a new message. An idempotent automation runs often, and
-      then says the same thing every time.
-    docs: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/#triggers-react-to-changes
+      An idempotent automation runs often. With one identity every run
+      replaces the same notification, and it disappears when the reason does.
+      A phone still alerts on a replacement unless it alerts once, and an
+      iPhone has no such setting.
+    docs: https://companion.home-assistant.io/docs/notifications/notifications-basic/#replacing
+    kind: actions
+    example: |
+      - variables:
+          wet: >-
+            {{ states.binary_sensor
+               | selectattr('attributes.device_class', 'eq', 'moisture')
+               | selectattr('state', 'eq', 'on')
+               | map(attribute='name')
+               | list }}
+          unsure: >-
+            {{ states.binary_sensor
+               | selectattr('attributes.device_class', 'eq', 'moisture')
+               | selectattr('state', 'in', ['unavailable', 'unknown'])
+               | list
+               | count }}
+      - choose:
+          - alias: "Water somewhere: keep the notification up"
+            conditions: "{{ wet | count > 0 }}"
+            sequence:
+              - action: notify.mobile_app_pixel
+                data:
+                  title: "Water leak"
+                  message: "Water detected by {{ wet | join(', ') }}."
+                  data:
+                    tag: water_leak
+                    alert_once: true
+          # A sensor that dropped off the network is no dry one.
+          - alias: "Every sensor dry, none missing: take it away"
+            conditions: "{{ unsure == 0 }}"
+            sequence:
+              - action: notify.mobile_app_pixel
+                data:
+                  message: clear_notification
+                  data:
+                    tag: water_leak
   - write: >-
       Keep it quiet. Give the trigger a for duration, so a sensor that flaps
       does not send a message per flap. Throttle with mode: single, a closing

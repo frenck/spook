@@ -42,11 +42,27 @@ See also: [Conditions](guide-conditions.md), [Helpers](guide-helpers.md), [Templ
 
   Documentation: https://www.home-assistant.io/docs/templating/patterns/#safe-numbers-from-a-sensor
 
-- **Write:** Catch a missing value with default(value, true), or with has_value for a state. Where 0, false or an empty text is a real value, test for is none.
+- **Write:** Guard with has_value('sensor.temperature') first, or give float a default that fails the comparison.
 
-  **Not:** default(value) after state_attr, and default on states() at all. And default(20, true) on a temperature that can be zero.
+  **Not:** states('sensor.temperature') | float(0) < 18
 
-  **Why:** default alone only replaces a value that is undefined. state_attr gives none, which is defined, and states gives the text unknown. With true, default replaces everything that counts as false: none, and 0, false and an empty text with it.
+  **Why:** When this temperature sensor is unavailable, float(0) reads it as zero degrees, and this comparison passes on that. Zero degrees is a real reading: the template decides as if it were that cold.
+
+  Rule `zero_degrees_passes` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/docs/templating/patterns/#safe-numbers-from-a-sensor
+
+- **Write:** Use state_attr('sensor.x', 'y') | default(0, true), and has_value('sensor.x') for a state.
+
+  **Not:** state_attr('sensor.x', 'y') | default(0), and states('sensor.x') | default('off')
+
+  **Why:** default alone only replaces a value that is undefined. state_attr gives none for what is not there, which is defined, and states gives the text unknown, which default never replaces. The default is never used.
+
+  Rule `default_never_used` (advice): `spook__check_draft` finds it. Documentation: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
+
+- **Write:** Where 0, false or an empty text is a real value, test for is none instead of default(value, true).
+
+  **Not:** default(20, true) on a temperature that can be zero.
+
+  **Why:** With true, default replaces everything that counts as false: none, and 0, false and an empty text with it.
 
   Documentation: https://www.home-assistant.io/docs/templating/patterns/#handling-missing-values
 

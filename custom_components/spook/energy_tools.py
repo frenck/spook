@@ -57,13 +57,13 @@ from homeassistant.const import (
 from homeassistant.core import split_entity_id, valid_entity_id
 from homeassistant.data_entry_flow import FlowResultType, InvalidData
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.helpers.recorder import async_migration_in_progress
 from homeassistant.util.hass_dict import HassKey
 
 from .helper_sources import async_helper_sources
-from .house_matching import plain_name
+from .house_matching import area_id_of, plain_name
 from .llm_tools import error
 from .recorder_questions import RecorderDidNotAnswer, async_ask_in_time
 
@@ -132,6 +132,47 @@ INTEGRAL_ROUND: Final = 3
 INTEGRAL_TIME_UNIT: Final = "h"
 INTEGRAL_MAX_SUB_INTERVAL: Final = {"hours": 0, "minutes": 5, "seconds": 0}
 
+# Why each setting is what it is, for the person who opens the helper later
+# and wonders.
+_INTEGRAL_WHY: Final = {
+    "method": (
+        "Left Riemann sum: a power sensor reports a new value when the power "
+        "changes, and that value holds until the next one. The other methods "
+        "smear a jump over the time before it."
+    ),
+    "unit_time": "Hours: power times hours is energy in watt hours.",
+    "round": "Three decimals: to the watt hour in kWh.",
+    "max_sub_interval": (
+        "Five minutes: when the power holds still, it still counts every five "
+        "minutes. The energy lands in the five minutes of statistics it was "
+        "used in, not in whichever hour the power next changed."
+    ),
+}
+
+
+def integral_settings(power_unit: str) -> dict[str, Any]:
+    """Return the settings of the integral helper for a power sensor, and why.
+
+    What the helper dialog would show, with a word on each choice.
+    """
+    prefix = POWER_UNIT_PREFIXES[power_unit]
+    unit = energy_unit(power_unit)
+    return {
+        "method": INTEGRAL_METHOD,
+        "unit_prefix": prefix,
+        "unit_time": INTEGRAL_TIME_UNIT,
+        "round": INTEGRAL_ROUND,
+        "max_sub_interval": INTEGRAL_MAX_SUB_INTERVAL,
+        "why": {
+            **_INTEGRAL_WHY,
+            "unit_prefix": (
+                f"{prefix or 'None'}: the power is in {power_unit}, so the "
+                f"energy comes out in {unit}, a unit the energy dashboard takes."
+            ),
+        },
+    }
+
+
 # What the energy dashboard reports of a meter that says something about
 # this moment, not about the meter: no value yet, no statistics yet, a value
 # that is off for now. For a new sensor these go away by themselves.
@@ -154,16 +195,20 @@ _STATE_CLASSES_TAKEN: Final = (
 # The lists of devices in the preferences, by what the tools call them.
 _DEVICE_LISTS: Final = {
     "device_consumption": "device",
-    "device_consumption_water": "water device",
+    "device_consumption_water": "water_device",
     # Home Assistant 2026.12 and later.
-    "device_consumption_gas": "gas device",
+    "device_consumption_gas": "gas_device",
 }
+
+#: The places that hold individual devices: one appliance each, with a name
+#: of its own and the device it is part of.
+DEVICE_PLACES: Final = frozenset(_DEVICE_LISTS.values())
 
 # Where something is on the energy dashboard, in words.
 _PLACE_WORDS: Final = {
     "device": "an individual device",
-    "water device": "a water device",
-    "gas device": "a gas device",
+    "water_device": "an individual water device",
+    "gas_device": "an individual gas device",
     "grid": "part of a grid connection",
     "solar": "a solar source",
     "battery": "part of a home battery",
@@ -189,6 +234,8 @@ class Place:
 # The places these tools can put a meter. Each is one sensor and nothing
 # else. A grid connection and a home battery are not: they pair meters, and
 # a grid connection carries its prices. Those stay with the energy settings.
+# Water and gas devices take what the energy dashboard takes for the water
+# and gas of the house, the way its own check checks them.
 PLACES: Final = {
     "device": Place(
         "device_consumption",
@@ -196,6 +243,20 @@ PLACES: Final = {
         ENERGY_USAGE_DEVICE_CLASSES,
         ENERGY_USAGE_UNITS,
         ENERGY_UNIT_ERROR,
+    ),
+    "water_device": Place(
+        "device_consumption_water",
+        None,
+        WATER_USAGE_DEVICE_CLASSES,
+        WATER_USAGE_UNITS,
+        WATER_UNIT_ERROR,
+    ),
+    "gas_device": Place(
+        "device_consumption_gas",
+        None,
+        GAS_USAGE_DEVICE_CLASSES,
+        GAS_USAGE_UNITS,
+        GAS_UNIT_ERROR,
     ),
     "solar": Place(
         "energy_sources",
@@ -458,6 +519,66 @@ def default_name(state: State) -> str:
     """
     name = plain_name(state)
     return f"{name} energy" if name else "Energy"
+
+
+def shown_name(hass: HomeAssistant, item: Mapping[str, Any]) -> str:
+    """Return the name the energy dashboard shows for an individual device.
+
+    Its own name, or else the name of its sensor, or else the statistic ID,
+    the way the dashboard falls back.
+    """
+    if name := (item.get("name") or "").strip():
+        return name
+    statistic_id = str(item.get("stat_consumption", ""))
+    if (state := hass.states.get(statistic_id)) is not None:
+        return state.name
+    return statistic_id
+
+
+def names_taken(
+    hass: HomeAssistant, preferences: Mapping[str, Any], place: str
+) -> dict[str, str]:
+    """Return the names the individual devices of this place show, folded.
+
+    With the sensor of the device that shows it, so a clash can name it.
+    """
+    return {
+        shown_name(hass, item).casefold(): str(item.get("stat_consumption"))
+        for item in preferences.get(PLACES[place].key) or []
+    }
+
+
+def unique_name(
+    hass: HomeAssistant, name: str, area_entity_id: str, taken: Mapping[str, str]
+) -> tuple[str | None, str | None]:
+    """Return the name a new individual device gets, and why it is not unique.
+
+    A default name another device on the dashboard shows already, like five
+    devices called 'Speaker', gets the area along: 'Speaker (Kitchen)'.
+    The name is None when the sensor's own name will do. The second is
+    said to the person when even that is taken, or there is no area to add.
+    """
+    if name.casefold() not in taken:
+        return None, None
+
+    area_id = area_id_of(hass, area_entity_id)
+    area = ar.async_get(hass).async_get_area(area_id) if area_id else None
+    if area is not None:
+        with_area = f"{name} ({area.name})"
+        if with_area.casefold() not in taken:
+            return with_area, None
+        clash = taken[with_area.casefold()]
+        return None, (
+            f"The energy dashboard shows {with_area!r} for {clash} already, so "
+            "two devices would look the same. Ask the person for a name, and "
+            "give it with name."
+        )
+
+    return None, (
+        f"The energy dashboard shows {name!r} for {taken[name.casefold()]} "
+        "already, and this one has no area to tell them apart. Ask the person "
+        "for a name, and give it with name."
+    )
 
 
 def energy_sensors_on_device(hass: HomeAssistant, entity_id: str) -> list[str]:
@@ -1005,7 +1126,7 @@ def new_item(
     Shaped the way the energy settings write it, prices and all left empty.
     """
     item: dict[str, Any]
-    if place == "device":
+    if place in DEVICE_PLACES:
         item = {"stat_consumption": entity_id}
         if power_entity_id:
             item["stat_rate"] = power_entity_id
@@ -1073,6 +1194,22 @@ async def async_add(
                 f"{meter} was not added, and nothing was saved. {twice} That "
                 "changed just now, by another request."
             )
+
+    # And a device it is part of, taken off in the meantime: Home Assistant
+    # stores the link all the same, and the part then counts on its own.
+    listed = {item.get("stat_consumption") for item in [*current, *items]}
+    if gone := sorted(
+        {
+            item["included_in_stat"]
+            for item in items
+            if item.get("included_in_stat") and item["included_in_stat"] not in listed
+        }
+    ):
+        return (
+            f"{', '.join(gone)} is not on the energy dashboard as an "
+            "individual device, so nothing was saved: it may have been taken "
+            "off just now. Ask again to see where things stand."
+        )
 
     try:
         checked = checked_list(key, [*current, *items])

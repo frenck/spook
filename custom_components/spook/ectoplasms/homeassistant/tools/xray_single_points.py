@@ -12,7 +12,7 @@ from homeassistant.helpers.llm import ToolResult
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....xray import async_get_xray
 from ....xray_tools import device_row, not_read_says
-from ....xray_usage import async_get_xray_usage, async_not_read, single_points
+from ....xray_usage import async_get_xray_usage, async_not_read, async_single_points
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -45,7 +45,9 @@ class SpookTool(AbstractSpookTool):
         "Most places first: a hub with many devices nothing uses matters "
         "less than one with a few that every morning routine needs. Places "
         "that only reach those devices through an area, floor or label are "
-        "not counted. A count is what X-ray found by what it can read, "
+        "counted apart, in `places_reached`: only what their steps can touch "
+        "there counts, so a moisture trigger on a room of lamps reaches none "
+        "of them. A count is what X-ray found by what it can read, "
         "never all there is: `not_read` says what it could not read, and a "
         "template written in a way X-ray does not understand can pass as "
         "read. So a hub with no places is none found, not unused. Use it to answer 'what is my single point of failure' "
@@ -76,7 +78,7 @@ class SpookTool(AbstractSpookTool):
         usages = await async_get_xray_usage(hass).async_usages()
         model = await async_get_xray(hass).async_index()
 
-        hubs = single_points(model, usages)
+        hubs = async_single_points(hass, model, usages)
         return ToolResult(
             data={
                 "total": len(hubs),
@@ -88,6 +90,7 @@ class SpookTool(AbstractSpookTool):
                         "by_kind": hub["by_kind"],
                         "another_network": hub["another_network"],
                         "places_another_network": hub["places_another_network"],
+                        "places_reached": hub["places_reached"],
                     }
                     for hub in hubs[:limit]
                 ],

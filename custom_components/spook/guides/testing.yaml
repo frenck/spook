@@ -18,11 +18,13 @@ tools:
 see_also:
   - changing
   - idempotent
+  - voice
 lines:
   - write: >-
       Work in this order. Look at what is there. Say in plain words what it
-      will do. Draft. Check the draft. Save. Test. Read the trace of the
-      first run.
+      will do. Draft. Check the draft, and dry run an automation or script
+      draft with spook__dry_run. Save. Test. Read the trace of the first
+      run.
     not: >-
       Stopping at "saved".
     why: >-
@@ -69,13 +71,17 @@ lines:
       promise for tonight.
     docs: https://www.home-assistant.io/docs/automation/testing/
   - write: >-
-      For an idempotent automation, test the healing: run it when everything
-      is already right and see that nothing happens. Then set the device it
-      controls wrong, leave the inputs as they are, run it again and see the
-      device put right.
+      For an idempotent automation, test the healing with spook__dry_run
+      first: with everything right, changes_nothing is true. null is no
+      answer: a step it cannot see the effect of, like a tagged phone
+      notification, leaves it open. Then assume the
+      device it controls wrong, leave the inputs as they are, and see the
+      call that puts it right. Set a real device wrong only when the person
+      wants a real test, and tell them first.
     not: >-
       Changing an input for this test. That shows it reacts to a change,
-      which every automation does.
+      which every automation does. Nor setting a real device wrong when a
+      dry run with assume answers the question.
     why: >-
       Its promise is that running it at any moment is harmless, and that it
       ends in the right state from wherever it starts. That is the thing to

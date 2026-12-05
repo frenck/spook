@@ -4,24 +4,32 @@
 from __future__ import annotations
 
 import asyncio
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
+
+from pytest_homeassistant.common import MockConfigEntry
 
 from homeassistant.components.energy.validate import (
     EnergyPreferencesValidation,
     ValidationIssues,
 )
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
 from custom_components.spook import energy_findings
 from custom_components.spook.ectoplasms.energy.tools import energy_validate
 import pytest
-from tests.ectoplasms.energy.tools.conftest import ENERGY, set_sensor
+from tests.ectoplasms.energy.tools.conftest import (
+    ENERGY,
+    add_powercalc_energy,
+    set_sensor,
+)
 
 if TYPE_CHECKING:
     from pytest_homeassistant.common import MockUser
 
     from homeassistant.components.energy.data import EnergyManager
     from homeassistant.core import HomeAssistant
+    from homeassistant.helpers.llm import ToolResult
 
     from tests.ectoplasms.energy.tools.conftest import CallTool
 
@@ -285,3 +293,195 @@ async def test_settings_that_change_during_the_check_are_checked_again(
     assert runs == 2  # noqa: PLR2004
     # The grid, the fridge and the smart plug: the settings as saved.
     assert result.data["checked"] == 3  # noqa: PLR2004
+
+
+def _on_device(
+    hass: HomeAssistant, device_name: str, *sensors: tuple[str, str, dict[str, Any]]
+) -> None:
+    """Put sensors on a device of their own: object ID, unit and attributes."""
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={("test", device_name)},
+        name=device_name,
+    )
+    for object_id, unit, attributes in sensors:
+        er.async_get(hass).async_get_or_create(
+            "sensor",
+            "test",
+            object_id,
+            suggested_object_id=object_id,
+            config_entry=entry,
+            device_id=device.id,
+        )
+        set_sensor(hass, object_id, "1", unit, attributes)
+
+
+def _findings(result: ToolResult, kind: str) -> list[dict[str, Any]]:
+    """Return the findings of one kind."""
+    return [finding for finding in result.data["findings"] if finding["kind"] == kind]
+
+
+_SOC = {"device_class": "battery", "state_class": "measurement"}
+
+
+async def test_a_battery_with_the_charge_of_another(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a battery that shows the state of charge of another battery.
+
+    Battery 2 uses the state of charge of battery 1. Each sensor passes Home
+    Assistant's check, the pair does not.
+    """
+    for number in (1, 2):
+        _on_device(
+            hass,
+            f"Battery {number}",
+            (f"battery_{number}_in", "kWh", ENERGY),
+            (f"battery_{number}_out", "kWh", ENERGY),
+            (f"battery_{number}_charge", "%", _SOC),
+        )
+    await energy.async_update(
+        {
+            "energy_sources": [
+                *(energy.data or {})["energy_sources"],
+                {
+                    "type": "battery",
+                    "stat_energy_from": "sensor.battery_1_out",
+                    "stat_energy_to": "sensor.battery_1_in",
+                    "stat_soc": "sensor.battery_1_charge",
+                },
+                {
+                    "type": "battery",
+                    "stat_energy_from": "sensor.battery_2_out",
+                    "stat_energy_to": "sensor.battery_2_in",
+                    "stat_soc": "sensor.battery_1_charge",
+                },
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    (finding,) = _findings(result, "battery_sensor_of_another_device")
+    assert finding["entity_id"] == "sensor.battery_1_charge"
+    assert finding["part"] == "battery"
+    assert finding["others"] == ["sensor.battery_2_in", "sensor.battery_2_out"]
+    assert "state of charge" in finding["why"]
+    assert "Battery 1" in finding["why"]
+    assert "Battery 2" in finding["why"]
+
+
+async def test_solar_counted_as_a_device(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test the energy of an inverter that is a solar source, on as a device."""
+    _on_device(
+        hass,
+        "Inverter",
+        ("inverter_yield", "kWh", ENERGY),
+        ("inverter_today", "kWh", ENERGY),
+    )
+    await energy.async_update(
+        {
+            "energy_sources": [
+                *(energy.data or {})["energy_sources"],
+                {"type": "solar", "stat_energy_from": "sensor.inverter_yield"},
+            ],
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.inverter_today"},
+            ],
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    (finding,) = _findings(result, "production_counted_as_consumption")
+    assert finding["entity_id"] == "sensor.inverter_today"
+    assert finding["others"] == ["sensor.inverter_yield"]
+
+
+async def test_names_on_the_dashboard(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test devices with the same name, and a device without one.
+
+    The fridge is 'Fridge', and so is the smart plug, by its sensor's name.
+    The dishwasher's sensor has no name, so the dashboard shows its ID.
+    """
+    set_sensor(
+        hass, "smart_plug_energy", "3", "kWh", {**ENERGY, "friendly_name": "fridge"}
+    )
+    hass.states.async_set(
+        "sensor.dishwasher_energy",
+        "1",
+        {**ENERGY, "unit_of_measurement": "kWh"},
+    )
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+                {"stat_consumption": "sensor.dishwasher_energy"},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    duplicates = _findings(result, "duplicate_name")
+    assert {finding["entity_id"]: finding["others"] for finding in duplicates} == {
+        "sensor.fridge_energy": ["sensor.smart_plug_energy"],
+        "sensor.smart_plug_energy": ["sensor.fridge_energy"],
+    }
+    (unnamed,) = _findings(result, "device_without_a_name")
+    assert unnamed["entity_id"] == "sensor.dishwasher_energy"
+    assert "entity ID" in unnamed["why"]
+
+
+async def test_an_estimate_next_to_a_meter(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an estimate on the dashboard next to a meter of the same device."""
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy", "name": "Plug"},
+                {"stat_consumption": estimate, "name": "Plug estimate"},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user)
+
+    (finding,) = _findings(result, "estimate_next_to_meter")
+    assert finding["entity_id"] == estimate
+    assert "sensor.smart_plug_energy" in finding["why"]
+
+
+async def test_nothing_off(
+    hass_admin_user: MockUser, energy: EnergyManager, call: CallTool
+) -> None:
+    """Test a dashboard that makes sense has no findings."""
+    _ = energy
+
+    result = await call(_NAME, hass_admin_user)
+
+    assert result.data["findings_total"] == 0
+    assert result.data["findings"] == []

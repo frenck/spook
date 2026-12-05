@@ -40,6 +40,7 @@ from homeassistant.helpers.target import (
 )
 
 from ..trace_errors import safe_error_message
+from .assume import state_of
 from .checks import (
     PLACEHOLDER,
     PartlyKnown,
@@ -55,11 +56,15 @@ from .verdicts import (
     ALREADY,
     EVERY_RUN,
     MayRefuse,
+    alerts_again,
     can_refuse,
     changes_no_state,
     every_run,
     judge,
+    judge_notification,
+    notification_text,
     refusal,
+    repeat_safe,
     says_something,
     unknown,
 )
@@ -491,7 +496,7 @@ def _end_if_it_stops_itself(
                 at=path,
                 why=f"it toggles this automation, and {changed_before}",
             )
-        state = walk.hass.states.get(walk.entity_id)
+        state = state_of(walk.hass, walk.entity_id)
         if state is None or state.state != "on":
             return
     else:
@@ -554,12 +559,14 @@ def _entities(
     # an area next to it still brings its entities along.
     selection = TargetSelection(aimed_at)
     named: set[str] = set()
+    # On its own, so the members of an old-style group are read the way the
+    # dry run assumes them: Home Assistant reads them from its state.
     if aimed_at.get(ATTR_ENTITY_ID) == ENTITY_MATCH_ALL:
         # Every entity of the domain, less what the call leaves out.
         candidates = set(hass.states.async_entity_ids(domain))
-        candidates -= async_extract_excluded_entity_ids(hass, selection)
+        candidates -= on_its_own(async_extract_excluded_entity_ids, hass, selection)
     else:
-        referenced = async_extract_referenced_entity_ids(hass, selection)
+        referenced = on_its_own(async_extract_referenced_entity_ids, hass, selection)
         named = referenced.referenced
         candidates = referenced.referenced | referenced.indirectly_referenced
 
@@ -574,7 +581,7 @@ def _entities(
                 reached[entity_id] = _PASSED_BY
             continue
 
-        state = hass.states.get(entity_id)
+        state = state_of(hass, entity_id)
         if state is None:
             reached[entity_id] = _MISSING
         elif state.state == STATE_UNAVAILABLE:
@@ -614,7 +621,7 @@ def _check_features(
 
     refused: StepError | None = None
     for entity_id, passed_by in reached.items():
-        state = walk.hass.states.get(entity_id)
+        state = state_of(walk.hass, entity_id)
         if passed_by is not None or state is None:
             continue
 
@@ -825,7 +832,7 @@ def _verdict(
 
     # Missing or unavailable now, it may be back by the time the call is
     # made, after an earlier step changes it or a wait.
-    state = walk.hass.states.get(entity_id)
+    state = state_of(walk.hass, entity_id)
     if (passed_by is not None or state is None) and walk.taint.read(
         [entity_id]
     ) is None:
@@ -864,11 +871,70 @@ def _not_known_why(taint: Taint, call: _Call, entity_id: str) -> str | None:
     return taint.read([entity_id])
 
 
+def _remember_notification(walk: Walk, call: _Call, data: dict[str, Any]) -> None:
+    """Remember what a persistent notification step leaves shown, for later steps."""
+    if (
+        call.domain != "persistent_notification"
+        or (notification_id := data.get("notification_id")) is None
+    ):
+        return
+
+    if call.service == "dismiss":
+        walk.notifications[notification_text(notification_id)] = None
+        return
+    walk.notifications[notification_text(notification_id)] = {
+        "message": notification_text(data.get("message")),
+        "title": notification_text(data.get("title")),
+    }
+
+
+def _remember_unknown_notification(walk: Walk, call: _Call, why: str) -> None:
+    """Remember a persistent notification shown with text that is not known.
+
+    It is shown, whatever it says: a later step that dismisses it takes it
+    away, and one that shows it again cannot tell whether the text is new.
+    """
+    if (
+        call.domain == "persistent_notification"
+        and call.service == "create"
+        and (notification_id := call.data.get("notification_id")) is not None
+    ):
+        walk.notifications[notification_text(notification_id)] = {"unknown": why}
+
+
 def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> None:
     """Judge a call that aims at no entity, like a notification."""
     _taint_handed_entities(walk, call, set())
-    if every_run(call.domain, call.service):
+    data = None if call.data_unknown is not None else call.data
+    if (
+        data is not None
+        and (
+            verdict := judge_notification(
+                walk.hass, call.domain, call.service, data, walk.notifications
+            )
+        )
+        is not None
+    ):
+        # A notification that replaces itself, or takes itself away.
+        row["verdict"] = verdict
+        _remember_notification(walk, call, data)
+        if isinstance(verdict, dict) and "unknown" in verdict:
+            walk.unsure.append(verdict["unknown"])
+        elif verdict != ALREADY:
+            walk.changes = True
+    elif call.data_unknown is not None and repeat_safe(
+        walk.hass, call.domain, call.service, call.data
+    ):
+        # It replaces itself, but with what is not known: whether this run
+        # changes it, and what a later step finds, is not known either.
+        why = f"it replaces itself, but its data is not known: {call.data_unknown}"
+        row["verdict"] = unknown(why)
+        walk.unsure.append(why)
+        _remember_unknown_notification(walk, call, why)
+    elif every_run(call.domain, call.service):
         row["verdict"] = EVERY_RUN
+        if note := alerts_again(call.domain, call.service, data):
+            row["note"] = note
         walk.changes = True
     else:
         why = f"Spook has no rule for {call.name}, and it aims at no entity"
@@ -876,5 +942,7 @@ def _judge_without_entities(walk: Walk, row: dict[str, Any], call: _Call) -> Non
         walk.unsure.append(why)
 
     # What it changes, if anything, is not bound to an entity Spook can see.
-    if not says_something(call.domain, call.service):
+    if not says_something(call.domain, call.service) and not changes_no_state(
+        call.domain, call.service
+    ):
         walk.taint.add_everything(f"{call.path} calls {call.name}")

@@ -28,6 +28,7 @@ from ....house_ideas import (
 )
 from ....house_matching import area_id_of, describe
 from ....idea_catalogue import HouseLook, async_catalogue, fits_an_area
+from ....idea_overlap import already_covered_by
 from ....llm_tools import READ_ONLY, AbstractSpookTool, error
 
 if TYPE_CHECKING:
@@ -271,6 +272,19 @@ async def _async_add_what_the_check_finds(
         )
 
 
+def _add_what_the_house_has_already(
+    hass: HomeAssistant, data: dict[str, Any], place: _Place
+) -> None:
+    """Add the automations of the house that already do what the draft does."""
+    about = {state.entity_id for states in place.picks.values() for state in states}
+    if covered := already_covered_by(hass, data["draft"], about):
+        data["already_covered_by"] = covered
+        data["next"] += (
+            " This house has an automation that may do this already, see "
+            "already_covered_by: ask the person whether they want both."
+        )
+
+
 def _credit(idea: CatalogueIdea) -> str:
     """Return where an idea comes from, for the person to hear.
 
@@ -419,7 +433,10 @@ class SpookTool(AbstractSpookTool):
         "for an idea about one area. assumes says what is guessed, like "
         "'your washing machine', and named which entities say so. unsure "
         "means nothing did and the pick is by name only: ask the person "
-        "which one it is, and start again with it in entities. A helper idea "
+        "which one it is, and start again with it in entities. "
+        "already_covered_by lists automations of the house that trigger on "
+        "the same entities and call the same kind of action: ask the person "
+        "before adding a second one. A helper idea "
         "comes with the current readings of what it is about. Any other idea "
         "comes with what it does and why, its building blocks, the entities "
         "of this house that could play each part, what is missing, and its "
@@ -527,5 +544,6 @@ class SpookTool(AbstractSpookTool):
             "back: it checks and lints what it saves." + _ask_first(data)
         )
 
+        _add_what_the_house_has_already(hass, data, place)
         await _async_add_what_the_check_finds(hass, idea.kind, data)
         return ToolResult(data=data)

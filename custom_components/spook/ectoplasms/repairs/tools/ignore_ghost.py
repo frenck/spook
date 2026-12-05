@@ -5,6 +5,7 @@ from __future__ import annotations
 import probatio
 
 from homeassistant.components.repairs import DOMAIN
+from homeassistant.helpers.llm import ToolAnnotations
 
 from ....issue_tools import AbstractSpookIgnoreTool
 
@@ -25,6 +26,10 @@ class SpookTool(AbstractSpookIgnoreTool):
         "like the repairs.snooze action. Refuses an issue of another "
         "integration that the dashboard has no ignore for, like one that "
         "comes with a fix."
+    )
+    # Undone with spook__unignore_ghost, and ignoring it twice is ignoring it.
+    annotations = ToolAnnotations(
+        read_only=False, destructive=False, idempotent=True, open_world=False
     )
     parameters = AbstractSpookIgnoreTool.parameters.extend(
         {
