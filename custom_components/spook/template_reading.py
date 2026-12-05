@@ -2276,6 +2276,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._namespace_sets: set[tuple[str, str]] = set()
         # Where a call spreads a list or a mapping into a macro, and which.
         self._spread_into: list[tuple[_Context, str, frozenset[str]]] = []
+        # What a container holds under a key, once worked out: `_held_under`.
+        self._held: dict[
+            tuple[int, int, str | int | None, bool],
+            tuple[nodes.Node, list[tuple[nodes.Node, _Env | None]]],
+        ] = {}
         # The defaults of `caller` and `returns` a call runs because it is
         # no call block or `as_function`: for the doubt only, by where.
         self._runs_for_doubt: defaultdict[_Context, set[_Context]] = defaultdict(set)
@@ -3130,12 +3135,35 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         holds under `lower`. Of anything else, the methods of plain text, a
         list, a mapping or a time.
         """
+        if self._may_change_before_the_call(callee.node, env):
+            return False
         holds = self._written_holder(callee.node, env)
         if holds == _NAMESPACE:
             return False
         if holds is not None:
             return callee.attr in _METHODS_OF_MAPPINGS
         return callee.attr in _METHODS_OF_VALUES
+
+    def _may_change_before_the_call(self, node: nodes.Node, env: _Env | None) -> bool:
+        """Return whether a macro reads what a member is called on where it is called.
+
+        The name it starts at, when the template gives it another value too,
+        or a namespace attribute the template sets, through whichever name:
+        then what it holds there is not what it holds here.
+        """
+        root = _root_of(node)
+        if not isinstance(root, nodes.Name):
+            return False
+        if (record := _in_force(root.name, env)) is not None and (
+            self._seen_from_the_call(root.name, record)
+        ):
+            return True
+        return (
+            bool(self._outside_macro)
+            and isinstance(node, nodes.Getattr)
+            and node.node is root
+            and any(key == node.attr for _through, key in self._namespace_sets)
+        )
 
     def _written_holder(self, node: nodes.Node, env: _Env | None) -> str | None:
         """Return whether a value may be a mapping or namespace the template writes, and which.
@@ -3203,13 +3231,23 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     ) -> list[tuple[nodes.Node, _Env | None]]:
         """Return the mappings a `dict()` or `namespace()` is handed to start from.
 
-        `dict({...})`, and spread: `dict(**{...})`, `dict(*[{...}])`.
+        `dict({...})`, spread: `dict(**{...})`, `dict(*[{...}])`, and the
+        pairs of what is handed by position: `dict([('key', value)])`, each
+        as a mapping of its own.
         """
-        handed = [(argument, env) for argument in call.args]
+        positional = [(argument, env) for argument in call.args]
+        if call.dyn_args is not None:
+            positional.extend(self._held_under(call.dyn_args, None, env))
+
+        handed = list(positional)
+        for argument, where in positional:
+            handed.extend(
+                (nodes.Dict([nodes.Pair(*pair.items)]), held_in)
+                for pair, held_in in self._held_under(argument, None, where)
+                if isinstance(pair, (nodes.List, nodes.Tuple)) and len(pair.items) == 2  # noqa: PLR2004
+            )
         if call.dyn_kwargs is not None:
             handed.append((call.dyn_kwargs, env))
-        if call.dyn_args is not None:
-            handed.extend(self._held_under(call.dyn_args, None, env))
         return handed
 
     def _held_under(
@@ -3226,7 +3264,30 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         and so does a mapping under a key it works out. Each with the names
         in force where the container is written. With `keys`, the keys of
         a mapping instead, as a loop over it gives them.
+
+        Kept per node, names in force and key: a name given a member of
+        itself in both branches of an `if`, over and over, would otherwise
+        be gone through once for every way there.
         """
+        asked = (id(node), id(env), key, keys)
+        if (known := self._held.get(asked)) is not None and known[0] is node:
+            return known[1]
+
+        # Asked again while working this out, it holds nothing more.
+        self._held[asked] = (node, [])
+        held = self._look_under(node, key, env, keys=keys)
+        self._held[asked] = (node, held)
+        return held
+
+    def _look_under(
+        self,
+        node: nodes.Node,
+        key: str | int | None,
+        env: _Env | None,
+        *,
+        keys: bool,
+    ) -> list[tuple[nodes.Node, _Env | None]]:
+        """Return what a container holds under a key, worked out: see `_held_under`."""
         held: list[tuple[nodes.Node, _Env | None]] = []
         seen: set[int] = set()
         waiting = [(node, env)]

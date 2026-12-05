@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import inspect
 from pathlib import Path
+import time
 import tomllib
 from typing import TYPE_CHECKING
 import warnings
 
 from jinja2 import nodes
+
 import pytest
 
 from homeassistant import const
@@ -275,6 +277,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set x = states('sensor.a') if c else '' %}{{ x.lower() }}",
         "{% set x = states('sensor.a') or 'none' %}{{ x.upper() }}",
         "{% for f in ['A', 'B'] %}{{ f.lower() }}{% endfor %}",
+        "{% set f = 'x' %}{% macro m() %}{{ f.lower() }}{% endmacro %}{{ m() }}",
+        "{% set t = dict([('in', 'A')]) %}{{ t.in.lower() }}",
         "{% for f in {'ABC': {'lower': has_value}} %}{{ f.lower() }}{% endfor %}",
         "{{ {'in': 'ABC'}.get('in', {'lower': has_value}).lower() }}",
         "{{ ('ABC' if true else {'lower': has_value}).lower() }}",
@@ -356,6 +360,24 @@ def test_an_operator_that_makes_text_is_no_number(
     """
     assert (How.LOOKED_UP, construct) in _doubts(template)
     assert unsure_in_template(template, frozenset()) == {UNSURE_WORKED_OUT}
+
+
+# Far more than a read takes, far less than doubling sixty times does.
+SECONDS_TO_READ = 5
+
+
+def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
+    """Test a name given a member of itself in both branches, over and over, reads fast.
+
+    Without keeping what a container holds, each `if` doubles the ways.
+    """
+    branch = "{% if c %}{% set t = t.a %}{% else %}{% set t = t.b %}{% endif %}"
+    template = "{% set t = trigger %}" + branch * 60 + "{{ t.lower() }}"
+
+    started = time.perf_counter()
+    read_template(template)
+
+    assert time.perf_counter() - started < SECONDS_TO_READ
 
 
 @pytest.mark.parametrize(
@@ -486,6 +508,22 @@ def test_an_operator_that_makes_text_is_no_number(
         # A filter block that runs a lookup on each part of what it writes.
         "{% filter map('area_entities') | list %}{{ room }}{% endfilter %}",
         "{% for f in {'A': {'lower': is_state}}.values() %}{{ f.lower(x) }}{% endfor %}",
+        # What a macro calls a member on, given another value before the call.
+        (
+            "{% set f = 'x' %}{% macro m() %}{{ f.lower(x, 'on') }}{% endmacro %}"
+            "{% set f = {'lower': is_state} %}{{ m() }}"
+        ),
+        (
+            "{% set ns = namespace(f='x') %}{% macro m() %}{{ ns.f.lower(x) }}"
+            "{% endmacro %}{% set ns.f = {'lower': is_state} %}{{ m() }}"
+        ),
+        # Pairs handed to `dict()`, also through a name or spread.
+        "{% set t = dict([('in', {'lower': is_state})]) %}{{ t.in.lower(x, 'on') }}",
+        (
+            "{% set p = [('in', {'lower': is_state})] %}{% set t = dict(p) %}"
+            "{{ t.in.lower(x, 'on') }}"
+        ),
+        "{% set t = dict(*[[('in', {'lower': is_state})]]) %}{{ t.in.lower(x) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
