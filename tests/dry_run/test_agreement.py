@@ -142,6 +142,13 @@ AUTOMATIONS: Final = {
         {"action": "notify.phone", "data": {"message": "{{ wait }}"}},
         {"action": "light.turn_on", "target": _HALL},
     ],
+    # Core sets the new `wait` before it checks the template: this one reads
+    # completed false, not the true of the wait before, and times out.
+    "a_wait_template_that_reads_wait": [
+        {"wait_template": "{{ is_state('binary_sensor.door', 'on') }}"},
+        {"wait_template": "{{ wait.completed }}", "timeout": 0},
+        {"action": "notify.phone", "data": {"message": "{{ wait }}"}},
+    ],
     "an_unavailable_entity": [
         {
             "action": "light.turn_on",

@@ -71,6 +71,8 @@ _ACTION_KEYS: Final = (CONF_ACTION, CONF_SERVICE_TEMPLATE)
 _AIMED_KEYS: Final = (CONF_TARGET, ATTR_ENTITY_ID)
 _DRAWN: Final = "it is drawn at random"
 _DATA_KEYS: Final = (CONF_SERVICE_DATA, CONF_SERVICE_DATA_TEMPLATE)
+# What a variable holds before a call when it holds nothing.
+_NOTHING: Final = object()
 
 # Calls that run another automation or script, or a scene. Following them is
 # for a later round of the dry run; until then, the walk stops there.
@@ -193,8 +195,13 @@ async def async_walk_call(walk: Walk, config: dict[str, Any], path: str) -> None
 
     if response_variable := config.get(CONF_RESPONSE_VARIABLE):
         # With continue_on_error, a call the integration fails sets no
-        # response at all, and Spook cannot tell whether it fails.
-        maybe_missing = bool(config.get(CONF_CONTINUE_ON_ERROR))
+        # response, and Spook cannot tell whether it fails. The variable
+        # keeps what it held before, so only one that held nothing for sure
+        # may be missing.
+        before = walk.variables.get(response_variable, _NOTHING)
+        maybe_missing = bool(config.get(CONF_CONTINUE_ON_ERROR)) and (
+            before is _NOTHING or (isinstance(before, Unknown) and before.maybe_missing)
+        )
         why = f"it is the response of {path}, which only a real run gives"
         if maybe_missing:
             why += ", if any: with continue_on_error, a failing call sets none"

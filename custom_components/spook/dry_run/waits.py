@@ -35,8 +35,8 @@ from homeassistant.helpers.template import Template
 
 from ..trace_errors import safe_error_message
 from .plain import plain
-from .reading import NotKnown, render, uses_random
-from .unknown import Unknown
+from .reading import NotKnown, on_its_own, render, uses_random
+from .unknown import Unknown, noticing_unknown_reads, unknown_reads
 from .walk import CANNOT_TELL, Ended, StepError
 
 if TYPE_CHECKING:
@@ -111,11 +111,8 @@ def _end_if_it_may_time_out(
     )
 
 
-def _times_out_at_once(walk: Walk, step: dict[str, Any], wait: dict[str, Any]) -> None:
-    """Time out a wait with a timeout of 0, the way Home Assistant does.
-
-    No time passes, so nothing is tainted.
-    """
+def _times_out(walk: Walk, step: dict[str, Any], wait: dict[str, Any]) -> None:
+    """Time out a wait, the way Home Assistant does."""
     wait["remaining"] = 0.0
     walk.variables.assign_parallel_protected("wait", wait)
     if not step.get(CONF_CONTINUE_ON_TIMEOUT, True):
@@ -158,16 +155,20 @@ async def async_step_wait_template(walk: Walk, step: dict[str, Any], path: str) 
     walk.steps.append(row)
 
     timeout = _timeout(walk, step, path, row)
-    wait: dict[str, Any] = {"remaining": timeout, "completed": False}
 
-    true_now = _true_now(walk, step[CONF_WAIT_TEMPLATE], row)
+    # Home Assistant sets `wait` before it checks the template, so a
+    # template that reads `wait` reads this one, not the one before.
+    wait: dict[str, Any] = {"remaining": timeout, "completed": False}
+    walk.variables.assign_parallel_protected("wait", wait)
+
+    template = step[CONF_WAIT_TEMPLATE]
+    true_now = _true_now(walk, template, row)
     row["true_now"] = true_now
 
     # Already true: a run goes on at once, with the timeout left whole.
     if true_now:
         row["waits"] = False
         wait["completed"] = True
-        walk.variables.assign_parallel_protected("wait", wait)
         return
 
     if timeout == 0:
@@ -182,10 +183,14 @@ async def async_step_wait_template(walk: Walk, step: dict[str, Any], path: str) 
                     at=path,
                     why=f"whether it times out is not known: {row['unknown']}",
                 )
-        _times_out_at_once(walk, step, wait)
+        # No time passes, so nothing is tainted.
+        _times_out(walk, step, wait)
         return
 
     row["waits"] = True if true_now is False else None
+    if true_now is False and _never_changes(walk, template):
+        _waits_for_nothing(walk, step, path, timeout, wait)
+        return
     _end_if_it_may_time_out(step, path, timeout)
     _time_passes(walk, path)
 
@@ -196,7 +201,46 @@ async def async_step_wait_template(walk: Walk, step: dict[str, Any], path: str) 
         why = "only the wait itself tells, and it waits for the house"
         wait["remaining"] = Unknown("wait.remaining", why)
         wait["completed"] = Unknown("wait.completed", why)
-    walk.variables.assign_parallel_protected("wait", wait)
+
+
+def _never_changes(walk: Walk, template: Template) -> bool:
+    """Return whether a template reads nothing that could change while it waits.
+
+    Home Assistant checks a wait template again only when a state it reads
+    changes, or the clock it reads moves on. One that reads neither, and
+    no value Spook lacks, renders the same forever.
+    """
+    if unknown_reads(template, walk.variables):
+        return False
+
+    with noticing_unknown_reads() as touched:
+        info = on_its_own(template.async_render_to_info, walk.variables)
+    if touched:
+        return False
+    return not (info.entities or info.domains or info.all_states or info.has_time)
+
+
+def _waits_for_nothing(
+    walk: Walk,
+    step: dict[str, Any],
+    path: str,
+    timeout: float | None,
+    wait: dict[str, Any],
+) -> None:
+    """Wait on a template that is false and stays false: until the timeout, if any."""
+    if timeout is None:
+        raise Ended(
+            CANNOT_TELL,
+            at=path,
+            why=(
+                "it waits forever: its template is false now, and reads nothing "
+                "that could make it true"
+            ),
+        )
+
+    # It surely times out, after the whole timeout.
+    _time_passes(walk, path)
+    _times_out(walk, step, wait)
 
 
 def _as_written(value: Any) -> Any:
@@ -231,7 +275,7 @@ async def async_step_wait_for_trigger(
     # A timeout of 0 times out before any trigger is set up.
     if timeout == 0:
         row["waits"] = False
-        _times_out_at_once(walk, step, wait)
+        _times_out(walk, step, wait)
         return
 
     row["waits"] = True

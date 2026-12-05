@@ -545,3 +545,85 @@ async def test_a_stop_with_a_response_that_may_not_be_set(
 
     assert answer["ends"] == "cannot_tell"
     assert answer["at"] == "action/1"
+
+
+async def test_a_response_over_a_variable_that_was_there(
+    hass: HomeAssistant,
+) -> None:
+    """Test a failing call keeps what the variable held: it is there for sure.
+
+    Core sets the response only after the call succeeds. One that may be
+    missing before stays that way.
+    """
+    _register_forecasts(hass)
+    may_fail: dict[str, Any] = {
+        "action": "weather.get_forecasts",
+        "continue_on_error": True,
+    }
+    answer = await dry_run(
+        hass,
+        automation(
+            {"variables": {"forecast": "none yet"}},
+            {**may_fail, "response_variable": "forecast"},
+            {"variables": {"seen": "{{ forecast is defined }}"}},
+            {**may_fail, "response_variable": "later"},
+            {**may_fail, "response_variable": "later"},
+            {"variables": {"again": "{{ later is defined }}"}},
+        ),
+    )
+
+    assert _step(answer, "action/2")["variables"] == {"seen": True}
+    assert _step(answer, "action/5")["variables"]["again"].startswith(
+        "unknown: it reads again: it reads later"
+    )
+
+
+@pytest.mark.parametrize(
+    "template", ["{{ false }}", "{{ level > 50 }}"], ids=["false", "variable"]
+)
+async def test_a_wait_template_that_stays_false_waits_forever(
+    hass: HomeAssistant, template: str
+) -> None:
+    """Test a wait on what nothing can make true never ends, without a timeout.
+
+    Core checks it again only when a state or the clock it reads moves.
+    """
+    answer = await dry_run(
+        hass,
+        automation({"variables": {"level": 30}}, {"wait_template": template}, HALL_ON),
+    )
+
+    assert answer["ends"] == "cannot_tell"
+    assert answer["at"] == "action/1"
+    assert answer["why"].startswith("it waits forever")
+
+
+async def test_a_wait_template_that_stays_false_times_out(
+    hass: HomeAssistant,
+) -> None:
+    """Test a wait on what nothing can make true surely times out."""
+    went_on = await dry_run(
+        hass,
+        automation(
+            {"wait_template": "{{ false }}", "timeout": 10}, _wait_is(), DOOR_IS_ON
+        ),
+    )
+    ended = await dry_run(
+        hass,
+        automation(
+            {
+                "wait_template": "{{ false }}",
+                "timeout": 10,
+                "continue_on_timeout": False,
+            },
+            HALL_ON,
+        ),
+    )
+
+    assert _step(went_on, "action/1")["variables"] == {
+        "seen": {"remaining": 0.0, "completed": False}
+    }
+    assert went_on["ends"] == "cannot_tell"
+    assert went_on["why"] == "it reads the house, after action/0 waits"
+    assert ended["ends"] == "error"
+    assert ended["at"] == "action/0"
