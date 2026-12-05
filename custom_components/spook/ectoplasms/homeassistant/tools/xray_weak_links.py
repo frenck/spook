@@ -29,6 +29,7 @@ from ....xray_links.link import (
 from ....xray_tools import (
     KNOWN_DESCRIPTION,
     MEASURED_DESCRIPTION,
+    NETWORKS_DESCRIPTION,
     NODE_DESCRIPTION,
     device_row,
     link_row,
@@ -205,13 +206,14 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Show the weakest links over the air: the routes devices really take "
         "to reach Home Assistant whose strength is weak, or none at all, "
-        "the way the networks themselves know them. Zigbee through ZHA for "
-        "now. Each link goes `from` a device `to` the one nearer Home "
+        "the way the networks themselves know them, and the hop where a "
+        "Z-Wave message that did not get there broke. Each link "
+        "goes `from` a device `to` the one nearer Home "
         "Assistant, with its `strength` in words and the number it came "
         "from. `behind` names the devices whose route goes over the link, "
         "the device itself first, as those may drop out with it. "
-        f"{KNOWN_DESCRIPTION} {MEASURED_DESCRIPTION} {NODE_DESCRIPTION} "
-        "`weak_signals` are "
+        f"{NETWORKS_DESCRIPTION} {KNOWN_DESCRIPTION} {MEASURED_DESCRIPTION} "
+        f"{NODE_DESCRIPTION} `weak_signals` are "
         "devices whose last message arrived weakly: that says nothing about "
         "the way it came, only how it arrived. `networks` lists every "
         "network that could not be read, and why: those have no links here, "
