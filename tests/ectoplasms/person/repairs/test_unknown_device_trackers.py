@@ -69,10 +69,11 @@ async def test_unknown_device_tracker_is_reported(
     """Test a person tracking a non-existing device tracker is reported.
 
     With a guess at what it was, from the trackers there are, like any other
-    entity gets: those count as known entities now.
+    entity gets: those count as known entities now. A typo of one, as
+    `gone` is nothing like `phone` and gets no guess.
     """
     hass.states.async_set("device_tracker.phone", "home")
-    _install_person(hass, ["device_tracker.gone", "device_tracker.phone"])
+    _install_person(hass, ["device_tracker.phon", "device_tracker.phone"])
 
     await SpookRepair(hass).async_inspect()
 
@@ -84,9 +85,9 @@ async def test_unknown_device_tracker_is_reported(
         "person_entity_id": "person.frenck",
         "person": "Frenck",
         "device_trackers": (
-            "- `device_tracker.gone` (did you mean `device_tracker.phone`?)"
+            "- `device_tracker.phon` (did you mean `device_tracker.phone`?)"
         ),
-        "unknown_trackers": "device_tracker.gone",
+        "unknown_trackers": "device_tracker.phon",
     }
 
 

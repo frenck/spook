@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, override
+from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
@@ -10,6 +10,11 @@ from homeassistant.components.repairs import DOMAIN
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.llm import ToolResult
 
+from ....entity_suggestions import (
+    async_explain_warmed_unknown_entity,
+    async_warm_rename_suggestions,
+)
+from ....exclusions import async_get_issue_owners
 from ....issue_tools import (
     FixFlowUnavailableError,
     IssueStrings,
@@ -26,6 +31,65 @@ if TYPE_CHECKING:
     from homeassistant.helpers.llm import LLMContext
     from homeassistant.util.json import JsonObjectType
 
+    from ....exclusions import IssueOwner
+
+# The repairs whose findings are entity IDs that do not exist, the ones that
+# describe each with what became of it. The findings of any other repair are
+# something else: an action, an attribute, an area, and are listed as found.
+_REPORTS_UNKNOWN_ENTITIES: Final = frozenset(
+    {
+        "alert_unknown_entity_references",
+        "automation_unknown_entity_references",
+        "group_unknown_members",
+        "homekit_unknown_entity_references",
+        "lovelace_unknown_entity_references",
+        "min_max_unknown_sources",
+        "person_unknown_device_trackers",
+        "proximity_unknown_ignored_zones",
+        "proximity_unknown_tracked_entities",
+        "scene_unknown_entity_references",
+        "script_unknown_entity_references",
+        "template_unknown_entity_references",
+        "unknown_area_sensors",
+        "unknown_customized_entities",
+    }
+)
+
+
+async def _async_findings(
+    hass: HomeAssistant, issue: ir.IssueEntry, owner: IssueOwner
+) -> JsonObjectType:
+    """Return what the issue found, and where, as data rather than markdown.
+
+    The description has the same in a bulleted list with emoji, which is for
+    people. A missing entity comes with what became of it and the entity it
+    was likely meant to be, each candidate with why.
+    """
+    found: JsonObjectType = {
+        "found_in": {"kind": owner.kind, "id": owner.thing_id},
+    }
+    if edit := (issue.translation_placeholders or {}).get("edit"):
+        found["found_in"]["edit_url"] = edit
+
+    # Sorted: a repair hands them over in whatever order it found them.
+    findings = sorted(owner.findings)
+    # By the ID, which starts with the repair's name: a repair can word one
+    # of its issues with a translation of another name.
+    if not any(
+        issue.issue_id.startswith(f"{repair}_") for repair in _REPORTS_UNKNOWN_ENTITIES
+    ):
+        found["findings"] = [{"reference": finding} for finding in findings]
+        return found
+
+    await async_warm_rename_suggestions(hass, findings)
+    # A template sensor told it meant itself is no help. #1967.
+    referenced_by = {owner.thing_id} if owner.kind == "entity" else set()
+    found["findings"] = [
+        async_explain_warmed_unknown_entity(hass, finding, referenced_by=referenced_by)
+        for finding in findings
+    ]
+    return found
+
 
 # A tool does one thing, so it has one method to show.
 # pylint: disable-next=too-few-public-methods
@@ -38,7 +102,9 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Explain one Spook repair issue: the full description people see in "
         "the Repairs dashboard, the fix options it offers, and the raw details "
-        "Spook worked out, like likely renames of entities that went missing."
+        "Spook worked out. Also, as data, what it found and where: for a "
+        "missing entity whether it was deleted or renamed, and the entity "
+        "it was likely meant to be, with why and how alike the names are."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -64,6 +130,8 @@ class SpookTool(AbstractSpookTool):
             "fix_options": [],
             "placeholders": dict(issue.translation_placeholders or {}),
         }
+        if (owner := async_get_issue_owners(hass).get(issue.issue_id)) is not None:
+            data.update(await _async_findings(hass, issue, owner))
         if issue.is_fixable:
             data.update(await self._async_fix_options(hass, issue, strings))
 

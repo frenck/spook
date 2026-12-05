@@ -8,8 +8,11 @@ from typing import TYPE_CHECKING, Any, override
 import probatio
 
 from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.llm import ToolResult
+from homeassistant.util import slugify
 
 from ....catalog_search import (
     DATA_CATALOG_SEARCH,
@@ -20,6 +23,7 @@ from ....catalog_search import (
 )
 from ....const import LOGGER
 from ....llm_tools import READ_ONLY, AbstractSpookTool, async_on_put_away, error
+from ....people_tools import person_of_user
 from ....word_matching import has_words
 
 if TYPE_CHECKING:
@@ -63,6 +67,44 @@ def async_catalog_search(hass: HomeAssistant) -> CatalogSearch:
         catalog_search.async_start()
         async_on_put_away(hass, catalog_search.async_stop)
     return catalog_search
+
+
+@callback
+def _async_phones(hass: HomeAssistant) -> dict[str, JsonObjectType]:
+    """Return who and what each notify action of the companion app reaches.
+
+    By the action's ID. Home Assistant names each one after the device name
+    the app registered with, the way every legacy notify target is named,
+    which is all the ID says. A model choosing whom to notify needs the
+    person and the device it lands on, which are in the app's config entry
+    and the device it made.
+
+    The person is named, nothing more: where they are is not for a search.
+    """
+    devices = dr.async_get(hass)
+    phones: dict[str, JsonObjectType] = {}
+    for entry in hass.config_entries.async_entries("mobile_app"):
+        if entry.state is not ConfigEntryState.LOADED or not (
+            device_name := entry.data.get("device_name")
+        ):
+            continue
+
+        reaches: JsonObjectType = {"device": None, "person": None}
+        # The app makes one device for its entry.
+        if device := next(
+            iter(dr.async_entries_for_config_entry(devices, entry.entry_id)), None
+        ):
+            reaches["device"] = {
+                "device_id": device.id,
+                "name": device.name_by_user or device.name,
+            }
+        if (user_id := entry.data.get("user_id")) and (
+            person := person_of_user(hass, user_id)
+        ):
+            reaches["person"] = {"entity_id": person.entity_id, "name": person.name}
+
+        phones[f"notify.{slugify(f'mobile_app_{device_name}')}"] = reaches
+    return phones
 
 
 def _row(hit: Hit[CatalogItem]) -> JsonObjectType:
@@ -128,7 +170,8 @@ class SpookTool(AbstractSpookTool):
         "matches every word, what matches all but one is returned, marked "
         "partial. Each result has its ID, its target, its fields or "
         "options, why it matched, and the call to spook__catalog_detail "
-        "that tells what each field takes."
+        "that tells what each field takes. A notify action of the companion "
+        "app says which device and which person it reaches."
     )
     prompt_hint = (
         "Use spook__search_catalog to find the action, trigger or condition for a task."
@@ -222,10 +265,19 @@ class SpookTool(AbstractSpookTool):
                 }
             )
 
+        results = [_row(hit) for hit in hits[: args["limit"]]]
+
+        # Only looked up when there is one to say it of.
+        if any(row["id"].startswith("notify.mobile_app_") for row in results):
+            phones = _async_phones(hass)
+            for row in results:
+                if row["kind"] == "action" and (reaches := phones.get(row["id"])):
+                    row["reaches"] = reaches
+
         return ToolResult(
             data={
                 "total": len(hits),
-                "results": [_row(hit) for hit in hits[: args["limit"]]],
+                "results": results,
                 "hint": _PARTIAL if hits[0].partial else _NEXT,
             }
         )
