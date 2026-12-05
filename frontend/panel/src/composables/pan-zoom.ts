@@ -159,7 +159,8 @@ export interface PanZoomOptions {
   /**
    * Where the top of the picture goes when it fits, see `fitView`. Live,
    * like the height of what floats over it: it fits again when it changes,
-   * also with `fit`, which then reads it itself.
+   * also with `fit`, which then reads it itself. Not once someone moved the
+   * picture: where they put it, it stays.
    */
   top?: MaybeRefOrGetter<number | undefined>;
   /** How the picture fits instead, for one that reads better wide than whole. */
