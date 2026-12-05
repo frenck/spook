@@ -229,6 +229,41 @@ describe("powerNow", () => {
     expect(now.notPlaced).toBeNull();
   });
 
+  it("keeps two meters on one power sensor apart, by their statistic", () => {
+    const now = powerNow(
+      energy({
+        meters: [
+          {
+            energy: "sensor.house_energy",
+            power: "sensor.shared_power",
+            name: null,
+            included_in: null,
+            energy_only: false,
+            minus_now: ["sensor.shared_power"],
+            device: "meter",
+            area: "cupboard",
+          },
+          {
+            energy: "sensor.house_energy_tariff",
+            power: "sensor.shared_power",
+            name: null,
+            included_in: "sensor.house_energy",
+            energy_only: false,
+            minus_now: [],
+            device: "meter",
+            area: "cupboard",
+          },
+        ],
+      }),
+      {
+        "sensor.grid_power": sensor("sensor.grid_power", "800"),
+        "sensor.shared_power": sensor("sensor.shared_power", "500"),
+      },
+    );
+
+    expect(now.placedValue).toBe(500);
+  });
+
   it("says when the meters place more than the home uses", () => {
     const now = powerNow(energy(), {
       "sensor.grid_power": sensor("sensor.grid_power", "400"),

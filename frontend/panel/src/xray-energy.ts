@@ -357,21 +357,46 @@ export interface PowerNow {
 }
 
 /**
- * The meter each meter with power counts in right now: the one whose
- * `minus_now` names its power sensor. The backend says it that way, as the
- * parts to take off a meter.
+ * The nearest meter up from one that takes part, or null. A port of
+ * `_nearest_up` in `xray_energy.py`: a meter that does not take part, like
+ * one without power, is stepped over to the one above it, and a meter
+ * whose chain comes back round to itself is at the top.
+ */
+const nearestUp = (
+  includedIn: ReadonlyMap<string, string | null>,
+  start: string,
+  takesPart: ReadonlySet<string>,
+): string | null => {
+  const seen = new Set([start]);
+  let nearest: string | null = null;
+  let current = includedIn.get(start) ?? null;
+  while (current !== null && includedIn.has(current) && !seen.has(current)) {
+    if (nearest === null && takesPart.has(current)) {
+      nearest = current;
+    }
+    seen.add(current);
+    current = includedIn.get(current) ?? null;
+  }
+  return current === start ? null : nearest;
+};
+
+/**
+ * The meter each meter with power counts in right now, as the backend
+ * works out its `part_of_now`: walking `included_in` up to the nearest
+ * meter with power. By the energy statistic, so two meters on the same
+ * power sensor stay two meters.
  */
 const partOfNow = (energy: XrayEnergy): Map<string, string | null> => {
-  const byPower = new Map<string, string>();
-  for (const meter of energy.meters) {
-    for (const power of meter.minus_now) {
-      byPower.set(power, meter.energy);
-    }
-  }
+  const includedIn = new Map(
+    energy.meters.map((meter) => [meter.energy, meter.included_in]),
+  );
+  const withPower = new Set(
+    energy.meters.filter((meter) => meter.power).map((meter) => meter.energy),
+  );
   return new Map(
     energy.meters.map((meter) => [
       meter.energy,
-      meter.power ? (byPower.get(meter.power) ?? null) : null,
+      meter.power ? nearestUp(includedIn, meter.energy, withPower) : null,
     ]),
   );
 };

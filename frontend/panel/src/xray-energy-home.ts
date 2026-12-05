@@ -273,8 +273,9 @@ export const readEnergyHome = (
     }
   }
 
-  // Twins are one device. With energy settings their meters are each other's
-  // parts, and add up; without them nothing adds up, so the biggest stays.
+  // Twins are one device. With energy settings their meters add up the way
+  // the settings count them; without settings nothing adds up, so the
+  // biggest reading stays.
   const usage = new Map<string, { value: number; atLeast: boolean }>();
   const use = (device: string, value: number, atLeast: boolean) => {
     const id = stand(device);
