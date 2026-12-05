@@ -824,6 +824,71 @@ async def test_tick_when_a_new_device_is_a_twin_of_a_meter(
     assert any("energy" in changed for changed, _areas in heard)
 
 
+async def test_tick_when_a_device_with_a_new_meter_moves(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device that got a power sensor after the last ask ticks moving.
+
+    And so does the device it is a part of.
+    """
+    devices = dr.async_get(hass)
+    entry_id = hass.config_entries.async_entries("test")[0].entry_id
+    strip = devices.async_get_or_create(
+        config_entry_id=entry_id, identifiers={("test", "strip")}, name="Strip"
+    )
+    socket = devices.async_get_or_create_child(
+        config_entry_id=entry_id,
+        identifiers={("test", "socket")},
+        parent_device_id=strip.id,
+    )
+    await async_get_xray_energy(hass).async_map()
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "socket_power",
+        device_id=socket.id,
+        original_device_class="power",
+    )
+    await _settle(hass, freezer)
+    heard = _ticks(hass)
+
+    devices.async_update_child_device(socket.id, area_id=energy_home["Bathroom"])
+    await _settle(hass, freezer)
+    devices.async_update_child_device(socket.id, area_id=None)
+    await _settle(hass, freezer)
+    devices.async_update_device(strip.id, area_id=energy_home["Laundry"])
+    await _settle(hass, freezer)
+
+    assert ["energy" in changed for changed, _areas in heard] == [True] * 3
+
+
+async def test_a_child_device_that_measures_nothing_moves(
+    hass: HomeAssistant,
+    energy_home: dict[str, str],
+    freezer: FrozenDateTimeFactory,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Test a child device moving: it has no connections, so no twins to find."""
+    devices = dr.async_get(hass)
+    entry_id = hass.config_entries.async_entries("test")[0].entry_id
+    hub = devices.async_get_or_create(
+        config_entry_id=entry_id, identifiers={("test", "hub")}, name="Hub"
+    )
+    button = devices.async_get_or_create_child(
+        config_entry_id=entry_id,
+        identifiers={("test", "button")},
+        parent_device_id=hub.id,
+    )
+    await async_get_xray_energy(hass).async_map()
+    heard = _ticks(hass)
+
+    devices.async_update_child_device(button.id, area_id=energy_home["Bathroom"])
+    await _settle(hass, freezer)
+
+    assert "Error running job" not in caplog.text
+    assert all("energy" not in changed for changed, _areas in heard)
+
+
 async def test_a_power_sensor_by_customize(
     hass: HomeAssistant, energy_home: dict[str, str]
 ) -> None:

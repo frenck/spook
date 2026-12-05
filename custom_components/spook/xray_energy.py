@@ -1364,7 +1364,22 @@ class XrayEnergy:
             self._named.add(entity_id)
             self._areas[entity_id] = area_now
             areas.add(area_now)
+            self._async_lean_on_now(entry.device_id)
         self._async_tick(areas)
+
+    @callback
+    def _async_lean_on_now(self, device_id: str | None) -> None:
+        """Remember until the next ask where a sensor's device takes its room.
+
+        From itself, and from the device it is part of. A twin moving finds
+        it through its connections.
+        """
+        if device_id is None:
+            return
+        self._leans_on.setdefault(device_id, set()).add(device_id)
+        device = dr.async_get(self.hass).async_get(device_id)
+        if (parent := getattr(device, "parent_device_id", None)) is not None:
+            self._leans_on.setdefault(parent, set()).add(device_id)
 
     @callback
     def _async_device_changed(
@@ -1390,8 +1405,13 @@ class XrayEnergy:
         # with a sensor now, or stopped being it: then that one moved too.
         # So may one the last ask did not know as such, like one that came
         # since.
+        # A child device has no connections of its own, so no twins.
         looks = twinning or data["device_id"] not in self._leans_on
-        others = async_twins(self.hass, device) if looks and device is not None else []
+        others = (
+            async_twins(self.hass, device)
+            if looks and isinstance(device, dr.DeviceEntry)
+            else []
+        )
         leaning = set(self._leans_on.get(data["device_id"], ()))
         for other in others:
             leaning |= self._leans_on.get(other.id, set())
@@ -1432,11 +1452,14 @@ def _rooms_lean_on(model: Model, devices: Iterable[str]) -> dict[str, set[str]]:
 
 @callback
 def _async_area_now(hass: HomeAssistant, entry: er.RegistryEntry) -> str | None:
-    """Return the area of an entity now: its own, or else its device's."""
+    """Return the area of an entity now: its own, or else its device's.
+
+    A child device without an area of its own is where its parent is.
+    """
     if entry.area_id is not None or entry.device_id is None:
         return entry.area_id
     device = dr.async_get(hass).async_get(entry.device_id)
-    return device.area_id if device is not None else None
+    return dr.async_get_effective_area_id(hass, device) if device is not None else None
 
 
 @callback
