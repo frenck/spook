@@ -25,6 +25,7 @@ from custom_components.spook import template_reading
 from custom_components.spook.template_doubt import (
     UNSURE_NOT_READ,
     UNSURE_WORKED_OUT,
+    unsure_in_configuration,
     unsure_in_template,
 )
 from custom_components.spook.template_reading import (
@@ -250,6 +251,12 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{{ states('sensor.x') | float(0) > 20 }}",
         "{% macro s(e) %}{{ states(e) }}{% endmacro %}{{ s('light.a') }}",
         "{{ lamps | select('defined') | list }}",
+        # `returns` is how a macro run `as_function` hands back its value.
+        (
+            "{% macro wet(returns) %}"
+            "{%- do returns(states('sensor.rain') | float(0) > 0) -%}"
+            "{% endmacro %}{% set is_wet = wet | as_function %}{{ is_wet() }}"
+        ),
     ],
 )
 def test_what_is_known_is_sure(template: str) -> None:
@@ -287,3 +294,40 @@ def test_an_operator_that_makes_text_is_no_number(
     """
     assert (How.LOOKED_UP, construct) in _doubts(template)
     assert unsure_in_template(template, frozenset()) == {UNSURE_WORKED_OUT}
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        # A name of its own that holds Home Assistant's function.
+        "{% set f = states %}{{ f(trigger.payload) }}",
+        # A filter or test nothing decides, in the default of a macro.
+        "{% macro m(a='light.a' | lamp_state) %}ok{% endmacro %}{{ m() }}",
+        "{% macro m(a=x is lamp_on) %}ok{% endmacro %}{{ m() }}",
+        # What runs what it is handed.
+        "{{ ('light.' ~ trigger.payload) | apply(is_state, 'on') }}",
+        # Text repeated, read as if it were a list.
+        "{{ expand('light.kitchen' * 1) }}",
+        # A name the macro reads where it is called, given again there.
+        (
+            "{% set lamp = 'light.a' %}"
+            "{% macro m() %}{{ states(lamp) }}{% endmacro %}"
+            "{% set lamp = trigger.payload %}{{ m() }}"
+        ),
+    ],
+)
+def test_what_runs_or_holds_more_is_a_doubt(template: str) -> None:
+    """Test a call, default or operator that hides what it looks up is a doubt."""
+    assert UNSURE_WORKED_OUT in unsure_in_template(template, frozenset())
+
+
+def test_a_filter_block_written_as_a_target_is_a_doubt() -> None:
+    """Test what a filter block writes out is a doubt where the output is a target."""
+    config = {
+        "action": "light.turn_on",
+        "target": {
+            "entity_id": "{% filter lower %}{{ trigger.payload }}{% endfilter %}"
+        },
+    }
+
+    assert unsure_in_configuration(config) == {UNSURE_WORKED_OUT}
