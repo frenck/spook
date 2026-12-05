@@ -2277,6 +2277,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._namespace_sets: set[tuple[str, str]] = set()
         # Where a call spreads a list or a mapping into a macro, and which.
         self._spread_into: list[tuple[_Context, str, frozenset[str]]] = []
+        # What a macro parameter may be handed, by the names in force that
+        # give it: `_name_stands_for`.
+        self._handed_to_parameters: dict[int, tuple[_Env, list[nodes.Node]]] = {}
         # What a container holds under a key, once worked out: `_held_under`.
         self._held: dict[
             tuple[int, int, str | int | None, bool],
@@ -2840,6 +2843,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     else None
                 ),
             )
+            # Not followed for the repairs; only to tell what a member is
+            # called on: `{% macro m(f={'lower': is_state}) %}`.
+            self._handed_to_parameters[id(inner)] = (inner, handed)
 
         writing, self._writing = self._writing, False
         context, self._context = self._context, ("macro", node.name)
@@ -3221,20 +3227,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         is handed.
         """
         if isinstance(value, nodes.Name):
-            record = _in_force(value.name, env)
-            if record is None:
-                return []
-            stands_for: list[tuple[nodes.Node, _Env | None]] = []
-            for bound in record.bound:
-                if bound.each is None:
-                    stands_for.append((bound.node, bound.env))
-                else:
-                    stands_for.extend(
-                        self._held_under(
-                            bound.node, None, bound.env, keys=bound.each == "item"
-                        )
-                    )
-            return stands_for
+            return self._name_stands_for(value.name, env)
         if (member := _member_of(value)) is not None:
             holder, key, default = member
             held = self._held_under(holder, key.key, env)
@@ -3305,6 +3298,33 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             handed.append((call.dyn_kwargs, env))
         return handed
 
+    def _name_stands_for(
+        self, name: str, env: _Env | None
+    ) -> list[tuple[nodes.Node, _Env | None]]:
+        """Return what a name stands for where it is in force: see `_stands_for`.
+
+        A macro parameter also stands for whatever a call or its default
+        may hand it, literal or not.
+        """
+        record = _in_force(name, env)
+        if record is None:
+            return []
+        stands_for: list[tuple[nodes.Node, _Env | None]] = []
+        for bound in record.bound:
+            if bound.each is None:
+                stands_for.append((bound.node, bound.env))
+            else:
+                stands_for.extend(
+                    self._held_under(
+                        bound.node, None, bound.env, keys=bound.each == "item"
+                    )
+                )
+        if (handed := self._handed_to_parameters.get(id(record))) is not None and (
+            handed[0] is record
+        ):
+            stands_for.extend((value, None) for value in handed[1])
+        return stands_for
+
     def _held_under(
         self,
         node: nodes.Node,
@@ -3334,6 +3354,37 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._held[asked] = (node, held)
         return held
 
+    def _held_in_written(
+        self,
+        value: nodes.Node,
+        key: str | int | None,
+        env: _Env | None,
+        *,
+        keys: bool,
+    ) -> list[tuple[nodes.Node, _Env | None]] | None:
+        """Return what a mapping or list written here holds under a key.
+
+        `None` when it is neither. Lists joined with `+` hold the items of
+        both, at any place.
+        """
+        if isinstance(value, nodes.Dict):
+            return [
+                (pair.key if keys else pair.value, env)
+                for pair in value.items
+                if key is None
+                or not isinstance(pair.key, nodes.Const)
+                or pair.key.value == key
+            ]
+        if isinstance(value, (nodes.List, nodes.Tuple)):
+            return [(item, env) for item in _items_at(value.items, _Key(key))]
+        if isinstance(value, nodes.Add) and not isinstance(key, str):
+            return [
+                held
+                for side in (value.left, value.right)
+                for held in self._held_under(side, None, env)
+            ]
+        return None
+
     def _look_under(
         self,
         node: nodes.Node,
@@ -3348,16 +3399,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         waiting = [(node, env)]
         while waiting:
             value, where = waiting.pop()
-            if isinstance(value, nodes.Dict):
-                held.extend(
-                    (pair.key if keys else pair.value, where)
-                    for pair in value.items
-                    if key is None
-                    or not isinstance(pair.key, nodes.Const)
-                    or pair.key.value == key
-                )
-            elif isinstance(value, (nodes.List, nodes.Tuple)):
-                held.extend((item, where) for item in _items_at(value.items, _Key(key)))
+            if (
+                written := self._held_in_written(value, key, where, keys=keys)
+            ) is not None:
+                held.extend(written)
             elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
                 if value.node.name in _CONTAINER_FUNCTIONS:
                     given = [
@@ -4243,6 +4288,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 return isinstance(node, nodes.Const) or _folded(node) is not None
 
             rest = replace(use, path=use.path[1:])
+            if (hidden := _hides_parts(node, use.path[0])) is not None:
+                # Not followed for the repairs; what it may hold there is a
+                # doubt.
+                self._doubt(rest, hidden)
             for part in parts:
                 self._reference(part, env, rest)
             return True
@@ -6420,6 +6469,30 @@ def _parts_at(  # noqa: PLR0911 # pylint: disable=too-many-return-statements
             if step.key is None or keyword.key == step.key
         ]
 
+    return None
+
+
+def _hides_parts(container: nodes.Node, step: _Step) -> str | None:
+    """Return what makes a container hold more at a step than `_parts_at` gives.
+
+    A key worked out when it renders, like `{'i' ~ 'n': x}`, may be any
+    key. A `dict()` or `namespace()` handed a mapping or a spread holds
+    what that holds too.
+    """
+    if isinstance(container, nodes.Dict):
+        if isinstance(step, _Key) and any(
+            not isinstance(pair.key, nodes.Const) for pair in container.items
+        ):
+            return "a key worked out"
+        return None
+
+    if (
+        isinstance(container, nodes.Call)
+        and isinstance(container.node, nodes.Name)
+        and container.node.name in _CONTAINER_FUNCTIONS
+        and (container.args or _spread(container))
+    ):
+        return f"{container.node.name}() handed a mapping"
     return None
 
 
