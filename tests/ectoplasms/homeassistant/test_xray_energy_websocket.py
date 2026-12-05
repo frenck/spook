@@ -78,7 +78,12 @@ async def test_what_measures(
         "its_power": ["sensor.desk_power_left", "sensor.desk_power_right"],
         "energy": [],
     }
-    assert "500" not in str(result)
+    # What measures, never what it measures: no state and no value.
+    assert all(
+        set(sensor)
+        == {"entity_id", "kind", "device", "area", "counted", "source", "statistics"}
+        for sensor in result["sensors"]
+    )
 
 
 async def test_today_without_a_recorder(
@@ -98,6 +103,11 @@ async def test_today_without_a_recorder(
     assert result["until"] is None
     assert result["home"] is None
     assert result["placed"] is None
+    # Not 0 kWh in every room and on every device: not known.
+    assert result["areas"]
+    assert all(room["value"] is None for room in result["areas"])
+    assert result["devices"]
+    assert all(device["kwh"] is None for device in result["devices"].values())
     assert result["meters"]["sensor.washer_energy"] == {
         "kwh": None,
         "rest": None,

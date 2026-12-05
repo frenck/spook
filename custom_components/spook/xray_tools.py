@@ -7,6 +7,7 @@ wants more asks for that one device.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
@@ -342,7 +343,8 @@ ENERGY_COUNTING_DESCRIPTION = (
     "its own room, and only the rest stays in the room of the meter it is "
     "part of. The grid, solar panels and batteries are where the energy "
     "comes from, never part of a room. `at_least` means a meter there had "
-    "no number, so the real value is higher: say 'at least'. `parts_over` "
+    "no number, so the real value is higher: say 'at least'. A room without "
+    "one meter with a number is null: not known, never 0. `parts_over` "
     "means the parts of a meter in that room measured more than the meter "
     "itself, measured a moment apart: its rest counts as 0. `home_missing` "
     "names the sources without a number, counted as 0 the way the energy "
@@ -361,15 +363,19 @@ def energy_rooms(
 ) -> list[JsonObjectType]:
     """Return what each room places, by name, with how many devices measure.
 
-    Biggest first. No room yet is the one with no name.
+    Biggest first, a room not known last. No room yet is the one with no
+    name. A device counts in each room one of its sensors is in, which is
+    the device's own unless a sensor has a room of its own.
     """
-    measuring: dict[str | None, int] = {}
-    for device_id in energy.its_power.keys() | energy.its_energy.keys():
-        if (device := model.devices.get(device_id)) is not None:
-            measuring[device.area_id] = measuring.get(device.area_id, 0) + 1
+    measuring: dict[str | None, set[str]] = defaultdict(set)
+    for sensor in energy.sensors.values():
+        if sensor.device_id in model.devices:
+            measuring[sensor.area_id].add(sensor.device_id)
 
     found: list[JsonObjectType] = []
-    for room in sorted(rooms, key=lambda room: -room["value"]):
+    for room in sorted(
+        rooms, key=lambda room: (room["value"] is None, -(room["value"] or 0.0))
+    ):
         area_id = room["area"]
         area = model.areas.get(area_id) if area_id else None
         found.append(
@@ -378,7 +384,7 @@ def energy_rooms(
                 unit: room["value"],
                 "at_least": room["at_least"],
                 "parts_over": room["parts_over"],
-                "devices_measuring": measuring.get(area_id, 0),
+                "devices_measuring": len(measuring.get(area_id, ())),
             }
         )
     return found

@@ -193,7 +193,7 @@ async def test_energy_today(hass: HomeAssistant, midnight: datetime) -> None:
 
     The fridge measures energy only: today it counts in the kitchen, and
     the kitchen group keeps only its rest in the meter cupboard. The heater
-    has no statistics, so the office says at least. The rooms add up to
+    has no statistics, so the office does not know. The rooms add up to
     what the energy dashboard counts.
     """
     ids = async_set_up_home(hass)
@@ -240,14 +240,15 @@ async def test_energy_today(hass: HomeAssistant, midnight: datetime) -> None:
     assert rooms[ids["Meter cupboard"]]["value"] == pytest.approx(
         cupboard_rest, abs=0.001
     )
+    # The heater is the office's only meter: at least nothing is not known.
     assert rooms[ids["Office"]] == {
         "area": ids["Office"],
-        "value": 0.0,
+        "value": None,
         "at_least": True,
         "parts_over": False,
     }
     # Every meter once: the rooms add up to the meters at the top.
-    assert sum(room["value"] for room in rooms.values()) == pytest.approx(
+    assert sum(room["value"] or 0.0 for room in rooms.values()) == pytest.approx(
         answer["placed"], abs=0.003
     )
     assert answer["placed"] == pytest.approx(
@@ -264,7 +265,7 @@ async def test_energy_today(hass: HomeAssistant, midnight: datetime) -> None:
     assert answer["sensors"] == {
         "sensor.plug_energy": pytest.approx(_kwh("sensor.plug_energy"), abs=0.001)
     }
-    assert answer["devices"][ids["Heater"]] == {"kwh": 0.0, "at_least": True}
+    assert answer["devices"][ids["Heater"]] == {"kwh": None, "at_least": True}
 
 
 async def test_energy_today_with_the_sun_not_up_yet(
@@ -494,6 +495,7 @@ async def test_energy_today_tool(hass: HomeAssistant, midnight: datetime) -> Non
     assert rooms["Laundry"]["kwh"] == pytest.approx(
         _kwh("sensor.washer_energy"), abs=0.001
     )
+    assert rooms["Office"]["kwh"] is None
     assert rooms["Office"]["at_least"]
     assert data["using_most"][0]["name"] == "Kitchen group"
     assert data["not_on_energy_dashboard"] == NOT_ON_THE_DASHBOARD

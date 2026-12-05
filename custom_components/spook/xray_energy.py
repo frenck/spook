@@ -98,6 +98,8 @@ _BATTERY_FLOWS: Final = {
 _ENTITY_FIELDS: Final = frozenset(
     {
         "area_id",
+        # Its state class, which says whether it has statistics.
+        "capabilities",
         "device_class",
         "device_id",
         "disabled_by",
@@ -147,7 +149,7 @@ class Meter:  # pylint: disable=too-many-instance-attributes
 
 
 @dataclass(frozen=True, slots=True)
-class EnergySource:
+class EnergySource:  # pylint: disable=too-many-instance-attributes
     """Where the energy of the home comes from: the grid, the sun, a battery."""
 
     type: str
@@ -157,6 +159,10 @@ class EnergySource:
     #: A battery measured per direction: a power sensor per flow, by the
     #: name the energy dashboard gives that flow.
     power_flows: dict[str, str]
+    #: The user's own power sensors behind `power`, when the energy
+    #: integration makes `power` out of them: one the other way round, or
+    #: one per direction.
+    power_from: tuple[str, ...]
     #: Its energy statistics, by the part each plays in what the home used.
     energy: dict[str, str]
     device_id: str | None
@@ -357,13 +363,24 @@ def _sources(model: Model, preferences: Mapping[str, Any]) -> list[EnergySource]
             else {}
         )
         power = source.get("stat_rate")
-        device_id, area_id = _place(model, power or next(iter(energy.values()), None))
+        power_from = tuple(
+            sensor
+            for sensor in config.values()
+            if isinstance(sensor, str) and sensor != power
+        )
+        # A power sensor the energy integration makes is on no device: the
+        # user's own sensors say where the source is.
+        device_id, area_id = _place(
+            model,
+            next(iter(power_from), None) or power or next(iter(energy.values()), None),
+        )
         found.append(
             EnergySource(
                 type=kind,
                 name=source.get("name"),
                 power=power,
                 power_flows=power_flows,
+                power_from=power_from,
                 energy=energy,
                 device_id=device_id,
                 area_id=area_id,
@@ -455,6 +472,7 @@ def _named_by_sources(sources: Iterable[EnergySource]) -> set[str]:
     for source in sources:
         named.update(source.energy.values())
         named.update(source.power_flows.values())
+        named.update(source.power_from)
         if source.power:
             named.add(source.power)
     return named
@@ -592,6 +610,8 @@ class Added:
     at_least: bool = False
     #: The parts of a meter in it measured more than the meter did.
     parts_over: bool = False
+    #: One of them gave a number.
+    known: bool = False
 
     def add(self, value: float | None) -> None:
         """Add a value; one that is not there makes the sum a lower bound."""
@@ -599,6 +619,16 @@ class Added:
             self.at_least = True
         else:
             self.value += value
+            self.known = True
+
+    def rounded(self, digits: int) -> float | None:
+        """Return the sum for an answer, None when not one meter gave a number.
+
+        At least nothing is not 0: it is not known.
+        """
+        if not self.known and self.at_least:
+            return None
+        return round(self.value, digits)
 
 
 @dataclass(slots=True)
@@ -1015,7 +1045,7 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
         },
         "areas": _rooms(placed, 3),
         "devices": {
-            device_id: {"kwh": round(added.value, 3), "at_least": added.at_least}
+            device_id: {"kwh": added.rounded(3), "at_least": added.at_least}
             for device_id, added in sorted(devices.items())
         },
         "sensors": {
@@ -1033,7 +1063,8 @@ def _totals(
 
     What is not placed is never below zero. When the meters place more than
     the home used, `over` says so: measured a moment apart, or a meter the
-    grid does not feed, like one behind a battery of its own.
+    grid does not feed, like one behind a battery of its own. When not one
+    meter has a number, what they place is not known: null, never 0.
     """
     if not adds_up:
         return {
@@ -1043,12 +1074,17 @@ def _totals(
             "over": False,
         }
     total = placed.total
+    # Not one meter with a number places nothing that is known.
+    placed_in_all = total.rounded(digits)
+    not_placed = (
+        None
+        if home is None or placed_in_all is None
+        else round(max(home - total.value, 0.0), digits)
+    )
     return {
-        "placed": round(total.value, digits),
+        "placed": placed_in_all,
         "placed_at_least": total.at_least,
-        "not_placed": None
-        if home is None
-        else round(max(home - total.value, 0.0), digits),
+        "not_placed": not_placed,
         "over": home is not None and total.value > home,
     }
 
@@ -1058,7 +1094,7 @@ def _rooms(placed: Placed, digits: int) -> list[dict[str, Any]]:
     return [
         {
             "area": area_id,
-            "value": round(added.value, digits),
+            "value": added.rounded(digits),
             "at_least": added.at_least,
             "parts_over": added.parts_over,
         }
@@ -1100,11 +1136,12 @@ class XrayEnergy:
         self.hass = hass
         self._unsubscribe: list[CALLBACK_TYPE] = []
         self._following_settings = False
-        # What the last answer named, and the devices it named, to tell a
-        # change that matters from one that does not.
+        # What the last answer named, and where, to tell a change that
+        # matters from one that does not.
         self._named: frozenset[str] = frozenset()
         self._areas: dict[str, str | None] = {}
-        self._devices: frozenset[str] = frozenset()
+        # By device, the devices with sensors whose room comes from it.
+        self._leans_on: dict[str, set[str]] = {}
 
     @callback
     def async_start(self) -> None:
@@ -1151,10 +1188,13 @@ class XrayEnergy:
         self._areas = {
             sensor.entity_id: sensor.area_id for sensor in energy.sensors.values()
         }
-        self._devices = frozenset(
-            sensor.device_id
-            for sensor in energy.sensors.values()
-            if sensor.device_id is not None
+        self._leans_on = _rooms_lean_on(
+            model,
+            {
+                sensor.device_id
+                for sensor in energy.sensors.values()
+                if sensor.device_id is not None
+            },
         )
         return energy
 
@@ -1205,9 +1245,13 @@ class XrayEnergy:
     def _async_device_changed(
         self, event: Event[dr.EventDeviceRegistryUpdatedData]
     ) -> None:
-        """Tick for a device with a sensor that measures, moved or switched off."""
+        """Tick for a device with a sensor that measures, moved or switched off.
+
+        Or a device such a sensor is in the room of: its parent, or a device
+        that is the same thing.
+        """
         data = event.data
-        if data["device_id"] not in self._devices:
+        if (leaning := self._leans_on.get(data["device_id"])) is None:
             return
         if data["action"] == "update" and _DEVICE_FIELDS.isdisjoint(data["changes"]):
             return
@@ -1216,11 +1260,31 @@ class XrayEnergy:
             area_id
             for entity_id, area_id in self._areas.items()
             if (entry := er.async_get(self.hass).async_get(entity_id)) is not None
-            and entry.device_id == data["device_id"]
+            and entry.device_id in leaning
         }
         if (device := dr.async_get(self.hass).async_get(data["device_id"])) is not None:
             areas.add(device.area_id)
         self._async_tick(areas)
+
+
+def _rooms_lean_on(model: Model, devices: Iterable[str]) -> dict[str, set[str]]:
+    """Return, by device, the devices given whose room comes from it.
+
+    A device is in its own room, or else in that of its parent, or of a
+    device that is the same thing (see `xray`). So moving one of those moves
+    the sensors of the device too.
+    """
+    leans_on: dict[str, set[str]] = defaultdict(set)
+    for device_id in devices:
+        leans_on[device_id].add(device_id)
+        if (device := model.devices.get(device_id)) is None:
+            continue
+        others = set(device.same_as)
+        if (parent := model.devices.get(device.part_of or "")) is not None:
+            others |= {parent.id, *parent.same_as}
+        for other in others:
+            leans_on[other].add(device_id)
+    return dict(leans_on)
 
 
 @callback

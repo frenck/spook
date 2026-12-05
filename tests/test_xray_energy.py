@@ -429,15 +429,17 @@ async def test_power_now_with_a_meter_without_a_number(
     energy = await async_get_xray_energy(hass).async_map()
     answer = power_answer(async_power_now(hass, energy), set_up=True)
 
+    # The dishwasher is the only meter in the kitchen with power: at least
+    # nothing is not a number.
     rooms = {room["area"]: room for room in answer["areas"]}
     assert rooms[energy_home["Kitchen"]] == {
         "area": energy_home["Kitchen"],
-        "value": 0.0,
+        "value": None,
         "at_least": True,
         "parts_over": False,
     }
     assert not rooms[energy_home["Meter cupboard"]]["at_least"]
-    assert sum(room["value"] for room in rooms.values()) == answer["placed"]
+    assert sum(room["value"] or 0.0 for room in rooms.values()) == answer["placed"]
 
 
 @pytest.mark.usefixtures("energy_home")
@@ -665,6 +667,103 @@ async def test_no_tick_for_a_value(
     await _settle(hass, freezer)
 
     assert not heard
+
+
+async def test_tick_when_an_energy_sensor_gets_statistics(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a state class that comes or goes ticks: today asks for it or not."""
+    _ = energy_home
+    registry = er.async_get(hass)
+    meter = registry.async_get_or_create(
+        "sensor", "test", "boiler_energy", original_device_class="energy"
+    )
+    energy = await async_get_xray_energy(hass).async_map()
+    assert not energy.sensors[meter.entity_id].statistics
+    heard = _ticks(hass)
+
+    registry.async_update_entity(
+        meter.entity_id, capabilities={"state_class": "total_increasing"}
+    )
+    await _settle(hass, freezer)
+
+    assert heard
+    assert "energy" in heard[-1][0]
+
+
+async def test_tick_when_the_parent_of_a_meter_moves(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a meter on a child device moves with its parent, and ticks.
+
+    The parent measures nothing itself. The child has no area of its own, so
+    it is where its parent is.
+    """
+    devices = dr.async_get(hass)
+    entry_id = hass.config_entries.async_entries("test")[0].entry_id
+    strip = devices.async_get_or_create(
+        config_entry_id=entry_id, identifiers={("test", "strip")}, name="Strip"
+    )
+    devices.async_update_device(strip.id, area_id=energy_home["Laundry"])
+    socket = devices.async_get_or_create_child(
+        config_entry_id=entry_id,
+        identifiers={("test", "socket")},
+        parent_device_id=strip.id,
+    )
+    er.async_get(hass).async_get_or_create(
+        "sensor",
+        "test",
+        "socket_power",
+        suggested_object_id="socket_power",
+        device_id=socket.id,
+        original_device_class="power",
+    )
+    energy = await async_get_xray_energy(hass).async_map()
+    assert energy.sensors["sensor.socket_power"].area_id == energy_home["Laundry"]
+    heard = _ticks(hass)
+
+    devices.async_update_device(strip.id, area_id=energy_home["Bathroom"])
+    await _settle(hass, freezer)
+
+    assert any("energy" in changed for changed, _areas in heard)
+    areas = set().union(*(areas for changed, areas in heard if "energy" in changed))
+    assert {energy_home["Laundry"], energy_home["Bathroom"]} <= areas
+
+
+async def test_power_measured_for_a_source_by_two_sensors(
+    hass: HomeAssistant, energy_home: dict[str, str]
+) -> None:
+    """Test the sensors behind a source's power are the source's, not a device's.
+
+    With a sensor per direction, or one the other way round, the energy
+    settings name a power sensor the energy integration makes. The user's
+    own sensors are in `power_config`.
+    """
+    entities = er.async_get(hass)
+    for object_id in ("grid_power_in", "grid_power_out"):
+        entities.async_get_or_create(
+            "sensor",
+            "test",
+            object_id,
+            suggested_object_id=object_id,
+            device_id=energy_home["Grid meter"],
+            original_device_class="power",
+        )
+    grid = {
+        **PREFERENCES["energy_sources"][0],
+        "stat_rate": "sensor.energy_grid_power",
+        "power_config": {
+            "stat_rate_from": "sensor.grid_power_in",
+            "stat_rate_to": "sensor.grid_power_out",
+        },
+    }
+    await async_set_energy_settings(hass, {**PREFERENCES, "energy_sources": [grid]})
+
+    energy = await async_get_xray_energy(hass).async_map()
+
+    assert energy.sensors["sensor.grid_power_in"].source
+    assert energy.sensors["sensor.grid_power_out"].source
+    assert energy.sources[0].device_id == energy_home["Grid meter"]
 
 
 @pytest.mark.usefixtures("home")

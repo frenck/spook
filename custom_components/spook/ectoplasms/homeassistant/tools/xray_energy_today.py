@@ -55,12 +55,16 @@ _NEXT = (
 def _biggest(
     model: Model, devices: dict[str, dict[str, Any]], limit: int
 ) -> list[JsonObjectType]:
-    """Return the devices that used the most today, by what their meters say."""
+    """Return the devices that used the most today, by what their meters say.
+
+    A device whose meters have no statistics today is not known, so not
+    named.
+    """
     found = sorted(
         (
             (row["kwh"], device_id, row)
             for device_id, row in devices.items()
-            if device_id in model.devices
+            if device_id in model.devices and row["kwh"] is not None
         ),
         key=lambda item: -item[0],
     )

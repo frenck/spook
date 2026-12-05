@@ -60,7 +60,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `at_least` when a meter there has no statistics today, and
         `parts_over` when the parts of a meter there measured more than it:
         then the rooms add up to more than `placed`. `devices`: by device,
-        what its meters measured in all (not their rest). `sensors`: energy
+        what its meters measured in all (not their rest). A room, a device
+        or `placed` where not one meter has statistics today is null, never
+        0 kWh. `sensors`: energy
         sensors the energy settings do not name, by entity, shown and never
         added up; null without statistics today.
         """
