@@ -249,7 +249,7 @@
     },
     {
       "name": "test_place_parts_of_a_meter_with_no_value",
-      "why": "A meter without a number between its parent and its own part. What its part measured is in it, so it comes off the parent too: else the part counts twice.",
+      "why": "A meter without a number between its parent and its own part. What its part measured is in it, so it comes off the parent too: else the part counts twice. Whatever the meter without a number used is in the parent as well, so the parent's rest is not known.",
       "meters": [
         { "energy": "sensor.house", "area": "cupboard", "part_of": null },
         {
@@ -269,7 +269,7 @@
         "sensor.oven": 30.0
       },
       "rests": {
-        "sensor.house": 70.0,
+        "sensor.house": null,
         "sensor.ground_floor": null,
         "sensor.oven": 30.0
       },
@@ -277,8 +277,8 @@
       "rooms": [
         {
           "area": "cupboard",
-          "value": 70.0,
-          "at_least": false,
+          "value": null,
+          "at_least": true,
           "parts_over": false
         },
         {
@@ -291,6 +291,45 @@
           "area": "kitchen",
           "value": 30.0,
           "at_least": false,
+          "parts_over": false
+        }
+      ],
+      "parts_over": []
+    },
+    {
+      "name": "test_place_a_part_with_no_value",
+      "why": "A part with nothing to give: whatever it used is in its parent, so the parent's rest is not known, never all the parent measured. The parent's room says at least over what it knows. The total stays the meters at the top.",
+      "meters": [
+        { "energy": "sensor.group", "area": "cupboard", "part_of": null },
+        {
+          "energy": "sensor.tv",
+          "area": "living_room",
+          "part_of": "sensor.group"
+        },
+        { "energy": "sensor.router", "area": "cupboard", "part_of": null }
+      ],
+      "values": {
+        "sensor.group": 500.0,
+        "sensor.tv": null,
+        "sensor.router": 10.0
+      },
+      "rests": {
+        "sensor.group": null,
+        "sensor.tv": null,
+        "sensor.router": 10.0
+      },
+      "total": { "value": 510.0, "at_least": false },
+      "rooms": [
+        {
+          "area": "cupboard",
+          "value": 10.0,
+          "at_least": true,
+          "parts_over": false
+        },
+        {
+          "area": "living_room",
+          "value": null,
+          "at_least": true,
           "parts_over": false
         }
       ],

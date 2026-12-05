@@ -37,6 +37,14 @@ _NO_RECORDER = (
     "The recorder could not answer right now, busy or too slow, so what was "
     "used today is not known. Try again in a moment."
 )
+_POWER_ONLY = (
+    "The energy settings name no energy sensor: the grid, solar panels or "
+    "battery there measure power only, and no individual device is set up. "
+    "Today's totals come from energy sensors, so what was used today is not "
+    "known, and it will not be until one is added to the energy settings "
+    "(Settings > Dashboards > Energy). spook__xray_power_now says what the "
+    "home uses right now."
+)
 _NOTHING_YET = (
     "No statistics are compiled today yet: the first come about five minutes "
     "past midnight. That is not 0 kWh, it is not known yet."
@@ -130,6 +138,9 @@ class SpookTool(AbstractSpookTool):
         }
         if not energy.set_up:
             data["no_energy_settings"] = _NO_SETTINGS
+            return ToolResult(data=data)
+        if not energy.meters and not any(source.energy for source in energy.sources):
+            data["not_known"] = _POWER_ONLY
             return ToolResult(data=data)
         if not today.statistics:
             data["not_known"] = _NO_RECORDER

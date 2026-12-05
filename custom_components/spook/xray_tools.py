@@ -343,16 +343,19 @@ ENERGY_COUNTING_DESCRIPTION = (
     "its own room, and only the rest stays in the room of the meter it is "
     "part of. The grid, solar panels and batteries are where the energy "
     "comes from, never part of a room. `at_least` means a meter there had "
-    "no number, so the real value is higher: say 'at least'. A room without "
+    "no number, or a part of one did, so its rest is not known: the real "
+    "value is higher, say 'at least'. A room without "
     "one meter with a number is null: not known, never 0. `parts_over` "
     "means the parts of a meter in that room measured more than the meter "
     "itself, measured a moment apart: its rest counts as 0. `home_missing` "
     "names the sources without a number, counted as 0 the way the energy "
     "dashboard counts them, like solar panels at night. Sensors the "
     "energy settings do not name are never added up: "
-    "`not_on_energy_dashboard` counts them, `rooms_not_counted` names the "
-    "rooms where only such sensors measure, and spook__energy_gaps lists "
-    "them."
+    "`not_on_energy_dashboard` counts them, and spook__energy_gaps lists "
+    "them. `rooms_not_counted` names the rooms where something measures, "
+    "but nothing the energy settings count for this answer: only such "
+    "sensors, or a meter that measures energy only when the answer is about "
+    "power now."
 )
 
 
