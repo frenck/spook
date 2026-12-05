@@ -93,8 +93,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "d3d2cb2297d5764f",
-      "source": "08691a9197fdfde1",
+      "hash": "10ac46940122ba24",
+      "source": "c270ad12ac614925",
       "glossary": {
         "area": "区域",
         "automation": "自动化",
@@ -213,8 +213,8 @@
     },
     {
       "id": "the-system",
-      "hash": "96d09622ab4a1cb3",
-      "source": "5e9b85c569b1afad",
+      "hash": "c61af459caabaee8",
+      "source": "e263f5ff777dec89",
       "glossary": {
         "restart": "重启",
         "list": "列表"
@@ -281,8 +281,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "1d2d472a1973f240",
-      "source": "6b02e41072cbe39d",
+      "hash": "35f66d035896bc5b",
+      "source": "bb5c5fd11c9ae190",
       "glossary": {
         "Statistics": "统计列表",
         "Settings": "设置",

@@ -87,8 +87,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "595387bae4245b85",
-      "source": "08691a9197fdfde1",
+      "hash": "4145449ff62fe503",
+      "source": "c270ad12ac614925",
       "glossary": {
         "area": "ruimte",
         "automation": "automatisering",
@@ -199,8 +199,8 @@
     },
     {
       "id": "the-system",
-      "hash": "b099f3629252d2b4",
-      "source": "5e9b85c569b1afad",
+      "hash": "c23440f12a23351e",
+      "source": "e263f5ff777dec89",
       "glossary": {
         "restart": "herstarten"
       },
@@ -261,8 +261,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "26f6e8b34232eedc",
-      "source": "6b02e41072cbe39d",
+      "hash": "a36ce6c7baa8f0c4",
+      "source": "bb5c5fd11c9ae190",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",

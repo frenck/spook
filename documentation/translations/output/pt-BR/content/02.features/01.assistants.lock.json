@@ -88,8 +88,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "a72334024af3f750",
-      "source": "08691a9197fdfde1",
+      "hash": "9f27996b8656cbcd",
+      "source": "c270ad12ac614925",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -201,8 +201,8 @@
     },
     {
       "id": "the-system",
-      "hash": "aff995934aba3000",
-      "source": "5e9b85c569b1afad",
+      "hash": "0312c34b7de4ad2d",
+      "source": "e263f5ff777dec89",
       "glossary": {
         "restart": "reiniciar"
       },
@@ -263,8 +263,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "a8db01c914353e27",
-      "source": "6b02e41072cbe39d",
+      "hash": "2a42111959fdf427",
+      "source": "bb5c5fd11c9ae190",
       "glossary": {
         "Statistics": "Estatísticas",
         "Settings": "Configurações",

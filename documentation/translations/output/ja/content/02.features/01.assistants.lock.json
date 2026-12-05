@@ -94,8 +94,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "e564af766444ed1f",
-      "source": "08691a9197fdfde1",
+      "hash": "458579123cf93425",
+      "source": "c270ad12ac614925",
       "glossary": {
         "area": "エリア",
         "automation": "オートメーション",
@@ -214,8 +214,8 @@
     },
     {
       "id": "the-system",
-      "hash": "42529134061594fa",
-      "source": "5e9b85c569b1afad",
+      "hash": "0bd499bc58a49146",
+      "source": "e263f5ff777dec89",
       "glossary": {
         "restart": "再起動",
         "list": "リスト"
@@ -284,8 +284,8 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "75bcdee99872b8b3",
-      "source": "6b02e41072cbe39d",
+      "hash": "b51a9d996df8c990",
+      "source": "bb5c5fd11c9ae190",
       "glossary": {
         "Statistics": "統計",
         "Settings": "設定",
