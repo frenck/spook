@@ -168,18 +168,26 @@ const ROLE_ORDER: readonly EnergyRole[] = [
 
 /**
  * What sensors the energy settings do not count read, shown where they
- * sit: the biggest of them. A reading, never what a device uses: never
- * added up, never ranked. The one place that decides whether such a
- * sensor shows its number at all.
+ * sit: the biggest of them, at least that when one has no number. A
+ * reading, never what a device uses: never added up, never ranked. The
+ * one place that decides whether such a sensor shows its number at all.
  */
 export const uncountedReading = (
   sensors: readonly string[],
   values: ReadonlyMap<string, number | null>,
-): number | null => {
+): { value: number | null; atLeast: boolean } => {
   const known = sensors
     .map((sensor) => values.get(sensor) ?? null)
     .filter((value) => value !== null);
-  return known.length > 0 ? Math.max(...known) : null;
+  if (known.length === 0) {
+    return { value: null, atLeast: false };
+  }
+  return {
+    value: Math.max(...known),
+    atLeast: sensors.some(
+      (sensor) => values.has(sensor) && values.get(sensor) === null,
+    ),
+  };
 };
 
 /**
@@ -311,27 +319,27 @@ export const readEnergyRoom = (
         // Counted for its energy only, with a power sensor the settings
         // leave out: what that reads shows, it never uses.
         if (now && taking.length === 0 && value === null) {
-          value = uncountedReading(
+          ({ value, atLeast } = uncountedReading(
             sensors
               .filter((sensor) => sensor.kind === "power")
               .map((sensor) => sensor.entity_id),
             now.watts,
-          );
+          ));
           reads = value !== null;
         }
       } else if (role === "not_counted") {
         // What it reads, where it sits: never what it uses.
-        value = now
+        ({ value, atLeast } = now
           ? uncountedReading(
               sensors
                 .filter((sensor) => sensor.kind === "power")
                 .map((sensor) => sensor.entity_id),
               now.watts,
             )
-          : uncountedReading([...leads], notCountedToday);
+          : uncountedReading([...leads], notCountedToday));
         // One of its energy sensors without statistics today: what the
         // others read is a lower bound.
-        atLeast =
+        atLeast ||=
           value !== null &&
           !now &&
           [...leads].some((lead) => notCountedMissing.has(lead));

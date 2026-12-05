@@ -556,6 +556,10 @@ export const devicesNow = (
     }
   }
   const partOf = partOfNow(energy);
+  // A source's sensor gives or takes: it covers nothing.
+  const covering = new Map(
+    [...watts].filter(([entityId]) => !sensorOf.get(entityId)?.source),
+  );
 
   // Twins are one device: their sensors go together before anything adds up.
   const sensorsOf = new Map<string, string[]>();
@@ -580,7 +584,7 @@ export const devicesNow = (
         !sensor.source &&
         (on.length === 0 ||
           !on.every((meter) =>
-            coveredNow(meter, meters, partOf, watts, deviceOf),
+            coveredNow(meter, meters, partOf, covering, deviceOf),
           ))
       );
     });
@@ -595,7 +599,9 @@ export const devicesNow = (
     // Only what adds: a tariff meter that its meter covers names nothing.
     const names = adding.flatMap((entityId) =>
       (metersOf.get(entityId) ?? [])
-        .filter((meter) => !coveredNow(meter, meters, partOf, watts, deviceOf))
+        .filter(
+          (meter) => !coveredNow(meter, meters, partOf, covering, deviceOf),
+        )
         .map((meter) => meter.name),
     );
     used.set(device, {

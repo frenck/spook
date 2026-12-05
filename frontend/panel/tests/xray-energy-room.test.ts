@@ -264,6 +264,34 @@ describe("readEnergyRoom", () => {
     expect(label).not.toContain("xray.energy.room.device.value");
   });
 
+  it("says at least on a reading when one of its sensors has no number", () => {
+    const energy = structuredClone(ENERGY);
+    energy.sensors.push({
+      ...energy.sensors[1]!,
+      entity_id: "sensor.fridge_power",
+      kind: "power",
+    });
+    energy.sensors.push({
+      ...energy.sensors[1]!,
+      entity_id: "sensor.fridge_power_2",
+      kind: "power",
+    });
+    energy.devices.fridge = {
+      its_power: ["sensor.fridge_power", "sensor.fridge_power_2"],
+      energy: [],
+    };
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.fridge_power": power("sensor.fridge_power", "100"),
+      "sensor.fridge_power_2": power("sensor.fridge_power_2", "unavailable"),
+    });
+
+    expect(
+      reading.devices.find((device) => device.tile.id === "fridge"),
+    ).toMatchObject({ role: "not_counted", value: 100, atLeast: true });
+  });
+
   it("says what uses the most by the name the energy settings give it", () => {
     // A heat pump on a channel of the plug's meter, named in the settings.
     const energy = structuredClone(ENERGY);

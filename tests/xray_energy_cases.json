@@ -865,6 +865,62 @@
           "name": "Heat pump"
         }
       }
+    },
+    {
+      "name": "test_devices_now[a source's sensor covers nothing]",
+      "why": "A meter whose power is the grid's sensor gives or takes: the counted channel under it still uses what it measures.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.grid_power",
+          "device": "meter",
+          "counted": true,
+          "source": true
+        },
+        {
+          "entity_id": "sensor.heat_pump_power",
+          "device": "meter",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.grid_energy",
+          "power": "sensor.grid_power",
+          "device": "meter",
+          "name": null,
+          "part_of_now": null
+        },
+        {
+          "energy": "sensor.heat_pump_energy",
+          "power": "sensor.heat_pump_power",
+          "device": "meter",
+          "name": "Heat pump",
+          "part_of_now": "sensor.grid_energy"
+        }
+      ],
+      "sources": [
+        {
+          "type": "grid",
+          "device": "meter"
+        }
+      ],
+      "its_power": {
+        "meter": ["sensor.grid_power", "sensor.heat_pump_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.grid_power": 789.0,
+        "sensor.heat_pump_power": 1200.0
+      },
+      "users": {
+        "meter": {
+          "value": 1200.0,
+          "at_least": false,
+          "name": "Heat pump"
+        }
+      }
     }
   ]
 }

@@ -1200,6 +1200,21 @@ class DeviceNow:
     name: str | None
 
 
+def _covers_now(
+    energy: EnergyMap, watts: Mapping[str, float | None], meter: Meter
+) -> bool:
+    """Return whether a meter above has a number now to cover what it holds.
+
+    A source's sensor gives or takes: it covers nothing.
+    """
+    sensor = energy.sensors.get(meter.power or "")
+    return (
+        meter.power is not None
+        and watts.get(meter.power) is not None
+        and not (sensor is not None and sensor.source)
+    )
+
+
 def devices_now(
     energy: EnergyMap, watts: Mapping[str, float | None]
 ) -> dict[str, DeviceNow]:
@@ -1236,7 +1251,7 @@ def devices_now(
                 energy,
                 meter,
                 lambda up: up.part_of_now,
-                lambda up: up.power is not None and watts.get(up.power) is not None,
+                lambda up: _covers_now(energy, watts, up),
                 lambda up: device_of(up.power),
             )
             for meter in meters
