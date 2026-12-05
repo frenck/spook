@@ -8,7 +8,7 @@ Documentation: https://www.home-assistant.io/common-tasks/general/updating/ and 
 
 Spook's tools for this: `spook__list_updates`, `spook__release_notes`, `spook__install_update`, `spook__skip_update`, `spook__list_backups`, `spook__create_backup`, `spook__app_search`, `spook__app_info`, `spook__app_install`, `spook__app_set_options`, `spook__app_set_settings`, `spook__app_stats`, `spook__app_uninstall`, `spook__marketplace_search`, `spook__marketplace_info`, `spook__marketplace_installed`, `spook__marketplace_install`, `spook__marketplace_set_version`, `spook__marketplace_uninstall`, `spook__marketplace_add_repository`, `spook__marketplace_warnings`, `spook__xray_single_points`.
 
-See also: [Changing and removing](guide-changing.md), [Devices and networks](guide-devices_and_networks.md), [Energy](guide-energy.md).
+See also: [Setting up a home](guide-setup.md), [Changing and removing](guide-changing.md), [Devices and networks](guide-devices_and_networks.md), [Energy](guide-energy.md).
 
 - **Write:** Install an update only when the person asks. Read the release notes with them first, with spook__release_notes, and for Home Assistant itself the backward-incompatible changes.
 

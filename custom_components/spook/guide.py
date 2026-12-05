@@ -43,8 +43,9 @@ GUIDES_PATH: Final = Path(__file__).parent / "guides"
 START_FILE: Final = "start.yaml"
 
 # The topics, in the order of the work: what an automation is and the first
-# decision about it, its parts, what it is built from, what is around it,
-# and how to change and test it. Every one is a file in `guides/`.
+# decision about it, its parts, what it is built from, what is around it
+# (from setting the home up on), and how to change and test it. Every one is
+# a file in `guides/`.
 TOPICS: Final = (
     "automations",
     "idempotent",
@@ -64,6 +65,7 @@ TOPICS: Final = (
     "dashboards",
     "template_entities",
     "blueprints",
+    "setup",
     "naming",
     "organizing",
     "energy",

@@ -32,6 +32,8 @@ from homeassistant.components.diagnostics import REDACTED
 from homeassistant.loader import async_get_integration
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
@@ -80,9 +82,11 @@ _SECRET_IN_TEXT: Final = re.compile(
 # A user and password in a URL, `http://admin:hunter2@192.168.1.2`. Up to
 # the last `@` before the path: a password can hold an `@`, `?` or `#` of its
 # own. An `@` in a query cuts away more than a login, which is the safe side.
-# The scheme is optional: `//admin:hunter2@hub` is a URL too.
+# The scheme is optional: `//admin:hunter2@hub` is a URL too. A scheme only
+# starts where a word does: tried at every letter of a long word, the match
+# would take quadratic time.
 _URL_LOGIN: Final = re.compile(
-    r"(?P<scheme>(?:[a-z][a-z0-9+.-]*:)?//)[^/\s]*@", re.IGNORECASE
+    r"(?P<scheme>(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:)?//)[^/\s]*@", re.IGNORECASE
 )
 
 # A query value of a URL, `?access_token=abc`, or one in its fragment,
@@ -98,6 +102,35 @@ _QUERY_VALUE: Final = re.compile(
 _HEADER_LINE: Final = re.compile(
     r"^(?P<lead>[ \t]*(?P<name>[\w-]+)[ \t]*:[ \t]*)\S[^\r\n]*", re.MULTILINE
 )
+
+# A key inside a logged mapping or JSON, `{"password": "x"}` or
+# `{'X-Api-Key': 'x'}`, up to where its value starts. Whether the key is a
+# secret is up to the same check as a key.
+_MAPPING_KEY: Final = re.compile(
+    r"""(?P<quote>["'])(?P<name>[^"'\r\n]+)(?P=quote)\s*[:=]\s*"""
+)
+
+# A key of a key=value pair in a log line, `password=hunter2 user=admin`,
+# up to where its value starts.
+_PAIR_KEY: Final = re.compile(r"(?<![?&;#\w.-])(?P<name>[A-Za-z_][\w.-]*)=")
+
+# Where an unquoted value ends: at a space, or what ends the item.
+_MAPPING_UNQUOTED: Final = re.compile(r"[^\s,}\]]*")
+_PAIR_UNQUOTED: Final = re.compile(r"[^\s,;&]*")
+
+# A quoted value can come with the prefix Python logs bytes or a raw text
+# with: `b"open sesame"`.
+_STRING_PREFIX: Final = re.compile(r"""[bBrRuU]{0,2}(?=["'])""")
+
+# What a scan inside a quoted value stops at: its quote, an escape, or the
+# end of the line, which a quoted value in a log line does not run past.
+_QUOTED_STOP: Final = {
+    '"': re.compile(r'["\\\n]'),
+    "'": re.compile(r"['\\\n]"),
+}
+
+# What a scan inside a mapping or a list stops at.
+_CONTAINER_STOP: Final = re.compile(r"""[\[\]{}()"'\\]""")
 
 # About 5,000 tokens. Big enough for most integrations whole, small enough
 # that one with a device list of its own does not fill the conversation.
@@ -124,16 +157,172 @@ def _secret_in_text(found: re.Match[str]) -> str:
     return f"{kept}{REDACTED}"
 
 
-def _without_secrets_in_text(text: str) -> str:
-    """Return a text without the secrets it can carry in a URL, or as a whole."""
+def _quoted_end(text: str, start: int) -> tuple[int, bool]:
+    """Return where the quoted value at start ends, and whether it is closed.
+
+    A backslash is taken together with what it escapes. Unclosed, it runs
+    to the end of the line. Each character is looked at once.
+    """
+    stop = _QUOTED_STOP[text[start]]
+    position = start + 1
+    while (found := stop.search(text, position)) is not None:
+        if found[0] == "\\":
+            position = found.end() + 1
+            continue
+        if found[0] == "\n":
+            return found.start(), False
+        return found.end(), True
+    return len(text), False
+
+
+def _escaped_quoted_end(text: str, start: int, quote: str) -> tuple[int, bool]:
+    r"""Return where a value in JSON that was encoded twice ends, and if it does.
+
+    The text is read in two layers. The outer one turns `\x` into `x`. The
+    inner one sees those characters: a backslash escapes what follows it, and
+    an unescaped quote closes the value. So `\\\"` is a quote inside the
+    value, and `\"` is the end. One pass, forward only.
+    """
+    escaping = False
+    position = start
+    length = len(text)
+    while position < length:
+        character = text[position]
+        if character == "\\" and position + 1 < length:
+            character = text[position + 1]
+            position += 2
+        else:
+            position += 1
+
+        if escaping:
+            escaping = False
+        elif character == "\\":
+            escaping = True
+        elif character == quote:
+            return position, True
+
+    return length, False
+
+
+def _container_end(text: str, start: int) -> int:
+    """Return where the mapping, list or tuple that opens at start ends.
+
+    Brackets inside a quoted value do not count. Unclosed, it runs to the
+    end of the text: the rest is what it holds.
+    """
+    depth = 0
+    position = start
+    while (found := _CONTAINER_STOP.search(text, position)) is not None:
+        character = found[0]
+        position = found.end()
+        if character in "[{(":
+            depth += 1
+        elif character in "]})":
+            depth -= 1
+            if depth == 0:
+                return position
+        elif character == "\\":
+            escaped = text[position : position + 1]
+            if escaped not in ('"', "'"):
+                position += 1
+                continue
+
+            # A string in JSON that was encoded twice: a bracket in it does
+            # not count either.
+            position, closed = _escaped_quoted_end(text, position + 1, escaped)
+            if not closed:
+                return len(text)
+        else:
+            position, closed = _quoted_end(text, found.start())
+            if not closed:
+                return len(text)
+    return len(text)
+
+
+def _without_secret_values(
+    text: str,
+    key: re.Pattern[str],
+    unquoted: re.Pattern[str],
+    is_secret: Callable[[str], bool],
+) -> str:
+    """Return a text with the value of every key named like a secret redacted.
+
+    A quoted value goes whole, and a mapping or a list goes whole too. The
+    keys inside a quoted value, a mapping or a list under a key that is no
+    secret are judged on their own. Every scan moves forward only, so a text takes linear time,
+    however its quotes and backslashes fall.
+    """
+    kept: list[str] = []
+    position = 0
+    while (found := key.search(text, position)) is not None:
+        start = found.end()
+        kept.append(text[position:start])
+        position = start
+        # An escaped key, `\"code\"`, is read with the backslash before its
+        # closing quote; the name is what comes before it.
+        secret = is_secret(found["name"].rstrip("\\"))
+
+        if (prefix := _STRING_PREFIX.match(text, start)) is not None:
+            quote_at = prefix.end()
+            if not secret:
+                # The quoted text of a key that is no secret can hold a key
+                # that is, like `message="login password=hunter2"`: keep
+                # only its opening, and judge what is inside on its own.
+                position = quote_at + 1
+                kept.append(text[start:position])
+                continue
+
+            position, closed = _quoted_end(text, quote_at)
+            if closed:
+                quote = text[quote_at]
+                kept.append(f"{text[start:quote_at]}{quote}{REDACTED}{quote}")
+            else:
+                kept.append(REDACTED)
+            continue
+
+        # A value in JSON that was encoded twice, `{\"password\": \"a b\"}`:
+        # its quotes are escaped, and it ends at the escaped quote that
+        # closes it, not one that is part of the value.
+        escaped = text[start : start + 2]
+        if secret and escaped in ('\\"', "\\'"):
+            position, closed = _escaped_quoted_end(text, start + 2, escaped[1])
+            kept.append(f"{escaped}{REDACTED}{escaped}" if closed else REDACTED)
+            continue
+
+        if text[start : start + 1] in ("{", "[", "("):
+            if secret:
+                kept.append(REDACTED)
+                position = _container_end(text, start)
+            continue
+
+        position = unquoted.match(text, start).end()  # type: ignore[union-attr]
+        if secret and position > start:
+            kept.append(REDACTED)
+        else:
+            kept.append(text[start:position])
+
+    kept.append(text[position:])
+    return "".join(kept)
+
+
+def _without_secrets_in_text(
+    text: str, also_secret: Callable[[str], bool] | None = None
+) -> str:
+    """Return a text without the secrets it can carry in a URL, or as a whole.
+
+    Also secret adds names to judge as a secret, on top of the usual check.
+    """
     if _SECRET_VALUE.match(text.strip()):
         return REDACTED
+
+    def _is_secret(name: str) -> bool:
+        return _is_secret_key(name) or (also_secret is not None and also_secret(name))
 
     text = _SECRET_IN_TEXT.sub(_secret_in_text, text)
     text = _URL_LOGIN.sub(rf"\g<scheme>{REDACTED}@", text)
 
     def _header_line(found: re.Match[str]) -> str:
-        if not _is_secret_key(found["name"]):
+        if not _is_secret(found["name"]):
             return found[0]
         return f"{found['lead']}{REDACTED}"
 
@@ -141,11 +330,26 @@ def _without_secrets_in_text(text: str) -> str:
 
     def _query_value(found: re.Match[str]) -> str:
         # Judged decoded: `p%61ssword` is a password all the same.
-        if not _is_secret_key(unquote_plus(found["name"])):
+        if not _is_secret(unquote_plus(found["name"])):
             return found[0]
         return f"{found['lead']}{found['name']}={REDACTED}"
 
-    return _QUERY_VALUE.sub(_query_value, text)
+    text = _QUERY_VALUE.sub(_query_value, text)
+    text = _without_secret_values(text, _MAPPING_KEY, _MAPPING_UNQUOTED, _is_secret)
+    return _without_secret_values(text, _PAIR_KEY, _PAIR_UNQUOTED, _is_secret)
+
+
+def text_without_secrets(
+    text: str, also_secret: Callable[[str], bool] | None = None
+) -> str:
+    """Return a text, like a log line, without the secrets it can carry.
+
+    The check a text value of diagnostics goes through: logins in URLs,
+    authorization headers, tokens, and query values, mapping keys and
+    key=value pairs named like a secret. Also secret adds names of its own
+    to that check, like the names a lock takes a code under.
+    """
+    return _without_secrets_in_text(text, also_secret)
 
 
 def _key_without_secrets(key: object, taken: Mapping[str, Any]) -> str:

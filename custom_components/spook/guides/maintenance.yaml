@@ -32,6 +32,7 @@ tools:
   - spook__marketplace_warnings
   - spook__xray_single_points
 see_also:
+  - setup
   - changing
   - devices_and_networks
   - energy

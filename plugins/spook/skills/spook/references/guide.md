@@ -26,6 +26,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 
 ## Always
 
+- Setting up a home, or rebuilding one: read the setup topic first. The order of the work saves redoing it.
 - Look before writing: find the real entity IDs, never guess one from a name.
 - Say in plain words what it will do, and which devices will act, before saving anything that is not trivial.
 - Read what spook__save_config reports back: it checks and lints what it saves. Check a dashboard draft with spook__check_draft before saving it.
@@ -79,6 +80,7 @@ Decide first what kind of automation this is. An idempotent automation keeps som
 - [Dashboards](guide-dashboards.md): How a view is built today: sections, heading and tile cards, features, badges, visibility and actions, and what Spook's tools can and cannot do.
 - [Template entities](guide-template_entities.md): For advising a person on a template sensor or binary sensor: the format of today, availability before a default, and what was removed. Spook does not write YAML itself.
 - [Blueprints](guide-blueprints.md): When a blueprint fits, and the rules for inputs when helping a person write one. Short: Spook cannot save a blueprint.
+- [Setting up a home](guide-setup.md): The order to set up or rebuild a home, and why: a backup, the network and the radios, floors and areas, devices in their areas, names, people, and only then automations. Plus when a device needs pairing again, and when it does not.
 - [Naming](guide-naming.md): What to call an automation, a script, a step and an entity, and why an entity ID is never an assistant's to change.
 - [Organizing](guide-organizing.md): Where floors, areas, labels and categories each fit, so a house stays easy to find your way in and easy to automate.
 - [Energy](guide-energy.md): What goes on the energy dashboard and how: a meter the device has, an energy sensor made from its power, or an estimate when nothing is measured. And how never to count the same energy twice.

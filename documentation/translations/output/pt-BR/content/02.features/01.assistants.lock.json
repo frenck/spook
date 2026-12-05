@@ -88,8 +88,8 @@
     },
     {
       "id": "your-home-at-a-glance",
-      "hash": "7f48265346794430",
-      "source": "71b0bb6750b95afc",
+      "hash": "9f27996b8656cbcd",
+      "source": "c270ad12ac614925",
       "glossary": {
         "area": "área",
         "automation": "automação",
@@ -112,13 +112,14 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "7cdaf1383a67032d",
-      "source": "728448c6d4cbac2d",
+      "hash": "ecfcb49504ecbe37",
+      "source": "6bd3353c7d7a4993",
       "glossary": {
         "action": "ação",
         "AI agent": "agente de IA",
         "automation": "automação",
         "condition": "condição",
+        "device": "dispositivo",
         "entity": "entidade",
         "repair": "reparo",
         "restart": "reiniciar",
@@ -199,6 +200,16 @@
       "date": "2026-12-04"
     },
     {
+      "id": "the-system",
+      "hash": "0312c34b7de4ad2d",
+      "source": "e263f5ff777dec89",
+      "glossary": {
+        "restart": "reiniciar"
+      },
+      "model": "manual",
+      "date": "2026-12-05"
+    },
+    {
       "id": "the-marketplace",
       "hash": "a7b69d6a25ccf49e",
       "source": "dfb173696d8c14ab",
@@ -212,8 +223,8 @@
     },
     {
       "id": "people-users-and-zones",
-      "hash": "cbd1931da16b0a63",
-      "source": "d9257a1766d2d8e2",
+      "hash": "d6c809dae5a8916f",
+      "source": "06e1fea1bbd6805c",
       "glossary": {
         "device": "dispositivo",
         "user": "usuário"
@@ -252,24 +263,26 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "48e4f3ddda7201f2",
-      "source": "c5c9a41fbef33461",
+      "hash": "2a42111959fdf427",
+      "source": "bb5c5fd11c9ae190",
       "glossary": {
         "Statistics": "Estatísticas",
         "Settings": "Configurações",
         "dashboard": "dashboard",
+        "debug logging": "log de depuração",
         "diagnostics": "diagnósticos",
         "entity": "entidade",
         "integration": "integração",
+        "logs": "logs",
         "state": "estado"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "radios",
-      "hash": "94cb02ee521033b3",
-      "source": "2ebb3cb35689040c",
+      "hash": "e59bead2b0d39eaa",
+      "source": "47b0bc4844d6e3ba",
       "glossary": {
         "Ping device": "Fazer ping no dispositivo",
         "Re-interview device": "Reentrevistar dispositivo",
@@ -279,7 +292,7 @@
         "integration": "integração",
         "state": "estado"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-05"
     },
     {
