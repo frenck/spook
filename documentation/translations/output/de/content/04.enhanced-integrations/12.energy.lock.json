@@ -21,13 +21,14 @@
     },
     {
       "id": "intro",
-      "hash": "6acc89c42a85294c",
-      "source": "d582f680fa3b03dd",
+      "hash": "150941df932fb823",
+      "source": "e2090cac79f73910",
       "glossary": {
         "Settings": "Einstellungen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "automation": "Automation",
         "dashboard": "Dashboard",
         "device": "Gerät",
@@ -37,7 +38,7 @@
         "script": "Skript"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

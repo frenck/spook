@@ -21,6 +21,7 @@
 # - snooze: Spook's own action name, "Posponer".
 terms:
   action: acción
+  AI agent: agente de IA
   alert: alerta
   area: área
   attribute: atributo

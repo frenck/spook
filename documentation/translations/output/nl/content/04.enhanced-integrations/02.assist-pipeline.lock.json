@@ -16,17 +16,18 @@
     },
     {
       "id": "intro",
-      "hash": "5401e9dc566b051b",
-      "source": "2165c2400856a78f",
+      "hash": "45224a52ee45a276",
+      "source": "83d78792ffe7af65",
       "glossary": {
         "Settings": "Instellingen",
         "Voice assistants": "Spraakassistenten",
         "action": "actie",
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "integration": "integratie"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

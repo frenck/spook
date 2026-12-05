@@ -16,10 +16,11 @@
     },
     {
       "id": "intro",
-      "hash": "234cebf085feef75",
-      "source": "a77d600fbf1b943e",
+      "hash": "e6e69d6bec8c69c5",
+      "source": "642e650b370a7d8e",
       "glossary": {
         "action": "动作",
+        "AI agent": "AI 智能体",
         "automation": "自动化",
         "integration": "集成",
         "script": "脚本",
@@ -27,7 +28,7 @@
         "tools": "工具"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

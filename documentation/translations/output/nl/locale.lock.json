@@ -584,9 +584,9 @@
       "date": "2026-11-25"
     },
     "hub.assistants": {
-      "hash": "cb4b6bdd2e56f588",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "d92b552f01cbc746",
+      "model": "manual",
+      "date": "2026-12-05"
     },
     "hub.assistantsCount": {
       "hash": "812ff3d8446c008c",
@@ -594,9 +594,9 @@
       "date": "2026-11-25"
     },
     "hub.assistantsText": {
-      "hash": "c812032a32668136",
-      "model": "manual-pilot",
-      "date": "2026-11-25"
+      "hash": "45cd73a0992f5abe",
+      "model": "manual",
+      "date": "2026-12-05"
     },
     "hub.themes": {
       "hash": "0a0fd6a1f21bf3a8",

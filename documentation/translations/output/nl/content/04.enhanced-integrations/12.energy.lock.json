@@ -21,13 +21,14 @@
     },
     {
       "id": "intro",
-      "hash": "1b38cc5ce7b91a1d",
-      "source": "d582f680fa3b03dd",
+      "hash": "33a2d4d269e4adc0",
+      "source": "e2090cac79f73910",
       "glossary": {
         "Settings": "Instellingen",
         "Dashboards": "Dashboards",
         "Energy": "Energie",
         "action": "actie",
+        "AI agent": "AI-agent",
         "automation": "automatisering",
         "dashboard": "dashboard",
         "device": "apparaat",
@@ -37,7 +38,7 @@
         "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

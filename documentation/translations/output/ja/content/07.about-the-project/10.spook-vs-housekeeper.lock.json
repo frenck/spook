@@ -28,10 +28,11 @@
     },
     {
       "id": "what-housekeeper-does",
-      "hash": "c700bbcf18c73632",
-      "source": "08d8eb06677cf246",
+      "hash": "fd883a765e58cca8",
+      "source": "ae7ade41e6181baf",
       "glossary": {
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "area": "エリア",
         "automation": "オートメーション",
         "custom integration": "カスタム統合",
@@ -45,8 +46,8 @@
         "repairs dashboard": "修復ページ",
         "script": "スクリプト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "what-spook-does",
@@ -78,11 +79,12 @@
     },
     {
       "id": "spook-and-housekeeper-compared",
-      "hash": "4852de3209e89a84",
-      "source": "8047cdea27e6a857",
+      "hash": "53867a623e9be19b",
+      "source": "edfe23b213eabcfd",
       "glossary": {
         "Ignore": "無視",
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "area": "エリア",
         "attribute": "属性",
         "automation": "オートメーション",
@@ -101,8 +103,8 @@
         "trigger": "トリガー",
         "list": "リスト"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-03"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "when-housekeeper-is-the-better-pick",

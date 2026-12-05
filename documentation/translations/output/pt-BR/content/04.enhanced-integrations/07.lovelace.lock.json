@@ -75,8 +75,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "9a4b80be968d75ba",
-      "source": "f0cdac1120c40490",
+      "hash": "0672b150424c882c",
+      "source": "4629937194af975e",
       "glossary": {
         "Add action": "Adicionar ação",
         "Configuration": "Configuração",
@@ -85,6 +85,7 @@
         "Type": "Tipo",
         "Required": "Obrigatório",
         "action": "ação",
+        "AI agent": "agente de IA",
         "attribute": "atributo",
         "automation": "automação",
         "dashboard": "dashboard",
@@ -99,7 +100,7 @@
         "string": "texto"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "create-a-dashboard",

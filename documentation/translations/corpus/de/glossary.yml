@@ -16,6 +16,7 @@
 #   in Spook.
 terms:
   action: Aktion
+  AI agent: KI-Agent
   alert: Alert
   area: Bereich
   attribute: Attribut

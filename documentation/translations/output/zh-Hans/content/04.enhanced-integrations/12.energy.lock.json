@@ -21,13 +21,14 @@
     },
     {
       "id": "intro",
-      "hash": "8c84754b8187dc62",
-      "source": "d582f680fa3b03dd",
+      "hash": "583e728a752d8326",
+      "source": "e2090cac79f73910",
       "glossary": {
         "Settings": "设置",
         "Dashboards": "仪表盘",
         "Energy": "能源",
         "action": "动作",
+        "AI agent": "AI 智能体",
         "automation": "自动化",
         "dashboard": "仪表盘",
         "device": "设备",
@@ -39,7 +40,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

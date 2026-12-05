@@ -89,8 +89,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "ca93b7142ac71e44",
-      "source": "f0cdac1120c40490",
+      "hash": "a7defef5cc7b861f",
+      "source": "4629937194af975e",
       "glossary": {
         "Add action": "アクションを追加",
         "Configuration": "設定",
@@ -99,6 +99,7 @@
         "Type": "タイプ",
         "Required": "必須",
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "attribute": "属性",
         "automation": "オートメーション",
         "dashboard": "ダッシュボード",
@@ -129,7 +130,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "create-a-dashboard",

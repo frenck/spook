@@ -16,17 +16,18 @@
     },
     {
       "id": "intro",
-      "hash": "27c9b89e6e435856",
-      "source": "2d837a749b146a99",
+      "hash": "bfbfaf3f7e447add",
+      "source": "43a6c6af38ecd46c",
       "glossary": {
         "action": "actie",
+        "AI agent": "AI-agent",
         "area": "ruimte",
         "automation": "automatisering",
         "integration": "integratie",
         "template": "template"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

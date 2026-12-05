@@ -16,12 +16,13 @@
     },
     {
       "id": "intro",
-      "hash": "a8c5ecc000f759ea",
-      "source": "ce8a31805e225780",
+      "hash": "b4d7bfabb1ddb4b8",
+      "source": "3b87b4cb3def80f1",
       "glossary": {
         "Settings": "設定",
         "System": "システム",
         "action": "アクション",
+        "AI agent": "AIエージェント",
         "automation": "オートメーション",
         "integration": "統合",
         "script": "スクリプト",
@@ -29,7 +30,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

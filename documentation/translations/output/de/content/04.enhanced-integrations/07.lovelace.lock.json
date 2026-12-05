@@ -72,8 +72,8 @@
     },
     {
       "id": "save-configuration",
-      "hash": "c2ed34c95aff473a",
-      "source": "f0cdac1120c40490",
+      "hash": "76559c4bedbe2228",
+      "source": "4629937194af975e",
       "glossary": {
         "Add action": "Aktion hinzufügen",
         "Configuration": "Konfiguration",
@@ -82,6 +82,7 @@
         "Type": "Typ",
         "Required": "Erforderlich",
         "action": "Aktion",
+        "AI agent": "KI-Agent",
         "attribute": "Attribut",
         "automation": "Automation",
         "dashboard": "Dashboard",
@@ -94,7 +95,7 @@
         "user": "Benutzer"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "create-a-dashboard",

@@ -17,10 +17,11 @@
     },
     {
       "id": "intro",
-      "hash": "34cb5da26b27d428",
-      "source": "2d837a749b146a99",
+      "hash": "1a659685864f759a",
+      "source": "43a6c6af38ecd46c",
       "glossary": {
         "action": "action",
+        "AI agent": "agent IA",
         "area": "pièce",
         "automation": "automatisation",
         "integration": "intégration",
@@ -29,7 +30,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "actions",

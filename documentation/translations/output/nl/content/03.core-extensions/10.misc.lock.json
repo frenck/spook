@@ -142,8 +142,8 @@
     },
     {
       "id": "list-devices-and-entities",
-      "hash": "455af60ec9c25490",
-      "source": "e0f56d23db030b13",
+      "hash": "e01c6871367ca7fb",
+      "source": "1321392c2da49d3c",
       "glossary": {
         "Add action": "Actie toevoegen",
         "Response variable": "Antwoord-variabele",
@@ -152,6 +152,7 @@
         "Type": "Type",
         "Description": "Omschrijving",
         "action": "actie",
+        "AI agent": "AI-agent",
         "area": "ruimte",
         "attribute": "attribuut",
         "automation": "automatisering",
@@ -167,7 +168,7 @@
         "user": "gebruiker"
       },
       "model": "manual",
-      "date": "2026-12-03"
+      "date": "2026-12-05"
     },
     {
       "id": "blueprints-tutorials",
