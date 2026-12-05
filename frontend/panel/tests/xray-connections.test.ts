@@ -1467,6 +1467,15 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(nodes!.icons[0]!.height).toBe(32 + 16);
   });
 
+  it("gives a name in Chinese, Japanese or Korean a full square a sign", () => {
+    // Twenty-two signs fit one line of small letters: these take two.
+    const { nodes } = draw(
+      toRouter("二階の廊下にあるスレッドボーダールーターです"),
+    ).picture;
+
+    expect(nodes!.icons[0]!.height).toBe(32 + 16);
+  });
+
   it("draws no box, and the house as it is, without such nodes", () => {
     const { layout, picture } = draw([]);
 

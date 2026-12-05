@@ -61,12 +61,19 @@ const NODES_BESIDE = 60;
  * About how wide a letter of a name is, in its 13px semibold. On the wide
  * side: a name taken for shorter than it is would wrap in a row too low
  * for it. A capital takes more than a small letter, and an M or a W the
- * most: a name in capitals must not slip under the estimate.
+ * most: a name in capitals must not slip under the estimate. Chinese,
+ * Japanese and Korean take a full square each, the size of the font.
  */
 const NAME_LETTER = 7.8;
 const NAME_CAPITAL = 9.6;
 const NAME_WIDE = 12.4;
+const NAME_FULL = 13;
+const FULL_WIDTH =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff01-\uff60]/u;
 const letterWidth = (letter: string): number => {
+  if (FULL_WIDTH.test(letter)) {
+    return NAME_FULL;
+  }
   if (/[MWmw]/.test(letter)) {
     return NAME_WIDE;
   }
