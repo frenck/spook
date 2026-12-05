@@ -4,22 +4,22 @@
  * to other rooms, and with a device open, its entities and its way out.
  * Dragged, zoomed and fitted by hand, like the whole home.
  *
- * On top of it, where it does not move along: where you are, zoom, and the
- * legend.
+ * On top of it, where it does not move along: where you are, the lenses
+ * with a page for one room, zoom, and the legend.
  */
 import { computed, useTemplateRef } from "vue";
-import { useRoute } from "vue-router";
 import { areaIcon } from "../../area-icons";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
-import { keptQuery } from "../../composables/xray-lens";
 import type { Mark } from "../../xray";
 import type { Door, PlacedChips, Room, RoomLayout } from "../../xray-area";
 import { entityIcon, GROUP_ICONS } from "../../xray-area-icons";
 import type { RoomNames } from "../../xray-area-words";
 import XrayDeviceTile from "./XrayDeviceTile.vue";
 import XrayDoor from "./XrayDoor.vue";
+import XrayLenses from "./XrayLenses.vue";
+import XrayRoomWhere from "./XrayRoomWhere.vue";
 
 const props = defineProps<{
   room: Room;
@@ -37,12 +37,6 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [id: string] }>();
 const t = useStrings();
-const route = useRoute();
-// Back where it came from: the lens and the view it was in.
-const wholeHome = computed(() => ({
-  path: "/xray",
-  query: keptQuery(route.query),
-}));
 const hass = useHass();
 
 const box = useTemplateRef<HTMLElement>("box");
@@ -290,51 +284,24 @@ const place = (box: {
     </div>
 
     <!-- What floats on the picture: it does not move along. -->
-    <nav
-      class="xray-float absolute top-4 left-4 flex h-11 max-w-[calc(100%-2rem)] items-center px-3.5 text-sm"
-      :aria-label="t('xray.room.where')"
-      @pointerdown.stop
-      @wheel.stop
+    <div
+      class="pointer-events-none absolute top-4 right-4 left-4 flex flex-wrap items-start gap-3"
     >
-      <ol class="flex min-w-0 items-center gap-1.5">
-        <li class="flex shrink-0 items-center">
-          <RouterLink
-            :to="wholeHome"
-            class="flex items-center gap-1.5 rounded-md font-medium text-(--xray-muted) hover:text-(--xray-highlighted)"
-          >
-            <UIcon
-              name="i-mdi-home-outline"
-              class="size-4 text-(--xray-dimmed)"
-            />
-            {{ t("xray.whole_home") }}
-          </RouterLink>
-        </li>
-        <li
-          v-if="floor"
-          class="flex min-w-0 items-center gap-1.5 text-(--xray-muted) max-sm:hidden"
-        >
-          <UIcon
-            name="i-mdi-chevron-right"
-            class="size-4 shrink-0 text-(--xray-dimmed)"
-            aria-hidden="true"
-          />
-          <span class="truncate">{{ floor }}</span>
-        </li>
-        <li class="flex min-w-0 items-center gap-1.5">
-          <UIcon
-            name="i-mdi-chevron-right"
-            class="size-4 shrink-0 text-(--xray-dimmed)"
-            aria-hidden="true"
-          />
-          <span
-            class="truncate font-semibold text-(--xray-highlighted)"
-            aria-current="page"
-          >
-            {{ area.name }}
-          </span>
-        </li>
-      </ol>
-    </nav>
+      <XrayRoomWhere
+        :area="area"
+        :floor="floor"
+        class="xray-float pointer-events-auto"
+        @pointerdown.stop
+        @wheel.stop
+      />
+      <XrayLenses
+        lens="rooms"
+        room
+        class="xray-float pointer-events-auto"
+        @pointerdown.stop
+        @wheel.stop
+      />
+    </div>
 
     <div
       class="xray-float absolute right-4 bottom-4 flex flex-col p-1"

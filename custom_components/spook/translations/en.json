@@ -8914,6 +8914,86 @@
           "at_least": "At least",
           "at_least_now": "a meter is not reachable",
           "at_least_today": "a meter has no statistics today"
+        },
+        "room": {
+          "no_room": "no room yet",
+          "groups": {
+            "counted": "Measured and counted",
+            "part_of": "Part of {meter}, a meter in {area}",
+            "sources": "Where your energy comes from",
+            "not_counted": "Not on your energy dashboard",
+            "nothing": "Measures nothing"
+          },
+          "group_label": "{group}: {count}",
+          "tile": {
+            "at_least": "at least {value}",
+            "unknown_now": "no number now",
+            "unknown_today": "no statistics today",
+            "energy_only": "measures energy only",
+            "not_counted": "not on the energy dashboard",
+            "nothing": "measures nothing",
+            "source": "where energy comes from"
+          },
+          "device": {
+            "label": "{device}.",
+            "value": "Uses {value}.",
+            "at_least": "Uses at least {value}.",
+            "unknown_now": "A meter of it has no number right now.",
+            "unknown_today": "A meter of it has no statistics today.",
+            "energy_only": "It measures energy only, no power.",
+            "not_counted": "Not on the energy dashboard: I do not add it up.",
+            "nothing": "It measures nothing.",
+            "source": "Where your energy comes from: never part of a room.",
+            "part_of": "Part of {meter}, a meter in {area}."
+          },
+          "legend": {
+            "counted": "Measured",
+            "counted_text": "and counted",
+            "not_counted": "Measured",
+            "not_counted_text": "not on the energy dashboard",
+            "missing_now": "No number right now",
+            "missing_today": "No statistics today",
+            "nothing": "Measures nothing"
+          },
+          "side": {
+            "devices": "Devices: {devices}. On your energy dashboard: {counted}.",
+            "now": "now",
+            "so_far": "so far today",
+            "say_most_now": "{device} uses the most here right now.",
+            "say_most_today": "{device} used the most here today.",
+            "say_off_now": "Everything here that I can read is off right now.",
+            "say_off_today": "Nothing here used energy today, as far as I can read.",
+            "say_nothing_now": "Nothing here measures its power, so I cannot tell what this room uses right now.",
+            "say_nothing_today": "Nothing here measures its energy, so I cannot tell what this room used today.",
+            "say_not_counted": "What measures here is not on your energy dashboard, so I add none of it up.",
+            "say_not_set_up": "I show what measures here. Until your energy settings say what counts, I add nothing up.",
+            "say_at_least_now": "Part of it has no number right now, so I say at least.",
+            "say_at_least_today": "Part of it has no statistics today, so I say at least.",
+            "say_unknown_now_one": "{devices} has no number right now, so I say at least.",
+            "say_unknown_now_many": "{devices} have no number right now, so I say at least.",
+            "say_unknown_today_one": "{devices} has no statistics today, so I say at least.",
+            "say_unknown_today_many": "{devices} have no statistics today, so I say at least.",
+            "say_part_unknown_now": "A part of {meters} has no number right now, so I say at least.",
+            "say_part_unknown_today": "A part of {meters} has no statistics today, so I say at least.",
+            "measured": "Measured",
+            "not_counted_title": "Not on your energy dashboard",
+            "row_now": "{value} now",
+            "row_today": "{value} today",
+            "row_at_least_now": "at least {value} now",
+            "row_at_least_today": "at least {value} today",
+            "not_in": "Not in the {value}: the energy dashboard does not count it.",
+            "not_in_room": "The energy dashboard does not count it.",
+            "settings": "Open the energy settings",
+            "once_title": "Counted once.",
+            "once_inside_one": "{parts} is part of {parent}, a meter in {area}. I count it here, and only the rest of that meter in {area}.",
+            "once_inside_many": "{parts} are part of {parent}, a meter in {area}. I count them here, and only the rest of that meter in {area}.",
+            "once_holds_one": "{meter} is a meter here. {parts} in {areas} is part of it: I count it in its own room, and only the rest of {meter} here.",
+            "once_holds_many": "{meter} is a meter here. {parts} in {areas} are part of it: I count them in their own rooms, and only the rest of {meter} here.",
+            "rest_unknown_now_one": "{parts} in {areas} is part of {meter} and has no number right now, so what is left of {meter} here is not known.",
+            "rest_unknown_now_many": "{parts} in {areas} are part of {meter} and have no number right now, so what is left of {meter} here is not known.",
+            "rest_unknown_today_one": "{parts} in {areas} is part of {meter} and has no statistics today, so what is left of {meter} here is not known.",
+            "rest_unknown_today_many": "{parts} in {areas} are part of {meter} and have no statistics today, so what is left of {meter} here is not known."
+          }
         }
       }
     }

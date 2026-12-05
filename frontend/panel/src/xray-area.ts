@@ -95,9 +95,15 @@ export interface RoomDevice {
   entities: XrayAreaEntity[];
 }
 
-export interface RoomGroup {
-  key: GroupKey;
+/**
+ * A group of devices in a room. Rooms groups them by what they are; a lens
+ * can group them its own way, with keys of its own.
+ */
+export interface RoomGroup<Key extends string = GroupKey> {
+  key: Key;
   devices: RoomDevice[];
+  /** At least this wide, for a name on its border longer than most. */
+  minWidth?: number;
 }
 
 /** One sentence about the links of a door. */
@@ -392,8 +398,8 @@ export interface PlacedTile {
   y: number;
 }
 
-export interface PlacedGroup extends Box {
-  group: RoomGroup;
+export interface PlacedGroup<Key extends string = GroupKey> extends Box {
+  group: RoomGroup<Key>;
   tiles: PlacedTile[];
 }
 
@@ -406,11 +412,11 @@ export interface PlacedChips extends Box {
   entities: XrayAreaEntity[];
 }
 
-export interface RoomLayout {
+export interface RoomLayout<Key extends string = GroupKey> {
   width: number;
   height: number;
   room: Box;
-  groups: PlacedGroup[];
+  groups: PlacedGroup<Key>[];
   /** The entities placed here without their device, under the groups. */
   loose: PlacedChips | undefined;
   /** The main entities of the open device, at the bottom of the room. */
@@ -428,18 +434,25 @@ export interface RoomLayout {
  */
 export type DoorWords = (door: Door) => string;
 
-const columnsOf = (group: RoomGroup) =>
+const columnsOf = (group: RoomGroup<string>) =>
   Math.min(MAX_COLUMNS, group.devices.length);
 
 /** The narrowest a group is: room for its name on its border. */
 export const GROUP_MIN_WIDTH = 200;
 
-const naturalWidth = (group: RoomGroup) =>
-  Math.max(GROUP_MIN_WIDTH, columnsOf(group) * TILE_WIDTH + 2 * GROUP_PADDING);
+const naturalWidth = (group: RoomGroup<string>) =>
+  Math.min(
+    ROOM_INNER_MAX,
+    Math.max(
+      GROUP_MIN_WIDTH,
+      group.minWidth ?? 0,
+      columnsOf(group) * TILE_WIDTH + 2 * GROUP_PADDING,
+    ),
+  );
 
-const groupHeight = (group: RoomGroup) =>
+const groupHeight = (group: RoomGroup<string>, tileHeight: number) =>
   GROUP_HEAD +
-  Math.ceil(group.devices.length / columnsOf(group)) * TILE_HEIGHT +
+  Math.ceil(group.devices.length / columnsOf(group)) * tileHeight +
   GROUP_PADDING;
 
 /** The height of chips flowing in lines this wide. */
@@ -458,9 +471,11 @@ const chipsHeight = (entities: readonly XrayAreaEntity[], width: number) => {
 };
 
 /** Groups in rows, in their order, as many next to each other as fit. */
-const rowsOf = (groups: readonly RoomGroup[]): RoomGroup[][] => {
-  const rows: RoomGroup[][] = [];
-  let row: RoomGroup[] = [];
+const rowsOf = <Key extends string>(
+  groups: readonly RoomGroup<Key>[],
+): RoomGroup<Key>[][] => {
+  const rows: RoomGroup<Key>[][] = [];
+  let row: RoomGroup<Key>[] = [];
   let width = 0;
   for (const group of groups) {
     const next = naturalWidth(group);
@@ -478,7 +493,7 @@ const rowsOf = (groups: readonly RoomGroup[]): RoomGroup[][] => {
   return rows;
 };
 
-const rowWidth = (row: readonly RoomGroup[]) =>
+const rowWidth = (row: readonly RoomGroup<string>[]) =>
   row.reduce((sum, group) => sum + naturalWidth(group), 0) +
   GAP * (row.length - 1);
 
@@ -492,15 +507,26 @@ const doorHeight = (words: string) =>
   20 +
   14;
 
+/** What a room needs to be laid out: its groups, loose entities and doors. */
+export interface RoomToLay<Key extends string = GroupKey> {
+  groups: readonly RoomGroup<Key>[];
+  loose: XrayAreaEntity[];
+  doors: Door[];
+}
+
 /**
  * Where everything of this room goes. With a device open, its entities get
  * a row at the bottom of the room, so nothing else moves.
+ *
+ * `tileHeight` is the room a tile takes down, for a lens that says more
+ * under a name.
  */
-export const layoutRoom = (
-  room: Room,
+export const layoutRoom = <Key extends string = GroupKey>(
+  room: RoomToLay<Key>,
   doorWords: DoorWords,
   openId?: string,
-): RoomLayout => {
+  tileHeight = TILE_HEIGHT,
+): RoomLayout<Key> => {
   const rows = rowsOf(room.groups);
   // Wide enough for the widest row, and for the chips of a few entities.
   const inner = Math.max(
@@ -509,7 +535,7 @@ export const layoutRoom = (
     room.loose.length > 0 ? Math.min(ROOM_INNER_MAX, 520) : 0,
   );
 
-  const groups: PlacedGroup[] = [];
+  const groups: PlacedGroup<Key>[] = [];
   const tiles = new Map<string, PlacedTile>();
   let y = ROOM_Y + ROOM_HEAD;
   for (const row of rows) {
@@ -517,7 +543,9 @@ export const layoutRoom = (
     const stretch =
       (inner - GAP * (row.length - 1)) /
       (rowWidth(row) - GAP * (row.length - 1));
-    const height = Math.max(...row.map(groupHeight));
+    const height = Math.max(
+      ...row.map((group) => groupHeight(group, tileHeight)),
+    );
     let x = ROOM_X + ROOM_PADDING;
     for (const group of row) {
       const width = naturalWidth(group) * stretch;
@@ -526,7 +554,7 @@ export const layoutRoom = (
       const placed: PlacedTile[] = group.devices.map((device, index) => ({
         device,
         x: x + GROUP_PADDING + step * (index % columns) + step / 2,
-        y: y + GROUP_HEAD + Math.floor(index / columns) * TILE_HEIGHT + 30,
+        y: y + GROUP_HEAD + Math.floor(index / columns) * tileHeight + 30,
       }));
       for (const tile of placed) {
         tiles.set(tile.device.id, tile);
@@ -558,7 +586,7 @@ export const layoutRoom = (
   const reserved = Math.max(0, ...[...tiles.values()].map(openHeight));
   const bottomOpen = y + reserved - GAP + ROOM_PADDING;
 
-  const lines: RoomLayout["lines"] = [];
+  const lines: RoomLayout<Key>["lines"] = [];
   const openTile = openId === undefined ? undefined : tiles.get(openId);
   let open: PlacedChips | undefined;
   if (openTile && openTile.device.entities.length > 0) {

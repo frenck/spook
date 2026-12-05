@@ -24,6 +24,8 @@ const INSET = 12 + 12 + 2;
 // One line of the head, and one of a sentence.
 const HEAD_LINE = 20;
 const SENTENCE_LINE = 15;
+// Between the name and its number: the `gap-x-3` of the tile.
+const NAME_GAP = 12;
 
 /** About how wide a text is, in pixels, at this size. */
 const widthOf = (text: string, size: number, bold = false): number =>
@@ -87,13 +89,14 @@ export const energyTileHeight = (
   const right = texts.amount
     ? widthOf(wide.number, 15, true) +
       2 +
-      widthOf(wide.unit, 11) +
+      // The unit is drawn in medium, wider than plain text guesses.
+      widthOf(wide.unit, 11, true) +
       (room.atLeast ? widthOf(options.t("xray.energy.at_least"), 11) + 4 : 0)
     : widthOf(String(room.devices), 12);
   // A name too long for its tile wraps too, beside its icon.
   const nameLines = Math.max(1, Math.ceil(name / inner));
   const head =
-    nameLines === 1 && name + 4 + right <= inner
+    nameLines === 1 && name + NAME_GAP + right <= inner
       ? HEAD_LINE
       : (nameLines + 1) * HEAD_LINE;
 

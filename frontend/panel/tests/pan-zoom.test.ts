@@ -24,6 +24,24 @@ describe("fitting the picture", () => {
     expect(view.y).toBe((1048 - 500) / 2);
   });
 
+  it("starts a short picture where a tall one starts, given a top", () => {
+    const short = fitView(
+      { width: 400, height: 200 },
+      { width: 1000, height: 1000 },
+      104,
+    );
+    const tall = fitView(
+      { width: 400, height: 2000 },
+      { width: 1000, height: 1000 },
+      104,
+    );
+
+    expect(short.y).toBe(104);
+    expect(tall.y).toBe(104);
+    // The tall one shrinks to fit what is left under the top.
+    expect(tall.scale).toBe((1000 - 104 - 24) / 2000);
+  });
+
   it("never blows a small home up", () => {
     expect(
       fitView({ width: 200, height: 100 }, { width: 1000, height: 1000 }).scale,

@@ -27,15 +27,25 @@ export interface XrayLensItem {
   icon: Icon;
   /** Built, and offered in the switch. */
   live: boolean;
+  /**
+   * Has a page for one room. Inside a room, the switch offers only these:
+   * another lens would show a room it does not look at.
+   */
+  room: boolean;
 }
 
 /** Every lens, in the order of the switch. */
 export const LENSES: readonly XrayLensItem[] = [
-  { lens: "rooms", icon: "i-mdi-floor-plan", live: true },
-  { lens: "who_uses", icon: "i-mdi-robot-outline", live: false },
-  { lens: "problems", icon: DEVICES_ALERT_ICON, live: false },
-  { lens: "connections", icon: MESH_NETWORK_ICON, live: true },
-  { lens: "energy", icon: ENERGY_MONITOR_ICON, live: true },
+  { lens: "rooms", icon: "i-mdi-floor-plan", live: true, room: true },
+  {
+    lens: "who_uses",
+    icon: "i-mdi-robot-outline",
+    live: false,
+    room: false,
+  },
+  { lens: "problems", icon: DEVICES_ALERT_ICON, live: false, room: false },
+  { lens: "connections", icon: MESH_NETWORK_ICON, live: true, room: false },
+  { lens: "energy", icon: ENERGY_MONITOR_ICON, live: true, room: true },
 ];
 
 /** The lens without one in the address. */
@@ -51,6 +61,20 @@ export const useXrayLens = (): ComputedRef<XrayLens> => {
     const asked = route.query.lens;
     return isLiveLens(asked) ? asked : FIRST_LENS;
   });
+};
+
+/**
+ * The lens a room is shown in: the one in the address when it has a page
+ * for one room, else Rooms. The address keeps the lens, so the way back to
+ * the whole home still opens it.
+ */
+export const useXrayRoomLens = (): ComputedRef<XrayLens> => {
+  const lens = useXrayLens();
+  return computed(() =>
+    LENSES.some((item) => item.lens === lens.value && item.room)
+      ? lens.value
+      : FIRST_LENS,
+  );
 };
 
 /**
