@@ -184,12 +184,13 @@ def _unsure_of_name(
 ) -> str | None:
     """Return why a name left open hides what a template names, if it does.
 
-    Only where it is used as a thing: looked up as one, or written out
-    where the output is one.
+    Only where it is used as a thing: looked up or compared as one, or
+    written out where the output is one.
     """
-    looked_up = finding.how is How.LOOKED_UP and not _KINDS_OF_THINGS.isdisjoint(
-        finding.kinds
-    )
+    looked_up = finding.how in (
+        How.LOOKED_UP,
+        How.COMPARED,
+    ) and not _KINDS_OF_THINGS.isdisjoint(finding.kinds)
     written = finding.how is How.WRITTEN and written_is_reference
     if finding.in_raw or not (looked_up or written):
         return None

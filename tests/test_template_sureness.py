@@ -264,6 +264,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         ),
         "{{ trigger.entity_id == 'light.kitchen' }}",
         "{% set f = {'a': 1} %}{{ f.get('a') }}",
+        "{% set ns = namespace(a='x') %}{{ ns.a.upper() }}",
+        "{{ ['light.a'] | map('states') | list }}",
         "{% set x = states('sensor.a') %}{{ x.lower() }}",
         "{% set s = trigger.to_state %}{{ s.entity_id.startswith('light.') }}",
         "{{ states('light.kitchen').upper() }}",
@@ -369,6 +371,12 @@ def test_an_operator_that_makes_text_is_no_number(
         "{% macro m(a=states('light.a')) %}ok{% endmacro %}{{ m() }}",
         # A member of a mapping by the name of a method of text.
         "{% set f = {'lower': is_state} %}{{ f.lower(trigger.payload, 'on') }}",
+        "{% set f = namespace(format=is_state) %}{{ f.format(trigger.payload, 'on') }}",
+        # `returns` the template sets itself.
+        "{% macro m() %}{% set returns = states %}{{ returns(trigger.payload) }}{% endmacro %}{{ m() }}",
+        # A name compared with an entity ID, and a lookup `map` hands `*`.
+        "{{ trigger.entity_id == candidate }}",
+        "{{ ['light.a'] | map('expand', *more) | list | length }}",
         # A binding followed first in a macro no call runs.
         (
             "{% set e = 'light.' ~ room %}"

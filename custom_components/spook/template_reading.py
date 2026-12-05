@@ -961,6 +961,7 @@ METHODS: dict[str, HandingOn] = {
 # What a container made in the template holds by keyword.
 _CONTAINER_FUNCTIONS = frozenset({"dict", "namespace"})
 _DICT = "dict"
+_NAMESPACE = "namespace"
 # What makes one mapping of several, the later ones over the earlier.
 _COMBINE = "combine"
 
@@ -2235,6 +2236,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # names where it is called, so in its body such a name may be the
         # template's own, and nobody can tell from here which it is.
         self._local: set[str] = set()
+        # The names the template sets itself, not as a parameter.
+        self._stored: set[str] = set()
         # The modules of macros the template imports.
         self._modules: set[str] = set()
         # The calls by each name, to follow a macro's parameters to what it
@@ -2469,6 +2472,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             ) or isinstance(node, nodes.Macro):
                 self._local.add(node.name)
                 self._bindings[node.name] += 1
+                if isinstance(node, nodes.Name) and node.ctx == "store":
+                    self._stored.add(node.name)
                 if isinstance(node, nodes.Macro):
                     self._macros[node.name].append(node)
             elif isinstance(node, nodes.FromImport):
@@ -2873,6 +2878,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # What the attribute of each item holds is not followed into
             # the lookup.
             self._may_look_up(f"{written} {named}")
+        elif (
+            _spread(node)
+            and (lookup := LOOKUPS.get(named)) is not None
+            and (lookup.arguments is not Arguments.NAMED or len(lookup.takes) > 1)
+        ):
+            # Each item is the first argument; what is spread after it may
+            # be looked up too.
+            self._may_look_up(f"{written} {named}(*...)")
 
     def _handed_anything(self, macro: str) -> bool:
         """Return whether a macro may be handed anything at all.
@@ -3004,55 +3017,75 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         A name of the template's or the configuration's own that is no
         macro of the template here, like `{% set f = states %}`, runs
-        whatever it holds. Not `caller` and `returns`: Jinja and Home
-        Assistant hand those over, and they look nothing up. So does a
-        member of anything but Home Assistant's own names, unless it is a
-        method of plain text, a list, a mapping or a time, and anything
-        picked with `[...]`.
+        whatever it holds. Not `caller` and `returns` in a macro, where
+        Jinja and Home Assistant hand those over and they look nothing up,
+        unless the template sets them itself. So does a member of anything
+        but Home Assistant's own names, unless it is a method of what it is
+        a member of, and anything picked with `[...]`.
         """
         callee = node.node
         if isinstance(callee, nodes.Name):
             name = callee.name
+            handed_over = (
+                name in _HANDED_OVER_BY_THE_CALLER
+                and bool(self._macro_names)
+                and name not in self._stored
+            )
             if (
-                name not in _HANDED_OVER_BY_THE_CALLER
+                not handed_over
                 and self._may_be_own(name, env)
                 and self._macro_named(name) is None
             ):
                 self._may_look_up(f"{name}()")
         elif isinstance(callee, nodes.Getattr):
-            root = _root_of(callee)
-            if callee.attr in _METHODS_OF_MAPPINGS or (
-                callee.attr in _METHODS_OF_VALUES
-                and not self._may_hold_a_mapping(callee.node, env)
-            ):
+            if self._is_a_method(callee, env):
                 return
+            root = _root_of(callee)
             if not isinstance(root, nodes.Name) or self._may_be_own(root.name, env):
                 self._may_look_up(f".{callee.attr}()")
         elif _as_function_of(callee) is None:
             self._may_look_up(f"{type(callee).__name__}()")
 
-    def _may_hold_a_mapping(self, node: nodes.Node, env: _Env | None) -> bool:
-        """Return whether a value may be a mapping the template writes, like `{'lower': is_state}`.
+    def _is_a_method(self, callee: nodes.Getattr, env: _Env | None) -> bool:
+        """Return whether a member called is a method of what it is a member of.
 
-        Then a member by the name of a method of text or a list is what the
-        mapping holds. Followed through the names it is given.
+        Of a namespace the template writes, every member is what it holds:
+        `namespace(format=is_state)`. Of a mapping it writes, only the
+        methods of a mapping are methods: Jinja takes an attribute before
+        an item, so `mapping.get` is the method, and `mapping.lower` what it
+        holds under `lower`. Of anything else, the methods of plain text, a
+        list, a mapping or a time.
         """
+        holds = self._written_holder(callee.node, env)
+        if holds == _NAMESPACE:
+            return False
+        if holds is not None:
+            return callee.attr in _METHODS_OF_MAPPINGS
+        return callee.attr in _METHODS_OF_VALUES
+
+    def _written_holder(self, node: nodes.Node, env: _Env | None) -> str | None:
+        """Return whether a value may be a mapping or namespace the template writes, and which.
+
+        Followed through the names it is given. A namespace wins: nothing
+        of it is a method.
+        """
+        found: str | None = None
         seen: set[int] = set()
         waiting = [(node, env)]
         while waiting:
             value, where = waiting.pop()
-            if isinstance(value, nodes.Dict) or (
-                isinstance(value, nodes.Call)
-                and isinstance(value.node, nodes.Name)
-                and value.node.name == "dict"
-            ):
-                return True
-            if not isinstance(value, nodes.Name) or id(value) in seen:
-                continue
-            seen.add(id(value))
-            if (record := _in_force(value.name, where)) is not None:
-                waiting.extend((bound.node, bound.env) for bound in record.bound)
-        return False
+            if isinstance(value, nodes.Dict):
+                found = _DICT
+            elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
+                if value.node.name == _NAMESPACE:
+                    return _NAMESPACE
+                if value.node.name == _DICT:
+                    found = _DICT
+            elif isinstance(value, nodes.Name) and id(value) not in seen:
+                seen.add(id(value))
+                if (record := _in_force(value.name, where)) is not None:
+                    waiting.extend((bound.node, bound.env) for bound in record.bound)
+        return found
 
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
         """Note what a call runs, from where the reader is.
