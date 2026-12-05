@@ -989,6 +989,7 @@ _READ_FROM_JINJA = frozenset({"kwargs", "self", "varargs"})
 # blocks that call a macro by its name.
 type _Context = tuple[str, ...]
 _TOP: _Context = ("top",)
+_DEFAULT_CONTEXT = "default"
 
 # Whether a pair of a chain never holds, whatever runs: the left side, the
 # operator as Jinja names it, and the right side. Where the chain stops.
@@ -2404,7 +2405,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         while (
             more := (
                 {
-                    ("default", macro, parameter.name)
+                    (_DEFAULT_CONTEXT, macro, parameter.name)
                     for where, macro in self._spread_into
                     if where in maybe
                     for definition in self._macros.get(macro, [])
@@ -2950,7 +2951,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         so each is a context of its own, see `_runs_macro`.
         """
         for parameter, default in defaults.items():
-            context, self._context = self._context, ("default", node.name, parameter)
+            context, self._context = (
+                self._context,
+                (_DEFAULT_CONTEXT, node.name, parameter),
+            )
             try:
                 for part in _live_parts(default, self._never_holds_in(env)):
                     self._numbers_at(part, env)
@@ -3185,6 +3189,20 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return [(handed, env) for handed in handing[1]]
         return []
 
+    def _mappings_handed(
+        self, call: nodes.Call, env: _Env | None
+    ) -> list[tuple[nodes.Node, _Env | None]]:
+        """Return the mappings a `dict()` or `namespace()` is handed to start from.
+
+        `dict({...})`, and spread: `dict(**{...})`, `dict(*[{...}])`.
+        """
+        handed = [(argument, env) for argument in call.args]
+        if call.dyn_kwargs is not None:
+            handed.append((call.dyn_kwargs, env))
+        if call.dyn_args is not None:
+            handed.extend(self._held_under(call.dyn_args, None, env))
+        return handed
+
     def _held_under(
         self, node: nodes.Node, key: str | int | None, env: _Env | None
     ) -> list[tuple[nodes.Node, _Env | None]]:
@@ -3216,8 +3234,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                         for keyword in value.kwargs
                         if key is None or keyword.key == key
                     )
-                    # `dict({...})`: the mapping it is handed.
-                    waiting.extend((argument, where) for argument in value.args)
+                    waiting.extend(self._mappings_handed(value, where))
             elif isinstance(value, nodes.Name) and id(value) not in seen:
                 seen.add(id(value))
                 waiting.extend(self._stands_for(value, where))
@@ -3305,6 +3322,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         ):
             return
         self._read.setdefault((self._context, name))
+        if name == _STATES and self._context[0] == _DEFAULT_CONTEXT:
+            # A default is not read for what it looks up, so neither for
+            # the state it picks, nor for how many it goes through.
+            self._may_look_up("states in a default")
         if name == _STATES and id(node) not in self._states_naming_one:
             self._states_gone_through.setdefault(self._context)
 
@@ -3364,7 +3385,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     and position >= len(call.args)
                     and parameter.name not in handed
                 ):
-                    default = ("default", name, parameter.name)
+                    default = (_DEFAULT_CONTEXT, name, parameter.name)
                     if parameter.name not in _HANDED_OVER_BY_THE_CALLER:
                         runs.add(default)
                     elif not self._hands_over(parameter.name, call, as_function):

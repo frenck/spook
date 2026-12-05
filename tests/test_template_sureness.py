@@ -275,6 +275,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set x = states('sensor.a') if c else '' %}{{ x.lower() }}",
         "{% set x = states('sensor.a') or 'none' %}{{ x.upper() }}",
         "{% for f in ['A', 'B'] %}{{ f.lower() }}{% endfor %}",
+        "{% set t = dict(**{'in': 'A'}) %}{{ t.in.lower() }}",
+        "{% macro m(a=states.light.a) %}{% endmacro %}{{ m(1) }}",
         "{% set f = {'in': 'A'} %}{{ f.get('in').lower() }}",
         "{{ ['ABC', {'lower': has_value}][0].lower() }}",
         "{% macro m(a=trigger.entity_id is eq('light.a')) %}{% endmacro %}{{ m(1) }}",
@@ -457,6 +459,13 @@ def test_an_operator_that_makes_text_is_no_number(
         ),
         # An entity ID compared with a test, in a default that runs.
         "{% macro m(a=trigger.entity_id is eq('light.a')) %}{% endmacro %}{{ m() }}",
+        # A mapping handed to `dict()` or `namespace()` spread.
+        "{% set t = dict(**{'in': {'lower': is_state}}) %}{{ t.in.lower(x, 'on') }}",
+        "{% set t = namespace(**{'in': {'lower': is_state}}) %}{{ t.in.lower(x) }}",
+        "{% set t = dict(*[{'in': {'lower': is_state}}]) %}{{ t.in.lower(x, 'on') }}",
+        # A state picked in a default that runs, also by a spread call.
+        "{% macro m(a=states[trigger.payload]) %}{% endmacro %}{{ m(*[]) }}",
+        "{% macro m(a=states.light.a) %}{% endmacro %}{{ m() }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
