@@ -270,7 +270,11 @@ async def test_energy_today(hass: HomeAssistant, midnight: datetime) -> None:
     assert answer["sensors"] == {
         "sensor.plug_energy": pytest.approx(_kwh("sensor.plug_energy"), abs=0.001)
     }
-    assert answer["devices"][ids["Heater"]] == {"kwh": None, "at_least": True}
+    assert answer["devices"][ids["Heater"]] == {
+        "kwh": None,
+        "at_least": True,
+        "name": None,
+    }
 
 
 async def test_energy_today_with_the_sun_not_up_yet(

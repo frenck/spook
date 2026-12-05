@@ -8947,6 +8947,8 @@
             "source_gives": "Gives {value}.",
             "source_gives_at_least": "Gives at least {value}.",
             "source_takes": "Takes {value}.",
+            "reads": "Reads {value}.",
+            "reads_at_least": "Reads at least {value}.",
             "unknown_now": "A meter of it has no number right now.",
             "unknown_today": "A meter of it has no statistics today.",
             "energy_only": "It measures energy only, no power.",

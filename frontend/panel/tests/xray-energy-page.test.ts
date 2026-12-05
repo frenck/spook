@@ -444,6 +444,89 @@ describe("Today", () => {
     );
   });
 
+  it("names only what the energy settings count as using the most", async () => {
+    // A pellet stove whose power sensor is its heat, a phase of the grid
+    // meter, and a counted homelab plug: only the plug uses anything.
+    const energy = structuredClone(ENERGY);
+    energy.meters = [meter("homelab", "laundry")];
+    energy.sensors = [
+      sensor("sensor.grid_power", "cupboard", "grid", {
+        counted: false,
+        source: true,
+      }),
+      sensor("sensor.grid_phase_power", "cupboard", "grid", {
+        counted: false,
+      }),
+      sensor("sensor.fridge_heat", "kitchen", "fridge", { counted: false }),
+      sensor("sensor.homelab_power", "laundry", "homelab"),
+    ];
+    energy.devices = {
+      grid: {
+        its_power: ["sensor.grid_power", "sensor.grid_phase_power"],
+        energy: [],
+      },
+      fridge: { its_power: ["sensor.fridge_heat"], energy: [] },
+      homelab: { its_power: ["sensor.homelab_power"], energy: [] },
+    };
+    const fake = home(energy);
+    fake.hass.states["sensor.grid_power"] = power("sensor.grid_power", "789");
+    fake.hass.states["sensor.grid_phase_power"] = power(
+      "sensor.grid_phase_power",
+      "789",
+    );
+    fake.hass.states["sensor.fridge_heat"] = power(
+      "sensor.fridge_heat",
+      "2.4",
+      "kW",
+    );
+    fake.hass.states["sensor.homelab_power"] = power(
+      "sensor.homelab_power",
+      "166",
+    );
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    const most = wrapper.findAll("[data-xray-energy-most]");
+    expect(most).toHaveLength(1);
+    expect(most[0]!.text()).toContain("166 W");
+  });
+
+  it("names a channel of a meter by the name the settings give it", async () => {
+    const energy = structuredClone(ENERGY);
+    energy.meters = [
+      meter("grid", "cupboard", {
+        energy: "sensor.heat_pump_energy",
+        power: "sensor.heat_pump_power",
+        name: "Heat pump",
+      }),
+    ];
+    energy.sensors = [
+      sensor("sensor.grid_power", "cupboard", "grid", {
+        counted: false,
+        source: true,
+      }),
+      sensor("sensor.heat_pump_power", "cupboard", "grid"),
+    ];
+    energy.devices = {
+      grid: { its_power: ["sensor.heat_pump_power"], energy: [] },
+    };
+    const fake = home(energy);
+    fake.hass.states["sensor.heat_pump_power"] = power(
+      "sensor.heat_pump_power",
+      "1200",
+    );
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    const most = wrapper.findAll("[data-xray-energy-most]");
+    expect(most).toHaveLength(1);
+    expect(most[0]!.text()).toContain("Heat pump");
+  });
+
   it("says at least for a device that used the most, when a meter has no statistics", async () => {
     const fake = home();
     fake.state.xrayEnergyToday = {
@@ -572,26 +655,16 @@ describe("without energy settings", () => {
     },
   });
 
-  it("keeps the biggest of twins, and adds nothing up", async () => {
+  it("names nothing as using the most: nothing says what is used", async () => {
     const fake = home(unset());
-    fake.state.xray.devices.push({
-      ...device("plug_twin"),
-      name: "Plug twin",
-      twin_of: "plug",
-    });
     fake.hass.states["sensor.plug_power"] = power("sensor.plug_power", "100");
-    fake.hass.states["sensor.plug_twin_power"] = power(
-      "sensor.plug_twin_power",
-      "100",
-    );
     const { wrapper } = await mountPanel(
       fake.hass,
       "/xray?view=picture&lens=energy",
     );
 
-    const most = wrapper.findAll("[data-xray-energy-most]");
-    expect(most).toHaveLength(1);
-    expect(most[0]!.text()).toContain("100 W");
+    expect(wrapper.findAll("[data-xray-energy-most]")).toHaveLength(0);
+    expect(wrapper.text()).not.toContain("say_most_now");
   });
 
   it("counts energy sensors for Today, not power sensors", async () => {

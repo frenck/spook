@@ -184,10 +184,11 @@ describe("readEnergyRoom", () => {
     ).toMatchObject({ role: "counted", value: 40 });
   });
 
-  it("names what uses the most, on the energy dashboard or not", () => {
+  it("names only what the energy settings count, however big the rest reads", () => {
+    // Like a pellet stove whose power sensor is its heat, in kW.
     const energy = structuredClone(ENERGY);
     energy.sensors.push({
-      entity_id: "sensor.heater_power",
+      entity_id: "sensor.stove_heat",
       kind: "power",
       device: "fridge",
       area: "kitchen",
@@ -195,14 +196,27 @@ describe("readEnergyRoom", () => {
       source: false,
       statistics: true,
     });
-    energy.devices.fridge = { its_power: ["sensor.heater_power"], energy: [] };
+    energy.devices.fridge = { its_power: ["sensor.stove_heat"], energy: [] };
 
     const reading = readEnergyRoom(answer, overview, energy, "now", {
       ...states,
-      "sensor.heater_power": power("sensor.heater_power", "700"),
+      "sensor.stove_heat": power("sensor.stove_heat", "2400"),
     });
+    const stove = reading.devices.find(
+      (device) => device.tile.id === "fridge",
+    )!;
 
-    expect(reading.most?.tile.id).toBe("fridge");
+    expect(reading.most?.tile.id).toBe("plug");
+    expect(stove).toMatchObject({ role: "not_counted", value: 2400 });
+    const label = deviceLabel(
+      stove,
+      "now",
+      "en",
+      () => "",
+      (key) => key,
+    );
+    expect(label).toContain("xray.energy.room.device.reads");
+    expect(label).not.toContain("xray.energy.room.device.value");
   });
 
   it("leaves a device whole when a known meter covers the one without a number", () => {

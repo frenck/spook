@@ -1189,6 +1189,89 @@ def covered_on_its_device(
     return False
 
 
+@dataclass(slots=True)
+class DeviceNow:
+    """What one device uses right now, by what the energy settings count."""
+
+    value: float
+    #: One of its counted sensors has no number: the value is a lower bound.
+    at_least: bool
+    #: The name the energy settings give it, when one named meter counts it.
+    name: str | None
+
+
+def devices_now(
+    energy: EnergyMap, watts: Mapping[str, float | None]
+) -> dict[str, DeviceNow]:
+    """Return what each device uses right now, by the device it stands for.
+
+    The energy settings are leading: only a power sensor they count as a
+    device's consumption uses anything. A sensor of power is not always
+    electricity used: it can be a stove's heat, a phase of the grid meter,
+    or a solar string. So a sensor they do not count is never a user, and
+    without energy settings nothing is. A sensor of a source gives or
+    takes, it never uses. Twins are one device, and a meter that a meter
+    above on its device covers counts once. The panel does the same
+    (`devicesNow`), from the same cases.
+    """
+    if not energy.set_up:
+        return {}
+
+    meters_on: dict[str, list[Meter]] = defaultdict(list)
+    for meter in energy.meters.values():
+        if meter.power:
+            meters_on[meter.power].append(meter)
+
+    def device_of(entity_id: str | None) -> str | None:
+        sensor = energy.sensors.get(entity_id or "")
+        if sensor is None or sensor.device_id is None:
+            return None
+        return energy.stands_for(sensor.device_id)
+
+    def covered(meters: list[Meter]) -> bool:
+        # A power sensor can be the power of more than one meter, like a
+        # meter and its tariff meter: covered only when every one of them is.
+        return bool(meters) and all(
+            covered_on_its_device(
+                energy,
+                meter,
+                lambda up: up.part_of_now,
+                lambda up: up.power is not None and watts.get(up.power) is not None,
+                lambda up: device_of(up.power),
+            )
+            for meter in meters
+        )
+
+    sensors_of: dict[str, list[str]] = defaultdict(list)
+    for device_id, its_power in energy.its_power.items():
+        sensors_of[energy.stands_for(device_id)].extend(its_power)
+
+    found: dict[str, DeviceNow] = {}
+    for device_id, its_power in sensors_of.items():
+        adding = [
+            entity_id
+            for entity_id in its_power
+            if (sensor := energy.sensors.get(entity_id)) is not None
+            and sensor.counted
+            and not sensor.source
+            and not covered(meters_on.get(entity_id, []))
+        ]
+        values = [watts.get(entity_id) for entity_id in adding]
+        known = [value for value in values if value is not None]
+        if not known:
+            continue
+
+        # A channel of a meter that holds more, like the heat pump on the
+        # grid meter, goes by the name the settings give it.
+        names = [meter.name for entity_id in adding for meter in meters_on[entity_id]]
+        found[device_id] = DeviceNow(
+            value=sum(known),
+            at_least=len(known) < len(values),
+            name=names[0] if len(names) == 1 else None,
+        )
+    return found
+
+
 def _rounded(value: float | None, digits: int) -> float | None:
     """Return a value rounded for an answer, None as it is."""
     return None if value is None else round(value, digits)
@@ -1206,6 +1289,7 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
         return None if meter.device_id is None else energy.stands_for(meter.device_id)
 
     devices: dict[str, Added] = defaultdict(Added)
+    names: dict[str, list[str | None]] = defaultdict(list)
     for meter in energy.meters.values():
         if (device_id := device_of(meter)) is None or covered_on_its_device(
             energy,
@@ -1216,6 +1300,7 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
         ):
             continue
         devices[device_id].add(today.kwh.get(meter.energy))
+        names[device_id].append(meter.name)
 
     return {
         "set_up": energy.set_up,
@@ -1240,7 +1325,13 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
         },
         "areas": _rooms(placed, 3),
         "devices": {
-            device_id: {"kwh": added.rounded(3), "at_least": added.at_least}
+            device_id: {
+                "kwh": added.rounded(3),
+                "at_least": added.at_least,
+                # One named meter, like a channel of a meter that holds
+                # more: the name the settings give it.
+                "name": names[device_id][0] if len(names[device_id]) == 1 else None,
+            }
             for device_id, added in sorted(devices.items())
         },
         "sensors": {

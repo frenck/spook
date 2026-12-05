@@ -123,6 +123,14 @@ export const deviceLabel = (
       key = "xray.energy.room.device.source_gives_at_least";
     }
     said.push(t(key, { value }));
+  } else if (value !== undefined && device.role === "not_counted") {
+    // A sensor the energy settings do not count reads, it never uses: it
+    // can be a stove's heat or a phase of the grid meter.
+    said.push(
+      device.atLeast
+        ? t("xray.energy.room.device.reads_at_least", { value })
+        : t("xray.energy.room.device.reads", { value }),
+    );
   } else if (value !== undefined) {
     said.push(
       device.atLeast
