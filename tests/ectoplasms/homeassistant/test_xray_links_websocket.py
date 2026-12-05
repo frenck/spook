@@ -88,7 +88,10 @@ async def test_the_links_of_the_home(
         "sleeps",
         "from_name",
         "to_name",
+        "route_for",
     }
+    # Zigbee nodes share their next hops: no route is anyone's own.
+    assert {link["route_for"] for link in result["links"]} == {None}
     assert {link["from_node"] for link in result["links"]} == {
         BEDROOM_SENSOR,
         HALLWAY_PLUG,

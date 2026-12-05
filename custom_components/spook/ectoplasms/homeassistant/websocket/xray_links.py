@@ -41,10 +41,16 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `to_node` name anyway, in the network of `entry_id`: an address is
         only unique there. `to` is the end nearer Home Assistant. `uses`
         says it is the route `from` takes, and `to_home` that `to` is Home
-        Assistant's own radio. Without `uses`, the two only hear each other.
-        `known_from` says how the network knows: `route_table`, `child`, or
+        Assistant's own radio. Without `uses`, the two only hear each other,
+        or a message was tried over it: `known_from` says which.
+        `route_for` names the node whose own route, or try, a hop is part
+        of, in a network that routes by source, like Z-Wave: there `uses`
+        says the hop is on that node's route, not that `from` goes home by
+        it itself. Null where each node has one next hop for all.
+        `known_from` says how the network knows: `route_table`, `child`,
         `hearing`, worked out from who hears whom: for a route, the likely
-        one.
+        one, or `tried`, a link a message was tried over and did not arrive
+        by: with strength `none`, it broke there.
         How well in `strength`, a word, and `value` in `unit`. `heard_by`
         says which end measured it. `measured` says when: `at` and whether
         it is `exact`, at least that old when not, `at` null when nobody

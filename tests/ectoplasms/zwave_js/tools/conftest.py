@@ -18,32 +18,23 @@ from custom_components.spook import llm_tools
 from custom_components.spook.const import DOMAIN
 import pytest
 
-from ..conftest import node_state
+# Shared with X-ray's Z-Wave links, and here for the tests next door.
+from tests.zwave_network import (  # noqa: F401 # pylint: disable=unused-import
+    ASLEEP,
+    DEAD,
+    QUIET_STATISTICS,
+    set_node,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
     from pytest_homeassistant.common import MockConfigEntry, MockUser
-    from zwave_js_server.model.node import Node
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.llm import ToolResult
 
 type CallTool = Callable[..., Awaitable[ToolResult]]
-
-# Node statuses, as Z-Wave JS numbers them.
-ASLEEP = 1
-DEAD = 3
-ALIVE = 4
-
-# What a node with nothing to tell counts.
-QUIET_STATISTICS = {
-    "commandsTX": 0,
-    "commandsRX": 0,
-    "commandsDroppedTX": 0,
-    "commandsDroppedRX": 0,
-    "timeoutResponse": 0,
-}
 
 
 @pytest.fixture
@@ -57,25 +48,6 @@ async def network(
     hass.config.components.add(DOMAIN)
     await llm_tools.async_setup_spook_tools(hass)
     return entry
-
-
-def set_node(entry: MockConfigEntry, node_id: int, **state: Any) -> Node:
-    """Give a node what Z-Wave JS would tell about it, and return it.
-
-    Interviewed, alive and quiet, unless the test says otherwise.
-    """
-    node = entry.runtime_data.client.driver.controller.nodes[node_id]
-    node.update(
-        {
-            **node_state(node_id),
-            "ready": True,
-            "status": ALIVE,
-            "statistics": QUIET_STATISTICS,
-            "endpoints": [{"nodeId": node_id, "index": 0, "commandClasses": []}],
-            **state,
-        }
-    )
-    return node
 
 
 def llm_context(user: MockUser | None) -> LLMContext:

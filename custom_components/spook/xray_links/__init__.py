@@ -56,6 +56,14 @@ config entry of `domain`, and stopped when that entry unloads.
   a device's last message arrived, with no claim about who it came through.
   Never make up a route from the registry's `via_device_id`: that is
   X-ray's `way_home`, and it is something else.
+- A network that routes by source, like Z-Wave, has a route per node, and
+  a repeater on it may go home another way itself. Set `route_for` on every
+  hop of such a route to the node it is the route of: a route is then
+  followed by its own hops only. The same two nodes on the routes of two
+  nodes are two links, each with its own number and age.
+- A route is `uses` only when a message arrived by it. A link a message
+  was tried over and did not arrive by is `tried`, with strength `none`
+  where it broke.
 - Say how the network knows in `known_from`: from a routing table, from a
   parent that names its child, or worked out from who hears whom. A route
   worked out is the likely one, and the page and tools say so.
@@ -105,6 +113,7 @@ from .link import (
 from .matter import MatterLinks
 from .zha import ZhaLinks
 from .zigbee2mqtt import Zigbee2MqttLinks
+from .zwave_js import ZwaveJsLinks
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -118,7 +127,13 @@ SIGNAL_XRAY_LINKS_CHANGED: Final = "spook_xray_links_changed"
 
 #: Every network X-ray reads links of, by the integration it reads them from.
 READERS: Final[dict[str, type[LinkReader]]] = {
-    reader.domain: reader for reader in (ZhaLinks, Zigbee2MqttLinks, MatterLinks)
+    reader.domain: reader
+    for reader in (
+        ZhaLinks,
+        Zigbee2MqttLinks,
+        MatterLinks,
+        ZwaveJsLinks,
+    )
 }
 
 # The key of how a read went, next to the links and signals it found: no
@@ -131,9 +146,12 @@ _ABSENT: Final = "absent"
 _CHANGED_COOLDOWN: Final = 30.0
 
 # What an answer says of a link or a signal, in words, by what it is
-# about, with the devices it is about.
+# about, with the devices it is about. A link is about whose route it is
+# on and its two nodes: the same two nodes on the routes of two nodes are
+# two links.
 type _Judged = dict[
-    tuple[str, ...], tuple[tuple[str | bool | None, ...], tuple[str | None, ...]]
+    tuple[str | None, ...],
+    tuple[tuple[str | bool | None, ...], tuple[str | None, ...]],
 ]
 
 
@@ -146,8 +164,15 @@ def _judged(found: Found) -> _Judged:
     every signal, how strong. The numbers are left out on
     purpose: a signal that wobbles is no change. Its word changing is.
     """
+    # A hop of a node's own route is about that node's device too: its way
+    # home changed. Its first hop says which device that is.
+    owners = {
+        link.route_for: link.from_device
+        for link in found.links
+        if link.route_for is not None and link.from_node == link.route_for
+    }
     judged: _Judged = {
-        ("link", link.from_node, link.to_node): (
+        ("link", link.route_for, link.from_node, link.to_node): (
             (
                 link.uses,
                 link.known_from,
@@ -157,7 +182,7 @@ def _judged(found: Found) -> _Judged:
                 link.from_name,
                 link.to_name,
             ),
-            (link.from_device, link.to_device),
+            (link.from_device, link.to_device, owners.get(link.route_for)),
         )
         for link in found.links
     }

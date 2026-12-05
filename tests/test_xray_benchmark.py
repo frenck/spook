@@ -3,7 +3,8 @@
 A made-up home, the same every time: 30 areas on three floors, 400 devices
 and 3,000 entities. Three Zigbee sticks with devices behind them, plugs the
 router sees too, a few devices without a room. And a Zigbee network of its
-own, for its links: 60 devices, 15 of them routers. The numbers are printed,
+own, for its links: 60 devices, 15 of them routers. And a Z-Wave network
+of 60 nodes, each with a route of its own. The numbers are printed,
 and held to ceilings well above them, so only a real slowdown fails.
 """
 
@@ -26,6 +27,7 @@ from homeassistant.helpers import (
 from homeassistant.components.lovelace.dashboard import LovelaceStorage
 from homeassistant.helpers.json import json_bytes
 from homeassistant.setup import async_setup_component
+from zwave_js_server.event import Event
 
 from custom_components.spook.xray import (
     KIND_HUB,
@@ -44,10 +46,17 @@ from custom_components.spook.xray_usage import (
     async_usage_counts,
 )
 from custom_components.spook.xray_links import XrayLinks
-from custom_components.spook.xray_links.link import route_of
+from custom_components.spook.xray_links.link import route_known, route_of
 from tests.xray_matter import Matter
 from tests.xray_zigbee import COORDINATOR, Zigbee
 from tests.xray_zigbee2mqtt import Zigbee2Mqtt, async_unload_mqtt
+from tests.zwave_network import (  # noqa: F401 # pylint: disable=unused-import
+    HOME_ID,
+    QUIET_STATISTICS,
+    make_network,
+    node_state,
+    server,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -92,6 +101,8 @@ _BETWEEN_SECONDS = 0.002
 _LINKS_SECONDS = 0.02
 _LINKS_BYTES = 80_000
 _ROUTE_SECONDS = 0.002
+# A Z-Wave node names every hop of its own route.
+_ZWAVE_LINKS_BYTES = 160_000
 
 
 def _time(function: Callable[[], Any], rounds: int) -> float:
@@ -647,4 +658,97 @@ async def test_a_large_thread_network(hass: HomeAssistant) -> None:
     assert matter.commands() == [("get_network_topology", {"refresh": False})]
     assert best < _LINKS_SECONDS, report
     assert links_bytes < _LINKS_BYTES, report
+    assert route < _ROUTE_SECONDS, report
+
+
+def _add_zwave_nodes(entry: MockConfigEntry) -> None:
+    """Give a Z-Wave network 60 nodes: 15 that repeat, 44 that sleep.
+
+    Each with a route of its own, straight or over up to three of the
+    repeaters, the way Z-Wave JS last reached it.
+    """
+    random_ = random.Random(2026)  # noqa: S311
+    repeaters = list(range(2, 17))
+    nodes = entry.runtime_data.client.driver.controller.nodes
+    for node_id in range(2, 61):
+        hops = random_.sample(repeaters, random_.randint(0, 3))
+        hops = [repeater for repeater in hops if repeater != node_id]
+        state = {
+            **node_state(node_id),
+            "canSleep": node_id not in repeaters,
+            "lastSeen": "2026-12-04T08:00:00+00:00",
+            "statistics": {
+                **QUIET_STATISTICS,
+                "rssi": random_.randint(-100, -50),
+                "lwr": {
+                    "protocolDataRate": 3,
+                    "repeaters": hops,
+                    "rssi": random_.randint(-100, -50),
+                    "repeaterRSSI": [random_.randint(-100, -50) for _ in hops],
+                },
+            },
+        }
+        # The house the network starts with is there already: no second
+        # inclusion of it.
+        if (node := nodes.get(node_id)) is not None:
+            node.update(state)
+            continue
+        entry.runtime_data.client.driver.receive_event(
+            Event(
+                "node added",
+                {
+                    "source": "controller",
+                    "event": "node added",
+                    "node": state,
+                    "result": {},
+                },
+            )
+        )
+
+
+async def test_a_large_zwave_network(
+    hass: HomeAssistant,
+    make_network: Callable[..., Awaitable[MockConfigEntry]],  # noqa: F811 # pylint: disable=redefined-outer-name
+) -> None:
+    """Test the links of a large Z-Wave network are read and sized well.
+
+    60 nodes: 15 that repeat, 44 that sleep. Each has a route of its own,
+    straight or over up to three of the repeaters, the way Z-Wave JS last
+    reached it.
+    """
+    entry = await make_network()
+    _add_zwave_nodes(entry)
+    await hass.async_block_till_done()
+
+    readers = XrayLinks(hass)
+    readers.async_start()
+    found = await readers.async_read()
+    best = float("inf")
+    for _ in range(5):
+        started = time.perf_counter()
+        await readers.async_read()
+        best = min(best, time.perf_counter() - started)
+    links_bytes = len(json_bytes(found.as_dict()))
+    sensor = dr.async_get(hass).async_get_device_by_identifier(
+        ("zwave_js", f"{HOME_ID}-60"), entry.entry_id
+    )
+    assert sensor is not None
+    sensor_route = route_of(found.links, [sensor.id])
+    assert sensor_route[0].from_device == sensor.id
+    assert route_known(sensor_route)
+    route = _time(lambda: route_of(found.links, [sensor.id]), 5)
+    readers.async_stop()
+
+    report = (
+        f"{len(found.links)} Z-Wave links, {len(found.signals)} signals: read "
+        f"{best * 1000:.1f} ms, {links_bytes:,} bytes, route of a sensor "
+        f"{route * 1000:.2f} ms"
+    )
+    print(report)  # noqa: T201
+
+    assert {link.route_for for link in found.links if link.uses} == {
+        str(node_id) for node_id in range(2, 61)
+    }
+    assert best < _LINKS_SECONDS, report
+    assert links_bytes < _ZWAVE_LINKS_BYTES, report
     assert route < _ROUTE_SECONDS, report
