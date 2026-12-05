@@ -28,7 +28,7 @@ See also: [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-t
 
   **Not:** A label per room, a label that repeats a domain ("Lights", "Switches"), a label that repeats a setting like exposed to Assist, or a label nothing uses.
 
-  **Why:** A room is an area, a domain is in the entity ID, and exposure is in the voice settings. A "Lights" label also catches the server on a plug. A label earns its place when an automation, a filter or a person uses it.
+  **Why:** A room is an area, a domain is in the entity ID, and exposure is in the voice settings. Such a label says nothing new, and has to be kept in step by hand. A label earns its place when an automation, a filter or a person uses it.
 
   Documentation: https://www.home-assistant.io/docs/organizing/labels/
 

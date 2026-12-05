@@ -226,7 +226,9 @@ class SpookTool(AbstractSpookTool):
             )
 
         # Said, not refused: on one device, an estimate can be of something
-        # its meter does not measure.
+        # its meter does not measure. Read again: the check above waited for
+        # the recorder, and the settings may have changed in the meantime.
+        preferences = await async_preferences(hass)
         if (
             estimate := estimate_next_to_meter(hass, preferences, state.entity_id)
         ) is not None:

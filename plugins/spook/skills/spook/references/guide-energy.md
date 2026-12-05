@@ -46,9 +46,9 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md).
 
   Documentation: https://www.home-assistant.io/docs/energy/individual-devices/
 
-- **Write:** For PowerCalc: find it with spook__marketplace_search, install it with spook__marketplace_install, and restart Home Assistant once the person agrees. Start its flow with config__start_flow, domain powercalc, and pick global_configuration in the menu with config__configure_flow. Then list what it found with config__get_flows_in_progress, show the person, confirm each wanted one with config__configure_flow, and skip the rest with spook__ignore_discovery.
+- **Write:** For PowerCalc: find it with spook__marketplace_search, install it with spook__marketplace_install, and restart Home Assistant once the person agrees. Start its flow with config__start_flow, domain powercalc, and pick global_configuration in the menu with config__configure_flow. That opens a form, then more: answer each one config__configure_flow hands back, with the person, until the entry is created. Then list what it found with config__get_flows_in_progress, show the person, confirm each wanted one with config__configure_flow, and skip the rest with spook__ignore_discovery.
 
-  **Why:** PowerCalc only looks for devices once its global configuration is there, and each one it finds waits as a discovered flow. The config__ tools are Home Assistant's own, from 2026.12, in its administrator API "Home Assistant". The person turns that one on next to Spook's.
+  **Why:** PowerCalc only looks for devices once its global configuration entry exists. Picking it in the menu does not make it, the last form does. Each device it finds then waits as a discovered flow. The config__ tools are Home Assistant's own, from 2026.12, in its administrator API "Home Assistant". The person turns that one on next to Spook's.
 
   Documentation: https://www.home-assistant.io/docs/energy/individual-devices/
 
@@ -68,6 +68,6 @@ See also: [Helpers](guide-helpers.md), [Organizing](guide-organizing.md).
 
 - **Write:** Show the person the plan first: each device, the sensor that goes on, measured or estimated, and what it is part of. Then do it in one go.
 
-  **Why:** Energy counts from the moment it is on the dashboard. One go, after a yes, keeps it right from the first hour.
+  **Why:** A new integral helper counts from now, and a sensor with statistics brings its history along. Either way, the person should know what the dashboard will show. One go, after a yes, leaves nothing half done.
 
   Documentation: https://www.home-assistant.io/docs/energy/#setting-up-the-energy-dashboard

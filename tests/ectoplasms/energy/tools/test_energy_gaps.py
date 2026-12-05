@@ -13,7 +13,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     ENERGY,
     ENERGY_TOOLS,
     POWER,
-    add_estimate,
+    add_powercalc_energy,
     offered,
     set_sensor,
 )
@@ -216,11 +216,15 @@ async def test_an_estimate_says_what_measures_its_device(
 ) -> None:
     """Test an estimate of PowerCalc says so, with the meters of its device.
 
-    Not the estimate itself, and not another estimate.
+    Not the estimate itself, and no other PowerCalc sensor: energy from a
+    real power sensor or a group is neither an estimate nor a meter.
     """
-    plug_estimate = add_estimate(hass, "smart_plug_estimate", "Smart plug")
-    add_estimate(hass, "smart_plug_second_estimate", "Smart plug")
-    washer_estimate = add_estimate(hass, "washer_estimate", "Washing machine")
+    plug_estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    real_power = add_powercalc_energy(
+        hass, "smart_plug_real_power", "Smart plug", "real_power"
+    )
+    group = add_powercalc_energy(hass, "smart_plug_group", "Smart plug", "group")
+    washer_estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
 
     result = await call(_NAME, hass_admin_user)
     rows = {row["entity_id"]: row for row in result.data["energy_sensors"]}
@@ -230,4 +234,6 @@ async def test_an_estimate_says_what_measures_its_device(
     assert rows[washer_estimate]["estimate"] is True
     assert rows[washer_estimate]["measured_on_device"] == []
     assert rows["sensor.smart_plug_energy"]["estimate"] is False
+    assert rows[real_power]["estimate"] is False
+    assert rows[group]["estimate"] is False
     assert "measured_on_device" not in rows["sensor.smart_plug_energy"]

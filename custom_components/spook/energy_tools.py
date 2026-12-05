@@ -87,6 +87,14 @@ INTEGRATION_DOMAIN: Final = "integration"
 # device that measures neither. Its sensors sit on the device they estimate.
 ESTIMATE_PLATFORM: Final = "powercalc"
 
+# The kinds of PowerCalc sensor that estimate, by the sensor type of their
+# config entry: virtual power works power out from a model of the device,
+# daily energy from a fixed amount a day. Real power integrates a measured
+# power sensor, and a group sums others, which may measure. PowerCalc reads
+# an entry without a sensor type as virtual power, and so does Spook.
+_ESTIMATE_SENSOR_TYPES: Final = frozenset({"virtual_power", "daily_energy"})
+_DEFAULT_SENSOR_TYPE: Final = "virtual_power"
+
 POWER_ENTITY_ID_DESCRIPTION = (
     "The power sensor, by its entity ID, like 'sensor.washing_machine_power'. "
     "A sensor with device class power, in W or kW."
@@ -876,20 +884,46 @@ def counts_same_energy_as(
 
 
 def is_estimate(hass: HomeAssistant, entity_id: str) -> bool:
-    """Return whether the sensor estimates what it reports, rather than measures it."""
+    """Return whether the sensor is a PowerCalc estimate, by its config entry.
+
+    One set up in YAML has no config entry, and what it is cannot be told.
+    That is no estimate here: better to say nothing than something wrong.
+    """
     entry = er.async_get(hass).async_get(entity_id)
-    return entry is not None and entry.platform == ESTIMATE_PLATFORM
+    if entry is None or entry.platform != ESTIMATE_PLATFORM:
+        return False
+    if entry.config_entry_id is None or (
+        (config_entry := hass.config_entries.async_get_entry(entry.config_entry_id))
+        is None
+    ):
+        return False
+
+    sensor_type = config_entry.data.get("sensor_type", _DEFAULT_SENSOR_TYPE)
+    return sensor_type in _ESTIMATE_SENSOR_TYPES
+
+
+def _is_measured(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether the energy sensor comes from a meter.
+
+    Not PowerCalc, whatever kind, and not an integral helper: both work
+    energy out, and from what may be an estimate.
+    """
+    entry = er.async_get(hass).async_get(entity_id)
+    return entry is not None and entry.platform not in {
+        ESTIMATE_PLATFORM,
+        INTEGRATION_DOMAIN,
+    }
 
 
 def measured_on_device(hass: HomeAssistant, entity_id: str) -> list[str]:
     """Return the energy sensors on the device of this sensor that measure it.
 
-    Not the estimates, and not the integral helpers.
+    Not the ones of PowerCalc, and not the integral helpers.
     """
     return [
         other
         for other in energy_sensors_on_device(hass, entity_id)
-        if not is_estimate(hass, other)
+        if _is_measured(hass, other)
     ]
 
 
@@ -905,12 +939,14 @@ def estimate_next_to_meter(
     """
     if is_estimate(hass, entity_id):
         others = measured_on_device(hass, entity_id)
-    else:
+    elif _is_measured(hass, entity_id):
         others = [
             other
             for other in energy_sensors_on_device(hass, entity_id)
             if is_estimate(hass, other)
         ]
+    else:
+        return None
 
     dashboard = on_dashboard(preferences)
     counted = (candidate for candidate in others if candidate in dashboard)
