@@ -17,7 +17,7 @@ PACKAGE = Path(__file__).parents[1] / "custom_components" / "spook"
 DOUBT = "template_doubt"
 
 # What a reading holds for the doubt only.
-DOUBT_FIELDS = frozenset({"worked_out", "states_gone_through"})
+DOUBT_FIELDS = frozenset({"doubts", "worked_out", "states_gone_through"})
 
 # The walk counts what a template writes out as a target as a reference
 # for the doubt only.
@@ -169,6 +169,7 @@ def test_only_the_doubt_reads_what_only_it_needs() -> None:
     [
         "reading.worked_out",
         "reading.states_gone_through",
+        "reading.doubts",
         'getattr(reading, "worked_out")',
         'getattr(reading, "states_gone_through", False)',
         "_read_one_by_one(config, shadowed, view, found, targets_are_references=True)",

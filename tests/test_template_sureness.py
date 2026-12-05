@@ -1,0 +1,289 @@
+"""Tests for when X-ray is sure what a template names.
+
+Sure only when every part of it is known. The reader notes a doubt for
+every part it does not follow, and for every kind of node, filter, test
+or function it does not know. These hold that every node of Jinja and
+every name of Home Assistant has a decision, and that what is not
+followed is a doubt.
+"""
+
+from __future__ import annotations
+
+import inspect
+from pathlib import Path
+import tomllib
+from typing import TYPE_CHECKING
+import warnings
+
+from jinja2 import nodes
+import pytest
+
+from homeassistant import const
+from homeassistant.helpers.template import TemplateEnvironment
+
+from custom_components.spook import template_reading
+from custom_components.spook.template_doubt import (
+    UNSURE_NOT_READ,
+    UNSURE_WORKED_OUT,
+    unsure_in_template,
+)
+from custom_components.spook.template_reading import (
+    _FILTERS_IN_DOUBT,
+    _FILTERS_NAMING_NOTHING,
+    _GLOBALS_IN_DOUBT,
+    _GLOBALS_NAMING_NOTHING,
+    _NODES,
+    _TESTS_NAMING_NOTHING,
+    MAKES_SOMETHING_ELSE,
+    TAKES_NO_VALUE,
+    How,
+    _filter_read,
+    _global_read,
+    _Read,
+    _test_read,
+    read_template,
+)
+
+if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
+LOCK_FILE = Path(__file__).parents[1] / "uv.lock"
+
+
+def _jinja_nodes() -> set[type[nodes.Node]]:
+    """Return every kind of node Jinja has that a template can hold."""
+    return {
+        kind
+        for _name, kind in inspect.getmembers(nodes, inspect.isclass)
+        if issubclass(kind, nodes.Node)
+        and kind.__module__ == nodes.__name__
+        and not kind.abstract
+    }
+
+
+def test_every_node_has_a_decision() -> None:
+    """Test every node Jinja has is followed, names nothing, or is a doubt."""
+    assert _jinja_nodes() - set(_NODES) == set()
+
+
+def test_the_node_table_holds_only_nodes() -> None:
+    """Test the table names no node Jinja does not have, nor an abstract one."""
+    assert set(_NODES) - _jinja_nodes() == set()
+
+
+def _pinned_home_assistant() -> str:
+    """Return the version of Home Assistant the lock file pins."""
+    lock = tomllib.loads(LOCK_FILE.read_text(encoding="utf-8"))
+    return next(
+        package["version"]
+        for package in lock["package"]
+        if package["name"] == "homeassistant"
+    )
+
+
+async def test_every_name_has_a_decision(hass: HomeAssistant) -> None:
+    """Test every filter, test and function of Home Assistant has a decision.
+
+    Followed, naming nothing, or a doubt. Only on the version the lock
+    file pins does an undecided name fail: on another, like the daily run
+    against the development branch, a name new upstream is reported, and
+    fails no unrelated pull request. A name that only some versions have
+    may be in the tables all the same.
+    """
+    environment = TemplateEnvironment(hass)
+    undecided = sorted(
+        {f"| {name}" for name in environment.filters if _filter_read(name) is None}
+        | {f"is {name}" for name in environment.tests if _test_read(name) is None}
+        | {f"{name}()" for name in environment.globals if _global_read(name) is None}
+    )
+
+    _report_undecided(undecided, const.__version__)
+
+
+def _report_undecided(undecided: list[str], version: str) -> None:
+    """Fail on undecided names on the pinned version, and warn on any other."""
+    if not undecided:
+        return
+
+    message = (
+        f"Home Assistant {version} has names X-ray has no decision for: "
+        f"{', '.join(undecided)}. Put each in a table of template_reading.py "
+        "by what it gives back."
+    )
+    if version == _pinned_home_assistant():
+        pytest.fail(message)
+    warnings.warn(message, stacklevel=2)
+
+
+def test_an_undecided_name_fails_only_on_the_pinned_version() -> None:
+    """Test a new name upstream fails the pinned version, and only warns elsewhere."""
+    with pytest.raises(pytest.fail.Exception, match="lamp_state"):
+        _report_undecided(["| lamp_state"], _pinned_home_assistant())
+
+    with pytest.warns(UserWarning, match="lamp_state"):
+        _report_undecided(["| lamp_state"], "2099.1.0.dev0")
+
+
+def test_a_name_is_in_one_table_of_a_kind() -> None:
+    """Test a filter or function names nothing or is a doubt, never both or followed."""
+    assert not _FILTERS_NAMING_NOTHING & _FILTERS_IN_DOUBT
+    assert not _GLOBALS_NAMING_NOTHING & _GLOBALS_IN_DOUBT
+    for name in _FILTERS_NAMING_NOTHING | _FILTERS_IN_DOUBT:
+        assert name not in template_reading.LOOKUPS, name
+        assert name not in template_reading.HANDING_ON, name
+    for name in _TESTS_NAMING_NOTHING:
+        assert _test_read(name) is _Read.NAMES_NOTHING, name
+
+
+def test_the_tables_split_what_makes_something_else() -> None:
+    """Test the decisions split the filters and functions that hand nothing on.
+
+    `MAKES_SOMETHING_ELSE` and `TAKES_NO_VALUE` say what hands nothing on;
+    the tables here say whether what it makes can name a thing.
+    """
+    decided = (
+        _FILTERS_NAMING_NOTHING
+        | _FILTERS_IN_DOUBT
+        | _GLOBALS_NAMING_NOTHING
+        | _GLOBALS_IN_DOUBT
+    )
+    assert decided == (MAKES_SOMETHING_ELSE | TAKES_NO_VALUE) - {"dict", "namespace"}
+
+
+def _doubts(template: str) -> set[tuple[How, str]]:
+    """Return how each doubt of a template is used, and its construct."""
+    return {(doubt.how, doubt.construct) for doubt in read_template(template).doubts}
+
+
+@pytest.mark.parametrize(
+    ("template", "construct"),
+    [
+        # A macro handed what only running tells.
+        (
+            "{% macro s(e) %}{{ states(e) }}{% endmacro %}{{ s(trigger.payload) }}",
+            "macro argument",
+        ),
+        (
+            "{% macro s(e) %}{{ states(e) }}{% endmacro %}{{ s(*lamps) }}",
+            "macro argument",
+        ),
+        (
+            (
+                "{% macro s(e) %}{{ states(e) }}{% endmacro %}"
+                "{% set run = s %}{{ run(x) }}"
+            ),
+            "macro argument",
+        ),
+        # A name in a macro the template gives a value elsewhere.
+        (
+            (
+                "{% macro m() %}{{ states(lamp) }}{% endmacro %}"
+                "{{ m() }}{% set lamp = x %}"
+            ),
+            "name where the macro is called",
+        ),
+        # What a block writes, and what a namespace is given that way.
+        ("{% set x %}light.{{ y }}{% endset %}{{ states(x) }}", "set block"),
+        (
+            (
+                "{% set ns = namespace(e='light.a') %}"
+                "{% set ns.e %}light.{{ y }}{% endset %}{{ states(ns.e) }}"
+            ),
+            "set block",
+        ),
+        ("{% set a, b = x %}{{ states(a) }}", "unpacked"),
+        ("{% for k in x.items() %}{{ states(k) }}{% endfor %}", "loop"),
+        (
+            (
+                "{% macro m() %}{{ caller('light.a') }}{% endmacro %}"
+                "{% call(e) m() %}{{ states(e) }}{% endcall %}"
+            ),
+            "call block argument",
+        ),
+        ("{% from 'tools.jinja' import lamp %}{{ states(lamp) }}", "imported"),
+        # What the reader does not hand a value on through.
+        ("{{ states(x | lower) }}", "| lower"),
+        ("{{ states(x | int) }}", "| int"),
+        ("{{ states('light.%s' % x) }}", "Mod"),
+        ("{{ states('light.{}'.format(x)) }}", ".format()"),
+        ("{{ states(range(3)) }}", "range()"),
+        ("{{ states.light[room] }}", "states.<domain>[...]"),
+        # What may look up anything: a name nothing decides.
+        ("{{ 'light.a' | lamp_state }}", "| lamp_state"),
+        ("{{ 'light.a' is lamp_on }}", "is lamp_on"),
+        ("{{ lamp_on('light.a') }}", "lamp_on()"),
+        ("{{ lamps | select('lamp_on') | list }}", "is lamp_on"),
+        ("{{ lamps | map('lamp_state') | list }}", "| lamp_state"),
+        ("{{ lamps | map(which) | list }}", "| map(...)"),
+        ("{{ lamps | selectattr('x', 'lamp_on') | list }}", "is lamp_on"),
+    ],
+)
+def test_what_is_not_followed_is_a_doubt(template: str, construct: str) -> None:
+    """Test a part the reader does not follow is a doubt, by what it is."""
+    assert construct in {construct for _how, construct in _doubts(template)}
+    assert UNSURE_WORKED_OUT in unsure_in_template(template, frozenset())
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{% include 'lamps.jinja' %}",
+        "{% extends 'lamps.jinja' %}",
+        "{% import 'tools.jinja' as tools %}{{ tools.is_on('light.a') }}",
+        "{% from 'tools.jinja' import is_on %}{{ is_on('light.a') }}",
+    ],
+)
+def test_a_template_run_from_here_is_not_read(template: str) -> None:
+    """Test a template this one runs is not read, so it is unsure why."""
+    assert UNSURE_NOT_READ in unsure_in_template(template, frozenset())
+
+
+@pytest.mark.parametrize(
+    "template",
+    [
+        "{{ states('light.kitchen') }}",
+        "{{ states(x | length) }}",
+        "{{ states(x > 3) }}",
+        "{{ states(-x) }}",
+        "{{ expand([-1, 'light.kitchen']) }}",
+        "{{ is_state('light.kitchen', 'on') and now().hour > 6 }}",
+        "{{ states('sensor.x') | float(0) > 20 }}",
+        "{% macro s(e) %}{{ states(e) }}{% endmacro %}{{ s('light.a') }}",
+        "{{ lamps | select('defined') | list }}",
+    ],
+)
+def test_what_is_known_is_sure(template: str) -> None:
+    """Test a template whose every part is known, or names nothing, is sure."""
+    assert unsure_in_template(template, frozenset()) == frozenset()
+
+
+def test_doubts_only_where_the_template_gets_to() -> None:
+    """Test a doubt in a macro nobody calls is no doubt."""
+    template = "{% macro m(e) %}{{ states(e | lower) }}{% endmacro %}"
+
+    assert not read_template(template).doubts
+
+
+@pytest.mark.parametrize(
+    ("template", "construct"),
+    [
+        ("{{ states('light.' * n) }}", "Mul"),
+        ("{{ states(n * 'light.') }}", "Mul"),
+        ("{{ states('light.' * 1) }}", "Mul"),
+        ("{{ states('light.' + x) }}", "Add"),
+        ("{{ states('light.%s' % x) }}", "Mod"),
+        ("{{ states('light.' ~ x) }}", "Concat"),
+        ("{{ expand(lamps - gone) }}", "Sub"),
+    ],
+)
+def test_an_operator_that_makes_text_is_no_number(
+    template: str, construct: str
+) -> None:
+    """Test an operator that can make text, a list or a set is a doubt, not a number.
+
+    Only the operators that give back a number or a boolean on whatever
+    works at all name nothing: `/`, `//`, `**`, `-x`, `+x`, `not`, a
+    comparison and a test.
+    """
+    assert (How.LOOKED_UP, construct) in _doubts(template)
+    assert unsure_in_template(template, frozenset()) == {UNSURE_WORKED_OUT}

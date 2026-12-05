@@ -316,6 +316,22 @@ class Output(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class Doubt:
+    """A part of a template whose value reading cannot tell, and how it is used.
+
+    `how` and `kinds` are the use it reaches, as a `Finding` has them.
+    `construct` says what the reader does not follow there: a kind of
+    node, like `Mod`, a filter, like `| lower`, a test, like `is mine`, or
+    a call, like `now()` or `.format()`. Or what a name holds that nobody
+    can tell, like a macro argument.
+    """
+
+    how: How
+    kinds: tuple[Kind, ...]
+    construct: str
+
+
+@dataclass(frozen=True, slots=True)
 class TemplateReading:  # pylint: disable=too-many-instance-attributes
     """Everything one template names, read once.
 
@@ -347,6 +363,12 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     `worked_out` says the same for any entity, device, area, floor or
     label, by how it is used: looked up, like `area_entities('room_' ~ x)`,
     or written out, like `'light.' ~ x`.
+
+    `doubts` are every part whose value reading cannot tell, where that
+    value is looked up, written out, compared or handed on, and every
+    part that may look up what nobody can tell from here: a filter, test
+    or function in none of the tables, or a template it runs that is not
+    read here. What does not name anything, like a number, is no doubt.
 
     `states_gone_through` says whether it goes through `states` itself or a
     domain of it, like `states.light | list`: not only one entity spelled
@@ -385,6 +407,7 @@ class TemplateReading:  # pylint: disable=too-many-instance-attributes
     read_deep: tuple[str, ...] = ()
     entities_worked_out: tuple[str, ...] = ()
     worked_out: tuple[How, ...] = ()
+    doubts: tuple[Doubt, ...] = ()
     states_gone_through: bool = False
     used_as_numbers: tuple[StateAsNumber, ...] = ()
     compared_with_numbers: tuple[StateComparedWithNumber, ...] = ()
@@ -1166,6 +1189,400 @@ _FOLLOWING_LIMIT = 32
 _FOLLOWS_PER_NODE = 4
 _FOLLOWS_AT_LEAST = 1000
 
+
+# What gives a name a value nobody can tell from here, for the doubt it is.
+_SET_BLOCK = "set block"
+_UNPACKED = "unpacked"
+_LOOPED_OVER = "loop"
+_MACRO_ARGUMENT = "macro argument"
+_CALL_BLOCK_ARGUMENT = "call block argument"
+_IMPORTED = "imported"
+# A name in a macro body the template gives a value elsewhere: the macro
+# sees the names where it is called, whichever those are.
+_SEEN_FROM_THE_CALL = "name where the macro is called"
+# `states.light[room]`: which entity of the domain, only rendering tells.
+_DOMAIN_WORKED_OUT = "states.<domain>[...]"
+# A value followed further than `_FOLLOWING_LIMIT` names deep.
+_TOO_DEEP = "too deep"
+
+
+class _Read(Enum):
+    """What the reader makes of a kind of node, or of a filter, test or function."""
+
+    # Read for what it names. Where it does not hand a value on, like
+    # `states(x ~ 'y')` for `~`, that value is a doubt all the same.
+    FOLLOWED = "followed"
+    # Gives back nothing that can name a thing, or holds no value at all.
+    NAMES_NOTHING = "names nothing"
+    # Not followed: what it holds or runs, reading cannot tell.
+    DOUBT = "doubt"
+
+
+# Every kind of node Jinja parses, by what the reader makes of it. One that
+# is not here, like one a later Jinja adds, is a doubt wherever it is met.
+# A test holds that every node Jinja has is here.
+_NODES: dict[type[nodes.Node], _Read] = {
+    # The statements the reader goes through, and the template itself.
+    nodes.Template: _Read.FOLLOWED,
+    nodes.Output: _Read.FOLLOWED,
+    nodes.TemplateData: _Read.FOLLOWED,
+    nodes.Assign: _Read.FOLLOWED,
+    nodes.AssignBlock: _Read.FOLLOWED,
+    nodes.If: _Read.FOLLOWED,
+    nodes.For: _Read.FOLLOWED,
+    nodes.Macro: _Read.FOLLOWED,
+    nodes.CallBlock: _Read.FOLLOWED,
+    nodes.FilterBlock: _Read.FOLLOWED,
+    nodes.With: _Read.FOLLOWED,
+    nodes.ExprStmt: _Read.FOLLOWED,
+    nodes.Scope: _Read.FOLLOWED,
+    nodes.ScopedEvalContextModifier: _Read.FOLLOWED,
+    # The values the reader follows, and the parts they are made of.
+    nodes.Name: _Read.FOLLOWED,
+    nodes.NSRef: _Read.FOLLOWED,
+    nodes.Const: _Read.FOLLOWED,
+    nodes.List: _Read.FOLLOWED,
+    nodes.Tuple: _Read.FOLLOWED,
+    nodes.Dict: _Read.FOLLOWED,
+    nodes.Pair: _Read.FOLLOWED,
+    nodes.Keyword: _Read.FOLLOWED,
+    nodes.CondExpr: _Read.FOLLOWED,
+    nodes.And: _Read.FOLLOWED,
+    nodes.Or: _Read.FOLLOWED,
+    nodes.Add: _Read.FOLLOWED,
+    nodes.Mul: _Read.FOLLOWED,
+    nodes.Concat: _Read.FOLLOWED,
+    nodes.Getattr: _Read.FOLLOWED,
+    nodes.Getitem: _Read.FOLLOWED,
+    nodes.Filter: _Read.FOLLOWED,
+    nodes.Call: _Read.FOLLOWED,
+    # A number, a boolean, or no value at all.
+    nodes.Compare: _Read.NAMES_NOTHING,
+    nodes.Operand: _Read.NAMES_NOTHING,
+    nodes.Test: _Read.NAMES_NOTHING,
+    nodes.Not: _Read.NAMES_NOTHING,
+    nodes.Neg: _Read.NAMES_NOTHING,
+    nodes.Pos: _Read.NAMES_NOTHING,
+    nodes.Div: _Read.NAMES_NOTHING,
+    nodes.FloorDiv: _Read.NAMES_NOTHING,
+    nodes.Pow: _Read.NAMES_NOTHING,
+    nodes.Slice: _Read.NAMES_NOTHING,
+    nodes.Break: _Read.NAMES_NOTHING,
+    nodes.Continue: _Read.NAMES_NOTHING,
+    nodes.EvalContextModifier: _Read.NAMES_NOTHING,
+    # A template this one runs, which is not read here.
+    nodes.Include: _Read.DOUBT,
+    nodes.Extends: _Read.DOUBT,
+    nodes.Import: _Read.DOUBT,
+    nodes.FromImport: _Read.DOUBT,
+    # A body the reader does not go through.
+    nodes.Block: _Read.DOUBT,
+    nodes.OverlayScope: _Read.DOUBT,
+    # Text made with `%`, and `-`, which takes sets apart.
+    nodes.Mod: _Read.DOUBT,
+    nodes.Sub: _Read.DOUBT,
+    # What only an extension or Jinja's compiler makes, never the parser.
+    nodes.MarkSafe: _Read.DOUBT,
+    nodes.MarkSafeIfAutoescape: _Read.DOUBT,
+    nodes.ContextReference: _Read.DOUBT,
+    nodes.DerivedContextReference: _Read.DOUBT,
+    nodes.EnvironmentAttribute: _Read.DOUBT,
+    nodes.ExtensionAttribute: _Read.DOUBT,
+    nodes.ImportedName: _Read.DOUBT,
+    nodes.InternalName: _Read.DOUBT,
+}
+
+# The templates a template runs that are not read here. What they look up
+# or write out, reading this one cannot tell.
+_RUNS_UNREAD = frozenset(
+    {
+        nodes.Include.__name__,
+        nodes.Extends.__name__,
+        nodes.Import.__name__,
+        nodes.FromImport.__name__,
+    }
+)
+
+# The filters, tests and functions of Home Assistant and Jinja the reader
+# does not follow (`LOOKUPS`, `HANDING_ON`), by one rule. One names nothing
+# only when what it gives back cannot be text that names something: a
+# number, a boolean, a datetime or a timedelta, or `None`. Anything that
+# gives back text, a list, a set or a mapping is a doubt, and so is one
+# that hands back its `default` when it fails: a default can be anything.
+# Tests give a boolean by definition.
+#
+# A name in none of the tables, like a filter of a custom integration or
+# one a later Home Assistant adds, is a doubt wherever it runs: it may look
+# up anything it is handed. A test asks for a decision on every name Home
+# Assistant has; one that only some versions have may be here all the same.
+_FILTERS_NAMING_NOTHING = frozenset(
+    {
+        "abs",
+        "as_local",
+        "as_timedelta",
+        "clamp",
+        "contains",
+        "count",
+        "is_number",
+        "length",
+        "ord",
+        "regex_match",
+        "regex_search",
+        "remap",
+        "today_at",
+        "wordcount",
+        "wrap",
+    }
+)
+_FILTERS_IN_DOUBT = frozenset(
+    {
+        # Text.
+        "base64_decode",
+        "base64_encode",
+        "capitalize",
+        "center",
+        "e",
+        "escape",
+        "filesizeformat",
+        "forceescape",
+        "format",
+        "indent",
+        "join",
+        "lower",
+        "md5",
+        "ordinal",
+        "pprint",
+        "regex_findall_index",
+        "regex_replace",
+        "relative_time",
+        "replace",
+        "safe",
+        "sha1",
+        "sha256",
+        "sha512",
+        "slugify",
+        "string",
+        "striptags",
+        "time_since",
+        "time_until",
+        "timedelta_string",
+        "title",
+        "to_json",
+        "tojson",
+        "trim",
+        "truncate",
+        "typeof",
+        "upper",
+        "urlencode",
+        "urlize",
+        "version",
+        "wordwrap",
+        "xmlattr",
+        # A list, a set, a mapping, bytes, or whatever it is handed or runs.
+        "apply",
+        "as_function",
+        "attr",
+        "bitwise_and",
+        "bitwise_or",
+        "bitwise_xor",
+        "dictsort",
+        "from_hex",
+        "from_json",
+        "groupby",
+        "issue",
+        "items",
+        "map",
+        "pack",
+        "regex_findall",
+        "sum",
+        "unpack",
+        # Its default when it fails.
+        "acos",
+        "add",
+        "as_datetime",
+        "as_timestamp",
+        "asin",
+        "atan",
+        "atan2",
+        "average",
+        "bool",
+        "cos",
+        "float",
+        "int",
+        "log",
+        "median",
+        "multiply",
+        "round",
+        "sin",
+        "sqrt",
+        "tan",
+        "timestamp_custom",
+        "timestamp_local",
+        "timestamp_utc",
+    }
+)
+_TESTS_NAMING_NOTHING = frozenset(
+    {
+        "<",
+        "<=",
+        ">",
+        ">=",
+        "apply",
+        "boolean",
+        "callable",
+        "contains",
+        "datetime",
+        "defined",
+        "divisibleby",
+        "escaped",
+        "even",
+        "false",
+        "filter",
+        "float",
+        "ge",
+        "greaterthan",
+        "gt",
+        "integer",
+        "is_number",
+        "iterable",
+        "le",
+        "lessthan",
+        "list",
+        "lower",
+        "lt",
+        "mapping",
+        "match",
+        "none",
+        "number",
+        "odd",
+        "sameas",
+        "search",
+        "sequence",
+        "set",
+        "string",
+        "string_like",
+        "test",
+        "timedelta",
+        "true",
+        "tuple",
+        "undefined",
+        "upper",
+    }
+)
+_GLOBALS_NAMING_NOTHING = frozenset(
+    {
+        "as_local",
+        "as_timedelta",
+        "clamp",
+        "e",
+        "is_number",
+        "now",
+        "pi",
+        "remap",
+        "tau",
+        "timedelta",
+        "today_at",
+        "utcnow",
+        "wrap",
+    }
+)
+_GLOBALS_IN_DOUBT = frozenset(
+    {
+        # Text.
+        "lipsum",
+        "md5",
+        "relative_time",
+        "sha1",
+        "sha256",
+        "sha512",
+        "slugify",
+        "time_since",
+        "time_until",
+        "timedelta_string",
+        "typeof",
+        "urlencode",
+        "version",
+        # A list, a set, a mapping, bytes, an object that hands out what
+        # it was given, or whatever it is handed or runs.
+        "apply",
+        "areas",
+        "as_function",
+        "bitwise_and",
+        "bitwise_or",
+        "bitwise_xor",
+        "cycler",
+        "floors",
+        "issue",
+        "issues",
+        "joiner",
+        "merge_response",
+        "pack",
+        "range",
+        "unpack",
+        "zip",
+        # Its default when it fails.
+        "acos",
+        "as_datetime",
+        "as_timestamp",
+        "asin",
+        "atan",
+        "atan2",
+        "average",
+        "bool",
+        "cos",
+        "float",
+        "int",
+        "log",
+        "median",
+        "sin",
+        "sqrt",
+        "strptime",
+        "tan",
+    }
+)
+
+
+def _filter_read(name: str) -> _Read | None:
+    """Return what the reader makes of a filter, or `None` when it does not know it."""
+    lookup, handing = LOOKUPS.get(name), HANDING_ON.get(name)
+    if (lookup is not None and lookup.as_filter) or (
+        handing is not None and handing.as_filter
+    ):
+        return _Read.FOLLOWED
+    if name in _FILTERS_NAMING_NOTHING:
+        return _Read.NAMES_NOTHING
+    if name in _FILTERS_IN_DOUBT:
+        return _Read.DOUBT
+    return None
+
+
+def _test_read(name: str) -> _Read | None:
+    """Return what the reader makes of a test, or `None` when it does not know it."""
+    if (
+        (lookup := LOOKUPS.get(name)) is not None and lookup.as_test
+    ) or name in _TESTS_AS_OPERATORS:
+        return _Read.FOLLOWED
+    if name in _TESTS_NAMING_NOTHING:
+        return _Read.NAMES_NOTHING
+    return None
+
+
+def _global_read(name: str) -> _Read | None:
+    """Return what the reader makes of a function, `None` for one it does not know."""
+    lookup, handing = LOOKUPS.get(name), HANDING_ON.get(name)
+    if (
+        (lookup is not None and lookup.as_function)
+        or (handing is not None and handing.as_function)
+        or name in _CONTAINER_FUNCTIONS
+    ):
+        return _Read.FOLLOWED
+    if name in _GLOBALS_NAMING_NOTHING:
+        return _Read.NAMES_NOTHING
+    if name in _GLOBALS_IN_DOUBT:
+        return _Read.DOUBT
+    return None
+
+
 # A template that cannot be read is said once at debug, not on every look.
 # Bounded, so a house full of broken templates cannot make it grow forever.
 _SAY_ONCE_LIMIT = 1024
@@ -1605,6 +2022,9 @@ class _Env:
     # Given under an `if` that may not run: the name may also hold no value
     # of the template's here, and be the renderer's or Home Assistant's.
     open: bool = False
+    # Also holds a value nobody can tell from here, and what gives it:
+    # like a macro argument worked out where the macro is called.
+    unknown: str | None = None
 
 
 # Where a lookup like `trigger.to_state.context.user_id` starts: the name it
@@ -1717,7 +2137,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     handed on, written out, or none of that.
     """
 
-    def __init__(  # pylint: disable=too-many-arguments
+    # One statement per thing it keeps, so many of them.
+    # pylint: disable-next=too-many-arguments,too-many-statements
+    def __init__(  # noqa: PLR0915
         self,
         tree: nodes.Template,
         spans: dict[int, Span],
@@ -1787,8 +2209,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The modules of macros the template imports.
         self._modules: set[str] = set()
         # The calls by each name, to follow a macro's parameters to what it
-        # is handed.
+        # is handed. And the macros handed around as a value, not only
+        # called by their name: a call by another name hands them anything.
         self._calls: defaultdict[str, list[nodes.Call]] = defaultdict(list)
+        self._handed_around: set[str] = set()
         # The names asked whether they are there, anywhere: `is defined`,
         # `is callable`, or given a `default`.
         self._guarded: set[str] = set()
@@ -1822,6 +2246,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # how any reference to a thing is used that is handed one.
         self._entities_worked_out: dict[tuple[_Context, str], None] = {}
         self._worked_out_how: dict[tuple[_Context, How], None] = {}
+        # Every part whose value reading cannot tell, and how it is used.
+        self._doubts: dict[tuple[_Context, Doubt], None] = {}
         # Where `states` is gone through, and the `states` that only spell
         # out one entity, by identity.
         self._states_gone_through: dict[_Context, None] = {}
@@ -1889,6 +2315,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     how for context, how in self._worked_out_how if context in reached
                 )
             ),
+            doubts=tuple(
+                dict.fromkeys(
+                    doubt for context, doubt in self._doubts if context in reached
+                )
+            ),
             states_gone_through=any(
                 context in reached for context in self._states_gone_through
             ),
@@ -1944,14 +2375,24 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             scoped = scoped or isinstance(node, _SCOPES)
             stack.extend((child, scoped) for child in node.iter_child_nodes())
 
-    def _collect_definitions(self, tree: nodes.Template) -> None:
+    def _collect_definitions(self, tree: nodes.Template) -> None:  # noqa: C901
         """Note every name the template gives a value, and its imports.
 
         And how many nodes it has, which is what following its names may
         cost, and the names it asks whether they are there.
         """
+        callees: set[int] = set()
+        loaded: list[str] = []
         for node in every_node(tree):
             self._follows_left += _FOLLOWS_PER_NODE
+            if isinstance(node, nodes.Call):
+                callees.add(id(node.node))
+            elif (
+                isinstance(node, nodes.Name)
+                and node.ctx == "load"
+                and id(node) not in callees
+            ):
+                loaded.append(node.name)
             if (
                 isinstance(node, nodes.Name) and node.ctx in ("store", "param")
             ) or isinstance(node, nodes.Macro):
@@ -1972,6 +2413,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 self._calls[node.node.name].append(node)
             elif (guarded := _guarded_name(node)) is not None:
                 self._guarded.add(guarded)
+        self._handed_around = {name for name in loaded if name in self._macros}
 
     def _is_home_assistants(self, name: str, env: _Env | None) -> bool:
         """Return whether a name used here is Home Assistant's own.
@@ -2014,7 +2456,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     def _statement(  # noqa: C901, PLR0911, PLR0912 # pylint: disable=too-many-return-statements,too-many-branches
         self, node: nodes.Node, env: _Env | None
     ) -> _Env | None:
-        """Read one statement, and return the names in force after it."""
+        """Read one statement, and return the names in force after it.
+
+        One the reader does not go through, like `include`, may look up
+        anything: see `_NODES`.
+        """
+        if _NODES.get(type(node), _Read.DOUBT) is _Read.DOUBT:
+            self._may_look_up(type(node).__name__)
+
         if isinstance(node, nodes.Output):
             for part in node.nodes:
                 if isinstance(part, nodes.TemplateData):
@@ -2045,7 +2494,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             env = _carried_out(env, self._quietly(node.body, env))
             if node.filter is not None:
                 self._expression(node.filter, env)
-            return _unknown(node.target, env)
+            return _unknown(node.target, env, _SET_BLOCK)
 
         if isinstance(node, nodes.If):
             return self._if(node, env)
@@ -2076,12 +2525,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return _carried_out(env, self._statements(node.body, inner))
 
         if isinstance(node, nodes.Import):
-            return _Env(node.target, (), env)
+            return _Env(node.target, (), env, unknown=_IMPORTED)
 
         if isinstance(node, nodes.FromImport):
             for imported in node.names:
                 name = imported if isinstance(imported, str) else imported[1]
-                env = _Env(name, (), env)
+                env = _Env(name, (), env, unknown=_IMPORTED)
             return env
 
         if isinstance(node, nodes.ExprStmt):
@@ -2092,8 +2541,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._statements(node.body, env)
             return env
 
-        # `include` and `extends`: the name of a template, not a reference.
-        # `break`, `continue` and the rest name nothing.
+        # `include`, `extends` and a `block` were doubted above. `break`,
+        # `continue` and the rest name nothing.
         return env
 
     def _call_block(self, node: nodes.CallBlock, env: _Env | None) -> _Env | None:
@@ -2107,7 +2556,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         self._expression(node.call, env)
         inner = env
         for parameter in node.args:
-            inner = _Env(parameter.name, (), inner)
+            inner = _Env(parameter.name, (), inner, unknown=_CALL_BLOCK_ARGUMENT)
 
         body: _Context = ("caller", str(id(node)))
         callee = node.call.node
@@ -2231,10 +2680,12 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 strict=True,
             )
         )
+        calls = self._calls.get(node.name, [])
+        handed_anything = self._handed_anything(node.name)
         inner = env
         for position, parameter in enumerate(node.args):
             handed = [defaults[parameter.name]] if parameter.name in defaults else []
-            for call in self._calls.get(node.name, []):
+            for call in calls:
                 if position < len(call.args):
                     handed.append(call.args[position])
                 if (value := _keyword(call.kwargs, parameter.name)) is not None:
@@ -2242,7 +2693,16 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             literal = tuple(
                 _Bound(value, None) for value in handed if _is_literal(value)
             )
-            inner = _Env(parameter.name, literal, inner)
+            inner = _Env(
+                parameter.name,
+                literal,
+                inner,
+                unknown=(
+                    _MACRO_ARGUMENT
+                    if handed_anything or len(literal) < len(handed)
+                    else None
+                ),
+            )
 
         writing, self._writing = self._writing, False
         context, self._context = self._context, ("macro", node.name)
@@ -2256,6 +2716,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._context = context
             self._in_macro -= 1
             self._macro_names.pop()
+
+    def _handed_anything(self, macro: str) -> bool:
+        """Return whether a macro may be handed anything at all.
+
+        Handed around as a value, a call by another name hands it whatever
+        it likes, and so does a call that spreads a list or a mapping.
+        """
+        return macro in self._handed_around or any(
+            call.dyn_args is not None or call.dyn_kwargs is not None
+            for call in self._calls.get(macro, [])
+        )
 
     def _defaults(
         self, node: nodes.Macro, defaults: dict[str, nodes.Node], env: _Env | None
@@ -2397,6 +2868,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             and not self._may_be_own(name, env)
         ):
             self._called.setdefault((self._context, name))
+            if _global_read(name) is None:
+                self._may_look_up(f"{name}()")
 
     def _read_at(self, node: nodes.Node, env: _Env | None) -> None:
         """Note a bare name read right here, not called: `{{ x }}`, `x != off`.
@@ -2497,6 +2970,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._map(node, env)
         elif name in _SELECTING_BY_ATTRIBUTE:
             self._select_by_attribute(node, env)
+        elif _filter_read(name) is None:
+            self._may_look_up(f"| {name}")
         return node.iter_child_nodes()
 
     def _test(self, node: nodes.Test, env: _Env | None) -> Iterable[nodes.Node]:
@@ -2507,6 +2982,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         if node.args and name in _COMPARING_TESTS:
             self._compared(node.node, node.args[0], env)
+        elif _test_read(name) is None:
+            self._may_look_up(f"is {name}")
         return node.iter_child_nodes()
 
     def _lookup(  # pylint: disable=too-many-arguments
@@ -2861,7 +3338,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Read `select` and `reject`: a test run on each item in front."""
         test = _string(node.args[0]) if node.args else None
         if test is None:
+            if node.args:
+                self._may_look_up(f"| {node.name}(...)")
             return
+        if _test_read(test) is None:
+            self._may_look_up(f"is {test}")
 
         if (lookup := LOOKUPS.get(test)) is not None and lookup.as_test:
             self._run_on_each(test, lookup, node, env)
@@ -2876,7 +3357,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Read `map('states')` and the like: a lookup run on each item."""
         mapped = _string(node.args[0]) if node.args else None
         if mapped is None:
+            if node.args:
+                self._may_look_up(f"| {node.name}(...)")
             return
+        if _filter_read(mapped) is None:
+            self._may_look_up(f"| {mapped}")
 
         if (lookup := LOOKUPS.get(mapped)) is not None and lookup.as_filter:
             self._run_on_each(mapped, lookup, node, env)
@@ -2910,6 +3395,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         group. `contains` on the entity ID itself asks for a piece of text,
         on the members whether one is among them.
         """
+        if len(node.args) > 1 and (test := _string(node.args[1])) is None:
+            self._may_look_up(f"| {node.name}(...)")
+        elif len(node.args) > 1 and _test_read(test) is None:
+            self._may_look_up(f"is {test}")
+
         if len(node.args) < 3:  # noqa: PLR2004
             return
 
@@ -3036,6 +3526,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         elif states_is_home_assistants and _is_worked_out_on_a_domain(node):
             self._states_naming_one.add(id(node.node.node))  # type: ignore[attr-defined]
             self._worked_out(_STATES_OBJECT)
+            self._doubt(_STATES_OBJECT, _DOMAIN_WORKED_OUT)
 
         return node.iter_child_nodes()
 
@@ -3058,6 +3549,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         parts = self._passed_on(node, env, use)
         if not parts:
             self._worked_out(use, node)
+            self._doubt_value(node, env, use)
         for part, part_use in parts:
             self._reference(part, env, part_use)
 
@@ -3077,6 +3569,47 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         if use.how is How.WRITTEN and node is not None and _hands_back_things(node):
             return
         self._worked_out_how.setdefault((self._context, use.how))
+
+    def _doubt_value(self, node: nodes.Node, env: _Env | None, use: _Use) -> None:
+        """Note a value the reader does not follow, unless it names nothing.
+
+        Written out, a lookup that hands back things is no such value: see
+        `_worked_out`. Nor is anything that gives back a number or a
+        boolean, like `x | int` or `x > 3`: see `_NODES` and the tables
+        of filters and functions.
+        """
+        if use.how is How.WRITTEN and _hands_back_things(node):
+            return
+        if self._names_nothing(node, env):
+            return
+        self._doubt(use, _construct_of(node))
+
+    def _names_nothing(self, node: nodes.Node, env: _Env | None) -> bool:
+        """Return whether a value cannot name anything, whatever it is handed."""
+        if isinstance(node, nodes.Filter):
+            return _filter_read(node.name) is _Read.NAMES_NOTHING
+        if isinstance(node, nodes.Call):
+            callee = node.node
+            return (
+                isinstance(callee, nodes.Name)
+                and self._is_home_assistants(callee.name, env)
+                and _global_read(callee.name) is _Read.NAMES_NOTHING
+            )
+        return _NODES.get(type(node)) is _Read.NAMES_NOTHING
+
+    def _doubt(self, use: _Use, construct: str) -> None:
+        """Note a part whose value reading cannot tell, used the way `use` says."""
+        self._doubts.setdefault((self._context, Doubt(use.how, use.kinds, construct)))
+
+    def _may_look_up(self, construct: str) -> None:
+        """Note a part that may look up what nobody can tell from here.
+
+        A filter, test or function the reader does not know, or a template
+        it runs that is not read here.
+        """
+        self._doubts.setdefault(
+            (self._context, Doubt(How.LOOKED_UP, _ANY_THING, construct))
+        )
 
     def _literal(self, node: nodes.Node, env: _Env | None, use: _Use) -> bool:
         """Read a literal written here, or the part of it `use.path` takes.
@@ -3217,19 +3750,17 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             namespace = _namespace_named(name, env)
             set_on = _set_on_namespace(namespace, step.key, env)
             if set_on is not None:
-                rest = replace(use, path=use.path[1:])
-                for each in set_on:
-                    self._follow(each, rest)
+                self._follow_record(set_on, replace(use, path=use.path[1:]))
                 return
 
         record = _in_force(name, env)
         if record is not None:
-            for each in record.bound:
-                self._follow(each, use)
+            self._follow_record(record, use)
             if not record.open:
                 return
 
         if self._in_macro and name in self._local:
+            self._doubt(use, _SEEN_FROM_THE_CALL)
             return
 
         # Left to whoever renders it, with the part of its value that is used.
@@ -3251,18 +3782,29 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
 
         self._names.setdefault((name, use), finding)
 
+    def _follow_record(self, record: _Env, use: _Use) -> None:
+        """Read what a name stands for where it is in force, doubts included."""
+        for each in record.bound:
+            self._follow(each, use)
+        if record.unknown is not None:
+            self._doubt(use, record.unknown)
+
     def _follow(self, bound: _Bound, use: _Use) -> None:
         """Read what a name stands for, used the way `use` says.
 
         Each binding is followed once per use and depth: a name given again
         and again from itself (`{% set lamps = lamps + lamps %}`) is gone
         over once per `set`, not once per way to it. No further than
-        `_FOLLOWING_LIMIT` names deep; past that, nothing is found. Where
+        `_FOLLOWING_LIMIT` names deep; past that, nothing is found, and that
+        is a doubt. Where
         each way to a binding is used another way, that does not bound the
         ways: the budget of the read does.
         """
+        if self._following >= _FOLLOWING_LIMIT:
+            self._doubt(use, _TOO_DEEP)
+            return
         key = (id(bound), use, self._following)
-        if self._following >= _FOLLOWING_LIMIT or key in self._followed:
+        if key in self._followed:
             return
         # Kept, so no other binding is given its `id` while this one counts.
         self._followed[key] = bound
@@ -4388,19 +4930,27 @@ def _assigned(
             if items is not None and len(items) == len(target.items):
                 into = _assigned(part, items[position], worked_out_in, into)
             else:
-                into = _unknown(part, into)
+                into = _unknown(part, into, _UNPACKED)
         return into
 
     return into
 
 
-def _unknown(target: nodes.Node, env: _Env | None) -> _Env | None:
-    """Return the names in force after a name gets a value nobody can tell."""
+def _unknown(target: nodes.Node, env: _Env | None, why: str) -> _Env | None:
+    """Return the names in force after a name gets a value nobody can tell.
+
+    `why` says what gives it that value, for the doubt it is.
+    """
     if isinstance(target, nodes.Name):
-        return _Env(target.name, (), env)
+        return _Env(target.name, (), env, unknown=why)
+    if isinstance(target, nodes.NSRef):
+        # Still read as what it held before, as the repairs have always read
+        # it: that they find that value too is for another change.
+        name = f"{_namespace_named(target.name, env)}.{target.attr}"
+        return _Env(name, _after_branch(name, env), env, unknown=why)
     if isinstance(target, nodes.Tuple):
         for part in target.items:
-            env = _unknown(part, env)
+            env = _unknown(part, env, why)
     return env
 
 
@@ -4437,7 +4987,7 @@ def _loop_names(target: nodes.Node, over: nodes.Node, env: _Env | None) -> _Env 
         inner = _Env(key.name, (_Bound(over, env, "item"),), env)  # type: ignore[attr-defined]
         return _Env(value.name, (_Bound(over, env, "value"),), inner)  # type: ignore[attr-defined]
 
-    return _unknown(target, env)
+    return _unknown(target, env, _LOOPED_OVER)
 
 
 def _added_to_by_do(node: nodes.Node, env: _Env | None) -> _Env | None:
@@ -4463,7 +5013,13 @@ def _added_to_by_do(node: nodes.Node, env: _Env | None) -> _Env | None:
         added = _Bound(node.args[0], env)
     else:
         return env
-    return _Env(name, (*(_bound_to(name, env) or ()), added), env)
+    before = _in_force(name, env)
+    return _Env(
+        name,
+        (*(before.bound if before else ()), added),
+        env,
+        unknown=before.unknown if before else None,
+    )
 
 
 def _merged(before: _Env | None, branches: list[_Env | None]) -> _Env | None:
@@ -4501,7 +5057,10 @@ def _merged(before: _Env | None, branches: list[_Env | None]) -> _Env | None:
         unbound = "." not in name and any(
             record is None or record.open for record in records
         )
-        merged = _Env(name, tuple(bound), merged, open=unbound)
+        unknown = next(
+            (record.unknown for record in records if record and record.unknown), None
+        )
+        merged = _Env(name, tuple(bound), merged, open=unbound, unknown=unknown)
     return merged
 
 
@@ -4537,7 +5096,9 @@ def _carried_out(before: _Env | None, after: _Env | None) -> _Env | None:
         if not dot:
             own.add(each.name)
         elif container not in own:
-            carried = _Env(each.name, each.bound, carried, open=each.open)
+            carried = _Env(
+                each.name, each.bound, carried, open=each.open, unknown=each.unknown
+            )
     return carried
 
 
@@ -4565,10 +5126,8 @@ def _namespace_named(name: str, env: _Env | None) -> str:
     return name
 
 
-def _set_on_namespace(
-    name: str, attribute: str, env: _Env | None
-) -> tuple[_Bound, ...] | None:
-    """Return what `{% set ns.attr = %}` gave last, where it holds.
+def _set_on_namespace(name: str, attribute: str, env: _Env | None) -> _Env | None:
+    """Return the record of what `{% set ns.attr = %}` gave last, where it holds.
 
     `None` when nothing set it since the namespace was given: then the
     namespace holds what it was given with.
@@ -4576,7 +5135,7 @@ def _set_on_namespace(
     dotted = f"{name}.{attribute}"
     while env is not None:
         if env.name == dotted:
-            return env.bound
+            return env
         if env.name == name:
             return None
         env = env.parent
@@ -4829,6 +5388,19 @@ def _picks_or_orders(node: nodes.Filter) -> bool:
         )
         for keyword in node.kwargs
     ] == [("attribute", _ENTITY_ID_KEY)]
+
+
+def _construct_of(node: nodes.Node) -> str:
+    """Return what a part is, as a doubt names it: `| lower`, `now()`, `Mod`."""
+    if isinstance(node, nodes.Filter):
+        return f"| {node.name}"
+    if isinstance(node, nodes.Test):
+        return f"is {node.name}"
+    if isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
+        return f"{node.node.name}()"
+    if isinstance(node, nodes.Call) and isinstance(node.node, nodes.Getattr):
+        return f".{node.node.attr}()"
+    return type(node).__name__
 
 
 def _hands_back_things(node: nodes.Node) -> bool:
@@ -7154,7 +7726,7 @@ def states_compared_with_numbers_in_configuration(
 
 # What a lookup of things can be handed: a template that hands one of these
 # a name it leaves open looks up something only running tells.
-_KINDS_OF_THINGS = frozenset(
+_KINDS_OF_THINGS: frozenset[Kind] = frozenset(
     {
         Kind.ENTITY_ID,
         Kind.DEVICE_ID,
@@ -7169,3 +7741,5 @@ _KINDS_OF_THINGS = frozenset(
         Kind.LABEL_NAME,
     }
 )
+# Whatever a part may look up that nobody can tell from here.
+_ANY_THING = tuple(sorted(_KINDS_OF_THINGS))
