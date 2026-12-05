@@ -75,11 +75,11 @@ KNOWN_DESCRIPTION = (
     "heard by every scanner in range, and `uses` is the one Home Assistant "
     "picks to hear it, its route one hop straight to that scanner. That is "
     "how it is heard: a connection to it may go through another scanner. "
-    "`strength` is in "
-    "words. `none` is the lowest: too faint to count on, though a faint "
-    "Bluetooth device may still be heard. Only a `tried` link with `none` "
-    "is where a message did not get there. Null when nobody measured it: "
-    "no reading, never weak."
+    "`strength` is in words. `none` is the lowest: say 'too weak', as the "
+    "page does, like link quality 0 or a Bluetooth device under -100 dBm, "
+    "which may still be heard. Only on a `tried` link is `none` where a "
+    "message did not get there: say 'did not get there'. Null when nobody "
+    "measured it: no reading, never weak."
 )
 
 #: What a model needs to know about how old a link is.

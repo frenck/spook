@@ -11,15 +11,25 @@ import type {
 import type { Translate } from "./composables/strings";
 import { believableAt, type RouteHop, type RouteRead } from "./xray-route";
 
-/** The words of a strength: null is "no reading", never fine. */
-const strengthKey = (strength: XrayLinkStrength): string =>
-  strength ?? "unknown";
+/**
+ * The words of a strength: null is "no reading", never fine. `none` is
+ * where a message did not get there only on a hop it was tried over.
+ * Anywhere else it is a reading, like link quality 0 in a table or a
+ * Bluetooth device under -100 dBm: too weak, which may still be heard.
+ */
+const strengthKey = (strength: XrayLinkStrength, tried: boolean): string => {
+  if (strength === "none" && !tried) {
+    return "too_weak";
+  }
+  return strength ?? "unknown";
+};
 
 /** How strong a hop is, in one word, for its pill. */
 export const strengthWord = (
   strength: XrayLinkStrength,
   t: Translate,
-): string => t(`xray.focus.route.strength.${strengthKey(strength)}`);
+  tried = false,
+): string => t(`xray.focus.route.strength.${strengthKey(strength, tried)}`);
 
 /**
  * One hop, as one sentence: who talks to whom, whether that is sure or
@@ -29,7 +39,9 @@ export const hopSentence = (hop: RouteHop, t: Translate): string => {
   const values = {
     from: hop.from.name,
     to: hop.to.name,
-    strength: t(`xray.focus.route.said.${strengthKey(hop.strength)}`),
+    strength: t(
+      `xray.focus.route.said.${strengthKey(hop.strength, hop.tried)}`,
+    ),
   };
   if (hop.tried) {
     return t("xray.focus.route.hop_tried", values);
@@ -89,7 +101,8 @@ export const problemSentence = (
 
 /**
  * What I tell of the route beside the ghost: only what the data says. How
- * many steps, and how many are weak or did not get there.
+ * many steps, and how many are weak or too weak. A route that arrived has
+ * no hop a message did not get over: its `none` is a reading.
  */
 export const routeSummary = (read: RouteRead, t: Translate): string[] => {
   if (read.hops.length === 0) {
@@ -105,7 +118,7 @@ export const routeSummary = (read: RouteRead, t: Translate): string[] => {
     said.push(t("xray.focus.route.say.weak", { count: read.weak }));
   }
   if (read.none > 0) {
-    said.push(t("xray.focus.route.say.none", { count: read.none }));
+    said.push(t("xray.focus.route.say.too_weak", { count: read.none }));
   }
   return said;
 };

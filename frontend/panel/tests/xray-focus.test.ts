@@ -1124,7 +1124,23 @@ describe("the way home, as measured", () => {
 
   it("says Okay for medium, and that a message did not get there for none", () => {
     expect(strengthWord("medium", t)).toBe("xray.focus.route.strength.medium");
-    expect(strengthWord("none", t)).toBe("xray.focus.route.strength.none");
+    expect(strengthWord("none", t, true)).toBe(
+      "xray.focus.route.strength.none",
+    );
+  });
+
+  it("says too weak for a none nobody tried a message over", () => {
+    // Link quality 0 in a table, or a Bluetooth device under -100 dBm: a
+    // reading, not a message that did not arrive.
+    expect(strengthWord("none", t)).toBe("xray.focus.route.strength.too_weak");
+    expect(strengthWord("weak", t, true)).toBe(
+      "xray.focus.route.strength.weak",
+    );
+
+    const focus = measuredClimate();
+    focus.route = [hop("climate", "kitchen", { strength: "none" })];
+    const [only] = readRoute(focus, undefined).hops;
+    expect(hopSentence(only!, t)).toContain("xray.focus.route.said.too_weak");
   });
 
   it("says a hop worked out from who hears whom is probably the way", () => {
@@ -1142,7 +1158,7 @@ describe("the way home, as measured", () => {
     expect(readRoute(focus, undefined).hops[0]!.probably).toBe(false);
   });
 
-  it("tells the steps, and how many are weak or did not get there", () => {
+  it("tells the steps, and how many are weak or too weak", () => {
     const focus = measuredClimate();
     focus.route = [
       hop("climate", "kitchen", { strength: "none" }),
@@ -1151,7 +1167,7 @@ describe("the way home, as measured", () => {
     expect(routeSummary(readRoute(focus, undefined), t)).toEqual([
       'xray.focus.route.say.steps {"count":2}',
       'xray.focus.route.say.weak {"count":1}',
-      'xray.focus.route.say.none {"count":1}',
+      'xray.focus.route.say.too_weak {"count":1}',
     ]);
     expect(routeSummary(readRoute(focusOf(), undefined), t)).toEqual([]);
   });

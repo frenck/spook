@@ -226,8 +226,9 @@ const isPicked = (node: RouteNode) =>
           aria-hidden="true"
         >
           <span class="xray-route-pill">
+            <!-- A cross only where a message did not get there. -->
             <UIcon
-              v-if="hops[index]!.strength === 'none'"
+              v-if="hops[index]!.strength === 'none' && hops[index]!.tried"
               name="i-mdi-close"
               class="size-3.5"
             />
@@ -240,7 +241,7 @@ const isPicked = (node: RouteNode) =>
               <template v-if="hops[index]!.tried">
                 {{
                   t("xray.focus.route.tried_pill", {
-                    strength: strengthWord(hops[index]!.strength, t),
+                    strength: strengthWord(hops[index]!.strength, t, true),
                   })
                 }}
               </template>

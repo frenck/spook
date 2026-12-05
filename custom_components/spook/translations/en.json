@@ -8568,6 +8568,7 @@
             "medium": "Okay",
             "weak": "Weak",
             "none": "Did not get there",
+            "too_weak": "Too weak",
             "unknown": "No reading"
           },
           "said": {
@@ -8575,6 +8576,7 @@
             "medium": "The link is okay.",
             "weak": "The link is weak. Messages may drop out.",
             "none": "The last message did not get there.",
+            "too_weak": "The link is too weak to count on.",
             "unknown": "There is no reading of how strong the link is."
           },
           "age": {
@@ -8585,7 +8587,7 @@
           "say": {
             "steps": "Steps home, as measured: {count}.",
             "weak": "Weak: {count}.",
-            "none": "Did not get there: {count}.",
+            "too_weak": "Too weak: {count}.",
             "tried": "The last message did not get there."
           },
           "registry": {
@@ -8686,7 +8688,7 @@
         "problems": {
           "not_loaded": "{integration} is set up, but not loaded right now. I show its links once it is.",
           "could_not_read": "{integration} is loaded, but I could not read its links. An update of Home Assistant may have moved them. Updating Spook may help.",
-          "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, turn on last seen in Zigbee2MQTT (advanced.last_seen), then the device's Last seen entity.",
+          "link_quality_off": "{integration} tells me how well each message of a device arrives, but only once its Link quality entity is turned on. Turn it on in the device's entity settings. To know when they arrived too, set last seen in Zigbee2MQTT (advanced.last_seen) to ISO_8601, ISO_8601_local or epoch, not relative, then turn on the device's Last seen entity.",
           "server_too_old": "{integration} is loaded, but its server is too old to know its links. Updating the server will help.",
           "not_listening": "{integration} is loaded, but I cannot hear through this scanner right now, like a Bluetooth proxy that is offline. I show its links once it listens again."
         }
