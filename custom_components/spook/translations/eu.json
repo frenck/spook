@@ -436,9 +436,6 @@
             "enable_failed": "Spookek ez du esnatu nahi izan 👻\n\nSaiatu zuk zeuk berriro pizten [Gailuak eta zerbitzuak](/config/integrations/integration/spook) atalean.",
             "kept_sleeping": "Spook lo geratzen da 👻\n\nFaltan botatzen duzu? Edozein unetan esna dezakezu [Gailuak eta zerbitzuak](/config/integrations/integration/spook) atalean."
         },
-        "create_entry": {
-            "spooked": "Spook hegan dabil 👻\n\nUtzi une bat inguruan begiratzeko. Aurkitzen duen guztia [Konponketak](/config/repairs) atalean agertuko da.\n\nEkintza, abiarazle eta baldintza gehigarriak automatizazio eta script editoreetan zain dituzu. Spookek beste zer egin dezakeen jakin-mina? [Dokumentazioan]({documentation_url}) dena dago.\n\nSpook gustuko duzu? 👻 [GitHub]({repository_url})-en ⭐ batek besteei jakinarazten die Spook benetan nahiko ona dela. [Frencki babesa emateak]({sponsor_url}) mamu hau ondo elikatuta mantentzen du. Eta bere hamabostean behingo [buletin]({newsletter_url}) doakoak zure barneko mamua ondo elikatuta mantentzen du."
-        },
         "step": {
             "user": {
                 "title": "Bu! Hona Spook, zure laguna 👻",

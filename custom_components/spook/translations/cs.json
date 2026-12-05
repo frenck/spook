@@ -436,9 +436,6 @@
             "enable_failed": "Spook se nechtěl probudit 👻\n\nZkuste ho znovu zapnout sami v [Zařízeních a službách](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook spí dál 👻\n\nChybí vám? Probudit ho můžete kdykoli v [Zařízeních a službách](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook se vznáší kolem 👻\n\nDejte mu chvilku, ať se rozhlédne. Cokoli najde, objeví se v [Opravách](/config/repairs).\n\nDalší akce, spouštěče a podmínky na vás čekají v editorech automatizací a skriptů. Zajímá vás, co dalšího Spook umí? V [dokumentaci]({documentation_url}) najdete všechno.\n\nLíbí se vám Spook? 👻 ⭐ na [GitHubu]({repository_url}) dá ostatním vědět, že Spook je vlastně docela fajn. [Sponzorování Frencka]({sponsor_url}) udrží tohohle ducha dobře nakrmeného. A jeho bezplatný [newsletter]({newsletter_url}) vycházející každé dva týdny nakrmí vašeho vnitřního ducha."
-        },
         "step": {
             "user": {
                 "title": "Bú! Seznamte se se Spookem, vaším kámošem 👻",

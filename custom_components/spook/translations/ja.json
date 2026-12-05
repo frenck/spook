@@ -303,6 +303,16 @@
                     "description": "途中で何が起きても、この時間待ってからトリガーされます。アクションの最初に置く遅延のようなものです。"
                 }
             }
+        },
+        "signed_in": {
+            "name": "誰かがサインインした",
+            "description": "誰かがブラウザやアプリで Home Assistant にサインインしたときに発火します。サインイン直後に行われる、ブラウザやアプリの接続で検出します。REST API でのサインインは、次に接続するものを待つだけです。トリガーが待ち受けていない間のサインインは、後から報告されません。戻ってきたことや、サインインしたままでいることは数えません。",
+            "fields": {
+                "person": {
+                    "name": "人",
+                    "description": "これらの人のいずれかがサインインしたときだけ発火します。空のままにすると誰でも対象です。人にはユーザーアカウントがリンクされている必要があります。そうでないと、照合するものがありません。"
+                }
+            }
         }
     },
     "selector": {
@@ -328,6 +338,59 @@
                 "friday": "金曜日",
                 "saturday": "土曜日",
                 "sunday": "日曜日"
+            }
+        },
+        "config_entry_state": {
+            "options": {
+                "loaded": "読み込み済み",
+                "setup_error": "セットアップに失敗",
+                "migration_error": "移行に失敗",
+                "setup_retry": "再試行待ち",
+                "not_loaded": "未読み込み",
+                "failed_unload": "アンロードに失敗",
+                "setup_in_progress": "セットアップ中",
+                "unload_in_progress": "アンロード中"
+            }
+        },
+        "generic_thermostat_preset": {
+            "options": {
+                "away": "不在",
+                "comfort": "快適",
+                "eco": "エコ",
+                "home": "在宅",
+                "sleep": "スリープ",
+                "activity": "アクティビティ"
+            }
+        },
+        "timer_set_remaining_mode": {
+            "options": {
+                "at_least": "最低",
+                "at_most": "最大",
+                "exact": "ちょうど"
+            }
+        },
+        "logger_level": {
+            "options": {
+                "debug": "デバッグ",
+                "info": "情報",
+                "warning": "警告",
+                "error": "エラー",
+                "critical": "致命的",
+                "notset": "デフォルト"
+            }
+        },
+        "logger_persistence": {
+            "options": {
+                "none": "Home Assistant が再起動するまで",
+                "once": "次の再起動の後も",
+                "permanent": "変更するまで"
+            }
+        },
+        "system_log_level": {
+            "options": {
+                "critical": "致命的",
+                "error": "エラー",
+                "warning": "警告"
             }
         }
     },
@@ -427,6 +490,20 @@
             },
             "name": "エンティティが利用可能",
             "description": "エンティティとやり取りできるとき、つまり利用不可でも不明でもないときに成立します。常に電源が入っているとは限らないスピーカーやスマートプラグ向けです。"
+        },
+        "is_signed_in": {
+            "name": "誰かがサインインしている",
+            "description": "誰かがブラウザやアプリで Home Assistant にサインインしているときに成立します。長期間有効なアクセストークンは数えません。",
+            "fields": {
+                "person": {
+                    "name": "人",
+                    "description": "これらの人のいずれかがサインインしているときだけ成立します。空のままにすると誰でも対象です。人にはユーザーアカウントがリンクされている必要があります。そうでないと、照合するものがありません。"
+                },
+                "within": {
+                    "name": "使用からの時間",
+                    "description": "この時間内に新しいアクセストークンを受け取ったセッションだけを数えます。ブラウザやアプリは、接続したとき、または前のトークンが切れて必要になったとき (発行から 30 分後) に受け取ります。そのため、1 時間以上を指定してください。開いているだけのダッシュボードは、もっと長い間受け取らないことがあります。使用の記録がないセッションは数えません。"
+                }
+            }
         }
     },
     "config": {
@@ -434,10 +511,20 @@
             "already_spooked": "Spook はすでにここに住み着いています 👻\n\n一軒の家にゴーストは一体で十分です。Spook は[デバイスとサービス](/config/integrations/integration/spook)にあります。",
             "enabled_existing": "Spook が目を覚ましました 👻\n\n少しの間、あたりを見回させてあげてください。見つけたものはすべて[修復](/config/repairs)に表示されます。",
             "enable_failed": "Spook が起きてくれませんでした 👻\n\n[デバイスとサービス](/config/integrations/integration/spook)から、ご自身で有効に戻してみてください。",
-            "kept_sleeping": "Spook は眠ったままです 👻\n\n寂しくなりましたか？[デバイスとサービス](/config/integrations/integration/spook)からいつでも起こせます。"
-        },
-        "create_entry": {
-            "spooked": "Spook がふわふわ漂い始めました 👻\n\n少しの間、あたりを見回させてあげてください。見つけたものはすべて[修復](/config/repairs)に表示されます。\n\n追加のアクション、トリガー、条件は、オートメーションとスクリプトのエディタで待っています。Spook にほかに何ができるか気になりますか？[ドキュメント]({documentation_url})にすべて載っています。\n\nSpook を気に入っていただけましたか？ 👻 [GitHub]({repository_url}) で ⭐ を付けると、Spook がなかなかいいものだとほかの人にも伝わります。[Frenck をスポンサー]({sponsor_url})すると、このゴーストがお腹いっぱいでいられます。そして、隔週の無料[ニュースレター]({newsletter_url})は、あなたの中のゴーストをお腹いっぱいにしてくれます。"
+            "kept_sleeping": "Spook は眠ったままです 👻\n\n寂しくなりましたか？[デバイスとサービス](/config/integrations/integration/spook)からいつでも起こせます。",
+            "not_needed": "ここでセットアップするものはもうありません: このデバイスは別のものが対応しています。",
+            "handed_off": "ここからは {name} のセットアップが引き継ぎます。",
+            "not_accepted": "{name} はインストールされましたが、このデバイスを受け付けませんでした: {reason}\n\nHome Assistant が再起動するまで、Spook はこのデバイスに {name} を再び提案しません。",
+            "restart_required": "{name} がインストールされました。使い始めるには Home Assistant を再起動してください。再起動後、Home Assistant が自動的にデバイスを見つけます。",
+            "install_failed": "マーケットプレイスは {name} をインストールしませんでした: {error}",
+            "start_failed": "{name} はインストールされましたが、セットアップが開始されませんでした: {error}",
+            "set_up": "{name} がインストールされ、このデバイス用に自動でセットアップされました。",
+            "ended_on_its_own": "{name} がインストールされました。そのセットアップは、表示される前に自ら終了しました。セットアップするには、**設定** > **デバイスとサービス** で {name} を探してください。",
+            "not_accepted_built_in": "{name} のセットアップは、このデバイスを受け付けませんでした: {reason}\n\nHome Assistant が再起動するまで、Spook はこのデバイスに {name} を再び提案しません。",
+            "start_failed_built_in": "{name} のセットアップが開始されませんでした: {error}",
+            "set_up_built_in": "{name} は、このデバイス用に自動でセットアップされました。",
+            "ended_on_its_own_built_in": "{name} のセットアップは、表示される前に自ら終了しました。セットアップするには、**設定** > **デバイスとサービス** で {name} を探してください。",
+            "no_infrared_emitter": "{name} は赤外線送信機を通じてコマンドを送りますが、Home Assistant には今それがありません。送信機ができたら、**設定** > **デバイスとサービス** で {name} を探してセットアップしてください。"
         },
         "step": {
             "user": {
@@ -451,7 +538,39 @@
                     "enable_existing": "Spook を起こす",
                     "keep_sleeping": "寝かせておく"
                 }
+            },
+            "choose": {
+                "title": "統合を選んでください",
+                "description": "近くのデバイスが自分の存在を知らせています: **{device}**。Home Assistant には、このデバイス用の統合が組み込まれていません。マーケットプレイスには、このデバイス向けの統合が複数あります:\n\n{candidates}\n\nこれらはカスタム統合で、それぞれの作者が作成し、メンテナンスしています。Home Assistant はこれらをレビューしておらず、Spook が確認したのは、それぞれがこのデバイス向けのものであることだけです。Spook は代わりに選びません: 名前順に並んでいます。リポジトリを確認して、使いたいものを下で選んでください。\n\nまだ何もインストールされていません。次のステップで、選んだものについて詳しく説明します。\n\n[Spook がこのようなデバイスを見つける方法]({documentation_url})"
+            },
+            "explain": {
+                "title": "見つかりました: {device}",
+                "description": "近くのデバイスが自分の存在を知らせています: **{device}**。Home Assistant には、このデバイス用の統合が組み込まれていません。マーケットプレイスにある {author} の **{name}** が、その統合です。\n\n{name} はカスタム統合で、{author} が作成し、メンテナンスしています。Home Assistant はこれをレビューしておらず、Spook が確認したのは、このデバイス向けのものであることだけです。インストールする前に[リポジトリ]({repository_url})を確認してください。\n\n**インストール** を選択すると、マーケットプレイス経由でダウンロードします。選択するまで何もインストールされません。インストールが済むと、このデバイスについては {name} のセットアップが引き継ぎます。\n\n[Spook がこのようなデバイスを見つける方法]({documentation_url})",
+                "submit": "インストール"
+            },
+            "explain_built_in": {
+                "title": "見つかりました: {device}",
+                "description": "**{receiver}** がリモコンの信号を受信しました: **{device}**。Home Assistant には、これ用の統合 **{name}** が組み込まれています。インストールするものはありません。\n\nSpook が認識したのはリモコンが話す言葉で、デバイスそのものではありません。メーカーはほかのブランド向けにも製品を作るので、リモコンがラベルとは別のメーカーの言葉を話すこともあります。持っているものに合っていれば、セットアップしてください。\n\n**セットアップ** を選択すると、{name} のセットアップを開始します。どの送信機または受信機を使うかを尋ねられます。\n\n[Spook がこのようなデバイスを見つける方法]({documentation_url})",
+                "submit": "セットアップ"
+            },
+            "accept_marketplace_warning": {
+                "title": "まずマーケットプレイスを開いてください",
+                "description": "マーケットプレイスは、そこから何かをインストールする前に、誰もが警告を読むことを求めています。ここではまだ誰も読んでいません。Spook が代わりに答えることはしません。\n\n[マーケットプレイスで {name} を開き]({marketplace_url})、警告を読んで、そこでインストールしてください。それからここに戻って、**続行** を選択してください。",
+                "submit": "続行"
+            },
+            "install_in_marketplace": {
+                "title": "マーケットプレイスで {name} をインストール",
+                "description": "Spook はここから {name} をインストールできません。\n\n[マーケットプレイスで開いて]({marketplace_url})、そこでインストールしてください。それからここに戻って、**続行** を選択してください。",
+                "submit": "続行"
             }
+        },
+        "error": {
+            "not_installed": "{name} はまだインストールされていません。まずマーケットプレイスでインストールしてから、「続行」を選択してください。"
+        },
+        "flow_title": "{device}",
+        "progress": {
+            "install": "マーケットプレイスから {name} をインストールしています。1 分ほどかかることがあります。",
+            "start": "{name} のセットアップを開始しています。"
         }
     },
     "entity": {
@@ -656,6 +775,34 @@
             },
             "repairs_active_issues": {
                 "name": "アクティブ"
+            },
+            "happiness_mood": {
+                "name": "気分",
+                "state": {
+                    "over_the_moon": "大喜び",
+                    "happy": "ご機嫌",
+                    "okay": "まあまあ",
+                    "uneasy": "不安",
+                    "spooked": "怯えている"
+                }
+            },
+            "happiness_configuration": {
+                "name": "設定"
+            },
+            "happiness_reliable": {
+                "name": "信頼性"
+            },
+            "happiness_up_to_date": {
+                "name": "最新"
+            },
+            "happiness_recoverable": {
+                "name": "復元性"
+            },
+            "happiness_secure": {
+                "name": "安全性"
+            },
+            "happiness_system": {
+                "name": "システム"
             }
         },
         "switch": {
@@ -889,6 +1036,333 @@
         },
         "device_disabled_by_integration_entry": {
             "message": "統合エントリ {entry} が無効になっているため、デバイス {device_id} を有効にできません。代わりにその統合エントリを有効にしてください。"
+        },
+        "automation_run_no_triggers": {
+            "message": "{entity_id} には、実行に使える有効なトリガーがありません。トリガーなしでアクションを実行するには、automation.trigger を使ってください。"
+        },
+        "automation_run_trigger_data_identity": {
+            "message": "トリガーデータでは {keys} を設定できません: どのトリガーだったかを示す情報は、オートメーションの実行に使うトリガーから取られます。"
+        },
+        "automation_run_trigger_disabled": {
+            "message": "{entity_id} のトリガー {trigger} は無効になっているため、決して発火しません。有効なトリガー: {triggers}。"
+        },
+        "automation_run_trigger_required": {
+            "message": "{entity_id} には有効なトリガーが複数あるため、実行に使うトリガーを指定してください: {triggers}。"
+        },
+        "automation_run_unknown_trigger": {
+            "message": "{entity_id} にはトリガー {trigger} がありません。有効なトリガー: {triggers}。"
+        },
+        "backup_all_apps_and_apps": {
+            "message": "「すべてのアプリを含める」と「アプリを含める」は、どちらか一方だけを指定してください: すべてのアプリには、指定したアプリがすでに含まれています。"
+        },
+        "backup_apps_and_folders_need_supervisor": {
+            "message": "アプリとフォルダは、Home Assistant Operating System のように Supervisor がある場合にだけバックアップに含められます。この Home Assistant がバックアップするのは自分自身です: その設定と、必要ならデータベースです。"
+        },
+        "backup_busy": {
+            "message": "現在、バックアップの作成、アップロード、または復元が行われています ({state})。一度に一つずつです: 終わってからもう一度試してください。"
+        },
+        "backup_busy_stopped_after_failures": {
+            "message": "削除中にバックアップの作成または復元が始まったため、残りは削除していません。まだ何も削除しておらず、次のものはすべての保存先から削除できませんでした: {failures}。終わってからもう一度試してください。"
+        },
+        "backup_busy_stopped_deleting": {
+            "message": "削除中にバックアップの作成または復元が始まったため、残りは削除していません。削除済み: {deleted}。終わってから、残りをもう一度試してください。"
+        },
+        "backup_busy_stopped_deleting_with_failures": {
+            "message": "削除中にバックアップの作成または復元が始まったため、残りは削除していません。削除済み: {deleted}。次のものはすべての保存先から削除できませんでした: {failures}。終わってから、残りをもう一度試してください。"
+        },
+        "backup_create_failed": {
+            "message": "バックアップを作成できませんでした: {error}"
+        },
+        "backup_delete_failed": {
+            "message": "すべてのバックアップをすべての保存先から削除することはできませんでした: {failures}。それ以外はすべて削除しました。"
+        },
+        "backup_incomplete": {
+            "message": "バックアップ {backup_id} は作成されましたが、次のものが含まれていません: {missing}。これらはバックアップできませんでした。理由はバックアップページに表示されています。"
+        },
+        "backup_location_unknown": {
+            "message": "この Home Assistant にはバックアップの保存先 {locations} がありません。存在する保存先: {available}。"
+        },
+        "backup_locations_not_available": {
+            "message": "自動バックアップの保存先がどれも現在利用できません: {locations}。その統合が起動中か、もうセットアップされていないのかもしれません。代わりに使う保存先を指定してください。"
+        },
+        "backup_no_encryption_key": {
+            "message": "バックアップを暗号化するための暗号化キーがありません。Home Assistant は、設定 > システム > バックアップで自動バックアップをセットアップしたときに暗号化キーを作成します。自動バックアップをセットアップするか、「暗号化」をオフにして暗号化なしでバックアップしてください。"
+        },
+        "backup_no_location": {
+            "message": "現在、このマシンにはバックアップの保存先がありません。バックアップを保存する保存先を指定してください。"
+        },
+        "backup_not_ready": {
+            "message": "Home Assistant のバックアップはまだ準備ができていません。Home Assistant が起動してから、もう一度試してください。"
+        },
+        "backup_not_stored": {
+            "message": "バックアップ {backup_id} は作成されましたが、次の保存先に保存できませんでした: {locations}。理由はバックアップページに表示されています。"
+        },
+        "backup_purge_locations_not_listed": {
+            "message": "何も削除していません。次の保存先にバックアップを問い合わせられませんでした: {locations}。そこにしかないバックアップは、残す最新のものを数えるときに見落とされるため、より新しいバックアップが削除されるおそれがあります。保存先が戻ってから、もう一度試してください。"
+        },
+        "backup_purge_without_a_rule": {
+            "message": "削除するバックアップを指定してください: 「残す数」、「これより古い」、またはその両方を指定します。"
+        },
+        "backup_starting": {
+            "message": "Home Assistant はまだ起動中で、バックアップは起動が終わるまで待機します。1 分ほどしてからもう一度試してください。"
+        },
+        "cannot_sign_out_system_user": {
+            "message": "システムが生成したユーザーはサインアウトできません: {user_id}。"
+        },
+        "cannot_sign_out_system_token": {
+            "message": "{session_id} をサインアウトできません: Home Assistant が Supervisor や統合のために自分でそのトークンを使っています。"
+        },
+        "session_not_found": {
+            "message": "ID が {session_id} のセッションや長期間有効なアクセストークンはありません。"
+        },
+        "logger_integration_not_found": {
+            "message": "統合 {integration} が見つかりません。hue のように、そのドメインを使ってください。"
+        },
+        "cycle_options_unsupported": {
+            "message": "{entity_id} には {options} がないため、それらを切り替えられません。あるのは次のものです: {values}。"
+        },
+        "entity_without_registry_entry": {
+            "message": "エンティティ {entity_id} にはレジストリエントリがないため、Home Assistant はその設定を保持していません。YAML で作成したものの一部のように、一意の ID がないエンティティにはレジストリエントリがありません。"
+        },
+        "fade_everything": {
+            "message": "すべてのライトを一度にフェードしたり、すべてのフェードを止めたりはできません: ライト、エリア、デバイス、フロア、ラベルを指定してください。"
+        },
+        "fade_no_brightness": {
+            "message": "{entity_id} をフェードできません: オンとオフしかなく、フェードする明るさがありません。"
+        },
+        "fade_no_color_temperature": {
+            "message": "{entity_id} の色温度をフェードできません: 設定できる色温度がありません。"
+        },
+        "fade_not_a_light": {
+            "message": "{entity_id} をフェードできません: フェードできるのはライトだけです。"
+        },
+        "fade_nothing_asked": {
+            "message": "フェード先を指定してください: 明るさ、色温度、またはその両方です。"
+        },
+        "fade_off_color_temperature_only": {
+            "message": "{entity_id} をフェードできません: オフになっていて、色温度を変えると、ライトが選んだ明るさでオンになってしまいます。フェードで上げる明るさも指定してください。"
+        },
+        "fade_unavailable": {
+            "message": "{entity_id} をフェードできません: 利用できないか、存在しないか、オンかオフかを報告していません。"
+        },
+        "fade_volume_everything": {
+            "message": "すべてのメディアプレーヤーの音量を一度にフェードしたり、すべての音量フェードを止めたりはできません: メディアプレーヤー、エリア、デバイス、フロア、ラベルを指定してください。"
+        },
+        "fade_volume_not_a_media_player": {
+            "message": "{entity_id} の音量をフェードできません: フェードできる音量があるのはメディアプレーヤーだけです。"
+        },
+        "file_check_failed": {
+            "message": "何も削除していません。{path} を確認できませんでした: {error}。"
+        },
+        "file_delete_failed": {
+            "message": "次のファイルを削除できませんでした: {failures}。それ以外は削除したか、もともと存在しませんでした。"
+        },
+        "file_is_a_link": {
+            "message": "何も削除していません。{path} はリンクです: Spook はリンクもリンク先も削除しません。代わりにリンク先のファイルを指定してください。"
+        },
+        "file_not_a_file": {
+            "message": "何も削除していません。{path} はフォルダか、ファイルではない何かです。代わりに、その中のファイルを指定してください。"
+        },
+        "file_not_a_folder": {
+            "message": "フォルダ {path} はありません。"
+        },
+        "file_path_in_config": {
+            "message": "{path} は Home Assistant の設定フォルダの中にあります。Spook がそこに入るのは、www のように allowlist_external_dirs にそのフォルダ自体の名前で載っているフォルダだけで、.storage には決して入りません。"
+        },
+        "file_path_not_absolute": {
+            "message": "{path} はフルパスではありません。/share/nvr-exports のように、/ から始まるパス全体を指定してください。"
+        },
+        "file_path_not_allowed": {
+            "message": "{path} は Home Assistant が使用を許可されたフォルダの中にありません。リンク先や .. の行き先も同様です。そのフォルダを設定の allowlist_external_dirs に追加してください。"
+        },
+        "file_read_failed": {
+            "message": "フォルダ {path} を読み込めませんでした: {error}。ファイルが欠けた一覧を返すのではなく、何も一覧表示しません。"
+        },
+        "fade_volume_not_supported": {
+            "message": "{entity_id} の音量をフェードできません: 音量レベルを設定できません。"
+        },
+        "fade_volume_unavailable": {
+            "message": "{entity_id} の音量をフェードできません: 利用できないか、存在しません。"
+        },
+        "fade_volume_unknown": {
+            "message": "{entity_id} の音量をフェードできません: 音量を報告していません。多くのプレーヤーはオフの間は報告しません。Spook はそのためにオンにはしません。"
+        },
+        "hold_cannot_switch": {
+            "message": "{entity_id} を保持できません: オンとオフの両方に切り替えることができません。"
+        },
+        "hold_everything": {
+            "message": "すべてを一度に保持することはできません: 保持するエンティティ、エリア、デバイス、フロア、ラベルを指定してください。"
+        },
+        "hold_hvac_mode_unsupported": {
+            "message": "{entity_id} を保持できません: {hvac_mode} はそのモード ({hvac_modes}) にありません。"
+        },
+        "hold_no_mode": {
+            "message": "{entity_id} を保持できません: モードではなく {state} になっているため、元に戻すことが何を意味するのかわかりません。"
+        },
+        "hold_not_on_or_off": {
+            "message": "{entity_id} を保持できません: オンでもオフでもなく {state} になっているため、元に戻すことが何を意味するのかわかりません。"
+        },
+        "hold_other_domain": {
+            "message": "{entity_id} を保持できません: このアクションが保持できるのは {domain} エンティティだけです。"
+        },
+        "hold_unavailable": {
+            "message": "{entity_id} を保持できません: 利用できないか、存在しません。"
+        },
+        "http_ip_ban_disabled": {
+            "message": "この Home Assistant では IP の禁止がオフになっているため、一覧表示したり解除したりする禁止はありません。configuration.yaml の `http` の下で `ip_ban_enabled` が false に設定されていない限り、オンになっています。"
+        },
+        "http_unban_not_saved": {
+            "message": "禁止は Home Assistant が再起動するまで解除されましたが、{file} から取り除けませんでした: {error}。取り除かないと、再起動後に禁止が戻ります。"
+        },
+        "media_source_delete_failed": {
+            "message": "次のファイルを削除できませんでした: {failures}。それ以外は削除したか、もともと存在しませんでした。"
+        },
+        "media_source_invalid_id": {
+            "message": "{media_content_id} はマイメディアのフォルダでもファイルでもありません。メディアフォルダ ({media_dirs}) のいずれかの中にある必要があり、その外に出ることはできません。"
+        },
+        "media_source_not_a_file": {
+            "message": "何も削除していません。次のものはファイルではなくフォルダです: {media_content_ids}。代わりに、その中のファイルを指定してください。"
+        },
+        "media_source_not_a_folder": {
+            "message": "マイメディアにフォルダ {media_content_id} はありません。"
+        },
+        "media_source_not_local": {
+            "message": "{media_content_id} は、Home Assistant のローカルメディアであるマイメディアの中にありません。media-source://media_source/ で始まるメディアソース ID を指定してください。"
+        },
+        "media_source_read_failed": {
+            "message": "マイメディアのフォルダ {folder} を読み込めませんでした: {error}。ファイルが欠けた一覧を返すのではなく、何も一覧表示しません。"
+        },
+        "media_source_not_ready": {
+            "message": "Home Assistant のメディアはまだ準備ができていません。Home Assistant が起動してから、もう一度試してください。"
+        },
+        "mobile_app_ask_duplicate_answers": {
+            "message": "同じ答えを 2 つ使って質問することはできません: どのボタンがタップされたのか区別できなくなります。それぞれの答えに別のテキストを付けてください。"
+        },
+        "mobile_app_ask_no_push": {
+            "message": "{device_id} に質問できません: そのコンパニオンアプリは Home Assistant からの通知を受け取れません。アプリで通知をオンにしてから、もう一度試してください。"
+        },
+        "mobile_app_ask_not_a_mobile_app": {
+            "message": "{device_id} に質問できません: Home Assistant コンパニオンアプリを使っているスマートフォンやタブレットではありません。"
+        },
+        "mobile_app_ask_reserved_data": {
+            "message": "通知データに {keys} を含めて質問することはできません: 答えを見つけたり、質問を取り下げたりするために、Spook が自分で設定します。"
+        },
+        "mobile_app_ask_unknown_device": {
+            "message": "{device_id} に質問できません: そのようなデバイスはありません。"
+        },
+        "scene_snapshot_everything": {
+            "message": "すべてを一度にスナップショットすることはできません: 記録するエンティティ、エリア、デバイス、フロア、ラベルを指定してください。"
+        },
+        "scene_snapshot_nothing": {
+            "message": "{snapshot_id} としてスナップショットするものがありません: 対象には、記録して後で元に戻せるエンティティがありません。その ID ですでに保存されているスナップショットはそのまま残ります。"
+        },
+        "scene_snapshot_unknown": {
+            "message": "{snapshot_id} として保存されたスナップショットはありません。"
+        },
+        "script_run_at_in_the_past": {
+            "message": "{at} にスクリプトを開始できません: その時刻はこれからの時刻ではありません。今すぐ開始するには、「スクリプト: スクリプトをオン」を使ってください。"
+        },
+        "script_run_nonexistent_time": {
+            "message": "存在しない時刻にスクリプトを開始することはできません。"
+        },
+        "script_variables_not_storable": {
+            "message": "これらの変数では実行をスケジュールできません。Spook が再起動後も保持できるように書き留められないためです: {variables}。テキスト、数値、リスト、マッピングのような単純な値を渡してください。"
+        },
+        "search_entities_without_filters": {
+            "message": "少なくとも一つの条件で検索してください: エリア、フロア、ラベル、デバイス、ドメイン、デバイスクラス、統合のいずれかです。"
+        },
+        "time_zone_in_yaml": {
+            "message": "タイムゾーンを {time_zone} に変更できません: この Home Assistant の一般設定は configuration.yaml の `homeassistant:` の下で設定されています。そこで変更するか、それらの設定を configuration.yaml から取り除いて、設定画面やこのアクションで変更できるようにしてください。"
+        },
+        "time_zone_unknown": {
+            "message": "{time_zone} というタイムゾーンはありません。Europe/Amsterdam や America/New_York のように、タイムゾーンデータベースでの名前を使ってください。"
+        },
+        "timer_set_remaining_idle": {
+            "message": "{entity_id} は実行中でも一時停止中でもないため、設定できる残り時間がありません。代わりに timer.start アクションで開始してください。"
+        },
+        "timer_set_remaining_too_long": {
+            "message": "それは {entity_id} がカウントダウンできる時間を超えています: 存在する最後の日付より後に終わってしまいます。"
+        },
+        "update_config_entry_without_changes": {
+            "message": "更新するものがありません: 新しい名前、新しいエンティティを無効にするかどうか、またはその両方を指定してください。"
+        },
+        "update_install_all_failed": {
+            "message": "すべてのアップデートをインストールすることはできませんでした: {failures}。ほかのアップデートは順番どおりに処理しました。"
+        },
+        "update_no_update_entities": {
+            "message": "対象にアップデートエンティティがありません。アップデート、またはそれを含むエリア、デバイス、フロア、ラベルを選んでください。"
+        },
+        "zwave_js_driver_not_ready": {
+            "message": "Z-Wave JS はまだネットワークに接続されていません。接続されてから、もう一度試してください。"
+        },
+        "zwave_js_network_not_loaded": {
+            "message": "Z-Wave ネットワーク {title} は読み込まれていません。読み込まれれば、そのルートを再構築できます。"
+        },
+        "zwave_js_no_networks_loaded": {
+            "message": "Z-Wave ネットワークが一つも読み込まれていないため、再構築するルートはありません。"
+        },
+        "zwave_js_no_nodes": {
+            "message": "対象に Z-Wave デバイスがありません。Z-Wave デバイスかエンティティ、またはそれを含むエリアを選んでください。"
+        },
+        "zwave_js_node_not_found": {
+            "message": "対象の Z-Wave デバイスが、そのネットワークで認識されていません: {error}"
+        },
+        "zwave_js_not_a_network": {
+            "message": "{config_entry_id} は Z-Wave ネットワークではありません。Z-Wave ネットワークの統合エントリを選んでください。"
+        },
+        "zwave_js_rebuild_node_routes_failed": {
+            "message": "すべてのデバイスのルートを再構築することはできませんでした: {failures}。ほかのデバイスは順番どおりに処理しました。"
+        },
+        "zwave_js_rebuild_routes_failed": {
+            "message": "すべての Z-Wave ネットワークでルートの再構築を開始することはできませんでした: {failures}。"
+        },
+        "zwave_js_reinterview_node_failed": {
+            "message": "すべてのデバイスに再インタビューを依頼することはできませんでした: {failures}。ほかのデバイスは順番どおりに処理しました。"
+        },
+        "helper_options_nothing_to_change": {
+            "message": "変更するものがありません: {fields} のうち少なくとも一つを指定してください。"
+        },
+        "helper_options_not_a_helper": {
+            "message": "{entity_id} は {integration} ヘルパーではありません。"
+        },
+        "helper_options_from_yaml": {
+            "message": "{entity_id} は YAML でセットアップされているため、その設定は設定ファイルにあります。そこで変更してください。"
+        },
+        "helper_options_refused": {
+            "message": "Home Assistant は {entity_id} の新しい設定を受け付けませんでした: {error}"
+        },
+        "threshold_needs_a_limit": {
+            "message": "{entity_id} には下限値、上限値、またはその両方が必要です。唯一の限界値をクリアすると、比較するものがなくなります。"
+        },
+        "helper_options_same_as_another": {
+            "message": "Home Assistant は {entity_id} の新しい設定を受け付けませんでした: ほかのヘルパーがすでにこの設定を持っています。"
+        },
+        "trend_min_samples_above_max": {
+            "message": "{entity_id} は {min_samples} 個のサンプルを必要とするのに、{max_samples} 個しか保持しないことになります。これでは二度と判定できません。必要な数以上のサンプルを保持してください。"
+        },
+        "statistics_needs_size_or_age": {
+            "message": "{entity_id} には、サンプリングサイズ、最大期間、またはその両方が必要です。どちらもないと、すべてのサンプルを永久に保持してしまいます。"
+        },
+        "statistics_keep_last_sample_needs_age": {
+            "message": "{entity_id} が最後のサンプルを保持できるのは、最大期間がある場合だけです: 保持するとは、その期間を過ぎても残すということだからです。"
+        },
+        "derivative_source_missing": {
+            "message": "ソース {source} が存在しない間は、{entity_id} を変更できません: Home Assistant のダイアログは見えないソースを保持しません。{source} が戻ってから、もう一度試してください。"
+        },
+        "history_stats_two_of_three": {
+            "message": "{entity_id} は、開始、終了、期間のうち {count} 個を持つことになります。履歴統計センサーはちょうど 2 つを受け取り、期間はそこから決まります。"
+        },
+        "filter_setting_not_there": {
+            "message": "{entity_id} は {filter} フィルターで、{settings} はありません。何も変更していません。"
+        },
+        "filter_window_is_a_duration": {
+            "message": "{entity_id} は {filter} フィルターです: ウィンドウサイズはサンプル数ではなく、\"00:05:00\" のような時間です。"
+        },
+        "filter_window_is_samples": {
+            "message": "{entity_id} は {filter} フィルターです: ウィンドウサイズは時間ではなく、サンプル数です。"
+        },
+        "filter_lower_bound_above_upper": {
+            "message": "{entity_id} の下限 {lower_bound} が、上限 {upper_bound} より大きくなってしまいます。これでは常にどちらか一方の限界しか返しません。下限は上限以下にしてください。"
         }
     },
     "issues": {
@@ -938,7 +1412,7 @@
                 "step": {
                     "init": {
                         "title": "空のエリア: {area}",
-                        "description": "エリア {area} にはデバイスもエンティティもなく、ここをターゲットにしているオートメーションやスクリプトもありません。\n\n削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "エリア {area} にはデバイスもエンティティもなく、どこからも参照されていません。\n\n削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
                             "remove": "この空のエリアを削除する",
                             "ignore": "残しておく、もう知らせないで",
@@ -959,7 +1433,7 @@
                 "step": {
                     "init": {
                         "title": "空のフロア: {floor}",
-                        "description": "フロア {floor} にはエリアがなく、ここをターゲットにしているオートメーションやスクリプトもありません。\n\n削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "フロア {floor} にはエリアがなく、どこからも参照されていません。\n\n削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
                             "remove": "この空のフロアを削除する",
                             "ignore": "残しておく、もう知らせないで",
@@ -980,9 +1454,9 @@
                 "step": {
                     "init": {
                         "title": "エネルギーダッシュボードで不明なエンティティが使われています",
-                        "description": "Spook がエネルギーダッシュボードの中にゴーストを見つけました 👻\n\nエネルギーダッシュボードは、Home Assistant が認識していない次のエンティティを参照しています:\n\n{entities}\n\nこれは通常、エネルギー設定で使われていたエンティティの名前が変更されたか、削除されたときに起こります。名前が変わっただけですか？それなら[設定 > ダッシュボード > エネルギー](/config/energy)を開いて新しいエンティティを選んでください。そうすれば、その履歴はダッシュボードに残ります。\n\n完全に削除されましたか？Spook がこれらをエネルギー設定から取り除くこともできます。見つからないメーターはそのソースやデバイスごと取り除かれ、見つからない価格やコストはクリアされるだけです。その後、ダッシュボードには取り除いたものの履歴が表示されなくなりますが、統計そのものは残ります。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook がエネルギーダッシュボードの中にゴーストを見つけました 👻\n\nエネルギーダッシュボードは、Home Assistant が認識していない次のエンティティを参照しています:\n\n{entities}\n\nこれは通常、エネルギー設定で使われていたエンティティの名前が変更されたか、削除されたときに起こります。名前が変わっただけですか？それなら[設定 > ダッシュボード > エネルギー](/config/energy)を開いて新しいエンティティを選んでください。そうすれば、その履歴はダッシュボードに残ります。\n\n完全に削除されましたか？削除済みとマークされたもの、つまり Home Assistant が削除したものは、Spook がエネルギー設定から取り除くこともできます。見つからないメーターはそのソースやデバイスごと取り除かれ、見つからない価格やコストはクリアされるだけです。その後、ダッシュボードには取り除いたものの履歴が表示されなくなりますが、統計そのものは残ります。\n\nそれ以外については、なくなったのか、まだ起動中の統合のセンサーのようにまだ現れていないだけなのか、Spook には判断できません。それらはご自身で確認してください。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
-                            "remove": "これらをエネルギー設定から取り除く",
+                            "remove": "削除済みのものをエネルギー設定から取り除く",
                             "manage": "自分でやる",
                             "ignore": "残しておく、もう知らせないで"
                         }
@@ -991,7 +1465,8 @@
                 "abort": {
                     "issue_ignored": "今後、Spook はこれらのエンティティについて何も言いません。",
                     "manage": "これらは[エネルギー設定](/config/energy)でご自身で更新または削除できます。",
-                    "nothing_to_remove": "これらはどれももう不明ではないため、何も取り除いていません。戻ってきたか、誰かがすでにエネルギー設定を変更したのかもしれません。"
+                    "nothing_to_remove": "これらのうち、まだ不明で、かつ Home Assistant から削除済みのものはないため、何も取り除いていません。戻ってきたか、誰かがすでにエネルギー設定を変更したのかもしれません。",
+                    "recorder_did_not_answer": "レコーダーが時間内に Spook に応答しなかったため、Spook はもう一度確認できず、何も取り除いていません。しばらくしてからもう一度試してください。"
                 }
             }
         },
@@ -1001,11 +1476,12 @@
                 "step": {
                     "init": {
                         "title": "不明なグループメンバー: {group}",
-                        "description": "Spook がグループの中にゴーストを見つけました 👻\n\nグループ {group} (`{entity_id}`) には、Home Assistant が認識していないメンバーがいます:\n\n{entities}\n\nグループから削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook がグループの中にゴーストを見つけました 👻\n\nグループ {group} (`{entity_id}`) には、Home Assistant が認識していないメンバーがいます:\n\n{entities}\n\nUI で作成したグループでは、名前が変更されたとマークされたメンバーを新しいエンティティ ID に置き換えることを Spook が提案します。メンバーの削除を提案するのは、削除済みとマークされている場合、つまり Home Assistant が削除した場合だけです。それ以外については、なくなったのか、まだ起動中の統合のエンティティのようにまだ現れていないだけなのか、Spook には判断できません。それらはご自身で確認してください。\n\nまたは、すべてそのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
-                            "remove": "これらのメンバーを削除する",
+                            "remove": "削除済みのメンバーを削除する",
                             "manage": "自分で直す",
-                            "ignore": "残しておく、もう知らせないで"
+                            "ignore": "残しておく、もう知らせないで",
+                            "replace": "名前が変更されたメンバーを置き換える"
                         }
                     }
                 },
@@ -1013,16 +1489,17 @@
                     "issue_ignored": "今後、Spook はこのグループについて何も言いません。",
                     "not_editable": "このグループは YAML で設定されているため、Spook では編集できません。代わりに設定ファイルでグループを更新してください。",
                     "manage": "このグループは[ヘルパーページ](/config/helpers)でご自身で管理できます。",
-                    "changed": "Spook が確認した後、この修復に載っていたメンバーが戻ってきたか、変更されたため、グループからは何も削除していません。Spook は自分でもう一度確認して、この修復を更新します。"
+                    "changed": "この修復に載っていたメンバーのうち、まだ不明で、かつ Home Assistant から削除済みのものはないため、グループからは何も削除していません。Spook は自分でもう一度確認して、この修復を更新します。",
+                    "renamed_changed": "この修復に載っていた名前変更済みのメンバーのうち、まだ不明で、かつ同じエンティティに名前が変更されたままのものはないため、グループは何も変わっていません。Spook は自分でもう一度確認して、この修復を更新します。"
                 }
             }
         },
         "homekit_unknown_entity_references": {
-            "description": "Spook が HomeKit ブリッジの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次の HomeKit ブリッジに出くわしました:\n\n{bridge}\n\nこのブリッジは、Home Assistant が認識していない次のエンティティを指定しています:\n\n{entities}\n\n\n\nHomeKit は、名前が変更されたエンティティを追跡しません。含めていたエンティティの名前が変わったり削除されたりすると、ホームアプリから消えます。除外していたエンティティの名前が変わると、ホームアプリに再び現れます。\n\nこのエラーを修正するには、[HomeKit Bridge 統合](/config/integrations/integration/homekit)に移動し、このブリッジで **設定** を選択して、エンティティを選び直してください。\n\nSpook 👻 あなたの相棒より。",
+            "description": "Spook が HomeKit ブリッジの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次の HomeKit ブリッジに出くわしました:\n\n{bridge}\n\nこのブリッジは、Home Assistant が認識していない次のエンティティを指定しています:\n\n{entities}\n\n\n\nHomeKit は、名前が変更されたエンティティを追跡しません。含めていたエンティティの名前が変わったり削除されたりすると、ホームアプリから消えます。除外していたエンティティの名前が変わると、ホームアプリに再び現れます。バッテリーやドアベルのようにアクセサリーにリンクされたセンサーがなくなると、アクセサリーのその部分も一緒になくなります。\n\nこのエラーを修正するには、[HomeKit Bridge 統合](/config/integrations/integration/homekit)に移動し、このブリッジで **設定** を選択して、エンティティを選び直してください。HomeKit はセンサーを自動的にアクセサリーにリンクし、**設定** にはそのリンクが表示されません。センサーに元のエンティティ ID を戻すか、このブリッジを削除して追加し直してください。\n\nSpook 👻 あなたの相棒より。",
             "title": "HomeKit ブリッジで不明なエンティティが使われています: {bridge}"
         },
         "homekit_unknown_entity_references_yaml": {
-            "description": "Spook が HomeKit ブリッジの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次の HomeKit ブリッジに出くわしました:\n\n{bridge}\n\nこのブリッジは、Home Assistant が認識していない次のエンティティを指定しています:\n\n{entities}\n\n\n\nHomeKit は、名前が変更されたエンティティを追跡しません。含めていたエンティティの名前が変わったり削除されたりすると、ホームアプリから消えます。除外していたエンティティの名前が変わると、ホームアプリに再び現れます。\n\nこのブリッジは YAML 設定でセットアップされています。このエラーを修正するには、`homekit:` の下にあるこのブリッジの `filter` を編集して、これらのエンティティを削除または修正してください。\n\nSpook 👻 あなたの相棒より。",
+            "description": "Spook が HomeKit ブリッジの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次の HomeKit ブリッジに出くわしました:\n\n{bridge}\n\nこのブリッジは、Home Assistant が認識していない次のエンティティを指定しています:\n\n{entities}\n\n\n\nHomeKit は、名前が変更されたエンティティを追跡しません。含めていたエンティティの名前が変わったり削除されたりすると、ホームアプリから消えます。除外していたエンティティの名前が変わると、ホームアプリに再び現れます。バッテリーやドアベルのようにアクセサリーにリンクされたセンサーがなくなると、アクセサリーのその部分も一緒になくなります。\n\nこのブリッジは YAML 設定でセットアップされています。このエラーを修正するには、`homekit:` の下にあるこのブリッジの `filter` を編集して、これらのエンティティを削除または修正してください。リンクされたセンサーは、リンク先のアクセサリーの `entity_config` にあります。\n\nSpook 👻 あなたの相棒より。",
             "title": "HomeKit ブリッジで不明なエンティティが使われています: {bridge}"
         },
         "lovelace_missing_resources": {
@@ -1072,9 +1549,9 @@
                 "step": {
                     "init": {
                         "title": "最小/最大ヘルパーで不明なメンバーが使われています: {helper}",
-                        "description": "Spook がヘルパーの中にゴーストを見つけました 👻\n\n最小/最大ヘルパー {helper} (`{entity_id}`) は、Home Assistant が認識していない次のメンバーを組み合わせています:\n\n{sources}\n\nこれらを削除すれば、ヘルパーは残りのメンバーで動作し続けます。そのまま残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook がヘルパーの中にゴーストを見つけました 👻\n\n最小/最大ヘルパー {helper} (`{entity_id}`) は、Home Assistant が認識していない次のメンバーを組み合わせています:\n\n{sources}\n\nSpook がメンバーの削除を提案するのは、削除済みとマークされている場合、つまり Home Assistant が削除した場合だけです。削除後、ヘルパーは残りのメンバーで動作し続けます。それ以外については、なくなったのか、まだ起動中の統合のセンサーのようにまだ現れていないだけなのか、Spook には判断できません。それらはご自身で確認してください。\n\nまたは、すべてそのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
-                            "remove": "これらのメンバーを削除する",
+                            "remove": "削除済みのメンバーを削除する",
                             "manage": "自分で直す",
                             "ignore": "残しておく、もう知らせないで"
                         }
@@ -1083,7 +1560,7 @@
                 "abort": {
                     "issue_ignored": "今後、Spook はこのヘルパーについて何も言いません。",
                     "manage": "このヘルパーは[ヘルパーページ](/config/helpers)でご自身で管理できます。",
-                    "changed": "Spook が確認した後、この修復に載っていたメンバーが戻ってきたか、変更されたため、ヘルパーからは何も削除していません。Spook は自分でもう一度確認して、この修復を更新します。",
+                    "changed": "この修復に載っていたメンバーのうち、まだ不明で、かつ Home Assistant から削除済みのものはないため、ヘルパーからは何も削除していません。Spook は自分でもう一度確認して、この修復を更新します。",
                     "too_few_members": "最小/最大ヘルパーには少なくとも二つのメンバーが必要なため、見つからないメンバーを削除すると足りなくなります。[ヘルパーページ](/config/helpers)で、ご自身でヘルパーを再設定するか削除してください。"
                 }
             }
@@ -1110,7 +1587,8 @@
                     "issue_ignored": "今後、Spook はこれらの統計について何も言いません。",
                     "manage": "これらは[統計ページ](/config/tools/statistics)でご自身でクリアできます。",
                     "nothing_to_clear": "リストにあるもので、まだクリアが必要なものはないため、何も削除していません。統計に再びエンティティが紐付いたか、すでに削除されています。",
-                    "clearing_took_too_long": "Spook は統計のクリアを依頼しましたが、レコーダーからまだ完了の連絡がありません。処理はキューに入っていて、おそらく完了するので、Spook がもう一度確認するまでこの修復は残ります。"
+                    "clearing_took_too_long": "Spook は統計のクリアを依頼しましたが、レコーダーからまだ完了の連絡がありません。処理はキューに入っていて、おそらく完了するので、Spook がもう一度確認するまでこの修復は残ります。",
+                    "recorder_did_not_answer": "レコーダーが時間内に Spook に応答しなかったため、Spook はもう一度確認できず、何も削除していません。しばらくしてからもう一度試してください。"
                 }
             }
         },
@@ -1120,9 +1598,9 @@
                 "step": {
                     "init": {
                         "title": "不明なデバイストラッカーを追跡しています: {person}",
-                        "description": "Spook がメンバーの中にゴーストを見つけました 👻\n\n{person} は、Home Assistant が認識していない次のデバイストラッカーを追跡しています:\n\n{device_trackers}\n\nこれはよく、デバイストラッカーの名前が変更されたか、その統合が削除されたときに起こります。\n\n{person} から削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook が人の中にゴーストを見つけました 👻\n\n{person} は、Home Assistant が認識していない次のデバイストラッカーを追跡しています:\n\n{device_trackers}\n\nこれはよく、デバイストラッカーの名前が変更されたか、その統合が削除されたときに起こります。\n\nSpook がデバイストラッカーの削除を提案するのは、削除済みとマークされている場合、つまり Home Assistant が削除した場合だけです。それ以外については、なくなったのか、まだ起動中の統合のもののようにまだ現れていないだけなのか、Spook には判断できません。それらはご自身で確認してください。\n\nまたは、すべてそのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
-                            "remove": "これらのデバイストラッカーを削除する",
+                            "remove": "削除済みのデバイストラッカーを削除する",
                             "ignore": "残しておく、もう知らせないで",
                             "manage": "自分で直す"
                         }
@@ -1131,7 +1609,8 @@
                 "abort": {
                     "issue_ignored": "今後、Spook はこの人について何も言いません。",
                     "not_editable": "この人は YAML で設定されているため、Spook では編集できません。代わりに設定ファイルでこの人を更新してください。",
-                    "manage": "この人は[メンバーページ](/config/person)でご自身で管理できます。"
+                    "manage": "この人は[人のページ](/config/person)でご自身で管理できます。",
+                    "changed": "この修復に載っていたデバイストラッカーのうち、まだ不明で、かつ Home Assistant から削除済みのものはないため、何も削除していません。Spook は自分でもう一度確認して、この修復を更新します。"
                 }
             }
         },
@@ -1205,7 +1684,7 @@
                 "step": {
                     "init": {
                         "title": "ヘルパーで不明なソースエンティティが使われています: {helper}",
-                        "description": "Spook がヘルパーの中にゴーストを見つけました 👻\n\nヘルパー {helper} (`{domain}`、`{entity_id}`) は、Home Assistant が認識していない次のソースエンティティを参照しています:\n\n{sources}\n\nソースがなければ、このヘルパーは動作できません。{usage}\n\nヘルパーを削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook がヘルパーの中にゴーストを見つけました 👻\n\nヘルパー {helper} (`{domain}`、`{entity_id}`) は、Home Assistant が認識していない次のソースエンティティを参照しています:\n\n{sources}\n\nソースがなければ、このヘルパーは動作できません。{usage}\n\nSpook がヘルパーの削除を提案するのは、これらのソースがすべて Home Assistant によって削除された場合だけです。まだ起動中の統合のセンサーのようにまだ現れていないだけのものは、なくなったものとまったく同じに見え、Spook には区別できません。その場合はご自身で確認してください。\n\nまたは、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
                             "remove": "このヘルパーを削除する",
                             "manage": "自分で直す",
@@ -1216,7 +1695,7 @@
                 "abort": {
                     "issue_ignored": "今後、Spook はこのヘルパーについて何も言いません。",
                     "manage": "このヘルパーは[ヘルパーページ](/config/helpers)でご自身で管理できます。",
-                    "changed": "Spook が確認した後、このヘルパーのソースが変更されたため、ヘルパーには手を付けていません。Spook は自分でもう一度確認して、この修復を更新します。"
+                    "changed": "Spook が確認した後、このヘルパーのソースが変更されたか、Home Assistant にそれらを削除した記録がなくなったため、ヘルパーには手を付けていません。Spook は自分でもう一度確認して、この修復を更新します。"
                 }
             }
         },
@@ -1246,7 +1725,7 @@
                 "step": {
                     "init": {
                         "title": "未使用のラベル: {label}",
-                        "description": "ラベル {label} はどのエンティティ、デバイス、エリアにも付けられておらず、ターゲットにしているオートメーションやスクリプトもありません。\n\n削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "ラベル {label} はどのエンティティ、デバイス、エリアにも付けられておらず、どこからも参照されていません。\n\n削除するか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
                             "remove": "この未使用のラベルを削除する",
                             "ignore": "残しておく、もう知らせないで",
@@ -1289,7 +1768,7 @@
                 "step": {
                     "init": {
                         "title": "エリアの不明な温度センサー: {area}",
-                        "description": "Spook がエリアの中にゴーストを見つけました 👻\n\nエリア {area} は、Home Assistant が認識していない温度センサーを使っています:\n\n{entities}\n\nHome Assistant がこのセンサーを確認するのは選択したときだけなので、削除されたり名前が変更されたりすると、エリアは何もないところを指したままになります。Assist やエリアカードは、もうこのセンサーから温度の値を取得できません。\n\n設定をクリアしてセンサーを選び直せるようにするか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook がエリアの中にゴーストを見つけました 👻\n\nエリア {area} は、Home Assistant が認識していない温度センサーを使っています:\n\n{entities}\n\nHome Assistant がこのセンサーを確認するのは選択したときだけなので、削除されたり名前が変更されたりすると、エリアは何もないところを指したままになります。Assist やエリアカードは、もうこのセンサーから温度の値を取得できません。\n\nSpook が設定のクリアを提案するのは、センサーが削除済みとマークされている場合、つまり Home Assistant が削除した場合だけです。それ以外の場合、なくなったのか、まだ起動中の統合のセンサーのようにまだ現れていないだけなのか、Spook には判断できません。ご自身で確認してください。\n\nまたは、設定をそのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
                             "remove": "設定をクリアする",
                             "manage": "自分で直す",
@@ -1300,7 +1779,7 @@
                 "abort": {
                     "issue_ignored": "今後、Spook はこのエリアについて何も言いません。",
                     "manage": "[エリアページ](/config/areas/dashboard)にあるこのエリアの設定で、別のセンサーを選択できます。",
-                    "changed": "Spook が確認した後、このセンサーが戻ってきたか、設定が別のものを指すようになりました。そのため、何もクリアしていません。Spook は自分でもう一度確認して、この修復を更新します。"
+                    "changed": "Spook が確認した後、このセンサーが戻ってきたか、削除済みと確認できなくなったか、設定が別のものを指すようになりました。そのため、何もクリアしていません。Spook は自分でもう一度確認して、この修復を更新します。"
                 }
             }
         },
@@ -1310,7 +1789,7 @@
                 "step": {
                     "init": {
                         "title": "エリアの不明な湿度センサー: {area}",
-                        "description": "Spook がエリアの中にゴーストを見つけました 👻\n\nエリア {area} は、Home Assistant が認識していない湿度センサーを使っています:\n\n{entities}\n\nHome Assistant がこのセンサーを確認するのは選択したときだけなので、削除されたり名前が変更されたりすると、エリアは何もないところを指したままになります。Assist やエリアカードは、もうこのセンサーから湿度の値を取得できません。\n\n設定をクリアしてセンサーを選び直せるようにするか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook がエリアの中にゴーストを見つけました 👻\n\nエリア {area} は、Home Assistant が認識していない湿度センサーを使っています:\n\n{entities}\n\nHome Assistant がこのセンサーを確認するのは選択したときだけなので、削除されたり名前が変更されたりすると、エリアは何もないところを指したままになります。Assist やエリアカードは、もうこのセンサーから湿度の値を取得できません。\n\nSpook が設定のクリアを提案するのは、センサーが削除済みとマークされている場合、つまり Home Assistant が削除した場合だけです。それ以外の場合、なくなったのか、まだ起動中の統合のセンサーのようにまだ現れていないだけなのか、Spook には判断できません。ご自身で確認してください。\n\nまたは、設定をそのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
                             "remove": "設定をクリアする",
                             "manage": "自分で直す",
@@ -1321,7 +1800,7 @@
                 "abort": {
                     "issue_ignored": "今後、Spook はこのエリアについて何も言いません。",
                     "manage": "[エリアページ](/config/areas/dashboard)にあるこのエリアの設定で、別のセンサーを選択できます。",
-                    "changed": "Spook が確認した後、このセンサーが戻ってきたか、設定が別のものを指すようになりました。そのため、何もクリアしていません。Spook は自分でもう一度確認して、この修復を更新します。"
+                    "changed": "Spook が確認した後、このセンサーが戻ってきたか、削除済みと確認できなくなったか、設定が別のものを指すようになりました。そのため、何もクリアしていません。Spook は自分でもう一度確認して、この修復を更新します。"
                 }
             }
         },
@@ -1331,9 +1810,9 @@
                 "step": {
                     "init": {
                         "title": "エリアの不明な温度センサーと湿度センサー: {area}",
-                        "description": "Spook がエリアの中にゴーストを見つけました 👻\n\nエリア {area} は、Home Assistant が認識していない温度センサーと湿度センサーを使っています:\n\n{entities}\n\nHome Assistant がこれらのセンサーを確認するのは選択したときだけなので、削除されたり名前が変更されたりすると、エリアは何もないところを指したままになります。Assist やエリアカードは、もうこれらのセンサーから値を取得できません。\n\n設定をクリアしてセンサーを選び直せるようにするか、そのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
+                        "description": "Spook がエリアの中にゴーストを見つけました 👻\n\nエリア {area} は、Home Assistant が認識していない温度センサーと湿度センサーを使っています:\n\n{entities}\n\nHome Assistant がこれらのセンサーを確認するのは選択したときだけなので、削除されたり名前が変更されたりすると、エリアは何もないところを指したままになります。Assist やエリアカードは、もうこれらのセンサーから値を取得できません。\n\nSpook が設定のクリアを提案するのは、そのセンサーが削除済みとマークされている場合、つまり Home Assistant が削除した場合だけです。それ以外については、なくなったのか、まだ起動中の統合のセンサーのようにまだ現れていないだけなのか、Spook には判断できません。それらはご自身で確認してください。\n\nまたは、設定をそのまま残してください。残す場合、Spook はもう指摘しません。\n\nSpook 👻 あなたの相棒より。",
                         "menu_options": {
-                            "remove": "設定をクリアする",
+                            "remove": "削除済みのセンサーの設定をクリアする",
                             "manage": "自分で直す",
                             "ignore": "残しておく、もう知らせないで"
                         }
@@ -1342,7 +1821,7 @@
                 "abort": {
                     "issue_ignored": "今後、Spook はこのエリアについて何も言いません。",
                     "manage": "[エリアページ](/config/areas/dashboard)にあるこのエリアの設定で、別のセンサーを選択できます。",
-                    "changed": "Spook が確認した後、これらのセンサーが戻ってきたか、設定が別のものを指すようになりました。そのため、何もクリアしていません。Spook は自分でもう一度確認して、この修復を更新します。"
+                    "changed": "Spook が確認した後、これらのセンサーのうち、まだ不明で、かつ Home Assistant から削除済みのものがなくなったか、設定が別のものを指すようになりました。そのため、何もクリアしていません。Spook は自分でもう一度確認して、この修復を更新します。"
                 }
             }
         },
@@ -1375,7 +1854,7 @@
             "title": "テンプレートヘルパーで不明な属性が使われています: {helper}"
         },
         "automation_never_true_templates": {
-            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、家の中で何が起きても決して成立しない次のテンプレートがあります:\n\n{templates}\n\n\n\nテンプレート条件は `true` をレンダリングしたときにだけ成立し、`wait_template` も同じです (後で真と読める値に変わる場合を除きます)。テンプレートトリガーは、テンプレートが `true`、`on`、`yes`、`1` のような真と読める値に変わったときに発火します。これらのテンプレートは書き方のせいで、常にそれ以外のものをレンダリングします。よくある原因:\n\n- テンプレートを囲む引用符。`>-` ブロックはそれを文字列として扱うので、結果に含まれてしまいます。\n- テンプレートの区切り記号がまったくないため、テキストがそのまま扱われる。\n- テンプレート欄に YAML を貼り付けた。\n- Jinja の中にある YAML の `#` コメント。Jinja はそれをテキストとして出力します。\n- `true` ではなく `on` をレンダリングする条件。\n\n何も知らせてくれません: 条件は決して成立せず、待機はタイムアウトでしか終わらず、トリガーは決して発火しません。これを修正するには、[オートメーションを編集]({edit})して、成立すべきときにテンプレートが `true` をレンダリングするようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、家の中で何が起きても決して成立しない次のテンプレートがあります:\n\n{templates}\n\n\n\nテンプレート条件は `true` をレンダリングしたときにだけ成立し、`wait_template` も同じです (後で真と読める値に変わる場合を除きます)。テンプレートトリガーは、テンプレートが `true`、`on`、`yes`、`1` のような真と読める値に変わったときに発火します。これらのテンプレートは書き方のせいで、常にそれ以外のものをレンダリングします。よくある原因:\n\n- テンプレートを囲む引用符。`>-` ブロックはそれを文字列として扱うので、結果に含まれてしまいます。\n- テンプレートの区切り記号がまったくないため、テキストがそのまま扱われる。\n- テンプレート欄に YAML を貼り付けた。\n- Jinja の中にある YAML の `#` コメント。Jinja はそれをテキストとして出力します。\n- `true` ではなく `on` をレンダリングする条件。\n- 状態トリガーの `to`、`from`、`not_to`、`not_from`、または状態条件の `state` の中のテンプレート。Home Assistant はこれらをレンダリングしません。テキストそのものを状態と比較するため、どの状態もそのテキストにはなりません。テンプレートを使った `to`、`from`、`state` は決して一致せず、テンプレートを使った `not_to` や `not_from` は何も除外しません。代わりにテンプレートトリガーかテンプレート条件を使ってください。状態条件には、`input_select.mode` のような入力ヘルパーのエンティティ ID も指定でき、その状態と比較します。\n\n何も知らせてくれません: 条件は決して成立せず、待機はタイムアウトでしか終わらず、トリガーは決して発火しません。テンプレートを使った `not_to` や `not_from` の場合は、変化のたびに発火します。これを修正するには、[オートメーションを編集]({edit})して、成立すべきときにテンプレートが `true` をレンダリングするようにしてください。\n\nSpook 👻 あなたの相棒より。",
             "title": "決して成立しないテンプレートがあります: {automation}"
         },
         "automation_unknown_config_entry_references": {
@@ -1403,7 +1882,7 @@
             "title": "ダッシュボードで不明なテーマが使われています: {dashboard}"
         },
         "script_never_true_templates": {
-            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトには、家の中で何が起きても決して成立しない次のテンプレートがあります:\n\n{templates}\n\n\n\nテンプレート条件は `true` をレンダリングしたときにだけ成立し、`wait_template` も同じです (後で真と読める値に変わる場合を除きます)。`wait_for_trigger` 内のテンプレートトリガーは、テンプレートが `true`、`on`、`yes`、`1` のような真と読める値に変わったときに発火します。これらのテンプレートは書き方のせいで、常にそれ以外のものをレンダリングします。よくある原因:\n\n- テンプレートを囲む引用符。`>-` ブロックはそれを文字列として扱うので、結果に含まれてしまいます。\n- テンプレートの区切り記号がまったくないため、テキストがそのまま扱われる。\n- テンプレート欄に YAML を貼り付けた。\n- Jinja の中にある YAML の `#` コメント。Jinja はそれをテキストとして出力します。\n- `true` ではなく `on` をレンダリングする条件。\n\n何も知らせてくれません: 条件は決して成立せず、待機はタイムアウトでしか終わりません。これを修正するには、[スクリプトを編集]({edit})して、成立すべきときにテンプレートが `true` をレンダリングするようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトには、家の中で何が起きても決して成立しない次のテンプレートがあります:\n\n{templates}\n\n\n\nテンプレート条件は `true` をレンダリングしたときにだけ成立し、`wait_template` も同じです (後で真と読める値に変わる場合を除きます)。`wait_for_trigger` 内のテンプレートトリガーは、テンプレートが `true`、`on`、`yes`、`1` のような真と読める値に変わったときに発火します。これらのテンプレートは書き方のせいで、常にそれ以外のものをレンダリングします。よくある原因:\n\n- テンプレートを囲む引用符。`>-` ブロックはそれを文字列として扱うので、結果に含まれてしまいます。\n- テンプレートの区切り記号がまったくないため、テキストがそのまま扱われる。\n- テンプレート欄に YAML を貼り付けた。\n- Jinja の中にある YAML の `#` コメント。Jinja はそれをテキストとして出力します。\n- `true` ではなく `on` をレンダリングする条件。\n- 状態トリガーの `to`、`from`、`not_to`、`not_from`、または状態条件の `state` の中のテンプレート。Home Assistant はこれらをレンダリングしません。テキストそのものを状態と比較するため、どの状態もそのテキストにはなりません。テンプレートを使った `to`、`from`、`state` は決して一致せず、テンプレートを使った `not_to` や `not_from` は何も除外しません。代わりにテンプレートトリガーかテンプレート条件を使ってください。状態条件には、`input_select.mode` のような入力ヘルパーのエンティティ ID も指定でき、その状態と比較します。\n\n何も知らせてくれません: 条件は決して成立せず、待機はタイムアウトでしか終わりません。テンプレートを使った `not_to` や `not_from` の場合は、どんな変化でも終わります。これを修正するには、[スクリプトを編集]({edit})して、成立すべきときにテンプレートが `true` をレンダリングするようにしてください。\n\nSpook 👻 あなたの相棒より。",
             "title": "決して成立しないテンプレートがあります: {script}"
         },
         "script_unknown_config_entry_references": {
@@ -1444,7 +1923,170 @@
         },
         "lovelace_public_www_files": {
             "title": "誰でもダウンロードできるファイル: {folder}",
-            "description": "Spook が `www` フォルダの中にゴーストを見つけました 👻\n\nHome Assistant は、`www` フォルダの中身をすべて、ログインを求めずに `/local/` で公開します。フォルダ `{folder}` には、ダッシュボードのコードではなく、どのダッシュボードやテーマにも使われていないファイルが {count} 個あります:\n\n{files}\n\n\n\nこれは通常、カメラのスナップショットや 3D プリントのプレビューのように、統合がダッシュボードに表示するファイルをここに保存しているときに起こります。Home Assistant にアクセスでき、ファイル名を知っているか推測できる人なら、誰でもそのファイルをダウンロードできます。\n\nこれを修正するには、どの統合がこのフォルダに書き込んでいるのか、そしてファイルを別の場所に保存できるのかを確認してください。公開されていても問題ないファイルなら、この修復を無視してください。Spook はこのフォルダに触れなくなります。\n\nSpook 👻 あなたの相棒より。"
+            "description": "Spook が `www` フォルダの中にゴーストを見つけました 👻\n\nHome Assistant は、`www` フォルダの中身をすべて、ログインを求めずに `/local/` で公開します。フォルダ `{folder}` には、ダッシュボードのコードではなく、Spook がどこからもリンクを見つけられなかったファイルが {count} 個あります:\n\n{files}\n\n\n\nSpook は、ダッシュボードとテーマ、エンティティの画像やその他の状態属性、オートメーションとスクリプト、統合とヘルパーの設定を確認しました。それ以外の何かが、まだこれらのファイルを使っているかもしれません。\n\nこれは通常、カメラのスナップショットや 3D プリントのプレビューのように、統合がダッシュボードに表示するファイルをここに保存しているときに起こります。Home Assistant にアクセスでき、ファイル名を知っているか推測できる人なら、誰でもそのファイルをダウンロードできます。\n\nこれを修正するには、どの統合がこのフォルダに書き込んでいるのか、そしてファイルを別の場所に保存できるのかを確認してください。Spook が確認しなかった場所でファイルが使われている、または公開されていても問題ない場合は、この修復を無視してください。Spook はこのフォルダに触れなくなります。\n\nSpook 👻 あなたの相棒より。"
+        },
+        "automation_limited_template_functions": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、Home Assistant が制限された環境でレンダリングするテンプレートがあり、そこで許可されていない次のものを使っています:\n\n{limited_functions}\n\n\n\nいくつかのテンプレートは、オートメーションのセットアップ時や条件の作成時に、`states`、`is_state`、`now` のような家の中を調べるものが何もない環境でレンダリングされます: `trigger_variables`、イベントトリガーの `event_type`、`event_data`、`context`、時間トリガーの `at`、MQTT トリガーの `topic`、そしてトリガーや、独立したステップではない条件の、テンプレートを使った `enabled` です。そこでこれらを使うと、毎回失敗します:\n\n- `trigger_variables` の中では、どのトリガーもセットアップされないため、オートメーションは決して実行されません。\n- トリガーの中では、そのトリガーはセットアップされず、決して発火しません。\n- アクション内の条件の `enabled` の中では、それを含むステップが毎回失敗します。\n- `wait_for_trigger` のトリガーの中では、そのトリガーはセットアップされず、セットアップされたトリガーが一つもなければ待機はすぐに終わります。\n\nこれを修正するには、[オートメーションを編集]({edit})してください。トリガーは何かが実行される前にセットアップされるので、`trigger_variables` とトリガー自体には固定値を使うか、代わりに変化するものをトリガーにしてください。条件の `enabled` の場合は、代わりにその隣にテンプレート条件を置いてください。`wait_for_trigger` のトリガーの場合は、その前の `variables` ステップで値を求めてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "制限されたテンプレートで使えない関数があります: {automation}"
+        },
+        "automation_split_device_event_triggers": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、Home Assistant が統合ごとに 1 つのデバイスに分割したデバイスからのイベントを待つイベントトリガーがあります:\n\n{split_device_event_triggers}\n\n\n\nHome Assistant 2026.8 以降、複数の統合に属していたデバイスは、統合ごとに 1 つのデバイスになり、それぞれが独自の ID を持ちます。古い ID はもうどのデバイスでもありません。統合は新しいデバイスの ID でイベントを発行するため、これらのトリガーは決して発火せず、何も知らせてくれません。これを修正するには、[オートメーションを編集]({edit})して、これらの各トリガーのイベントデータで、古い `device_id` を、上に示した、イベントを送るデバイスの ID に置き換えてください。アクション内の `wait_for_trigger` についても同じようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "分割されたデバイスのイベントトリガーがあります: {automation}"
+        },
+        "automation_split_device_references": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションは、Home Assistant が統合ごとに 1 つのデバイスに分割したデバイスを使っています:\n\n{split_devices}\n\n\n\nHome Assistant 2026.8 以降、複数の統合に属していたデバイスは、統合ごとに 1 つのデバイスになり、それぞれが独自の ID を持ちます。古い ID はもうどのデバイスでもありません。今のところ Home Assistant は、置き換えたデバイスに引き続き転送するので、これは動作し続けます。これは Home Assistant 2027.8 で終わり、それ以降、これらの古い ID を使っているものは何もしなくなります。これを修正するには、[オートメーションを編集]({edit})して、デバイスを選び直してください: エディタには古いデバイスを置き換えたデバイスが表示されます。\n\nSpook 👻 あなたの相棒より。",
+            "title": "分割されたデバイスが使われています: {automation}"
+        },
+        "automation_state_compared_with_number": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、エンティティの状態をそのまま、数値や `true`、`false` と比較しているテンプレートがあります:\n\n{states_compared}\n\n\n\n状態は、数値のように見えても常にテキストなので、数値とも `true` や `false` とも決して等しくなりません。この確認は常に偽になり、`!=` や `not in` の場合は常に真になります。何も知らせてくれません。そのため、それを含むトリガー、条件、ステップは、書かれているとおりには決して動きません。これを修正するには、[オートメーションを編集]({edit})して、`states('sensor.people_home') == '2'` や `is_state('switch.kitchen', 'on')` のようにテキストと比較するか、先に状態を数値に変換してください: `states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 あなたの相棒より。",
+            "title": "状態が数値と比較されています: {automation}"
+        },
+        "automation_state_used_as_number": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、エンティティの状態をそのまま数値として使っているテンプレートがあります:\n\n{states_as_numbers}\n\n\n\n状態は、数値のように見えても常にテキストで、テキストは数値と比較することも、数値で計算することもできません。Jinja はそこに到達するたびに止まるため、それを含むトリガー、条件、ステップは毎回失敗します。これを修正するには、[オートメーションを編集]({edit})して、数値でない場合 (`unknown` など) のデフォルト値を付けて、先に状態を数値に変換してください: `states('sensor.temperature') | float(0) > 20`、整数なら `| int(0)` です。\n\nSpook 👻 あなたの相棒より。",
+            "title": "状態が数値として使われています: {automation}"
+        },
+        "automation_unknown_template_functions": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、Home Assistant にない次のものを呼び出すテンプレートがあります:\n\n{functions}\n\n\n\nJinja はそのような呼び出しに到達するたびに止まるため、それを含むトリガー、条件、ステップは毎回失敗します。たいていはタイプミスで、`states()` のつもりで `state()` と書いた場合や、別のテンプレート言語の関数、もうインストールされていない統合の関数などです。これを修正するには、[オートメーションを編集]({edit})して Home Assistant にある関数を使うか、それを追加する統合をインストールしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "不明なテンプレート関数が使われています: {automation}"
+        },
+        "automation_unknown_template_variables": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションには、何も値を与えていない次の名前を読み取るテンプレートがあります:\n\n{variables}\n\n\n\nHome Assistant はそのような名前を空としてレンダリングして続行するため、それを使った検索は何も見つけず、それとの比較はオートメーションが実行されるたびに常に同じ結果になります。`sensor.temperature` のように一段深く読み取ると、エラーで止まります。たいていは、`'off'` のつもりで `off` と書いたような引用符のないテキストか、オートメーションが一度も設定しない変数です。これを修正するには、[オートメーションを編集]({edit})して、テキストを引用符で囲むか、`variables` で変数に値を与えてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "不明なテンプレート変数が使われています: {automation}"
+        },
+        "automation_wrong_domain_targets": {
+            "description": "Spook がオートメーションの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のオートメーションに出くわしました:\n\n[{automation}]({edit}) (`{entity_id}`)\n\nこのオートメーションは、別の種類のエンティティにしか作用しないアクションにエンティティを渡しています:\n\n{targets}\n\n\n\n`input_number.set_value` のようなアクションは、`input_number` エンティティにしか作用しません。`number` エンティティを渡しても、何もしません。Home Assistant はエンティティが見つからないか現在利用できないとログに記録するだけで、オートメーションはうまくいったかのように続行します。これを修正するには、[オートメーションを編集]({edit})して、`number` エンティティなら `number.set_value` のように、エンティティ自身の種類のアクションを使うか、本来渡すはずだったエンティティをアクションに渡してください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "間違った種類のエンティティが使われています: {automation}"
+        },
+        "energy_unknown_solar_forecasts": {
+            "title": "エネルギーダッシュボードで不明な太陽光発電予測が使われています",
+            "fix_flow": {
+                "step": {
+                    "init": {
+                        "title": "エネルギーダッシュボードで不明な太陽光発電予測が使われています",
+                        "description": "Spook がエネルギーダッシュボードの中にゴーストを見つけました 👻\n\n太陽光発電は、もう存在しない次の統合エントリから予測を取得しています:\n\n{config_entries}\n\nこれは、Forecast.Solar のような太陽光発電予測の統合が削除されたときに起こります。Home Assistant はその ID をエネルギー設定に残したままにし、エネルギーダッシュボードは何も言わずにその予測を表示しなくなります。エネルギー設定には今も存在する予測しか表示されないので、そこでチェックを外せるものはありません。\n\n統合を追加し直しましたか？新しい ID を持つ新しい統合エントリになっています。[設定 > ダッシュボード > エネルギー](/config/energy)のソーラーパネルの下で選択してください。\n\nなくなったものは、Spook がエネルギー設定から取り除くこともできます。ソーラーパネルとその履歴は残ります。\n\nSpook 👻 あなたの相棒より。",
+                        "menu_options": {
+                            "remove": "エネルギー設定から取り除く",
+                            "manage": "自分でやる",
+                            "ignore": "残しておく、もう知らせないで"
+                        }
+                    }
+                },
+                "abort": {
+                    "issue_ignored": "今後、Spook はこれらの太陽光発電予測について何も言いません。",
+                    "manage": "別の太陽光発電予測は[エネルギー設定](/config/energy)で選べます。なくなったものはそこに表示されないので、取り除けるのは Spook です。",
+                    "nothing_to_remove": "これらのうち、統合エントリがないままエネルギー設定に残っているものはないため、何も取り除いていません。誰かがすでにエネルギー設定を変更したのかもしれません。"
+                }
+            }
+        },
+        "lovelace_unknown_device_references": {
+            "description": "Spook がダッシュボードの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のダッシュボードに出くわしました:\n\n{dashboard}\n\nこのダッシュボードは、Home Assistant が認識していない次のデバイスを対象にしています:\n\n{devices}\n\n\n\nHome Assistant が知らないデバイスを対象にしても、そのデバイスには何も届きません。アクションは何もせず、カードは何も表示しません。これはよく、デバイスが削除されたか、新しいものに置き換えられたときに起こります。このエラーを修正するには、[ダッシュボードを編集]({edit})して、存在しないこれらのデバイスを使わないようにするか、デバイスを選び直してください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "ダッシュボードで不明なデバイスが使われています: {dashboard}"
+        },
+        "lovelace_unknown_floor_references": {
+            "description": "Spook がダッシュボードの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のダッシュボードに出くわしました:\n\n{dashboard}\n\nこのダッシュボードは、Home Assistant が認識していない次のフロアを対象にしています:\n\n{floors}\n\n\n\nHome Assistant が知らないフロアを対象にしても、そのフロアには何も届きません。アクションはそこで何もせず、カードは何も表示しません。これはよく、フロアの名前が変更されたか削除されたときに起こります。このエラーを修正するには、[ダッシュボードを編集]({edit})して、存在しないこれらのフロアを使わないようにするか、存在するフロアを選んでください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "ダッシュボードで不明なフロアが使われています: {dashboard}"
+        },
+        "lovelace_unknown_label_references": {
+            "description": "Spook がダッシュボードの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のダッシュボードに出くわしました:\n\n{dashboard}\n\nこのダッシュボードは、Home Assistant が認識していない次のラベルを対象にしています:\n\n{labels}\n\n\n\nHome Assistant が知らないラベルを対象にしても、そのラベルの付いたものには何も届きません。アクションはそこで何もせず、カードは何も表示しません。これはよく、ラベルの名前が変更されたか削除されたときに起こります。このエラーを修正するには、[ダッシュボードを編集]({edit})して、存在しないこれらのラベルを使わないようにするか、存在するラベルを選んでください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "ダッシュボードで不明なラベルが使われています: {dashboard}"
+        },
+        "script_limited_template_functions": {
+            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトには、Home Assistant が制限された環境でレンダリングするテンプレートがあり、そこで許可されていない次のものを使っています:\n\n{limited_functions}\n\n\n\nいくつかのテンプレートは、条件の作成時や、`wait_for_trigger` がトリガーをセットアップするときに、`states`、`is_state`、`now` のような家の中を調べるものが何もない環境でレンダリングされます: 条件の、テンプレートを使った `enabled`、そして `wait_for_trigger` のトリガーでは、イベントトリガーの `event_type`、`event_data`、`context`、時間トリガーの `at`、MQTT トリガーの `topic`、テンプレートを使った `enabled` です。そこでこれらを使うと、毎回失敗します:\n\n- 条件の `enabled` の中では、それを含むステップが毎回失敗します。\n- `wait_for_trigger` のトリガーの中では、そのトリガーはセットアップされず、セットアップされたトリガーが一つもなければ待機はすぐに終わります。\n\nこれを修正するには、[スクリプトを編集]({edit})してください。条件の `enabled` の場合は、代わりにその隣にテンプレート条件を置いてください。`wait_for_trigger` のトリガーの場合は、その前の `variables` ステップで値を求めてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "制限されたテンプレートで使えない関数があります: {script}"
+        },
+        "script_split_device_references": {
+            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトは、Home Assistant が統合ごとに 1 つのデバイスに分割したデバイスを使っています:\n\n{split_devices}\n\n\n\nHome Assistant 2026.8 以降、複数の統合に属していたデバイスは、統合ごとに 1 つのデバイスになり、それぞれが独自の ID を持ちます。古い ID はもうどのデバイスでもありません。今のところ Home Assistant は、置き換えたデバイスに引き続き転送するので、これは動作し続けます。これは Home Assistant 2027.8 で終わり、それ以降、これらの古い ID を使っているものは何もしなくなります。これを修正するには、[スクリプトを編集]({edit})して、デバイスを選び直してください: エディタには古いデバイスを置き換えたデバイスが表示されます。\n\nSpook 👻 あなたの相棒より。",
+            "title": "分割されたデバイスが使われています: {script}"
+        },
+        "script_state_compared_with_number": {
+            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトには、エンティティの状態をそのまま、数値や `true`、`false` と比較しているテンプレートがあります:\n\n{states_compared}\n\n\n\n状態は、数値のように見えても常にテキストなので、数値とも `true` や `false` とも決して等しくなりません。この確認は常に偽になり、`!=` や `not in` の場合は常に真になります。何も知らせてくれません。そのため、それを含むステップは、書かれているとおりには決して動きません。これを修正するには、[スクリプトを編集]({edit})して、`states('sensor.people_home') == '2'` や `is_state('switch.kitchen', 'on')` のようにテキストと比較するか、先に状態を数値に変換してください: `states('sensor.people_home') | int(0) == 2`。\n\nSpook 👻 あなたの相棒より。",
+            "title": "状態が数値と比較されています: {script}"
+        },
+        "script_state_used_as_number": {
+            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトには、エンティティの状態をそのまま数値として使っているテンプレートがあります:\n\n{states_as_numbers}\n\n\n\n状態は、数値のように見えても常にテキストで、テキストは数値と比較することも、数値で計算することもできません。Jinja はそこに到達するたびに止まるため、それを含むステップは毎回失敗します。これを修正するには、[スクリプトを編集]({edit})して、数値でない場合 (`unknown` など) のデフォルト値を付けて、先に状態を数値に変換してください: `states('sensor.temperature') | float(0) > 20`、整数なら `| int(0)` です。\n\nSpook 👻 あなたの相棒より。",
+            "title": "状態が数値として使われています: {script}"
+        },
+        "script_unknown_template_functions": {
+            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトには、Home Assistant にない次のものを呼び出すテンプレートがあります:\n\n{functions}\n\n\n\nJinja はそのような呼び出しに到達するたびに止まるため、それを含むステップは毎回失敗します。たいていはタイプミスで、`states()` のつもりで `state()` と書いた場合や、別のテンプレート言語の関数、もうインストールされていない統合の関数などです。これを修正するには、[スクリプトを編集]({edit})して Home Assistant にある関数を使うか、それを追加する統合をインストールしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "不明なテンプレート関数が使われています: {script}"
+        },
+        "script_wrong_domain_targets": {
+            "description": "Spook がスクリプトの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のスクリプトに出くわしました:\n\n[{script}]({edit}) (`{entity_id}`)\n\nこのスクリプトは、別の種類のエンティティにしか作用しないアクションにエンティティを渡しています:\n\n{targets}\n\n\n\n`input_number.set_value` のようなアクションは、`input_number` エンティティにしか作用しません。`number` エンティティを渡しても、何もしません。Home Assistant はエンティティが見つからないか現在利用できないとログに記録するだけで、スクリプトはうまくいったかのように続行します。これを修正するには、[スクリプトを編集]({edit})して、`number` エンティティなら `number.set_value` のように、エンティティ自身の種類のアクションを使うか、本来渡すはずだったエンティティをアクションに渡してください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "間違った種類のエンティティが使われています: {script}"
+        },
+        "spook_tools_not_selected": {
+            "title": "Spook のツールが選択されていません: {name}",
+            "description": "Spook がアシスタントの中にゴーストを見つけました 👻\n\n{name} で、次のものは **Home Assistant** API が選択されていますが、**Spook** API が選択されていません:\n\n{assistants}\n\nアシスタント向けの Spook のツールは、以前は Home Assistant の管理者用 API である **Home Assistant** API と一緒に提供されていました。今は **Assist** と **Home Assistant** に並ぶ独立した API、**Spook** になっており、アシスタントがツールを使えるのは **Spook** を選択したときだけです。\n\nもう一度 Spook のツールを渡すには、[{name} を開いて]({edit})、それぞれの設定で **Home Assistant** の隣にある **Spook** API を選択してください。\n\nそこで Spook のツールを使うつもりはありませんか？この問題を無視してください。\n\nSpook 👻 あなたの相棒より。"
+        },
+        "spook_unusable_icon_files": {
+            "title": "Spook が使えないアイコンファイル: {file}",
+            "description": "Spook がアイコンの中にゴーストを見つけました 👻\n\n設定の `{folder}` フォルダにある SVG ファイルはすべてアイコンで、`{icon}` として使われます。Spook はこのファイルをアイコンにできません:\n\n`{folder}/{file}`: {reason}。\n\nアイコンにできるまで、`{icon}` は使われている場所で空白として表示されます。\n\nアイコンは単色の塗りつぶしで描かれ、薄いレイヤーは最大 1 つまでです (デュオトーンアイコンの半透明のパスで、同じ色のもの)。そのため Spook はファイルからパスだけを取り出し、それ以外は使いません: 円、長方形、テキスト、ストローク、グラデーション、変形、クリッピング、マスク、スタイルシートは使えません。ほとんどの描画ソフトでは、すべての図形とストロークをパスに変換できます。Inkscape の「オブジェクトをパスへ」と「ストロークをパスへ」、Figma の「アウトラインストローク」と「平坦化」などです。ファイル名がアイコンの名前になります: 小文字の英字、数字、単語の間のハイフンを使います。\n\nこれを修正するには、ファイルを変更するか置き換えてください。Spook は 1 分以内に気付きます。アイコンにするつもりのないファイルですか？フォルダの外に移動してください。\n\nSpook 👻 あなたの相棒より。"
+        },
+        "template_never_true_templates": {
+            "description": "Spook がテンプレートヘルパーの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートヘルパーに出くわしました:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nこのテンプレートヘルパーのアクションには、家の中で何が起きても決して成立しない次のテンプレートがあります:\n\n{templates}\n\n\n\nテンプレート条件は `true` をレンダリングしたときにだけ成立し、`wait_template` も同じです (後で真と読める値に変わる場合を除きます)。`wait_for_trigger` 内のテンプレートトリガーは、テンプレートが `true`、`on`、`yes`、`1` のような真と読める値に変わったときに発火します。これらのテンプレートは書き方のせいで、常にそれ以外のものをレンダリングします。よくある原因:\n\n- テンプレートを囲む引用符。`>-` ブロックはそれを文字列として扱うので、結果に含まれてしまいます。\n- テンプレートの区切り記号がまったくないため、テキストがそのまま扱われる。\n- テンプレート欄に YAML を貼り付けた。\n- Jinja の中にある YAML の `#` コメント。Jinja はそれをテキストとして出力します。\n- `true` ではなく `on` をレンダリングする条件。\n- 状態トリガーの `to`、`from`、`not_to`、`not_from`、または状態条件の `state` の中のテンプレート。Home Assistant はこれらをレンダリングしません。テキストそのものを状態と比較するため、どの状態もそのテキストにはなりません。テンプレートを使った `to`、`from`、`state` は決して一致せず、テンプレートを使った `not_to` や `not_from` は何も除外しません。代わりにテンプレートトリガーかテンプレート条件を使ってください。状態条件には、`input_select.mode` のような入力ヘルパーのエンティティ ID も指定でき、その状態と比較します。\n\n何も知らせてくれません: 条件は決して成立しないため、アクションはそこで止まり、待機はタイムアウトでしか終わりません。テンプレートを使った `not_to` や `not_from` の場合は、どんな変化でも終わります。これを修正するには、[テンプレートヘルパーを編集]({edit})して、成立すべきときにテンプレートが `true` をレンダリングするようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートヘルパーに決して成立しないテンプレートがあります: {helper}"
+        },
+        "template_never_true_templates_yaml": {
+            "description": "Spook がテンプレートエンティティの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートエンティティに出くわしました:\n\n{name} (`{entity_id}`)\n\nこのテンプレートエンティティのトリガー、条件、アクションには、家の中で何が起きても決して成立しない次のテンプレートがあります:\n\n{templates}\n\n\n\nテンプレート条件は `true` をレンダリングしたときにだけ成立し、`wait_template` も同じです (後で真と読める値に変わる場合を除きます)。テンプレートトリガーは、テンプレートが `true`、`on`、`yes`、`1` のような真と読める値に変わったときに発火します。これらのテンプレートは書き方のせいで、常にそれ以外のものをレンダリングします。よくある原因:\n\n- テンプレートを囲む引用符。`>-` ブロックはそれを文字列として扱うので、結果に含まれてしまいます。\n- テンプレートの区切り記号がまったくないため、テキストがそのまま扱われる。\n- テンプレート欄に YAML を貼り付けた。\n- Jinja の中にある YAML の `#` コメント。Jinja はそれをテキストとして出力します。\n- `true` ではなく `on` をレンダリングする条件。\n- 状態トリガーの `to`、`from`、`not_to`、`not_from`、または状態条件の `state` の中のテンプレート。Home Assistant はこれらをレンダリングしません。テキストそのものを状態と比較するため、どの状態もそのテキストにはなりません。テンプレートを使った `to`、`from`、`state` は決して一致せず、テンプレートを使った `not_to` や `not_from` は何も除外しません。代わりにテンプレートトリガーかテンプレート条件を使ってください。状態条件には、`input_select.mode` のような入力ヘルパーのエンティティ ID も指定でき、その状態と比較します。\n\n何も知らせてくれません: トリガーは決して発火せず、条件は決して成立しないため、エンティティは決して更新されず、アクションはそこで止まり、待機はタイムアウトでしか終わりません。テンプレートを使った `not_to` や `not_from` は、代わりに変化のたびに発火するか、待機を終わらせます。\n\nこのテンプレートエンティティは YAML 設定でセットアップされています。これを修正するには、設定の `template:` セクションで編集して、成立すべきときにテンプレートが `true` をレンダリングするようにし、テンプレートエンティティを再読み込みしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートエンティティに決して成立しないテンプレートがあります: {name}"
+        },
+        "template_unknown_area_references": {
+            "description": "Spook がテンプレートヘルパーの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートヘルパーに出くわしました:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nHome Assistant が認識していない次のエリアを参照しています:\n\n{areas}\n\n\n\n存在しないエリアを調べるテンプレートは何も得られず、それを対象にするアクションはそのエリアを飛ばします。どちらも何も知らせてくれません。これを修正するには、[テンプレートヘルパーを編集]({edit})して、存在しないこれらのエリアを使わないようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートヘルパーで不明なエリアが使われています: {helper}"
+        },
+        "template_unknown_area_references_yaml": {
+            "description": "Spook がテンプレートエンティティの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートエンティティに出くわしました:\n\n{name} (`{entity_id}`)\n\nHome Assistant が認識していない次のエリアを参照しています:\n\n{areas}\n\n\n\n存在しないエリアを調べるテンプレートは何も得られず、それを対象にするアクションはそのエリアを飛ばします。どちらも何も知らせてくれません。\n\nこのテンプレートエンティティは YAML 設定でセットアップされています。これを修正するには、設定の `template:` セクションで編集して、存在しないこれらのエリアを使わないようにし、テンプレートエンティティを再読み込みしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートエンティティで不明なエリアが使われています: {name}"
+        },
+        "template_unknown_device_references": {
+            "description": "Spook がテンプレートヘルパーの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートヘルパーに出くわしました:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nHome Assistant が認識していない次のデバイスを参照しています:\n\n{devices}\n\n\n\nこれはよく、デバイスが削除されたときに起こります。存在しないデバイスを調べるテンプレートは何も得られず、それを対象にするアクションはそのデバイスを飛ばします。そのデバイスにリンクされたヘルパーは、そのリンクを失います。どれも何も知らせてくれません。これを修正するには、[テンプレートヘルパーを編集]({edit})して、存在しないこれらのデバイスを使わないようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートヘルパーで不明なデバイスが使われています: {helper}"
+        },
+        "template_unknown_device_references_yaml": {
+            "description": "Spook がテンプレートエンティティの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートエンティティに出くわしました:\n\n{name} (`{entity_id}`)\n\nHome Assistant が認識していない次のデバイスを参照しています:\n\n{devices}\n\n\n\nこれはよく、デバイスが削除されたときに起こります。存在しないデバイスを調べるテンプレートは何も得られず、それを対象にするアクションはそのデバイスを飛ばします。どちらも何も知らせてくれません。\n\n存在しないデバイスを指定したデバイストリガー、デバイス条件、デバイスアクションは、さらに深刻です。今のところは動作し続けますが、Home Assistant はテンプレートエンティティを読み込むときにこれらを確認します。デバイスアクションの場合、次の再読み込みか再起動で、このテンプレートエンティティは読み込まれなくなります。デバイストリガーやデバイス条件の場合、次のテンプレートエンティティの再読み込みは全体が失敗し、再起動後はどれも読み込まれません。\n\nこのテンプレートエンティティは YAML 設定でセットアップされています。これを修正するには、設定の `template:` セクションで編集して、存在しないこれらのデバイスを使わないようにし、テンプレートエンティティを再読み込みしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートエンティティで不明なデバイスが使われています: {name}"
+        },
+        "template_unknown_floor_references": {
+            "description": "Spook がテンプレートヘルパーの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートヘルパーに出くわしました:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nHome Assistant が認識していない次のフロアを参照しています:\n\n{floors}\n\n\n\n存在しないフロアを調べるテンプレートは何も得られず、それを対象にするアクションはそのフロアを飛ばします。どちらも何も知らせてくれません。これを修正するには、[テンプレートヘルパーを編集]({edit})して、存在しないこれらのフロアを使わないようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートヘルパーで不明なフロアが使われています: {helper}"
+        },
+        "template_unknown_floor_references_yaml": {
+            "description": "Spook がテンプレートエンティティの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートエンティティに出くわしました:\n\n{name} (`{entity_id}`)\n\nHome Assistant が認識していない次のフロアを参照しています:\n\n{floors}\n\n\n\n存在しないフロアを調べるテンプレートは何も得られず、それを対象にするアクションはそのフロアを飛ばします。どちらも何も知らせてくれません。\n\nこのテンプレートエンティティは YAML 設定でセットアップされています。これを修正するには、設定の `template:` セクションで編集して、存在しないこれらのフロアを使わないようにし、テンプレートエンティティを再読み込みしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートエンティティで不明なフロアが使われています: {name}"
+        },
+        "template_unknown_label_references": {
+            "description": "Spook がテンプレートヘルパーの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートヘルパーに出くわしました:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nHome Assistant が認識していない次のラベルを参照しています:\n\n{labels}\n\n\n\n存在しないラベルを調べるテンプレートは何も得られず、それを対象にするアクションはそのラベルを飛ばします。どちらも何も知らせてくれません。これを修正するには、[テンプレートヘルパーを編集]({edit})して、存在しないこれらのラベルを使わないようにしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートヘルパーで不明なラベルが使われています: {helper}"
+        },
+        "template_unknown_label_references_yaml": {
+            "description": "Spook がテンプレートエンティティの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートエンティティに出くわしました:\n\n{name} (`{entity_id}`)\n\nHome Assistant が認識していない次のラベルを参照しています:\n\n{labels}\n\n\n\n存在しないラベルを調べるテンプレートは何も得られず、それを対象にするアクションはそのラベルを飛ばします。どちらも何も知らせてくれません。\n\nこのテンプレートエンティティは YAML 設定でセットアップされています。これを修正するには、設定の `template:` セクションで編集して、存在しないこれらのラベルを使わないようにし、テンプレートエンティティを再読み込みしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートエンティティで不明なラベルが使われています: {name}"
+        },
+        "template_unknown_state_references": {
+            "description": "Spook がテンプレートヘルパーの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートヘルパーに出くわしました:\n\n[{helper}]({edit}) (`{entity_id}`)\n\nこのテンプレートヘルパーは次の状態を待ったり確認したりしていますが、そのエンティティがその状態になることはありません。その種類のエンティティがなり得る状態でもなく、エンティティが提供する選択肢の中にもなく、レコーダーが記憶している中にもありません:\n\n{states}\n\n\n\nエンティティが決してならない状態を求めるテンプレートは決して真にならず、アクション内でそれを確認する条件は決して成立しません。どちらも何も知らせてくれません。状態は大文字と小文字を区別します: `On` は `on` ではありません。これを修正するには、[テンプレートヘルパーを編集]({edit})して、エンティティがなり得る状態を使ってください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートヘルパーで不明な状態が使われています: {helper}"
+        },
+        "template_unknown_state_references_yaml": {
+            "description": "Spook がテンプレートエンティティの中にゴーストを見つけました 👻\n\nふわふわ漂っている間に、Spook は次のテンプレートエンティティに出くわしました:\n\n{name} (`{entity_id}`)\n\nこのテンプレートエンティティは次の状態を待ったり確認したりしていますが、そのエンティティがその状態になることはありません。その種類のエンティティがなり得る状態でもなく、エンティティが提供する選択肢の中にもなく、レコーダーが記憶している中にもありません:\n\n{states}\n\n\n\nエンティティが決してならない状態を求めるテンプレートは決して真にならず、それを待つトリガーは決して発火せず、それを確認する条件は決して成立しません。どれも何も知らせてくれません。状態は大文字と小文字を区別します: `On` は `on` ではありません。\n\nこのテンプレートエンティティは YAML 設定でセットアップされています。これを修正するには、設定の `template:` セクションで編集して、エンティティがなり得る状態を使い、テンプレートエンティティを再読み込みしてください。\n\nSpook 👻 あなたの相棒より。",
+            "title": "テンプレートエンティティで不明な状態が使われています: {name}"
+        },
+        "unknown_integration_entities": {
+            "title": "不明な統合のエンティティ: {domain}",
+            "description": "Spook がエンティティの中にゴーストを見つけました 👻\n\nHome Assistant は統合 `{domain}` を見つけられませんが、その統合の次のエンティティがまだ残っています:\n\n{entities}\n\nこれらのエンティティを提供するものはもうなく、Home Assistant は削除されるまでこれらを保持します。原因は次のいずれかです:\n\n- `custom_components` から削除された。\n- Home Assistant がそのバージョンをブロックしている。\n- マニフェストを読み込めない。\n\n後の 2 つの場合、Home Assistant は起動のたびにエラーをログに記録します。\n\nまだ使っていますか？もう一度インストールするか、Home Assistant がブロックしないバージョンをインストールして、Home Assistant を再起動してください。もう使いませんか？[エンティティページ](/config/entities)でこれらのエンティティをそれぞれ削除してください: 選択して設定を開き、**削除** を選択します。\n\nSpook 👻 あなたの相棒より。"
+        },
+        "unknown_integration_option_references": {
+            "title": "統合のオプションに不明なエンティティがあります: {title}",
+            "description": "Spook が統合の中にゴーストを見つけました 👻\n\n{title} ({integration}) のオプションは、もうない次のエンティティを指定しています:\n\n{entities}\n\nオプションにあるエンティティが削除されたり名前が変更されたりしても、統合には何も知らされません。そのため、もう存在しないエンティティで動作し続け、何も言いません。\n\nこれを修正するには、[{integration} 統合](/config/integrations/integration/{domain})を開き、{title} で **設定** を選択して、今使うべきエンティティを選んでください。Spook はほかの統合のオプションを変更しません。\n\nSpook がここで報告するのは、Home Assistant が削除したエンティティか、名前が変更されるのを Spook が見たエンティティだけです。見つからないだけのものは、まだ現れる途中かもしれませんし、そもそもエンティティではないかもしれません。\n\nSpook 👻 あなたの相棒より。"
+        },
+        "unknown_yaml_helper_sources": {
+            "title": "YAML ヘルパーで不明なソースエンティティが使われています: {helper}",
+            "description": "Spook がヘルパーの中にゴーストを見つけました 👻\n\nヘルパー {helper} (`{domain}`、`{entity_id}`) は YAML でセットアップされており、Home Assistant が認識していない次のソースエンティティを元に動いています:\n\n{sources}\n\nソースがなければ、このヘルパーは動作できません。まだ起動中の統合のセンサーのように、まだ現れていないだけのソースもまったく同じに見えます。その場合は、ソースが現れればこの修復は自動的に消えます。\n\nこれを修正するには、YAML 設定でヘルパーを変更してください: 存在するエンティティを指すようにするか、ヘルパーを削除します。その後、Home Assistant を再起動するか、再読み込みできるヘルパーなら再読み込みしてください。\n\nSpook 👻 あなたの相棒より。"
+        },
+        "unused_custom_integrations": {
+            "title": "未使用のカスタム統合: {integration}"
+        },
+        "unused_custom_integrations_by_hand": {
+            "title": "未使用のカスタム統合: {integration}"
         }
     },
     "system_health": {
@@ -3398,6 +4040,2766 @@
                     "name": "時間帯",
                     "description": "それらの曜日にスケジュールがオンになる時間帯で、それぞれに開始時刻と終了時刻、およびオンの間に属性として表示する任意のデータを指定します。これらは、その曜日の現在の時間帯を置き換えます。空のリストにすると、その曜日は一日中オフになります。"
                 }
+            }
+        },
+        "automation_run": {
+            "name": "実行",
+            "description": "オートメーションを、そのトリガーの一つが発火したかのように実行します。条件とアクションは、どのトリガーだったかを判別できます。",
+            "fields": {
+                "trigger": {
+                    "name": "トリガー",
+                    "description": "オートメーションの実行に使うトリガーのトリガー ID です。ID のないトリガーは、0 から数えた位置が ID になります。トリガーが一つだけのオートメーションでは省略します。"
+                },
+                "trigger_data": {
+                    "name": "トリガーデータ",
+                    "description": "to_state や entity_id のような、trigger 変数に追加するデータです。本物のトリガーが実行に渡したはずのものの代わりになります。"
+                },
+                "variables": {
+                    "name": "変数",
+                    "description": "実行に渡す追加の変数です。"
+                },
+                "skip_condition": {
+                    "name": "条件をスキップ",
+                    "description": "オートメーションの条件を確認せずにアクションを実行します。"
+                }
+            }
+        },
+        "light_increase_color_temperature": {
+            "name": "色温度を上げる",
+            "description": "すでにオンになっているライトの白を一段階寒色にし、オフのライトはそのままにします。",
+            "fields": {
+                "step_kelvin": {
+                    "name": "ステップ",
+                    "description": "寒色にする量をケルビンで指定します。各ライトはそれぞれの色温度から変化し、最も寒色の値で止まります。白ではなく色を表示しているライトはそのままです。"
+                },
+                "transition": {
+                    "name": "トランジション",
+                    "description": "変化にかける時間を秒で指定します。"
+                }
+            }
+        },
+        "light_decrease_color_temperature": {
+            "name": "色温度を下げる",
+            "description": "すでにオンになっているライトの白を一段階暖色にし、オフのライトはそのままにします。",
+            "fields": {
+                "step_kelvin": {
+                    "name": "ステップ",
+                    "description": "暖色にする量をケルビンで指定します。各ライトはそれぞれの色温度から変化し、最も暖色の値で止まります。白ではなく色を表示しているライトはそのままです。"
+                },
+                "transition": {
+                    "name": "トランジション",
+                    "description": "変化にかける時間を秒で指定します。"
+                }
+            }
+        },
+        "light_next_effect": {
+            "name": "次のエフェクト",
+            "description": "すでにオンになっているライトを次のエフェクトに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるライトはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "Colorloop、Rainbow、Fireworks のように、これらだけをこの順番で切り替えます。ライトは自分にないものを飛ばします。省略すると、各ライト自身のエフェクトを切り替えます。ただし、エフェクトなしを意味する off と None は除きます。"
+                }
+            }
+        },
+        "light_previous_effect": {
+            "name": "前のエフェクト",
+            "description": "すでにオンになっているライトを前のエフェクトに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるライトはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "Colorloop、Rainbow、Fireworks のように、これらだけをこの順番で切り替えます。ライトは自分にないものを飛ばします。省略すると、各ライト自身のエフェクトを切り替えます。ただし、エフェクトなしを意味する off と None は除きます。"
+                }
+            }
+        },
+        "light_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "ライトをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "light_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "ライトをしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "light_fade": {
+            "name": "フェード",
+            "description": "ライトを今の状態から指定の明るさや色温度まで、数分から数時間かけて段階的にフェードします。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "フェードにかける時間です。誰かがライトを変更したりオフにしたりすると、そのライトのフェードはそこで止まります。"
+                },
+                "brightness_pct": {
+                    "name": "明るさ",
+                    "description": "最後の明るさをパーセントで指定します。0 にすると最後にライトがオフになります。オフのライトは最初のステップでオンになります。"
+                },
+                "color_temp_kelvin": {
+                    "name": "色温度",
+                    "description": "最後の色温度をケルビンで指定します。各ライトはそれぞれの範囲内に収められます。"
+                },
+                "interval": {
+                    "name": "間隔",
+                    "description": "2 つのステップの間の最短時間を秒で指定します。ステップは期間全体に均等に配分され、トランジションに対応したライトは、次のステップまでかけて各ステップへ移っていきます。"
+                }
+            }
+        },
+        "light_stop_fade": {
+            "name": "フェードを停止",
+            "description": "ライトで実行中のフェードを止め、それぞれをその時点の状態のままにします。"
+        },
+        "climate_set_hvac_mode_for": {
+            "name": "一定時間 HVAC モードを設定",
+            "description": "サーモスタットをしばらく指定のモードにし、時間が来たらそれぞれ元のモードに戻します。",
+            "fields": {
+                "hvac_mode": {
+                    "name": "HVAC モード",
+                    "description": "しばらくの間設定するモードです。暖房や冷房など。"
+                },
+                "duration": {
+                    "name": "期間",
+                    "description": "そのモードにしておく時間です。時間が来ると、それぞれ自動的に元のモードに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "climate_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "サーモスタットをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "climate_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "サーモスタットをしばらくオフにし、時間が来たらそれぞれ元のモードに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると、それぞれ自動的に元のモードに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "climate_next_hvac_mode": {
+            "name": "次のHVAC モード",
+            "description": "サーモスタットを次のHVAC モードに進めます。最後の次は最初に戻ります。サーモスタットにオフがある場合はオフもその一つです: 除外するにはオプションを使ってください。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "heat と coolのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_previous_hvac_mode": {
+            "name": "前のHVAC モード",
+            "description": "サーモスタットを前のHVAC モードに戻します。最初の前は最後に戻ります。サーモスタットにオフがある場合はオフもその一つです: 除外するにはオプションを使ってください。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "heat と coolのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_next_preset_mode": {
+            "name": "次のプリセットモード",
+            "description": "サーモスタットを次のプリセットモードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "eco、comfort、boostのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_previous_preset_mode": {
+            "name": "前のプリセットモード",
+            "description": "サーモスタットを前のプリセットモードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "eco、comfort、boostのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_next_fan_mode": {
+            "name": "次のファンモード",
+            "description": "サーモスタットを次のファンモードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "low、medium、highのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_previous_fan_mode": {
+            "name": "前のファンモード",
+            "description": "サーモスタットを前のファンモードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "low、medium、highのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_next_swing_mode": {
+            "name": "次のスイングモード",
+            "description": "サーモスタットを次のスイングモードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "off と onのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_previous_swing_mode": {
+            "name": "前のスイングモード",
+            "description": "サーモスタットを前のスイングモードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "off と onのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_next_swing_horizontal_mode": {
+            "name": "次の水平スイングモード",
+            "description": "サーモスタットを次の水平スイングモードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "off と onのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "climate_previous_swing_horizontal_mode": {
+            "name": "前の水平スイングモード",
+            "description": "サーモスタットを前の水平スイングモードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるサーモスタットはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "off と onのように、これらだけをこの順番で切り替えます。省略すると、サーモスタット自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "fan_next_preset_mode": {
+            "name": "次のプリセットモード",
+            "description": "ファンを次のプリセットモードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるファンはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "sleep、natural、turboのように、これらだけをこの順番で切り替えます。省略すると、ファン自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "fan_previous_preset_mode": {
+            "name": "前のプリセットモード",
+            "description": "ファンを前のプリセットモードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるファンはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "sleep、natural、turboのように、これらだけをこの順番で切り替えます。省略すると、ファン自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "humidifier_next_mode": {
+            "name": "次のモード",
+            "description": "加湿器を次のモードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にある加湿器はそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "normal、eco、boostのように、これらだけをこの順番で切り替えます。省略すると、加湿器自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "humidifier_previous_mode": {
+            "name": "前のモード",
+            "description": "加湿器を前のモードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にある加湿器はそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "normal、eco、boostのように、これらだけをこの順番で切り替えます。省略すると、加湿器自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "water_heater_next_operation_mode": {
+            "name": "次の運転モード",
+            "description": "給湯器を次の運転モードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にある給湯器はそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "eco、heat_pump、performanceのように、これらだけをこの順番で切り替えます。省略すると、給湯器自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "water_heater_previous_operation_mode": {
+            "name": "前の運転モード",
+            "description": "給湯器を前の運転モードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にある給湯器はそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "eco、heat_pump、performanceのように、これらだけをこの順番で切り替えます。省略すると、給湯器自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "vacuum_next_fan_speed": {
+            "name": "次のファン速度",
+            "description": "掃除機を次のファン速度に進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にある掃除機はそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "quiet、balanced、turboのように、これらだけをこの順番で切り替えます。省略すると、掃除機自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "vacuum_previous_fan_speed": {
+            "name": "前のファン速度",
+            "description": "掃除機を前のファン速度に戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にある掃除機はそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "quiet、balanced、turboのように、これらだけをこの順番で切り替えます。省略すると、掃除機自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "homeassistant_list_devices_and_entities": {
+            "name": "デバイスとエンティティを一覧表示",
+            "description": "すべてのデバイスとすべてのエンティティを、名前、エリア、フロア、統合、ラベル、無効かどうかとともに一覧表示します。エンティティには状態も付きます。"
+        },
+        "homeassistant_search_entities": {
+            "name": "エンティティを検索",
+            "description": "屋根裏にあるすべてのバッテリーセンサーのように、検索条件のすべてに一致するエンティティを一覧表示します。非表示、設定、診断のエンティティも含みます。レスポンスは、そのまま別のアクションの対象に使えます。",
+            "fields": {
+                "area_id": {
+                    "name": "エリア",
+                    "description": "これらのエリアのいずれかにあるもの。自身のエリアがないエンティティは、そのデバイスのエリアにあるとみなします。"
+                },
+                "floor_id": {
+                    "name": "フロア",
+                    "description": "これらのフロアのいずれかにあるエリアの中のもの。"
+                },
+                "label_id": {
+                    "name": "ラベル",
+                    "description": "エンティティ自体、そのデバイス、またはそのエリアに、これらのラベルのいずれかが付いているもの。"
+                },
+                "device_id": {
+                    "name": "デバイス",
+                    "description": "これらのデバイスのいずれかに属するもの。"
+                },
+                "domain": {
+                    "name": "ドメイン",
+                    "description": "これらのドメインのいずれかのもの。ドメインは、エンティティ ID のドットより前の部分です。"
+                },
+                "device_class": {
+                    "name": "デバイスクラス",
+                    "description": "これらのデバイスクラスのいずれかを持つもの。"
+                },
+                "integration": {
+                    "name": "統合",
+                    "description": "これらの統合のいずれかが提供するもの。"
+                }
+            }
+        },
+        "homeassistant_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "ライト、スイッチ、ファンなど、オンとオフがあるものをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "homeassistant_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "ライト、スイッチ、ファンなど、オンとオフがあるものをしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "homeassistant_set_time_zone": {
+            "name": "タイムゾーンを設定",
+            "description": "Home Assistant のタイムゾーンを変更します。設定画面で変更するのと同じです。キャンピングカーや船のように移動する家向けです。",
+            "fields": {
+                "time_zone": {
+                    "name": "タイムゾーン",
+                    "description": "変更先のタイムゾーンを、Europe/Amsterdam のようにタイムゾーンデータベースでの名前で指定します。"
+                }
+            }
+        },
+        "homeassistant_list_config_entries": {
+            "name": "統合を一覧表示",
+            "description": "統合ダッシュボードにある統合エントリを、読み込み済みや再試行待ちなどの状態とともに一覧表示します。パスワード、トークン、その他の設定は決して含めません。",
+            "fields": {
+                "domain": {
+                    "name": "統合",
+                    "description": "これらの統合のエントリだけを、ドメインで指定して一覧表示します。"
+                },
+                "state": {
+                    "name": "状態",
+                    "description": "これらの状態のいずれかにあるエントリだけを一覧表示します。"
+                }
+            }
+        },
+        "homeassistant_update_config_entry": {
+            "name": "統合を更新",
+            "description": "統合エントリの名前を変更するか、新しく見つかったエンティティを無効として追加するかどうかを変更します。入力したものだけが変わります。",
+            "fields": {
+                "config_entry_id": {
+                    "name": "統合エントリ",
+                    "description": "更新する統合エントリです。"
+                },
+                "title": {
+                    "name": "名前",
+                    "description": "統合エントリの新しい名前です。"
+                },
+                "disable_new_entities": {
+                    "name": "新しいエンティティを無効にする",
+                    "description": "オンにすると、統合がこれから見つけるエンティティを無効として追加します。オフにすると、再び有効として追加します。"
+                }
+            }
+        },
+        "homeassistant_get_entity_registry_entry": {
+            "name": "エンティティの設定を取得",
+            "description": "エンティティのレジストリエントリを取得します: 一意の ID、統合、デバイス、エリア、ラベル、設定された名前とアイコンです。無効なエンティティも対象です。",
+            "fields": {
+                "entity_id": {
+                    "name": "エンティティ",
+                    "description": "レジストリエントリを取得するエンティティです。"
+                }
+            }
+        },
+        "homeassistant_list_users": {
+            "name": "ユーザーを一覧表示",
+            "description": "Home Assistant にログインできるユーザーを名前順に一覧表示します: 管理者かどうか、有効かどうか、ホームネットワークからのみログインできるかどうかを含みます。",
+            "fields": {
+                "include_system_generated": {
+                    "name": "システムユーザーを含める",
+                    "description": "Supervisor のユーザーのように、Home Assistant が自分用に作成したユーザーも一覧表示します。"
+                }
+            }
+        },
+        "homeassistant_list_sessions": {
+            "name": "セッションを一覧表示",
+            "description": "各ユーザーがどこでサインインしているかを一覧表示します: ブラウザやアプリのセッションと長期間有効なアクセストークンで、Home Assistant に記録があれば、最後にいつどこから使われたかも含みます。トークンそのものは決して含めません。",
+            "fields": {
+                "user_id": {
+                    "name": "ユーザー ID",
+                    "description": "これらのユーザーのセッションだけ。空のままにすると全員が対象です。"
+                }
+            }
+        },
+        "homeassistant_sign_out_session": {
+            "name": "セッションをサインアウト",
+            "description": "「セッションを一覧表示」で得られる ID で、セッションをサインアウトするか、長期間有効なアクセストークンを削除します。",
+            "fields": {
+                "session_id": {
+                    "name": "セッション ID",
+                    "description": "セッションまたは長期間有効なアクセストークンの ID です。"
+                }
+            }
+        },
+        "homeassistant_sign_out_user": {
+            "name": "ユーザーをサインアウト",
+            "description": "ユーザーを、サインインしているすべてのブラウザとアプリからサインアウトさせます。",
+            "fields": {
+                "user_id": {
+                    "name": "ユーザー ID",
+                    "description": "サインアウトさせるユーザーの ID です。"
+                },
+                "include_long_lived_tokens": {
+                    "name": "長期間有効なアクセストークンを含める",
+                    "description": "そのユーザーの長期間有効なアクセストークンも削除します。それを使っているものは動作しなくなり、トークンは元に戻りません。"
+                }
+            }
+        },
+        "http_list_bans": {
+            "name": "IP の禁止を一覧表示",
+            "description": "ログインの失敗が多すぎたために Home Assistant が禁止した IP アドレスを、古い禁止から順に一覧表示します。"
+        },
+        "http_unban_ip": {
+            "name": "IP アドレスの禁止を解除",
+            "description": "ログインの失敗が多すぎたために Home Assistant が禁止した IP アドレスの禁止を解除します。すぐに反映され、再起動は不要で、再起動後も解除されたままです。",
+            "fields": {
+                "ip_address": {
+                    "name": "IP アドレス",
+                    "description": "禁止を解除する IP アドレスです。禁止されていないアドレスは飛ばします。どれが解除されたかはレスポンスでわかります。"
+                }
+            }
+        },
+        "backup_list": {
+            "name": "バックアップを一覧表示",
+            "description": "すべてのバックアップを、新しいものから順に、バックアップページと同じように一覧表示します: それぞれの保存先、暗号化されているかどうか、自動で作成されたかどうか、何が含まれているかです。"
+        },
+        "backup_delete": {
+            "name": "バックアップを削除",
+            "description": "バックアップページでの削除と同じように、保存されているすべての保存先からバックアップを削除します。存在しないバックアップは飛ばします。",
+            "fields": {
+                "backup_id": {
+                    "name": "バックアップ ID",
+                    "description": "削除するバックアップの ID です。「バックアップを一覧表示」アクションで取得できます。"
+                }
+            }
+        },
+        "backup_purge": {
+            "name": "バックアップを整理",
+            "description": "ルールに従って古いバックアップを削除します: 最新のものをいくつか残す、一定期間より古いものを削除する、またはその両方です。「残す数」、「これより古い」、またはその両方を指定してください。バックアップ設定とは違い、手動で作成したバックアップも削除します。",
+            "fields": {
+                "keep": {
+                    "name": "残す数",
+                    "description": "古さに関係なく残す、最新のバックアップの数です。省略すると、最新の 1 つが残ります。"
+                },
+                "older_than": {
+                    "name": "これより古い",
+                    "description": "これより古いバックアップだけを削除します。最新のバックアップは、どれだけ古くても常に残ります。「残す数」も指定すると、これより古く、かつ残す最新のものに含まれないバックアップだけが削除されます。"
+                },
+                "automatic": {
+                    "name": "自動バックアップ",
+                    "description": "オン: 自動バックアップ設定で作成されたバックアップだけ。オフ: 手動など、それ以外で作成されたものだけ。省略すると、すべてのバックアップが対象です。"
+                },
+                "dry_run": {
+                    "name": "ドライラン",
+                    "description": "削除するものを決めますが、何も削除しません。何が削除されるはずだったかはレスポンスでわかります。"
+                }
+            }
+        },
+        "backup_create_manual": {
+            "name": "手動バックアップを作成",
+            "description": "含めるものと保存先を選んでバックアップを作成します。バックアップページで手動バックアップと呼ばれているものです。バックアップが終わるまで待ちます。",
+            "fields": {
+                "name": {
+                    "name": "名前",
+                    "description": "バックアップの名前です。省略すると、Home Assistant が付ける名前になります。"
+                },
+                "locations": {
+                    "name": "保存先",
+                    "description": "バックアップの保存先を、backup.local や cloud.cloud のように各保存先の ID で指定します。省略すると、自動バックアップ設定の保存先、それがセットアップされていなければこのマシンになります。"
+                },
+                "include_database": {
+                    "name": "データベースを含める",
+                    "description": "Home Assistant の履歴、つまりそのデータベースです。"
+                },
+                "include_all_apps": {
+                    "name": "すべてのアプリを含める",
+                    "description": "インストールされているすべてのアプリです。Home Assistant Operating System のように Supervisor がある場合のみ。"
+                },
+                "include_apps": {
+                    "name": "アプリを含める",
+                    "description": "含めるアプリを、core_mosquitto のようにスラッグで指定します。Supervisor がある場合のみ。"
+                },
+                "include_folders": {
+                    "name": "フォルダを含める",
+                    "description": "含めるフォルダです。Supervisor がある場合のみ。"
+                },
+                "encrypted": {
+                    "name": "暗号化",
+                    "description": "バックアップページと同じように、自動バックアップ設定の暗号化キーでバックアップを暗号化します。省略すると、キーがあれば暗号化し、まだなければ暗号化しません。オンにすると、キーがない場合は拒否します。暗号化せずに保存するよう設定された保存先には、暗号化されていないコピーが保存されます。"
+                }
+            }
+        },
+        "update_install_all": {
+            "name": "すべてのアップデートをインストール",
+            "description": "対象の中でアップデートがあるものをすべて、一つずつインストールします。最新のもの、スキップされたもの、処理中のもの、インストールできないものはそのままにし、一つが失敗しても残りは止まりません。Home Assistant 自体、そのオペレーティングシステム、Supervisor のアップデートは除外します: 途中で再起動するためです。",
+            "fields": {
+                "backup": {
+                    "name": "バックアップ",
+                    "description": "バックアップできるアップデートでは、インストールのたびに事前にバックアップを作成します。それ以外はバックアップなしでインストールします。"
+                }
+            }
+        },
+        "update_get_release_notes": {
+            "name": "リリースノートを取得",
+            "description": "アップデートダイアログに表示されるリリースノートを、インストール済みバージョンと最新バージョン、概要、リンクとともに取得します。"
+        },
+        "media_source_list_media": {
+            "name": "メディアを一覧表示",
+            "description": "Home Assistant のローカルメディアであるマイメディアのフォルダ内のメディアファイルを、古いものから順に一覧表示します: サイズ、最終変更日時、メディアの種類を含みます。",
+            "fields": {
+                "media_content_id": {
+                    "name": "フォルダ",
+                    "description": "一覧表示するフォルダを、メディアソース ID で指定します。省略すると、マイメディアの最上位になります。"
+                },
+                "recursive": {
+                    "name": "再帰的",
+                    "description": "中にあるフォルダのファイルも、いちばん下まですべて一覧表示します。"
+                },
+                "older_than": {
+                    "name": "これより古い",
+                    "description": "最後に変更されたのがこれより前のファイルだけを一覧表示します。"
+                }
+            }
+        },
+        "media_source_delete_media": {
+            "name": "メディアを削除",
+            "description": "メディアブラウザでの削除と同じように、Home Assistant のローカルメディアであるマイメディアからファイルを削除します。存在しないファイルは飛ばします。",
+            "fields": {
+                "media_content_id": {
+                    "name": "ファイル",
+                    "description": "削除するファイルを、メディアソース ID で指定します。「メディアを一覧表示」アクションで取得できます。"
+                }
+            }
+        },
+        "file_list": {
+            "name": "ファイルを一覧表示",
+            "description": "Home Assistant が使用を許可されたフォルダ内のファイルを、古いものから順に一覧表示します: パス、サイズ、最終変更日時を含みます。",
+            "fields": {
+                "path": {
+                    "name": "フォルダ",
+                    "description": "一覧表示するフォルダのフルパスです。設定の allowlist_external_dirs にあるフォルダのいずれかの中にある必要があります。"
+                },
+                "recursive": {
+                    "name": "再帰的",
+                    "description": "中にあるフォルダのファイルも、いちばん下まですべて一覧表示します。"
+                },
+                "pattern": {
+                    "name": "名前のパターン",
+                    "description": "*.mp4 のように、名前がこのパターンに合うファイルだけを一覧表示します。大文字と小文字は区別しません。"
+                },
+                "older_than": {
+                    "name": "これより古い",
+                    "description": "最後に変更されたのがこれより前のファイルだけを一覧表示します。"
+                }
+            }
+        },
+        "file_delete": {
+            "name": "ファイルを削除",
+            "description": "Home Assistant が使用を許可されたフォルダからファイルを削除します。フォルダは決して削除しません。存在しないファイルは飛ばします。",
+            "fields": {
+                "path": {
+                    "name": "ファイル",
+                    "description": "削除するファイルのフルパスです。「ファイルを一覧表示」アクションで取得できます。"
+                }
+            }
+        },
+        "persistent_notification_list": {
+            "name": "通知を一覧表示",
+            "description": "永続的な通知を、古いものから順に一覧表示します: サイドバーの「通知」にあるもので、ID、タイトル、メッセージ、作成日時を含みます。"
+        },
+        "logger_set_integration_level": {
+            "name": "統合のログレベルを設定",
+            "description": "統合ページの「デバッグログを有効にする」と同じように、統合がどれだけログを出すかを設定します。止めるには「デフォルト」に戻してください。",
+            "fields": {
+                "integration": {
+                    "name": "統合",
+                    "description": "ログレベルを設定する統合を、ドメインで指定します。"
+                },
+                "level": {
+                    "name": "ログレベル",
+                    "description": "統合がどれだけログを出すかです。「デフォルト」にするとここで設定したレベルが解除され、統合は再び上位のレベルに従います。"
+                },
+                "persistence": {
+                    "name": "保持",
+                    "description": "レベルをどれだけの間保持するかです。"
+                }
+            }
+        },
+        "system_log_list": {
+            "name": "エラーと警告を一覧表示",
+            "description": "ログページのエラーと警告を、新しいものから順に、それぞれ関係する統合、発生回数、発生日時とともに一覧表示します。",
+            "fields": {
+                "level": {
+                    "name": "ログレベル",
+                    "description": "これらのレベルのエントリだけを一覧表示します。"
+                },
+                "integration": {
+                    "name": "統合",
+                    "description": "これらの統合に関するエントリだけを、ドメインで指定して一覧表示します。"
+                },
+                "limit": {
+                    "name": "上限",
+                    "description": "最大でこの数のエントリ (新しいもの) を返します。空のままにするとすべて返します。"
+                }
+            }
+        },
+        "input_boolean_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "真偽値入力をしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "input_boolean_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "真偽値入力をしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "scene_snapshot": {
+            "name": "スナップショット",
+            "description": "エンティティの今の状態と属性を ID の下に記録し、後で「復元」で元に戻せるようにします。スナップショットは Spook が保存するので、Home Assistant を再起動しても残ります。",
+            "fields": {
+                "snapshot_id": {
+                    "name": "スナップショット ID",
+                    "description": "スナップショットを保存する ID です。`living_room` のように、小文字の英字、数字、アンダースコアで指定します。この ID ですでに保存されているスナップショットは置き換えられます。"
+                }
+            }
+        },
+        "scene_restore": {
+            "name": "復元",
+            "description": "スナップショットに記録されたすべてのエンティティを元の状態に戻します。スナップショットは保存されたままなので、何度でも戻せます。",
+            "fields": {
+                "snapshot_id": {
+                    "name": "スナップショット ID",
+                    "description": "スナップショットを保存したときの ID です。"
+                },
+                "transition": {
+                    "name": "トランジション",
+                    "description": "ライトが元の状態に戻るまでにかける時間を秒で指定します。"
+                }
+            }
+        },
+        "scene_forget": {
+            "name": "削除",
+            "description": "「スナップショット」で保存したスナップショットを削除します。含まれていたエンティティは今の状態のままです。",
+            "fields": {
+                "snapshot_id": {
+                    "name": "スナップショット ID",
+                    "description": "スナップショットを保存したときの ID です。"
+                }
+            }
+        },
+        "script_cancel_scheduled_run": {
+            "name": "スケジュールした実行をキャンセル",
+            "description": "「一定時間後に実行」や「指定時刻に実行」でスクリプトにスケジュールした実行を取り消します。スケジュールがないスクリプトはそのままです。"
+        },
+        "script_list_scheduled_runs": {
+            "name": "スケジュールした実行を一覧表示",
+            "description": "「一定時間後に実行」と「指定時刻に実行」でスケジュールしたスクリプトの実行を一覧表示します: それぞれの開始時刻、スクリプトに渡す変数、スケジュールしたユーザーです。早く実行されるものから順に並びます。"
+        },
+        "script_run_at": {
+            "name": "指定時刻に実行",
+            "description": "指定した時刻にスクリプトを一度開始します。Home Assistant を再起動しても残ります。すでに実行がスケジュールされているスクリプトでは、こちらに置き換わります。",
+            "fields": {
+                "at": {
+                    "name": "時刻",
+                    "description": "スクリプトを開始する時刻です。タイムゾーンのない時刻は、Home Assistant のタイムゾーンとして扱います。"
+                },
+                "variables": {
+                    "name": "変数",
+                    "description": "開始時にスクリプトに渡す変数です。"
+                },
+                "skip_if_missed": {
+                    "name": "逃したらスキップ",
+                    "description": "その時刻に Home Assistant が動いていなかった場合、Home Assistant が戻ってからスクリプトを開始するのではなく、その実行を取り消します。"
+                }
+            }
+        },
+        "script_run_in": {
+            "name": "一定時間後に実行",
+            "description": "しばらくしてからスクリプトを一度開始します。Home Assistant を再起動しても残ります。すでに実行がスケジュールされているスクリプトでは、こちらに置き換わります。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "今からスクリプトを開始するまでの時間です。"
+                },
+                "variables": {
+                    "name": "変数",
+                    "description": "開始時にスクリプトに渡す変数です。"
+                },
+                "skip_if_missed": {
+                    "name": "逃したらスキップ",
+                    "description": "その時刻に Home Assistant が動いていなかった場合、Home Assistant が戻ってからスクリプトを開始するのではなく、その実行を取り消します。"
+                }
+            }
+        },
+        "timer_set_remaining": {
+            "name": "残り時間を設定",
+            "description": "実行中または一時停止中のタイマーの残り時間を設定します: ちょうど、最低、または最大で指定します。一時停止中のタイマーは一時停止したままです。",
+            "fields": {
+                "mode": {
+                    "name": "モード",
+                    "description": "ちょうどこの時間、最低この時間 (時間を増やすだけ)、または最大この時間 (時間を減らすだけ) です。"
+                },
+                "remaining": {
+                    "name": "残り時間",
+                    "description": "タイマーの残り時間で、最低 1 秒です。タイマーの期間より長くすると、期間もそれに合わせて延びます。"
+                }
+            }
+        },
+        "humidifier_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "加湿器をしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "humidifier_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "加湿器をしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "media_player_seek_forward": {
+            "name": "早送り",
+            "description": "メディアプレーヤーを指定した秒数だけ先に進めます。プレーヤーが長さを知っている場合は、最後で止まります。",
+            "fields": {
+                "seconds": {
+                    "name": "秒",
+                    "description": "飛ばす秒数です。"
+                }
+            }
+        },
+        "media_player_seek_backward": {
+            "name": "巻き戻し",
+            "description": "メディアプレーヤーを指定した秒数だけ前に戻します。最初で止まります。",
+            "fields": {
+                "seconds": {
+                    "name": "秒",
+                    "description": "飛ばす秒数です。"
+                }
+            }
+        },
+        "media_player_fade_volume": {
+            "name": "音量をフェード",
+            "description": "メディアプレーヤーの音量を、今の音量から指定のレベルまで、数分から数時間かけて段階的にフェードします。",
+            "fields": {
+                "volume_level": {
+                    "name": "音量",
+                    "description": "最後の音量です。0 が無音、1 が最大音量です。"
+                },
+                "duration": {
+                    "name": "期間",
+                    "description": "フェードにかける時間です。誰かが音量を変えたりプレーヤーをオフにしたりすると、そのフェードはそこで止まります。"
+                },
+                "interval": {
+                    "name": "間隔",
+                    "description": "2 つのステップの間の最短時間を秒で指定します。ステップは期間全体に均等に配分されます。"
+                }
+            }
+        },
+        "media_player_stop_fade_volume": {
+            "name": "音量のフェードを停止",
+            "description": "メディアプレーヤーで実行中の音量フェードを止め、それぞれをその時点の音量のままにします。"
+        },
+        "media_player_next_source": {
+            "name": "次のソース",
+            "description": "メディアプレーヤーを次のソースに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるメディアプレーヤーはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "TV、Spotify、Turntableのように、これらだけをこの順番で切り替えます。省略すると、メディアプレーヤー自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "media_player_previous_source": {
+            "name": "前のソース",
+            "description": "メディアプレーヤーを前のソースに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるメディアプレーヤーはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "TV、Spotify、Turntableのように、これらだけをこの順番で切り替えます。省略すると、メディアプレーヤー自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "media_player_next_sound_mode": {
+            "name": "次のサウンドモード",
+            "description": "メディアプレーヤーを次のサウンドモードに進めます。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるメディアプレーヤーはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "Standard、Movie、Musicのように、これらだけをこの順番で切り替えます。省略すると、メディアプレーヤー自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "media_player_previous_sound_mode": {
+            "name": "前のサウンドモード",
+            "description": "メディアプレーヤーを前のサウンドモードに戻します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるメディアプレーヤーはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "Standard、Movie、Musicのように、これらだけをこの順番で切り替えます。省略すると、メディアプレーヤー自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "media_player_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "メディアプレーヤーをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "media_player_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "メディアプレーヤーをしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "mobile_app_ask": {
+            "name": "質問する",
+            "description": "コンパニオンアプリが入ったスマートフォンにボタン付きの通知を送り、誰かがどれかをタップするのを待って、タップされたものを返します。",
+            "fields": {
+                "device_id": {
+                    "name": "デバイス",
+                    "description": "質問するスマートフォンです。最初の答えが採用され、ほかのスマートフォンからは質問が取り下げられます。"
+                },
+                "title": {
+                    "name": "タイトル",
+                    "description": "通知のタイトルです。"
+                },
+                "message": {
+                    "name": "メッセージ",
+                    "description": "質問です。"
+                },
+                "answers": {
+                    "name": "答え",
+                    "description": "選択肢のボタンで、1 つから 3 つまでです。Android は最大 3 つまでしか表示しないため、どのスマートフォンでもそれが上限です。"
+                },
+                "timeout": {
+                    "name": "タイムアウト",
+                    "description": "答えを待つ時間で、最長 1 日です。時間が来ると、すべてのスマートフォンから質問が取り下げられ、答えは空になります。"
+                },
+                "data": {
+                    "name": "データ",
+                    "description": "priority、ttl、channel、image、push のような、アプリ向けの追加の通知データです。actions と tag は Spook が自分で設定します。"
+                }
+            }
+        },
+        "fan_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "ファンをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "fan_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "ファンをしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "remote_next_activity": {
+            "name": "次のアクティビティ",
+            "description": "リモートの次のアクティビティを開始します。最後の次は最初に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最後の次は最初に戻ります。オフにすると、最後にあるリモートはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "Watch TV、Listen to music、Play a gameのように、これらだけをこの順番で切り替えます。省略すると、リモート自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "remote_previous_activity": {
+            "name": "前のアクティビティ",
+            "description": "リモートの前のアクティビティを開始します。最初の前は最後に戻ります。",
+            "fields": {
+                "cycle": {
+                    "name": "循環",
+                    "description": "最初の前は最後に戻ります。オフにすると、最初にあるリモートはそのままです。"
+                },
+                "options": {
+                    "name": "オプション",
+                    "description": "Watch TV、Listen to music、Play a gameのように、これらだけをこの順番で切り替えます。省略すると、リモート自身のものすべてを切り替えます。"
+                }
+            }
+        },
+        "remote_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "リモートをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "remote_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "リモートをしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "siren_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "サイレンをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "siren_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "サイレンをしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "switch_turn_on_for": {
+            "name": "一定時間オンにする",
+            "description": "スイッチをしばらくオンにし、時間が来たらまたオフに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オンにしておく時間です。時間が来ると自動的にオフに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "switch_turn_off_for": {
+            "name": "一定時間オフにする",
+            "description": "スイッチをしばらくオフにし、時間が来たらまたオンに戻します。",
+            "fields": {
+                "duration": {
+                    "name": "期間",
+                    "description": "オフにしておく時間です。時間が来ると自動的にオンに戻ります。途中で Home Assistant が再起動しても同じです。"
+                }
+            }
+        },
+        "zwave_js_rebuild_node_routes": {
+            "name": "デバイスのルートを再構築",
+            "description": "デバイスページの「ルートを再構築する」と同じように、Z-Wave デバイスのルートを一台ずつ再構築します。一台が失敗しても残りは止まりません。",
+            "fields": {
+                "area_id": {
+                    "name": "エリア",
+                    "description": "これらのエリアにある Z-Wave デバイスです。"
+                },
+                "device_id": {
+                    "name": "デバイス",
+                    "description": "Z-Wave デバイスです。"
+                },
+                "entity_id": {
+                    "name": "エンティティ",
+                    "description": "これらのエンティティの Z-Wave デバイスです。"
+                }
+            }
+        },
+        "zwave_js_rebuild_routes": {
+            "name": "ネットワークのルートを再構築",
+            "description": "Z-Wave 設定ページの「再構築」と同じように、Z-Wave ネットワーク内のすべてのデバイスのルートの再構築を開始します。数分から数時間かかる再構築の完了は待ちません。",
+            "fields": {
+                "config_entry_id": {
+                    "name": "ネットワーク",
+                    "description": "再構築する Z-Wave ネットワークです。指定しない場合は、読み込まれているすべての Z-Wave ネットワークです。"
+                }
+            }
+        },
+        "zwave_js_reinterview_node": {
+            "name": "デバイスを再インタビュー",
+            "description": "デバイスページの「再インタビュー」と同じように、Z-Wave デバイスに一台ずつ再インタビューを依頼します。インタビューの完了は待ちません。",
+            "fields": {
+                "area_id": {
+                    "name": "エリア",
+                    "description": "これらのエリアにある Z-Wave デバイスです。"
+                },
+                "device_id": {
+                    "name": "デバイス",
+                    "description": "Z-Wave デバイスです。"
+                },
+                "entity_id": {
+                    "name": "エンティティ",
+                    "description": "これらのエンティティの Z-Wave デバイスです。"
+                }
+            }
+        },
+        "threshold_set_limits": {
+            "name": "限界値を設定",
+            "description": "オプションダイアログと同じように、しきい値ヘルパーの下限値、上限値、ヒステリシスを変更します。省略したものはそのままです。変更されたヘルパーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "しきい値ヘルパー",
+                    "description": "変更する、UI で作成したしきい値ヘルパーです。"
+                },
+                "lower": {
+                    "name": "下限値",
+                    "description": "新しい下限値です。YAML で null を使うとクリアされ、ヘルパーには上限値だけが残ります。"
+                },
+                "upper": {
+                    "name": "上限値",
+                    "description": "新しい上限値です。YAML で null を使うとクリアされ、ヘルパーには下限値だけが残ります。"
+                },
+                "hysteresis": {
+                    "name": "ヒステリシス",
+                    "description": "ヘルパーがオンまたはオフになる前に、ソースが限界値をどれだけ超える必要があるかです。"
+                }
+            }
+        },
+        "tod_set_times": {
+            "name": "時刻を設定",
+            "description": "オプションダイアログと同じように、時間帯ヘルパーがオンとオフになる時刻を変更します。省略したものはそのままです。変更されたヘルパーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "時間帯ヘルパー",
+                    "description": "変更する、UI で作成した時間帯ヘルパーです。"
+                },
+                "after": {
+                    "name": "オンになる時刻",
+                    "description": "ヘルパーがオンになる時刻です。オフの時刻より遅い時刻にすると、深夜 0 時をまたぎます。"
+                },
+                "before": {
+                    "name": "オフになる時刻",
+                    "description": "ヘルパーがオフになる時刻です。オンの時刻より早い時刻にすると、翌日になります。"
+                }
+            }
+        },
+        "generic_thermostat_set_preset_temperature": {
+            "name": "プリセット温度を設定",
+            "description": "オプションダイアログと同じように、汎用サーモスタットヘルパーのプリセットの一つの温度を変更します。それ以外の設定はそのままです。変更されたヘルパーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "汎用サーモスタット",
+                    "description": "変更する、UI で作成した汎用サーモスタットヘルパーです。"
+                },
+                "preset": {
+                    "name": "プリセット",
+                    "description": "温度を変更するプリセットです。"
+                },
+                "temperature": {
+                    "name": "温度",
+                    "description": "プリセットの新しい温度です。YAML で null を使うと、サーモスタットからそのプリセットが削除されます。"
+                }
+            }
+        },
+        "generic_hygrostat_set_tolerances": {
+            "name": "許容差を設定",
+            "description": "オプションダイアログと同じように、汎用ハイグロスタットヘルパーの乾燥側と湿潤側の許容差を変更します。省略したものはそのままです。変更されたヘルパーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "汎用ハイグロスタット",
+                    "description": "変更する、UI で作成した汎用ハイグロスタットヘルパーです。"
+                },
+                "dry_tolerance": {
+                    "name": "乾燥側の許容差",
+                    "description": "加湿器がオンになる、または除湿器がオフになるまでに、湿度が目標からどれだけ下がってよいかです。"
+                },
+                "wet_tolerance": {
+                    "name": "湿潤側の許容差",
+                    "description": "除湿器がオンになる、または加湿器がオフになるまでに、湿度が目標からどれだけ上がってよいかです。"
+                }
+            }
+        },
+        "trend_set_sampling": {
+            "name": "サンプリングを設定",
+            "description": "オプションダイアログと同じように、トレンドヘルパーの判定方法を変更します: トレンドがどれだけ急である必要があるか、どれだけの期間、どれだけのサンプル数で判定するかです。省略したものはそのままです。変更されたヘルパーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "トレンドヘルパー",
+                    "description": "変更する、UI で作成したトレンドヘルパーです。"
+                },
+                "min_gradient": {
+                    "name": "最小勾配",
+                    "description": "ヘルパーがオンになるために必要なトレンドの急さを、ソースの単位毎秒で指定します。下降トレンドには負の値を使います。"
+                },
+                "sample_duration": {
+                    "name": "サンプル期間",
+                    "description": "サンプルが数に入る時間を秒で指定します。0 にすると、最大数を超えるまでサンプルを保持します。"
+                },
+                "max_samples": {
+                    "name": "最大サンプル数",
+                    "description": "ヘルパーが保持するサンプルの最大数です。新しいサンプルが来ると、最も古いものが消えます。"
+                },
+                "min_samples": {
+                    "name": "最小サンプル数",
+                    "description": "ヘルパーが判定する前に必要なサンプルの最小数です。最大数以下にしてください。"
+                }
+            }
+        },
+        "statistics_set_sampling": {
+            "name": "サンプリングを設定",
+            "description": "オプションダイアログと同じように、統計ヘルパーが保持するサンプルを変更します。省略したものはそのままです。変更されたヘルパーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "統計ヘルパー",
+                    "description": "変更する、UI で作成した統計ヘルパーです。"
+                },
+                "sampling_size": {
+                    "name": "サンプリングサイズ",
+                    "description": "ヘルパーが保持するサンプルの最大数です。YAML で null を使うとクリアされ、最大期間だけが使われます。"
+                },
+                "max_age": {
+                    "name": "最大期間",
+                    "description": "ヘルパーがサンプルを破棄するまでの、サンプルの最大の古さです。YAML で null を使うとクリアされ、サンプリングサイズだけが使われます。"
+                },
+                "keep_last_sample": {
+                    "name": "最後のサンプルを保持",
+                    "description": "最大期間を過ぎても最後のサンプルを保持し、ヘルパーが常にサンプルを一つ持つようにします。最大期間が必要です。"
+                },
+                "percentile": {
+                    "name": "パーセンタイル",
+                    "description": "ヘルパーがパーセンタイルを測定する場合に求める、パーセンタイルです。"
+                }
+            }
+        },
+        "derivative_set_time_window": {
+            "name": "時間枠を設定",
+            "description": "オプションダイアログと同じように、微分センサーが値を平滑化する時間枠を変更します。それ以外の設定はそのままです。変更されたヘルパーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "微分センサー",
+                    "description": "変更する、UI で作成した微分センサーです。"
+                },
+                "time_window": {
+                    "name": "時間枠",
+                    "description": "センサーが値を平均する時間枠です。0 にすると平均しません: ソースの変化がそれぞれ単独で数えられます。"
+                }
+            }
+        },
+        "history_stats_set_period": {
+            "name": "期間を設定",
+            "description": "オプションダイアログと同じように、履歴統計センサーが測定する期間を変更します: いつ始まり、いつ終わり、どれだけ続くかです。センサーはこの 3 つのうちちょうど 2 つを持ちます。省略したものはそのままです。変更されたセンサーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "履歴統計センサー",
+                    "description": "変更する、UI で作成した履歴統計センサーです。"
+                },
+                "start": {
+                    "name": "開始",
+                    "description": "期間が始まる時点をテンプレートで指定します。センサーが受け取る前にオートメーションがレンダリングするので、テンプレートのまま残す必要があるものは raw タグで囲んでください。YAML で null を使うとクリアされます。"
+                },
+                "end": {
+                    "name": "終了",
+                    "description": "期間が終わる時点をテンプレートで指定します。センサーが受け取る前にオートメーションがレンダリングするので、テンプレートのまま残す必要があるものは raw タグで囲んでください。YAML で null を使うとクリアされます。"
+                },
+                "duration": {
+                    "name": "期間",
+                    "description": "期間の長さです。YAML で null を使うとクリアされます。"
+                }
+            }
+        },
+        "filter_set_options": {
+            "name": "オプションを設定",
+            "description": "オプションダイアログと同じように、フィルターセンサーの設定を変更します。フィルターにどの設定があるかは、その種類によります。省略したものはそのままです。変更されたセンサーはそれぞれ再読み込みされます。",
+            "fields": {
+                "entity_id": {
+                    "name": "フィルターセンサー",
+                    "description": "変更する、UI で作成したフィルターセンサーです。"
+                },
+                "window_size": {
+                    "name": "ウィンドウサイズ",
+                    "description": "ローパス、外れ値、スロットルフィルターでは、フィルターが見るサンプル数を数値で指定します。時間ベースの移動平均や時間スロットルフィルターでは、見る期間を \"00:05:00\" のような時間で指定します。"
+                },
+                "radius": {
+                    "name": "半径",
+                    "description": "外れ値フィルターで、値がウィンドウの中央値からどれだけ離れると、フィルターがその値を中央値に置き換えるかです。"
+                },
+                "time_constant": {
+                    "name": "時定数",
+                    "description": "ローパスフィルターがソースにどれだけゆっくり追従するかです。大きいほど滑らかになります。"
+                },
+                "lower_bound": {
+                    "name": "下限",
+                    "description": "範囲フィルターは、これより小さい値をすべてこの値にします。上限以下にしてください。YAML で null を使うとクリアされます。"
+                },
+                "upper_bound": {
+                    "name": "上限",
+                    "description": "範囲フィルターは、これより大きい値をすべてこの値にします。YAML で null を使うとクリアされます。"
+                },
+                "precision": {
+                    "name": "精度",
+                    "description": "フィルターが値を丸める小数点以下の桁数です。"
+                }
+            }
+        }
+    },
+    "config_panel": {
+        "shell": {
+            "back": "デバイスとサービスの Spook に戻る",
+            "greeting": "こんにちは、Spook です",
+            "tagline": "Home Assistant に住み着く相棒です。見つけたものはこちらです。",
+            "tabs": {
+                "overview": "概要",
+                "repairs": "修復",
+                "rules": "ルール",
+                "exclusions": "除外",
+                "timeline": "タイムライン",
+                "things": "もの",
+                "sidebar": "サイドバー",
+                "sessions": "サインイン中",
+                "browser": "このブラウザ",
+                "settings": "設定"
+            }
+        },
+        "severity": {
+            "critical": "重大",
+            "error": "エラー",
+            "warning": "警告"
+        },
+        "problems": {
+            "not_loaded": "Spook は現在読み込まれていません。戻ってきたら、このページを再読み込みしてください。",
+            "failed": "Spook は Home Assistant に問題の一覧を問い合わせられませんでした。このページを再読み込みして、もう一度試してください。"
+        },
+        "overview": {
+            "show_repairs": "修復を表示",
+            "version": "Spook {version}",
+            "found": {
+                "title": "Spook が見つけたもの",
+                "critical": "重大",
+                "error": "エラー",
+                "warning": "警告",
+                "ignored": "無視"
+            }
+        },
+        "repairs": {
+            "title": "Spook が見つけたもの",
+            "open_count": "{count} 件未対応",
+            "all_clear": "問題なし",
+            "empty": {
+                "title": "今は何も取り憑いていません",
+                "text": "これからもふわふわ漂い続けて、何か見つけたらお知らせします。"
+            },
+            "open_in_repairs": "修復で直す",
+            "ignore": "無視",
+            "undo": "元に戻す",
+            "learn_more": "この修復について詳しく",
+            "ignored_title": "無視済み",
+            "ignored_text": "これらはそっとしておくように言われたものです。取り消すまで、そのままにしておきます。",
+            "ignored_toast": "無視しました: {title}",
+            "failed": "うまくいきませんでした。少し待ってからもう一度試してください。",
+            "keep_out": "「{name}」を除外",
+            "kept_out": "除外しました。次の確認の後に消えます。",
+            "kept_out_toast": "除外しました: {name}",
+            "www_root": "www 直下のファイル"
+        },
+        "automation_actions_feature": {
+            "run": "実行",
+            "snooze": "{duration} スヌーズ",
+            "turn_on_for": "{duration} オンにする",
+            "back_at": "{time} に再開",
+            "on_until": "{time} までオン",
+            "editor": {
+                "durations": {
+                    "name": "時間",
+                    "description": "オートメーションがオンのときはスヌーズする時間として、オフのときはオンにしておく時間として表示されます。"
+                },
+                "trigger": {
+                    "name": "実行に使うトリガー",
+                    "description": "「実行」がオートメーションに渡すトリガー ID です。トリガーが複数あるときに必要です。"
+                },
+                "skip_condition": {
+                    "name": "条件をスキップ",
+                    "description": "条件が満たされない場合でも、アクションを実行します。"
+                }
+            }
+        },
+        "rules_page": {
+            "intro": "ルールはそれぞれ、私が探すものひとつです。見てほしくないものはオフにしてください。",
+            "switching_off": "ルールをオフにすると探すのをやめ、そのルールが作成した問題は消えます。無視したものは覚えています。オンに戻しても、同じ検出結果は無視されたままです。",
+            "search": "ルールを検索",
+            "filter": {
+                "all": "すべて",
+                "on": "オン",
+                "off": "オフ",
+                "open": "未対応の問題あり"
+            },
+            "summary": "{total} 個中 {on} 個のルールがオン",
+            "group_count": "{on}/{total} オン",
+            "switch_all_on": "すべてオン",
+            "switch_all_off": "すべてオフ",
+            "on": "オン",
+            "off": "オフ",
+            "open_issues": "{count} 件未対応",
+            "ignored_issues": "{count} 件無視",
+            "documentation": "このルールについて読む",
+            "refused": "その切り替えを確認できませんでした。スイッチは現在の状態を表示しています。",
+            "empty": {
+                "title": "一致するルールはありません",
+                "text": "それに当てはまるルールはありません。言葉を減らすか、別のフィルターを試してください。"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant はまだ起動中です。動き出したらルールを表示します。",
+                "not_loaded": "Spook は現在読み込まれていません。戻ってきたら、またルールを表示します。",
+                "failed": "Spook は Home Assistant にルールを問い合わせられませんでした。このページを再読み込みして、もう一度試してください。"
+            },
+            "groups": {
+                "alert": "アラート",
+                "assist_pipeline": "Assist",
+                "automation": "オートメーション",
+                "energy": "エネルギー",
+                "group": "グループ",
+                "homeassistant": "Home Assistant",
+                "homekit": "HomeKit Bridge",
+                "lovelace": "ダッシュボード",
+                "notify": "通知",
+                "person": "人",
+                "proximity": "近接",
+                "recorder": "レコーダー",
+                "scene": "シーン",
+                "script": "スクリプト",
+                "template": "テンプレート"
+            }
+        },
+        "rules": {
+            "alert_unknown_entity_references": {
+                "name": "アラートの不明な監視対象エンティティ",
+                "description": "もう存在しないエンティティを監視しているアラートを見つけます。"
+            },
+            "alert_unknown_notifiers": {
+                "name": "アラートの不明な通知先",
+                "description": "Home Assistant にないアクションを通じて通知を送るアラートを見つけます。"
+            },
+            "automation_limited_template_functions": {
+                "name": "オートメーション内の、制限されたテンプレートで使えない関数",
+                "description": "Home Assistant が制限された環境でレンダリングし、そこで許可されていないものを使っている、オートメーション内のテンプレートを見つけます。これは毎回失敗します。"
+            },
+            "automation_never_true_templates": {
+                "name": "オートメーション内の決して成立しないテンプレート",
+                "description": "書き方のせいで決して真にならない、オートメーション内のテンプレートを見つけます。"
+            },
+            "automation_split_device_event_triggers": {
+                "name": "オートメーション内の分割されたデバイスのイベントトリガー",
+                "description": "Home Assistant が分割したデバイスを待っている、オートメーション内のイベントトリガーを見つけます。これは決して発火しません。"
+            },
+            "automation_split_device_references": {
+                "name": "オートメーション内の分割されたデバイス",
+                "description": "Home Assistant が分割したデバイスの古い ID を使っているオートメーションを見つけます。これは Home Assistant 2027.8 で動作しなくなります。"
+            },
+            "automation_state_compared_with_number": {
+                "name": "オートメーション内で数値と比較されている状態",
+                "description": "状態を数値と比較している、オートメーション内のテンプレートを見つけます。これは決して等しくなりません。"
+            },
+            "automation_state_used_as_number": {
+                "name": "オートメーション内で数値として使われている状態",
+                "description": "状態を数値として使っている、オートメーション内のテンプレートを見つけます。これは毎回失敗します。"
+            },
+            "automation_unknown_area_references": {
+                "name": "オートメーション内の参照先が不明なエリア",
+                "description": "もう存在しないエリアを対象にしているオートメーションを見つけます。"
+            },
+            "automation_unknown_attribute_references": {
+                "name": "オートメーション内の参照先が不明な属性",
+                "description": "エンティティにない属性を待ったり確認したりしているオートメーションを見つけます。"
+            },
+            "automation_unknown_condition_references": {
+                "name": "オートメーション内の参照先が不明な条件",
+                "description": "もうどの統合も提供していない条件を使っているオートメーションを見つけます。"
+            },
+            "automation_unknown_config_entry_references": {
+                "name": "オートメーション内の参照先が不明な統合エントリ",
+                "description": "もう存在しない統合エントリを指している、オートメーション内のアクションを見つけます。"
+            },
+            "automation_unknown_device_references": {
+                "name": "オートメーション内の参照先が不明なデバイス",
+                "description": "もう存在しないデバイスを使っているオートメーションを見つけます。"
+            },
+            "automation_unknown_entity_references": {
+                "name": "オートメーション内の参照先が不明なエンティティ",
+                "description": "もう存在しないエンティティを使っているオートメーションを見つけます。"
+            },
+            "automation_unknown_floor_references": {
+                "name": "オートメーション内の参照先が不明なフロア",
+                "description": "もう存在しないフロアを対象にしているオートメーションを見つけます。"
+            },
+            "automation_unknown_icons": {
+                "name": "オートメーション内の不明なアイコン",
+                "description": "Home Assistant にないアイコンを渡しているオートメーションを見つけます。"
+            },
+            "automation_unknown_label_references": {
+                "name": "オートメーション内の参照先が不明なラベル",
+                "description": "もう存在しないラベルを対象にしているオートメーションを見つけます。"
+            },
+            "automation_unknown_service_references": {
+                "name": "オートメーション内の参照先が不明なアクション",
+                "description": "存在しないアクションを使っているオートメーションを見つけます。"
+            },
+            "automation_unknown_state_references": {
+                "name": "オートメーション内の参照先が不明な状態",
+                "description": "エンティティが決してならない状態を待っているオートメーションを見つけます。"
+            },
+            "automation_unknown_template_functions": {
+                "name": "オートメーション内の不明なテンプレート関数",
+                "description": "Home Assistant にない関数を呼び出している、オートメーション内のテンプレートを見つけます。"
+            },
+            "automation_unknown_template_variables": {
+                "name": "オートメーション内の不明なテンプレート変数",
+                "description": "何も値を与えていない名前を読み取っている、オートメーション内のテンプレートを見つけます。"
+            },
+            "automation_unknown_trigger_id_references": {
+                "name": "オートメーション内の参照先が不明なトリガー ID",
+                "description": "どのトリガーも持っていないトリガー ID を確認しているオートメーションを見つけます。"
+            },
+            "automation_unknown_trigger_references": {
+                "name": "オートメーション内の参照先が不明なトリガー",
+                "description": "もうどの統合も提供していないトリガーを使っているオートメーションを見つけます。"
+            },
+            "automation_unknown_user_references": {
+                "name": "オートメーション内の削除されたユーザー",
+                "description": "削除されたユーザーにだけ反応するオートメーションを見つけます。"
+            },
+            "automation_wrong_domain_targets": {
+                "name": "オートメーション内の間違った種類のエンティティ",
+                "description": "別の種類のエンティティをアクションに渡しているオートメーションを見つけます。アクションはそれを飛ばします。"
+            },
+            "empty_areas": {
+                "name": "空のエリア",
+                "description": "デバイスもエンティティもなく、どこからも使われていないエリアを見つけます。"
+            },
+            "empty_floors": {
+                "name": "空のフロア",
+                "description": "エリアがなく、どこからも使われていないフロアを見つけます。"
+            },
+            "energy_unknown_references": {
+                "name": "エネルギーダッシュボード内の参照先が不明なエンティティ",
+                "description": "エネルギーダッシュボードが使っている、もう存在しないエンティティを見つけます。"
+            },
+            "energy_unknown_solar_forecasts": {
+                "name": "エネルギーダッシュボード内の不明な太陽光発電予測",
+                "description": "統合エントリが削除された、エネルギーダッシュボードが使っている太陽光発電予測を見つけます。"
+            },
+            "group_unknown_members": {
+                "name": "グループの不明なソースエンティティ",
+                "description": "もう存在しないメンバーがいるグループを見つけます。"
+            },
+            "homekit_unknown_entity_references": {
+                "name": "HomeKit ブリッジの不明なエンティティ",
+                "description": "もう存在しないエンティティを含めたり、除外したり、リンクしたりしている HomeKit ブリッジを見つけます。"
+            },
+            "lovelace_duplicate_resources": {
+                "name": "重複したダッシュボードリソース",
+                "description": "複数回登録されているダッシュボードリソースを見つけます。"
+            },
+            "lovelace_missing_resources": {
+                "name": "見つからないダッシュボードリソース",
+                "description": "存在しないファイルを指しているダッシュボードリソースを見つけます。"
+            },
+            "lovelace_public_www_files": {
+                "name": "www フォルダ内の公開ファイル",
+                "description": "Home Assistant がログインなしで誰にでも公開している、www フォルダ内のファイルを見つけます。"
+            },
+            "lovelace_unknown_area_references": {
+                "name": "ダッシュボード内の参照先が不明なエリア",
+                "description": "もう存在しないエリアを使っているダッシュボードを見つけます。"
+            },
+            "lovelace_unknown_attribute_references": {
+                "name": "ダッシュボード内の参照先が不明な属性",
+                "description": "エンティティにない属性を表示したり確認したりしているカードを見つけます。"
+            },
+            "lovelace_unknown_device_references": {
+                "name": "ダッシュボード内の参照先が不明なデバイス",
+                "description": "もう存在しないデバイスを対象にしているダッシュボードを見つけます。"
+            },
+            "lovelace_unknown_entity_references": {
+                "name": "ダッシュボード内の参照先が不明なエンティティ",
+                "description": "もう存在しないエンティティを使っているカードを見つけます。"
+            },
+            "lovelace_unknown_floor_references": {
+                "name": "ダッシュボード内の参照先が不明なフロア",
+                "description": "もう存在しないフロアを対象にしているダッシュボードを見つけます。"
+            },
+            "lovelace_unknown_icons": {
+                "name": "ダッシュボード内の不明なアイコン",
+                "description": "Home Assistant にないアイコンを使っているダッシュボードを見つけます。"
+            },
+            "lovelace_unknown_label_references": {
+                "name": "ダッシュボード内の参照先が不明なラベル",
+                "description": "もう存在しないラベルを対象にしているダッシュボードを見つけます。"
+            },
+            "lovelace_unknown_service_references": {
+                "name": "ダッシュボード内の不明なアクション",
+                "description": "存在しないアクションを実行するボタンやカードを見つけます。"
+            },
+            "lovelace_unknown_state_references": {
+                "name": "ダッシュボード内の参照先が不明な状態",
+                "description": "エンティティが決してならない状態で表示または非表示になるカードを見つけます。"
+            },
+            "lovelace_unknown_theme_references": {
+                "name": "ダッシュボード内の不明なテーマ",
+                "description": "存在しないテーマを指定しているカード、セクション、ビューを見つけます。"
+            },
+            "lovelace_unknown_user_references": {
+                "name": "ダッシュボード内の削除されたユーザー",
+                "description": "削除されたユーザーにだけ表示されるカード、バッジ、セクション、ビューを見つけます。"
+            },
+            "lovelace_unknown_view_references": {
+                "name": "ダッシュボード内の不明なビュー",
+                "description": "存在しないビューに移動するボタンやカードを見つけます。"
+            },
+            "min_max_unknown_sources": {
+                "name": "最小/最大ヘルパーの不明なメンバー",
+                "description": "もう存在しないエンティティを組み合わせている最小/最大ヘルパーを見つけます。"
+            },
+            "notify_unknown_group_members": {
+                "name": "通知グループの不明なメンバー",
+                "description": "もう存在しない通知アクションに転送している通知グループを見つけます。"
+            },
+            "orphaned_statistics": {
+                "name": "取り残された長期統計",
+                "description": "もう存在しないセンサーのためにレコーダーが保持している長期統計を見つけます。"
+            },
+            "person_unknown_device_trackers": {
+                "name": "人の不明なデバイストラッカー",
+                "description": "もう存在しないデバイストラッカーを追跡している人を見つけます。"
+            },
+            "proximity_unknown_ignored_zones": {
+                "name": "近接の不明な無視ゾーン",
+                "description": "もう存在しないゾーンを無視している近接の設定を見つけます。"
+            },
+            "proximity_unknown_tracked_entities": {
+                "name": "近接の不明な追跡対象デバイスまたは人",
+                "description": "もう存在しない人やデバイストラッカーを追跡している近接の設定を見つけます。"
+            },
+            "proximity_unknown_zone": {
+                "name": "近接の不明なゾーン",
+                "description": "もう存在しないゾーンまでの距離を測っている近接の設定を見つけます。"
+            },
+            "scene_unknown_entity_references": {
+                "name": "シーン内の参照先が不明なエンティティ",
+                "description": "もう存在しないエンティティを使っているシーンを見つけます。"
+            },
+            "script_limited_template_functions": {
+                "name": "スクリプト内の、制限されたテンプレートで使えない関数",
+                "description": "Home Assistant が制限された環境でレンダリングし、そこで許可されていないものを使っている、スクリプト内のテンプレートを見つけます。これは毎回失敗します。"
+            },
+            "script_never_true_templates": {
+                "name": "スクリプト内の決して成立しないテンプレート",
+                "description": "書き方のせいで決して真にならない、スクリプト内のテンプレートを見つけます。"
+            },
+            "script_split_device_references": {
+                "name": "スクリプト内の分割されたデバイス",
+                "description": "Home Assistant が分割したデバイスの古い ID を使っているスクリプトを見つけます。これは Home Assistant 2027.8 で動作しなくなります。"
+            },
+            "script_state_compared_with_number": {
+                "name": "スクリプト内で数値と比較されている状態",
+                "description": "状態を数値と比較している、スクリプト内のテンプレートを見つけます。これは決して等しくなりません。"
+            },
+            "script_state_used_as_number": {
+                "name": "スクリプト内で数値として使われている状態",
+                "description": "状態を数値として使っている、スクリプト内のテンプレートを見つけます。これは毎回失敗します。"
+            },
+            "script_unknown_area_references": {
+                "name": "スクリプト内の参照先が不明なエリア",
+                "description": "もう存在しないエリアを対象にしているスクリプトを見つけます。"
+            },
+            "script_unknown_attribute_references": {
+                "name": "スクリプト内の参照先が不明な属性",
+                "description": "エンティティにない属性を待ったり確認したりしているスクリプトを見つけます。"
+            },
+            "script_unknown_condition_references": {
+                "name": "スクリプト内の参照先が不明な条件",
+                "description": "もうどの統合も提供していない条件を使っているスクリプトを見つけます。"
+            },
+            "script_unknown_config_entry_references": {
+                "name": "スクリプト内の参照先が不明な統合エントリ",
+                "description": "もう存在しない統合エントリを指している、スクリプト内のアクションを見つけます。"
+            },
+            "script_unknown_device_references": {
+                "name": "スクリプト内の参照先が不明なデバイス",
+                "description": "もう存在しないデバイスを使っているスクリプトを見つけます。"
+            },
+            "script_unknown_entity_references": {
+                "name": "スクリプト内の参照先が不明なエンティティ",
+                "description": "もう存在しないエンティティを使っているスクリプトを見つけます。"
+            },
+            "script_unknown_floor_references": {
+                "name": "スクリプト内の参照先が不明なフロア",
+                "description": "もう存在しないフロアを対象にしているスクリプトを見つけます。"
+            },
+            "script_unknown_icons": {
+                "name": "スクリプト内の不明なアイコン",
+                "description": "Home Assistant にないアイコンを持っている、または渡しているスクリプトを見つけます。"
+            },
+            "script_unknown_label_references": {
+                "name": "スクリプト内の参照先が不明なラベル",
+                "description": "もう存在しないラベルを対象にしているスクリプトを見つけます。"
+            },
+            "script_unknown_service_references": {
+                "name": "スクリプト内の参照先が不明なアクション",
+                "description": "存在しないアクションを使っているスクリプトを見つけます。"
+            },
+            "script_unknown_state_references": {
+                "name": "スクリプト内の参照先が不明な状態",
+                "description": "エンティティが決してならない状態を待ったり確認したりしているスクリプトを見つけます。"
+            },
+            "script_unknown_template_functions": {
+                "name": "スクリプト内の不明なテンプレート関数",
+                "description": "Home Assistant にない関数を呼び出している、スクリプト内のテンプレートを見つけます。"
+            },
+            "script_unknown_trigger_references": {
+                "name": "スクリプト内の参照先が不明なトリガー",
+                "description": "もうどの統合も提供していないトリガーを待っているスクリプトを見つけます。"
+            },
+            "script_unknown_user_references": {
+                "name": "スクリプト内の削除されたユーザー",
+                "description": "削除されたユーザーのためだけに何かをするスクリプトを見つけます。"
+            },
+            "script_wrong_domain_targets": {
+                "name": "スクリプト内の間違った種類のエンティティ",
+                "description": "別の種類のエンティティをアクションに渡しているスクリプトを見つけます。アクションはそれを飛ばします。"
+            },
+            "spook_tools_not_selected": {
+                "name": "Spook のツールが選択されていない",
+                "description": "管理者用 API を通じて Spook のツールを使っていたのに、Spook API が選択されていない会話エージェントと MCP サーバーを見つけます。"
+            },
+            "spook_unusable_icon_files": {
+                "name": "Spook が使えないアイコンファイル",
+                "description": "spook/icons にある、アイコンとして描画できない SVG ファイルを見つけます。"
+            },
+            "template_never_true_templates": {
+                "name": "テンプレートエンティティ内の決して成立しないテンプレート",
+                "description": "書き方のせいで決して真にならない、テンプレートエンティティのトリガー、条件、アクション内のテンプレートを見つけます。"
+            },
+            "template_unknown_area_references": {
+                "name": "テンプレート内の参照先が不明なエリア",
+                "description": "もう存在しないエリアを使っているテンプレートを見つけます。"
+            },
+            "template_unknown_attribute_references": {
+                "name": "テンプレート内の参照先が不明な属性",
+                "description": "エンティティにない属性を読み取っているテンプレートを見つけます。"
+            },
+            "template_unknown_device_references": {
+                "name": "テンプレート内の参照先が不明なデバイス",
+                "description": "もう存在しないデバイスを使っているテンプレートを見つけます。"
+            },
+            "template_unknown_entity_references": {
+                "name": "テンプレート内の参照先が不明なエンティティ",
+                "description": "もう存在しないエンティティを使っているテンプレートを見つけます。"
+            },
+            "template_unknown_floor_references": {
+                "name": "テンプレート内の参照先が不明なフロア",
+                "description": "もう存在しないフロアを使っているテンプレートを見つけます。"
+            },
+            "template_unknown_label_references": {
+                "name": "テンプレート内の参照先が不明なラベル",
+                "description": "もう存在しないラベルを使っているテンプレートを見つけます。"
+            },
+            "template_unknown_service_references": {
+                "name": "テンプレート内の参照先が不明なアクション",
+                "description": "存在しないアクションを実行するテンプレートヘルパーやテンプレートエンティティを見つけます。"
+            },
+            "template_unknown_state_references": {
+                "name": "テンプレート内の参照先が不明な状態",
+                "description": "エンティティが決してならない状態を待ったり確認したりしているテンプレートを見つけます。"
+            },
+            "unknown_area_sensors": {
+                "name": "エリアの不明なセンサー",
+                "description": "もう存在しない温度センサーや湿度センサーを使っているエリアを見つけます。"
+            },
+            "unknown_customized_entities": {
+                "name": "不明なカスタマイズ済みエンティティ",
+                "description": "設定の customize セクションにある、存在しないエンティティを見つけます。"
+            },
+            "unknown_engines": {
+                "name": "不明なエンジン",
+                "description": "もう存在しない会話エージェントや音声エンジンを使っている音声アシスタントを見つけます。"
+            },
+            "unknown_helper_source_references": {
+                "name": "ヘルパーの不明なソース",
+                "description": "もう存在しないエンティティを元に作られているヘルパーを見つけます。"
+            },
+            "unknown_icons": {
+                "name": "不明なアイコン",
+                "description": "存在しないアイコンを持つエンティティ、ヘルパー、ゾーン、エリア、フロア、ラベル、カテゴリーを見つけます。"
+            },
+            "unknown_integration_entities": {
+                "name": "不明な統合のエンティティ",
+                "description": "削除されたカスタム統合のように、Home Assistant が見つけられない統合のエンティティを見つけます。"
+            },
+            "unknown_integration_option_references": {
+                "name": "統合のオプション内の不明なエンティティ",
+                "description": "Home Assistant が削除したエンティティや、名前が変更されたエンティティをオプションで指定している統合を見つけます。"
+            },
+            "unknown_yaml_helper_sources": {
+                "name": "YAML ヘルパーの不明なソース",
+                "description": "YAML でセットアップされた、もう存在しないエンティティを元に作られているヘルパーを見つけます。"
+            },
+            "unused_blueprints": {
+                "name": "未使用のブループリント",
+                "description": "どのオートメーションやスクリプトにも使われていないブループリントを見つけます。"
+            },
+            "unused_custom_integrations": {
+                "name": "未使用のカスタム統合",
+                "description": "インストールされているのに、何にも使われていないカスタム統合を見つけます。"
+            },
+            "unused_labels": {
+                "name": "未使用のラベル",
+                "description": "何にも付けられておらず、どこからも使われていないラベルを見つけます。"
+            }
+        },
+        "action_buttons_feature": {
+            "editor": {
+                "buttons": {
+                    "name": "ボタン",
+                    "description": "表示される順番で、左から右に並びます。"
+                },
+                "label": {
+                    "name": "ラベル",
+                    "description": "ボタンに表示され、スクリーンリーダーで読み上げられます。アイコンもある場合、幅の狭いカードではラベルが省かれます。"
+                },
+                "icon": {
+                    "name": "アイコン"
+                },
+                "entity": {
+                    "name": "エンティティ",
+                    "description": "このエンティティがオンの間、ボタンが点灯します。「切り替え」と「詳細情報」もこのエンティティに対して動作します。指定しない場合は、カード自体のエンティティに対して動作します。"
+                },
+                "tap_action": {
+                    "name": "アクション",
+                    "description": "ボタンを押したときの動作です。"
+                },
+                "confirmation": {
+                    "name": "実行前に確認する",
+                    "description": "Home Assistant が先に確認し、「はい」のときだけ実行します。"
+                }
+            }
+        },
+        "repairs_card": {
+            "reported": "{time}、{integration} より",
+            "ignore": "無視",
+            "more": "ほか {count} 件",
+            "empty": "修復するものはありません。すべて順調です。",
+            "failed": "修復を読み込めませんでした。自動的にまた表示されます。",
+            "issues": {
+                "all": "すべての修復",
+                "spook": "Spook のものだけ"
+            },
+            "editor": {
+                "title": {
+                    "name": "タイトル",
+                    "description": "リストの上に表示されます。空のままにすると表示されません。"
+                },
+                "issues": {
+                    "name": "修復",
+                    "description": "設定の「修復」にあるすべて、またはそこで Spook が出しているものだけ。"
+                },
+                "max_issues": {
+                    "name": "最大数",
+                    "description": "深刻なものから順に表示し、残りへのリンクを付けます。空のままにするとすべて表示します。"
+                },
+                "show_empty": {
+                    "name": "すべて順調なときも表示",
+                    "description": "オフにすると、修復が必要なものがない間はカード自体が表示されません。"
+                }
+            }
+        },
+        "repairs_badge": {
+            "label": "未対応の修復: {count}"
+        },
+        "text_send_feature": {
+            "placeholder": {
+                "value": "新しい値を入力",
+                "todo": "アイテムを追加",
+                "notify": "メッセージを書く",
+                "announce": "何か話しかける"
+            },
+            "send": {
+                "value": "設定",
+                "todo": "追加",
+                "notify": "送信",
+                "announce": "アナウンス"
+            },
+            "refused": {
+                "too_short": "{min} 文字以上にしてください。",
+                "too_long": "{max} 文字以内にしてください。",
+                "pattern": "このエンティティが受け付ける形式ではありません。"
+            }
+        },
+        "time_set_feature": {
+            "time": "時刻",
+            "hours": "時",
+            "minutes": "分",
+            "seconds": "秒",
+            "period": "午前または午後",
+            "set": "時刻を設定"
+        },
+        "held_automations_card": {
+            "wake": "起こす",
+            "turn_off": "オフにする",
+            "empty": "保留中のオートメーションはありません。",
+            "failed": "保留中のオートメーションを読み込めませんでした。",
+            "editor": {
+                "title": {
+                    "name": "タイトル",
+                    "description": "リストの上に表示されます。空のままにすると表示されません。"
+                },
+                "show_empty": {
+                    "name": "保留中のものがないときも表示",
+                    "description": "オフにすると、スヌーズ中や一定時間オン中のオートメーションがない間はカード自体が表示されません。"
+                }
+            }
+        },
+        "held_automations_badge": {
+            "label": "保留中のオートメーション: {count}"
+        },
+        "failed_integrations_card": {
+            "state": {
+                "setup_error": "セットアップに失敗",
+                "setup_retry": "準備ができておらず、再試行中",
+                "migration_error": "設定を移行できませんでした",
+                "failed_unload": "アンロードに失敗、再起動が必要"
+            },
+            "trying": "再試行中…",
+            "reload": "再読み込み",
+            "outcome": {
+                "working": "再読み込みして、再び動作中",
+                "still_failing": "再読み込みしましたが、まだ動作していません",
+                "restart": "再読み込み済み、完了するには Home Assistant を再起動してください",
+                "refused": "再読み込みできませんでした"
+            },
+            "empty": "すべての統合がセットアップされています。",
+            "failed": "統合を読み込めませんでした。",
+            "editor": {
+                "title": {
+                    "name": "タイトル",
+                    "description": "リストの上に表示されます。空のままにすると表示されません。"
+                },
+                "show_empty": {
+                    "name": "すべて順調なときも表示",
+                    "description": "オフにすると、すべての統合がセットアップされている間はカード自体が表示されません。"
+                }
+            }
+        },
+        "failed_integrations_badge": {
+            "label": "問題のある統合: {count}"
+        },
+        "exclusions": {
+            "label": {
+                "name": "Spook から除外",
+                "description": "このラベルが付いたものは、Spook の修復から除外されます。デバイスやエリアに付けると、その中のものもすべて除外されます。"
+            }
+        },
+        "state_badge": {
+            "editor": {
+                "rules": {
+                    "name": "ルール",
+                    "description": "最初に成立したルールが見た目を決めます。どれも成立しないときは、バッジはいつもどおりの見た目です。ドラッグして順番を変えられます。"
+                },
+                "state": {
+                    "name": "状態が次のいずれか",
+                    "description": "エンティティが、Home Assistant が保存しているとおりの次のいずれかの状態にある間、成立します。on、off、open、home など。"
+                },
+                "state_not": {
+                    "name": "状態が次のいずれでもない",
+                    "description": "エンティティが次のどの状態にもない間、成立します。"
+                },
+                "above": {
+                    "name": "より上",
+                    "description": "状態がこの値より大きい数値の間、成立します。「より下」も指定すると、その間の値で成立します。数値でない状態は、上にも下にもなりません。"
+                },
+                "below": {
+                    "name": "より下",
+                    "description": "状態がこの値より小さい数値の間、成立します。"
+                },
+                "icon": {
+                    "name": "アイコン",
+                    "description": "ルールが成立している間のアイコンです。空のままにすると通常のアイコンになります。"
+                },
+                "color": {
+                    "name": "色",
+                    "description": "ルールが成立している間の色です。エンティティがオフのときも使われます。"
+                },
+                "text": {
+                    "name": "テキスト",
+                    "description": "ルールが成立している間、状態の代わりに表示されます。「開いています」や「暑すぎ」など。"
+                }
+            }
+        },
+        "count_badge": {
+            "details": "詳細",
+            "nothing_counts": "今は数えるものがありません。",
+            "editor": {
+                "show_zero": {
+                    "name": "ゼロでも表示",
+                    "description": "数えるものがないときもバッジを表示します。オフにすると、ゼロのときはバッジが消えます。"
+                }
+            }
+        },
+        "rule_health": {
+            "filter": "要確認",
+            "look": {
+                "looking": "確認中",
+                "not_looked_yet": "まだ確認していません",
+                "fine": "確認済み、問題なし",
+                "nothing_to_look_at": "確認するものがありません",
+                "could_not_look": "確認できませんでした",
+                "failed": "確認に失敗しました",
+                "looked": "確認済み",
+                "failed_to_set_up": "セットアップできなかったため、確認しません"
+            },
+            "not_running": "失敗",
+            "look_again": "今すぐもう一度確認",
+            "look_again_group": "これらすべてをもう一度確認",
+            "refused": "その確認を依頼できませんでした。少し待ってからもう一度試してください。",
+            "attention": "確認できなかったルール: {count}",
+            "scan": {
+                "look_again": "今すぐもう一度確認",
+                "looking": "確認中",
+                "progress": "{total} 中 {done}",
+                "last_look": "最後の確認 · {time}",
+                "no_look_yet": "まだ確認していません",
+                "not_looked_yet": "{count} 個が未確認",
+                "problems": {
+                    "not_set_up": "Home Assistant の起動を待っています",
+                    "not_loaded": "Spook は現在いません",
+                    "failed": "ルールを読み込めませんでした"
+                }
+            }
+        },
+        "batteries_card": {
+            "low": "残量低下",
+            "silent": "値なし",
+            "last_heard": "最後の応答 {time}",
+            "more": "ほか {count} 個",
+            "empty": "すべてのバッテリーは問題ありません。",
+            "editor": {
+                "title": {
+                    "name": "タイトル",
+                    "description": "リストの上に表示されます。空のままにすると表示されません。"
+                },
+                "threshold": {
+                    "name": "低下とみなす値",
+                    "description": "このパーセント以下のバッテリーは要確認です。空のままにすると、Spook のパネルの設定ページで設定した値を使います。私の満足度もこの値に従います。変更していなければ 20 です。"
+                },
+                "max_batteries": {
+                    "name": "最大数",
+                    "description": "残量の少ないものから順に表示し、残りの数も示します。空のままにするとすべて表示します。"
+                },
+                "show_empty": {
+                    "name": "すべてのバッテリーが問題ないときも表示",
+                    "description": "オフにすると、要確認のバッテリーがない間はカード自体が表示されません。"
+                }
+            }
+        },
+        "batteries_badge": {
+            "label": "要確認のバッテリー: {count}"
+        },
+        "unavailable_devices_card": {
+            "gone": "{time} から不在",
+            "behind": "その先に {count} 台",
+            "whole_integration": "{count} 台のデバイスすべて",
+            "more": "ほか {count} 台",
+            "off_on_purpose": "意図的にオフにしていますか？デバイスかそのエリアにラベル {label} を付ければ、このリストには載りません。",
+            "empty": "すべてのデバイスがそろっています。",
+            "failed": "接続が切れたデバイスを読み込めませんでした。",
+            "editor": {
+                "title": {
+                    "name": "タイトル",
+                    "description": "リストの上に表示されます。空のままにすると表示されません。"
+                },
+                "unavailable_for": {
+                    "name": "不在の最短時間",
+                    "description": "これより短い間だけ不在のデバイスは、まだリストに載りません。空のままにすると 1 日で、最短は 1 分です。"
+                },
+                "max_devices": {
+                    "name": "最大数",
+                    "description": "不在の期間が長いものから順に表示し、残りの数も示します。空のままにするとすべて表示します。"
+                },
+                "show_empty": {
+                    "name": "すべてのデバイスがそろっているときも表示",
+                    "description": "オフにすると、接続が切れたデバイスがない間はカード自体が表示されません。"
+                }
+            }
+        },
+        "unavailable_devices_badge": {
+            "label": "接続が切れたデバイス: {count}"
+        },
+        "exclusions_page": {
+            "intro": "このリストにあるものは、私の修復から除外します。問題も作らず、無視もしません。リストから外すと、私のラベルでも除外されていない限り、その修復は元どおりに戻ります。フロア、エリア、デバイスの場合は、その中のものすべてにも適用されます。",
+            "title": "除外しているもの",
+            "how": "Home Assistant の中で対象の設定から付けるか、設定のエンティティやデバイスでまとめて付けてください。ラベルを付けられるのはエンティティ、デバイス、エリアだけです。それ以外はリストに追加します。",
+            "limits": "5 つのルールは何も除外できません。見つけたものすべてについて、エネルギーに関するもののように問題を一つだけ作るからです。その中の検出結果を無視するか、ルールページでルールをオフにしてください。",
+            "manage_labels": "ラベルを管理",
+            "empty": {
+                "title": "除外しているものはありません",
+                "text": "リストには何もなく、私のラベルが付いたものもないので、すべてを確認します。"
+            },
+            "kinds": {
+                "floor": "フロア",
+                "area": "エリア",
+                "device": "デバイス",
+                "entity": "エンティティ",
+                "dashboard": "ダッシュボード",
+                "config_entry": "統合エントリ",
+                "blueprint": "ブループリント",
+                "assist_pipeline": "Assist パイプライン",
+                "label": "ラベル",
+                "notify_service": "通知サービス",
+                "dashboard_resource": "ダッシュボードリソース",
+                "www_folder": "www 内のフォルダ"
+            },
+            "everything_in_it": "その中のものすべて",
+            "not_loaded": "無効、または現在読み込まれていません",
+            "open": {
+                "area": "エリアを開く",
+                "device": "デバイスを開く",
+                "entity": "設定を開く"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant はまだ起動中です。動き出したら、除外しているものを表示します。",
+                "not_loaded": "Spook は現在読み込まれていません。戻ってきたら、除外しているものをまた表示します。",
+                "failed": "Spook は Home Assistant に除外しているものを問い合わせられませんでした。このページを再読み込みして、もう一度試してください。"
+            },
+            "left_out": "{count} 個を除外中",
+            "not_excludable": "このルールからは何も除外できません: 見つけたものすべてについて問題を一つだけ作ります",
+            "via_label": "ラベル経由",
+            "remove": "外す",
+            "nothing_has_it": "現在この ID を持つものはありません。戻ってきたときのために、リストには残しておきます。",
+            "refused": "Home Assistant が受け付けませんでした",
+            "default_dashboard": "概要",
+            "label": {
+                "title": "私のラベル、もうひとつの方法",
+                "intro": "私のラベル {label} が付いたものは、このリストにあるものとして扱います。Home Assistant のラベル選択から、たくさんのものをまとめて除外するのに便利です。",
+                "gone": "私のラベルがなくなっています。問題はありません。上のリストはラベルなしでも動作します。この近道を戻したいですか？もう一度作ります。",
+                "make": "ラベルをもう一度作る"
+            },
+            "keep_out": {
+                "button": "何かを除外する",
+                "title": "何かを除外する",
+                "description": "種類を選んでから、対象そのものを選んでください。",
+                "pick_kind": "どんな種類のものですか？",
+                "search": "検索…",
+                "every_entity": "その他すべてのエンティティ",
+                "nothing_left": "除外できるものは残っていません",
+                "reaches": "私のルールのうち {count} 個に影響"
+            },
+            "reaches": "私のルールのうち {count} 個に影響",
+            "kept_out_by": "除外元: {kinds}",
+            "kind_names": {
+                "floor": "フロア",
+                "area": "エリア",
+                "device": "デバイス",
+                "entity": "エンティティ",
+                "dashboard": "ダッシュボード",
+                "config_entry": "統合エントリ",
+                "blueprint": "ブループリント",
+                "assist_pipeline": "Assist パイプライン",
+                "label": "ラベル",
+                "notify_service": "通知サービス",
+                "dashboard_resource": "ダッシュボードリソース",
+                "www_folder": "www 内のフォルダ"
+            },
+            "entity_names": {
+                "alert": "アラート",
+                "automation": "オートメーション",
+                "group": "グループ",
+                "person": "人",
+                "scene": "シーン",
+                "script": "スクリプト"
+            }
+        },
+        "timer_adjust_feature": {
+            "add": "{duration} 追加",
+            "take_off": "{duration} 減らす",
+            "refused": {
+                "not_running": "変更できるのは実行中のタイマーだけです。",
+                "too_little_left": "残り時間が減らす時間より短くなっています。",
+                "beyond_duration": "この Home Assistant では、開始時の時間より長くタイマーを動かせません。"
+            },
+            "editor": {
+                "adjustments": {
+                    "name": "ボタン",
+                    "description": "タイマーの実行中に追加する時間、または減らす時間です。"
+                }
+            }
+        },
+        "happiness_card": {
+            "name": "Spook の満足度",
+            "looking": "まだ家のことを知っている最中です。",
+            "missing": "満足度センサーが見つかりません。無効になっているのかもしれません。",
+            "to_look_at": "確認すべきもの {count} 件",
+            "no_score": "スコアなし",
+            "editor": {
+                "title": {
+                    "name": "タイトル",
+                    "description": "カードの上に表示されます。空のままにすると表示されません。"
+                }
+            }
+        },
+        "inventory": {
+            "title": "持っているものすべて",
+            "intro": "すべてのデバイスとすべてのエンティティを、エリア、フロア、統合、ラベル、無効、非表示、利用不可かどうかとともに一覧にします。スプレッドシートでそのまま使えます。",
+            "learn_more": "ファイルの内容",
+            "failed": "デバイスとエンティティを一覧にできませんでした。少し待ってからもう一度試してください。",
+            "formats": {
+                "entities": "エンティティを CSV で",
+                "devices": "デバイスを CSV で",
+                "json": "両方を JSON で"
+            }
+        },
+        "happiness": {
+            "hero": {
+                "number": "この家への満足度は {number}% です",
+                "mood": {
+                    "over_the_moon": "これ以上ないくらい良い家です。これからもふわふわ漂い続けて、何か変わったらお知らせします。",
+                    "happy": "家は良い状態です。いくつかの小さなことが片付けば、もっと嬉しくなります。",
+                    "okay": "家はちゃんと動いています。下のいくつかが片付けば、元気が出ます。",
+                    "uneasy": "家の中に、確認したほうがよいものがいくつかあります。下のレンズがその場所を示しています。",
+                    "spooked": "ちょっとびっくりしました。下のレンズが、何に取り憑かれているのか、どこから始めればよいのかを示しています。"
+                },
+                "capped": "すべて合計すると {total} です。次のチェックが成立するまで、{number} に抑えています: {check}。",
+                "looking": "すべてのチェックが最初の確認を終え、起動後に家が落ち着いたら、数値をお見せします。",
+                "no_score": {
+                    "title": "まだスコアを付けられるものがありません",
+                    "text": "今この家では、私のチェックはどれも数に入っていません。その理由は下のレンズに書いてあります。"
+                },
+                "learn_more": "この数値の出し方"
+            },
+            "confidence": {
+                "based_on": "{checks} 個中 {counted} 個のチェックに基づく",
+                "off": "オフ: {count}",
+                "could_not_look": "確認できず: {count}",
+                "findings_ignored": "無視した検出結果: {count}"
+            },
+            "problems": {
+                "not_set_up": "Home Assistant はまだ起動中です。動き出したら満足度を表示します。",
+                "not_loaded": "Spook は現在読み込まれていません。戻ってきたら、また満足度を表示します。",
+                "failed": "Home Assistant に満足度を問い合わせられませんでした。このページを再読み込みして、もう一度試してください。"
+            },
+            "lenses": {
+                "title": "私から見たこの家",
+                "passing": "{counted} 個中 {passed} 個のチェックが成立",
+                "nothing_counts": "今ここで数に入るチェックはありません",
+                "description": {
+                    "configuration": "オートメーション、スクリプト、ダッシュボード、ヘルパーが、存在するものを指しているかどうか。",
+                    "reliable": "動いているべきものが、すべて動いているかどうか。",
+                    "up_to_date": "Home Assistant とその実行環境が十分に新しいかどうか。",
+                    "recoverable": "バックアップから家を元に戻せるかどうか。",
+                    "secure": "Home Assistant や Supervisor が、何かが安全でないと言っていないかどうか。",
+                    "system": "Home Assistant が動いているマシンが健全かどうか。"
+                },
+                "parts": {
+                    "automations": "オートメーションとスクリプト",
+                    "dashboards": "ダッシュボード",
+                    "helpers": "ヘルパーとエンティティ"
+                },
+                "groups": {
+                    "failing": "要確認",
+                    "left_out": "除外",
+                    "passing": "成立",
+                    "not_applying": "この家には該当なし"
+                },
+                "kept": "{percent}% を保持",
+                "learn_more": "このレンズについて読む"
+            },
+            "states": {
+                "passed": "成立",
+                "failed": "不成立",
+                "off": "オフ",
+                "ignored": "無視",
+                "could_not_look": "確認できず",
+                "nothing_to_look_at": "この家には該当なし"
+            },
+            "cheer": {
+                "title": "いちばん元気が出ること",
+                "empty": "今は何にも取り憑かれていません。",
+                "gain": "+{gain}",
+                "gain_title": "これが成立すると数値に加わる分",
+                "show_all": "すべて表示: {count}",
+                "show_fewer": "表示を減らす"
+            },
+            "noticed": {
+                "title": "気付いたこと",
+                "text": "確認する価値はありますが、数値には決して含めません。"
+            },
+            "ways": {
+                "issues": "問題を表示",
+                "rule": "ルールを表示",
+                "repairs": "修復を開く",
+                "backups": "バックアップを開く",
+                "updates": "アップデートを開く",
+                "integrations": "統合を開く",
+                "devices": "デバイスを開く",
+                "settings": "設定を開く"
+            },
+            "timeline": {
+                "title": "満足度の移り変わり",
+                "chart": "満足度の推移",
+                "moves": "変化の理由",
+                "empty": "まだ何も変化していません。これからは、変化があるたびにその理由と一緒に記録します。",
+                "learn_more": "タイムラインの仕組み",
+                "no_number": "なし",
+                "show_all": "すべて表示: {count}",
+                "show_fewer": "表示を減らす",
+                "reasons": {
+                    "started": "記録を開始しました",
+                    "model": "数値の出し方が変わりました: バージョン {version}",
+                    "failed": "{check} が不成立",
+                    "passed": "{check} が成立",
+                    "worse": "{check} の不成立の度合いが大きくなりました",
+                    "better": "{check} の不成立の度合いが小さくなりました",
+                    "switched_off": "{check} をオフにしました",
+                    "switched_on": "{check} をオンにしました",
+                    "ignored": "{check} の検出結果を無視しました",
+                    "could_not_look": "{check} を確認できませんでした",
+                    "nothing_to_look_at": "{check} はこの家に該当しなくなりました",
+                    "added": "{check} が数値の出し方に新しく加わりました",
+                    "removed": "{check} は数値の出し方から外れました",
+                    "moved": "{check} が変化しました",
+                    "now_apply": "この家に該当するようになり、成立したチェック: {count}",
+                    "no_longer_apply": "この家に該当しなくなった成立済みのチェック: {count}",
+                    "number": "数値が変化しました"
+                },
+                "model_versions": {
+                    "1": "最初のバージョンです。"
+                },
+                "model_learn_more": "すべてのバージョン"
+            },
+            "things": {
+                "title": "それぞれのものが満足度に与える影響",
+                "intro": "チェックが何かを見つけたものすべてを、エリアごとに、直すと数値がどれだけ上がるかと一緒に表示します。検出結果が壊れた理由がわかっている場合は、それも書きます。",
+                "empty": "今この家で、満足度を下げているものはありません。",
+                "learn_more": "合計の出し方",
+                "no_area": "エリアなし",
+                "gain_title": "これを直すと数値がおよそどれだけ上がるか",
+                "shared": "ほかのものでも不成立: {count}",
+                "renamed": "{time} に {renamed_to} に名前変更",
+                "removed": "{time} に削除"
+            },
+            "checks": {
+                "automations_not_loading": {
+                    "name": "読み込まれないオートメーション",
+                    "description": "Home Assistant がオートメーションを読み込めませんでした。"
+                },
+                "scripts_not_loading": {
+                    "name": "読み込まれないスクリプト",
+                    "description": "Home Assistant がスクリプトを読み込めませんでした。"
+                },
+                "integration_setup_failed": {
+                    "name": "セットアップに失敗した統合",
+                    "description": "統合のセットアップ、または設定の移行に失敗しました。"
+                },
+                "integration_needs_reauth": {
+                    "name": "ログインが必要な統合",
+                    "description": "統合が再ログインを求めています。"
+                },
+                "integration_missing": {
+                    "name": "コードがなくなった統合",
+                    "description": "セットアップした統合のコードがなくなっています。"
+                },
+                "repairs_from_integrations": {
+                    "name": "統合からの修復",
+                    "description": "統合がエラーまたは重大とマークしたその他の修復です。Spook のもの、ほかのチェックですでに数えたもの、どのバージョンで壊れるかを示すものは除きます。"
+                },
+                "mesh_devices_offline": {
+                    "name": "オフラインの Zigbee と Z-Wave デバイス",
+                    "description": "自身のネットワークがオフラインまたは停止とみなしている Zigbee (ZHA) や Z-Wave のデバイスです。全体に対する割合で数えます。"
+                },
+                "integration_retrying": {
+                    "name": "再試行中の統合",
+                    "description": "統合がまだセットアップを再試行しています。"
+                },
+                "integration_failed_unload": {
+                    "name": "アンロードに失敗した統合",
+                    "description": "統合のアンロードに失敗しました。"
+                },
+                "low_batteries": {
+                    "name": "バッテリー残量低下",
+                    "description": "バッテリー残量が少ないと報告しているデバイスです。自分で報告しないデバイスは、20% 以下で残量低下とみなします。バッテリーで動くデバイス全体に対する割合で数えます。スマートフォン、ロボット掃除機、芝刈り機、自分で充電するものは除きます。"
+                },
+                "home_assistant_age": {
+                    "name": "Home Assistant の古さ",
+                    "description": "Home Assistant が最新リリースから何か月遅れているか。"
+                },
+                "unsupported_versions": {
+                    "name": "サポートされていないバージョン",
+                    "description": "Supervisor が、Home Assistant、Operating System、または Supervisor 自身のバージョンをサポート対象外としています。"
+                },
+                "firmware_rejected": {
+                    "name": "統合が拒否するファームウェア",
+                    "description": "統合がファームウェアやサーバーを古すぎるとして拒否しています: Shelly、Matter、Z-Wave JS、または ESPHome Bluetooth プロキシ。"
+                },
+                "restart_waiting": {
+                    "name": "再起動待ち",
+                    "description": "Home Assistant の再起動が保留されています。"
+                },
+                "reboot_waiting": {
+                    "name": "リブート待ち",
+                    "description": "マシンのリブートが保留されています。"
+                },
+                "automatic_backup_on": {
+                    "name": "自動バックアップがオン",
+                    "description": "スケジュールがあり、バックアップの保存先があります。"
+                },
+                "automatic_backup_works": {
+                    "name": "自動バックアップが動作している",
+                    "description": "すべてのアプリとフォルダを含めて作成されており、期限切れではありません。"
+                },
+                "backup_reached_every_location": {
+                    "name": "バックアップがすべての保存先に届いた",
+                    "description": "最新の自動バックアップが、送信先のすべての保存先に届きました。"
+                },
+                "backup_leaves_machine": {
+                    "name": "コピーがマシンの外にある",
+                    "description": "すべての保存先がこのマシンのディスク上にあるわけではありません。"
+                },
+                "leaked_password": {
+                    "name": "アプリの漏洩したパスワード",
+                    "description": "アプリが、漏洩して知られているパスワードを使っています。"
+                },
+                "docker_exposed": {
+                    "name": "ファイアウォールのない Docker",
+                    "description": "Supervisor が Docker の前にファイアウォールを置けませんでした。"
+                },
+                "apps_unprotected": {
+                    "name": "保護されていないアプリ",
+                    "description": "アプリが AppArmor の保護なしで動いています。"
+                },
+                "thread_default_passphrase": {
+                    "name": "デフォルトのパスフレーズの Thread ネットワーク",
+                    "description": "Thread ネットワークがデフォルトのパスフレーズまたはキーを使っています。"
+                },
+                "outdated_encryption": {
+                    "name": "古い暗号化設定",
+                    "description": "Home Assistant が古い設定で接続を暗号化しています。"
+                },
+                "supervisor_unhealthy": {
+                    "name": "Supervisor が異常",
+                    "description": "Supervisor が、「安全性」に数えていない何らかの理由でシステムを異常としています。"
+                },
+                "low_disk_space": {
+                    "name": "ディスク容量不足",
+                    "description": "ディスクの空き容量がなくなりかけています。"
+                },
+                "storage_corruption": {
+                    "name": "読み込めないストレージファイル",
+                    "description": "Home Assistant がストレージファイルの一つを読み込めませんでした。"
+                },
+                "disk_wearing_out": {
+                    "name": "ディスクの劣化",
+                    "description": "ディスクが劣化しています。"
+                },
+                "database": {
+                    "name": "データベースの問題",
+                    "description": "レコーダーが、データベースに問題があると報告しています。"
+                },
+                "under_voltage": {
+                    "name": "電圧不足",
+                    "description": "Raspberry Pi が電源の電圧不足を検出しました。"
+                },
+                "app_failed_to_start": {
+                    "name": "起動に失敗したアプリ",
+                    "description": "アプリの起動に失敗しました。"
+                },
+                "deprecated_installation": {
+                    "name": "サポートが終了したインストール方法またはハードウェア",
+                    "description": "Home Assistant は、このインストール方法、または動いているハードウェアをサポートしなくなりました。"
+                },
+                "time_not_synchronised": {
+                    "name": "時刻が同期されていない",
+                    "description": "システムの時刻が同期されていません。"
+                }
+            }
+        },
+        "spook_dashboard": {
+            "repairs": "修復",
+            "failed_integrations": "失敗した統合",
+            "unavailable_devices": "利用できないデバイス",
+            "batteries": "バッテリー",
+            "held_automations": "保留中のオートメーション"
+        },
+        "rule_filter": {
+            "only": "のみ: {name}",
+            "all_rules": "すべてのルールを表示",
+            "all_repairs": "すべての修復を表示"
+        },
+        "sessions_page": {
+            "title": "サインインしている人",
+            "intro": "すべてのユーザーと、そのサインイン先です: ブラウザやアプリのセッションと、長期間有効なアクセストークンです。各ユーザーは自分のものをプロファイルで確認できます。ここでは全員のものを確認でき、削除もできます。",
+            "no_use_note": "Home Assistant が長期間有効なアクセストークンの最終使用日時を記録するのは、バージョン 2026.12 からです。使用の記録がないトークンでも、使われている可能性は十分にあります。",
+            "unnamed_user": "名前のないユーザー",
+            "nowhere": "どこにもサインインしていません。",
+            "roles": {
+                "owner": "オーナー",
+                "admin": "管理者",
+                "inactive": "サインイン不可",
+                "local_only": "ローカルのみ"
+            },
+            "ios_app": "iOS アプリ",
+            "android_app": "Android アプリ",
+            "unknown_client": "不明なアプリ",
+            "long_lived": "長期間有効なアクセストークン",
+            "current": "このセッション",
+            "signed_in": "{time} にサインイン",
+            "created": "{time} に作成",
+            "last_used": "{time} に {address} から最終使用",
+            "last_used_somewhere": "{time} に最終使用",
+            "no_use": "使用の記録なし",
+            "remove": "削除",
+            "refused": "Home Assistant が受け付けませんでした",
+            "refusals": {
+                "not_found": "すでになくなっています: 別の場所で削除されたか、期限が切れました。",
+                "not_allowed": "そのトークンは Home Assistant 自身のものなので、残ります。",
+                "current_session": "それは今使っているセッションです。終了するにはサインアウトしてください。"
+            },
+            "confirm": {
+                "session_title": "{user} を {client} からサインアウトさせますか？",
+                "session_text": "そこからすぐにサインアウトされ、戻るにはもう一度サインインする必要があります。",
+                "token_title": "{user} のトークン {client} を削除しますか？",
+                "token_text": "スクリプトや別のシステムなど、このトークンを使っているものはすぐに動作しなくなります。トークンは元に戻りません: {user} がプロファイルで新しいものを作成する必要があります。",
+                "cancel": "キャンセル",
+                "remove": "削除"
+            },
+            "problems": {
+                "not_loaded": "Spook は現在読み込まれていません。戻ってきたら、サインインしている人をまた表示します。",
+                "failed": "Spook は Home Assistant にサインインしている人を問い合わせられませんでした。このページを再読み込みして、もう一度試してください。"
+            }
+        },
+        "browser_page": {
+            "intro": "このブラウザだけに適用され、ほかには適用されない設定です。ほかのブラウザ、スマートフォン、タブレットは、それぞれ独自の設定を持ちます。Home Assistant ではなく、このブラウザに保存します。",
+            "refused": "このブラウザはそれを保存しませんでした。Home Assistant に対して Cookie が許可されているか確認してください。",
+            "opens_on": {
+                "title": "最初に開くページ",
+                "name": "ダッシュボード",
+                "description": "このブラウザが Home Assistant をアドレスだけで (後ろに何も付けずに) 開くと、このダッシュボードが開きます。誰がサインインしていても同じです。ページへのリンクは、これまでどおりそのページを開きます。",
+                "default": "Home Assistant のデフォルト",
+                "clear": "Home Assistant のデフォルトに戻す",
+                "gone": "そのダッシュボードはなくなっています。別のものを選ぶまで、このブラウザは Home Assistant のデフォルトのダッシュボードで開きます。",
+                "note": "このダッシュボードの前に、デフォルトのダッシュボードが一瞬表示されることがあります。このブラウザのデータを消去すると、この選択も消えます。"
+            }
+        },
+        "settings_page": {
+            "intro": "私について切り替えられることを、一か所にまとめています。",
+            "refused": "その切り替えを確認できませんでした。スイッチは現在の状態を表示しています。",
+            "batteries": {
+                "title": "バッテリー",
+                "level": {
+                    "name": "低下とみなす値",
+                    "description": "このパーセント以下のバッテリーは残量低下とみなします。私の満足度はこの値に従います。バッテリーカードとバッジも、独自の値を指定していない限り、この値に従います。"
+                }
+            },
+            "happiness": {
+                "title": "満足度",
+                "counts_after": {
+                    "name": "カウント開始までの時間",
+                    "description": "バッテリー残量の低下、オフラインの Zigbee や Z-Wave デバイス、保留中の再起動やリブート、再試行し続けている統合は、この時間が過ぎてから満足度に影響します。"
+                },
+                "backup_late": {
+                    "name": "バックアップの遅れ",
+                    "description": "自動バックアップは、スケジュールよりこの日数まで遅れても大丈夫です。それを超えると期限切れとなり、満足度に影響します。"
+                }
+            },
+            "integrations": {
+                "title": "統合",
+                "failed_after": {
+                    "name": "失敗とみなすまでの時間",
+                    "description": "セットアップに失敗した統合や再試行し続けている統合は、最大でこの時間が過ぎてから、失敗した統合カードに表示されます。失敗した統合は、この時間が過ぎると満足度にも影響します。"
+                }
+            },
+            "repairs": {
+                "title": "修復",
+                "unused_custom_integrations": {
+                    "name": "未使用のカスタム統合とみなすまでの日数",
+                    "description": "何にも使われていないカスタム統合は、インストールからこの日数が過ぎてから指摘します。"
+                },
+                "tidiness": {
+                    "name": "新しいエリア、フロア、ラベル、ブループリントを指摘するまでの日数",
+                    "description": "新しく作ったものには、この日数のセットアップ期間を与えてから、空や未使用であることを指摘します。ブループリントは、ファイルが最後に変更されたときから数えます。"
+                }
+            },
+            "units": {
+                "days": "日",
+                "hours": "時間",
+                "minutes": "分"
+            },
+            "own": {
+                "refused": "保存できませんでした。フィールドには、今使っている値が表示されています。",
+                "problems": {
+                    "not_set_up": "Home Assistant はまだ起動中です。動き出したら設定を表示します。",
+                    "not_loaded": "Spook は現在読み込まれていません。戻ってきたら、また設定を表示します。",
+                    "failed": "Spook は Home Assistant に設定を問い合わせられませんでした。このページを再読み込みして、もう一度試してください。"
+                }
+            }
+        },
+        "sidebar_page": {
+            "intro": "Home Assistant のサイドバーを好きなように。項目の名前を変えたり、別のアイコンにしたり、非表示にしたり、管理者専用にしたりできます。Home Assistant 内の任意のページへのショートカットも追加できます。",
+            "everybody": "ここで変更したものは、この Home Assistant を使う全員に適用されます。各自は Home Assistant の「サイドバーを編集」で、自分用に項目を非表示にしたり移動したりできます。",
+            "refused": "Home Assistant はその変更を受け付けませんでした。ページには現在の状態が表示されています。",
+            "hidden": "非表示",
+            "admin_only": "管理者のみ",
+            "save": "保存",
+            "cancel": "キャンセル",
+            "problems": {
+                "not_set_up": "Home Assistant はまだ起動中です。動き出したらショートカットを表示します。",
+                "not_loaded": "Spook は現在読み込まれていません。戻ってきたら、ショートカットをまた表示します。",
+                "failed": "Home Assistant にショートカットを問い合わせられませんでした。このページを再読み込みして、もう一度試してください。"
+            },
+            "fields": {
+                "name": "名前",
+                "icon": "アイコン",
+                "icon_help": "mdi:hammer のような、セットと名前です。",
+                "icon_invalid": "それはアイコンではありません。mdi:hammer のように、セットと名前を書いてください。",
+                "path": "ページ",
+                "shown": "サイドバーに表示",
+                "admin_only": "管理者のみ",
+                "admin_only_help": "管理者のサイドバーにだけ表示されます。"
+            },
+            "items": {
+                "title": "サイドバーの項目",
+                "intro": "Home Assistant にあるすべての項目です。今は誰にも見えていないものも含みます。設定とプロファイルはここにはありません: サイドバーには常に同じように表示されます。",
+                "edit_title": "{name} を編集",
+                "edit_description": "全員に適用されます。名前やアイコンを空のままにすると、Home Assistant が付けるものになります。",
+                "name_help": "自分で付けた名前は、どの言語でも同じです。",
+                "name_fixed": "これには Home Assistant が常に独自の名前を付けます。それ以外は変更できます。",
+                "shown_help": "オフにすると、誰のサイドバーにも表示されません。ただし、それをデフォルトのダッシュボードにしている人には例外で、Home Assistant は常にそれを表示します。ページ自体はそのまま残ります。",
+                "reset": "デフォルトに戻す"
+            },
+            "shortcuts": {
+                "title": "ショートカット",
+                "intro": "ショートカットは、設定の中の「ツール」のように、Home Assistant 内のページを開くサイドバーの項目です。ほかの項目と同じように動作し、各自が非表示にしたり移動したりできます。",
+                "empty": "ショートカットはまだありません。",
+                "add": "ショートカットを追加",
+                "add_title": "ショートカットを追加",
+                "edit_title": "ショートカットを編集",
+                "dialog_description": "ページを選ぶか、Home Assistant 内の任意のページのパスを書いてください。",
+                "ready_made": "用意済み",
+                "path_help": "アドレスバーに表示されるとおりのパスです。ページを開き、Home Assistant のアドレスより後ろをすべてコピーしてください。",
+                "remove": "削除",
+                "not_in_sidebar": "サイドバーにありません",
+                "problems": {
+                    "invalid": "それは Home Assistant 内のページではありません。/config/tools のように、前にアドレスを付けず、? や # 以降も付けずにパスを書いてください。",
+                    "one_part": "1 つの部分だけのパスは、それ自体が独立したページです。ショートカットは、/config/tools のように、その中のページを指します。",
+                    "unknown_page": "Home Assistant には、そのように始まるページはありません。",
+                    "taken": "サイドバーには、そのページの項目がすでにあります。"
+                }
+            },
+            "targets": {
+                "tools": "ツール",
+                "templates": "テンプレート",
+                "states": "状態",
+                "actions": "アクション",
+                "logs": "ログ",
+                "automations": "オートメーション",
+                "scripts": "スクリプト",
+                "scenes": "シーン",
+                "helpers": "ヘルパー",
+                "devices": "デバイス",
+                "entities": "エンティティ",
+                "integrations": "統合",
+                "apps": "アプリ"
             }
         }
     }

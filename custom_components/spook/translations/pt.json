@@ -19,9 +19,6 @@
                 },
                 "title": "O Spook está a dormir 👻"
             }
-        },
-        "create_entry": {
-            "spooked": "O Spook anda por aí a flutuar 👻\n\nDá-lhe um momento para dar uma volta. Tudo o que encontrar aparece em [Reparações](/config/repairs).\n\nAs ações, acionadores e condições extra estão à tua espera nos editores de automações e scripts. Curioso sobre o que mais o Spook consegue fazer? A [documentação]({documentation_url}) tem tudo.\n\nEstás a gostar do Spook? 👻 Uma ⭐ no [GitHub]({repository_url}) mostra aos outros que o Spook é mesmo muito bom. [Patrocinar o Frenck]({sponsor_url}) mantém este fantasma bem alimentado. E a [newsletter]({newsletter_url}) gratuita e quinzenal dele mantém o teu fantasma interior bem alimentado."
         }
     },
     "entity": {

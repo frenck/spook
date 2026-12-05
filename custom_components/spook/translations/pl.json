@@ -436,9 +436,6 @@
             "enable_failed": "Spook nie chciał się obudzić 👻\n\nSpróbuj włączyć go z powrotem samodzielnie w sekcji [Urządzenia oraz usługi](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook śpi dalej 👻\n\nTęsknisz? Możesz go obudzić w każdej chwili w sekcji [Urządzenia oraz usługi](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook unosi się w powietrzu 👻\n\nDaj mu chwilę, żeby się rozejrzał. Wszystko, co znajdzie, pojawi się w sekcji [Problemy](/config/repairs).\n\nDodatkowe akcje, wyzwalacze i warunki czekają na Ciebie w edytorach automatyzacji i skryptów. Ciekawi Cię, co jeszcze potrafi Spook? Wszystko jest w [dokumentacji]({documentation_url}).\n\nPodoba Ci się Spook? 👻 ⭐ na [GitHubie]({repository_url}) daje innym znać, że Spook jest naprawdę niezły. [Sponsorowanie Frencka]({sponsor_url}) sprawia, że ten duch jest dobrze nakarmiony. A jego darmowy [newsletter]({newsletter_url}), wydawany co dwa tygodnie, karmi Twojego wewnętrznego ducha."
-        },
         "step": {
             "user": {
                 "title": "Bu! Poznaj Spooka, Twojego ziomka 👻",

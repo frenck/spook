@@ -19,9 +19,6 @@
                 },
                 "title": "Spook nukkuu 👻"
             }
-        },
-        "create_entry": {
-            "spooked": "Spook leijailee ympäriinsä 👻\n\nAnna sille hetki aikaa katsella ympärilleen. Kaikki, mitä se löytää, näkyy kohdassa [Korjaukset](/config/repairs).\n\nLisätoiminnot, -laukaisimet ja -ehdot odottavat sinua automaatio- ja skriptieditorissa. Haluatko tietää, mitä muuta Spook osaa? [Dokumentaatiosta]({documentation_url}) löytyy kaikki.\n\nPidätkö Spookista? 👻 Tähti ⭐ [GitHubissa]({repository_url}) kertoo muille, että Spook on oikeasti aika mahtava. [Frenckin sponsorointi]({sponsor_url}) pitää tämän kummituksen hyvin ruokittuna. Ja hänen ilmainen, joka toinen viikko ilmestyvä [uutiskirjeensä]({newsletter_url}) pitää sisäisen kummituksesi hyvin ruokittuna."
         }
     },
     "entity": {
