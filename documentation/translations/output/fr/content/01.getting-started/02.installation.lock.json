@@ -5,68 +5,54 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3635befe31a26a0f",
-      "source": "8dbdf8249bf17a73",
+      "hash": "5335ce9a12bba9c0",
+      "source": "6bb983fa571785d5",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "intro",
-      "hash": "6a092e9c873a4d61",
-      "source": "1f743fbfea570c3e",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "requirements",
-      "hash": "fafb4af4d0cfb9bc",
-      "source": "8bdb64fd68b6d1cd",
+      "hash": "1cac0612f536fc58",
+      "source": "f9055e4f9dd2998e",
       "glossary": {
         "Settings": "Paramètres",
         "About": "À propos"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "installation",
-      "hash": "3bd75df2be6573ef",
-      "source": "ed74e93d32c76387",
+      "hash": "a704363fa5487484",
+      "source": "64c4a1fa2f2e2e2d",
       "glossary": {
         "Settings": "Paramètres",
         "Marketplace": "Marketplace",
-        "I understand the risks and agree": "J'ai compris les risques et j'accepte",
-        "Continue": "Continuer",
-        "Install": "Installer",
-        "custom integration": "intégration personnalisée",
-        "integration": "intégration",
-        "restart": "redémarrer"
+        "Install": "Installer"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "e6bdd5061cb35c27",
-      "source": "aec9b3d090bf5bba",
+      "hash": "d1439b96d74b10a6",
+      "source": "450f2aa2f9013bc0",
       "glossary": {
-        "Install": "Installer",
-        "Settings": "Paramètres",
-        "Devices & services": "Appareils et services",
-        "+ Add integration": "+ Ajouter une intégration",
         "Submit": "Valider",
         "Finish": "Terminer",
-        "device": "appareil",
-        "helper": "entrée",
-        "integration": "intégration",
-        "state": "état",
-        "float": "nombre décimal",
-        "list": "liste"
+        "integration": "intégration"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     }
   ]
 }

@@ -141,6 +141,13 @@ export function writeBundle(sections: Map<string, string>): string {
 
 /** Keep the blank lines around a section the way the English has them. */
 export function fit(translated: string, english: string): string {
+  // A section of only blank lines, like the gap between the front matter and
+  // a page's first heading, has no text: its leading and trailing blank lines
+  // are the same ones, so it stays as the English has it.
+  if (!english.trim()) {
+    return english;
+  }
+
   const leading = english.match(/^\n*/)![0];
   const trailing = english.match(/\n*$/)![0];
   return leading + translated.replace(/^\n+|\n+$/g, "") + trailing;
