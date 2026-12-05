@@ -261,11 +261,12 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "595f59c1a5927e9b",
-      "source": "25faf3a905d56f79",
+      "hash": "3449d3dde0ff244b",
+      "source": "727aea75e4f8808d",
       "glossary": {
         "Statistics": "Statistieken",
         "Settings": "Instellingen",
+        "Tools": "Hulpmiddelen",
         "dashboard": "dashboard",
         "debug logging": "debug-logging",
         "device": "apparaat",

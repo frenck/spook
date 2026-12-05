@@ -281,11 +281,12 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "27a5bf7ccfdac3a5",
-      "source": "25faf3a905d56f79",
+      "hash": "bd58c08802348ab9",
+      "source": "727aea75e4f8808d",
       "glossary": {
         "Statistics": "统计列表",
         "Settings": "设置",
+        "Tools": "工具",
         "dashboard": "仪表盘",
         "debug logging": "调试日志",
         "device": "设备",

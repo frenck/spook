@@ -282,11 +282,12 @@
     },
     {
       "id": "diagnostics-and-the-database",
-      "hash": "7ded2929ad357055",
-      "source": "25faf3a905d56f79",
+      "hash": "6c051f7367c6f3a6",
+      "source": "727aea75e4f8808d",
       "glossary": {
         "Statistics": "Estadísticas",
         "Settings": "Configuración",
+        "Tools": "Herramientas",
         "dashboard": "panel de control",
         "debug logging": "registro de depuración",
         "device": "dispositivo",
