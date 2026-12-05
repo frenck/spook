@@ -32,7 +32,11 @@ class SpookTool(AbstractSpookTool):
     title = "Suggest a helper"
     description = (
         "Find the helper that fits a need, from the helpers Home Assistant "
-        "and Spook have, best match first. Describe the need in plain words, "
+        "and Spook have, best match first. Use it when someone asks which "
+        "helper to use, how to do something without a template, or wants a "
+        "toggle, counter, timer, input_boolean or other helper for a need; "
+        "for templates in this house a helper could replace, use "
+        "spook__helper_candidates. Describe the need in plain words, "
         "like 'sensor reads too high', 'how long has the door been open', "
         "'average of several sensors' or 'switch that is really a light'. "
         "It matches against a fixed list of needs per helper, so it never "

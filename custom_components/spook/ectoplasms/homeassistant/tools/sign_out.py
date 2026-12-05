@@ -135,7 +135,10 @@ class SpookTool(AbstractSpookTool):
     title = "Sign out"
     description = (
         "Sign out one session, or remove one long-lived access token, by the "
-        "session_id spook__list_sessions gives. Or sign one user out of every "
+        "session_id spook__list_sessions gives. Use it when someone wants to "
+        "log a person out, kick a phone, browser or app off, end the session "
+        "of a lost device, or revoke or delete an access token. Or sign one "
+        "user out of every "
         "browser and app with user_id, which leaves their long-lived access "
         "tokens alone unless include_long_lived_tokens is true; that option "
         "goes with user_id only. Give one of session_id and user_id. Two "

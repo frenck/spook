@@ -68,7 +68,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Rename one config entry of an integration, or change its system "
         "options, like Rename and System options in its menu under Settings, "
-        "Devices & services. enable_new_entities: whether entities the "
+        "Devices & services. Use it when someone wants to rename an "
+        "integration entry, stop or start polling it, or keep new entities "
+        "from being added enabled; to enable or disable an entry, use "
+        "spook__enable_config_entry or spook__disable_config_entry. "
+        "enable_new_entities: whether entities the "
         "integration finds later are added enabled. enable_polling: whether "
         "Home Assistant polls it for changes; off, its entities only change "
         "when an automation or a person asks for an update. A change to "

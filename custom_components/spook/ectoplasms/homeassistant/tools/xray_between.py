@@ -28,14 +28,15 @@ class SpookTool(AbstractSpookTool):
     title = "How two devices hang together"
     description = (
         "Show how two devices hang together: the shortest chain of links "
-        "from one to the other. `chain` lists the devices in order, from "
+        "from one to the other. Use it when someone asks how two devices are "
+        "connected or related, like 'do these two sensors share a "
+        "coordinator' or 'what does this plug have to do with that router'. "
+        "`chain` lists the devices in order, from "
         "the first to the second, and `links` the link between each two: "
         "`from` connects `through`, is `part_of`, or is the `same_thing` as "
         "`to`. The same physical device seen by two integrations counts as "
         "linked. When they do not hang together at all, `connected` is "
-        "false and there is no chain. Use it to answer questions like 'do "
-        "these two sensors share a coordinator' or 'what does this plug "
-        "have to do with that router'."
+        "false and there is no chain."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
