@@ -11,13 +11,19 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 from ....xray import async_get_xray
-from ....xray_energy import async_get_xray_energy, async_power_now, power_answer
+from ....xray_energy import (
+    async_get_xray_energy,
+    async_power_now,
+    covered_on_its_device,
+    power_answer,
+)
 from ....xray_tools import (
     ENERGY_COUNTING_DESCRIPTION,
     device_row,
     energy_rooms,
     not_on_energy_dashboard,
     rooms_measuring_nothing,
+    rooms_not_counted,
 )
 
 if TYPE_CHECKING:
@@ -26,7 +32,7 @@ if TYPE_CHECKING:
     from homeassistant.util.json import JsonObjectType
 
     from ....xray import Model
-    from ....xray_energy import EnergyMap, PowerNow
+    from ....xray_energy import EnergyMap, Meter, PowerNow
 
 _NO_SETTINGS = (
     "The energy settings of Home Assistant hold no grid, solar panels, "
@@ -47,6 +53,16 @@ _NEXT = (
 )
 
 
+def _covered(energy: EnergyMap, power: PowerNow, meter: Meter | None) -> bool:
+    """Return whether a meter above, on the same device, measures this one now."""
+    return meter is not None and covered_on_its_device(
+        energy,
+        meter,
+        lambda up: up.part_of_now,
+        lambda up: up.power is not None and power.watts.get(up.power) is not None,
+    )
+
+
 def _biggest(
     model: Model, energy: EnergyMap, power: PowerNow, limit: int
 ) -> list[JsonObjectType]:
@@ -55,10 +71,14 @@ def _biggest(
     The grid meter and the inverter measure where power comes from, so they
     use nothing here.
     """
+    meter_of = {meter.power: meter for meter in energy.meters.values() if meter.power}
     found: list[tuple[float, JsonObjectType]] = []
     for device_id, its_power in energy.its_power.items():
         sensors = [
-            entity_id for entity_id in its_power if not energy.sensors[entity_id].source
+            entity_id
+            for entity_id in its_power
+            if not energy.sensors[entity_id].source
+            and not _covered(energy, power, meter_of.get(entity_id))
         ]
         if not sensors or device_id not in model.devices:
             continue
@@ -138,6 +158,9 @@ class SpookTool(AbstractSpookTool):
                     "not_placed": answer["not_placed"],
                     "over": answer["over"],
                     "rooms": energy_rooms(model, energy, answer["areas"], "watts"),
+                    "rooms_not_counted": rooms_not_counted(
+                        model, energy, answer["areas"]
+                    ),
                 }
             )
             if power.home is None:

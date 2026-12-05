@@ -350,7 +350,8 @@ ENERGY_COUNTING_DESCRIPTION = (
     "names the sources without a number, counted as 0 the way the energy "
     "dashboard counts them, like solar panels at night. Sensors the "
     "energy settings do not name are never added up: "
-    "`not_on_energy_dashboard` counts them, and spook__energy_gaps lists "
+    "`not_on_energy_dashboard` counts them, `rooms_not_counted` names the "
+    "rooms where only such sensors measure, and spook__energy_gaps lists "
     "them."
 )
 
@@ -394,6 +395,26 @@ def rooms_measuring_nothing(model: Model, energy: EnergyMap) -> list[str]:
     """Return the names of the rooms where no sensor measures power or energy."""
     measured = {sensor.area_id for sensor in energy.sensors.values()}
     return [area.name for area in model.areas.values() if area.id not in measured]
+
+
+def rooms_not_counted(
+    model: Model, energy: EnergyMap, rooms: Iterable[Mapping[str, Any]]
+) -> list[str]:
+    """Return the names of the rooms that measure, where nothing is counted.
+
+    Their sensors are not in the energy settings, or measure what `rooms`
+    is not about, like energy only when it is about power now.
+    """
+    counted = {room["area"] for room in rooms}
+    return sorted(
+        area.name
+        for area in model.areas.values()
+        if area.id not in counted
+        and any(
+            sensor.area_id == area.id and not sensor.source
+            for sensor in energy.sensors.values()
+        )
+    )
 
 
 def not_on_energy_dashboard(energy: EnergyMap) -> int:

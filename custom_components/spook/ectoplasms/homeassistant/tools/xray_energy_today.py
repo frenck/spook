@@ -17,6 +17,7 @@ from ....xray_tools import (
     device_row,
     energy_rooms,
     not_on_energy_dashboard,
+    rooms_not_counted,
 )
 
 if TYPE_CHECKING:
@@ -88,7 +89,9 @@ class SpookTool(AbstractSpookTool):
         "it: the whole home (`home`), what the meters place (`placed`) and "
         "what they do not (`not_placed`), each room, and the devices that "
         "used the most. `since` is midnight, `until` how far the statistics "
-        "go, five minutes behind at most. "
+        "go, five minutes behind at most. In a time zone a half hour off the "
+        "hour, today starts at the first statistics hour after midnight, "
+        "like the energy dashboard's day: the first half hour is not in it. "
         f"{ENERGY_COUNTING_DESCRIPTION} Use it to answer 'how much did the "
         "house use today' or 'which room used the most today'."
     )
@@ -143,6 +146,7 @@ class SpookTool(AbstractSpookTool):
                 "not_placed": answer["not_placed"],
                 "over": answer["over"],
                 "rooms": energy_rooms(model, energy, answer["areas"], "kwh"),
+                "rooms_not_counted": rooms_not_counted(model, energy, answer["areas"]),
                 "using_most": _biggest(model, answer["devices"], limit),
             }
         )

@@ -60,7 +60,7 @@ from .recorder_questions import (
 from .xray import async_get_xray, async_twins, makes_twins
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
 
     from homeassistant.core import CALLBACK_TYPE, Event, State
 
@@ -286,25 +286,18 @@ def _nearest_up(
 
 def _meters(model: Model, preferences: Mapping[str, Any]) -> dict[str, Meter]:
     """Return the meters of the energy settings, each once, in their order."""
-    devices = [
-        device
-        for device in preferences.get("device_consumption") or []
-        if device.get("stat_consumption")
-    ]
-    included_in: dict[str, str | None] = {}
-    for device in devices:
-        included_in.setdefault(
-            device["stat_consumption"], device.get("included_in_stat")
-        )
-    with_power = {
-        device["stat_consumption"] for device in devices if device.get("stat_rate")
+    # A meter named twice counts as the first, everywhere.
+    first: dict[str, Mapping[str, Any]] = {}
+    for device in preferences.get("device_consumption") or []:
+        if device.get("stat_consumption"):
+            first.setdefault(device["stat_consumption"], device)
+    included_in = {
+        energy: device.get("included_in_stat") for energy, device in first.items()
     }
+    with_power = {energy for energy, device in first.items() if device.get("stat_rate")}
 
     meters: dict[str, Meter] = {}
-    for device in devices:
-        energy = device["stat_consumption"]
-        if energy in meters:
-            continue
+    for energy, device in first.items():
         power = device.get("stat_rate")
         device_id, area_id = _place(model, energy)
         if device_id is None and area_id is None:
@@ -1031,11 +1024,10 @@ async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyTo
 
     kwh = {statistic_id: changes.get(statistic_id) for statistic_id in asks}
     meters = energy.meters.values()
-    # Nothing compiled today yet is not a home that used nothing.
+    # Nothing compiled today yet is not a home that used nothing: then no
+    # source has a row, and the home is not known.
     home, home_missing = (
-        _home_today(energy.sources, kwh)
-        if energy.set_up and until is not None
-        else (None, [])
+        _home_today(energy.sources, kwh) if energy.set_up and statistics else (None, [])
     )
     return EnergyToday(
         since=since,
@@ -1052,6 +1044,30 @@ async def async_energy_today(hass: HomeAssistant, energy: EnergyMap) -> EnergyTo
     )
 
 
+def covered_on_its_device(
+    energy: EnergyMap,
+    meter: Meter,
+    part_of: Callable[[Meter], str | None],
+    known: Callable[[Meter], bool],
+) -> bool:
+    """Return whether a meter above, on the same device, already measured it.
+
+    Like a power strip measuring in all and per outlet: what the device used
+    is the strip's, not the strip's and its outlets'. Only a meter above
+    that has a number covers it.
+    """
+    seen = {meter.energy}
+    parent = part_of(meter)
+    while parent is not None and parent not in seen:
+        seen.add(parent)
+        if (up := energy.meters.get(parent)) is None:
+            return False
+        if up.device_id == meter.device_id and known(up):
+            return True
+        parent = part_of(up)
+    return False
+
+
 def _rounded(value: float | None, digits: int) -> float | None:
     """Return a value rounded for an answer, None as it is."""
     return None if value is None else round(value, digits)
@@ -1062,8 +1078,14 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
     placed = today.placed
     devices: dict[str, Added] = defaultdict(Added)
     for meter in energy.meters.values():
-        if meter.device_id is not None:
-            devices[meter.device_id].add(today.kwh.get(meter.energy))
+        if meter.device_id is None or covered_on_its_device(
+            energy,
+            meter,
+            lambda up: up.part_of_today,
+            lambda up: today.kwh.get(up.energy) is not None,
+        ):
+            continue
+        devices[meter.device_id].add(today.kwh.get(meter.energy))
 
     return {
         "set_up": energy.set_up,
@@ -1181,7 +1203,7 @@ class XrayEnergy:
         self._following_settings = False
         # What the last answer named, and where, to tell a change that
         # matters from one that does not.
-        self._named: frozenset[str] = frozenset()
+        self._named: set[str] = set()
         self._areas: dict[str, str | None] = {}
         # By device, the devices with sensors whose room comes from it.
         self._leans_on: dict[str, set[str]] = {}
@@ -1227,7 +1249,7 @@ class XrayEnergy:
         preferences = await async_energy_settings(self.hass)
         model = await async_get_xray(self.hass).async_index()
         energy = async_read_energy(self.hass, model, preferences)
-        self._named = energy.named
+        self._named = set(energy.named)
         self._areas = {
             sensor.entity_id: sensor.area_id for sensor in energy.sensors.values()
         }
@@ -1281,7 +1303,12 @@ class XrayEnergy:
 
         areas = {self._areas.get(entity_id), self._areas.get(old_entity_id or "")}
         if entry is not None:
-            areas.add(_async_area_now(self.hass, entry))
+            # Remembered until the next ask, so it ticks when it goes again
+            # before that.
+            area_now = _async_area_now(self.hass, entry)
+            self._named.add(entity_id)
+            self._areas[entity_id] = area_now
+            areas.add(area_now)
         self._async_tick(areas)
 
     @callback

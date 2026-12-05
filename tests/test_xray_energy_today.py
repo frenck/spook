@@ -21,6 +21,7 @@ from homeassistant.components.recorder.db_schema import (
 )
 from homeassistant.components.recorder.models import StatisticMeanType
 from homeassistant.core import Context
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.llm import LLMContext, ToolInput
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
@@ -409,6 +410,35 @@ async def test_nothing_compiled_today_yet(
     assert answer["until"] is None
     assert answer["home"] is None
     assert answer["meters"]["sensor.washer_energy"]["kwh"] is None
+    # The recorder answered: no source has a row today yet.
+    assert answer["home_missing"] == [
+        "sensor.grid_export",
+        "sensor.grid_import",
+        "sensor.solar_energy",
+    ]
+
+
+async def test_a_device_with_a_meter_inside_its_own(
+    hass: HomeAssistant, midnight: datetime
+) -> None:
+    """Test a device whose total and one channel are both meters: once.
+
+    The dishwasher's meter hangs on the kitchen group's device now, still
+    inside the kitchen group's meter.
+    """
+    ids = async_set_up_home(hass)
+    er.async_get(hass).async_update_entity(
+        "sensor.dishwasher_energy", device_id=ids["Kitchen group"]
+    )
+    await async_set_energy_settings(hass)
+    await _add_statistics(hass, midnight, midnight + timedelta(hours=13, minutes=15))
+
+    energy = await async_get_xray_energy(hass).async_map()
+    answer = today_answer(energy, await async_energy_today(hass, energy))
+
+    assert answer["devices"][ids["Kitchen group"]]["kwh"] == pytest.approx(
+        _kwh("sensor.kitchen_group_energy"), abs=0.001
+    )
 
 
 def test_rows_without_a_change(

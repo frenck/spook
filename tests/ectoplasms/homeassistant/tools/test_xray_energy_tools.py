@@ -36,6 +36,9 @@ ENERGY_TODAY = "spook__xray_energy_today"
 # What the desk's two power sensors measure together.
 DESK_WATTS = 100.0
 
+# What the kitchen group measures, its dishwasher in it.
+KITCHEN_GROUP_WATTS = 500.0
+
 # What measures in the office with the media cabinet's power moved there.
 OFFICE_DEVICES = 4
 
@@ -71,6 +74,9 @@ async def test_power_now(
         "devices_measuring": 1,
     }
     assert data["rooms_measuring_nothing"] == ["Bathroom"]
+    # The desk and the heater measure in the office, and nothing there is
+    # counted now: the heater measures energy only.
+    assert data["rooms_not_counted"] == ["Office"]
     # The washing machine says kW, and is the biggest all the same.
     assert [row["name"] for row in data["using_most"][:2]] == [
         "Washing machine",
@@ -154,3 +160,26 @@ async def test_energy_today_without_a_recorder(
 
     assert "recorder" in result.data["not_known"]
     assert "home" not in result.data
+
+
+async def test_power_now_a_device_with_a_meter_inside_its_own(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test a device whose total and one channel are both meters: once.
+
+    The dishwasher's power hangs on the kitchen group's device now, still
+    inside the kitchen group's meter.
+    """
+    ids = async_set_up_home(hass)
+    for entity_id in ("sensor.dishwasher_power", "sensor.dishwasher_energy"):
+        er.async_get(hass).async_update_entity(
+            entity_id, device_id=ids["Kitchen group"]
+        )
+    await async_set_energy_settings(hass)
+
+    result = await call(POWER_NOW, hass_admin_user)
+
+    group = next(
+        row for row in result.data["using_most"] if row["name"] == "Kitchen group"
+    )
+    assert group["watts"] == KITCHEN_GROUP_WATTS

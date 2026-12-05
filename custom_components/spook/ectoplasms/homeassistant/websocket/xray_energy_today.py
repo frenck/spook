@@ -34,6 +34,9 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
 
         `since` is local midnight, `until` the end of the last statistics
         compiled: null when none are compiled today yet, which is not 0 kWh.
+        Statistics come by the hour, so in a time zone a half hour off the
+        hour, today starts at the first hour after midnight: the first half
+        hour is not in it, the way the energy dashboard's day leaves it out.
         The recorder compiles every five minutes, so ask again every five
         minutes, and on a tick of `spook/xray/subscribe` that says `energy`.
         `statistics` is false when the recorder could not answer, busy
@@ -60,7 +63,8 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `at_least` when a meter there has no statistics today, and
         `parts_over` when the parts of a meter there measured more than it:
         then the rooms add up to more than `placed`. `devices`: by device,
-        what its meters measured in all (not their rest). A room, a device
+        what its meters measured in all (not their rest), a meter
+        inside another one of the same device once. A room, a device
         or `placed` where not one meter has statistics today is null, never
         0 kWh. `sensors`: energy
         sensors the energy settings do not name, by entity, shown and never

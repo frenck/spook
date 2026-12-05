@@ -828,6 +828,51 @@ async def test_a_source_placed_by_its_energy(
     assert energy.sources[0].area_id == energy_home["Meter cupboard"]
 
 
+async def test_tick_when_a_new_power_sensor_goes_again(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a power sensor that came and went between two asks ticks twice."""
+    _ = energy_home
+    registry = er.async_get(hass)
+    await async_get_xray_energy(hass).async_map()
+    heard = _ticks(hass)
+
+    lamp = registry.async_get_or_create(
+        "sensor", "test", "lamp_power", original_device_class="power"
+    )
+    await _settle(hass, freezer)
+    registry.async_remove(lamp.entity_id)
+    await _settle(hass, freezer)
+
+    assert ["energy" in changed for changed, _areas in heard] == [True, True]
+
+
+@pytest.mark.usefixtures("home")
+async def test_a_meter_twice_in_the_settings(hass: HomeAssistant) -> None:
+    """Test a meter named twice counts as the first, for its parts too.
+
+    The first time without power, the second with: the kitchen group has no
+    power now, so the dishwasher is not part of it now.
+    """
+    group = {"stat_consumption": "sensor.kitchen_group_energy"}
+    await async_set_energy_settings(
+        hass,
+        {
+            **PREFERENCES,
+            "device_consumption": [group, *PREFERENCES["device_consumption"]],
+        },
+    )
+
+    energy = await async_get_xray_energy(hass).async_map()
+
+    assert energy.meters["sensor.kitchen_group_energy"].power is None
+    assert energy.meters["sensor.dishwasher_energy"].part_of_now is None
+    assert (
+        energy.meters["sensor.dishwasher_energy"].part_of_today
+        == "sensor.kitchen_group_energy"
+    )
+
+
 async def test_power_measured_for_a_source_by_two_sensors(
     hass: HomeAssistant, energy_home: dict[str, str]
 ) -> None:
