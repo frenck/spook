@@ -162,6 +162,9 @@ class SpookTool(AbstractSpookTool):
     title = "Integration setup"
     description = (
         "Why a home starts slowly, or why an integration is not working. "
+        "Use it when someone asks why Home Assistant takes so long to start "
+        "or restart, about slow startup or boot time, or why an integration "
+        "failed to load, keeps retrying or shows an error. "
         "'timings': how long each integration took to set up at the last "
         "start, slowest first, in seconds, the same numbers Home Assistant "
         "shows as integration startup time. 'phases' splits it "

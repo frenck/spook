@@ -90,7 +90,11 @@ class SpookTool(AbstractSpookTool):
     title = "Power right now, room by room"
     description = (
         "Show the power the home uses right now, in W, the way X-ray in "
-        "Spook's panel shows it: the whole home (`home`), what the meters "
+        "Spook's panel shows it. Use it when someone asks what uses so much "
+        "power or electricity right now, how many watts the house draws, or "
+        "which room or device uses the most now; for energy over a day or "
+        "period, use spook__xray_energy_today or spook__energy_report. "
+        "It gives the whole home (`home`), what the meters "
         "place (`placed`) and what they do not (`not_placed`), each room with "
         "how many devices measure there, the rooms where nothing measures, "
         "and the devices that use the most now: only what the energy settings "
@@ -98,8 +102,7 @@ class SpookTool(AbstractSpookTool):
         "row the settings name goes by that name, its device in `device`. "
         "`over` true means the meters "
         "place more than the home uses, measured a moment apart. "
-        f"{ENERGY_COUNTING_DESCRIPTION} Use it to answer 'what uses so much "
-        "power right now' or 'which room uses the most'."
+        f"{ENERGY_COUNTING_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

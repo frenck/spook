@@ -120,7 +120,10 @@ class SpookTool(AbstractSpookTool):
         "Show the weakest links over the air: the routes devices really take "
         "to reach Home Assistant whose strength is weak, or none at all, "
         "the way the networks themselves know them, and the hop where a "
-        "Z-Wave message that did not get there broke. Each link "
+        "Z-Wave message that did not get there broke. Use it when someone "
+        "asks which devices have a poor or weak connection, bad signal or "
+        "RSSI, why a sensor drops out or goes unavailable, or how healthy "
+        "their Zigbee, Z-Wave, Thread or Wi-Fi mesh is. Each link "
         "goes `from` a device `to` the one nearer Home "
         "Assistant, with its `strength` in words and the number it came "
         "from. `behind` names the devices whose route goes over the link, "
@@ -131,9 +134,8 @@ class SpookTool(AbstractSpookTool):
         "the way it came, only how it arrived. A Wi-Fi signal goes the other "
         "way: how well the device hears its access point. `networks` lists every "
         "network that could not be read, and why: those have no links here, "
-        "which is not the same as strong links. Use it to answer questions "
-        "like 'which devices have a poor connection' or 'why does this "
-        "sensor drop out'. A strength is a hint, never a promise: say "
+        "which is not the same as strong links. A strength is a hint, never "
+        "a promise: say "
         "'may drop out', not 'broken'."
     )
     annotations = READ_ONLY

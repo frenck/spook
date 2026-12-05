@@ -130,6 +130,9 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Listen for a trigger, written the way an automation writes it, "
         "for a few seconds, and say whether it fired and what fired it. "
+        "Use it when someone wants to check that a trigger works, whether "
+        "their automation would fire, or try a button, motion sensor or door "
+        "before saving; for the raw events, use spook__event_listen. "
         "Runs nothing and changes nothing; it stops listening when it fires "
         f"or the time is up, at most {MAX_SECONDS} seconds. Use it while the "
         "person does what should fire it, like opening a door. Not firing "

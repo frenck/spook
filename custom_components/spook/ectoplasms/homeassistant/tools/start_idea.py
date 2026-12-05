@@ -421,7 +421,10 @@ class SpookTool(AbstractSpookTool):
     name = "spook__start_idea"
     title = "Start from an idea"
     description = (
-        "Get one idea from spook__list_ideas in full. One with draft true "
+        "Get one idea from spook__list_ideas in full. Use it when someone "
+        "picks an idea and wants to build it, set it up, or turn it into an "
+        "automation or helper for their house; to find ideas, use "
+        "spook__list_ideas. One with draft true "
         "becomes a draft automation, or the options of a helper, filled in "
         "with this house's entities. It saves nothing. Show the draft to the "
         "person first. Then save an automation with spook__save_config, "

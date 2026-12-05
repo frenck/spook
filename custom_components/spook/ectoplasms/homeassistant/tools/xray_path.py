@@ -42,7 +42,10 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Show how one device reaches the rest of the home: the chain up "
         "from the device to the hub it all ends at, the way Home "
-        "Assistant's registry has it. From a part to the device it is part "
+        "Assistant's registry has it. Use it when someone asks how a device "
+        "reaches Home Assistant, which coordinator, bridge or router it is "
+        "on, or what its Zigbee, Z-Wave or Thread route through the mesh is. "
+        "From a part to the device it is part "
         "of, from a device to what it connects through, like a Zigbee "
         "sensor to its coordinator. `chain` lists the devices in order, "
         "starting with this one, and `links` the link between each two: "
@@ -64,10 +67,7 @@ class SpookTool(AbstractSpookTool):
         "`spook__xray_weak_links` lists the hop where that Z-Wave message "
         "broke, when Z-Wave says, if it is among the weakest it returns. "
         f"{NETWORKS_DESCRIPTION} {KNOWN_DESCRIPTION} {MEASURED_DESCRIPTION} "
-        f"{NODE_DESCRIPTION} "
-        "Use it to answer "
-        "questions like 'how does this sensor reach Home Assistant' or "
-        "'which coordinator is this on'."
+        f"{NODE_DESCRIPTION}"
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
