@@ -10,7 +10,7 @@ import probatio
 from homeassistant.components.logger.const import DOMAIN
 from homeassistant.helpers.llm import ToolAnnotations, ToolResult
 
-from ....llm_tools import AbstractSpookTool, error
+from ....llm_tools import DATA_TOOLS, AbstractSpookTool, error
 from ..debug_session import (
     DEFAULT_MINUTES,
     MAX_LINES,
@@ -128,6 +128,11 @@ class SpookTool(AbstractSpookTool):
                     f"Home Assistant knows no integration {domain}. Nothing "
                     "was turned up."
                 )
+
+        # Spook may have unloaded while the loggers were looked up. A session
+        # started now would have nobody to turn it down but its timer.
+        if DATA_TOOLS not in hass.data:
+            return error("Spook unloaded meanwhile. Nothing was turned up.")
 
         session = async_debug_session(hass)
         added = session.async_start(loggers, args["minutes"])

@@ -14,6 +14,7 @@ from pytest_homeassistant.common import (
     mock_platform,
 )
 
+from homeassistant.components.config.llm import _resolve_short_flow_id
 from homeassistant.components.homeassistant.exposed_entities import (
     async_expose_entity,
 )
@@ -26,6 +27,7 @@ from homeassistant.helpers import (
 )
 from homeassistant.setup import async_setup_component
 
+from custom_components.spook.config_entry_tools import find_flow
 from custom_components.spook.xray import DATA_XRAY
 from custom_components.spook.xray_usage import DATA_XRAY_USAGE
 import pytest
@@ -333,7 +335,7 @@ async def test_discoveries_that_wait(
     assert result.data["total"] == 0
     assert result.data["discovered"] == [
         {
-            "flow_id": found["flow_id"],
+            "flow_id": f"gadget:{found['flow_id'][-4:]}",
             "integration": "gadget",
             "integration_name": "gadget",
             "title": "Desk gadget",
@@ -341,6 +343,15 @@ async def test_discoveries_that_wait(
         }
     ]
     assert "spook__ignore_discovery" in result.data["discovered_next"]
+
+    # The short ID is one config__configure_flow and spook__ignore_discovery
+    # take, and it is this discovery.
+    short_id = result.data["discovered"][0]["flow_id"]
+    _, flow = _resolve_short_flow_id(hass, short_id)
+    assert flow["flow_id"] == found["flow_id"]
+    ignorable = find_flow(hass, short_id)
+    assert ignorable is not None
+    assert ignorable["flow_id"] == found["flow_id"]
     # Asking sets nothing up, and closes nothing.
     assert {
         flow["context"]["source"]

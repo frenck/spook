@@ -239,13 +239,17 @@ async def async_subscribed(
     hass: HomeAssistant,
     topic_filters: list[str],
     received: Callable[[ReceiveMessage], None],
+    *,
+    confirm_timeout: float | None = None,
 ) -> AsyncIterator[None]:
     """Subscribe to each filter, and wait for the broker to confirm them.
 
     What the broker sends comes in raw, as bytes, at `received`, from the
     moment of subscribing until the block ends. Unsubscribed again
     afterwards, also when something fails or the caller is stopped.
-    Raises `NotConfirmedError` when the broker did not confirm in time.
+    Raises `NotConfirmedError` when the broker did not confirm in time:
+    within `confirm_timeout` seconds when given, otherwise as long as Home
+    Assistant could take for these filters.
 
     Home Assistant also tells a subscription is done when the broker did
     not answer it in time, and there is no telling the two apart.
@@ -286,9 +290,9 @@ async def async_subscribed(
                 for qos in _QOS_LEVELS
             )
 
-        _, unconfirmed = await asyncio.wait(
-            confirmations, timeout=_CONFIRM_TIMEOUT * (len(topic_filters) + 1)
-        )
+        if confirm_timeout is None:
+            confirm_timeout = _CONFIRM_TIMEOUT * (len(topic_filters) + 1)
+        _, unconfirmed = await asyncio.wait(confirmations, timeout=confirm_timeout)
         if unconfirmed:
             raise NotConfirmedError(
                 ", ".join(confirmations[confirmation] for confirmation in unconfirmed)

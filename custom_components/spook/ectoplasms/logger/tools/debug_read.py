@@ -28,7 +28,8 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Return the log lines spook__debug_start captured, oldest first: "
         "time, logger, level, message and exception text, each cut short "
-        "when long. Pass since with the marker the previous read returned to "
+        "when long. Obvious secrets in them, like a login in a URL, an "
+        "authorization header or a token, are redacted. Pass since with the marker the previous read returned to "
         "get only what came after it. missed counts lines after that marker "
         "the session let go to stay small before they were read, dropped "
         "all it let go. With stop true it turns "

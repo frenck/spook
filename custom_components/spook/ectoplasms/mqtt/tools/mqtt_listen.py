@@ -37,6 +37,12 @@ if TYPE_CHECKING:
 # Enough for a bridge and a device or two, the way people look at MQTT.
 MAX_TOPICS: Final = 10
 
+# How long the broker may take to confirm the subscriptions, at most. The
+# action that clears retained messages waits as long as Home Assistant
+# could; a conversation cannot. What confirming takes comes off the window,
+# so the whole call stays within the time a listening tool may take.
+_CONFIRM_TIMEOUT: Final = 15
+
 
 def _payload(payload: bytes | str) -> Any:
     """Return a payload the way a model can read it.
@@ -131,7 +137,9 @@ class SpookTool(AbstractSpookTool):
         "bridge says, or whether a message arrives at all. The call blocks "
         f"for the whole window, at most {MAX_SECONDS} seconds: tell the "
         "person before calling, so they press the button or open the door "
-        "while it listens. Retained messages the broker sends right after "
+        "while it listens. A broker slow to confirm the subscription takes "
+        "that time off the window, and seconds in the answer says how long "
+        "it listened. Retained messages the broker sends right after "
         "subscribing are left out unless retained is true; "
         "spook__mqtt_clear_retained lists and clears those. A filter like # "
         "works, but a busy broker fills the limit at once: aim at a topic. "
@@ -225,13 +233,21 @@ class SpookTool(AbstractSpookTool):
             else:
                 more += 1
 
+        # Waiting for the broker counts in the most a call may take.
+        deadline = hass.loop.time() + MAX_SECONDS
         try:
-            async with async_subscribed(hass, topic_filters, _async_received):
-                await asyncio.sleep(args["seconds"])
+            async with async_subscribed(
+                hass,
+                topic_filters,
+                _async_received,
+                confirm_timeout=_CONFIRM_TIMEOUT,
+            ):
+                seconds = max(0, min(args["seconds"], deadline - hass.loop.time()))
+                await asyncio.sleep(seconds)
         except NotConfirmedError as err:
             return error(
                 f"The MQTT broker did not confirm the subscription to "
                 f"{err.topic_filters} in time, so nothing was listened to."
             )
 
-        return ToolResult(data=_answer(heard, more, skipped, args["seconds"]))
+        return ToolResult(data=_answer(heard, more, skipped, seconds))

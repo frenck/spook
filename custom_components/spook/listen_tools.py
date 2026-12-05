@@ -19,9 +19,9 @@ from .house_diagnostics import short_key, without_secrets
 DEFAULT_SECONDS: Final = 10
 
 # Long enough to walk to the front door and open it. Shorter than the
-# minute an MCP client commonly gives a call before it gives up, with room
-# for subscribing first. And a conversation waits for the answer, and so
-# does the person in it.
+# minute an MCP client commonly gives a call before it gives up, and the
+# time subscribing takes counts in it. And a conversation waits for the
+# answer, and so does the person in it.
 MAX_SECONDS: Final = 45
 
 SECONDS_ARGUMENT: Final = probatio.All(
@@ -37,9 +37,19 @@ _MANY_ITEMS: Final = 20
 _DEEP: Final = 4
 
 # A lock or an alarm takes its code as `code`, and the call carrying it is
-# on the event bus like any other. It is not a word the secrets check
-# knows: there, `code` is mostly a country or an error.
-_CODE: Final = "code"
+# on the event bus like any other. Z-Wave JS sets a user code as `usercode`,
+# ZHA as `user_code`, and other locks say `passcode`, `access_code` or
+# `pin_code`. None of them is a word the secrets check knows: there, `code`
+# is mostly a country or an error. So these names only, whole, compared
+# without case and separators: `userCode` goes, `code_slot` stays readable.
+_CODES: Final = frozenset(
+    {"code", "usercode", "passcode", "accesscode", "pin", "pincode"}
+)
+
+
+def _is_code(key: str) -> bool:
+    """Return whether a key is one a lock or an alarm takes a code under."""
+    return key.casefold().replace("_", "").replace("-", "") in _CODES
 
 
 def _shortened_text(text: str) -> str:
@@ -61,7 +71,7 @@ def _shortened(value: Any, depth: int) -> Any:
         items = list(value.items())
         shortened = {
             short_key(key): REDACTED
-            if key.casefold() == _CODE and item is not None
+            if _is_code(key) and item is not None
             else _shortened(item, depth + 1)
             for key, item in items[:_MANY_ITEMS]
         }

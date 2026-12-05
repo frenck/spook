@@ -102,6 +102,12 @@ def _break() -> None:
     raise ValueError(message)
 
 
+def _fail_request() -> None:
+    """Raise, with the header of the request that failed in the message."""
+    message = "Authorization: Bearer abcdef123456"
+    raise ValueError(message)
+
+
 def levels() -> dict[str, int]:
     """Return the level set on each logger of the integration."""
     return {name: logging.getLogger(name).level for name in LOGGERS}
@@ -276,6 +282,59 @@ async def test_reverts_on_unload(
     for name in LOGGERS:
         assert capture_handlers(name) == []
     assert debug_session.DATA_DEBUG_SESSION not in hass.data
+
+
+async def test_unloaded_while_looking_up(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    put_away: CALLBACK_TYPE,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Spook gone while the loggers were looked up: nothing is turned up."""
+    before = levels()
+    look_up = debug_start.async_loggers_of
+
+    async def _unload_meanwhile(hass: HomeAssistant, domain: str) -> set[str]:
+        loggers = await look_up(hass, domain)
+        put_away()
+        return loggers
+
+    monkeypatch.setattr(debug_start, "async_loggers_of", _unload_meanwhile)
+
+    result = await async_call_tool(
+        hass, START, hass_admin_user, integrations=["ghostbox"]
+    )
+
+    assert result.error
+    assert "unloaded" in result.data["error"]
+    assert levels() == before
+    for name in LOGGERS:
+        assert capture_handlers(name) == []
+    assert debug_session.DATA_DEBUG_SESSION not in hass.data
+
+
+@pytest.mark.usefixtures("put_away")
+async def test_secrets_in_lines_redacted(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """A login, a token or a header a library logs never goes to a model."""
+    await async_call_tool(hass, START, hass_admin_user, loggers=[LIBRARY])
+    logger = logging.getLogger(LIBRARY)
+    logger.debug("GET http://admin:hunter2@192.168.1.2/api?access_token=s3cr3t")
+    try:
+        _fail_request()
+    except ValueError:
+        logger.exception("Request failed")
+
+    result = await async_call_tool(hass, READ, hass_admin_user)
+
+    [request, failure] = result.data["lines"]
+    assert request["message"] == (
+        "GET http://**REDACTED**@192.168.1.2/api?access_token=**REDACTED**"
+    )
+    assert "Authorization: **REDACTED**" in failure["exception"]
+    for secret in ("hunter2", "s3cr3t", "abcdef123456"):
+        assert secret not in str(result.data)
 
 
 @pytest.mark.usefixtures("put_away")

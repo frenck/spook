@@ -6,7 +6,11 @@ from __future__ import annotations
 import asyncio
 from typing import TYPE_CHECKING, Any
 
-from homeassistant.const import EVENT_CALL_SERVICE, EVENT_STATE_CHANGED
+from homeassistant.const import (
+    EVENT_CALL_SERVICE,
+    EVENT_STATE_CHANGED,
+    EVENT_STATE_REPORTED,
+)
 from homeassistant.core import Context
 
 from custom_components.spook.ectoplasms.homeassistant.tools.event_listen import (
@@ -33,6 +37,7 @@ KNOCKS = 5
 LIMIT = 2
 
 REDACTED = "**REDACTED**"
+CODE_SLOT = 3
 LONG_NOTE = "x" * 500
 
 
@@ -215,6 +220,144 @@ async def test_secrets_redacted_and_long_values_cut(
     assert service_data["note"].endswith(f"({len(LONG_NOTE)} characters)")
     assert "1234" not in str(result.data)
     assert "hunter2" not in str(result.data)
+
+
+async def test_lock_codes_redacted(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Every name a lock takes a code under is redacted; a code slot is not."""
+
+    def _set_codes() -> None:
+        hass.bus.async_fire(
+            EVENT_CALL_SERVICE,
+            {
+                "domain": "zwave_js",
+                "service": "set_lock_usercode",
+                "service_data": {
+                    "entity_id": "lock.front_door",
+                    "code_slot": CODE_SLOT,
+                    "usercode": "1111",
+                    "user_code": "2222",
+                    "userCode": "3333",
+                    "passcode": "4444",
+                    "access_code": "5555",
+                    "pin_code": "6666",
+                    "PIN": "7777",
+                },
+            },
+        )
+
+    result = await _listening(
+        hass, call, hass_admin_user, _set_codes, event_types=[EVENT_CALL_SERVICE]
+    )
+
+    service_data = result.data["events"][0]["data"]["service_data"]
+    assert service_data["code_slot"] == CODE_SLOT
+    for name in (
+        "usercode",
+        "user_code",
+        "userCode",
+        "passcode",
+        "access_code",
+        "pin_code",
+        "PIN",
+    ):
+        assert service_data[name] == REDACTED, name
+    for code in ("1111", "2222", "3333", "4444", "5555", "6666", "7777"):
+        assert code not in str(result.data)
+
+
+async def test_password_text_redacted(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """The state of a text in password mode, and what it is set to, are hidden."""
+    hass.states.async_set("input_text.wifi", "old-secret", {"mode": "password"})
+    hass.states.async_set("text.door", "1234", {"mode": "password"})
+    hass.states.async_set("input_text.note", "milk", {"mode": "text"})
+
+    def _type() -> None:
+        hass.states.async_set("input_text.wifi", "new-secret", {"mode": "password"})
+        hass.states.async_set("input_text.note", "eggs", {"mode": "text"})
+        for domain, entity_id, value in (
+            ("input_text", "input_text.wifi", "new-secret"),
+            ("text", ["text.door"], "4321"),
+            ("input_text", "input_text.note", "eggs"),
+        ):
+            hass.bus.async_fire(
+                EVENT_CALL_SERVICE,
+                {
+                    "domain": domain,
+                    "service": "set_value",
+                    "service_data": {"entity_id": entity_id, "value": value},
+                },
+            )
+        # Aimed at an area: nobody can tell which texts that reaches.
+        hass.bus.async_fire(
+            EVENT_CALL_SERVICE,
+            {
+                "domain": "text",
+                "service": "set_value",
+                "service_data": {"area_id": "hallway", "value": "9999"},
+            },
+        )
+
+    result = await _listening(
+        hass,
+        call,
+        hass_admin_user,
+        _type,
+        event_types=[EVENT_STATE_CHANGED, EVENT_CALL_SERVICE],
+    )
+
+    wifi, note, *calls = (heard["data"] for heard in result.data["events"])
+    assert wifi["old_state"] == REDACTED
+    assert wifi["new_state"] == REDACTED
+    assert note["new_state"] == "eggs"
+    assert [call["service_data"]["value"] for call in calls] == [
+        REDACTED,
+        REDACTED,
+        "eggs",
+        REDACTED,
+    ]
+    for secret in ("old-secret", "new-secret", "1234", "4321", "9999"):
+        assert secret not in str(result.data)
+
+
+async def test_state_reported_needs_an_entity(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """State reports only for the entities named, as Home Assistant demands."""
+    hass.states.async_set("sensor.power", "100")
+    hass.states.async_set("sensor.other", "5")
+    hass.states.async_set("text.door", "1234", {"mode": "password"})
+
+    refused = await _listening(
+        hass, call, hass_admin_user, lambda: None, event_types=[EVENT_STATE_REPORTED]
+    )
+    assert refused.error
+    assert "entity_id" in refused.data["error"]
+
+    def _report_again() -> None:
+        hass.states.async_set("sensor.power", "100")
+        hass.states.async_set("sensor.other", "5")
+        hass.states.async_set("text.door", "1234", {"mode": "password"})
+
+    result = await _listening(
+        hass,
+        call,
+        hass_admin_user,
+        _report_again,
+        event_types=[EVENT_STATE_REPORTED],
+        entity_id=["sensor.power", "text.door"],
+    )
+
+    assert not result.error, result.data
+    power, door = (heard["data"] for heard in result.data["events"])
+    assert power["entity_id"] == "sensor.power"
+    assert power["state"] == "100"
+    assert power["old_last_reported"]
+    assert door["state"] == REDACTED
+    assert "1234" not in str(result.data)
 
 
 async def test_nothing_heard(

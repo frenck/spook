@@ -12,6 +12,7 @@ from homeassistant.core import Context
 from homeassistant.helpers.llm import LLMContext, ToolInput
 
 from custom_components.spook import llm_tools
+from custom_components.spook.ectoplasms.mqtt.tools import mqtt_listen
 from custom_components.spook.ectoplasms.mqtt.tools.mqtt_listen import SpookTool
 import pytest
 
@@ -36,6 +37,11 @@ if TYPE_CHECKING:
 WINDOW = 0.1
 
 BRIDGE_STATE = b'{"state": "online"}'
+
+# The most a call may take, scaled down, and a broker that takes a good
+# part of it to confirm.
+BUDGET = 1.0
+SLOW_CONFIRM = 0.3
 
 # More than the limit the test asks for: two kept, three only counted.
 SENSORS = 5
@@ -240,15 +246,40 @@ async def test_a_broker_that_does_not_confirm(
     broker.unconfirmed = []
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            "custom_components.spook.ectoplasms.mqtt.retained._CONFIRM_TIMEOUT", 0.01
-        )
+        patch.setattr(mqtt_listen, "_CONFIRM_TIMEOUT", 0.01)
         result = await _call(hass, hass_admin_user, topics=["zigbee2mqtt/#"])
 
     assert result.error
     assert "did not confirm" in result.data["error"]
     assert not _subscribed(client, ["zigbee2mqtt/#"])
     await async_confirm_late(hass, broker)
+
+
+async def test_a_slow_confirmation_comes_off_the_window(
+    hass: HomeAssistant,
+    client: MqttMockHAClient,  # noqa: ARG001 # pylint: disable=unused-argument
+    hass_admin_user: MockUser,
+    broker: FakeBroker,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Subscribing and listening together stay within the most a call takes.
+
+    Scaled down: a call of at most a second, a broker that takes a good
+    part of it to confirm. The whole window asked for no longer fits after.
+    """
+    monkeypatch.setattr(mqtt_listen, "MAX_SECONDS", BUDGET)
+    monkeypatch.setattr(mqtt_listen, "_CONFIRM_TIMEOUT", BUDGET)
+    broker.confirm_delay = SLOW_CONFIRM
+
+    started = hass.loop.time()
+    result = await _call(
+        hass, hass_admin_user, topics=["zigbee2mqtt/#"], seconds=BUDGET
+    )
+    took = hass.loop.time() - started
+
+    assert not result.error, result.data
+    assert result.data["seconds"] <= BUDGET - SLOW_CONFIRM
+    assert took < BUDGET + WINDOW
 
 
 async def test_stops_listening_when_cancelled(

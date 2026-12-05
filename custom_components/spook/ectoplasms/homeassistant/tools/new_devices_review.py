@@ -14,7 +14,7 @@ from homeassistant.components.homeassistant.exposed_entities import (
 )
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.llm import ToolResult
+from homeassistant.helpers.llm import ToolResult, format_short_ids
 from homeassistant.loader import Integration, async_get_integrations
 from homeassistant.util import dt as dt_util
 
@@ -273,10 +273,16 @@ async def _async_review(
 
 
 async def _async_discovered(hass: HomeAssistant, language: str) -> list[JsonObjectType]:
-    """Return the discoveries that wait to be set up, or ignored."""
-    flows = [
-        flow for flow in hass.config_entries.flow.async_progress() if is_discovery(flow)
-    ]
+    """Return the discoveries that wait to be set up, or ignored.
+
+    Each with the short flow ID Home Assistant's own flow tools take, made
+    longer where two flows of an integration end the same.
+    """
+    in_progress = hass.config_entries.flow.async_progress()
+    short_ids = format_short_ids(
+        (flow["handler"], flow["flow_id"]) for flow in in_progress
+    )
+    flows = [flow for flow in in_progress if is_discovery(flow)]
     found = await async_get_integrations(hass, {flow["handler"] for flow in flows})
 
     rows: list[JsonObjectType] = []
@@ -284,7 +290,7 @@ async def _async_discovered(hass: HomeAssistant, language: str) -> list[JsonObje
         integration = found.get(flow["handler"])
         rows.append(
             {
-                "flow_id": flow["flow_id"],
+                "flow_id": short_ids[flow["flow_id"]],
                 "integration": flow["handler"],
                 "integration_name": integration.name
                 if isinstance(integration, Integration)

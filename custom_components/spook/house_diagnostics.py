@@ -148,6 +148,15 @@ def _without_secrets_in_text(text: str) -> str:
     return _QUERY_VALUE.sub(_query_value, text)
 
 
+def text_without_secrets(text: str) -> str:
+    """Return a text, like a log line, without the secrets it can carry.
+
+    The check a text value of diagnostics goes through: logins in URLs,
+    authorization headers, tokens, and query values named like a secret.
+    """
+    return _without_secrets_in_text(text)
+
+
 def _key_without_secrets(key: object, taken: Mapping[str, Any]) -> str:
     """Return a key as text that is safe to show, and not taken yet.
 

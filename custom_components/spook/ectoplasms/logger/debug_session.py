@@ -26,6 +26,7 @@ from homeassistant.loader import IntegrationNotFound, async_get_integration
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ...house_diagnostics import text_without_secrets
 from ...llm_tools import async_on_put_away
 
 if TYPE_CHECKING:
@@ -139,16 +140,19 @@ class CaptureHandler(logging.Handler):
         elif record.exc_text:
             exception = record.exc_text
 
+        # Debug lines are where a library logs the request it sends, login
+        # and token included. Cleaned before it is cut, so a secret is never
+        # half shown.
         self.last_number += 1
         line = CapturedLine(
             number=self.last_number,
             time=dt_util.utc_from_timestamp(record.created),
             logger=record.name,
             level=record.levelname,
-            message=_truncate(message, MAX_MESSAGE),
+            message=_truncate(text_without_secrets(message), MAX_MESSAGE),
             exception=None
             if exception is None
-            else _truncate(exception, MAX_EXCEPTION),
+            else _truncate(text_without_secrets(exception), MAX_EXCEPTION),
         )
         self.lines.append(line)
         self.size += line.size

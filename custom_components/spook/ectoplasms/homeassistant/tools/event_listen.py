@@ -3,16 +3,28 @@
 from __future__ import annotations
 
 import asyncio
+from functools import partial
 from typing import TYPE_CHECKING, Any, Final, override
 
 import probatio
 
+from homeassistant.components.diagnostics import REDACTED
 from homeassistant.components.homeassistant import DOMAIN
+from homeassistant.components.text import (
+    ATTR_VALUE,
+    DOMAIN as TEXT_DOMAIN,
+    SERVICE_SET_VALUE,
+    TextMode,
+)
 from homeassistant.const import (
+    ATTR_DOMAIN,
     ATTR_ENTITY_ID,
+    ATTR_MODE,
+    ATTR_SERVICE,
     ATTR_SERVICE_DATA,
     EVENT_CALL_SERVICE,
     EVENT_STATE_CHANGED,
+    EVENT_STATE_REPORTED,
     MATCH_ALL,
     MAX_LENGTH_EVENT_EVENT_TYPE,
 )
@@ -40,28 +52,51 @@ if TYPE_CHECKING:
 # automation it triggers, the actions that runs, the states they change.
 MAX_EVENT_TYPES: Final = 20
 
+# A text helper or a text entity in password mode holds the password as its
+# state, and is set by a call that carries it as `value`. Both say so with
+# the same mode attribute, and the same word in it.
+_TEXT_DOMAINS: Final = frozenset({"input_text", TEXT_DOMAIN})
 
-def _entity_ids(event: Event[Mapping[str, Any]]) -> set[str]:
+
+def _is_password(state: State | None) -> bool:
+    """Return whether a state is that of a text in password mode."""
+    return state is not None and state.attributes.get(ATTR_MODE) == TextMode.PASSWORD
+
+
+def _state_value(state: State | None) -> str | None:
+    """Return the value of a state, unless it is a password."""
+    if state is None:
+        return None
+    if _is_password(state):
+        return REDACTED
+    return state.state
+
+
+def _entity_ids_in(entity_ids: Any) -> set[str]:
+    """Return the entity IDs in a value that names one, or a list of them."""
+    if isinstance(entity_ids, str):
+        return {entity_ids}
+    if isinstance(entity_ids, list | tuple):
+        return {entity_id for entity_id in entity_ids if isinstance(entity_id, str)}
+    return set()
+
+
+def _entity_ids(event_type: str, data: Mapping[str, Any]) -> set[str]:
     """Return the entities an event is about, as far as its data says.
 
     Most events name one under `entity_id`, some a list. An action call
     names them in the data it was called with, where they are just as much
     what the call is about.
     """
-    named: list[Any] = [event.data.get(ATTR_ENTITY_ID)]
-    if event.event_type == EVENT_CALL_SERVICE and isinstance(
-        service_data := event.data.get(ATTR_SERVICE_DATA), dict
+    named: list[Any] = [data.get(ATTR_ENTITY_ID)]
+    if event_type == EVENT_CALL_SERVICE and isinstance(
+        service_data := data.get(ATTR_SERVICE_DATA), dict
     ):
         named.append(service_data.get(ATTR_ENTITY_ID))
 
     found: set[str] = set()
     for entity_ids in named:
-        if isinstance(entity_ids, str):
-            found.add(entity_ids)
-        elif isinstance(entity_ids, list | tuple):
-            found.update(
-                entity_id for entity_id in entity_ids if isinstance(entity_id, str)
-            )
+        found |= _entity_ids_in(entity_ids)
     return found
 
 
@@ -83,26 +118,74 @@ def _state_change(data: Mapping[str, Any]) -> dict[str, Any]:
             if old.attributes.get(name) != new.attributes.get(name)
         }
 
+    # A password that is set, or changes its mode either way, stays hidden
+    # on both sides: the side in text mode is the same text.
+    if _is_password(old) or _is_password(new):
+        return {
+            "entity_id": data.get(ATTR_ENTITY_ID),
+            "old_state": None if old is None else REDACTED,
+            "new_state": None if new is None else REDACTED,
+            "changed_attributes": changed,
+        }
+
     return {
         "entity_id": data.get(ATTR_ENTITY_ID),
-        "old_state": old.state if old is not None else None,
-        "new_state": new.state if new is not None else None,
+        "old_state": _state_value(old),
+        "new_state": _state_value(new),
         "changed_attributes": changed,
     }
 
 
-def _heard(event: Event[Mapping[str, Any]]) -> dict[str, Any]:
+def _state_report(data: Mapping[str, Any]) -> dict[str, Any]:
+    """Return a state report: an entity that said the same state again."""
+    return {
+        "entity_id": data.get(ATTR_ENTITY_ID),
+        "state": _state_value(data.get("new_state")),
+        "old_last_reported": data.get("old_last_reported"),
+    }
+
+
+def _action_call(hass: HomeAssistant, data: Mapping[str, Any]) -> Mapping[str, Any]:
+    """Return an action call, without the password a text is set to.
+
+    Only the entities it names by ID can be looked at. A call aimed at an
+    area or a device could reach a password too, so without an entity ID
+    the value goes as well.
+    """
+    service_data = data.get(ATTR_SERVICE_DATA)
+    if (
+        data.get(ATTR_DOMAIN) not in _TEXT_DOMAINS
+        or data.get(ATTR_SERVICE) != SERVICE_SET_VALUE
+        or not isinstance(service_data, dict)
+        or ATTR_VALUE not in service_data
+    ):
+        return data
+
+    entity_ids = _entity_ids_in(service_data.get(ATTR_ENTITY_ID))
+    if entity_ids and not any(
+        _is_password(hass.states.get(entity_id)) for entity_id in entity_ids
+    ):
+        return data
+
+    return {**data, ATTR_SERVICE_DATA: {**service_data, ATTR_VALUE: REDACTED}}
+
+
+def _heard(hass: HomeAssistant, event: Event[Mapping[str, Any]]) -> dict[str, Any]:
     """Return an event compact: when, what, where from, who, and its data."""
     context = {
         "id": event.context.id,
         "user_id": event.context.user_id,
         "parent_id": event.context.parent_id,
     }
-    data = (
-        _state_change(event.data)
-        if event.event_type == EVENT_STATE_CHANGED
-        else event.data
-    )
+    data: Mapping[str, Any]
+    if event.event_type == EVENT_STATE_CHANGED:
+        data = _state_change(event.data)
+    elif event.event_type == EVENT_STATE_REPORTED:
+        data = _state_report(event.data)
+    elif event.event_type == EVENT_CALL_SERVICE:
+        data = _action_call(hass, event.data)
+    else:
+        data = event.data
     return {
         "time": dt_util.as_local(event.time_fired).isoformat(timespec="milliseconds"),
         "event_type": event.event_type,
@@ -161,9 +244,10 @@ class SpookTool(AbstractSpookTool):
         f"whole window, at most {MAX_SECONDS} seconds: tell the person "
         "before calling, so they press the button or open the door while it "
         "listens. Name the event types: listening for every event at once "
-        "is refused. Long values are cut, and what looks like a secret, a "
-        "password or a lock code, is redacted. Changes nothing. Nothing "
-        "heard only says nothing fired in that window."
+        "is refused, and state_reported needs an entity_id. Long values are "
+        "cut, and what looks like a secret, a password, a lock code or the "
+        "text of a helper in password mode, is redacted. Changes nothing. "
+        "Nothing heard only says nothing fired in that window."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
@@ -216,28 +300,54 @@ class SpookTool(AbstractSpookTool):
             except probatio.Invalid as err:
                 return error(f"Not a valid entity ID: {err}")
 
+        # Home Assistant only lets a listener hear state reports with a
+        # filter: they come every time anything says its state again, which
+        # in a house is all the time.
+        if EVENT_STATE_REPORTED in event_types and entity_ids is None:
+            return error(
+                "state_reported needs an entity_id: it fires every time an "
+                "entity reports a state that did not change, and Home "
+                "Assistant only lets a listener hear it for the entities it "
+                "names. Name the entities, or listen for state_changed."
+            )
+
         limit: int = args["limit"]
         heard: list[dict[str, Any]] = []
         more = 0
 
         @callback
+        def _async_about_entities(event_type: str, data: Mapping[str, Any]) -> bool:
+            """Return whether an event is about the entities asked for.
+
+            Asked by the event bus before the event is made, with its data
+            only, so the event type comes along from here.
+            """
+            return entity_ids is not None and bool(
+                entity_ids & _entity_ids(event_type, data)
+            )
+
+        @callback
         def _async_heard(event: Event[Mapping[str, Any]]) -> None:
             """Keep an event, up to the limit; after that, count it."""
             nonlocal more
-            if entity_ids is not None and not entity_ids & _entity_ids(event):
-                return
 
             # Made compact right away: two full states are not something to
             # hold on to for a minute, and what is only counted costs nothing.
             if len(heard) < limit:
-                heard.append(_heard(event))
+                heard.append(_heard(hass, event))
             else:
                 more += 1
 
         stop: list[CALLBACK_TYPE] = []
         try:
             stop.extend(
-                hass.bus.async_listen(event_type, _async_heard)
+                hass.bus.async_listen(
+                    event_type,
+                    _async_heard,
+                    event_filter=None
+                    if entity_ids is None
+                    else partial(_async_about_entities, event_type),
+                )
                 for event_type in event_types
             )
             await asyncio.sleep(args["seconds"])
