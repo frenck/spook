@@ -709,6 +709,23 @@ def test_namespace_set_blocks_take_no_steps_of_their_own() -> None:
     assert entity_ids_in_template(template) == {"light.kitchen"}
 
 
+def test_a_long_chain_of_members_keeps_the_rest_of_the_reading() -> None:
+    """Test a name given a member of itself, over and over, loses nothing else.
+
+    Worked out one member deeper each time, what the member at the end is
+    called on would go past Python's recursion limit, and the template would
+    not be read at all. Past `_FOLLOWING_LIMIT` it is a doubt instead:
+    `test_template_sureness`.
+    """
+    template = (
+        "{{ states('light.kitchen') }}{% set t = trigger %}"
+        + "{% set t = t.a %}" * 1000
+        + "{{ t.lower() }}"
+    )
+
+    assert entity_ids_in_template(template) == {"light.kitchen"}
+
+
 def test_a_namespace_set_block_keeps_what_the_new_namespace_holds() -> None:
     """Test a set block after a new namespace keeps its value, not the old one's."""
     template = (

@@ -444,6 +444,14 @@ def test_a_list_joined_with_itself_is_read_in_time() -> None:
     assert time.perf_counter() - started < SECONDS_TO_READ
 
 
+def test_a_member_further_than_the_reader_follows_is_a_doubt() -> None:
+    """Test a member of a member of ..., past `_FOLLOWING_LIMIT`, may be anything."""
+    template = "{% set t = trigger %}" + "{% set t = t.a %}" * 1000
+    template += "{{ t.lower() }}"
+
+    assert unsure_in_template(template, frozenset()) == {UNSURE_WORKED_OUT}
+
+
 def test_a_get_default_called_on_over_and_over_is_read_in_time() -> None:
     """Test a `.get()` default called on over and over reads fast.
 
@@ -679,6 +687,16 @@ def test_a_get_default_called_on_over_and_over_is_read_in_time() -> None:
         # Items handed on in lists of their own: `| first` gives a list.
         "{{ states(['light.a'] | batch(1) | first | first) }}",
         "{{ states(['light.a'] | slice(1) | first | first) }}",
+        # A membership in a default a call runs, by a written or worked out
+        # attribute.
+        (
+            "{% macro m(a=groups | selectattr('attributes.entity_id', 'contains',"
+            " 'light.a') | list) %}{{ a | count }}{% endmacro %}{{ m() }}"
+        ),
+        (
+            "{% macro m(a=groups | selectattr(which, 'contains', 'light.a') | list) %}"
+            "{{ a | count }}{% endmacro %}{{ m() }}"
+        ),
         "{% macro m(returns) %}{% do returns(true) %}{% endmacro %}{{ m(*[f]) }}",
         # What `autoescape` works out, and a recursive loop run again.
         "{% autoescape spooky() %}x{% endautoescape %}",

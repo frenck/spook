@@ -966,6 +966,9 @@ _COPY = "copy"
 _NAMESPACE = "namespace"
 # What may be anything at all, for `_written_holder`.
 _ANYTHING = "anything"
+# What a container holds further than the reader follows: `_held_under`.
+# Told apart by identity: as a list, it holds nothing.
+_BEYOND_THE_LIMIT = nodes.List([])
 # What makes one mapping of several, the later ones over the earlier.
 _COMBINE = "combine"
 
@@ -2307,6 +2310,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         # The macros turned into a function and called where it is written:
         # `(m | as_function)(...)`, not among `_calls`.
         self._called_inline: set[str] = set()
+        # How many `_held_under` are working something out inside each other.
+        self._holding_depth = 0
         # The macro parameters a call may hand what is not known where the
         # macro is written, by identity: `_written_holder`.
         self._unsettled: dict[int, _Env] = {}
@@ -3372,7 +3377,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         waiting = [(node, env)]
         while waiting:
             value, where = waiting.pop()
-            if (
+            if value is _BEYOND_THE_LIMIT or (
                 isinstance(value, nodes.Name)
                 and (record := _in_force(value.name, where)) is not None
                 and self._unsettled.get(id(record)) is record
@@ -3545,17 +3550,26 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         asked = (id(node), id(env), key, keys)
         if (known := self._held.get(asked)) is not None and known[0] is node:
             return known[1]
+        if self._holding_depth >= _FOLLOWING_LIMIT:
+            # A member of a member of ..., further than the reader follows:
+            # it may hold anything. Not kept, so a shorter way there still
+            # gets its own answer.
+            return [(_BEYOND_THE_LIMIT, None)]
 
         # Asked again while working this out, it holds nothing more.
         self._held[asked] = (node, [])
-        # Once per node and names in force: `t + t`, over and over, would
-        # double the list each time.
-        held = list(
-            {
-                (id(value), id(where)): (value, where)
-                for value, where in self._look_under(node, key, env, keys=keys)
-            }.values()
-        )
+        self._holding_depth += 1
+        try:
+            # Once per node and names in force: `t + t`, over and over, would
+            # double the list each time.
+            held = list(
+                {
+                    (id(value), id(where)): (value, where)
+                    for value, where in self._look_under(node, key, env, keys=keys)
+                }.values()
+            )
+        finally:
+            self._holding_depth -= 1
         self._held[asked] = (node, held)
         return held
 
@@ -3604,7 +3618,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         waiting = [(node, env)]
         while waiting:
             value, where = waiting.pop()
-            if (
+            if value is _BEYOND_THE_LIMIT:
+                held.append((value, where))
+            elif (
                 written := self._held_in_written(value, key, where, keys=keys)
             ) is not None:
                 held.extend(written)
@@ -4450,7 +4466,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 continue
             seen.add((id(sliced), id(where)))
 
-            if _is_text(sliced):
+            if _is_text(sliced) or sliced is _BEYOND_THE_LIMIT:
                 return True
             waiting.extend(self._stands_for(sliced, where))
 
@@ -5831,18 +5847,19 @@ def _looks_up_the_body(node: nodes.Filter) -> str | None:
 def _selects_by_entity_id(node: nodes.Filter) -> bool:
     """Return whether `selectattr` or `rejectattr` holds entity IDs against a value.
 
-    `selectattr('entity_id', 'eq', 'light.a')`.
+    `selectattr('entity_id', 'eq', 'light.a')`, or whether a list of them
+    holds one: `selectattr('attributes.entity_id', 'contains', 'light.a')`.
     """
-    return (
-        node.name in _SELECTING_BY_ATTRIBUTE
-        and len(node.args) >= 2  # noqa: PLR2004
-        and (
-            # Or one worked out when it renders, which may be one of them.
-            (attribute := _string(node.args[0])) is None
-            or attribute in _ENTITY_ID_ATTRIBUTES
-        )
-        and _string(node.args[1]) in _TESTS_AS_OPERATORS
+    if node.name not in _SELECTING_BY_ATTRIBUTE or len(node.args) < 2:  # noqa: PLR2004
+        return False
+
+    # An attribute worked out when it renders may be any of them.
+    attribute, test = _string(node.args[0]), _string(node.args[1])
+    compares = test in _TESTS_AS_OPERATORS and (
+        attribute is None or attribute in _ENTITY_ID_ATTRIBUTES
     )
+    holds = test == _CONTAINS_TEST and (attribute is None or attribute in _MEMBERS)
+    return compares or holds
 
 
 def _runs_on_each(node: nodes.Filter) -> str | None:
