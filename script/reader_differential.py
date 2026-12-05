@@ -1,10 +1,11 @@
 """Compare what Spook's template readers say on two versions of Spook.
 
 The repairs, the checks and X-ray all lean on the readers in
-`template_reading.py`. A change meant for one of them can change what the
-others are told, and their own tests do not always notice. So this reads
-every template and every configuration the tests hold with both versions,
-asks every reader about each of them, and lists every answer that differs.
+`template_reading.py`, and X-ray on its doubt in `template_doubt.py` too.
+A change meant for one of them can change what the others are told, and
+their own tests do not always notice. So this reads every template and
+every configuration the tests hold with both versions, asks every reader
+about each of them, and lists every answer that differs.
 
     uv run python script/reader_differential.py BASE HEAD
 
@@ -25,6 +26,7 @@ import ast
 import asyncio
 from dataclasses import fields, is_dataclass
 import hashlib
+import importlib
 import inspect
 import json
 import os
@@ -33,12 +35,16 @@ import pickle
 import subprocess
 import sys
 import tempfile
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import yaml
 
 ROOT = Path(__file__).parents[1]
 EXPECTED = ROOT / "script" / "reader_differential_expected.jsonl"
+
+# Where X-ray's doubt lives, next to the readers.
+DOUBT = "custom_components.spook.template_doubt"
 
 # The kinds of registry thing a version knows, for one that does not say.
 REGISTRY_KINDS = ("areas", "floors", "floors_or_areas", "labels")
@@ -320,15 +326,12 @@ def _ordered(value: Any) -> Any:
 
 def _read(tree: Path, work: Path) -> None:
     """Ask every reader of one version about the corpus, and write the answers."""
-    # Imported here, from the version on PYTHONPATH: the comparison itself
-    # never imports Spook.
-    from custom_components.spook import (  # noqa: PLC0415 # pylint: disable=import-outside-toplevel
-        template_reading,
-    )
+    modules = _modules_of_this_version()
+    readers = readers_of(*modules)
 
     # A Spook installed in the environment would win over the tree, and the
     # comparison would compare it with itself.
-    reading_from = Path(template_reading.__file__).resolve()
+    reading_from = Path(modules[0].__file__ or "").resolve()
     if not reading_from.is_relative_to(tree.resolve()):
         sys.exit(f"Spook was imported from {reading_from}, not from {tree}.")
 
@@ -338,19 +341,19 @@ def _read(tree: Path, work: Path) -> None:
     shape = (
         json.loads(shape_file.read_text(encoding="utf-8"))
         if shape_file.exists()
-        else shape_of(template_reading)
+        else shape_of(readers)
     )
 
     answers: dict[str, Any] = {}
     for reader in shape["template_readers"]:
         for template in corpus["templates"]:
             for kind in kinds(reader, shape):
-                answer = ask(template_reading, reader, template, kind)
+                answer = ask(readers, reader, template, kind)
                 answers[_key(reader, kind, template)] = plain(answer, shape["fields"])
     for reader in shape["configuration_readers"]:
         for configuration in corpus["configurations"]:
             for kind in kinds(reader, shape):
-                answer = ask(template_reading, reader, configuration, kind)
+                answer = ask(readers, reader, configuration, kind)
                 answers[_key(reader, kind, configuration)] = plain(
                     answer, shape["fields"]
                 )
@@ -360,34 +363,80 @@ def _read(tree: Path, work: Path) -> None:
     )
 
 
-def shape_of(template_reading: Any) -> dict[str, Any]:
+def _modules_of_this_version() -> list[ModuleType]:
+    """Return the modules of the readers, of the version on PYTHONPATH.
+
+    Imported here: the comparison itself never imports Spook. The doubt
+    X-ray has lives in a module of its own; a version from before that
+    split reads everything from `template_reading`.
+    """
+    from custom_components.spook import (  # noqa: PLC0415 # pylint: disable=import-outside-toplevel
+        template_reading,
+    )
+
+    modules = [template_reading]
+    try:
+        modules.append(importlib.import_module(DOUBT))
+    except ModuleNotFoundError as error:
+        if error.name != DOUBT:
+            raise
+    return modules
+
+
+def readers_of(*modules: ModuleType) -> SimpleNamespace:
+    """Return the functions and classes of a version, from each of its modules.
+
+    By name, wherever they live: a reader that moves to another module is
+    the same reader. Only what a module defines itself, not what it imports
+    from another. A name two modules both define is a move half done: which
+    of the two answers would be chance, so it stops the comparison.
+    """
+    found: dict[str, Any] = {}
+    for module in modules:
+        for name, member in vars(module).items():
+            if not (inspect.isfunction(member) or inspect.isclass(member)):
+                continue
+            if member.__module__ != module.__name__:
+                continue
+            if name in found:
+                message = (
+                    f"{name} is in both {found[name].__module__} and "
+                    f"{module.__name__}: finish the move."
+                )
+                raise ValueError(message)
+            found[name] = member
+    return SimpleNamespace(
+        **found,
+        REGISTRY_LOOKUPS=getattr(modules[0], "_REGISTRY_LOOKUPS", None),
+    )
+
+
+def shape_of(readers: SimpleNamespace) -> dict[str, Any]:
     """Return the readers a version has, and the fields of what they answer with."""
-    readers = sorted(
+    names = sorted(
         name
-        for name, function in inspect.getmembers(template_reading, inspect.isfunction)
-        if function.__module__ == template_reading.__name__ and not name.startswith("_")
+        for name, function in vars(readers).items()
+        if inspect.isfunction(function) and not name.startswith("_")
     )
     return {
         "template_readers": [
             name
-            for name in readers
+            for name in names
             if name.endswith(("_in_template", "_in_reading"))
             or name in OTHER_TEMPLATE_READERS
         ],
         "configuration_readers": [
             name
-            for name in readers
+            for name in names
             if name.endswith("_in_configuration") or name in OTHER_CONFIGURATION_READERS
         ],
         "fields": {
             name: [field.name for field in fields(kind)]
-            for name, kind in inspect.getmembers(template_reading, inspect.isclass)
-            if is_dataclass(kind) and kind.__module__ == template_reading.__name__
+            for name, kind in vars(readers).items()
+            if inspect.isclass(kind) and is_dataclass(kind)
         },
         # Every kind a registry lookup knows: one left out is never compared.
-        "registry_kinds": sorted(
-            getattr(template_reading, "_REGISTRY_LOOKUPS", None) or REGISTRY_KINDS
-        ),
+        "registry_kinds": sorted(readers.REGISTRY_LOOKUPS or REGISTRY_KINDS),
     }
 
 
@@ -408,13 +457,13 @@ def reader_name(reader: str, kind: str | None) -> str:
     return f"{reader}({kind})" if kind else reader
 
 
-def ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> Any:
+def ask(readers: SimpleNamespace, reader: str, value: Any, kind: str | None) -> Any:
     """Return what one reader says about a template or configuration.
 
     A reader that is gone, or fails, answers with that: a version where it
     fails differs from one where it does not.
     """
-    function = getattr(template_reading, reader, None)
+    function = getattr(readers, reader, None)
     if function is None:
         return "no such reader"
 
@@ -424,7 +473,7 @@ def ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> Any
     try:
         if "reading" in takes:
             # A reader of what a template reads: asked about its reading.
-            reading = template_reading.read_template(value, frozenset())
+            reading = readers.read_template(value, frozenset())
             answer = function(reading, *([kind] if kind is not None else []))
         elif kind is not None:
             answer = function(value, kind, frozenset())

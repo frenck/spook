@@ -25,6 +25,7 @@ from .entity_filtering import (
     split_comma_separated_entity_ids,
 )
 from .reference_extraction import is_pattern_reference
+from .template_doubt import unsure_in_template
 from .template_reading import (
     device_ids_in_reading,
     entity_ids_in_reading,
@@ -32,7 +33,6 @@ from .template_reading import (
     not_entity_ids_in_reading,
     read_template,
     registry_lookups_in_reading,
-    unsure_in_template,
     whole_literal_lookups,
 )
 
@@ -709,7 +709,7 @@ def unsure_in_markdown(node: Any) -> frozenset[str]:
     """Return why part of what the markdown cards in a dashboard node use is not told.
 
     Their templates read whole, like `states.light | count`, or a lookup of
-    an entity a helper holds: see `template_reading.unsure_in_template`.
+    an entity a helper holds: see `template_doubt.unsure_in_template`.
     """
     return frozenset().union(
         *(

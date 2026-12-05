@@ -85,11 +85,11 @@ from .reference_extraction import (
     without_never_rendered,
 )
 from .repairs import INSPECTION_YIELD_INTERVAL, CouldNotLook
+from .template_doubt import unsure_in_configuration
 from .template_reading import (
     async_entity_ids_in_configuration,
     registry_lookups_in_configuration,
     registry_lookups_in_reading,
-    unsure_in_configuration,
 )
 
 if TYPE_CHECKING:
@@ -1613,7 +1613,7 @@ EVERYTHING_NAMED: Final[tuple[ReferenceType, ...]] = (
 )
 
 # Why part of a place cannot be told, on top of what its templates hide
-# (`template_reading.unsure_in_configuration`).
+# (`template_doubt.unsure_in_configuration`).
 #
 # An automation or script Home Assistant could not load, and kept nothing of
 # to read.

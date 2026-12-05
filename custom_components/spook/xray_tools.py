@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.core import callback
 
-from .template_reading import (
+from .template_doubt import (
     UNSURE_GOES_THROUGH_MANY,
     UNSURE_NOT_READ,
     UNSURE_WORKED_OUT,
