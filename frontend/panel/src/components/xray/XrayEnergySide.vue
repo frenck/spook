@@ -35,6 +35,8 @@ const props = defineProps<{
   at: Date;
   /** Beside the list: the same words, a card of its own. */
   inList?: boolean;
+  /** On a phone, a card above the rooms says what the home uses. */
+  totalAbove?: boolean;
 }>();
 const t = useStrings();
 const hass = useHass();
@@ -154,8 +156,8 @@ const openEnergy = (event: MouseEvent) => {
 
 <template>
   <aside class="flex flex-col gap-6 p-5 sm:p-6" data-xray-energy-side>
-    <!-- Beside the list on a phone, the card above the rooms says this. -->
-    <div :class="{ 'max-lg:hidden': inList }">
+    <!-- On a phone, the card above the rooms says this. -->
+    <div :class="{ 'max-lg:hidden': totalAbove }">
       <XrayEnergyTotal :reading="reading" :at="at" />
     </div>
 

@@ -607,6 +607,70 @@ describe("without energy settings", () => {
   });
 });
 
+describe("a home without areas", () => {
+  it("still shows what the home uses", async () => {
+    const fake = home();
+    fake.state.xray = xrayOverview({
+      floors: [],
+      areas: [],
+      devices: [],
+      counts: {
+        floors: 0,
+        areas: 0,
+        devices: 0,
+        things: 0,
+        entities: 0,
+        hubs: 0,
+        no_room: 0,
+        services: 0,
+        unavailable: 0,
+        disabled: 0,
+      },
+    });
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    expect(wrapper.find("[data-xray-empty]").exists()).toBe(false);
+    expect(
+      wrapper.find("[data-xray-energy-side] [data-xray-energy-home]").text(),
+    ).toContain("1.50kW");
+  });
+});
+
+describe("a battery measured per direction", () => {
+  it("reads its directions, not Home Assistant's net sensor", async () => {
+    const energy = structuredClone(ENERGY);
+    energy.sources.push({
+      type: "battery",
+      name: null,
+      power: "sensor.battery_net",
+      power_flows: {
+        battery_to_home: "sensor.battery_out",
+        grid_to_battery: "sensor.battery_in",
+      },
+      energy: {},
+      device: null,
+      area: null,
+    });
+    const fake = home(energy);
+    fake.hass.states["sensor.battery_out"] = power("sensor.battery_out", "250");
+    fake.hass.states["sensor.battery_net"] = power(
+      "sensor.battery_net",
+      "unavailable",
+    );
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray?view=picture&lens=energy",
+    );
+
+    expect(wrapper.find("[data-xray-energy-source=battery]").text()).toContain(
+      "250 W",
+    );
+  });
+});
+
 describe("the list", () => {
   it("has the rooms biggest first, and where nothing measures in one row", async () => {
     const { hass } = home();

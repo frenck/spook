@@ -29,6 +29,7 @@ import XrayBar from "./XrayBar.vue";
 import XrayEnergyList from "./XrayEnergyList.vue";
 import XrayEnergySide from "./XrayEnergySide.vue";
 import XrayEnergyTile from "./XrayEnergyTile.vue";
+import XrayEnergyTotal from "./XrayEnergyTotal.vue";
 import XrayEnergyWhen from "./XrayEnergyWhen.vue";
 import XrayPicture from "./XrayPicture.vue";
 
@@ -137,6 +138,14 @@ const noRoomFoot = computed(() =>
     data-xray-energy
     :data-xray-energy-showing="when"
   >
+    <!-- On a phone, what the home uses comes before the picture. -->
+    <div
+      class="border-b border-default bg-default p-4 lg:hidden"
+      data-xray-energy-compact
+    >
+      <XrayEnergyTotal :reading="reading" :at="at" compact />
+    </div>
+
     <div
       class="relative flex h-[70dvh] shrink-0 lg:h-auto lg:min-w-0 lg:flex-1 lg:shrink"
     >
@@ -268,6 +277,7 @@ const noRoomFoot = computed(() =>
       :reading="reading"
       :energy="energy"
       :at="at"
+      total-above
     />
   </div>
 </template>

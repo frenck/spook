@@ -80,7 +80,7 @@ export const energyTileHeight = (
   // The number by a wide one of its kind, not the one of this moment: a
   // tile that grows and shrinks every few seconds moves the whole house.
   const wide = amountOf(
-    options.when === "now" ? 9990 : 99.9,
+    options.when === "now" ? 99_990 : 999.9,
     options.when,
     options.language,
   );

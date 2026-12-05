@@ -273,9 +273,9 @@ export const readEnergyHome = (
     }
   }
 
-  // Twins are one device. With energy settings their meters add up the way
-  // the settings count them; without settings nothing adds up, so the
-  // biggest reading stays.
+  // Twins are one device. Now groups them itself; Today's numbers come per
+  // device from the backend, and add up the way the settings count them.
+  // Without settings nothing adds up, so the biggest reading stays.
   const usage = new Map<string, { value: number; atLeast: boolean }>();
   const use = (device: string, value: number, atLeast: boolean) => {
     const id = stand(device);
@@ -291,7 +291,7 @@ export const readEnergyHome = (
     });
   };
   if (now) {
-    for (const [device, used] of devicesNow(energy, now.watts)) {
+    for (const [device, used] of devicesNow(energy, now.watts, stand)) {
       use(device, used.value, used.atLeast);
     }
   } else if (today?.statistics) {
@@ -322,10 +322,15 @@ export const readEnergyHome = (
         .map((source, index) => {
           const flows = Object.entries(source.power_flows);
           let value: number | null;
-          if (source.power) {
+          if (
+            source.power &&
+            (source.type !== "battery" || flows.length === 0)
+          ) {
             value = now.watts.get(source.power) ?? null;
           } else {
-            // A battery measured per direction: what it gives, minus what it takes.
+            // A battery measured per direction, like the home adds it up:
+            // what it gives, minus what it takes. Home Assistant's net
+            // sensor for it is unavailable as soon as one direction is.
             const read = (flow: string) =>
               now.watts.get(source.power_flows[flow] ?? "") ?? null;
             const known = flows.some(([flow]) => read(flow) !== null);

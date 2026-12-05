@@ -31,8 +31,12 @@ const IN_WATTS: Readonly<Record<string, number>> = {
 };
 
 // What Python's `float` reads, and nothing more: JavaScript's `Number` also
-// takes "" as 0 and "0x10" as 16, which a sensor never means.
-const A_NUMBER = /^\s*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?\s*$/;
+// takes "" as 0 and "0x10" as 16, which a sensor never means. Like Python,
+// an underscore may sit between two digits: "1_000" is 1000.
+const DIGITS = String.raw`\d+(?:_\d+)*`;
+const A_NUMBER = new RegExp(
+  String.raw`^\s*[+-]?(${DIGITS}(\.(${DIGITS})?)?|\.${DIGITS})([eE][+-]?${DIGITS})?\s*$`,
+);
 
 /**
  * The power a sensor measures now in W, null when it says none.
@@ -50,7 +54,7 @@ export const wattsOf = (state: HassEntity | undefined): number | null => {
     return null;
   }
 
-  const watts = Number(state.state) * factor;
+  const watts = Number(state.state.split("_").join("")) * factor;
   return Number.isFinite(watts) ? watts : null;
 };
 
@@ -497,21 +501,26 @@ const coveredNow = (
 };
 
 /**
- * What each device uses right now, by device ID, for "using the most". The
- * meters on the grid and the inverter measure where power comes from, so
- * they use nothing here, and a meter a meter above on its device covers
- * counts once. Without energy settings nothing is added up: a device shows
- * the biggest of its power sensors.
+ * What each device uses right now, for "using the most", by the device it
+ * stands for: twins are one. The meters on the grid and the inverter
+ * measure where power comes from, so they use nothing here, and a meter
+ * that a meter above on its device covers counts once. Only sensors the
+ * energy settings count add up; otherwise a device shows the biggest one.
  */
 export const devicesNow = (
   energy: XrayEnergy,
   watts: ReadonlyMap<string, number | null>,
+  /** The device a device stands for: twins are one. */
+  standFor: (device: string) => string = (device) => device,
 ): Map<string, DeviceNow> => {
   const sensorOf = new Map(
     energy.sensors.map((sensor) => [sensor.entity_id, sensor]),
   );
-  const deviceOf = (entityId: string | null) =>
-    entityId === null ? null : (sensorOf.get(entityId)?.device ?? null);
+  const deviceOf = (entityId: string | null) => {
+    const device =
+      entityId === null ? null : (sensorOf.get(entityId)?.device ?? null);
+    return device === null ? null : standFor(device);
+  };
   const meters = new Map(energy.meters.map((meter) => [meter.energy, meter]));
   const meterOf = new Map(
     energy.meters
@@ -520,10 +529,23 @@ export const devicesNow = (
   );
   const partOf = partOfNow(energy);
 
-  const used = new Map<string, DeviceNow>();
+  // Twins are one device: their sensors go together before anything adds up.
+  const sensorsOf = new Map<string, string[]>();
   for (const [device, its] of Object.entries(energy.devices)) {
-    const values = its.its_power
-      .filter((entityId) => !sensorOf.get(entityId)?.source)
+    const id = standFor(device);
+    sensorsOf.set(id, [...(sensorsOf.get(id) ?? []), ...its.its_power]);
+  }
+
+  const used = new Map<string, DeviceNow>();
+  for (const [device, its] of sensorsOf) {
+    const sensors = its.filter((entityId) => !sensorOf.get(entityId)?.source);
+    // Only what the energy settings count adds up: they say which meters
+    // measure apart. A device none of whose sensors they count shows the
+    // biggest one, like the page without settings.
+    const adds =
+      energy.set_up &&
+      sensors.every((entityId) => sensorOf.get(entityId)?.counted);
+    const values = sensors
       .filter((entityId) => {
         const meter = meterOf.get(entityId);
         return (
@@ -537,7 +559,7 @@ export const devicesNow = (
       continue;
     }
     used.set(device, {
-      value: energy.set_up
+      value: adds
         ? known.reduce((sum, value) => sum + value, 0)
         : Math.max(...known),
       atLeast: known.length < values.length,

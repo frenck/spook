@@ -195,6 +195,7 @@ const nothing = computed(() =>
         :energy="energy"
         :at="at"
         in-list
+        total-above
       />
     </div>
   </div>

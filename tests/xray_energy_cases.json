@@ -43,6 +43,24 @@
       "watts": 1000
     },
     {
+      "name": "test_power_in_watts[digits grouped with underscores]",
+      "state": "1_000",
+      "unit": "W",
+      "watts": 1000
+    },
+    {
+      "name": "test_power_in_watts[an underscore not between digits]",
+      "state": "1__000",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[an underscore at the end]",
+      "state": "1000_",
+      "unit": "W",
+      "watts": null
+    },
+    {
       "name": "test_power_in_watts[unavailable]",
       "state": "unavailable",
       "unit": "W",

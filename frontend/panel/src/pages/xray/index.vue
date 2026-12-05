@@ -82,8 +82,11 @@ const layout = computed(() =>
   home.value ? layoutHome(home.value, sayOf) : undefined,
 );
 
-// Without a single area, there is no picture to draw yet.
-const empty = computed(() => home.value && home.value.counts.areas === 0);
+// Without a single area, there is no picture to draw yet. The Energy lens
+// still has something to say: what the whole home uses.
+const empty = computed(
+  () => home.value && home.value.counts.areas === 0 && lens.value !== "energy",
+);
 
 const openAreas = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {

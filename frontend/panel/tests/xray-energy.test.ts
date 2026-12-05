@@ -347,6 +347,47 @@ describe("devicesNow", () => {
     });
   });
 
+  it("adds up only what the energy settings count", () => {
+    const energy = strip();
+    energy.meters = [];
+    energy.sensors = energy.sensors.map((each) => ({
+      ...each,
+      counted: false,
+    }));
+    const watts = new Map([
+      ["sensor.strip_power", 100],
+      ["sensor.outlet_power", 60],
+    ]);
+
+    expect(devicesNow(energy, watts).get("strip")).toEqual({
+      value: 100,
+      atLeast: false,
+    });
+  });
+
+  it("counts a strip once when its outlet is on a twin", () => {
+    const energy = strip();
+    energy.sensors = energy.sensors.map((each) =>
+      each.entity_id === "sensor.outlet_power"
+        ? { ...each, device: "strip_twin" }
+        : each,
+    );
+    energy.devices = {
+      strip: { its_power: ["sensor.strip_power"], energy: [] },
+      strip_twin: { its_power: ["sensor.outlet_power"], energy: [] },
+    };
+    const watts = new Map([
+      ["sensor.strip_power", 500],
+      ["sensor.outlet_power", 300],
+    ]);
+    const standFor = (device: string) =>
+      device === "strip_twin" ? "strip" : device;
+
+    expect(Object.fromEntries(devicesNow(energy, watts, standFor))).toEqual({
+      strip: { value: 500, atLeast: false },
+    });
+  });
+
   it("adds nothing up without energy settings: the biggest sensor", () => {
     const watts = new Map([
       ["sensor.strip_power", 100],
