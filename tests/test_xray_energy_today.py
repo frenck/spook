@@ -714,6 +714,31 @@ async def test_a_midnight_that_comes_twice(
     assert asked[0] == datetime(2025, 11, 2, 4, tzinfo=dt_util.UTC)
 
 
+def test_statistics_up_to_now(
+    midnight: datetime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test both questions end now: an imported row from later is not used yet."""
+    asked: list[datetime | None] = []
+
+    def _statistics(
+        _hass: Any, _start: datetime, end: datetime | None, *_args: Any
+    ) -> dict[str, Any]:
+        asked.append(end)
+        return {}
+
+    monkeypatch.setattr(xray_energy, "statistics_during_period", _statistics)
+    now = midnight + timedelta(hours=13, minutes=20)
+
+    xray_energy.changes_since(
+        None,  # type: ignore[arg-type]
+        {"sensor.grid_import"},
+        midnight,
+        now,
+    )
+
+    assert asked == [now, now]
+
+
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:
     """Test the statistics a question about today asks for, all at once.
 

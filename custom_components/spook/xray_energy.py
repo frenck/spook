@@ -946,15 +946,16 @@ def changes_since(
     else they count it until its hour is compiled, and today goes down.
     """
     first_hour = _first_hour_from(since)
+    # Up to now: an imported row from later is not used yet.
     hours = statistics_during_period(
-        hass, first_hour, None, statistic_ids, "hour", _IN_KWH, {"change"}
+        hass, first_hour, now, statistic_ids, "hour", _IN_KWH, {"change"}
     )
     recent = max(
         first_hour,
         now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=1),
     )
     fives = statistics_during_period(
-        hass, recent, None, statistic_ids, "5minute", _IN_KWH, {"change"}
+        hass, recent, now, statistic_ids, "5minute", _IN_KWH, {"change"}
     )
 
     periods: dict[str, dict[Span, float]] = {}
@@ -1370,12 +1371,19 @@ class XrayEnergy:
         self._areas = {
             sensor.entity_id: sensor.area_id for sensor in energy.sensors.values()
         }
+        # The devices of what measures, and of what the energy settings
+        # count, like a meter whose sensor is disabled: its room is still
+        # its device's.
         self._leans_on = _rooms_lean_on(
             model,
             {
-                sensor.device_id
-                for sensor in energy.sensors.values()
-                if sensor.device_id is not None
+                device_id
+                for device_id in (
+                    *(sensor.device_id for sensor in energy.sensors.values()),
+                    *(meter.device_id for meter in energy.meters.values()),
+                    *(source.device_id for source in energy.sources),
+                )
+                if device_id is not None
             },
         )
         return energy

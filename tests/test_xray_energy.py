@@ -951,6 +951,28 @@ async def test_tick_when_a_new_twin_lets_go_again(
     assert any("energy" in changed for changed, _areas in heard)
 
 
+async def test_tick_when_the_device_of_a_disabled_meter_moves(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a meter whose sensor is disabled still moves with its device.
+
+    The heater's energy sensor is disabled: it measures nothing, but the
+    energy settings still count its meter in the heater's room.
+    """
+    er.async_get(hass).async_update_entity(
+        "sensor.heater_energy", disabled_by=er.RegistryEntryDisabler.USER
+    )
+    await async_get_xray_energy(hass).async_map()
+    heard = _ticks(hass)
+
+    dr.async_get(hass).async_update_device(
+        energy_home["Heater"], area_id=energy_home["Bathroom"]
+    )
+    await _settle(hass, freezer)
+
+    assert any("energy" in changed for changed, _areas in heard)
+
+
 async def test_a_power_sensor_by_customize(
     hass: HomeAssistant, energy_home: dict[str, str]
 ) -> None:
