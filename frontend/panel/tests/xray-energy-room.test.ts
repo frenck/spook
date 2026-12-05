@@ -3,7 +3,10 @@
  * seen by two integrations once.
  */
 import type { HassEntity } from "@spook/shared/hass";
-import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type {
+  XrayEnergy,
+  XrayEnergySource,
+} from "@spook/shared/websocket/xray-energy";
 import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
@@ -341,6 +344,99 @@ describe("sources", () => {
     ).toMatchObject({ role: "source", value: 400, atLeast: false });
   });
 
+  const twoSources = (
+    first: [XrayEnergySource["type"], string],
+    second: [XrayEnergySource["type"], string],
+  ) => {
+    const energy = structuredClone(ENERGY);
+    energy.meters = energy.meters.filter((meter) => meter.device !== "boiler");
+    for (const [type, power] of [first, second]) {
+      energy.sources.push({
+        type,
+        name: null,
+        power,
+        power_flows: {},
+        energy: {},
+        device: "boiler",
+        area: "kitchen",
+      } as XrayEnergySource);
+    }
+    return energy;
+  };
+  const boiler = (reading: ReturnType<typeof readEnergyRoom>) =>
+    reading.devices.find((device) => device.tile.id === "boiler");
+
+  it("says at least when a missing source can only give", () => {
+    const energy = twoSources(
+      ["battery", "sensor.battery_power"],
+      ["solar", "sensor.solar_power"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.battery_power": power("sensor.battery_power", "300"),
+      "sensor.solar_power": power("sensor.solar_power", "unavailable"),
+    });
+
+    expect(boiler(reading)).toMatchObject({ value: 300, atLeast: true });
+  });
+
+  it("gives no number when a missing source could take", () => {
+    const energy = twoSources(
+      ["battery", "sensor.battery_power"],
+      ["solar", "sensor.solar_power"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.solar_power": power("sensor.solar_power", "600"),
+      "sensor.battery_power": power("sensor.battery_power", "unavailable"),
+    });
+
+    expect(boiler(reading)).toMatchObject({ value: null, atLeast: false });
+  });
+
+  it("reads a home meter as use, not supply", () => {
+    const energy = twoSources(
+      ["home", "sensor.home_power"],
+      ["home", "sensor.home_power_2"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.home_power": power("sensor.home_power", "1234"),
+      "sensor.home_power_2": power("sensor.home_power_2", "0"),
+    });
+    const device = boiler(reading)!;
+
+    expect(device).toMatchObject({ role: "source", value: 1234 });
+    const label = deviceLabel(
+      device,
+      "now",
+      "en",
+      () => "",
+      (key) => key,
+    );
+    expect(label).toContain("xray.energy.room.device.value");
+    expect(label).toContain("xray.energy.room.device.source_home");
+    expect(label).not.toContain("source_gives");
+  });
+
+  it("leaves out a home meter next to what gives", () => {
+    const energy = twoSources(
+      ["solar", "sensor.solar_power"],
+      ["home", "sensor.home_power"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.solar_power": power("sensor.solar_power", "600"),
+      "sensor.home_power": power("sensor.home_power", "1234"),
+    });
+
+    expect(boiler(reading)).toMatchObject({ value: 600, atLeast: false });
+  });
+
   it("says what a source gives or takes, never that it uses it", () => {
     const source = (value: number) =>
       ({
@@ -364,6 +460,42 @@ describe("sources", () => {
     expect(say(300)).toContain("xray.energy.room.device.source_gives");
     expect(say(-300)).toContain("xray.energy.room.device.source_takes");
     expect(say(-300)).not.toContain("xray.energy.room.device.value");
+  });
+
+  it("says at least on what gives, out loud too", () => {
+    const device = {
+      tile: { name: "Inverter" },
+      role: "source",
+      value: 600,
+      atLeast: true,
+      missing: false,
+      energyOnly: false,
+      partOf: null,
+      source: { type: "solar" },
+    } as unknown as EnergyDevice;
+
+    expect(
+      deviceLabel(
+        device,
+        "now",
+        "en",
+        () => "",
+        (key) => key,
+      ),
+    ).toContain("xray.energy.room.device.source_gives_at_least");
+  });
+
+  it("keeps the sign of a reading that is no supply", () => {
+    const device = {
+      role: "not_counted",
+      value: -200,
+      atLeast: false,
+      missing: false,
+      energyOnly: false,
+      source: null,
+    } as unknown as EnergyDevice;
+
+    expect(tileWords(device, "now", "en", (key) => key).value).toBe("-200 W");
   });
 });
 
