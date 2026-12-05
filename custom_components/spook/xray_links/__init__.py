@@ -98,6 +98,7 @@ from homeassistant.helpers.dispatcher import (
 from homeassistant.util.hass_dict import HassKey
 
 from ..const import LOGGER
+from .bluetooth import BluetoothLinks
 from .link import (
     PROBLEM_COULD_NOT_READ,
     PROBLEM_NOT_LOADED,
@@ -133,6 +134,7 @@ READERS: Final[dict[str, type[LinkReader]]] = {
         Zigbee2MqttLinks,
         MatterLinks,
         ZwaveJsLinks,
+        BluetoothLinks,
     )
 }
 

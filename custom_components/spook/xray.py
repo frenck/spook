@@ -53,6 +53,7 @@ from .llm_tools import async_on_put_away
 from .settings import SIGNAL_SETTINGS_CHANGED, async_get_settings
 from .word_search import KeptIndex
 from .xray_links import SIGNAL_XRAY_LINKS_CHANGED
+from .xray_links.link import same_connection
 from .xray_unreachable import SIGNAL_XRAY_UNREACHABLE_NOTED, async_unreachable_since
 
 if TYPE_CHECKING:
@@ -287,7 +288,10 @@ def _same_things(devices: Iterable[dr.DeviceEntry]) -> dict[str, tuple[str, ...]
     first_with: dict[tuple[str, ...], str] = {}
     for device in devices:
         parent.setdefault(device.id, device.id)
-        keys = [("connection", kind, value) for kind, value in device.connections]
+        keys = [
+            ("connection", *same_connection(kind, value))
+            for kind, value in device.connections
+        ]
         if device.composite_device_id is not None:
             keys.append(("composite", device.composite_device_id))
         for key in keys:
@@ -1301,7 +1305,16 @@ def _async_device_areas(
     # a twin it was not one with yet.
     joining = data["action"] != "update" or not _TWIN_FIELDS.isdisjoint(data["changes"])
     if joining and isinstance(now, dr.DeviceEntry):
-        twins = registry.async_get_devices(connections=now.connections)
+        # Compared the way twins are, not the registry's exact lookup: a
+        # Bluetooth address can come in another case.
+        connections = {same_connection(*connection) for connection in now.connections}
+        twins = [
+            device
+            for device in async_get_device_entries(registry)
+            if not connections.isdisjoint(
+                same_connection(*connection) for connection in device.connections
+            )
+        ]
         if now.composite_device_id is not None:
             twins += registry.async_get_devices_for_composite_device_id(
                 now.composite_device_id

@@ -18,6 +18,7 @@ from ....xray_links.link import (
     NONE,
     PROBLEM_COULD_NOT_READ,
     PROBLEM_LINK_QUALITY_OFF,
+    PROBLEM_NOT_LISTENING,
     PROBLEM_NOT_LOADED,
     PROBLEM_SERVER_TOO_OLD,
     PROTOCOLS,
@@ -69,6 +70,10 @@ _PROBLEMS: Final = {
     PROBLEM_SERVER_TOO_OLD: (
         "Its integration is loaded, but its server is too old to know its "
         "links. Updating the server will help."
+    ),
+    PROBLEM_NOT_LISTENING: (
+        "Its integration is loaded, but its radio cannot hear right now, like "
+        "a Bluetooth proxy that is offline."
     ),
 }
 
