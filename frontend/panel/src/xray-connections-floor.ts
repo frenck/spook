@@ -15,7 +15,10 @@
  *
  * Plain functions of what they get, like the rest of X-ray.
  */
-import type { XrayLinkStrength } from "@spook/shared/websocket/xray-focus";
+import type {
+  XrayLinkStrength,
+  XrayRealLink,
+} from "@spook/shared/websocket/xray-focus";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { DrawnArea, DrawnFloor, Home } from "./xray";
@@ -374,43 +377,41 @@ export const readFloor = (
   ] as string[];
 
   // The devices of elsewhere whose way crosses this floor, each by where
-  // it comes in: the hop from elsewhere into this floor. Past it, routes
-  // split, and a hop on this floor can carry fewer. A hop in from a device
-  // of elsewhere is sure; one from a node without a device may be a relay
-  // on this floor, past where the way came in. Of two alike, the one that
-  // carries the fewest. Not for Bluetooth: a proxy hears, it tells no way.
-  const entryOf = new Map<
-    string,
-    { id: string; size: number; sure: boolean }
-  >();
+  // it comes in: the first device here on its way home. Its hops, followed
+  // from where its way starts: a relay without a device says nothing of
+  // where it is, and past where the way came in, routes split. Not for
+  // Bluetooth: a proxy hears, it tells no way.
+  const hopsOf = new Map<string, XrayRealLink[]>();
   for (const link of links) {
     if (link.protocol === "bluetooth") {
       continue;
     }
-    const to = drawnOf(link.to);
-    const from = drawnOf(link.from);
-    if (
-      to === undefined ||
-      !here.has(to) ||
-      (from !== undefined && here.has(from))
-    ) {
-      continue;
-    }
-    const behind = link.behind ?? [];
-    for (const id of behind) {
+    for (const id of link.behind ?? []) {
       const drawn = drawnOf(id);
       if (drawn === undefined || here.has(drawn)) {
         continue;
       }
-      const sure = from !== undefined;
-      const known = entryOf.get(drawn);
-      if (
-        known === undefined ||
-        (sure && !known.sure) ||
-        (sure === known.sure && behind.length < known.size)
-      ) {
-        entryOf.set(drawn, { id: to, size: behind.length, sure });
+      hopsOf.set(drawn, [...(hopsOf.get(drawn) ?? []), link]);
+    }
+  }
+
+  const nodeAt = (link: XrayRealLink, end: "from" | "to") =>
+    `${link.entry_id} ${end === "from" ? link.from_node : link.to_node}`;
+  const entryOf = new Map<string, string>();
+  for (const [device, hops] of hopsOf) {
+    const next = new Map(hops.map((hop) => [nodeAt(hop, "from"), hop]));
+    const reachedNodes = new Set(hops.map((hop) => nodeAt(hop, "to")));
+    // Where its way starts: a hop no other of its hops leads to.
+    let hop = hops.find((each) => !reachedNodes.has(nodeAt(each, "from")));
+    const walked = new Set<XrayRealLink>();
+    while (hop !== undefined && !walked.has(hop)) {
+      walked.add(hop);
+      const to = drawnOf(hop.to);
+      if (to !== undefined && here.has(to)) {
+        entryOf.set(device, to);
+        break;
       }
+      hop = next.get(nodeAt(hop, "to"));
     }
   }
 
@@ -439,7 +440,7 @@ export const readFloor = (
       place === "loose" && [...there].some((id) => !looseArea.has(id));
     const counts = new Map<string, number>();
     for (const device of devices) {
-      const entry = entryOf.get(device)!.id;
+      const entry = entryOf.get(device)!;
       counts.set(entry, (counts.get(entry) ?? 0) + 1);
     }
     const through = [...counts]

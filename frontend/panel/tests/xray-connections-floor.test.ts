@@ -331,6 +331,33 @@ describe("one floor", () => {
     ]);
   });
 
+  it("counts a way in at the first device here on the route, past relays without a device", () => {
+    // Landing plug: R0, Hallway plug, R1, coordinator. Lamp: R0, Hallway
+    // plug, coordinator. R0 and R1 have no device. The hop from R1 carries
+    // fewer, but comes later on the way of the landing plug.
+    const floor = read([
+      link("landing_plug", null, { to_node: "r0", behind: ["landing_plug"] }),
+      link("lamp", null, { to_node: "r0", behind: ["lamp"] }),
+      link(null, "hallway_plug", {
+        from_node: "r0",
+        behind: ["landing_plug", "lamp"],
+      }),
+      link("hallway_plug", null, { to_node: "r1", behind: ["landing_plug"] }),
+      link(null, "coordinator", {
+        from_node: "r1",
+        to_home: true,
+        behind: ["landing_plug"],
+      }),
+      link("hallway_plug", "coordinator", {
+        to_home: true,
+        behind: ["hallway_plug", "lamp"],
+      }),
+    ])!;
+    expect(floor.above?.through).toEqual([
+      { id: "hallway_plug", name: "Hallway plug", count: 2 },
+    ]);
+  });
+
   it("keeps a weak hop over a node without a device on every floor that leans on it", () => {
     const floor = read([
       ...LINKS,
