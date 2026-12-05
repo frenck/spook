@@ -178,15 +178,17 @@ class SpookTool(AbstractSpookTool):
     description = (
         "The last runs of the Assist voice pipelines, newest first, as the "
         "pipeline debug page shows them: what was heard, the text the agent "
-        "got, the answer, which steps ran, and the outcome. 'error': a step "
-        "failed, with the step, code and message. 'not_handled': the agent "
-        "answered that it could not do it, with its code, like "
-        "no_intent_match or no_valid_targets. 'unfinished': still running, "
-        "or cut off. A conversation agent picked directly, without a stored "
-        "pipeline, has its runs under its entity ID. Assist keeps the last "
-        "ten runs of each pipeline, and "
-        "only since Home Assistant started. Use spook__list_pipelines for "
-        "how a pipeline is set up."
+        "got, the answer, which steps ran, and the outcome. Use it when "
+        "someone asks why Assist or their voice assistant did not understand "
+        "them or did nothing, what it heard, or why a voice command failed. To "
+        "try a sentence without running it, use spook__test_sentence instead. "
+        "'error': a step failed, with the step, code and message. "
+        "'not_handled': the agent answered that it could not do it, with its "
+        "code, like no_intent_match or no_valid_targets. 'unfinished': still "
+        "running, or cut off. A conversation agent picked directly, without a "
+        "stored pipeline, has its runs under its entity ID. Assist keeps the "
+        "last ten runs of each pipeline, and only since Home Assistant "
+        "started. Use spook__list_pipelines for how a pipeline is set up."
     )
     annotations = READ_ONLY
     # What people said in the house, and on which device.

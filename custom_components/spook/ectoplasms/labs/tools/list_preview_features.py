@@ -25,14 +25,15 @@ class SpookTool(AbstractSpookTool):
     name = "spook__list_preview_features"
     title = "List preview features"
     description = (
-        "List the preview features of Home Assistant Labs, as its page "
-        "under Settings > System > Labs shows them: what integrations "
-        "offer to try before it is done, like winter mode, which has snow "
-        "fall on the screen. Each with its full name to switch it with "
-        "spook__set_preview_feature, its name and description in the "
-        "user's language, whether it is on, and a page to learn more when "
-        "there is one. Only those of integrations that are set up, as on "
-        "the Labs page."
+        "List the preview features of Home Assistant Labs, as its page under "
+        "Settings > System > Labs shows them: what integrations offer to try "
+        "before it is done, like winter mode, which has snow fall on the "
+        "screen. Use it when someone asks about Labs, experimental, beta or "
+        "preview features, or what new things they can try early. Each with "
+        "its full name to switch it with spook__set_preview_feature, its name "
+        "and description in the user's language, whether it is on, and a page "
+        "to learn more when there is one. Only those of integrations that are "
+        "set up, as on the Labs page."
     )
     annotations = READ_ONLY
 

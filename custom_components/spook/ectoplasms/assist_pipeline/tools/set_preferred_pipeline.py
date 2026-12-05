@@ -32,9 +32,11 @@ class SpookTool(AbstractSpookTool):
     title = "Set the preferred voice pipeline"
     description = (
         "Make an Assist voice pipeline the preferred one: the one used "
-        "wherever no other is picked, like on voice devices left on "
-        "preferred. Answers with the pipeline that was "
-        "preferred before, and the voice devices that move along."
+        "wherever no other is picked, like on voice devices left on preferred. "
+        "Use it when someone wants another default voice assistant, or to "
+        "change which pipeline Assist and the voice devices use. Answers with "
+        "the pipeline that was preferred before, and the voice devices that "
+        "move along."
     )
     annotations = ToolAnnotations(
         read_only=False, destructive=False, idempotent=True, open_world=False

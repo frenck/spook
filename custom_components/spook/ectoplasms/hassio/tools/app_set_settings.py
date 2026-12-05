@@ -146,11 +146,13 @@ class SpookTool(AbstractSpookAppTool):
     description = (
         "Change the settings on the page of one installed Home Assistant app "
         "(formerly add-on): start on boot, watchdog, auto update, show in "
-        "sidebar, and protection mode. Only the settings given change. "
-        "Answers with each one before and after, as read back from the "
-        "Supervisor: one it did not apply says so. A setting already as "
-        "asked is unchanged, not an error. Not for the options on its "
-        "Configuration tab."
+        "sidebar, and protection mode. Use it when someone wants an app or "
+        "add-on to start at boot, restart when it crashes, update "
+        "automatically, or show in or leave the sidebar. Only the settings "
+        "given change. Answers with each one before and after, as read back "
+        "from the Supervisor: one it did not apply says so. A setting already "
+        "as asked is unchanged, not an error. For the options on its "
+        "Configuration tab, use spook__app_set_options instead."
     )
     # The same settings asked twice leave the app the same.
     annotations = ToolAnnotations(

@@ -78,13 +78,15 @@ class SpookTool(AbstractSpookTool):
     title = "Update a voice pipeline"
     description = (
         "Change an Assist voice pipeline: its name, language, conversation "
-        "agent, speech-to-text or text-to-speech. Only what is given "
-        "changes. A language left out is picked again to match when its "
-        "engine or the pipeline's language changes. Each engine has to be "
-        "there and speak the language, and a refusal lists the ones there "
-        "are. Answers with the pipeline before and after. A voice device "
-        "picks its pipeline by name, so a renamed pipeline loses those "
-        "devices to the preferred one, and the answer names them."
+        "agent, speech-to-text or text-to-speech. Use it when someone wants "
+        "another voice, language, STT or TTS engine, or AI conversation agent "
+        "for a voice assistant, or to rename it. Only what is given changes. A "
+        "language left out is picked again to match when its engine or the "
+        "pipeline's language changes. Each engine has to be there and speak "
+        "the language, and a refusal lists the ones there are. Answers with "
+        "the pipeline before and after. A voice device picks its pipeline by "
+        "name, so a renamed pipeline loses those devices to the preferred one, "
+        "and the answer names them."
     )
     # Only what is given changes, and the same change twice is the same pipeline.
     annotations = ToolAnnotations(
