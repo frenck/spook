@@ -6,7 +6,7 @@ The first decision for any automation: idempotent, or an event. How to write one
 
 Documentation: https://www.home-assistant.io/docs/automation/how-automations-react-to-changes/ and https://www.home-assistant.io/docs/automation/modes/
 
-Spook's tools for this: `spook__check_draft`, `spook__test_condition`, `spook__why_not`.
+Spook's tools for this: `spook__check_draft`, `spook__test_condition`, `spook__dry_run`, `spook__why_not`.
 
 See also: [Triggers](guide-triggers.md), [Waits and delays](guide-waits.md), [Modes](guide-modes.md), [Helpers](guide-helpers.md).
 

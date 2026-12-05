@@ -112,12 +112,13 @@
     },
     {
       "id": "automations-and-scripts",
-      "hash": "5e447dc491d170a3",
-      "source": "9768836818271a77",
+      "hash": "3946dec4edf85509",
+      "source": "6c9f499c07659d2f",
       "glossary": {
         "action": "action",
         "automation": "automatisation",
         "condition": "condition",
+        "entity": "entité",
         "repair": "correction",
         "restart": "redémarrer",
         "scene": "scène",
@@ -125,7 +126,7 @@
         "trigger": "déclencheur",
         "list": "liste"
       },
-      "model": "claude-opus-5-5",
+      "model": "manual",
       "date": "2026-12-04"
     },
     {
