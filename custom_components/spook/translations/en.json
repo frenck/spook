@@ -8547,11 +8547,11 @@
         "route": {
           "title": "The way home, as measured",
           "intro": "{device} talks to {next}, and so on, up to Home Assistant.",
-          "intro_one": "{device} talks to {next}, Home Assistant's own radio.",
+          "intro_one": "{device} talks to {next}, and {next} hands it to Home Assistant.",
           "label": "The way home of {device}, as measured",
           "hop": "{from} talks to {to}. {strength}",
           "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
-          "home": "{device} is Home Assistant's own radio.",
+          "home": "{device} hands it to Home Assistant.",
           "not_home": "From {device} on, I do not know the way.",
           "unknown": "{integration} has not told me the way of {device}. What Home Assistant says is below.",
           "unknown_no_name": "Its network has not told me the way of {device}. What Home Assistant says is below.",

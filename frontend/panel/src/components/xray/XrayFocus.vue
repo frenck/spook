@@ -295,9 +295,11 @@ const behindLabel = (stop: FocusStop) =>
               v-if="measured && measured.state !== 'not_read'"
               :route="measured"
               :device="read.picked.name"
+              :picked="read.picked.id"
               :names="names"
               :language="language"
               :now="now"
+              :when="when"
             />
 
             <header

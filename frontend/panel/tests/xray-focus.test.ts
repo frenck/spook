@@ -797,13 +797,28 @@ describe("which ticks ask again", () => {
     );
   });
 
-  it("asks again for a real link only where something on the page is", () => {
+  it("asks again on every link tick when it reads a network of it", () => {
+    // A link tick can come in one with a state tick elsewhere: its rooms
+    // are then not the link's. A network's problem may have changed.
     const measured = { focus: measuredClimate(), overview: xrayOverview() };
     expect(
       focusTickMatters({ changed: ["links"], areas: ["kitchen"] }, measured),
     ).toBe(true);
     expect(
-      focusTickMatters({ changed: ["links"], areas: ["bedroom"] }, measured),
+      focusTickMatters(
+        { changed: ["links", "states"], areas: ["bedroom"] },
+        measured,
+      ),
+    ).toBe(true);
+  });
+
+  it("asks again for a link tick only where something on the page is, when it reads no network of it", () => {
+    const unread = { focus: climate(), overview: xrayOverview() };
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["hallway"] }, unread),
+    ).toBe(true);
+    expect(
+      focusTickMatters({ changed: ["links"], areas: ["bedroom"] }, unread),
     ).toBe(false);
   });
 
@@ -1083,7 +1098,7 @@ describe("the way home, as measured", () => {
 describe("how old the route is", () => {
   const now = new Date("2026-12-04T12:00:00Z");
   const words = (at: string | null, exact: boolean) =>
-    measuredWords({ measured: { at, exact } }, "en", now, t);
+    measuredWords({ measured: { at, exact }, hops: [] }, "en", now, t);
 
   it("says how long ago, at least how long ago, or that I do not know", () => {
     expect(words("2026-12-04T10:00:00Z", true)).toBe(
@@ -1119,8 +1134,8 @@ describe("how old the route is", () => {
   it("takes the older of two, and unknown over both", () => {
     const early = { at: "2026-12-04T08:00:00Z", exact: false };
     const late = { at: "2026-12-04T10:00:00Z", exact: true };
-    expect(older(early, late)).toBe(early);
-    expect(older(late, early)).toBe(early);
+    expect(older(early, late)).toEqual(early);
+    expect(older(late, early)).toEqual(early);
     expect(older(late, { at: null, exact: false })).toEqual({
       at: null,
       exact: false,
@@ -1129,6 +1144,23 @@ describe("how old the route is", () => {
       at: late.at,
       exact: false,
     });
+  });
+
+  it("says at least when the other hop is only at least, even a later one", () => {
+    // Measured at 10:00 or before: it may be older than the exact 08:00.
+    const exact = { at: "2026-12-04T08:00:00Z", exact: true };
+    const atMost = { at: "2026-12-04T10:00:00Z", exact: false };
+    expect(older(exact, atMost)).toEqual({ at: exact.at, exact: false });
+    expect(older(atMost, exact)).toEqual({ at: exact.at, exact: false });
+  });
+
+  it("does not know when, if any hop has a moment it cannot believe", () => {
+    const focus = measuredClimate();
+    focus.route[1]!.measured = { at: "2026-12-05T12:00:00Z", exact: true };
+    const read = readRoute(focus, undefined);
+    expect(measuredWords(read, "en", now, t)).toBe(
+      "xray.focus.route.age.unknown",
+    );
   });
 });
 
@@ -1238,6 +1270,8 @@ describe("the page of a device", () => {
       .map((sentence) => sentence.text());
     expect(said).toEqual([
       '<component.spook.config_panel.xray.focus.walk.picked {"device":"Climate sensor","area":"Living room"}>',
+      // The picked tile says itself, with every mark it has.
+      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}>',
       '<component.spook.config_panel.xray.focus.walk.through {"device":"Hallway plug","area":"Hallway","from":"Climate sensor"}>',
       '<component.spook.config_panel.xray.focus.walk.through {"device":"Zigbee coordinator","area":"Utility room","from":"Hallway plug"}>',
     ]);
@@ -1395,6 +1429,8 @@ describe("the way home on the page", () => {
         .map((each) => each.text()),
     ).toEqual([
       '<component.spook.config_panel.xray.focus.route.hop {"from":"Climate sensor","to":"Kitchen plug","strength":"<component.spook.config_panel.xray.focus.route.said.weak>"}>',
+      // The picked tile says itself, with every mark it has.
+      '<component.spook.config_panel.xray.room.device.label {"device":"Climate sensor"}>',
       '<component.spook.config_panel.xray.focus.route.hop {"from":"Kitchen plug","to":"Zigbee coordinator","strength":"<component.spook.config_panel.xray.focus.route.said.strong>"}>',
       '<component.spook.config_panel.xray.focus.route.home {"device":"Zigbee coordinator"}>',
     ]);
@@ -1442,6 +1478,37 @@ describe("the way home on the page", () => {
     expect(route.find("[data-xray-route-home]").exists()).toBe(false);
   });
 
+  it("links the first device on the route when it is not the picked one", async () => {
+    // The route of a part can start at the device it is part of.
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.route = [hop("kitchen", "coordinator", { to_home: true })];
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const route = wrapper.find("[data-xray-route]");
+    const kitchen = route.find('[data-xray-stop="kitchen"]');
+    expect(kitchen.attributes("href")).toBe("/xray/device/kitchen");
+    expect(kitchen.attributes("aria-current")).toBeUndefined();
+  });
+
+  it("says the marks of a device on the route to a screen reader", async () => {
+    const { hass } = withFocus(() => {
+      const focus = measuredClimate();
+      focus.others.kitchen = { ...focus.others.kitchen!, state: "unavailable" };
+      return focus;
+    });
+    const { wrapper } = await mountPanel(hass, "/xray/device/climate");
+
+    const kitchen = wrapper
+      .find("[data-xray-route]")
+      .find('[data-xray-stop="kitchen"]');
+    expect(kitchen.attributes("aria-label")).toContain(
+      "xray.focus.since.unknown",
+    );
+  });
+
   it("says in one sentence that the network has not told the way", async () => {
     const { hass } = withFocus(() => ({
       ...climate(),
@@ -1478,16 +1545,16 @@ describe("the way home on the page", () => {
     expect(wrapper.find("[data-xray-focus-way]").exists()).toBe(true);
   });
 
-  it("asks again on a link tick about a room on the page, not elsewhere", async () => {
+  it("asks again on a link tick, and on a state tick only about a room on the page", async () => {
     const { hass, tick, asks } = withFocus(measuredClimate);
     await mountPanel(hass, "/xray/device/climate");
     expect(asks()).toHaveLength(1);
 
-    tick({ changed: ["links"], areas: ["bedroom"] });
+    tick({ changed: ["states"], areas: ["bedroom"] });
     await flushPromises();
     expect(asks()).toHaveLength(1);
 
-    tick({ changed: ["links"], areas: ["kitchen"] });
+    tick({ changed: ["links", "states"], areas: ["bedroom"] });
     await flushPromises();
     expect(asks()).toHaveLength(2);
   });

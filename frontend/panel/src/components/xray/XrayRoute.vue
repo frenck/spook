@@ -12,8 +12,8 @@
 import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useStrings } from "../../composables/strings";
-import { focusPath } from "../../xray-focus";
-import type { FocusNames } from "../../xray-focus-words";
+import { focusPath, type FocusStop } from "../../xray-focus";
+import { stopWords, type FocusNames } from "../../xray-focus-words";
 import type { RouteNode, RouteRead } from "../../xray-route";
 import {
   hopSentence,
@@ -27,10 +27,14 @@ const props = defineProps<{
   route: RouteRead;
   /** The name of the picked thing. */
   device: string;
+  /** The device of this page: the route may start at another one. */
+  picked: string | undefined;
   names: FocusNames;
   /** The language to say how long ago in. */
   language: string;
   now: Date;
+  /** Writes a moment the way the person looking reads it. */
+  when: (at: string) => string;
 }>();
 const t = useStrings();
 const location = useRoute();
@@ -78,6 +82,12 @@ const unknownSentence = computed(() =>
 /** What the line under a node says: where it is. */
 const sub = (node: RouteNode) =>
   node.stop ? props.names.area(node.stop.area) : undefined;
+
+/** What a screen reader hears of a node: its name, and every mark. */
+const label = (stop: FocusStop) => stopWords(stop, props.when, t).label;
+
+const isPicked = (node: RouteNode) =>
+  node.stop !== undefined && node.stop.id === props.picked;
 </script>
 
 <template>
@@ -148,9 +158,9 @@ const sub = (node: RouteNode) =>
           v-if="node.stop"
           :stop="node.stop"
           :sub="sub(node)"
-          :label="node.name"
-          :to="index === 0 ? undefined : toFocus(node.stop.id)"
-          :picked="index === 0"
+          :label="label(node.stop)"
+          :to="isPicked(node) ? undefined : toFocus(node.stop.id)"
+          :picked="isPicked(node)"
         />
         <div
           v-else

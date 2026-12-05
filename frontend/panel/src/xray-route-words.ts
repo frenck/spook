@@ -38,17 +38,21 @@ export const hopSentence = (hop: RouteHop, t: Translate): string => {
 
 /**
  * How old the route is: since a moment when it is known exactly, at least
- * that old when it is not, and that I do not know when nobody does, or the
- * moment cannot be believed.
+ * that old when it is not, and that I do not know when nobody does, or a
+ * moment of any hop cannot be believed. Each hop on its own: a moment in
+ * the future is never the oldest, and would be lost on the way.
  */
 export const measuredWords = (
-  read: Pick<RouteRead, "measured">,
+  read: Pick<RouteRead, "measured" | "hops">,
   language: string,
   now: Date,
   t: Translate,
 ): string => {
   const at = believableAt(read.measured, now);
-  if (at === null) {
+  const doubted = read.hops.some(
+    (hop) => believableAt(hop.measured, now) === null,
+  );
+  if (at === null || doubted) {
     return t("xray.focus.route.age.unknown");
   }
   const when = timeAgo(at, language, now);

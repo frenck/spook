@@ -87,15 +87,12 @@ export const focusTickMatters = (
     return true;
   }
 
-  // A network that loaded or went without links, or a hop between nodes
-  // without a device, ticks about links without a room. A page that reads
-  // a network of its device asks again: it may say that network is not
-  // loaded, or draw that hop.
-  if (
-    tick.changed.includes("links") &&
-    tick.areas.length === 0 &&
-    view.focus.route_sources.length > 0
-  ) {
+  // A page that reads a network of its device asks again on every link
+  // tick. A network that loaded or went, or a hop between nodes without a
+  // device, ticks without a room, and a tick that comes in one with a
+  // state tick carries that one's rooms: by its rooms, this page can not
+  // tell.
+  if (tick.changed.includes("links") && view.focus.route_sources.length > 0) {
     return true;
   }
 

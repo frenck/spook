@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from homeassistant.config_entries import ConfigEntry
+    from homeassistant.helpers import device_registry as dr
 
 # The networks, the way X-ray names them.
 PROTOCOL_ZIGBEE: Final = "zigbee"
@@ -342,6 +343,21 @@ class LinkReader:
 
         Asked before an entry that is not loaded is said to be so. By what
         stays while it is not loaded, like the registries.
+        """
+        return True
+
+    @classmethod
+    def has_device(  # pylint: disable=unused-argument
+        cls,
+        hass: HomeAssistant,  # noqa: ARG003
+        entry: ConfigEntry,  # noqa: ARG003
+        device: dr.DeviceEntry,  # noqa: ARG003
+    ) -> bool:
+        """Return whether a device of the entry is a device of this network.
+
+        Most entries are one network: all of it. A broker's entry holds
+        anything that talks MQTT, and only some of it is Zigbee2MQTT's. By
+        the registries, so it answers while the entry is not loaded too.
         """
         return True
 
