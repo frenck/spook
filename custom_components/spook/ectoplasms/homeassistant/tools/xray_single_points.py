@@ -48,9 +48,11 @@ class SpookTool(AbstractSpookTool):
         "counted apart, in `places_reached`: only what their steps can touch "
         "there counts, so a moisture trigger on a room of lamps reaches none "
         "of them. A count is what X-ray found by what it can read, "
-        "never all there is: `not_read` says what it could not read, and a "
-        "template written in a way X-ray does not understand can pass as "
-        "read. So a hub with no places is none found, not unused. Use it to answer 'what is my single point of failure' "
+        "never all there is: `not_read` says what it could not read, a "
+        "template X-ray cannot follow all of counts only what it names for "
+        "certain, and what lives outside what X-ray reads, like Node-RED, "
+        "is not in it. So a hub with no places is none found, not unused. "
+        "Use it to answer 'what is my single point of failure' "
         "or 'which hub should have a spare'."
     )
     annotations = READ_ONLY

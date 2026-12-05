@@ -692,6 +692,53 @@ def test_a_name_is_followed_so_deep_and_no_deeper() -> None:
     assert entity_ids_in_template(chain(limit)) == frozenset()
 
 
+def test_namespace_set_blocks_take_no_steps_of_their_own() -> None:
+    """Test set blocks on a namespace keep the earlier value, however many there are.
+
+    Each block keeps what was in force before it, as it is: read through,
+    each would be one more step, and past `_FOLLOWING_LIMIT` the value the
+    repairs find would be gone.
+    """
+    limit = template_reading._FOLLOWING_LIMIT  # noqa: SLF001
+    template = (
+        "{% set ns = namespace(lamp='light.kitchen') %}"
+        + "{% set ns.lamp %}text{% endset %}" * (limit + 8)
+        + "{{ states(ns.lamp) }}"
+    )
+
+    assert entity_ids_in_template(template) == {"light.kitchen"}
+
+
+def test_a_long_chain_of_members_keeps_the_rest_of_the_reading() -> None:
+    """Test a name given a member of itself, over and over, loses nothing else.
+
+    Worked out one member deeper each time, what the member at the end is
+    called on would go past Python's recursion limit, and the template would
+    not be read at all. Past `_FOLLOWING_LIMIT` it is a doubt instead:
+    `test_template_sureness`.
+    """
+    template = (
+        "{{ states('light.kitchen') }}{% set t = trigger %}"
+        + "{% set t = t.a %}" * 1000
+        + "{{ t.lower() }}"
+    )
+
+    assert entity_ids_in_template(template) == {"light.kitchen"}
+
+
+def test_a_namespace_set_block_keeps_what_the_new_namespace_holds() -> None:
+    """Test a set block after a new namespace keeps its value, not the old one's."""
+    template = (
+        "{% set ns = namespace(lamp='light.kitchen') %}"
+        "{% set ns.lamp = 'light.old' %}"
+        "{% set ns = namespace(lamp='light.new') %}"
+        "{% set ns.lamp %}text{% endset %}"
+        "{{ states(ns.lamp) }}"
+    )
+
+    assert entity_ids_in_template(template) == {"light.new"}
+
+
 def test_the_same_literal_in_two_places_is_two_findings() -> None:
     """Equal literals in two branches keep a span each: a rewrite changes both."""
     template = (
