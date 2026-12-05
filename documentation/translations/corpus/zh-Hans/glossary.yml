@@ -159,3 +159,6 @@ labels:
   Re-interview device:
     translation: "重新问询设备"
     reason: The button on a Matter device page (ui.panel.config.matter.device_actions.reinterview_device). The automatic match missed it; the string is Home Assistant's own.
+  Make preferred network:
+    translation: "设定首选网络"
+    reason: The button on a Thread network in the Thread settings (ui.panel.config.thread.thread_network_make_preferred). The automatic match missed it; the string is Home Assistant's own.

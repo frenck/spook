@@ -281,11 +281,12 @@
     },
     {
       "id": "radios",
-      "hash": "cfa2cf8c56afca2d",
-      "source": "3a2ffaca32ff273b",
+      "hash": "9e1d8ee16839f6bd",
+      "source": "2ebb3cb35689040c",
       "glossary": {
         "Ping device": "Pingデバイス",
         "Re-interview device": "再インタビューデバイス",
+        "Make preferred network": "優先ネットワークにする",
         "action": "アクション",
         "device": "デバイス",
         "integration": "統合",
@@ -293,7 +294,7 @@
         "list": "リスト"
       },
       "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "date": "2026-12-05"
     },
     {
       "id": "home-assistant-labs",
