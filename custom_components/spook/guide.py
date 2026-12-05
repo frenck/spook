@@ -65,6 +65,7 @@ TOPICS: Final = (
     "blueprints",
     "naming",
     "organizing",
+    "energy",
     "style",
     "changing",
     "testing",

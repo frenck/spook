@@ -13,6 +13,7 @@ tools:
 see_also:
   - naming
   - targets
+  - energy
 lines:
   - write: >-
       Put a device in the area it is in, and the area on its floor. Give an
@@ -35,6 +36,34 @@ lines:
       automation that targets it follows.
     docs: https://www.home-assistant.io/docs/organizing/labels/
   - write: >-
+      Make labels for what things do or need: a function ("Night lights"),
+      energy ("Heavy energy usage"), upkeep ("Battery"), a season
+      ("Christmas"), security ("Security"), or a set to leave out ("Exclude
+      from away").
+    not: >-
+      A label per room, a label that repeats a domain ("Lights",
+      "Switches"), a label that repeats a setting like exposed to Assist,
+      or a label nothing uses.
+    why: >-
+      A room is an area, a domain is in the entity ID, and exposure is in
+      the voice settings. A "Lights" label also catches the server on a
+      plug. A label earns its place when an automation, a filter or a
+      person uses it.
+    docs: https://www.home-assistant.io/docs/organizing/labels/
+  - write: >-
+      Read the areas there are before making one, and use the person's
+      names, in their language. An outdoor place people name, like the
+      garden or the driveway, gets an area of its own. An "Outdoor" label
+      holds the set.
+    not: >-
+      Areas from a list of usual names, or one "Outside" area for all of
+      outdoors.
+    why: >-
+      Home Assistant made the first areas in the person's language when it
+      was set up. People say "the garden lights", and an area answers that.
+      The label targets all of outdoors at once.
+    docs: https://www.home-assistant.io/docs/organizing/areas/
+  - write: >-
       Use a category to sort the table of one page: automations, scripts,
       scenes or helpers. Each page has its own categories.
     not: >-
@@ -53,8 +82,9 @@ lines:
       category earns its place by saying what the area cannot.
     docs: https://www.home-assistant.io/docs/organizing/tables/#grouping-and-sorting-items-in-a-table
   - write: >-
-      Show the person the plan first: which category or label each thing
-      goes in. Then sort them in one go.
+      Show the person the plan first: the areas and labels to make, and
+      which area, category or label each thing goes in. Then sort them in
+      one go.
     why: >-
       How a house is sorted is taste, and the person has to find things in
       it after. One go keeps the tables tidy while it happens.

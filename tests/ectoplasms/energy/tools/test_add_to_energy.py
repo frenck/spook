@@ -14,6 +14,7 @@ import pytest
 from tests.ectoplasms.energy.tools.conftest import (
     ENERGY,
     PREFERENCES,
+    add_estimate,
     before,
     set_sensor,
 )
@@ -493,3 +494,79 @@ async def test_a_second_energy_sensor_of_a_power_sensor_put_on_meanwhile(
     assert refusal is not None
     assert first in refusal
     assert before(energy) == preferences
+
+
+async def test_an_estimate_next_to_a_meter_of_its_device_is_warned(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an estimate next to a meter of the same device is added, with a warning.
+
+    Not refused: PowerCalc also estimates what a smart plug uses itself,
+    which the plug's meter does not count.
+    """
+    estimate = add_estimate(hass, "smart_plug_estimate", "Smart plug")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=estimate)
+
+    assert not result.error, result.data
+    assert result.data["action"] == "added"
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert f"{estimate} is an estimate by PowerCalc" in warning
+    assert "sensor.smart_plug_energy measures the same device" in warning
+
+
+async def test_a_meter_next_to_an_estimate_of_its_device_is_warned(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a meter added next to an estimate of the same device gets the warning."""
+    estimate = add_estimate(hass, "smart_plug_estimate", "Smart plug")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": estimate},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert not result.error, result.data
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert f"{estimate} is on the energy dashboard already" in warning
+
+
+@pytest.mark.usefixtures("energy")
+async def test_an_estimate_without_a_meter_on_the_dashboard_is_not_warned(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an estimate is not warned about while the meter of its device is off it.
+
+    And an estimate of a device that measures nothing, never.
+    """
+    plug_estimate = add_estimate(hass, "smart_plug_estimate", "Smart plug")
+    washer_estimate = add_estimate(hass, "washer_estimate", "Washing machine")
+
+    for estimate in (plug_estimate, washer_estimate):
+        result = await call(_NAME, hass_admin_user, entity_id=estimate)
+
+        assert not result.error, result.data
+        assert not any("PowerCalc" in warning for warning in result.data["warnings"])

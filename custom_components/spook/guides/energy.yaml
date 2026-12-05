@@ -1,0 +1,110 @@
+title: Energy
+summary: >-
+  What goes on the energy dashboard and how: a meter the device has, an
+  energy sensor made from its power, or an estimate when nothing is
+  measured. And how never to count the same energy twice.
+docs:
+  - https://www.home-assistant.io/docs/energy/
+  - https://www.home-assistant.io/docs/energy/individual-devices/
+tools:
+  - spook__energy_validate
+  - spook__energy_gaps
+  - spook__energy_setup
+  - spook__create_energy_sensor
+  - spook__add_to_energy
+  - spook__remove_energy_device
+  - spook__marketplace_search
+  - spook__marketplace_install
+  - spook__ignore_discovery
+see_also:
+  - helpers
+  - organizing
+lines:
+  - write: >-
+      Put energy on the energy dashboard: a sensor in kWh with state class
+      total_increasing or total. Power, in W, is the live view only.
+    not: >-
+      A power sensor as what a device used.
+    why: >-
+      The dashboard adds up totals over time. A power reading is one
+      moment, and adds up to nothing.
+    docs: https://www.home-assistant.io/docs/energy/faq/#energy-vs-power
+  - write: >-
+      Look first. spook__energy_validate says what the dashboard thinks of
+      itself, spook__energy_gaps what could be on it and is not.
+    why: >-
+      The person may have set most of it up already. Adding next to what is
+      there is how energy gets counted twice.
+    docs: https://www.home-assistant.io/docs/energy/#setting-up-the-energy-dashboard
+  - write: >-
+      A device that reports its own energy: put that sensor on the
+      dashboard.
+    not: >-
+      An integral helper from its power sensor next to it.
+    why: >-
+      The device's own meter keeps counting while Home Assistant is off, and
+      has its history. An integral next to it is a second count of the same
+      energy.
+    docs: https://www.home-assistant.io/docs/energy/individual-devices/#hardware-for-energy-monitoring
+  - write: >-
+      A device with only a power sensor gets an integral helper.
+      spook__energy_setup makes it and puts it on the dashboard,
+      spook__create_energy_sensor only makes it. Tell the person it counts
+      from now.
+    why: >-
+      An integral adds power up over time into energy. It has no history:
+      what the device used before it was made is not in it.
+    docs: https://www.home-assistant.io/docs/energy/individual-devices/#devices-with-power-w-sensors
+  - write: >-
+      A device that measures nothing, like a Philips Hue bulb, can get an
+      estimate from PowerCalc: a custom integration by Bram Gerritsen,
+      domain powercalc. Ask the person before installing it, and call its
+      numbers estimates.
+    not: >-
+      Installing a custom integration without asking. Calling an estimate a
+      measurement.
+    why: >-
+      PowerCalc knows many models from a library, measured on one unit of
+      each. That is an estimate of this one. A custom integration is code
+      from outside Home Assistant, so the person decides.
+    docs: https://www.home-assistant.io/docs/energy/individual-devices/
+  - write: >-
+      For PowerCalc: find it with spook__marketplace_search, install it with
+      spook__marketplace_install, and restart Home Assistant once the person
+      agrees. Start its flow with config__start_flow, domain powercalc, and
+      pick global_configuration in the menu with config__configure_flow.
+      Then list what it found with config__get_flows_in_progress, show the
+      person, confirm each wanted one with config__configure_flow, and skip
+      the rest with spook__ignore_discovery.
+    why: >-
+      PowerCalc only looks for devices once its global configuration is
+      there, and each one it finds waits as a discovered flow. The config__
+      tools are Home Assistant's own, from 2026.12, in its administrator API
+      "Home Assistant". The person turns that one on next to Spook's.
+    docs: https://www.home-assistant.io/docs/energy/individual-devices/
+  - write: >-
+      A device inside another metered one, like a lamp on a metered smart
+      plug or a heat pump behind its own circuit meter, goes on with
+      included_in: the meter it is part of.
+    not: >-
+      Two meters of the same energy side by side. An estimate next to a real
+      meter of the same device. A group and its members.
+    why: >-
+      The dashboard adds individual devices up. With an upstream device it
+      takes the inner one out of the outer one. Side by side, the same
+      energy counts twice.
+    docs: https://www.home-assistant.io/docs/energy/individual-devices/#upstream-devices-and-hierarchies
+  - write: >-
+      Leave the grid, the energy returned to it and a home battery to the
+      person, under Settings > Dashboards > Energy. Explain, do not guess.
+    why: >-
+      They pair meters and carry prices and tariffs the person knows.
+      spook__add_to_energy does not set them up, on purpose.
+    docs: https://www.home-assistant.io/docs/energy/electricity-grid/#add-the-data-to-the-energy-dashboard
+  - write: >-
+      Show the person the plan first: each device, the sensor that goes on,
+      measured or estimated, and what it is part of. Then do it in one go.
+    why: >-
+      Energy counts from the moment it is on the dashboard. One go, after a
+      yes, keeps it right from the first hour.
+    docs: https://www.home-assistant.io/docs/energy/#setting-up-the-energy-dashboard

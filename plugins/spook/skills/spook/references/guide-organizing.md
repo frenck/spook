@@ -8,7 +8,7 @@ Documentation: https://www.home-assistant.io/docs/organizing/ and https://www.ho
 
 Spook's tools for this: `spook__list_categories`, `spook__set_category`, `spook__search_icons`, `spook__manifest`.
 
-See also: [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-targets.md).
+See also: [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-targets.md), [Energy](guide-energy.md).
 
 - **Write:** Put a device in the area it is in, and the area on its floor. Give an entity an area of its own only when it sits somewhere else than its device.
 
@@ -23,6 +23,22 @@ See also: [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-t
   **Why:** A label works across areas, devices, entities, automations and helpers, and a thing can have many. Add a lamp to the label and every automation that targets it follows.
 
   Documentation: https://www.home-assistant.io/docs/organizing/labels/
+
+- **Write:** Make labels for what things do or need: a function ("Night lights"), energy ("Heavy energy usage"), upkeep ("Battery"), a season ("Christmas"), security ("Security"), or a set to leave out ("Exclude from away").
+
+  **Not:** A label per room, a label that repeats a domain ("Lights", "Switches"), a label that repeats a setting like exposed to Assist, or a label nothing uses.
+
+  **Why:** A room is an area, a domain is in the entity ID, and exposure is in the voice settings. A "Lights" label also catches the server on a plug. A label earns its place when an automation, a filter or a person uses it.
+
+  Documentation: https://www.home-assistant.io/docs/organizing/labels/
+
+- **Write:** Read the areas there are before making one, and use the person's names, in their language. An outdoor place people name, like the garden or the driveway, gets an area of its own. An "Outdoor" label holds the set.
+
+  **Not:** Areas from a list of usual names, or one "Outside" area for all of outdoors.
+
+  **Why:** Home Assistant made the first areas in the person's language when it was set up. People say "the garden lights", and an area answers that. The label targets all of outdoors at once.
+
+  Documentation: https://www.home-assistant.io/docs/organizing/areas/
 
 - **Write:** Use a category to sort the table of one page: automations, scripts, scenes or helpers. Each page has its own categories.
 
@@ -40,7 +56,7 @@ See also: [Naming](guide-naming.md), [Targets, areas, floors and labels](guide-t
 
   Documentation: https://www.home-assistant.io/docs/organizing/tables/#grouping-and-sorting-items-in-a-table
 
-- **Write:** Show the person the plan first: which category or label each thing goes in. Then sort them in one go.
+- **Write:** Show the person the plan first: the areas and labels to make, and which area, category or label each thing goes in. Then sort them in one go.
 
   **Why:** How a house is sorted is taste, and the person has to find things in it after. One go keeps the tables tidy while it happens.
 

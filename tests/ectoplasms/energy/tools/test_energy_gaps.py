@@ -13,6 +13,7 @@ from tests.ectoplasms.energy.tools.conftest import (
     ENERGY,
     ENERGY_TOOLS,
     POWER,
+    add_estimate,
     offered,
     set_sensor,
 )
@@ -90,6 +91,7 @@ async def test_energy_gaps(hass_admin_user: MockUser, call: CallTool) -> None:
             "device": "Smart plug",
             "area": "Office",
             "made_from": None,
+            "estimate": False,
         },
         {
             "entity_id": "sensor.solar_production",
@@ -97,6 +99,7 @@ async def test_energy_gaps(hass_admin_user: MockUser, call: CallTool) -> None:
             "device": None,
             "area": None,
             "made_from": None,
+            "estimate": False,
         },
     ]
 
@@ -205,3 +208,26 @@ async def test_gaps_are_for_administrators(
 
     assert result.error
     assert "administrators" in result.data["error"]
+
+
+@pytest.mark.usefixtures("energy")
+async def test_an_estimate_says_what_measures_its_device(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an estimate of PowerCalc says so, with the meters of its device.
+
+    Not the estimate itself, and not another estimate.
+    """
+    plug_estimate = add_estimate(hass, "smart_plug_estimate", "Smart plug")
+    add_estimate(hass, "smart_plug_second_estimate", "Smart plug")
+    washer_estimate = add_estimate(hass, "washer_estimate", "Washing machine")
+
+    result = await call(_NAME, hass_admin_user)
+    rows = {row["entity_id"]: row for row in result.data["energy_sensors"]}
+
+    assert rows[plug_estimate]["estimate"] is True
+    assert rows[plug_estimate]["measured_on_device"] == ["sensor.smart_plug_energy"]
+    assert rows[washer_estimate]["estimate"] is True
+    assert rows[washer_estimate]["measured_on_device"] == []
+    assert rows["sensor.smart_plug_energy"]["estimate"] is False
+    assert "measured_on_device" not in rows["sensor.smart_plug_energy"]

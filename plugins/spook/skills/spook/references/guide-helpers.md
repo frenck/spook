@@ -8,7 +8,7 @@ Documentation: https://www.home-assistant.io/docs/configuration/helpers/ and htt
 
 Spook's tools for this: `spook__suggest_helper`, `spook__list_helpers`, `spook__helper_candidates`, `spook__create_helper`.
 
-See also: [Templates](guide-templates.md), [Waits and delays](guide-waits.md), [Idempotent automations](guide-idempotent.md).
+See also: [Templates](guide-templates.md), [Waits and delays](guide-waits.md), [Idempotent automations](guide-idempotent.md), [Energy](guide-energy.md).
 
 - **Write:** Add a helper when Home Assistant has to remember something, when a person should be able to set something an automation then uses, or for a value worked out from other entities. Ask spook__suggest_helper for the one that fits, and spook__list_helpers whether it exists already.
 

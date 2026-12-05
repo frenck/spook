@@ -130,6 +130,27 @@ def set_sensor(
     )
 
 
+def add_estimate(hass: HomeAssistant, object_id: str, device_name: str) -> str:
+    """Put an energy estimate of PowerCalc on a device, the way PowerCalc does.
+
+    PowerCalc puts its sensors on the device they estimate. Returns its
+    entity ID.
+    """
+    device = next(
+        device for device in dr.async_get(hass).devices if device.name == device_name
+    )
+
+    entry = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "powercalc",
+        object_id,
+        suggested_object_id=object_id,
+        device_id=device.id,
+    )
+    set_sensor(hass, object_id, "1.5", "kWh", ENERGY)
+    return entry.entity_id
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(
     recorder_db_url: str,
