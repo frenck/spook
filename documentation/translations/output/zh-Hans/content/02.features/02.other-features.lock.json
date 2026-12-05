@@ -338,8 +338,8 @@
     },
     {
       "id": "entity-fell-silent",
-      "hash": "7b61d682edc41847",
-      "source": "6e24e39c8089fca2",
+      "hash": "bf8271777fb3fd05",
+      "source": "6a49f82f2d2dfdde",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -676,8 +676,8 @@
     },
     {
       "id": "spooks-state-trigger",
-      "hash": "d0de87ec3c113db3",
-      "source": "866a5e56881d8fca",
+      "hash": "4f850e8457b5c5d1",
+      "source": "83231aaae02eb7f5",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -728,7 +728,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "user-added",
@@ -878,8 +878,8 @@
     },
     {
       "id": "triggers-in-order",
-      "hash": "a363a385075fd92d",
-      "source": "8adbd6b409afb132",
+      "hash": "47cb43d578057645",
+      "source": "3ad12c838f606d16",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -917,12 +917,12 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "while-a-condition-holds",
-      "hash": "585fbef1c29eb6b9",
-      "source": "9c4cb3d9dfb08f0a",
+      "hash": "0f12363158ee0685",
+      "source": "00eea54e43f29c25",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -956,12 +956,12 @@
         "string": "字符串"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "watchdog",
-      "hash": "1b39742bd54fe788",
-      "source": "864d0b78f09b0013",
+      "hash": "47bf16b6d65f5ed1",
+      "source": "4acf4996433405f8",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -995,7 +995,7 @@
         "string": "字符串"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-04"
     },
     {
       "id": "entity-will-not-settle",
