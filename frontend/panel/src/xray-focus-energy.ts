@@ -134,13 +134,16 @@ export const hasToday = (
   if (counting === undefined || counting.role === "source") {
     return false;
   }
-  // A meter of the energy settings is an energy statistic.
-  if (counting.role === "counted") {
-    return true;
-  }
 
   const stand = standsFor(overview);
   const lead = stand(deviceId);
+  // Today goes by the device of a meter's energy statistic: a plug that
+  // only gives a helper its power used nothing today of its own.
+  if (counting.role === "counted") {
+    return energy.meters.some(
+      (meter) => meter.device !== null && stand(meter.device) === lead,
+    );
+  }
   return energy.sensors.some(
     (sensor) =>
       sensor.device !== null &&

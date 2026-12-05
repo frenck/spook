@@ -13,6 +13,7 @@ import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import {
   focusCounting,
+  hasToday,
   readFocusEnergy,
   readHours,
 } from "../src/xray-focus-energy";
@@ -325,6 +326,43 @@ describe("what a device uses, gives or reads", () => {
     const reading = read("washer", { ...TODAY, statistics: false })!;
     expect(reading.today).toBeUndefined();
     expect(reading.until).toBeNull();
+  });
+});
+
+describe("whether its block has a Today", () => {
+  it("has one for a meter on it, and for an energy sensor nothing counts", () => {
+    expect(hasToday("washer", overview, ENERGY)).toBe(true);
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      sensors: [
+        ...ENERGY.sensors,
+        sensor("sensor.stove_energy", "stove", {
+          kind: "energy",
+          counted: false,
+        }),
+      ],
+    };
+    expect(hasToday("stove", overview, energy)).toBe(true);
+  });
+
+  it("has none for a source, a device measuring power only, or a plug that only gives a helper its power", () => {
+    expect(hasToday("inverter", overview, ENERGY)).toBe(false);
+    expect(hasToday("stove", overview, ENERGY)).toBe(false);
+
+    // A helper in no device counts the energy; the plug gives it its power.
+    const energy: XrayEnergy = {
+      ...ENERGY,
+      meters: [
+        ...ENERGY.meters,
+        meter("sensor.helper_energy", "plug", {
+          device: null,
+          power: "sensor.plug_power",
+        }),
+      ],
+      sensors: [...ENERGY.sensors, sensor("sensor.plug_power", "plug")],
+    };
+    expect(focusCounting("plug", overview, energy)?.role).toBe("counted");
+    expect(hasToday("plug", overview, energy)).toBe(false);
   });
 });
 
