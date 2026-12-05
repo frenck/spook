@@ -1193,6 +1193,29 @@ describe("nodes without a device on the whole home", () => {
     to_home: true,
   };
 
+  it("gives a device Home Assistant has but does not draw no place among them", () => {
+    const { overview, home: drawn } = home([
+      device("router", { integration: "matter" }),
+      device("lock", { integration: "matter", domain: "lock" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          thread("lock", "router", { known_from: "child" }),
+          // A registered device the picture leaves out, like a service.
+          thread("router", "service", { to_node: "svc", to_home: true }),
+        ],
+      }),
+    );
+
+    expect(connections.nodes).toEqual([]);
+    expect(
+      connections.backbones.filter((hop) => hop.from === "router"),
+    ).toEqual([]);
+  });
+
   it("gives a border router without a device a place, with the way in of a router to it", () => {
     const { overview, home: drawn } = home([
       device("router", { integration: "matter" }),
@@ -1423,6 +1446,16 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(longest.box.height - short.box.height).toBe(
       longest.icons[0]!.height - short.icons[0]!.height,
     );
+  });
+
+  it("wraps a name at its words, a line for each word that does not fit", () => {
+    const gateway = "UpstairsNetworkGateway";
+    const { nodes } = draw(
+      toRouter([gateway, gateway, gateway, gateway].join(" ")),
+    ).picture;
+
+    // Two do not fit on one line of the widest box: four lines.
+    expect(nodes!.icons[0]!.height).toBe(32 + 3 * 16);
   });
 
   it("draws no box, and the house as it is, without such nodes", () => {

@@ -603,7 +603,10 @@ export const readConnections = (
       link.protocol === "bluetooth" ||
       from === undefined ||
       from === to ||
-      !passesOnIn.has(JSON.stringify([link.protocol, from]))
+      !passesOnIn.has(JSON.stringify([link.protocol, from])) ||
+      // A device Home Assistant has, but the picture does not draw, like a
+      // service: not a node without a device, and no end here.
+      (to === undefined && link.to !== null)
     ) {
       continue;
     }

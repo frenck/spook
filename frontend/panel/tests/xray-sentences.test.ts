@@ -43,7 +43,8 @@ const CUTS = /\b(truncate|line-clamp-\d|xray-say)\b/;
 /** Every element that cuts its text off, with what it holds. */
 const cutOff = (source: string) => {
   const found: string[] = [];
-  const opening = /<([A-Za-z][\w-]*)\b([^>]*?)>/g;
+  // A quoted attribute may hold a ">", like `v-if="count > 0"`.
+  const opening = /<([A-Za-z][\w-]*)\b((?:[^>"']|"[^"]*"|'[^']*')*?)>/g;
   for (const tag of source.matchAll(opening)) {
     const [whole, name, attributes] = tag;
     if (!CUTS.test(attributes!) || whole.endsWith("/>")) {
@@ -53,7 +54,10 @@ const cutOff = (source: string) => {
     // Up to its own closing tag, past the ones of the same name inside.
     // `matchAll` starts where `lastIndex` says.
     let depth = 1;
-    const nested = new RegExp(`<(/?)${name}\\b[^>]*?(/?)>`, "g");
+    const nested = new RegExp(
+      `<(/?)${name}\\b(?:[^>"']|"[^"]*"|'[^']*')*?(/?)>`,
+      "g",
+    );
     nested.lastIndex = tag.index! + whole.length;
     let end = source.length;
     for (const next of source.matchAll(nested)) {
@@ -104,6 +108,13 @@ describe("what X-ray says", () => {
       }
     }
     expect(cut).toEqual([]);
+  });
+
+  it('reads past a quoted ">" in an attribute', () => {
+    const source =
+      '<span v-if="devices.length > 0" class="truncate">{{ crossingWords(crossing) }}</span>';
+
+    expect(cutOff(source).map(sentence)).toEqual(["what crossingWords() says"]);
   });
 
   it("still finds the ones that are cut off for now", () => {

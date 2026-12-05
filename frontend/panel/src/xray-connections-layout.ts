@@ -62,6 +62,30 @@ const NODES_BESIDE = 60;
  * shorter than it is would wrap in a row too low for it.
  */
 const NAME_LETTER = 7.8;
+/**
+ * How many lines a name takes in a box this wide: wrapped at its words,
+ * the way the page wraps it, and a word too long for a line broken up.
+ */
+const linesOf = (name: string, width: number): number => {
+  const fits = Math.max(1, Math.floor((width - NODES_BESIDE) / NAME_LETTER));
+  let lines = 1;
+  let used = 0;
+  for (const word of name.split(/\s+/).filter(Boolean)) {
+    const needed = used === 0 ? word.length : used + 1 + word.length;
+    if (needed <= fits) {
+      used = needed;
+      continue;
+    }
+    if (used > 0) {
+      lines += 1;
+    }
+    // A word longer than a line breaks: its last piece starts the line.
+    lines += Math.ceil(word.length / fits) - 1;
+    used = word.length % fits || fits;
+  }
+  return lines;
+};
+
 /** From the house to the box, and from the box to No room yet. */
 const NODES_GAP = 28;
 /** Its title, over its first row. */
@@ -336,14 +360,7 @@ const placeNodes = (
     Math.max(NODES_WIDTH, Math.ceil(longest * NAME_LETTER) + NODES_BESIDE),
   );
   const rows = sorted.map(
-    (node) =>
-      NODES_ROW +
-      NAME_LINE *
-        (Math.max(
-          1,
-          Math.ceil((node.name.length * NAME_LETTER) / (width - NODES_BESIDE)),
-        ) -
-          1),
+    (node) => NODES_ROW + NAME_LINE * (linesOf(node.name, width) - 1),
   );
   const height =
     NODES_HEAD + rows.reduce((sum, row) => sum + row, 0) + NODES_FOOT;
