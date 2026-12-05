@@ -227,7 +227,30 @@ def test_the_corpus_keeps_what_a_key_is(script: ModuleType, tmp_path: Path) -> N
         "configurations"
     ]
     assert corpus["templates"] == ["{{ none }}", "{{ one }}"]
-    assert script.digest({"b": 1, "a": 2}) == script.digest({"a": 2, "b": 1})
+
+
+def test_the_order_of_a_mapping_counts(script: ModuleType, tmp_path: Path) -> None:
+    """Test two mappings that differ only in order are two, read and answered.
+
+    YAML keeps the order, and a template sees it: `first` of a mapping is
+    its first key. A set has no order, and is the same either way.
+    """
+    (tmp_path / "sample.py").write_text(
+        'KITCHEN_FIRST = {"variables": {"lamps": {"light.kitchen": 1, '
+        '"light.hall": 2}}, "value_template": "{{ states(lamps | first) }}"}\n'
+        'HALL_FIRST = {"variables": {"lamps": {"light.hall": 2, '
+        '"light.kitchen": 1}}, "value_template": "{{ states(lamps | first) }}"}\n',
+        encoding="utf-8",
+    )
+
+    corpus = script.collect_corpus(tmp_path)
+
+    assert [
+        next(iter(configuration["variables"]["lamps"]))
+        for configuration in corpus["configurations"]
+    ] == ["light.hall", "light.kitchen"]
+    assert script.plain({"b": 1, "a": 2}, {}) != script.plain({"a": 2, "b": 1}, {})
+    assert script.plain({"b", "a"}, {}) == script.plain({"a", "b"}, {})
 
 
 def test_every_reader_is_asked_the_way_it_takes_it(script: ModuleType) -> None:

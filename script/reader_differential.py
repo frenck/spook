@@ -284,11 +284,12 @@ def digest(value: Any) -> str:
 
 
 def _ordered(value: Any) -> Any:
-    """Return a value with every dict and set in one order, whatever its keys are."""
+    """Return a value with every set in one order, whatever is in it.
+
+    A mapping keeps its order: YAML keeps it, and a template sees it.
+    """
     if isinstance(value, dict):
-        return sorted(
-            ((_ordered(key), _ordered(item)) for key, item in value.items()), key=repr
-        )
+        return [(_ordered(key), _ordered(item)) for key, item in value.items()]
     if isinstance(value, (set, frozenset)):
         return sorted((_ordered(item) for item in value), key=repr)
     if isinstance(value, (list, tuple)):
@@ -327,12 +328,12 @@ def _read(tree: Path, work: Path) -> None:
         for template in corpus["templates"]:
             for kind in kinds(reader):
                 answer = ask(template_reading, reader, template, kind)
-                answers[_key(reader, kind, template)] = _plain(answer, shape["fields"])
+                answers[_key(reader, kind, template)] = plain(answer, shape["fields"])
     for reader in shape["configuration_readers"]:
         for configuration in corpus["configurations"]:
             for kind in kinds(reader):
                 answer = ask(template_reading, reader, configuration, kind)
-                answers[_key(reader, kind, configuration)] = _plain(
+                answers[_key(reader, kind, configuration)] = plain(
                     answer, shape["fields"]
                 )
 
@@ -410,31 +411,29 @@ def ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> Any
     return answer
 
 
-def _plain(value: Any, known_fields: dict[str, list[str]]) -> Any:
+def plain(value: Any, known_fields: dict[str, list[str]]) -> Any:
     """Return an answer as plain JSON, the same every time for the same answer.
 
     Only the fields the base has are kept: a field a change adds has
-    nothing to be compared with.
+    nothing to be compared with. A set is sorted, a mapping keeps its
+    order: a template sees it.
     """
     if is_dataclass(value) and not isinstance(value, type):
         kept = known_fields.get(type(value).__name__)
         return {
-            field.name: _plain(getattr(value, field.name), known_fields)
+            field.name: plain(getattr(value, field.name), known_fields)
             for field in fields(value)
             if kept is None or field.name in kept
         }
     if isinstance(value, (set, frozenset)):
-        return sorted((_plain(item, known_fields) for item in value), key=repr)
+        return sorted((plain(item, known_fields) for item in value), key=repr)
     if isinstance(value, (list, tuple)):
-        return [_plain(item, known_fields) for item in value]
+        return [plain(item, known_fields) for item in value]
     if isinstance(value, dict):
-        return sorted(
-            (
-                [_plain(key, known_fields), _plain(item, known_fields)]
-                for key, item in value.items()
-            ),
-            key=repr,
-        )
+        return [
+            [plain(key, known_fields), plain(item, known_fields)]
+            for key, item in value.items()
+        ]
     if isinstance(value, (str, int, float, bool)) or value is None:
         return value
     return repr(value)
