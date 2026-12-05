@@ -349,7 +349,9 @@ def _has_a_word(text: str, words: tuple[str, ...]) -> bool:
     return any(re.search(rf"\b{re.escape(word)}\b", text) for word in words)
 
 
-def _named_as_not_it(hass: HomeAssistant, need: Need, state: State) -> bool:
+def _named_as_not_it(
+    hass: HomeAssistant, need: Need, entity_id: str, name: str | None
+) -> bool:
     """Return whether what an entity is called, or where it is, says it is not it.
 
     Its name, device, entity ID, area and floor: a moisture sensor in the
@@ -362,11 +364,11 @@ def _named_as_not_it(hass: HomeAssistant, need: Need, state: State) -> bool:
         return False
 
     parts = [
-        state.name,
-        device_name_of(hass, state.entity_id),
-        state.entity_id.replace("_", " "),
+        name,
+        device_name_of(hass, entity_id),
+        entity_id.replace("_", " "),
     ]
-    if (area_id := area_id_of(hass, state.entity_id)) and (
+    if (area_id := area_id_of(hass, entity_id)) and (
         area := ar.async_get(hass).async_get_area(area_id)
     ):
         parts.append(area.name)
@@ -380,7 +382,9 @@ def _named_as_not_it(hass: HomeAssistant, need: Need, state: State) -> bool:
 
 def _counts(hass: HomeAssistant, need: Need, state: State) -> bool:
     """Return whether an entity that is what a need wants counts for it."""
-    return _is_one(hass, need, state) and not _named_as_not_it(hass, need, state)
+    return _is_one(hass, need, state) and not _named_as_not_it(
+        hass, need, state.entity_id, state.name
+    )
 
 
 def _is_one(hass: HomeAssistant, need: Need, state: State) -> bool:
@@ -444,17 +448,34 @@ def _by_name(states: Iterable[State]) -> list[State]:
 
 
 def left_out_of(hass: HomeAssistant, need: Need) -> list[str]:
-    """Return the entities a need would take, but for what they are called.
+    """Return what a draft would take for a need, but for what it is called.
 
-    For a draft that picks by device class: it would pick these too, unless
-    it leaves them out by name. Unavailable right now included, like
-    `every_one_of`.
+    Every one a draft can come across, not only those that count as a pick:
+    one left out too many does no harm, one too few lets a shower set off a
+    leak alert. Those with a state that says they are one, the way a
+    template of the draft finds them, unavailable right now included. For a
+    draft that picks by device class also every one the entity registry
+    says is one, with a state or without, and of every entity category,
+    the way Spook's state trigger picks them when it is given a domain.
     """
-    return [
-        state.entity_id
-        for state in _by_name(wanted_states(hass, need.wanted, also_unavailable=True))
-        if _is_one(hass, need, state) and _named_as_not_it(hass, need, state)
-    ]
+    names = {
+        state.entity_id: state.name
+        for state in wanted_states(hass, need.wanted, also_unavailable=True)
+    }
+    if need.by_device_class:
+        for entry in er.async_get(hass).entities.values():
+            if (
+                entry.domain == need.wanted.domain
+                and (entry.device_class or entry.original_device_class)
+                in need.wanted.device_classes
+            ):
+                names.setdefault(entry.entity_id, entry.name or entry.original_name)
+
+    return sorted(
+        entity_id
+        for entity_id, name in names.items()
+        if _named_as_not_it(hass, need, entity_id, name)
+    )
 
 
 def every_one_of(hass: HomeAssistant, need: Need, area_id: str | None) -> list[State]:

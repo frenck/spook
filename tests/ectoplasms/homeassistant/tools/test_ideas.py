@@ -1356,6 +1356,92 @@ async def test_a_leak_while_nothing_watched_is_still_told(
     assert services == []
 
 
+@pytest.mark.usefixtures("areas")
+async def test_every_moisture_sensor_outside_is_left_out(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    call: CallTool,
+    services: list[ServiceCall],
+) -> None:
+    """Test the leak alert leaves out every sensor outside it can come across.
+
+    Spook's state trigger watches every moisture sensor in the entity
+    registry, of every entity category, with a state or without. The draft's
+    template reads every state that says moisture. A sensor outside that
+    only one of them sees still tells rain: it is left out all the same.
+    """
+    moisture = {"device_class": "moisture"}
+    _put(hass, "binary_sensor.sink_leak", "off", moisture, "kitchen")
+
+    # In the registry, but without a state yet: its integration is still
+    # starting.
+    er.async_get(hass).async_get_or_create(
+        "binary_sensor",
+        "test",
+        "roof_moisture",
+        suggested_object_id="roof_moisture",
+        original_device_class="moisture",
+    )
+    # About the device itself, and wet.
+    _put(
+        hass,
+        "binary_sensor.garden_valve_rain",
+        "on",
+        moisture,
+        None,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    )
+    # Not in the registry at all, and wet.
+    hass.states.async_set(
+        "binary_sensor.outdoor_moisture",
+        "on",
+        {"friendly_name": "Outdoor moisture", **moisture},
+    )
+    hass.services.async_register("notify", "mobile_app_pixel", services.append)
+
+    draft = await _run_draft(hass, hass_admin_user, call, "leak_alert")
+    outside = [
+        "binary_sensor.garden_valve_rain",
+        "binary_sensor.outdoor_moisture",
+        "binary_sensor.roof_moisture",
+    ]
+    assert draft["variables"] == {"left_out": outside}
+
+    # Another look at the house: only rain is wet, nothing to warn about.
+    hass.bus.async_fire("automation_reloaded")
+    await hass.async_block_till_done()
+    assert services == []
+
+    # The roof sensor comes up: it rains on it, still nothing.
+    hass.states.async_set("binary_sensor.roof_moisture", "on", moisture)
+    await hass.async_block_till_done()
+    assert services == []
+
+
+@pytest.mark.usefixtures("areas")
+async def test_start_idea_refuses_a_pick_of_what_it_watches_by_device_class(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test a leak sensor cannot be picked: the draft watches every one.
+
+    The draft names the sensors it leaves out, not those it watches. Taking
+    one sensor and quietly watching all of them is not what was asked.
+    """
+    moisture = {"device_class": "moisture"}
+    _put(hass, "binary_sensor.sink_leak", "off", moisture, "kitchen")
+    _put(hass, "binary_sensor.boiler_leak", "off", moisture, "kitchen")
+
+    result = await call(
+        _START,
+        hass_admin_user,
+        idea="leak_alert",
+        entities={"leak": ["binary_sensor.sink_leak"]},
+    )
+
+    assert result.error
+    assert "does not name entities for leak" in result.data["error"]
+
+
 @pytest.mark.usefixtures("house")
 async def test_a_draft_that_names_what_is_not_there_says_so(
     hass_admin_user: MockUser, call: CallTool

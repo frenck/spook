@@ -14,6 +14,7 @@ from homeassistant.helpers.llm import ToolResult
 
 from ....draft_checking import async_review_draft
 from ....house_ideas import (
+    LEFT_OUT,
     Filling,
     async_energy_names,
     async_ideas,
@@ -80,7 +81,9 @@ def _chosen(
     names entities for: one that picks by area or device class would take
     the pick and quietly do something else.
     """
-    in_draft = {role for role, _part in placeholders(idea.template)}
+    # What a draft leaves out is no pick: a role named only for that picks
+    # by area or device class all the same.
+    in_draft = {role for role, part in placeholders(idea.template) if part != LEFT_OUT}
     picks: dict[str, list[State]] = {}
     for role, given in entities.items():
         need = _role(idea, role, given, in_draft)
