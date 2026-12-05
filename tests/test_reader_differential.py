@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import inspect
 import json
 from pathlib import Path
 import sys
@@ -324,7 +325,16 @@ def test_every_reader_and_kind_the_base_has_is_asked(script: ModuleType) -> None
     assert {"areas", "areas_by_name", "floor_names_first"} <= set(
         script.kinds("registry_lookups_in_template", shape)
     )
-    assert "whole_literal_lookups" in shape["template_readers"]
+    public = {
+        name
+        for name, function in inspect.getmembers(template_reading, inspect.isfunction)
+        if function.__module__ == template_reading.__name__ and not name.startswith("_")
+    }
+    # Helpers that read no template or configuration of their own.
+    helpers = {"compared_states", "every_node", "is_template_string", "template_tree"}
+    assert public - helpers == set(shape["template_readers"]) | set(
+        shape["configuration_readers"]
+    )
     assert script.ask(
         template_reading,
         "whole_literal_lookups",

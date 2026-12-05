@@ -43,11 +43,15 @@ EXPECTED = ROOT / "script" / "reader_differential_expected.jsonl"
 # The kinds of registry thing a version knows, for one that does not say.
 REGISTRY_KINDS = ("areas", "floors", "floors_or_areas", "labels")
 
-# Readers of a template that do not end in `_in_template`.
+# Readers of a template that do not end in `_in_template` or `_in_reading`.
 OTHER_TEMPLATE_READERS = ("read_template", "whole_literal_lookups")
 
 # Readers of a whole configuration that do not end in `_in_configuration`.
-OTHER_CONFIGURATION_READERS = ("values_compared_as_text", "values_given_to_templates")
+OTHER_CONFIGURATION_READERS = (
+    "values_compared_as_text",
+    "values_given_to_templates",
+    "without_values_compared_as_text",
+)
 
 # How much of a template or configuration a message shows.
 SHOWN = 300
@@ -363,7 +367,8 @@ def shape_of(template_reading: Any) -> dict[str, Any]:
         "template_readers": [
             name
             for name in readers
-            if name.endswith("_in_template") or name in OTHER_TEMPLATE_READERS
+            if name.endswith(("_in_template", "_in_reading"))
+            or name in OTHER_TEMPLATE_READERS
         ],
         "configuration_readers": [
             name
@@ -413,11 +418,12 @@ def ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> Any
     # fails the same on both, and is never compared at all.
     takes = inspect.signature(function).parameters
     try:
-        if kind is not None:
+        if "reading" in takes:
+            # A reader of what a template reads: asked about its reading.
+            reading = template_reading.read_template(value, frozenset())
+            answer = function(reading, *([kind] if kind is not None else []))
+        elif kind is not None:
             answer = function(value, kind, frozenset())
-        elif "reading" in takes:
-            # What a template reads, narrowed: asked about the reading.
-            answer = function(template_reading.read_template(value, frozenset()))
         elif "shadowed" in takes:
             answer = function(value, frozenset())
         else:
