@@ -8936,18 +8936,24 @@
             "energy_only": "measures energy only",
             "not_counted": "not on the energy dashboard",
             "nothing": "measures nothing",
-            "source": "where energy comes from"
+            "source": "where energy comes from",
+            "source_taking": "taking energy now",
+            "source_home": "measures the whole home"
           },
           "device": {
             "label": "{device}.",
             "value": "Uses {value}.",
             "at_least": "Uses at least {value}.",
+            "source_gives": "Gives {value}.",
+            "source_gives_at_least": "Gives at least {value}.",
+            "source_takes": "Takes {value}.",
             "unknown_now": "A meter of it has no number right now.",
             "unknown_today": "A meter of it has no statistics today.",
             "energy_only": "It measures energy only, no power.",
             "not_counted": "Not on the energy dashboard: I do not add it up.",
             "nothing": "It measures nothing.",
             "source": "Where your energy comes from: never part of a room.",
+            "source_home": "It measures what the whole home uses: never part of a room.",
             "part_of": "Part of {meter}, a meter in {area}."
           },
           "legend": {

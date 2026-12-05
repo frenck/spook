@@ -65,11 +65,39 @@ onBeforeUnmount(() => barObserver?.disconnect());
 
 const underTheBar = computed(() => BAR_TOP + barHeight.value);
 
+// The room's name wraps to a second line when it is long, like on the
+// tiles. The layout keeps room for one line, so whatever the name grows
+// beyond that pushes the groups down, and the room grows along.
+const name = useTemplateRef<HTMLElement>("name");
+const nameGrows = ref(0);
+
+let nameObserver: ResizeObserver | undefined;
+onMounted(() => {
+  if (name.value && typeof ResizeObserver !== "undefined") {
+    nameObserver = new ResizeObserver(() => {
+      if (!name.value) {
+        return;
+      }
+      const line = parseFloat(getComputedStyle(name.value).lineHeight);
+      nameGrows.value = Number.isNaN(line)
+        ? 0
+        : Math.max(0, name.value.offsetHeight - line);
+    });
+    nameObserver.observe(name.value);
+  }
+});
+onBeforeUnmount(() => nameObserver?.disconnect());
+
+const room = computed(() => ({
+  ...props.layout.room,
+  height: props.layout.room.height + nameGrows.value,
+}));
+
 // The room, not the space Rooms keeps for an open device's entities: no
 // device opens here.
 const size = computed(() => ({
-  width: props.layout.room.x + props.layout.room.width + 24,
-  height: props.layout.room.y + props.layout.room.height + 24,
+  width: room.value.x + room.value.width + 24,
+  height: room.value.y + room.value.height + 24,
 }));
 const {
   transform,
@@ -192,84 +220,98 @@ const place = (box: {
       }"
       data-xray-world
     >
-      <div
-        class="xray-room absolute"
-        :style="place(layout.room)"
-        data-xray-room
-      >
-        <p
-          class="absolute top-3.5 left-5 flex items-center gap-2 text-[15px] font-semibold text-(--xray-highlighted)"
+      <div class="xray-room absolute" :style="place(room)" data-xray-room>
+        <!-- One row: the name wraps, like on the tiles; the floor and the
+             share sentence shorten, the number does not. -->
+        <div
+          class="absolute top-3 right-5 left-5 flex items-baseline gap-4 text-(--xray-highlighted)"
         >
-          <UIcon
-            :name="areaIcon(area.icon)"
-            class="size-4.5 text-(--xray-muted)"
-          />
-          {{ area.name }}
-          <small class="text-[12px] font-medium text-(--xray-dimmed)">
-            {{
-              [floor, t("xray.room.devices", { count: reading.count })]
-                .filter(Boolean)
-                .join(" · ")
-            }}
-          </small>
-        </p>
-        <p
-          v-if="amount"
-          class="absolute top-2.5 right-5 flex items-baseline gap-2"
-          data-xray-energy-room-value
-        >
-          <span class="xray-energy-amount text-[22px]!">
-            <small v-if="reading.room.atLeast" class="xray-energy-at-least">
-              {{ t("xray.energy.at_least") }}
+          <p
+            class="flex min-w-0 flex-1 items-center gap-2 text-[15px] font-semibold"
+          >
+            <UIcon
+              :name="areaIcon(area.icon)"
+              class="size-4.5 shrink-0 text-(--xray-muted)"
+            />
+            <span ref="name" class="line-clamp-2 min-w-0 break-words">{{
+              area.name
+            }}</span>
+            <small
+              class="min-w-0 shrink-[3] truncate text-[12px] font-medium text-(--xray-dimmed)"
+            >
+              {{
+                [floor, t("xray.room.devices", { count: reading.count })]
+                  .filter(Boolean)
+                  .join(" · ")
+              }}
             </small>
-            {{ amount.number }}<small>{{ amount.unit }}</small>
-          </span>
-          <span v-if="share" class="text-[12px] text-(--xray-dimmed)">
-            {{ share }}
-          </span>
-        </p>
+          </p>
+          <p
+            v-if="amount"
+            class="flex min-w-0 shrink items-baseline gap-2"
+            data-xray-energy-room-value
+          >
+            <span class="xray-energy-amount shrink-0 text-[22px]!">
+              <small v-if="reading.room.atLeast" class="xray-energy-at-least">
+                {{ t("xray.energy.at_least") }}
+              </small>
+              {{ amount.number }}<small>{{ amount.unit }}</small>
+            </span>
+            <span
+              v-if="share"
+              class="truncate text-[12px] text-(--xray-dimmed)"
+            >
+              {{ share }}
+            </span>
+          </p>
+        </div>
       </div>
 
-      <section
-        v-for="placed in layout.groups"
-        :key="placed.group.key"
-        class="xray-group absolute"
-        :style="place(placed)"
-        :aria-label="
-          t('xray.energy.room.group_label', {
-            group: groupName(groupOf(placed.group.key), areaName, t),
-            count: placed.group.devices.length,
-          })
-        "
-        :data-xray-group="placed.group.key"
+      <div
+        class="absolute inset-0"
+        :style="{ transform: `translateY(${nameGrows}px)` }"
       >
-        <RouterLink
-          v-if="groupLink(placed.group.key)"
-          :to="groupLink(placed.group.key)!"
-          class="xray-group-name"
-          draggable="false"
-          data-xray-energy-part-of
+        <section
+          v-for="placed in layout.groups"
+          :key="placed.group.key"
+          class="xray-group absolute"
+          :style="place(placed)"
+          :aria-label="
+            t('xray.energy.room.group_label', {
+              group: groupName(groupOf(placed.group.key), areaName, t),
+              count: placed.group.devices.length,
+            })
+          "
+          :data-xray-group="placed.group.key"
         >
-          <UIcon :name="groupIcon(placed.group.key)" class="size-3.5" />
-          {{ groupName(groupOf(placed.group.key), areaName, t) }}
-        </RouterLink>
-        <span v-else class="xray-group-name" aria-hidden="true">
-          <UIcon :name="groupIcon(placed.group.key)" class="size-3.5" />
-          {{ groupName(groupOf(placed.group.key), areaName, t) }}
-          · {{ placed.group.devices.length }}
-        </span>
-      </section>
+          <RouterLink
+            v-if="groupLink(placed.group.key)"
+            :to="groupLink(placed.group.key)!"
+            class="xray-group-name"
+            draggable="false"
+            data-xray-energy-part-of
+          >
+            <UIcon :name="groupIcon(placed.group.key)" class="size-3.5" />
+            {{ groupName(groupOf(placed.group.key), areaName, t) }}
+          </RouterLink>
+          <span v-else class="xray-group-name" aria-hidden="true">
+            <UIcon :name="groupIcon(placed.group.key)" class="size-3.5" />
+            {{ groupName(groupOf(placed.group.key), areaName, t) }}
+            · {{ placed.group.devices.length }}
+          </span>
+        </section>
 
-      <template v-for="placed in layout.groups" :key="placed.group.key">
-        <XrayEnergyRoomTile
-          v-for="tile in placed.tiles"
-          :key="tile.device.id"
-          :tile="tile"
-          :device="deviceOf.get(tile.device.id)!"
-          :when="reading.when"
-          :area-name="areaName"
-        />
-      </template>
+        <template v-for="placed in layout.groups" :key="placed.group.key">
+          <XrayEnergyRoomTile
+            v-for="tile in placed.tiles"
+            :key="tile.device.id"
+            :tile="tile"
+            :device="deviceOf.get(tile.device.id)!"
+            :when="reading.when"
+            :area-name="areaName"
+          />
+        </template>
+      </div>
     </div>
 
     <!-- What floats on the picture: it does not move along. -->
@@ -277,11 +319,11 @@ const place = (box: {
       ref="bar"
       class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col items-start gap-3"
     >
-      <div class="flex flex-wrap items-start gap-3">
+      <div class="flex max-w-full flex-wrap items-start gap-3">
         <XrayRoomWhere
           :area="area"
           :floor="floor"
-          class="xray-float pointer-events-auto"
+          class="xray-float pointer-events-auto min-w-0"
           @pointerdown.stop
           @wheel.stop
         />

@@ -3,11 +3,15 @@
  * seen by two integrations once.
  */
 import type { HassEntity } from "@spook/shared/hass";
-import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type {
+  XrayEnergy,
+  XrayEnergySource,
+} from "@spook/shared/websocket/xray-energy";
+import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readEnergyRoom, type EnergyDevice } from "../src/xray-energy-room";
-import { tileWords } from "../src/xray-energy-room-words";
+import { deviceLabel, tileWords } from "../src/xray-energy-room-words";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { xrayOverview } from "./home-assistant";
 
@@ -255,6 +259,243 @@ describe("readEnergyRoom", () => {
     expect(
       reading.devices.find((device) => device.tile.id === "boiler"),
     ).toMatchObject({ role: "source", value: 300 });
+  });
+});
+
+describe("whose a meter is", () => {
+  it("is the device of its power sensor, right now: an area helper's energy has none", () => {
+    const energy = structuredClone(ENERGY);
+    energy.meters[0]!.device = null;
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", states);
+
+    expect(
+      reading.devices.find((device) => device.tile.id === "plug"),
+    ).toMatchObject({ role: "counted", value: 40, missing: false });
+  });
+});
+
+describe("what nothing adds up, today", () => {
+  it("says at least when one of its energy sensors has no statistics", () => {
+    const energy = structuredClone(ENERGY);
+    energy.sensors.push({
+      ...energy.sensors[1]!,
+      entity_id: "sensor.fridge_energy_2",
+    });
+    const today = {
+      set_up: true,
+      statistics: true,
+      since: "2026-12-05T00:00:00+01:00",
+      until: "2026-12-05T13:15:00+01:00",
+      home: 10,
+      home_missing: [],
+      placed: 0,
+      placed_at_least: false,
+      not_placed: 10,
+      over: false,
+      meters: {},
+      areas: [],
+      devices: {},
+      sensors: { "sensor.fridge_energy": 3, "sensor.fridge_energy_2": null },
+    } as unknown as XrayEnergyToday;
+
+    const reading = readEnergyRoom(
+      answer,
+      overview,
+      energy,
+      "today",
+      states,
+      today,
+    );
+
+    expect(
+      reading.devices.find((device) => device.tile.id === "fridge"),
+    ).toMatchObject({ role: "not_counted", value: 3, atLeast: true });
+  });
+});
+
+describe("sources", () => {
+  it("adds up every source on one device, like a hybrid inverter", () => {
+    const energy = structuredClone(ENERGY);
+    energy.meters = energy.meters.filter((meter) => meter.device !== "boiler");
+    for (const [type, power] of [
+      ["solar", "sensor.solar_power"],
+      ["battery", "sensor.battery_power"],
+    ] as const) {
+      energy.sources.push({
+        type,
+        name: null,
+        power,
+        power_flows: {},
+        energy: {},
+        device: "boiler",
+        area: "kitchen",
+      } as XrayEnergy["sources"][number]);
+    }
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.solar_power": power("sensor.solar_power", "600"),
+      "sensor.battery_power": power("sensor.battery_power", "-200"),
+    });
+
+    expect(
+      reading.devices.find((device) => device.tile.id === "boiler"),
+    ).toMatchObject({ role: "source", value: 400, atLeast: false });
+  });
+
+  const twoSources = (
+    first: [XrayEnergySource["type"], string],
+    second: [XrayEnergySource["type"], string],
+  ) => {
+    const energy = structuredClone(ENERGY);
+    energy.meters = energy.meters.filter((meter) => meter.device !== "boiler");
+    for (const [type, power] of [first, second]) {
+      energy.sources.push({
+        type,
+        name: null,
+        power,
+        power_flows: {},
+        energy: {},
+        device: "boiler",
+        area: "kitchen",
+      } as XrayEnergySource);
+    }
+    return energy;
+  };
+  const boiler = (reading: ReturnType<typeof readEnergyRoom>) =>
+    reading.devices.find((device) => device.tile.id === "boiler");
+
+  it("says at least when a missing source can only give", () => {
+    const energy = twoSources(
+      ["battery", "sensor.battery_power"],
+      ["solar", "sensor.solar_power"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.battery_power": power("sensor.battery_power", "300"),
+      "sensor.solar_power": power("sensor.solar_power", "unavailable"),
+    });
+
+    expect(boiler(reading)).toMatchObject({ value: 300, atLeast: true });
+  });
+
+  it("gives no number when a missing source could take", () => {
+    const energy = twoSources(
+      ["battery", "sensor.battery_power"],
+      ["solar", "sensor.solar_power"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.solar_power": power("sensor.solar_power", "600"),
+      "sensor.battery_power": power("sensor.battery_power", "unavailable"),
+    });
+
+    expect(boiler(reading)).toMatchObject({ value: null, atLeast: false });
+  });
+
+  it("reads a home meter as use, not supply", () => {
+    const energy = twoSources(
+      ["home", "sensor.home_power"],
+      ["home", "sensor.home_power_2"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.home_power": power("sensor.home_power", "1234"),
+      "sensor.home_power_2": power("sensor.home_power_2", "0"),
+    });
+    const device = boiler(reading)!;
+
+    expect(device).toMatchObject({ role: "source", value: 1234 });
+    const label = deviceLabel(
+      device,
+      "now",
+      "en",
+      () => "",
+      (key) => key,
+    );
+    expect(label).toContain("xray.energy.room.device.value");
+    expect(label).toContain("xray.energy.room.device.source_home");
+    expect(label).not.toContain("source_gives");
+  });
+
+  it("leaves out a home meter next to what gives", () => {
+    const energy = twoSources(
+      ["solar", "sensor.solar_power"],
+      ["home", "sensor.home_power"],
+    );
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.solar_power": power("sensor.solar_power", "600"),
+      "sensor.home_power": power("sensor.home_power", "1234"),
+    });
+
+    expect(boiler(reading)).toMatchObject({ value: 600, atLeast: false });
+  });
+
+  it("says what a source gives or takes, never that it uses it", () => {
+    const source = (value: number) =>
+      ({
+        tile: { name: "Battery" },
+        role: "source",
+        value,
+        atLeast: false,
+        missing: false,
+        energyOnly: false,
+        partOf: null,
+      }) as unknown as EnergyDevice;
+    const say = (value: number) =>
+      deviceLabel(
+        source(value),
+        "now",
+        "en",
+        () => "",
+        (key) => key,
+      );
+
+    expect(say(300)).toContain("xray.energy.room.device.source_gives");
+    expect(say(-300)).toContain("xray.energy.room.device.source_takes");
+    expect(say(-300)).not.toContain("xray.energy.room.device.value");
+  });
+
+  it("says at least on what gives, out loud too", () => {
+    const device = {
+      tile: { name: "Inverter" },
+      role: "source",
+      value: 600,
+      atLeast: true,
+      missing: false,
+      energyOnly: false,
+      partOf: null,
+      source: { type: "solar" },
+    } as unknown as EnergyDevice;
+
+    expect(
+      deviceLabel(
+        device,
+        "now",
+        "en",
+        () => "",
+        (key) => key,
+      ),
+    ).toContain("xray.energy.room.device.source_gives_at_least");
+  });
+
+  it("keeps the sign of a reading that is no supply", () => {
+    const device = {
+      role: "not_counted",
+      value: -200,
+      atLeast: false,
+      missing: false,
+      energyOnly: false,
+      source: null,
+    } as unknown as EnergyDevice;
+
+    expect(tileWords(device, "now", "en", (key) => key).value).toBe("-200 W");
   });
 });
 

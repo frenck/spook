@@ -61,6 +61,45 @@ export interface EnergyDevice {
   source: XrayEnergySource | null;
 }
 
+/**
+ * What the sources of one device give right now, added up, like a hybrid
+ * inverter's solar and battery; a battery measured per direction adds up
+ * like on the whole home. A home meter measures use, not supply: it only
+ * counts on a device with nothing else.
+ *
+ * A sum with a source missing is a lower bound only when what is missing
+ * cannot take: solar. A battery or the grid without a number could take
+ * any amount, so then there is no number at all.
+ */
+const sourcesNow = (
+  sources: readonly XrayEnergySource[],
+  watts: ReadonlyMap<string, number | null>,
+): { value: number | null; atLeast: boolean } => {
+  const supplies = sources.filter((source) => source.type !== "home");
+  const counted = supplies.length > 0 ? supplies : sources;
+  const read = counted.map((source) => ({
+    source,
+    watts: sourceNow(source, watts),
+  }));
+  const known = read.filter((each) => each.watts !== null);
+  if (known.length === 0) {
+    return { value: null, atLeast: false };
+  }
+
+  const value = known.reduce((sum, each) => sum + each.watts!, 0);
+  const unknown = read.filter((each) => each.watts === null);
+  if (unknown.length === 0) {
+    return { value, atLeast: false };
+  }
+
+  const onlyGives = unknown.every((each) =>
+    ["solar", "home"].includes(each.source.type),
+  );
+  return onlyGives && value >= 0
+    ? { value, atLeast: true }
+    : { value: null, atLeast: false };
+};
+
 /** The groups of the room, in the order they are drawn. */
 export type EnergyGroupKey =
   "counted" | `part_of:${string}` | "sources" | "not_counted" | "nothing";
@@ -170,18 +209,34 @@ export const readEnergyRoom = (
         : (now.watts.get(meter.power) ?? null)
       : (todayKnown?.meters[meter.energy]?.kwh ?? null);
 
-  // Energy sensors nothing adds up, today, by the device they stand for.
+  // Energy sensors nothing adds up, today, by the device they stand for:
+  // the biggest, and whether one of them has no statistics.
   const notCountedToday = new Map<string, number>();
+  const notCountedMissing = new Set<string>();
   if (todayKnown) {
     for (const sensor of energy.sensors) {
-      const kwh = todayKnown.sensors[sensor.entity_id];
-      if (sensor.device === null || kwh === null || kwh === undefined) {
+      if (sensor.device === null || sensor.source || sensor.kind !== "energy") {
         continue;
       }
       const id = stand(sensor.device);
+      const kwh = todayKnown.sensors[sensor.entity_id];
+      if (kwh === null || kwh === undefined) {
+        notCountedMissing.add(id);
+        continue;
+      }
       notCountedToday.set(id, Math.max(notCountedToday.get(id) ?? 0, kwh));
     }
   }
+
+  // Whose a meter is: Now by its power sensor's device, which is whose
+  // number it adds to; Today by the meter itself. An energy sensor of a
+  // helper in an area has no device, its power sensor may have one.
+  const sensorDevice = new Map(
+    energy.sensors.map((sensor) => [sensor.entity_id, sensor.device]),
+  );
+  const ownerOf = (meter: XrayEnergyMeter): string | null =>
+    (now && meter.power !== null ? sensorDevice.get(meter.power) : undefined) ??
+    meter.device;
 
   const devices: EnergyDevice[] = [];
   for (const group of drawn.groups) {
@@ -195,7 +250,7 @@ export const readEnergyRoom = (
         device !== null && leads.has(stand(device));
 
       const itsMeters = energy.set_up
-        ? energy.meters.filter((meter) => on(meter.device))
+        ? energy.meters.filter((meter) => on(ownerOf(meter)))
         : [];
       const taking = itsMeters.filter(takesPart);
       const sources = energy.sources.filter((source) => on(source.device));
@@ -227,6 +282,9 @@ export const readEnergyRoom = (
           if (role === "not_counted" && sensorToday !== undefined) {
             value = Math.max(value ?? 0, sensorToday);
           }
+          if (role === "not_counted" && notCountedMissing.has(lead)) {
+            atLeast ||= value !== null;
+          }
         }
         // A device the energy settings do not count, of the other kind
         // only, measures nothing this lens looks at.
@@ -237,9 +295,7 @@ export const readEnergyRoom = (
           role = "nothing";
         }
       } else if (role === "source" && now) {
-        // A battery measured per direction adds up like on the whole home.
-        const [source] = sources;
-        value = source ? sourceNow(source, now.watts) : null;
+        ({ value, atLeast } = sourcesNow(sources, now.watts));
       }
 
       // Only once there is something to read: before Today's first answer
@@ -267,7 +323,11 @@ export const readEnergyRoom = (
           taking.length === 0 &&
           value === null,
         partOf: outside ? named(outside) : null,
-        source: sources[0] ?? null,
+        // What it gives says how it reads: a home meter is no supply.
+        source:
+          sources.find((source) => source.type !== "home") ??
+          sources[0] ??
+          null,
       });
     }
   }
