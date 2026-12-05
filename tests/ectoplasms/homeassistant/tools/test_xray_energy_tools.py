@@ -104,6 +104,8 @@ async def test_power_now_without_energy_settings(
     # Without energy settings, nothing says the inverter is where power
     # comes from: it is one more device that measures power.
     assert data["using_most"][0]["name"] == "Inverter"
+    # Nothing is counted anywhere, so every room that measures says so.
+    assert "Office" in data["rooms_not_counted"]
 
 
 async def test_power_now_with_a_meter_that_says_unknown(
@@ -175,6 +177,28 @@ async def test_power_now_a_device_with_a_meter_inside_its_own(
         er.async_get(hass).async_update_entity(
             entity_id, device_id=ids["Kitchen group"]
         )
+    await async_set_energy_settings(hass)
+
+    result = await call(POWER_NOW, hass_admin_user)
+
+    group = next(
+        row for row in result.data["using_most"] if row["name"] == "Kitchen group"
+    )
+    assert group["watts"] == KITCHEN_GROUP_WATTS
+
+
+async def test_power_now_a_meter_inside_its_own_by_its_power(
+    hass: HomeAssistant, call: CallTool, hass_admin_user: MockUser
+) -> None:
+    """Test the same device by power, while its energy meters are apart.
+
+    The dishwasher's power hangs on the kitchen group's device; its energy
+    stays on the dishwasher. Right now the kitchen group is 500 W, once.
+    """
+    ids = async_set_up_home(hass)
+    er.async_get(hass).async_update_entity(
+        "sensor.dishwasher_power", device_id=ids["Kitchen group"]
+    )
     await async_set_energy_settings(hass)
 
     result = await call(POWER_NOW, hass_admin_user)

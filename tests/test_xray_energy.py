@@ -889,6 +889,49 @@ async def test_a_child_device_that_measures_nothing_moves(
     assert all("energy" not in changed for changed, _areas in heard)
 
 
+async def test_tick_names_the_room_left_between_asks(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a device moved twice before the next ask names the room in between."""
+    devices = dr.async_get(hass)
+    await async_get_xray_energy(hass).async_map()
+    heard = _ticks(hass)
+
+    devices.async_update_device(energy_home["Desk"], area_id=energy_home["Bathroom"])
+    await _settle(hass, freezer)
+    devices.async_update_device(energy_home["Desk"], area_id=energy_home["Laundry"])
+    await _settle(hass, freezer)
+
+    assert energy_home["Bathroom"] in heard[-1][1]
+
+
+async def test_tick_when_a_new_twin_lets_go_again(
+    hass: HomeAssistant, energy_home: dict[str, str], freezer: FrozenDateTimeFactory
+) -> None:
+    """Test a new twin that loses its address again, before the next ask, ticks."""
+    devices = dr.async_get(hass)
+    attic = ar.async_get(hass).async_create("Attic")
+    mac = (dr.CONNECTION_NETWORK_MAC, "aa:bb:cc:dd:ee:ff")
+    devices.async_update_device(energy_home["Plug"], new_connections={mac})
+    await async_get_xray_energy(hass).async_map()
+    router = MockConfigEntry(domain="router")
+    router.add_to_hass(hass)
+    client = devices.async_get_or_create(
+        config_entry_id=router.entry_id,
+        identifiers={("router", "client")},
+        connections={mac},
+        name="Router client",
+    )
+    devices.async_update_device(client.id, area_id=attic.id)
+    await _settle(hass, freezer)
+    heard = _ticks(hass)
+
+    devices.async_update_device(client.id, new_connections=set())
+    await _settle(hass, freezer)
+
+    assert any("energy" in changed for changed, _areas in heard)
+
+
 async def test_a_power_sensor_by_customize(
     hass: HomeAssistant, energy_home: dict[str, str]
 ) -> None:

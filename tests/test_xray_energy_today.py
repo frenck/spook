@@ -638,6 +638,33 @@ def test_a_statistic_an_hour_behind(
     assert periods["sensor.grid_import"] == pytest.approx({noon: 1.0, one: 0.4})
 
 
+async def test_a_midnight_that_comes_twice(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test a day that starts in an hour that repeats, on the hour in UTC.
+
+    In Havana the clocks went back at 01:00 on 2 November 2025, to midnight:
+    the day started at 04:00 UTC, a whole hour of statistics.
+    """
+    await hass.config.async_set_time_zone("America/Havana")
+    midnight = datetime(2025, 11, 2, 4, tzinfo=dt_util.UTC).astimezone(
+        dt_util.get_default_time_zone()
+    )
+    asked: list[datetime] = []
+
+    def _statistics(_hass: Any, start: datetime, *_args: Any) -> dict[str, Any]:
+        asked.append(start)
+        return {}
+
+    monkeypatch.setattr(xray_energy, "statistics_during_period", _statistics)
+
+    xray_energy.changes_since(
+        hass, {"sensor.kettle_energy"}, midnight, midnight + timedelta(hours=3)
+    )
+
+    assert asked[0] == datetime(2025, 11, 2, 4, tzinfo=dt_util.UTC)
+
+
 async def test_one_question_for_every_statistic(hass: HomeAssistant) -> None:
     """Test the statistics a question about today asks for, all at once.
 
@@ -742,3 +769,8 @@ async def test_energy_today_tool_before_the_first_statistics(
     assert "not_known" in result.data
     assert "not 0 kWh" in result.data["not_known"]
     assert "home" not in result.data
+    assert result.data["home_missing"] == [
+        "sensor.grid_export",
+        "sensor.grid_import",
+        "sensor.solar_energy",
+    ]

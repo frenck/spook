@@ -60,7 +60,15 @@ def _covered(energy: EnergyMap, power: PowerNow, meter: Meter | None) -> bool:
         meter,
         lambda up: up.part_of_now,
         lambda up: up.power is not None and power.watts.get(up.power) is not None,
+        # The device of its power: that is how `using_most` groups.
+        lambda up: _device_of(energy, up.power),
     )
+
+
+def _device_of(energy: EnergyMap, entity_id: str | None) -> str | None:
+    """Return the device of a sensor, None for one on no device or not known."""
+    sensor = energy.sensors.get(entity_id or "")
+    return sensor.device_id if sensor is not None else None
 
 
 def _biggest(
@@ -158,9 +166,6 @@ class SpookTool(AbstractSpookTool):
                     "not_placed": answer["not_placed"],
                     "over": answer["over"],
                     "rooms": energy_rooms(model, energy, answer["areas"], "watts"),
-                    "rooms_not_counted": rooms_not_counted(
-                        model, energy, answer["areas"]
-                    ),
                 }
             )
             if power.home is None:
@@ -171,6 +176,10 @@ class SpookTool(AbstractSpookTool):
         data.update(
             {
                 "rooms_measuring_nothing": rooms_measuring_nothing(model, energy),
+                # Without energy settings, nothing is counted anywhere.
+                "rooms_not_counted": rooms_not_counted(
+                    model, energy, answer["areas"] if energy.set_up else ()
+                ),
                 "using_most": _biggest(model, energy, power, limit),
                 "not_on_energy_dashboard": not_on_energy_dashboard(energy),
                 "hint": _NEXT,

@@ -88,8 +88,9 @@ class SpookTool(AbstractSpookTool):
         "statistics of Home Assistant, the way X-ray in Spook's panel shows "
         "it: the whole home (`home`), what the meters place (`placed`) and "
         "what they do not (`not_placed`), each room, and the devices that "
-        "used the most. `since` is midnight, `until` how far the statistics "
-        "go, five minutes behind at most. In a time zone a half hour off the "
+        "used the most. `since` is midnight, `until` the end of the last "
+        "statistics there are: the recorder compiles every five minutes, so "
+        "an `until` further back means the statistics stopped there. In a time zone a half hour off the "
         "hour, today starts at the first statistics hour after midnight, "
         "like the energy dashboard's day: the first half hour is not in it. "
         f"{ENERGY_COUNTING_DESCRIPTION} Use it to answer 'how much did the "
@@ -135,6 +136,7 @@ class SpookTool(AbstractSpookTool):
             return ToolResult(data=data)
         if today.until is None:
             data["not_known"] = _NOTHING_YET
+            data["home_missing"] = answer["home_missing"]
             return ToolResult(data=data)
 
         data.update(

@@ -989,8 +989,11 @@ def _rows_of(
 
 def _first_hour_from(moment: datetime) -> datetime:
     """Return the first whole hour, in UTC like statistics, at or after a moment."""
-    hour = dt_util.as_utc(moment).replace(minute=0, second=0, microsecond=0)
-    return hour if hour == moment else hour + timedelta(hours=1)
+    # Compared in UTC: a local time in an hour that repeats is never equal to
+    # another time zone's, even at the same moment.
+    in_utc = dt_util.as_utc(moment)
+    hour = in_utc.replace(minute=0, second=0, microsecond=0)
+    return hour if hour == in_utc else hour + timedelta(hours=1)
 
 
 def _has_change(row: Mapping[str, Any]) -> bool:
@@ -1115,12 +1118,14 @@ def covered_on_its_device(
     meter: Meter,
     part_of: Callable[[Meter], str | None],
     known: Callable[[Meter], bool],
+    device_of: Callable[[Meter], str | None],
 ) -> bool:
     """Return whether a meter above, on the same device, already measured it.
 
     Like a power strip measuring in all and per outlet: what the device used
     is the strip's, not the strip's and its outlets'. Only a meter above
-    that has a number covers it.
+    that has a number covers it. `device_of` says which device a meter
+    counts on: that of its energy for today, of its power for now.
     """
     seen = {meter.energy}
     parent = part_of(meter)
@@ -1128,7 +1133,7 @@ def covered_on_its_device(
         seen.add(parent)
         if (up := energy.meters.get(parent)) is None:
             return False
-        if up.device_id == meter.device_id and known(up):
+        if device_of(up) == device_of(meter) and known(up):
             return True
         parent = part_of(up)
     return False
@@ -1149,6 +1154,7 @@ def today_answer(energy: EnergyMap, today: EnergyToday) -> dict[str, Any]:
             meter,
             lambda up: up.part_of_today,
             lambda up: today.kwh.get(up.energy) is not None,
+            lambda up: up.device_id,
         ):
             continue
         devices[meter.device_id].add(today.kwh.get(meter.energy))
@@ -1440,6 +1446,9 @@ class XrayEnergy:
         areas.update(other.area_id for other in others)
         if device is not None:
             areas.add(device.area_id)
+        # Remembered until the next ask: a twin that came since lets go of
+        # the same devices again, and that ticks too.
+        self._leans_on.setdefault(data["device_id"], set()).update(leaning)
         self._async_tick(areas)
 
 
