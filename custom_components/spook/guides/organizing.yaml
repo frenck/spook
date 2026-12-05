@@ -12,6 +12,7 @@ tools:
   - spook__manifest
   - spook__organizing_audit
 see_also:
+  - setup
   - naming
   - targets
   - energy

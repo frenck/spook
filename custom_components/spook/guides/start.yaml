@@ -40,6 +40,9 @@ reach_for:
     one automation uses once.
 always:
   - >-
+    Setting up a home, or rebuilding one: read the setup topic first. The
+    order of the work saves redoing it.
+  - >-
     Look before writing: find the real entity IDs, never guess one from a
     name.
   - >-
