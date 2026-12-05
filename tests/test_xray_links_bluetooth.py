@@ -167,6 +167,34 @@ async def test_heard_by_every_scanner_used_through_the_best(
     assert not found.signals
 
 
+async def test_only_the_scanner_is_of_its_entry(
+    hass: HomeAssistant, home: Home
+) -> None:
+    """Test a scanner's entry is the network of the scanner's own device only.
+
+    Compared the way a device's address is: in any case.
+    """
+    bluetooth_home = home.bluetooth
+    registry = bluetooth_home.registry
+    entry = hass.config_entries.async_get_entry(bluetooth_home.entry_of(KITCHEN_PROXY))
+    assert entry is not None
+    scanner = registry.async_get(bluetooth_home.device_of(KITCHEN_PROXY))
+    hallway = registry.async_get(bluetooth_home.device_of(HALLWAY_PROXY))
+    thermometer = registry.async_get(home.thermometer)
+    assert scanner is not None
+    assert hallway is not None
+    assert thermometer is not None
+    lower = registry.async_update_device(
+        scanner.id,
+        new_connections={("bluetooth", KITCHEN_PROXY.lower())},
+    )
+    assert lower is not None
+
+    assert BluetoothLinks.has_device(hass, entry, lower)
+    assert not BluetoothLinks.has_device(hass, entry, hallway)
+    assert not BluetoothLinks.has_device(hass, entry, thermometer)
+
+
 async def test_strangers_and_scanners_are_no_links(
     hass: HomeAssistant, home: Home
 ) -> None:

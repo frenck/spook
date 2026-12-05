@@ -31,6 +31,9 @@ export const hopSentence = (hop: RouteHop, t: Translate): string => {
     to: hop.to.name,
     strength: t(`xray.focus.route.said.${strengthKey(hop.strength)}`),
   };
+  if (hop.tried) {
+    return t("xray.focus.route.hop_tried", values);
+  }
   return hop.probably
     ? t("xray.focus.route.hop_probably", values)
     : t("xray.focus.route.hop", values);
@@ -70,6 +73,7 @@ const PROBLEMS = [
   "could_not_read",
   "link_quality_off",
   "server_too_old",
+  "not_listening",
 ];
 
 /** A network that could not be read, in its own sentence. */
@@ -90,6 +94,10 @@ export const problemSentence = (
 export const routeSummary = (read: RouteRead, t: Translate): string[] => {
   if (read.hops.length === 0) {
     return [];
+  }
+  // No steps home to count: none arrived.
+  if (read.state === "tried") {
+    return [t("xray.focus.route.say.tried")];
   }
 
   const said = [t("xray.focus.route.say.steps", { count: read.hops.length })];

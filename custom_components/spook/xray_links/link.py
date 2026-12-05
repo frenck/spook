@@ -441,6 +441,32 @@ def route_of(links: Iterable[Link], device_ids: Iterable[str]) -> list[Link]:
     )
 
 
+def tried_route_of(links: Iterable[Link], device_ids: Iterable[str]) -> list[Link]:
+    """Return the way a device's last message was tried, when it did not arrive.
+
+    Only for a network that routes by source, like Z-Wave: each hop of the
+    try is a `tried` link of the device's own route. Never a route: nothing
+    arrived by it, and the page and tools never say it is the way in use.
+    Of a device, then its twins, the first try found. Empty for a device
+    whose last message arrived: its route is the newer word.
+    """
+    next_hops: dict[tuple[str, str | None], dict[tuple[str, str], Link]] = {}
+    first_hops: dict[str, list[Link]] = {}
+    for link in links:
+        if link.known_from != KNOWN_TRIED or link.route_for is None:
+            continue
+        next_hops.setdefault((link.entry_id, link.route_for), {}).setdefault(
+            node_of(link), link
+        )
+        if link.from_device is not None and link.from_node == link.route_for:
+            first_hops.setdefault(link.from_device, []).append(link)
+
+    for device_id in device_ids:
+        for first in first_hops.get(device_id, ()):
+            return _walk(first, next_hops[first.entry_id, first.route_for])
+    return []
+
+
 def _walk(first: Link, next_hop: dict[tuple[str, str], Link]) -> list[Link]:
     """Return the hops from one link on, in its own network, up to home."""
     route: list[Link] = []

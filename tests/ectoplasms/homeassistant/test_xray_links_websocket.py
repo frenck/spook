@@ -11,9 +11,15 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.spook import xray_links
 from custom_components.spook.xray_links.link import (
+    KNOWN_HEARING,
+    KNOWN_ROUTE_TABLE,
+    KNOWN_TRIED,
+    NONE,
     PROBLEM_LINK_QUALITY_OFF,
+    UNKNOWN,
     CouldNotReadError,
     Found,
+    Link,
     LinkReader,
 )
 from tests.bare_spook_helpers import bare_spook
@@ -48,7 +54,7 @@ def fixture_unloaded_at_the_end(hass: HomeAssistant) -> Iterator[None]:
     """Leave the stand-in network not loaded, once the test is done."""
     yield
     for entry in hass.config_entries.async_entries():
-        if entry.domain in ("zha", "broken", "shared"):
+        if entry.domain in ("zha", "broken", "shared", "scanner", "tried"):
             entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
@@ -313,3 +319,194 @@ async def test_the_networks_of_the_focus_share_an_entry(
 
     response = await _call(client, type=FOCUS, device_id=plug.id)
     assert response["result"]["route_sources"] == []
+
+
+def _link(  # noqa: PLR0913 # pylint: disable=too-many-arguments
+    entry: MockConfigEntry,
+    from_node: str,
+    to_node: str,
+    *,
+    from_device: str | None,
+    to_device: str | None,
+    uses: bool = True,
+    known_from: str = KNOWN_ROUTE_TABLE,
+    strength: str | None = None,
+    to_home: bool = False,
+    route_for: str | None = None,
+) -> Link:
+    """Return a link of a stand-in network, the rest of it of no matter here."""
+    return Link(
+        protocol="zwave",
+        source=entry.domain,
+        entry_id=entry.entry_id,
+        from_node=from_node,
+        to_node=to_node,
+        from_device=from_device,
+        to_device=to_device,
+        uses=uses,
+        known_from=known_from,
+        strength=strength,
+        value=None,
+        unit=None,
+        heard_by=None,
+        measured=UNKNOWN,
+        to_home=to_home,
+        route_for=route_for,
+    )
+
+
+def _reader(domain: str, links: dict[str, list[Link]]) -> type[LinkReader]:
+    """Return a reader of a stand-in network: per entry, the links it says."""
+
+    class Reader(LinkReader):
+        """A network that says what it is given."""
+
+        protocol = "zwave"
+
+        @override
+        async def async_read(self) -> Found:
+            """Return the links of this entry."""
+            return Found(links=tuple(links.get(self.entry.entry_id, ())))
+
+    Reader.domain = domain
+    return Reader
+
+
+def _loaded(hass: HomeAssistant, domain: str, title: str) -> MockConfigEntry:
+    """Return a loaded entry of a stand-in network."""
+    entry = MockConfigEntry(domain=domain, title=title)
+    entry.add_to_hass(hass)
+    entry.mock_state(hass, ConfigEntryState.LOADED)
+    return entry
+
+
+async def test_the_networks_a_heard_device_is_heard_through(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a device of another integration gets the networks that hear it.
+
+    Like a Bluetooth sensor: of its own integration's entry, never of the
+    scanners'. The scanner its route goes through first, then the one
+    that only hears it, each once.
+    """
+    links: dict[str, list[Link]] = {}
+    monkeypatch.setitem(xray_links.READERS, "scanner", _reader("scanner", links))
+    kitchen = _loaded(hass, "scanner", "Kitchen proxy")
+    hallway = _loaded(hass, "scanner", "Hallway proxy")
+    thermometer_entry = MockConfigEntry(domain="thermometers", title="Thermometers")
+    thermometer_entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    thermometer = registry.async_get_or_create(
+        config_entry_id=thermometer_entry.entry_id,
+        identifiers={("thermometers", "t")},
+        name="Thermometer",
+    )
+    links[kitchen.entry_id] = [
+        _link(
+            kitchen,
+            "AA",
+            "K",
+            from_device=thermometer.id,
+            to_device=None,
+            known_from=KNOWN_HEARING,
+            to_home=True,
+        )
+    ]
+    links[hallway.entry_id] = [
+        _link(
+            hallway,
+            "AA",
+            "H",
+            from_device=thermometer.id,
+            to_device=None,
+            uses=False,
+            known_from=KNOWN_HEARING,
+            to_home=True,
+        ),
+        _link(
+            hallway,
+            "BB",
+            "H",
+            from_device=thermometer.id,
+            to_device=None,
+            uses=False,
+            known_from=KNOWN_HEARING,
+            to_home=True,
+        ),
+    ]
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=thermometer.id)
+
+    assert response["success"], response
+    assert [
+        (source["entry_id"], source["title"])
+        for source in response["result"]["route_sources"]
+    ] == [(kitchen.entry_id, "Kitchen proxy"), (hallway.entry_id, "Hallway proxy")]
+
+
+async def test_the_way_last_tried(
+    hass: HomeAssistant,
+    hass_ws_client: WebSocketGenerator,
+    set_up_spook: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test a message that did not get through gives the way it was tried.
+
+    No route: nothing arrived. The way last tried instead, hop by hop, and
+    the device on it named among the others.
+    """
+    links: dict[str, list[Link]] = {}
+    monkeypatch.setitem(xray_links.READERS, "tried", _reader("tried", links))
+    network = _loaded(hass, "tried", "Z-Wave")
+    registry = dr.async_get(hass)
+    sensor, light = (
+        registry.async_get_or_create(
+            config_entry_id=network.entry_id,
+            identifiers={("tried", name)},
+            name=name,
+        )
+        for name in ("Sensor", "Light")
+    )
+    links[network.entry_id] = [
+        _link(
+            network,
+            "4",
+            "3",
+            from_device=sensor.id,
+            to_device=light.id,
+            uses=False,
+            known_from=KNOWN_TRIED,
+            route_for="4",
+        ),
+        _link(
+            network,
+            "3",
+            "1",
+            from_device=light.id,
+            to_device=None,
+            uses=False,
+            known_from=KNOWN_TRIED,
+            strength=NONE,
+            to_home=True,
+            route_for="4",
+        ),
+    ]
+    await set_up_spook()
+    client = await hass_ws_client(hass)
+
+    response = await _call(client, type=FOCUS, device_id=sensor.id)
+
+    assert response["success"], response
+    result = response["result"]
+    assert result["route"] == []
+    assert result["route_known"] is False
+    assert [
+        (link["from_node"], link["to_node"], link["strength"])
+        for link in result["route_tried"]
+    ] == [("4", "3", None), ("3", "1", NONE)]
+    assert light.id in result["others"]

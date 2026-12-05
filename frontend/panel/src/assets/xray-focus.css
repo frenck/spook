@@ -448,6 +448,17 @@
   --xray-route-style: dashed;
 }
 
+/*
+ * A hop of the way last tried: no way in use, so no strength in colour.
+ * Thin and grey, with "tried" on its pill. Where it broke keeps the line
+ * and the cross of a message that did not get there.
+ */
+.xray-route-link[data-tried]:not([data-strength="none"]) {
+  --xray-route-line: var(--xray-dimmed);
+  --xray-route-style: dotted;
+  --xray-route-width: 2px;
+}
+
 .xray-route-pill {
   position: relative;
   display: inline-flex;
@@ -536,4 +547,9 @@
 
 .xray-side-hop[data-probably] .xray-side-hop-word::before {
   border-left-style: dashed;
+}
+
+.xray-side-hop[data-tried]:not([data-strength="none"])
+  .xray-side-hop-word::before {
+  border-left: 2px dotted var(--xray-dimmed);
 }

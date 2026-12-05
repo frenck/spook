@@ -12,9 +12,11 @@ from homeassistant.helpers import device_registry as dr
 from ....websocket import AbstractSpookWebSocketCommand
 from ....xray import async_focus, async_focus_rows, async_get_xray, one_thing
 from ....xray_links import READERS, async_get_links
-from ....xray_links.link import links_of, route_known, route_of
+from ....xray_links.link import links_of, route_known, route_of, tried_route_of
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from homeassistant.components.websocket_api import ActiveConnection
     from homeassistant.core import HomeAssistant
 
@@ -64,7 +66,11 @@ class SpookWebSocketCommand(AbstractSpookWebSocketCommand):
         `links`: every real link of the device, the route and what it only
         hears. Of the device, a twin, or the device it is part of, whose
         radio it shares. Empty, and `route_known` false,
-        when no network X-ray reads knows of it.
+        when no network X-ray reads knows of it. `route_tried`: when its
+        last message did not arrive and there is no route, the way it was
+        tried, hop by hop, never the way in use. `route_sources`: the
+        networks read for it, the device's own and those it is heard
+        through, each with its problem or none.
 
         It has no subscription of its own: ask again on a tick of
         `spook/xray/subscribe`.
@@ -99,6 +105,7 @@ async def _async_with_links(
     other end of one is named in `others` too.
     """
     route: list[Link] = []
+    tried: list[Link] = []
     links: list[Link] = []
     sources: list[Source] = []
     device = model.devices.get(focus["device"]["id"]) if focus["device"] else None
@@ -106,28 +113,14 @@ async def _async_with_links(
         found = await readers.async_read()
         thing = one_thing(model, device.id)
         route = route_of(found.links, thing)
+        # The way the last message was tried, only when nothing arrived.
+        tried = [] if route else tried_route_of(found.links, thing)
         links = links_of(found.links, thing)
-        # The networks of the same devices the route is looked for in, from
-        # the same read: the route and its sources never disagree. In the
-        # order of the thing, each device's entries sorted. An entry can
-        # hold more than its network, like a broker: only a network the
-        # device is in counts.
-        registry = dr.async_get(hass)
-        by_entry = {source.entry_id: source for source in found.sources}
-        sources = list(
-            dict.fromkeys(
-                source
-                for device_id in thing
-                if (registered := registry.async_get(device_id)) is not None
-                for entry_id in sorted(registered.config_entries)
-                if (source := by_entry.get(entry_id)) is not None
-                and _in_network(hass, source, registered)
-            )
-        )
+        sources = _sources_of(hass, found.sources, thing, (*route, *tried, *links))
 
     ends = {
         end
-        for link in (*route, *links)
+        for link in (*route, *tried, *links)
         for end in (link.from_device, link.to_device)
         if end is not None and end not in focus["others"]
     }
@@ -136,10 +129,42 @@ async def _async_with_links(
         **focus,
         "route": [link.as_dict() for link in route],
         "route_known": route_known(route),
+        "route_tried": [link.as_dict() for link in tried],
         "links": [link.as_dict() for link in links],
         "route_sources": [source.as_dict() for source in sources],
         "others": {**focus["others"], **async_focus_rows(hass, model, ends)},
     }
+
+
+def _sources_of(
+    hass: HomeAssistant,
+    read: Iterable[Source],
+    thing: list[str],
+    links: Iterable[Link],
+) -> list[Source]:
+    """Return the networks read for a thing, from the same read as its links.
+
+    The route and its sources never disagree. The thing's own networks
+    first: in its order, each device's entries sorted. An entry can hold
+    more than its network, like a broker: only a network the device is in
+    counts. Then the networks it is heard through, like a Bluetooth sensor
+    of its own integration through a scanner's entry, in the order of its
+    links. Each once.
+    """
+    registry = dr.async_get(hass)
+    by_entry = {source.entry_id: source for source in read}
+    own = (
+        source
+        for device_id in thing
+        if (registered := registry.async_get(device_id)) is not None
+        for entry_id in sorted(registered.config_entries)
+        if (source := by_entry.get(entry_id)) is not None
+        and _in_network(hass, source, registered)
+    )
+    heard = (
+        source for link in links if (source := by_entry.get(link.entry_id)) is not None
+    )
+    return list(dict.fromkeys((*own, *heard)))
 
 
 def _in_network(hass: HomeAssistant, source: Source, device: dr.DeviceEntry) -> bool:

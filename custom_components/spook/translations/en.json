@@ -8551,10 +8551,16 @@
           "label": "The way home of {device}, as measured",
           "hop": "{from} talks to {to}. {strength}",
           "hop_probably": "{from} probably talks to {to}: I worked that out from who hears whom. {strength}",
+          "hop_tried": "The last message was tried from {from} to {to}. {strength}",
           "home": "{device} hands it to Home Assistant.",
           "not_home": "From {device} on, I do not know the way.",
           "unknown": "{integration} has not told me the way of {device}. What Home Assistant says is below.",
           "unknown_no_name": "Its network has not told me the way of {device}. What Home Assistant says is below.",
+          "tried": "The last message to {device} did not get there. This is the way {integration} last tried, not a way that works. What Home Assistant says is below.",
+          "tried_no_name": "The last message to {device} did not get there. This is the way its network last tried, not a way that works. What Home Assistant says is below.",
+          "tried_short": "The last message did not get there. No way is known to work.",
+          "tried_pill": "tried · {strength}",
+          "tile": "{device}, in {area}.",
           "probably": "probably",
           "no_device": "Home Assistant has no device for this one. Its address: {address}.",
           "strength": {
@@ -8579,7 +8585,8 @@
           "say": {
             "steps": "Steps home, as measured: {count}.",
             "weak": "Weak: {count}.",
-            "none": "Did not get there: {count}."
+            "none": "Did not get there: {count}.",
+            "tried": "The last message did not get there."
           },
           "registry": {
             "title": "What Home Assistant says",

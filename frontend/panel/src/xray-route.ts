@@ -37,6 +37,8 @@ export interface RouteHop {
   strength: XrayLinkStrength;
   /** Worked out from who hears whom: the likely way, not a sure one. */
   probably: boolean;
+  /** Tried, and the message did not arrive by it: never the way in use. */
+  tried: boolean;
   /** `to` is Home Assistant's own radio. */
   toHome: boolean;
   measured: XrayMeasured;
@@ -49,8 +51,10 @@ export interface RouteHop {
  * - `unknown`: a network was read, and it says nothing of the way.
  * - `short`: a way, but it stops before Home Assistant.
  * - `home`: the way, all the way to Home Assistant.
+ * - `tried`: no way that works. The way the last message was tried, and
+ *   it did not get there.
  */
-export type RouteState = "not_read" | "unknown" | "short" | "home";
+export type RouteState = "not_read" | "unknown" | "short" | "home" | "tried";
 
 export interface RouteRead {
   state: RouteState;
@@ -143,7 +147,9 @@ export const readRoute = (
   focus: XrayFocus,
   picked: FocusStop | undefined,
 ): RouteRead => {
-  const route = focus.route;
+  // A way that arrived is the newer word: the way tried only without one.
+  const tried = focus.route.length === 0 && focus.route_tried.length > 0;
+  const route = tried ? focus.route_tried : focus.route;
   const sources = focus.route_sources;
   const problems = sources.filter((source) => source.problem !== null);
 
@@ -152,12 +158,15 @@ export const readRoute = (
     to: nodeOf(focus, picked, link.to, link.to_node, link.to_name),
     strength: link.strength,
     probably: link.known_from === "hearing",
+    tried,
     toHome: link.to_home,
     measured: link.measured,
   }));
 
   let state: RouteState;
-  if (hops.length > 0) {
+  if (tried) {
+    state = "tried";
+  } else if (hops.length > 0) {
     state = focus.route_known ? "home" : "short";
   } else {
     state = sources.length > 0 ? "unknown" : "not_read";

@@ -312,8 +312,9 @@ const behindLabel = (stop: FocusStop) =>
               >
                 {{ t("xray.focus.route.registry.title") }}
               </h3>
+              <!-- Not for a way only tried: then nobody knows one that works. -->
               <p
-                v-if="measured.hops.length > 0"
+                v-if="measured.state === 'home' || measured.state === 'short'"
                 class="max-w-180 text-[13px] text-(--xray-muted)"
               >
                 {{
