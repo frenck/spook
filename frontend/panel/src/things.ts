@@ -139,6 +139,7 @@ const ENTITY_FINDING = /^(?:[a-z0-9_]+:)?([a-z0-9_]+\.[a-z0-9_]+)$/;
 const ENTITY_CHECKS = new Set([
   "alert_unknown_entity_references",
   "automation_unknown_entity_references",
+  "automation_wrong_domain_targets",
   "group_unknown_members",
   "homekit_unknown_entity_references",
   "lovelace_unknown_entity_references",
@@ -147,6 +148,7 @@ const ENTITY_CHECKS = new Set([
   "proximity_unknown_tracked_entities",
   "scene_unknown_entity_references",
   "script_unknown_entity_references",
+  "script_wrong_domain_targets",
   "template_unknown_entity_references",
   "unknown_area_sensors",
   "unknown_customized_entities",
@@ -169,7 +171,9 @@ export const findingName = (
   hass: HomeAssistant,
   goneDevice: string,
 ): FindingName => {
-  if (check.includes("_device_") && DEVICE_ID.test(finding)) {
+  // Only an unknown device is gone. The old ID of a device Home Assistant
+  // split is not in the registry either, yet it still reaches the new ones.
+  if (check.includes("_unknown_device_") && DEVICE_ID.test(finding)) {
     const device = hass.devices[finding];
     if (!device) {
       return { name: goneDevice, raw: false, detail: finding };

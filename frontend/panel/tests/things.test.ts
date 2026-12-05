@@ -212,6 +212,15 @@ describe("findingName", () => {
     expect(
       findingName(check, "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2b", home, GONE).name,
     ).toBe("Hallway sensor");
+    // Split, not gone: the old ID still reaches the new devices.
+    expect(
+      findingName(
+        "automation_split_device_references",
+        "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a",
+        home,
+        GONE,
+      ),
+    ).toEqual({ name: "0d4b5c1e9a7f4e2b8c3d6a1f5e9b7c2a", raw: true });
   });
 
   it("names an area, and leaves actions and icons as they are", () => {
@@ -226,6 +235,14 @@ describe("findingName", () => {
         GONE,
       ),
     ).toEqual({ name: "script.goodnight", raw: true });
+    expect(
+      findingName(
+        "automation_wrong_domain_targets",
+        "sensor.living_room_temperature",
+        home,
+        GONE,
+      ).name,
+    ).toBe("Living room temperature");
     expect(findingName(ICONS, "mdi:ghost", home, GONE)).toEqual({
       name: "mdi:ghost",
       raw: true,
