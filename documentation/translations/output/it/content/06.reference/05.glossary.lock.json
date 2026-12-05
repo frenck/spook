@@ -227,14 +227,14 @@
     },
     {
       "id": "term-hacs",
-      "hash": "f4f0dde77823c4d5",
-      "source": "cf7c7ed4a5353f75",
+      "hash": "9e4a4b7108e3de59",
+      "source": "a8a6401ecdd12e34",
       "glossary": {
         "custom integration": "integrazione personalizzata",
         "integration": "integrazione"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "term-helper",

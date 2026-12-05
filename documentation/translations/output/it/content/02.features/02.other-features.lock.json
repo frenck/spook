@@ -98,8 +98,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "5476950b3b1037b2",
-      "source": "bccb92651b7c9e57",
+      "hash": "3206ee64afa6ba8f",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "se-allora",
         "Add action": "Aggiungi azione",
@@ -139,7 +139,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -490,8 +490,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "7fae52109280be26",
-      "source": "e4455cb21fba22aa",
+      "hash": "01cdbcd61d368725",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "Quando",
         "Add trigger": "Aggiungi attivazione",
@@ -509,6 +509,7 @@
         "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
+        "restart": "riavviare",
         "trigger": "attivazione",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
@@ -525,7 +526,7 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -1319,8 +1320,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "6f828897e3bb2a2d",
-      "source": "e505dd87c6bef811",
+      "hash": "bf1e63e951c2bdfc",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "e se",
         "Add condition": "Aggiungi condizione",
@@ -1336,10 +1337,13 @@
         "automation": "automazione",
         "automation editor": "editor di automazione",
         "condition": "condizione",
+        "dashboard": "plancia",
         "integration": "integrazione",
+        "integration entry": "voce dell'integrazione",
         "issue": "problema",
         "label": "etichetta",
         "repair": "riparazione",
+        "repairs dashboard": "pagina delle riparazioni",
         "restart": "riavviare",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
@@ -1357,7 +1361,7 @@
         "list of strings": "lista di stringhe"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",

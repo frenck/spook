@@ -98,8 +98,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "32eecda002bae431",
-      "source": "bccb92651b7c9e57",
+      "hash": "03fd955685781779",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "条件分岐",
         "Add action": "アクションを追加",
@@ -139,7 +139,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -493,8 +493,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "936153c4873de297",
-      "source": "e4455cb21fba22aa",
+      "hash": "a770713eae3f8a2f",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "いつ（When）",
         "Add trigger": "トリガーを追加",
@@ -512,6 +512,7 @@
         "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
+        "restart": "再起動",
         "trigger": "トリガー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
@@ -528,7 +529,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -1332,8 +1333,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "b8e5fd78f63a19f1",
-      "source": "e505dd87c6bef811",
+      "hash": "d97f95e696271e67",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "条件（And if）",
         "Add condition": "条件を追加",
@@ -1349,10 +1350,13 @@
         "automation": "オートメーション",
         "automation editor": "オートメーションエディタ",
         "condition": "条件",
+        "dashboard": "ダッシュボード",
         "integration": "統合",
+        "integration entry": "統合エントリ",
         "issue": "問題",
         "label": "ラベル",
         "repair": "修復",
+        "repairs dashboard": "修復ページ",
         "restart": "再起動",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
@@ -1370,7 +1374,7 @@
         "list": "リスト"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",

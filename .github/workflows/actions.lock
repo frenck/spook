@@ -35,6 +35,9 @@ workflows:
     '.github/workflows/pylint.yaml':
         - 'actions/checkout@v7.0.1'
         - 'astral-sh/setup-uv@v10.4.2'
+    '.github/workflows/reader-differential.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'astral-sh/setup-uv@v10.4.2'
     '.github/workflows/release-drafter.yaml':
         - 'release-drafter/release-drafter@v7.11.0'
     '.github/workflows/release.yaml':

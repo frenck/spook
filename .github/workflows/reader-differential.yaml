@@ -1,0 +1,66 @@
+---
+name: Reader differential
+
+# The repairs, the checks and X-ray all lean on the template readers. This
+# reads every template and configuration of the tests with the base of the
+# pull request and with the pull request, and fails on an answer that
+# differs without being listed in script/reader_differential_expected.jsonl.
+
+# yamllint disable-line rule:truthy
+on:
+  pull_request:
+    paths:
+      # The module of the readers it compares, and every module of Spook
+      # that one imports, however far down: a change in any of them can
+      # change an answer. A test keeps this list equal to the imports.
+      - "custom_components/spook/configuration_cache.py"
+      - "custom_components/spook/const.py"
+      - "custom_components/spook/core_compat.py"
+      - "custom_components/spook/entity_filtering.py"
+      - "custom_components/spook/entity_renames.py"
+      - "custom_components/spook/listeners.py"
+      - "custom_components/spook/template_reading.py"
+      # And the comparison itself.
+      - "script/reader_differential.py"
+      - "script/reader_differential_expected.jsonl"
+      - ".github/workflows/reader-differential.yaml"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DEFAULT_PYTHON: "3.14"
+
+jobs:
+  differential:
+    name: Compare the readers with the base
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: ⤵️ Check out the pull request
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: ⤵️ Check out the base, next to it
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+
+      - name: 🏗 Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: ${{ env.DEFAULT_PYTHON }}
+
+      - name: 🏗 Install dependencies
+        run: uv sync --frozen --dev
+
+      - name: 🚀 Compare the readers
+        run: uv run python script/reader_differential.py base .

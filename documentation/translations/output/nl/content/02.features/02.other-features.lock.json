@@ -74,8 +74,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "e85b9189c93a0300",
-      "source": "bccb92651b7c9e57",
+      "hash": "b26704d87e3f6734",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "Als, dan",
         "Add action": "Actie toevoegen",
@@ -98,7 +98,7 @@
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -354,8 +354,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "877ff4eaca3e5f75",
-      "source": "e4455cb21fba22aa",
+      "hash": "2449530980d69def",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "Wanneer",
         "Add trigger": "Trigger toevoegen",
@@ -373,10 +373,11 @@
         "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
+        "restart": "herstarten",
         "trigger": "trigger"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -934,8 +935,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "926e824c985d7a7c",
-      "source": "e505dd87c6bef811",
+      "hash": "850a7af7b22af462",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "En als",
         "Add condition": "Voorwaarde toevoegen",
@@ -951,14 +952,17 @@
         "automation": "automatisering",
         "automation editor": "automatiseringseditor",
         "condition": "voorwaarde",
+        "dashboard": "dashboard",
         "integration": "integratie",
+        "integration entry": "integratie-instantie",
         "issue": "probleem",
         "label": "label",
         "repair": "reparatie",
+        "repairs dashboard": "reparatiedashboard",
         "restart": "herstarten"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",

@@ -5,68 +5,54 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "3635befe31a26a0f",
-      "source": "8dbdf8249bf17a73",
+      "hash": "5335ce9a12bba9c0",
+      "source": "6bb983fa571785d5",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "intro",
-      "hash": "6a092e9c873a4d61",
-      "source": "1f743fbfea570c3e",
+      "hash": "2ffc5cb4bc5b9abc",
+      "source": "16ec795185b645d8",
       "glossary": {},
-      "model": "manual",
-      "date": "2026-11-25"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "requirements",
-      "hash": "4e95b918f939ff1d",
-      "source": "8bdb64fd68b6d1cd",
+      "hash": "676ab5edcfeb1e33",
+      "source": "f9055e4f9dd2998e",
       "glossary": {
         "Settings": "设置",
         "About": "关于"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "installation",
-      "hash": "ece5daae1a755c6f",
-      "source": "ed74e93d32c76387",
+      "hash": "ef3a021fe764dfbe",
+      "source": "64c4a1fa2f2e2e2d",
       "glossary": {
         "Settings": "设置",
         "Marketplace": "Marketplace",
-        "I understand the risks and agree": "I understand the risks and agree",
-        "Continue": "继续",
-        "Install": "安装",
-        "custom integration": "自定义集成",
-        "integration": "集成",
-        "restart": "重启"
+        "Install": "安装"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     },
     {
       "id": "activating-the-spook-integration",
-      "hash": "2ddb80ceb3094db9",
-      "source": "aec9b3d090bf5bba",
+      "hash": "6fa4e65c391c305d",
+      "source": "450f2aa2f9013bc0",
       "glossary": {
-        "Install": "安装",
-        "Settings": "设置",
-        "Devices & services": "设备与服务",
-        "+ Add integration": "+ 添加集成",
         "Submit": "提交",
         "Finish": "完成",
-        "device": "设备",
-        "helper": "辅助元素",
-        "integration": "集成",
-        "state": "状态",
-        "float": "浮点数",
-        "list": "列表"
+        "integration": "集成"
       },
-      "model": "manual",
-      "date": "2026-11-28"
+      "model": "claude-opus-5-5",
+      "date": "2026-12-05"
     }
   ]
 }

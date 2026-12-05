@@ -74,8 +74,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "bd58a74b3febf750",
-      "source": "bccb92651b7c9e57",
+      "hash": "aa471ebbc953b94f",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "Wenn-dann",
         "Add action": "Aktion hinzufügen",
@@ -97,7 +97,7 @@
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -349,8 +349,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "a99952e73ac02d34",
-      "source": "e4455cb21fba22aa",
+      "hash": "d1ef8e5fe9d173c1",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "Sobald",
         "Add trigger": "Auslöser hinzufügen",
@@ -368,10 +368,11 @@
         "issue": "Problem",
         "label": "Label",
         "repair": "Reparatur",
+        "restart": "neu starten",
         "trigger": "Auslöser"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -924,8 +925,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "730fb3109989c3d2",
-      "source": "e505dd87c6bef811",
+      "hash": "38938c337c9d263a",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "Und wenn",
         "Add condition": "Bedingung hinzufügen",
@@ -941,14 +942,17 @@
         "automation": "Automation",
         "automation editor": "Automations-Editor",
         "condition": "Bedingung",
+        "dashboard": "Dashboard",
         "integration": "Integration",
+        "integration entry": "Integrationseintrag",
         "issue": "Problem",
         "label": "Label",
         "repair": "Reparatur",
+        "repairs dashboard": "Reparaturen-Dashboard",
         "restart": "neu starten"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",
