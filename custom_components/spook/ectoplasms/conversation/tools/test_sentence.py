@@ -76,6 +76,10 @@ def _other_preferred_agent(hass: HomeAssistant) -> JsonObjectType | None:
     What is tested here is the built-in agent. When people talk to another
     one, an answer about the built-in agent is not what they get.
     """
+    # Conversation runs without pipelines too: then nothing else is asked.
+    if "assist_pipeline" not in hass.config.components:
+        return None
+
     pipeline = find_pipeline(hass, preferred_pipeline_id(hass))
     if pipeline is None or pipeline.conversation_engine == HOME_ASSISTANT_AGENT:
         return None

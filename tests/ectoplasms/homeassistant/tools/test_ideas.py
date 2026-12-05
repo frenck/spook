@@ -1530,18 +1530,25 @@ async def test_a_leak_sensor_gone_missing_clears_nothing(
     call: CallTool,
     services: list[ServiceCall],
 ) -> None:
-    """Test a sensor that dropped off the network is not taken for a dry one."""
+    """Test a sensor that dropped off the network is not taken for a dry one.
+
+    Once it is back, and dry, that is what lets the notification go.
+    """
     moisture = {"device_class": "moisture"}
     _put(hass, "binary_sensor.sink_leak", "on", moisture, "kitchen")
     _put(hass, "binary_sensor.boiler_leak", "off", moisture, "kitchen")
     hass.services.async_register("notify", "mobile_app_pixel", services.append)
     await _run_draft(hass, hass_admin_user, call, "leak_alert")
+    cleared = {"message": "clear_notification", "data": {"tag": "water_leak"}}
 
     hass.states.async_set("binary_sensor.boiler_leak", "unavailable", moisture)
     hass.states.async_set("binary_sensor.sink_leak", "off", moisture)
     await hass.async_block_till_done()
+    assert cleared not in [service.data for service in services]
 
-    assert services == []
+    hass.states.async_set("binary_sensor.boiler_leak", "off", moisture)
+    await hass.async_block_till_done()
+    assert [service.data for service in services][-1:] == [cleared]
 
 
 @pytest.mark.usefixtures("areas")

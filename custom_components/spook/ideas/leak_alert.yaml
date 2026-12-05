@@ -54,6 +54,8 @@ draft:
       options:
         domain: binary_sensor
         device_class: moisture
+        # A sensor back from unavailable can be what lets the notification go.
+        ignore_unavailable: false
         exclude_target:
           entity_id: ${leak.left_out}
     - trigger: homeassistant

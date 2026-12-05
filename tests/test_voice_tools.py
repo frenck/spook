@@ -870,6 +870,24 @@ async def test_a_sentence_that_is_not_understood(
     assert "preferred_agent" not in result.data
 
 
+async def test_a_sentence_without_pipelines(
+    hass: HomeAssistant, hass_admin_user: MockUser
+) -> None:
+    """Test conversation set up without Assist pipelines still answers."""
+    assert await async_setup_component(hass, "conversation", {})
+    assert "assist_pipeline" not in hass.config.components
+
+    result = await async_call_tool(
+        hass,
+        "spook__test_sentence",
+        hass_admin_user,
+        sentence="florp the wibble quietly",
+    )
+
+    assert not result.error
+    assert "preferred_agent" not in result.data
+
+
 @pytest.mark.usefixtures("assist")
 async def test_a_sentence_says_when_people_talk_to_another_agent(
     hass: HomeAssistant, hass_admin_user: MockUser
