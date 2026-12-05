@@ -395,7 +395,7 @@ def _is_dashboard_node(value: Any) -> bool:
     """Return whether a value looks like part of a dashboard.
 
     A dashboard, a view, a section or a card: a mapping with views, cards,
-    a card, sections, a strategy, or a type. Or a list of them, like the
+    a card, sections, badges, a strategy, or a type. Or a list of them, like the
     views or the cards of one, with one of those in it.
     """
     if isinstance(value, list):
@@ -405,7 +405,8 @@ def _is_dashboard_node(value: Any) -> bool:
     if not isinstance(value, dict):
         return False
     return any(
-        key in value for key in ("views", "cards", "card", "sections", "strategy")
+        key in value
+        for key in ("views", "cards", "card", "sections", "badges", "strategy")
     ) or isinstance(value.get("type"), str)
 
 

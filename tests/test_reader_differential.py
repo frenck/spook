@@ -763,7 +763,8 @@ def test_the_parts_of_a_yaml_dashboard_are_read_on_their_own(
     """Test the views and cards in a YAML dashboard are nodes of their own.
 
     Python gives every list and mapping in it; YAML only whole documents.
-    A dashboard made by a strategy, and a sections view, count too.
+    A dashboard made by a strategy, a sections view and a view of only
+    badges count too.
     """
     (tmp_path / "dashboard.yaml").write_text(
         "views:\n"
@@ -776,6 +777,9 @@ def test_the_parts_of_a_yaml_dashboard_are_read_on_their_own(
     (tmp_path / "strategy.yaml").write_text(
         "strategy:\n  type: original-states\n", encoding="utf-8"
     )
+    (tmp_path / "badges.yaml").write_text(
+        "badges:\n  - entity: person.frenck\n", encoding="utf-8"
+    )
 
     dashboards = script.collect_corpus(tmp_path)["dashboards"]
 
@@ -784,6 +788,7 @@ def test_the_parts_of_a_yaml_dashboard_are_read_on_their_own(
         dashboards
     )
     assert {"strategy": {"type": "original-states"}} in dashboards
+    assert {"badges": [{"entity": "person.frenck"}]} in dashboards
 
 
 def test_a_dashboard_reader_that_answers_another_way_differs(
