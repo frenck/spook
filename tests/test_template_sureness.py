@@ -266,6 +266,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set f = {'a': 1} %}{{ f.get('a') }}",
         "{% set ns = namespace(a='x') %}{{ ns.a.upper() }}",
         "{% macro m(a=[1] | map('int') | list) %}ok{% endmacro %}{{ m() }}",
+        "{% macro m(e) %}ok{% endmacro %}{{ m('light.a') }}",
+        "{% set unused | lower %}x{% endset %}",
         "{{ ['light.a'] | map('states') | list }}",
         "{% set x = states('sensor.a') %}{{ x.lower() }}",
         "{% set s = trigger.to_state %}{{ s.entity_id.startswith('light.') }}",
@@ -382,6 +384,21 @@ def test_an_operator_that_makes_text_is_no_number(
             "{% with %}{% macro m(returns) %}"
             "{% do returns(states('light.' ~ trigger.payload)) %}{% endmacro %}"
             "{{ (m | as_function)() }}{% endwith %}"
+        ),
+        # What a macro is handed, where a literal counts as a reference.
+        "{% macro m(e) %}ok{% endmacro %}{{ m('light.' ~ room) }}",
+        # A set block through a lookup filter.
+        "{% set unused | states %}light.{{ room }}{% endset %}",
+        # `returns` a call hands the macro itself.
+        (
+            "{% macro m(returns) %}{{ returns('light.' ~ room) }}{% endmacro %}"
+            "{{ m(has_value) }}"
+        ),
+        # A namespace attribute set through another name for it.
+        (
+            "{% set ns = namespace(e='light.a') %}{% set reader = ns %}"
+            "{% set writer = ns %}{% macro m() %}{{ states(reader.e) }}{% endmacro %}"
+            "{% set writer.e = trigger.payload %}{{ m() }}"
         ),
         # What `iif` hands on, handed with `**`.
         "{{ states(iif(false, 'light.a', **{'if_false': trigger.payload})) }}",

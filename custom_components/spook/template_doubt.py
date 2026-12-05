@@ -153,14 +153,12 @@ def _unsure_in_reading(
 def _hides_a_thing(doubt: Doubt, *, written_is_reference: bool) -> bool:
     """Return whether a doubt hides a thing.
 
-    Looked up as one, compared with one (a literal there is one), or
-    written out where the output is one.
+    Looked up as one, compared with one or handed on (a literal there
+    is one), or written out where the output is one.
     """
     if _KINDS_OF_THINGS.isdisjoint(doubt.kinds):
         return False
-    return doubt.how in (How.LOOKED_UP, How.COMPARED) or (
-        written_is_reference and doubt.how is How.WRITTEN
-    )
+    return doubt.how is not How.WRITTEN or written_is_reference
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,13 +182,12 @@ def _unsure_of_name(
 ) -> str | None:
     """Return why a name left open hides what a template names, if it does.
 
-    Only where it is used as a thing: looked up or compared as one, or
-    written out where the output is one.
+    Only where it is used as a thing: looked up, compared or handed on
+    as one, or written out where the output is one.
     """
-    looked_up = finding.how in (
-        How.LOOKED_UP,
-        How.COMPARED,
-    ) and not _KINDS_OF_THINGS.isdisjoint(finding.kinds)
+    looked_up = finding.how is not How.WRITTEN and not _KINDS_OF_THINGS.isdisjoint(
+        finding.kinds
+    )
     written = finding.how is How.WRITTEN and written_is_reference
     if finding.in_raw or not (looked_up or written):
         return None

@@ -2572,6 +2572,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             env = _carried_out(env, self._quietly(node.body, env))
             if node.filter is not None:
                 self._expression(node.filter, env)
+                if (looked_up := _looks_up_the_body(node.filter)) is not None:
+                    self._may_look_up(f"set block | {looked_up}")
             return _unknown(node.target, env, _SET_BLOCK)
 
         if isinstance(node, nodes.If):
@@ -2595,13 +2597,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             if self._writing and not self._names_nothing(node.filter, env):
                 self._doubt(_WRITTEN, f"filter block | {node.filter.name}")
             # A lookup filter looks up the text the body renders, which is
-            # not followed either. The first filter of a chain is handed the
-            # body: `{% filter states | lower %}`.
-            first = node.filter
-            while isinstance(first.node, nodes.Filter):
-                first = first.node
-            if first.node is None and _is_lookup(first.name, "as_filter"):
-                self._may_look_up(f"filter block | {first.name}")
+            # not followed either.
+            if (looked_up := _looks_up_the_body(node.filter)) is not None:
+                self._may_look_up(f"filter block | {looked_up}")
             return _carried_out(env, self._quietly(node.body, env))
 
         if isinstance(node, nodes.With):
@@ -3037,6 +3035,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 name in _HANDED_OVER_BY_THE_CALLER
                 and bool(self._macro_names)
                 and name not in self._stored
+                and not self._handed_by_a_call(self._macro_names[-1], name)
             )
             if (
                 not handed_over
@@ -3056,6 +3055,25 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # Picked with `[...]`, or a macro the reader cannot tell here,
             # like one in a scope of its own.
             self._may_look_up(f"{type(callee).__name__}()")
+
+    def _handed_by_a_call(self, macro: str, parameter: str) -> bool:
+        """Return whether a call of a macro may hand a parameter a value of its own.
+
+        By position, by keyword, or spread.
+        """
+        for definition in self._macros.get(macro, []):
+            names = [argument.name for argument in definition.args]
+            if parameter not in names:
+                continue
+            position = names.index(parameter)
+            for call in self._calls.get(macro, []):
+                if (
+                    position < len(call.args)
+                    or _keyword(call.kwargs, parameter) is not None
+                    or _spread(call)
+                ):
+                    return True
+        return False
 
     def _is_a_method(self, callee: nodes.Getattr, env: _Env | None) -> bool:
         """Return whether a member called is a method of what it is a member of.
@@ -4071,12 +4089,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Follow a name to what it stands for, or leave it to the renderer."""
         step = use.path[0] if use.path else None
         if isinstance(step, _Key) and isinstance(step.key, str):
-            # What was set on the namespace since, through whichever name.
+            # What was set on the namespace since, through whichever name:
+            # another name for the same namespace too, so any write of the
+            # key counts.
             namespace = _namespace_named(name, env)
-            if self._outside_macro and not {
-                (name, step.key),
-                (namespace, step.key),
-            }.isdisjoint(self._namespace_sets):
+            if self._outside_macro and any(
+                key == step.key for _written_through, key in self._namespace_sets
+            ):
                 self._doubt(replace(use, path=use.path[1:]), _SEEN_FROM_THE_CALL)
             set_on = _set_on_namespace(namespace, step.key, env)
             if set_on is not None:
@@ -5187,6 +5206,19 @@ def _root_of(node: nodes.Node) -> nodes.Node:
     while isinstance(node, (nodes.Getattr, nodes.Getitem)):
         node = node.node
     return node
+
+
+def _looks_up_the_body(node: nodes.Filter) -> str | None:
+    """Return the lookup filter a block hands the text its body renders, if it is one.
+
+    The first filter of a chain is handed the body: `{% filter states | lower %}`.
+    """
+    first = node
+    while isinstance(first.node, nodes.Filter):
+        first = first.node
+    if first.node is None and _is_lookup(first.name, "as_filter"):
+        return first.name
+    return None
 
 
 def _runs_on_each(node: nodes.Filter) -> str | None:
