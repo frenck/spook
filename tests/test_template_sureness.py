@@ -272,6 +272,8 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% macro m(a=x == 3) %}ok{% endmacro %}{{ m() }}",
         "{{ [['A']][0][0].lower() }}",
         "{% set x = states('sensor.a') | default('') %}{{ x.lower() }}",
+        "{% set x = states('sensor.a') if c else '' %}{{ x.lower() }}",
+        "{% set x = states('sensor.a') or 'none' %}{{ x.upper() }}",
         "{{ now() }}{% set now = 1 %}",
         # `as_function` hands over `returns`, also through another name.
         (
@@ -426,6 +428,10 @@ def test_an_operator_that_makes_text_is_no_number(
         ),
         "{{ [[{'lower': is_state}]][0][0].lower(trigger.payload, 'on') }}",
         "{% set f = dict({'i': {'lower': is_state}}) %}{{ f.i.lower(x, 'on') }}",
+        # A mapping through a branch, `or`, or a value handed on in place.
+        "{% set f = {'lower': is_state} if c else {} %}{{ f.lower(x, 'on') }}",
+        "{% set f = {'lower': is_state} or {} %}{{ f.lower(x, 'on') }}",
+        "{{ ({'lower': is_state} | default({})).lower(x, 'on') }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.

@@ -3156,6 +3156,8 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             return [] if record is None else [(b.node, b.env) for b in record.bound]
         if isinstance(value, (nodes.Getattr, nodes.Getitem)):
             return self._held_under(value.node, _key_of(value), env)
+        if either := _either_of(value):
+            return [(branch, env) for branch in either]
         if (handing := self._handing_on(value, env)) is not None:
             return [(handed, env) for handed in handing[1]]
         return []
@@ -3191,12 +3193,6 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     )
                     # `dict({...})`: the mapping it is handed.
                     waiting.extend((argument, where) for argument in value.args)
-            elif isinstance(value, (nodes.Getattr, nodes.Getitem)) and (
-                id(value) not in seen
-            ):
-                # `items[0][0]`: what the container picked from holds.
-                seen.add(id(value))
-                waiting.extend(self._held_under(value.node, _key_of(value), where))
             elif isinstance(value, nodes.Name) and id(value) not in seen:
                 seen.add(id(value))
                 if (record := _in_force(value.name, where)) is not None:
@@ -3208,6 +3204,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     )
                 ):
                     held.extend((bound.node, bound.env) for bound in set_on.bound)
+            elif id(value) not in seen:
+                # `items[0][0]`, `(a if c else b)` or `a | default({})`:
+                # what it may be.
+                seen.add(id(value))
+                waiting.extend(
+                    (step, where) for step, _ in self._stands_for(value, where)
+                )
         return held
 
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
@@ -5300,6 +5303,15 @@ def _root_of(node: nodes.Node) -> nodes.Node:
     while isinstance(node, (nodes.Getattr, nodes.Getitem)):
         node = node.node
     return node
+
+
+def _either_of(value: nodes.Node) -> list[nodes.Node]:
+    """Return the values a branch or `and`/`or` may give back as they are."""
+    if isinstance(value, nodes.CondExpr):
+        return [branch for branch in (value.expr1, value.expr2) if branch is not None]
+    if isinstance(value, (nodes.And, nodes.Or)):
+        return [value.left, value.right]
+    return []
 
 
 def _key_of(node: nodes.Getattr | nodes.Getitem) -> str | None:
