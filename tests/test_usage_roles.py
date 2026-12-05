@@ -390,6 +390,39 @@ async def test_what_a_repeat_counts_with_does(hass: HomeAssistant) -> None:
     }
 
 
+async def test_what_a_repeat_in_a_repeat_counts_with_does(
+    hass: HomeAssistant,
+) -> None:
+    """Test a `count` that uses the outer `repeat.item` does, not checks."""
+    place = await _automation(
+        hass,
+        actions=[
+            {
+                "repeat": {
+                    "for_each": ["sensor.count"],
+                    "sequence": [
+                        {
+                            "repeat": {
+                                "count": "{{ states(repeat.item) | int }}",
+                                "sequence": [
+                                    _state("binary_sensor.inside"),
+                                    _turn_on("light.repeated"),
+                                ],
+                            }
+                        }
+                    ],
+                }
+            }
+        ],
+    )
+
+    assert _roles(place) == {
+        "sensor.count": {"does"},
+        "binary_sensor.inside": {"checks"},
+        "light.repeated": {"does"},
+    }
+
+
 async def test_an_area_and_a_device_have_roles_too(hass: HomeAssistant) -> None:
     """Test an area in a condition checks, and a device in an action does."""
     kitchen = ar.async_get(hass).async_create("Kitchen")

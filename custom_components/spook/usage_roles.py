@@ -237,11 +237,13 @@ def _split_repeat(split: _Split, step: dict[str, Any]) -> None:
         for test in ("while", "until")
         if test in repeat
     ]
-    inner = split.inner(repeat.get("sequence"))
+    inner = _Split.of(repeat.get("sequence"), with_bindings=split.with_bindings)
     loop = _without(repeat, "while", "until", "sequence")
     # What it counts or goes through binds `repeat` for what is in it: a
-    # template there names what it names wherever the loop is kept.
-    split.bindings.append({"repeat": {**loop, "sequence": []}})
+    # template there names what it names wherever the loop is kept. What
+    # binds in its sequence stays in the loop, so a repeat in a repeat
+    # still knows the outer `repeat.item`.
+    split.bindings.append({"repeat": {**loop, "sequence": inner.bindings}})
     split.doing.append({**step, "repeat": {**loop, "sequence": inner.doing}})
     if looking := [*tests, *inner.looking]:
         split.looking.append(

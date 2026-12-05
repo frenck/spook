@@ -1880,15 +1880,16 @@ def _touches_by_role(
     A moisture trigger on the kitchen starts on its moisture sensors, and an
     action switching off the kitchen does that to its lamps, also when
     another step of it reaches everything in there. None for a role that
-    reaches everything in there itself. Only for those with more than one
-    role: with one, the place's own reach already says it.
+    reaches everything in there itself.
+
+    For every one of them, also those with one role: the kitchen by its ID
+    in a trigger and by an alias in an action are one room. Only when they
+    have more than one role between them: with one, the place's own reach
+    already says it.
     """
-    ways = [
-        way
-        for way, way_roles in roles.items()
-        if way[0] in _TEMPLATE_LOOKUPS and len(way_roles) > 1
-    ]
-    if not ways:
+    ways = [way for way in roles if way[0] in _TEMPLATE_LOOKUPS]
+    roles_between_them = {role for way in ways for role in roles[way]}
+    if len(roles_between_them) <= 1:
         return {}
 
     parts = (
