@@ -11,9 +11,12 @@
  * stay, and nothing says it went wrong.
  */
 import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
-import { fetchPowerHours } from "@spook/shared/websocket/recorder-statistics";
+import {
+  fetchPowerHours,
+  type PowerHour,
+} from "@spook/shared/websocket/recorder-statistics";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
-import { timeOptionsOf, timeZoneOf } from "@spook/shared/time";
+import { timeOptionsOf } from "@spook/shared/time";
 import { computed, onScopeDispose, shallowRef, watch } from "vue";
 import { useStrings } from "../../composables/strings";
 import { useXrayEnergyToday } from "../../composables/xray-energy";
@@ -67,16 +70,24 @@ const reading = computed(() =>
   ),
 );
 
-const hours = shallowRef<FocusHours>();
+// The day is the home's, like Today: midnight where Home Assistant is,
+// not where the browser is.
+const homeZone = computed(() => hass.value.config.time_zone);
+
+/** The rows of the sensor asked, kept: what is today is read every tick. */
+const rows = shallowRef<{ sensor: string; hours: PowerHour[] }>();
 const askHours = async () => {
   const sensor = reading.value?.powerSensor ?? null;
+  // Another sensor, or none: what was shown is not about it.
+  if (rows.value?.sensor !== sensor) {
+    rows.value = undefined;
+  }
   if (sensor === null) {
-    hours.value = undefined;
     return;
   }
   const asked = new Date();
   try {
-    const rows = await fetchPowerHours(
+    const answer = await fetchPowerHours(
       hass.value,
       [sensor],
       new Date(asked.getTime() - HOURS_BACK),
@@ -85,13 +96,21 @@ const askHours = async () => {
     if (reading.value?.powerSensor !== sensor) {
       return;
     }
-    hours.value = readHours(rows[sensor], asked, timeZoneOf(hass.value));
+    rows.value = { sensor, hours: answer[sensor] ?? [] };
   } catch {
     // Extra, not needed: without them the rest says what it knows.
-    hours.value = undefined;
+    rows.value = undefined;
   }
 };
 watch(() => reading.value?.powerSensor, askHours, { immediate: true });
+
+// Read against the time of the last tick: past midnight, yesterday's
+// hours leave at once, not at the next question.
+const hours = computed((): FocusHours | undefined =>
+  rows.value === undefined
+    ? undefined
+    : readHours(rows.value.hours, at.value, homeZone.value),
+);
 const hoursTimer = setInterval(askHours, HOURS_EVERY);
 onScopeDispose(() => clearInterval(hoursTimer));
 
@@ -205,7 +224,7 @@ const bars = computed(() => {
     return undefined;
   }
   const top = Math.max(1, ...known.bars.map((bar) => bar.mean ?? 0));
-  const current = hourNow(at.value, timeZoneOf(hass.value));
+  const current = hourNow(at.value, homeZone.value);
   return {
     label:
       known.busiest === null

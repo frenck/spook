@@ -327,6 +327,21 @@ describe("its hours of today", () => {
     expect(hours.bars[0]).toEqual({ hour: 0, mean: 50 });
   });
 
+  it("averages the two hours that share one when the clock goes back", () => {
+    // In Amsterdam, 00:00 and 01:00 UTC on 25 October 2026 are both 02:00.
+    const hours = readHours(
+      [
+        hour("2026-10-25T00:00:00Z", 1000, 1200),
+        hour("2026-10-25T01:00:00Z", 100, 150),
+      ],
+      new Date("2026-10-25T12:00:00Z"),
+      "Europe/Amsterdam",
+    )!;
+
+    expect(hours.bars[2]).toEqual({ hour: 2, mean: 550 });
+    expect(hours.highest).toBe(1200);
+  });
+
   it("has nothing without a number", () => {
     const at = new Date("2026-12-05T12:20:00Z");
     expect(readHours(undefined, at, "UTC")).toBeUndefined();

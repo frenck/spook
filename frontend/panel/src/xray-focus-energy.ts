@@ -210,14 +210,20 @@ export const readHours = (
 
   let highest: number | null = null;
   let found = false;
+  // When the clock goes back, two hours of the recorder share one hour of
+  // the day: that bar is what they averaged together.
+  const means = new Map<number, number[]>();
   for (const row of rows ?? []) {
     const start = new Date(row.start);
     if (day.format(start) !== today) {
       continue;
     }
-    const bar = bars[Number(hourOf.format(start)) % 24]!;
+    const hour = Number(hourOf.format(start)) % 24;
     if (row.mean !== null) {
-      bar.mean = row.mean;
+      means.set(hour, [...(means.get(hour) ?? []), row.mean]);
+      bars[hour]!.mean =
+        means.get(hour)!.reduce((sum, mean) => sum + mean, 0) /
+        means.get(hour)!.length;
       found = true;
     }
     if (row.max !== null) {

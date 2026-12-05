@@ -1867,6 +1867,32 @@ describe("its power on the page", () => {
     expect(statistics()).toHaveLength(0);
   });
 
+  it("drops yesterday's hours at the home's midnight, not the browser's", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+    // 23:50 in Tokyo, the home; still the afternoon where the browser is.
+    vi.setSystemTime(new Date("2026-12-05T14:50:00Z"));
+    const { hass, state, page } = withPower();
+    hass.locale = { ...hass.locale, time_zone: "local" };
+    hass.config = { ...hass.config, time_zone: "Asia/Tokyo" };
+    state.powerHours = {
+      "sensor.climate_power": [
+        { start: Date.parse("2026-12-05T01:00:00Z"), mean: 600, max: 2140 },
+      ],
+    };
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+    const block = () => wrapper.find("[data-xray-focus-power]");
+    expect(block().find("[data-xray-power-bars]").exists()).toBe(true);
+
+    vi.setSystemTime(new Date("2026-12-05T15:05:00Z"));
+    vi.advanceTimersByTime(5_000);
+    await flushPromises();
+    expect(block().find("[data-xray-power-bars]").exists()).toBe(false);
+    expect(block().find('[data-xray-power-tile="highest"]').exists()).toBe(
+      false,
+    );
+  });
+
   it("has no block, and asks no hours, without energy settings", async () => {
     const { hass, state, statistics, page } = withPower();
     state.xrayEnergy = { ...state.xrayEnergy, set_up: false };
