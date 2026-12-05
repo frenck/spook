@@ -117,6 +117,13 @@ async def test_unloading_stops_following_translation_loads(
 ) -> None:
     """Test unloading leaves Home Assistant's translation cache as it was."""
     cache = _async_get_translations_cache(hass)
+
+    # The test harness shares one translation cache between tests. Another
+    # test that set Spook up in German left its strings in there, and then
+    # nothing gets loaded below: drop German, so it is loaded for real.
+    cache.cache_data.loaded.pop("de", None)
+    cache.cache_data.cache.pop("de", None)
+
     original_class = cache.__class__
     manager = _a_manager_with_restart(hass)
     manager._async_follow_translation_loads()
