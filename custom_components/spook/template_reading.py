@@ -7308,28 +7308,48 @@ def _unsure_of_name(
     if _rendered_item(finding, given):
         return UNSURE_WORKED_OUT
     if finding.value in given:
-        worked_out = _worked_out_variable(finding.value, given, defined)
-        return UNSURE_WORKED_OUT if worked_out else None
+        return _unsure_of_variable(finding, given, defined)
     if _named_by_the_configuration(finding):
         return None
-    # `states` written out as a target is every entity there is, or of a
-    # domain. Not `states.light.kitchen.entity_id`: that is one.
     if written and finding.value == _STATES:
-        return None if _names_one_on_states(finding.path) else UNSURE_GOES_THROUGH_MANY
+        return _unsure_on_states(finding.path)
     return UNSURE_WORKED_OUT
 
 
-def _names_one_on_states(path: tuple[_Step, ...]) -> bool:
-    """Return whether a path from `states` names one entity, spelled out.
+def _unsure_of_variable(
+    finding: Finding, given: Mapping[str, Iterable[Any]], defined: _Defined
+) -> str | None:
+    """Return why a variable a template names hides what it names, if it does."""
+    if _worked_out_variable(finding.value, given, defined):
+        return UNSURE_WORKED_OUT
 
-    `states['light.kitchen']`, or `states.light.kitchen`.
+    # `states[domain]`, given `light`, is the whole domain.
+    if finding.lookup == _STATES_SUBSCRIPT.lookup and any(
+        isinstance(value, str) and "." not in value for value in given[finding.value]
+    ):
+        return UNSURE_GOES_THROUGH_MANY
+    return None
+
+
+def _unsure_on_states(path: tuple[_Step, ...]) -> str | None:
+    """Return why `states` written out as a target hides what it names, if it does.
+
+    `states.light.kitchen.entity_id` and `states['light.kitchen']` name one
+    entity. So does `states[which]`: what `which` picks is asked on its
+    own. The state or an attribute of one is a value, which can name any.
+    The rest is a whole domain, or every entity there is.
     """
-    keys = [step.key if isinstance(step, _Key) else None for step in path[:2]]
-    if keys and isinstance(keys[0], str) and "." in keys[0]:
-        return True
+    keys = [step.key if isinstance(step, _Key) else None for step in path]
+    first = keys[0] if keys else ""
+    if first is None or (isinstance(first, str) and "." in first):
+        after_the_entity = keys[1:]
+    elif len(keys) >= 2 and isinstance(first, str) and isinstance(keys[1], str):  # noqa: PLR2004
+        # A domain, then an object ID.
+        after_the_entity = keys[2:]
+    else:
+        return UNSURE_GOES_THROUGH_MANY
 
-    # A domain and then an object ID.
-    return len(keys) == 2 and all(isinstance(key, str) for key in keys)  # noqa: PLR2004
+    return None if after_the_entity in ([], ["entity_id"]) else UNSURE_WORKED_OUT
 
 
 def _worked_out_variable(

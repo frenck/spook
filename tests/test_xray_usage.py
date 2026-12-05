@@ -1090,6 +1090,16 @@ def test_what_a_trigger_hands_on(target: str, unsure: set[str]) -> None:
             {},
             {UNSURE_GOES_THROUGH_MANY},
         ),
+        # The state or an attribute of one is a value, which can name any.
+        ("{{ states.input_text.selected.state }}", {}, {UNSURE_WORKED_OUT}),
+        ("{{ states['sensor.selector'].attributes.target }}", {}, {UNSURE_WORKED_OUT}),
+        # A variable picking the domain, or the one entity.
+        (
+            "{{ states[domain] | map(attribute='entity_id') | list }}",
+            {"domain": "light"},
+            {UNSURE_GOES_THROUGH_MANY},
+        ),
+        ("{{ states[which].entity_id }}", {"which": "light.kitchen"}, set()),
         # A list given with a template in it.
         (
             "{{ lamps }}",
