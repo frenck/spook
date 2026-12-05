@@ -189,6 +189,17 @@ def test_a_regression_is_found_and_the_expected_file_silences_it(
     assert "remove this line" in said
 
 
+def test_nothing_to_read_fails(compare: Compare, tmp_path: Path) -> None:
+    """Test a corpus with nothing in it fails, and does not pass on nothing.
+
+    A wrong path reads nothing, and nothing differs in nothing.
+    """
+    ended, said = compare(ROOT, ROOT, "--corpus", tmp_path / "nowhere")
+
+    assert ended == 1
+    assert "Nothing to compare" in said
+
+
 def test_a_difference_says_where_and_what(script: ModuleType) -> None:
     """Test a difference names the reader, what it read and both answers, and nothing more.
 

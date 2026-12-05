@@ -100,6 +100,10 @@ def _compare(options: argparse.Namespace) -> int:
         f"Reading {len(corpus['templates'])} templates and "
         f"{len(corpus['configurations'])} configurations from {options.corpus}."
     )
+    # A wrong path reads nothing, and nothing differs in nothing.
+    if not corpus["templates"] and not corpus["configurations"]:
+        _say(f"Nothing to compare: no template in {options.corpus}.")
+        return 1
 
     with tempfile.TemporaryDirectory() as work_folder:
         work = Path(work_folder)
