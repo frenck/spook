@@ -435,6 +435,13 @@
         "permanent": "Until you change it"
       }
     },
+    "lovelace_resource_type": {
+      "options": {
+        "module": "JavaScript module",
+        "js": "JavaScript file",
+        "css": "Stylesheet"
+      }
+    },
     "system_log_level": {
       "options": {
         "critical": "Critical",
@@ -1637,6 +1644,87 @@
     },
     "frontend_update_panel_invalid_icon": {
       "message": "That is not an icon for {url_path}: give a set and a name, like mdi:hammer. Nothing was changed."
+    },
+    "lovelace_dashboard_not_found": {
+      "message": "There is no dashboard {url_path}. A dashboard is named by its URL path: what follows the address of Home Assistant when it is open, like dashboard-kitchen."
+    },
+    "lovelace_dashboard_not_exact": {
+      "message": "There is no dashboard {url_path}, only {near}, written with other capitals. A change goes by the URL path exactly as written."
+    },
+    "lovelace_dashboard_ambiguous": {
+      "message": "{url_path} could be any of {near}: they differ only in capitals. Give the URL path exactly as written."
+    },
+    "lovelace_dashboard_not_saved": {
+      "message": "The dashboard {url_path} has no configuration of its own: Home Assistant makes it up each time it opens. It gets one once somebody takes control of it in its edit menu, or lovelace.save_config saves one."
+    },
+    "lovelace_dashboard_unreadable": {
+      "message": "The dashboard {url_path} could not be read: {error}"
+    },
+    "lovelace_yaml_file_not_found": {
+      "message": "The dashboard {url_path} is read from {file}, and that file is not there."
+    },
+    "lovelace_dashboard_in_yaml": {
+      "message": "The dashboard {url_path} is a YAML dashboard, read from {file}. Only that file changes or removes it, and Spook leaves hand-written YAML alone."
+    },
+    "lovelace_config_not_a_dashboard": {
+      "message": "That is not the configuration of a dashboard. A dashboard has its views in a list under views, or a strategy that makes them."
+    },
+    "lovelace_config_views_not_a_list": {
+      "message": "Under views, the configuration of a dashboard has a list of views, each one an object."
+    },
+    "lovelace_config_strategy_without_type": {
+      "message": "Under strategy, the configuration of a dashboard has an object with the type of the strategy, like type: map."
+    },
+    "lovelace_config_views_beside_strategy": {
+      "message": "This configuration has a strategy and views. A strategy makes the views as the dashboard opens, so these views would never show. Leave out one of the two."
+    },
+    "lovelace_url_path_not_a_slug": {
+      "message": "{url_path} is not a URL path Home Assistant takes: letters, digits, underscores and hyphens only, like {suggestion}."
+    },
+    "lovelace_url_path_without_hyphen": {
+      "message": "The URL path of a dashboard needs a hyphen between two of its letters or digits, like dashboard-{url_path}, so it never takes the place of a page of Home Assistant itself."
+    },
+    "lovelace_url_path_taken": {
+      "message": "The URL path {url_path} is taken, by a dashboard or a page of Home Assistant. Give another one."
+    },
+    "lovelace_dashboard_without_title": {
+      "message": "A dashboard needs a title."
+    },
+    "lovelace_invalid_icon": {
+      "message": "{icon} is not an icon. An icon has the name of its set in front, like mdi:flower."
+    },
+    "lovelace_dashboards_unreachable": {
+      "message": "Spook could not reach the dashboards Home Assistant keeps."
+    },
+    "lovelace_dashboard_not_created": {
+      "message": "Home Assistant did not create the dashboard: {error}"
+    },
+    "lovelace_dashboard_config_not_saved": {
+      "message": "Home Assistant did not save the configuration of the new dashboard, so the dashboard was not made either: {error}"
+    },
+    "lovelace_default_dashboard_kept": {
+      "message": "The Overview is the dashboard Home Assistant opens by default, and keeps for itself. Spook does not delete it."
+    },
+    "lovelace_dashboard_not_deletable": {
+      "message": "The dashboard {url_path} is one Home Assistant set up itself, not one made on the dashboards page, so it has no delete."
+    },
+    "lovelace_dashboards_not_deleted": {
+      "message": "Home Assistant did not delete a dashboard: {error}. The ones deleted before it were made again, so none of them is gone."
+    },
+    "lovelace_dashboards_not_put_back": {
+      "message": "Home Assistant did not delete a dashboard: {error}. The ones deleted before it were made again, except {url_paths}: those could not be put back."
+    },
+    "lovelace_resources_unreachable": {
+      "message": "The dashboard resources of Home Assistant are not loaded."
+    },
+    "lovelace_resources_in_yaml": {
+      "message": "The dashboard resources of this home are set in YAML, under lovelace: resources: in configuration.yaml. Only that changes them, and Spook leaves hand-written YAML alone."
+    },
+    "lovelace_resource_not_a_url": {
+      "message": "{url} is not a URL a dashboard loads. A resource is a file: a path on this Home Assistant like /local/card.js, or an http or https address."
+    },
+    "lovelace_resource_listed_twice": {
+      "message": "{url} is the same file as {other}, a resource already: the browser would load it twice. Remove that one first."
     },
     "repairs_snooze_unknown_issue": {
       "message": "There is no open issue {issue_id} of {domain}. The List issues action lists the open issues, with their domain and ID."
@@ -4380,6 +4468,94 @@
         "require_admin": {
           "name": "Administrators only",
           "description": "Whether only administrators have it in their sidebar. It protects nothing: for everybody else Home Assistant only leaves it out of the sidebar, and what is on it can still be read. Null in YAML for what it comes with."
+        }
+      }
+    },
+    "lovelace_get_config": {
+      "name": "Get configuration",
+      "description": "Hands back the configuration of a dashboard, the same as its raw configuration editor shows it. For a dashboard made in the UI or one read from YAML. A dashboard nobody took control of yet has none: Home Assistant makes it up each time it opens.",
+      "fields": {
+        "url_path": {
+          "name": "Dashboard",
+          "description": "The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-kitchen. Leave it out for the Overview."
+        }
+      }
+    },
+    "lovelace_save_config": {
+      "name": "Save configuration",
+      "description": "Replaces the configuration of a dashboard made in the UI, the same as saving its raw configuration editor, and hands back the one it replaced, to put back later. Every open dashboard loads the new one. A dashboard read from YAML is refused.",
+      "fields": {
+        "url_path": {
+          "name": "Dashboard",
+          "description": "The dashboard, by its URL path: what follows the address of Home Assistant when it is open, like dashboard-christmas. Leave it out for the Overview."
+        },
+        "config": {
+          "name": "Configuration",
+          "description": "The whole configuration of the dashboard, the same as the raw configuration editor holds it: its views in a list, or a strategy. Null in YAML for none: Home Assistant makes it up as it opens again."
+        }
+      }
+    },
+    "lovelace_create_dashboard": {
+      "name": "Create a dashboard",
+      "description": "Makes a new dashboard, the same as adding one under Settings > Dashboards, and hands it back. With a configuration, it holds that right away. Without one, Home Assistant makes one up each time it opens, until somebody takes control of it. One that is there already is no change, so asked again, nothing changes.",
+      "fields": {
+        "url_path": {
+          "name": "URL path",
+          "description": "Where it opens, after the address of Home Assistant: letters, digits, underscores and hyphens, with a hyphen in between, like dashboard-guest. One that a page of Home Assistant or a dashboard read from YAML has already is refused."
+        },
+        "title": {
+          "name": "Title",
+          "description": "The name it shows in the sidebar."
+        },
+        "icon": {
+          "name": "Icon",
+          "description": "The icon it shows in the sidebar. Empty for none."
+        },
+        "show_in_sidebar": {
+          "name": "Show in sidebar",
+          "description": "Whether it shows in the sidebar. Hidden, it still opens by its address."
+        },
+        "require_admin": {
+          "name": "Administrators only",
+          "description": "Whether only administrators can open it."
+        },
+        "config": {
+          "name": "Configuration",
+          "description": "The configuration to save into it right away, the same as the raw configuration editor holds it: its views in a list, or a strategy."
+        }
+      }
+    },
+    "lovelace_delete_dashboard": {
+      "name": "Delete a dashboard",
+      "description": "Deletes dashboards made in the UI, the same as deleting one under Settings > Dashboards, and hands back what it deleted, configuration and all, to make it again. All of them, or none: the Overview and dashboards read from YAML are refused. One that is not there is no change, so asked again, nothing changes.",
+      "fields": {
+        "url_path": {
+          "name": "Dashboard",
+          "description": "The dashboards, by their URL path: what follows the address of Home Assistant when one is open, like dashboard-guest."
+        }
+      }
+    },
+    "lovelace_add_resource": {
+      "name": "Add a resource",
+      "description": "Adds files to the dashboard resources, the same as adding one on the Resources page under Settings > Dashboards: the file of a custom card, or a stylesheet. One listed already with the same type is no change; listed with another type, it gets the type given. So asked again, nothing changes. Resources set in YAML are refused.",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "The URLs of the files: a path on this Home Assistant, like /local/my-card.js, or an http or https address."
+        },
+        "resource_type": {
+          "name": "Type",
+          "description": "How a dashboard loads them. Nearly every custom card is a JavaScript module."
+        }
+      }
+    },
+    "lovelace_remove_resource": {
+      "name": "Remove a resource",
+      "description": "Removes files from the dashboard resources, the same as deleting one on the Resources page under Settings > Dashboards. One that is not listed is no change, so asked again, nothing changes. Resources set in YAML are refused.",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "The URLs of the files, exactly as the Resources page lists them."
         }
       }
     },

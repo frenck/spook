@@ -679,6 +679,80 @@
       "date": "2026-12-03"
     },
     {
+      "id": "dashboards-get-configuration",
+      "hash": "46c481bdaf6796d7",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "4c469f415298f54b",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "fa2ceae1bd42223a",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "action",
+        "automation": "automatisation",
+        "dashboard": "tableau de bord",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "04c14fb602bf5ccd",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "756c68a7e6592def",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "a1a237b0def73373",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "action",
+        "dashboard": "tableau de bord",
+        "try this action": "essayer cette action"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "derivative-set-time-window",
       "hash": "a729ee6b0feef255",
       "source": "dc9043ce7d261c30",

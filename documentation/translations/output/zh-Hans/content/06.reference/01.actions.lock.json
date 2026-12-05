@@ -679,6 +679,80 @@
       "date": "2026-12-03"
     },
     {
+      "id": "dashboards-get-configuration",
+      "hash": "6c7fb5a32503865d",
+      "source": "09494b14e89881ae",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-save-configuration",
+      "hash": "d8ba932df6345a69",
+      "source": "fffe384143973956",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-create-a-dashboard",
+      "hash": "ce930e645694a971",
+      "source": "fbfaf4d43b964515",
+      "glossary": {
+        "action": "动作",
+        "automation": "自动化",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-delete-a-dashboard",
+      "hash": "3efe649288de1e47",
+      "source": "ac25e6bfa2ecf79c",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-add-a-resource",
+      "hash": "b9ddc3255d5bf157",
+      "source": "cddd84530c2d05db",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "dashboards-remove-a-resource",
+      "hash": "fde79433f3ae3429",
+      "source": "ed96148b849c12d5",
+      "glossary": {
+        "action": "动作",
+        "dashboard": "仪表盘",
+        "try this action": "试试这个动作"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
       "id": "derivative-set-time-window",
       "hash": "c4bd025b8a93a610",
       "source": "dc9043ce7d261c30",

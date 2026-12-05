@@ -5,30 +5,197 @@
   "sections": [
     {
       "id": "frontmatter",
-      "hash": "50e9ac202f38c761",
-      "source": "a4a0e3456ef3182f",
+      "hash": "fac62c3e087062b8",
+      "source": "b7b995105b2e69e1",
       "glossary": {
         "action": "actie",
         "area": "ruimte",
+        "automation": "automatisering",
         "dashboard": "dashboard",
         "device": "apparaat",
         "floor": "verdieping",
         "icon": "icoon",
-        "label": "label"
+        "label": "label",
+        "script": "script"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-04"
     },
     {
       "id": "intro",
-      "hash": "136745857a0ba1c0",
-      "source": "f22479c7da53d224",
+      "hash": "b7483d7e24416efe",
+      "source": "e5181d7db896b27a",
       "glossary": {
+        "action": "actie",
+        "automation": "automatisering",
         "dashboard": "dashboard",
+        "script": "script",
         "state": "status"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-04"
+    },
+    {
+      "id": "actions",
+      "hash": "9c2154afb5dbdd46",
+      "source": "59d4fd8a14c92e70",
+      "glossary": {
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "action": "actie",
+        "dashboard": "dashboard"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "get-configuration",
+      "hash": "bfb237c10857bebf",
+      "source": "5a50c1193a766e25",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Response variable": "Antwoord-variabele",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "save-configuration",
+      "hash": "804a8527b2b8c99a",
+      "source": "f0cdac1120c40490",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Configuration": "Configuratie",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "label": "label",
+        "repair": "reparatie",
+        "restart": "herstarten",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "create-a-dashboard",
+      "hash": "710d073c30f79d31",
+      "source": "d6ad5e972e56dfe1",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Title": "Titel",
+        "Icon": "Icoon",
+        "Configuration": "Configuratie",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "entity": "entiteit",
+        "helper": "helper",
+        "icon": "icoon",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script",
+        "sidebar": "zijbalk",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "delete-a-dashboard",
+      "hash": "b0ad4df5d108d102",
+      "source": "28baa4d86cb4442e",
+      "glossary": {
+        "Add action": "Actie toevoegen",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "repair": "reparatie",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "add-a-resource",
+      "hash": "8270bbe48b2dd7c2",
+      "source": "568082dbc9af434c",
+      "glossary": {
+        "Resources": "Bronnen",
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Add action": "Actie toevoegen",
+        "URL": "URL",
+        "Type": "Type",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
+    },
+    {
+      "id": "remove-a-resource",
+      "hash": "69973fd40555e2c3",
+      "source": "92a29eb9bd9a08e4",
+      "glossary": {
+        "Resources": "Bronnen",
+        "Settings": "Instellingen",
+        "Dashboards": "Dashboards",
+        "Add action": "Actie toevoegen",
+        "URL": "URL",
+        "Save": "Opslaan",
+        "Attribute": "Attribuut",
+        "Type": "Type",
+        "Required": "Verplicht",
+        "action": "actie",
+        "attribute": "attribuut",
+        "automation": "automatisering",
+        "dashboard": "dashboard",
+        "label": "label",
+        "script": "script",
+        "user": "gebruiker"
+      },
+      "model": "manual",
+      "date": "2026-12-04"
     },
     {
       "id": "repairs",
