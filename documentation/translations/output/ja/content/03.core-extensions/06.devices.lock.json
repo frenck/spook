@@ -93,8 +93,8 @@
     },
     {
       "id": "enable-a-device",
-      "hash": "3fd25de4b0cb89c2",
-      "source": "d2232d25202d8a81",
+      "hash": "67d24ba15b255e9c",
+      "source": "d6ce118c9bd543fe",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Enable a device 👻": "Home Assistant Core Integration: デバイスを有効化 👻",
@@ -134,8 +134,8 @@
     },
     {
       "id": "update-a-device",
-      "hash": "9a01e84f950c744f",
-      "source": "4419cdcfc72ca840",
+      "hash": "fa6665ea39f988e6",
+      "source": "07084dc8a4d86edc",
       "glossary": {
         "Add action": "アクションを追加",
         "Home Assistant Core Integration: Update a device 👻": "Home Assistant Core Integration: デバイスを更新 👻",

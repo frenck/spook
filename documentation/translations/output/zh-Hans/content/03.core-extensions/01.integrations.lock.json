@@ -213,8 +213,8 @@
     },
     {
       "id": "ignore-all-discovered-devices-services",
-      "hash": "fc3ed2ea8bb9238d",
-      "source": "d6650b068f51a14c",
+      "hash": "4a10691573146472",
+      "source": "c15b7e378cd6747b",
       "glossary": {
         "Settings": "设置",
         "Devices & services": "设备与服务",
@@ -246,11 +246,12 @@
         "newly added action": "新增动作",
         "no response": "无响应",
         "string": "字符串",
+        "list of strings": "字符串列表",
         "list": "列表",
         "try this action": "试试这个动作"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "list-integrations",

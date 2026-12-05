@@ -93,8 +93,8 @@
     },
     {
       "id": "enable-a-device",
-      "hash": "ec85b1a672da7992",
-      "source": "d2232d25202d8a81",
+      "hash": "3600fc5099b8e906",
+      "source": "d6ce118c9bd543fe",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Enable a device 👻": "Home Assistant Core Integration: Attiva un dispositivo 👻",
@@ -134,8 +134,8 @@
     },
     {
       "id": "update-a-device",
-      "hash": "e38f2c62eed25efe",
-      "source": "4419cdcfc72ca840",
+      "hash": "bd862249680193ab",
+      "source": "07084dc8a4d86edc",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Home Assistant Core Integration: Update a device 👻": "Home Assistant Core Integration: Aggiorna un dispositivo 👻",

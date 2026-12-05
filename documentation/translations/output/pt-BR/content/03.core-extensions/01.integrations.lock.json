@@ -158,8 +158,8 @@
     },
     {
       "id": "ignore-all-discovered-devices-services",
-      "hash": "39802a476e5802f6",
-      "source": "d6650b068f51a14c",
+      "hash": "b43480221953c56a",
+      "source": "c15b7e378cd6747b",
       "glossary": {
         "Settings": "Configurações",
         "Devices & services": "Dispositivos e serviços",
@@ -177,11 +177,12 @@
         "integration": "integração",
         "label": "etiqueta",
         "script": "script",
+        "list of strings": "lista de textos",
         "search for": "pesquise por",
         "string": "texto"
       },
-      "model": "claude-opus-5-5",
-      "date": "2026-12-04"
+      "model": "manual",
+      "date": "2026-12-05"
     },
     {
       "id": "list-integrations",
