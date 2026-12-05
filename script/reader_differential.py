@@ -298,11 +298,12 @@ def collect_corpus(folder: Path) -> dict[str, list[Any]]:
         for path in sorted(folder.rglob("*.py"))
         for value in _written_out_in_python(path)
     ]
-    values += [
+    documents = [
         document
         for path in sorted([*folder.rglob("*.yaml"), *folder.rglob("*.yml")])
         for document in _written_in_yaml(path)
     ]
+    values += documents
 
     configurations = {
         digest(value): value
@@ -312,7 +313,16 @@ def collect_corpus(folder: Path) -> dict[str, list[Any]]:
     templates = {
         text for value in values for text in _strings_in(value) if _is_template(text)
     }
-    dashboards = {digest(value): value for value in values if _is_dashboard_node(value)}
+    # Python gives every list and dict in it on its own; YAML only whole
+    # documents. So the views and cards in a YAML dashboard are taken out.
+    dashboards = {
+        digest(value): value
+        for value in [
+            *values,
+            *(part for document in documents for part in _parts(document)),
+        ]
+        if _is_dashboard_node(value)
+    }
     return {
         "templates": sorted(templates),
         "configurations": [configurations[key] for key in sorted(configurations)],
@@ -368,12 +378,25 @@ def _is_template(text: str) -> bool:
     return "{{" in text or "{%" in text or "{#" in text
 
 
+def _parts(value: Any) -> list[Any]:
+    """Return every list and mapping inside a value, not the value itself."""
+    inside = value.values() if isinstance(value, dict) else value
+    if not isinstance(value, (dict, list)):
+        return []
+
+    parts = []
+    for item in inside:
+        if isinstance(item, (dict, list)):
+            parts += [item, *_parts(item)]
+    return parts
+
+
 def _is_dashboard_node(value: Any) -> bool:
     """Return whether a value looks like part of a dashboard.
 
     A dashboard, a view, a section or a card: a mapping with views, cards,
-    a card, or a type. Or a list of them, like the views or the cards of
-    one, with one of those in it.
+    a card, sections, a strategy, or a type. Or a list of them, like the
+    views or the cards of one, with one of those in it.
     """
     if isinstance(value, list):
         return any(
@@ -381,9 +404,9 @@ def _is_dashboard_node(value: Any) -> bool:
         )
     if not isinstance(value, dict):
         return False
-    return any(key in value for key in ("views", "cards", "card")) or isinstance(
-        value.get("type"), str
-    )
+    return any(
+        key in value for key in ("views", "cards", "card", "sections", "strategy")
+    ) or isinstance(value.get("type"), str)
 
 
 def _holds_a_template(value: Any) -> bool:

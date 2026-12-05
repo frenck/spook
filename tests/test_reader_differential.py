@@ -756,6 +756,35 @@ def test_the_dashboards_are_read_with_or_without_a_template(
     assert not any("action" in node for node in dashboards if isinstance(node, dict))
 
 
+def test_the_parts_of_a_yaml_dashboard_are_read_on_their_own(
+    script: ModuleType, tmp_path: Path
+) -> None:
+    """Test the views and cards in a YAML dashboard are nodes of their own.
+
+    Python gives every list and mapping in it; YAML only whole documents.
+    A dashboard made by a strategy, and a sections view, count too.
+    """
+    (tmp_path / "dashboard.yaml").write_text(
+        "views:\n"
+        "  - sections:\n"
+        "      - cards:\n"
+        "          - type: tile\n"
+        "            entity: light.hall\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "strategy.yaml").write_text(
+        "strategy:\n  type: original-states\n", encoding="utf-8"
+    )
+
+    dashboards = script.collect_corpus(tmp_path)["dashboards"]
+
+    assert {"type": "tile", "entity": "light.hall"} in dashboards
+    assert {"sections": [{"cards": [{"type": "tile", "entity": "light.hall"}]}]} in (
+        dashboards
+    )
+    assert {"strategy": {"type": "original-states"}} in dashboards
+
+
 def test_a_dashboard_reader_that_answers_another_way_differs(
     compare: Compare, tmp_path: Path
 ) -> None:
