@@ -37,8 +37,8 @@
     },
     {
       "id": "restart",
-      "hash": "304e56a208fc2469",
-      "source": "171e1279270f86c2",
+      "hash": "a50dbf29710feeb9",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "Forza il riavvio",
         "Add action": "Aggiungi azione",
@@ -56,6 +56,7 @@
         "label": "etichetta",
         "restart": "riavviare",
         "script": "script",
+        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",
@@ -73,12 +74,12 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "4d2cdf7836a17c98",
-      "source": "f78d6f530fc40ec2",
+      "hash": "9c040ac1cd89b3e3",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -114,16 +115,17 @@
         "tools": "strumenti",
         "no response": "nessuna risposta",
         "newly added action": "nuova azione aggiunta",
-        "string": "stringa",
+        "number": "numero",
+        "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "d7c1861a78038c87",
-      "source": "edbbb80aff85d06a",
+      "hash": "fa37b123abf56897",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Targets": "Destinatari",
@@ -156,16 +158,17 @@
         "tools": "strumenti",
         "no response": "nessuna risposta",
         "newly added action": "nuova azione aggiunta",
-        "string": "stringa",
+        "number": "numero",
+        "time period": "periodo di tempo",
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "43e9a6e3be7505f5",
-      "source": "89b981a187ee0797",
+      "hash": "7ca5d0dbcee4a367",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Aggiungi azione",
         "Save": "Salva",
@@ -184,6 +187,7 @@
         "script": "script",
         "template": "modello",
         "trigger": "attivazione",
+        "user": "utente",
         "how to use it": "come si usa",
         "technical details": "dettagli tecnici",
         "known limitations": "limiti noti",
@@ -203,7 +207,7 @@
         "try this action": "prova questa azione"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",

@@ -38,8 +38,8 @@
     },
     {
       "id": "restart",
-      "hash": "631fa94b4f33fc54",
-      "source": "171e1279270f86c2",
+      "hash": "310bd00ebd9d6c81",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "強制再起動",
         "Add action": "アクションを追加",
@@ -57,6 +57,7 @@
         "label": "ラベル",
         "restart": "再起動",
         "script": "スクリプト",
+        "user": "ユーザー",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
         "known limitations": "既知の制限",
@@ -74,12 +75,12 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "097a2e7f55e8c95b",
-      "source": "f78d6f530fc40ec2",
+      "hash": "46d33b3b4e72d641",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -115,16 +116,15 @@
         "tools": "ツール",
         "newly added action": "新しく追加されたアクション",
         "no response": "レスポンスなし",
-        "string": "文字列",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "c50fd6301df90493",
-      "source": "edbbb80aff85d06a",
+      "hash": "bf4c36b2854112f9",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "アクションを追加",
         "Targets": "対象",
@@ -157,16 +157,15 @@
         "tools": "ツール",
         "newly added action": "新しく追加されたアクション",
         "no response": "レスポンスなし",
-        "string": "文字列",
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "887cd504fca88740",
-      "source": "89b981a187ee0797",
+      "hash": "ef96057466cbe26b",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "アクションを追加",
         "Save": "保存",
@@ -185,6 +184,7 @@
         "script": "スクリプト",
         "template": "テンプレート",
         "trigger": "トリガー",
+        "user": "ユーザー",
         "zone": "ゾーン",
         "how to use it": "使い方",
         "technical details": "技術的な詳細",
@@ -205,7 +205,7 @@
         "try this action": "このアクションを試す"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",

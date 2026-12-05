@@ -37,8 +37,8 @@
     },
     {
       "id": "restart",
-      "hash": "435e588a33a54e8a",
-      "source": "171e1279270f86c2",
+      "hash": "fc3feee203a583bb",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "Redémarrage forcé",
         "Add action": "Ajouter une action",
@@ -56,6 +56,7 @@
         "label": "étiquette",
         "restart": "redémarrer",
         "script": "script",
+        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",
@@ -73,12 +74,12 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "65c2a632d03d4d20",
-      "source": "f78d6f530fc40ec2",
+      "hash": "4da8c5d0830d3ca4",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -114,16 +115,16 @@
         "tools": "outils",
         "newly added action": "nouvelle action",
         "no response": "pas de réponse",
-        "string": "chaîne",
+        "number": "nombre",
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "e2ae8b9fa99ad650",
-      "source": "edbbb80aff85d06a",
+      "hash": "609fdb6accf27fed",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "Ajouter une action",
         "Targets": "Cibles",
@@ -156,16 +157,16 @@
         "tools": "outils",
         "newly added action": "nouvelle action",
         "no response": "pas de réponse",
-        "string": "chaîne",
+        "number": "nombre",
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "6037c9a992edd563",
-      "source": "89b981a187ee0797",
+      "hash": "54a8894a1764a46b",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Ajouter une action",
         "Save": "Enregistrer",
@@ -184,6 +185,7 @@
         "script": "script",
         "template": "modèle",
         "trigger": "déclencheur",
+        "user": "utilisateur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
         "known limitations": "limites connues",
@@ -202,7 +204,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",

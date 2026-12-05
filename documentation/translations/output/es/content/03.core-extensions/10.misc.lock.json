@@ -37,8 +37,8 @@
     },
     {
       "id": "restart",
-      "hash": "f98b59984b89ec3c",
-      "source": "171e1279270f86c2",
+      "hash": "23e044d1b70f5b88",
+      "source": "64137ebf7db283b4",
       "glossary": {
         "Force restart": "Forzar el reinicio",
         "Add action": "Añadir acción",
@@ -56,6 +56,7 @@
         "label": "etiqueta",
         "restart": "reiniciar",
         "script": "script",
+        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -73,12 +74,12 @@
         "frontend": "frontend"
       },
       "model": "manual",
-      "date": "2026-11-25"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-on-for",
-      "hash": "a8587595304b281f",
-      "source": "f78d6f530fc40ec2",
+      "hash": "3a6a47b7d2e9b400",
+      "source": "56a513bf8e9ac2d3",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -113,16 +114,16 @@
         "tools": "herramientas",
         "no response": "sin respuesta",
         "newly added action": "acción nueva",
-        "string": "cadena",
+        "number": "número",
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-29"
+      "date": "2026-12-05"
     },
     {
       "id": "turn-off-for",
-      "hash": "106e66207bde365a",
-      "source": "edbbb80aff85d06a",
+      "hash": "00fcbab14a379beb",
+      "source": "8d57a245d9b8f80b",
       "glossary": {
         "Add action": "Añadir acción",
         "Targets": "Objetivos",
@@ -154,16 +155,16 @@
         "tools": "herramientas",
         "no response": "sin respuesta",
         "newly added action": "acción nueva",
-        "string": "cadena",
+        "number": "número",
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-11-28"
+      "date": "2026-12-05"
     },
     {
       "id": "set-time-zone",
-      "hash": "bf447a5fb725fdf2",
-      "source": "89b981a187ee0797",
+      "hash": "5b55c5fd1abf50a9",
+      "source": "8a0bad0a7c203fdb",
       "glossary": {
         "Add action": "Añadir acción",
         "Save": "Guardar",
@@ -182,6 +183,7 @@
         "script": "script",
         "template": "plantilla",
         "trigger": "disparador",
+        "user": "usuario",
         "technical details": "detalles técnicos",
         "known limitations": "limitaciones conocidas",
         "example actions in yaml": "ejemplos de acciones en YAML",
@@ -200,7 +202,7 @@
         "try this action": "prueba esta acción"
       },
       "model": "manual",
-      "date": "2026-12-02"
+      "date": "2026-12-05"
     },
     {
       "id": "list-devices-and-entities",
