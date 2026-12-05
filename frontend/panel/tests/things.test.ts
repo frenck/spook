@@ -230,6 +230,18 @@ describe("findingName", () => {
       name: "mdi:ghost",
       raw: true,
     });
+    // Spelled like an entity that exists, and still not that entity.
+    expect(
+      findingName(
+        "lovelace_unknown_theme_references",
+        "sensor.living_room_temperature",
+        home,
+        GONE,
+      ),
+    ).toEqual({ name: "sensor.living_room_temperature", raw: true });
+    expect(
+      findingName(ICONS, "mdi:sensor.living_room_temperature", home, GONE),
+    ).toEqual({ name: "mdi:sensor.living_room_temperature", raw: true });
   });
 });
 

@@ -133,13 +133,35 @@ export interface FindingName {
 // `temperature_entity_id:sensor.living_room_temperature`.
 const ENTITY_FINDING = /^(?:[a-z0-9_]+:)?([a-z0-9_]+\.[a-z0-9_]+)$/;
 
+// The checks whose findings are entities. Only those are looked up: a
+// theme or an icon can be spelled like an entity ID, and would borrow the
+// name of an entity it has nothing to do with.
+const ENTITY_CHECKS = new Set([
+  "alert_unknown_entity_references",
+  "automation_unknown_entity_references",
+  "group_unknown_members",
+  "homekit_unknown_entity_references",
+  "lovelace_unknown_entity_references",
+  "min_max_unknown_sources",
+  "person_unknown_device_trackers",
+  "proximity_unknown_tracked_entities",
+  "scene_unknown_entity_references",
+  "script_unknown_entity_references",
+  "template_unknown_entity_references",
+  "unknown_area_sensors",
+  "unknown_customized_entities",
+  "unknown_helper_source_references",
+  "unknown_yaml_helper_sources",
+]);
+
 // The ID the device registry gives a device.
 const DEVICE_ID = /^[0-9a-f]{32}$/;
 
 /**
  * A finding the way a person reads it: the name first, the ID as the
  * detail. A device that is gone has no name left: it says so, and keeps
- * its ID. Anything else, like an icon or an area that is gone, is its ID.
+ * its ID. Anything else, like an icon, a theme or an area that is gone, is
+ * its ID.
  */
 export const findingName = (
   check: string,
@@ -166,11 +188,9 @@ export const findingName = (
     }
   }
 
-  // An action is spelled like an entity, and a script has both: what is
-  // missing is the action, not the script's name.
-  const entityId = check.includes("_service_")
-    ? undefined
-    : ENTITY_FINDING.exec(finding)?.[1];
+  const entityId = ENTITY_CHECKS.has(check)
+    ? ENTITY_FINDING.exec(finding)?.[1]
+    : undefined;
   if (entityId) {
     const friendlyName = hass.states[entityId]?.attributes.friendly_name;
     if (typeof friendlyName === "string" && friendlyName) {
