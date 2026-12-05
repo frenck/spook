@@ -83,6 +83,22 @@ _MAKING: HassKey[asyncio.Lock] = HassKey("spook_energy_making")
 # modules are only there to import once it is set up.
 INTEGRATION_DOMAIN: Final = "integration"
 
+# The utility meter helper. It counts another sensor up per cycle, and
+# joins that sensor's device. By value, like the integral helper.
+UTILITY_METER_DOMAIN: Final = "utility_meter"
+
+# PowerCalc, a custom integration, estimates the power and energy of a
+# device that measures neither. Its sensors sit on the device they estimate.
+ESTIMATE_PLATFORM: Final = "powercalc"
+
+# The kinds of PowerCalc sensor that estimate, by the sensor type of their
+# config entry: virtual power works power out from a model of the device,
+# daily energy from a fixed amount a day. Real power integrates a measured
+# power sensor, and a group sums others, which may measure. PowerCalc reads
+# an entry without a sensor type as virtual power, and so does Spook.
+_ESTIMATE_SENSOR_TYPES: Final = frozenset({"virtual_power", "daily_energy"})
+_DEFAULT_SENSOR_TYPE: Final = "virtual_power"
+
 POWER_ENTITY_ID_DESCRIPTION = (
     "The power sensor, by its entity ID, like 'sensor.washing_machine_power'. "
     "A sensor with device class power, in W or kW."
@@ -869,6 +885,98 @@ def counts_same_energy_as(
         return power
 
     return sibling_on_dashboard(hass, preferences, entity_id)
+
+
+def is_estimate(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether the sensor is a PowerCalc estimate, by its config entry.
+
+    One set up in YAML has no config entry, and what it is cannot be told.
+    That is no estimate here: better to say nothing than something wrong.
+    """
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is None or entry.platform != ESTIMATE_PLATFORM:
+        return False
+    if entry.config_entry_id is None or (
+        (config_entry := hass.config_entries.async_get_entry(entry.config_entry_id))
+        is None
+    ):
+        return False
+
+    sensor_type = config_entry.data.get("sensor_type", _DEFAULT_SENSOR_TYPE)
+    return sensor_type in _ESTIMATE_SENSOR_TYPES
+
+
+def _is_measured(hass: HomeAssistant, entity_id: str) -> bool:
+    """Return whether the sensor is energy that comes from a meter.
+
+    Not PowerCalc, whatever kind, not an integral helper and not a utility
+    meter: each works energy out of another sensor, which may be an
+    estimate, and joins that sensor's device. Gas and water are no energy,
+    so they never count the same as an estimate of power.
+    """
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry is None or entry.platform in {
+        ESTIMATE_PLATFORM,
+        INTEGRATION_DOMAIN,
+        UTILITY_METER_DOMAIN,
+    }:
+        return False
+
+    state = hass.states.get(entity_id)
+    return (
+        state is not None
+        and state.attributes.get(ATTR_DEVICE_CLASS) == SensorDeviceClass.ENERGY
+    )
+
+
+def measured_on_device(hass: HomeAssistant, entity_id: str) -> list[str]:
+    """Return the energy sensors on the device of this sensor that measure it.
+
+    Not the ones of PowerCalc, and not the integral helpers.
+    """
+    return [
+        other
+        for other in energy_sensors_on_device(hass, entity_id)
+        if _is_measured(hass, other)
+    ]
+
+
+def estimate_next_to_meter(
+    hass: HomeAssistant, preferences: Mapping[str, Any], entity_id: str
+) -> str | None:
+    """Return why an estimate and a meter of one device may count energy twice.
+
+    For an estimate, a meter of its device on the dashboard. For a meter,
+    an estimate of its device on the dashboard. A warning, not a refusal:
+    PowerCalc also estimates what a smart plug uses itself, which the meter
+    of the plug does not count, on the same device.
+    """
+    if is_estimate(hass, entity_id):
+        others = measured_on_device(hass, entity_id)
+    elif _is_measured(hass, entity_id):
+        others = [
+            other
+            for other in energy_sensors_on_device(hass, entity_id)
+            if is_estimate(hass, other)
+        ]
+    else:
+        return None
+
+    dashboard = on_dashboard(preferences)
+    counted = (candidate for candidate in others if candidate in dashboard)
+    if (other := next(counted, None)) is None:
+        return None
+
+    estimate, measured = (
+        (entity_id, other) if is_estimate(hass, entity_id) else (other, entity_id)
+    )
+    return (
+        f"{estimate} is an estimate by PowerCalc, and {measured} measures the "
+        f"same device. {other} is on the energy dashboard already. When both "
+        "count what the device uses, that energy is counted twice: keep the "
+        "measured one. The exception is an estimate of what the meter does "
+        "not measure, like a smart plug's own use. Ask the person which it is."
+    )
 
 
 def sibling_on_dashboard(

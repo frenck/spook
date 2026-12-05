@@ -10,7 +10,12 @@ from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.helpers.llm import ToolResult
 
 from ....energy_findings import async_energy_gaps
-from ....energy_tools import ENERGY_DOMAIN, energy_sensors_on_device
+from ....energy_tools import (
+    ENERGY_DOMAIN,
+    energy_sensors_on_device,
+    is_estimate,
+    measured_on_device,
+)
 from ....house_matching import describe
 from ....llm_tools import DEFAULT_LIMIT, MAX_LIMIT, READ_ONLY, AbstractSpookTool
 
@@ -37,7 +42,11 @@ class SpookTool(AbstractSpookTool):
         "one with spook__add_to_energy. Each with its device and area, so "
         "the user knows what it is about. A power sensor whose device "
         "already has an energy sensor of its own says so: then that one "
-        "belongs on the dashboard, not a new one. Sensors that are part of "
+        "belongs on the dashboard, not a new one. An energy sensor that is "
+        "an estimate by PowerCalc says so, with the energy sensors that "
+        "measure its device: a measured one beats the estimate, unless the "
+        "estimate is of what the meter does not measure, like a smart "
+        "plug's own use. Sensors that are part of "
         "the energy dashboard in any way are left out."
     )
     annotations = READ_ONLY
@@ -70,10 +79,7 @@ class SpookTool(AbstractSpookTool):
                 ],
                 "energy_sensors_total": len(gaps.energy),
                 "energy_sensors": [
-                    {
-                        **describe(hass, state),
-                        "made_from": gaps.made_from.get(state.entity_id),
-                    }
+                    self._energy_row(hass, state, gaps.made_from)
                     for state in gaps.energy[:limit]
                 ],
             }
@@ -87,3 +93,17 @@ class SpookTool(AbstractSpookTool):
             "unit": state.attributes.get(ATTR_UNIT_OF_MEASUREMENT),
             "energy_sensors_on_device": energy_sensors_on_device(hass, state.entity_id),
         }
+
+    @staticmethod
+    def _energy_row(
+        hass: HomeAssistant, state: State, made_from: dict[str, str]
+    ) -> JsonObjectType:
+        """Return an energy sensor, and for an estimate, what measures its device."""
+        row: JsonObjectType = {
+            **describe(hass, state),
+            "made_from": made_from.get(state.entity_id),
+            "estimate": is_estimate(hass, state.entity_id),
+        }
+        if row["estimate"]:
+            row["measured_on_device"] = measured_on_device(hass, state.entity_id)
+        return row

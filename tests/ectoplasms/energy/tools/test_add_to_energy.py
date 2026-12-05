@@ -7,13 +7,16 @@ import copy
 from typing import TYPE_CHECKING
 
 from homeassistant.components.recorder import get_instance
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.spook import energy_tools
+from custom_components.spook.ectoplasms.energy.tools import add_to_energy
 
 import pytest
 from tests.ectoplasms.energy.tools.conftest import (
     ENERGY,
     PREFERENCES,
+    add_powercalc_energy,
     before,
     set_sensor,
 )
@@ -493,3 +496,221 @@ async def test_a_second_energy_sensor_of_a_power_sensor_put_on_meanwhile(
     assert refusal is not None
     assert first in refusal
     assert before(energy) == preferences
+
+
+@pytest.mark.parametrize("sensor_type", ["virtual_power", "daily_energy"])
+async def test_an_estimate_next_to_a_meter_of_its_device_is_warned(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    sensor_type: str,
+) -> None:
+    """Test an estimate next to a meter of the same device is added, with a warning.
+
+    Not refused: PowerCalc also estimates what a smart plug uses itself,
+    which the plug's meter does not count.
+    """
+    estimate = add_powercalc_energy(
+        hass, "smart_plug_estimate", "Smart plug", sensor_type
+    )
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=estimate)
+
+    assert not result.error, result.data
+    assert result.data["action"] == "added"
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert f"{estimate} is an estimate by PowerCalc" in warning
+    assert "sensor.smart_plug_energy measures the same device" in warning
+
+
+async def test_a_meter_next_to_an_estimate_of_its_device_is_warned(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a meter added next to an estimate of the same device gets the warning."""
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": estimate},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert not result.error, result.data
+    (warning,) = (
+        warning for warning in result.data["warnings"] if "PowerCalc" in warning
+    )
+    assert f"{estimate} is on the energy dashboard already" in warning
+
+
+@pytest.mark.usefixtures("energy")
+async def test_an_estimate_without_a_meter_on_the_dashboard_is_not_warned(
+    hass: HomeAssistant, hass_admin_user: MockUser, call: CallTool
+) -> None:
+    """Test an estimate is not warned about while the meter of its device is off it.
+
+    And an estimate of a device that measures nothing, never.
+    """
+    plug_estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    washer_estimate = add_powercalc_energy(hass, "washer_estimate", "Washing machine")
+
+    for estimate in (plug_estimate, washer_estimate):
+        result = await call(_NAME, hass_admin_user, entity_id=estimate)
+
+        assert not result.error, result.data
+        assert not any("PowerCalc" in warning for warning in result.data["warnings"])
+
+
+@pytest.mark.parametrize("sensor_type", ["real_power", "group", None])
+async def test_powercalc_that_is_no_estimate_is_not_warned(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    sensor_type: str | None,
+) -> None:
+    """Test PowerCalc energy that may measure is not called an estimate.
+
+    Energy from a real power sensor, a group of other sensors, and one set
+    up in YAML, of which PowerCalc keeps no config entry to tell.
+    """
+    powercalc = add_powercalc_energy(
+        hass, "smart_plug_powercalc", "Smart plug", sensor_type
+    )
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": "sensor.smart_plug_energy"},
+            ]
+        }
+    )
+
+    result = await call(_NAME, hass_admin_user, entity_id=powercalc)
+
+    assert not result.error, result.data
+    assert not any("PowerCalc" in warning for warning in result.data["warnings"])
+
+
+async def test_an_integral_next_to_an_estimate_is_no_meter(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test an integral helper is not called a meter next to an estimate.
+
+    It works energy out from a power sensor, which may be an estimate too.
+    """
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": estimate},
+            ]
+        }
+    )
+    plug = hass.states.get("sensor.smart_plug_power")
+    assert plug is not None
+    integral = await energy_tools.async_make_integral(hass, plug, "Plug energy")
+    assert isinstance(integral, str)
+
+    result = await call(_NAME, hass_admin_user, entity_id=integral)
+
+    assert not result.error, result.data
+    assert not any("PowerCalc" in warning for warning in result.data["warnings"])
+
+
+async def test_a_utility_meter_next_to_an_estimate_is_no_meter(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+) -> None:
+    """Test a utility meter is not called a meter next to an estimate.
+
+    It counts another sensor up per cycle, which may be the estimate itself,
+    and joins that sensor's device.
+    """
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    await energy.async_update(
+        {
+            "device_consumption": [
+                *(energy.data or {})["device_consumption"],
+                {"stat_consumption": estimate},
+            ]
+        }
+    )
+    estimate_entry = er.async_get(hass).async_get(estimate)
+    assert estimate_entry is not None
+    daily = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "utility_meter",
+        "smart_plug_daily",
+        suggested_object_id="smart_plug_daily",
+        device_id=estimate_entry.device_id,
+    )
+    set_sensor(hass, "smart_plug_daily", "0.4", "kWh", ENERGY)
+
+    result = await call(_NAME, hass_admin_user, entity_id=daily.entity_id)
+
+    assert not result.error, result.data
+    assert not any("PowerCalc" in warning for warning in result.data["warnings"])
+
+
+async def test_an_estimate_put_on_while_the_recorder_is_asked(
+    hass: HomeAssistant,
+    hass_admin_user: MockUser,
+    energy: EnergyManager,
+    call: CallTool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Test the warning reads the settings after the recorder answered.
+
+    Another request puts the estimate on while the energy dashboard's own
+    check waits for the recorder.
+    """
+    estimate = add_powercalc_energy(hass, "smart_plug_estimate", "Smart plug")
+    check = add_to_energy.async_check
+
+    async def _check_while_estimate_goes_on(
+        hass: HomeAssistant, entity_ids: list[str], place: str
+    ) -> dict[str, energy_tools.Checked]:
+        checked = await check(hass, entity_ids, place)
+        await energy.async_update(
+            {
+                "device_consumption": [
+                    *(energy.data or {})["device_consumption"],
+                    {"stat_consumption": estimate},
+                ]
+            }
+        )
+        return checked
+
+    monkeypatch.setattr(add_to_energy, "async_check", _check_while_estimate_goes_on)
+
+    result = await call(_NAME, hass_admin_user, entity_id="sensor.smart_plug_energy")
+
+    assert not result.error, result.data
+    assert any(
+        f"{estimate} is on the energy dashboard already" in warning
+        for warning in result.data["warnings"]
+    )

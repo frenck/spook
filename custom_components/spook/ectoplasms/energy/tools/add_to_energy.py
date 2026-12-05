@@ -20,6 +20,7 @@ from ....energy_tools import (
     async_check,
     async_preferences,
     counted_twice,
+    estimate_next_to_meter,
     is_place_on_dashboard,
     lookup_sensor,
     new_item,
@@ -144,7 +145,9 @@ class SpookTool(AbstractSpookTool):
         "added twice; as an individual device, it gets the name and the "
         "device it is part of when those are given. A device that is part of "
         "another one, like a heat pump with its own meter inside the house's "
-        "main meter, says so with 'included_in'. Taking an individual device "
+        "main meter, says so with 'included_in'. An estimate by PowerCalc "
+        "and a meter of the same device, both on the dashboard, get a "
+        "warning: they may count the same energy. Taking an individual device "
         "off again: spook__remove_energy_device. A power sensor needs an "
         "energy sensor first: "
         "spook__create_energy_sensor, or spook__energy_setup for both. Find "
@@ -221,6 +224,15 @@ class SpookTool(AbstractSpookTool):
                 f"The energy dashboard does not take {state.entity_id}: "
                 f"{'; and '.join(checked.reasons)}."
             )
+
+        # Said, not refused: on one device, an estimate can be of something
+        # its meter does not measure. Read again: the check above waited for
+        # the recorder, and the settings may have changed in the meantime.
+        preferences = await async_preferences(hass)
+        if (
+            estimate := estimate_next_to_meter(hass, preferences, state.entity_id)
+        ) is not None:
+            checked.warnings.append(estimate)
 
         if place == "device":
             add = self._async_add_device(hass, state.entity_id, args, checked)

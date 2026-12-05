@@ -130,6 +130,41 @@ def set_sensor(
     )
 
 
+def add_powercalc_energy(
+    hass: HomeAssistant,
+    object_id: str,
+    device_name: str,
+    sensor_type: str | None = "virtual_power",
+) -> str:
+    """Put an energy sensor of PowerCalc on a device, the way PowerCalc does.
+
+    PowerCalc puts its sensors on the device they are about, each from a
+    config entry of the sensor type asked for. None is one set up in YAML,
+    with no config entry. Returns its entity ID.
+    """
+    device = next(
+        device for device in dr.async_get(hass).devices if device.name == device_name
+    )
+
+    config_entry = None
+    if sensor_type is not None:
+        config_entry = MockConfigEntry(
+            domain="powercalc", data={"sensor_type": sensor_type}
+        )
+        config_entry.add_to_hass(hass)
+
+    entry = er.async_get(hass).async_get_or_create(
+        "sensor",
+        "powercalc",
+        object_id,
+        suggested_object_id=object_id,
+        config_entry=config_entry,
+        device_id=device.id,
+    )
+    set_sensor(hass, object_id, "1.5", "kWh", ENERGY)
+    return entry.entity_id
+
+
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(
     recorder_db_url: str,
