@@ -2,21 +2,37 @@
 
 The repairs, the checks and X-ray all lean on the readers in
 `template_reading.py`, and X-ray on its doubt in `template_doubt.py` too.
-A change meant for one of them can change what the others are told, and
-their own tests do not always notice. So this reads every template and
-every configuration the tests hold with both versions, asks every reader
-about each of them, and lists every answer that differs.
+The dashboards are read in `dashboard_extraction.py`, and X-ray's who uses
+what in `usage_finding.py` reads with all of them. A change meant for one
+of them can change what the others are told, and their own tests do not
+always notice. So this reads every template, configuration and dashboard
+node the tests hold with both versions, asks every reader about each of
+them, and lists every answer that differs.
 
     uv run python script/reader_differential.py BASE HEAD
 
 BASE and HEAD are folders that each hold a `custom_components/spook`, like
-a checkout of main next to this one. The templates and configurations come
-from `tests/` (`--corpus` to read another folder).
+a checkout of main next to this one. The templates, configurations and
+dashboard nodes come from `tests/` (`--corpus` to read another folder).
+
+Not every public function of those modules is asked. Most of
+`usage_finding` asks a running Home Assistant: everything async, and
+`read_scene`, `read_group`, `read_yaml_template_entity` and `reads_helper`,
+which take what Home Assistant loaded. `dashboard_edit_url`,
+`reference_types_for` and `normalized_names_of` read no configuration at
+all. Only `USAGE_READERS` read without Home Assistant. Of the dashboards,
+`cards_of_type` wants a card type to look for, and `javascript_*` read a
+text, not a node.
 
 A difference that is meant goes in `script/reader_differential_expected.jsonl`,
 one per line, with the reason in the pull request. `--write-expected`
 writes every difference found there. A line that matches no difference
 any more fails too: once its pull request is merged, it has done its job.
+
+A field the head adds to what a reader answers with is not compared: there
+is nothing to compare it with. A field the head drops is a difference, once
+per reader that answers with it, not once per answer. The rest of each
+answer is compared on the fields both versions have.
 """
 
 from __future__ import annotations
@@ -36,15 +52,26 @@ import subprocess
 import sys
 import tempfile
 from types import ModuleType, SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import yaml
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 ROOT = Path(__file__).parents[1]
 EXPECTED = ROOT / "script" / "reader_differential_expected.jsonl"
 
 # Where X-ray's doubt lives, next to the readers.
 DOUBT = "custom_components.spook.template_doubt"
+
+# The modules read after `template_reading`. A version without one of them
+# has no such reader, and says so.
+LATER_MODULES = (
+    DOUBT,
+    "custom_components.spook.dashboard_extraction",
+    "custom_components.spook.usage_finding",
+)
 
 # The kinds of registry thing a version knows, for one that does not say.
 REGISTRY_KINDS = ("areas", "floors", "floors_or_areas", "labels")
@@ -59,8 +86,54 @@ OTHER_CONFIGURATION_READERS = (
     "without_values_compared_as_text",
 )
 
+# Readers of a dashboard node that do not end in `_from_dashboard_node`,
+# `_from_dashboard_view` or `_in_markdown`.
+OTHER_DASHBOARD_READERS = (
+    "decluttering_cards_drawn_in",
+    "extract_devices_the_browser_looks_up",
+    "is_view_node",
+    "read_dashboard",
+    "read_markdown_card",
+    "read_markdown_templates",
+    "view_layout",
+    "views_and_strategy",
+)
+
+# The kinds of reference `registry_names_in_configuration` reads: those a
+# template can look up.
+REFERENCE_KINDS = ("area", "floor", "label")
+
+# The url path a dashboard read on its own gets.
+URL_PATH = "dashboard"
+
 # How much of a template or configuration a message shows.
 SHOWN = 300
+
+
+class _Dashboard:  # pylint: disable=too-few-public-methods
+    """Stand in for a dashboard of Home Assistant, around its config.
+
+    A class of its own, not a mapping: what is read from a dashboard is
+    kept with it, held weakly.
+    """
+
+    def __init__(self, config: Any) -> None:
+        """Hold the config."""
+        self.config = config
+
+
+# The readers of who uses what that read without Home Assistant, and how
+# each is asked: with the reader, what it reads and the kind it is asked
+# about.
+USAGE_READERS: dict[str, Callable[[Callable[..., Any], Any, str | None], Any]] = {
+    "decluttering_cards_drawn_in": lambda reader, node, _kind: reader(node, node),
+    "read_dashboard": lambda reader, config, _kind: reader(
+        _Dashboard(config), URL_PATH, config
+    ),
+    "registry_names_in_configuration": lambda reader, config, kind: reader(
+        config, (kind,)
+    ),
+}
 
 
 def main() -> int:
@@ -84,14 +157,20 @@ def main() -> int:
     read = commands.add_parser("read")
     read.add_argument("tree", type=Path)
     read.add_argument("work", type=Path)
+    shape = commands.add_parser("shape")
+    shape.add_argument("tree", type=Path)
+    shape.add_argument("file", type=Path)
 
     arguments = sys.argv[1:]
-    if arguments and arguments[0] not in {"compare", "read", "-h", "--help"}:
+    if arguments and arguments[0] not in {"compare", "read", "shape", "-h", "--help"}:
         arguments = ["compare", *arguments]
     options = parser.parse_args(arguments)
 
     if options.command == "read":
         _read(options.tree, options.work)
+        return 0
+    if options.command == "shape":
+        _write_shape(options.tree, options.file)
         return 0
     if options.command != "compare":
         parser.print_help()
@@ -103,11 +182,12 @@ def _compare(options: argparse.Namespace) -> int:
     """Read the corpus with both versions, and say what differs."""
     corpus = collect_corpus(options.corpus)
     _say(
-        f"Reading {len(corpus['templates'])} templates and "
-        f"{len(corpus['configurations'])} configurations from {options.corpus}."
+        f"Reading {len(corpus['templates'])} templates, "
+        f"{len(corpus['configurations'])} configurations and "
+        f"{len(corpus['dashboards'])} dashboard nodes from {options.corpus}."
     )
     # A wrong path reads nothing, and nothing differs in nothing.
-    if not corpus["templates"] and not corpus["configurations"]:
+    if not any(corpus.values()):
         _say(f"Nothing to compare: no template in {options.corpus}.")
         return 1
 
@@ -116,15 +196,25 @@ def _compare(options: argparse.Namespace) -> int:
         # Pickled, not JSON: a key `1` or `None` stays what it is.
         (work / "corpus.pickle").write_bytes(pickle.dumps(corpus))
 
-        # The base says which readers and which fields there are: a reader or
-        # a field the change adds has nothing to be compared with.
-        _run_read(options.base, work)
+        # Each version says which readers and which fields it has. Both are
+        # asked what the base has, on the fields both have.
+        _run(options.base, "shape", work / "base-shape.json")
+        _run(options.head, "shape", work / "head-shape.json")
+        base_shape = json.loads((work / "base-shape.json").read_text(encoding="utf-8"))
+        head_shape = json.loads((work / "head-shape.json").read_text(encoding="utf-8"))
+        (work / "shape.json").write_text(
+            json.dumps(shared_shape(base_shape, head_shape)), encoding="utf-8"
+        )
+
+        _run(options.base, "read", work)
         base = json.loads((work / "answers.json").read_text(encoding="utf-8"))
-        (work / "shape.json").write_text(json.dumps(base["shape"]), encoding="utf-8")
-        _run_read(options.head, work)
+        _run(options.head, "read", work)
         head = json.loads((work / "answers.json").read_text(encoding="utf-8"))
 
-    differences = find_differences(base["answers"], head["answers"], corpus)
+    differences = [
+        *find_dropped_fields(base_shape, head_shape, base["answered_with"]),
+        *find_differences(base["answers"], head["answers"], corpus),
+    ]
     _say(f"{len(base['answers'])} answers, {len(differences)} differ.")
 
     if options.write_expected:
@@ -140,7 +230,7 @@ def _compare(options: argparse.Namespace) -> int:
 
     if unexpected:
         _say(
-            f"\n{len(unexpected)} answers differ from the base. A bug: fix it. "
+            f"\n{len(unexpected)} differences from the base. A bug: fix it. "
             f"Meant: add them to {_shown_path(options.expected)} "
             "(--write-expected writes them all), and say why in the pull request."
         )
@@ -161,11 +251,11 @@ def _say(text: str) -> None:
     sys.stdout.write(f"{text}\n")
 
 
-def _run_read(tree: Path, work: Path) -> None:
-    """Read the corpus with one version of Spook, in a process of its own.
+def _run(tree: Path, command: str, path: Path) -> None:
+    """Run a command with one version of Spook, in a process of its own.
 
-    It runs in the work folder, so a path given relative to here would
-    point somewhere else there.
+    It runs in the folder the path is in, so a path given relative to here
+    would point somewhere else there.
     """
     tree = tree.resolve()
     environment = {
@@ -175,9 +265,9 @@ def _run_read(tree: Path, work: Path) -> None:
         "PYTHONHASHSEED": "0",
     }
     subprocess.run(  # noqa: S603 - this script, with the paths it was given
-        [sys.executable, str(Path(__file__).resolve()), "read", str(tree), str(work)],
+        [sys.executable, str(Path(__file__).resolve()), command, str(tree), str(path)],
         check=True,
-        cwd=work,
+        cwd=path if path.is_dir() else path.parent,
         env=environment,
     )
 
@@ -194,12 +284,14 @@ def _shown_path(path: Path) -> str:
 
 
 def collect_corpus(folder: Path) -> dict[str, list[Any]]:
-    """Return every template and configuration written in the Python and YAML of a folder.
+    """Return every template, configuration and dashboard node written in a folder.
 
-    A template is a string with `{{`, `{%` or `{#` in it. A configuration is a
-    dict or list written out whole in Python, or a YAML file, with a
-    template somewhere in it. Every template in a configuration is read on
-    its own too.
+    In its Python and YAML. A template is a string with `{{`, `{%` or `{#`
+    in it. A configuration is a dict or list written out whole in Python,
+    or a YAML file, with a template somewhere in it. Every template in a
+    configuration is read on its own too. A dashboard node is a dict or
+    list written out whole that looks like part of a dashboard, template
+    or not: see `_is_dashboard_node`.
     """
     values = [
         value
@@ -220,9 +312,11 @@ def collect_corpus(folder: Path) -> dict[str, list[Any]]:
     templates = {
         text for value in values for text in _strings_in(value) if _is_template(text)
     }
+    dashboards = {digest(value): value for value in values if _is_dashboard_node(value)}
     return {
         "templates": sorted(templates),
         "configurations": [configurations[key] for key in sorted(configurations)],
+        "dashboards": [dashboards[key] for key in sorted(dashboards)],
     }
 
 
@@ -272,6 +366,24 @@ _TagsAsText.add_multi_constructor(
 def _is_template(text: str) -> bool:
     """Return whether a string holds a template, a comment on its own too (#1520)."""
     return "{{" in text or "{%" in text or "{#" in text
+
+
+def _is_dashboard_node(value: Any) -> bool:
+    """Return whether a value looks like part of a dashboard.
+
+    A dashboard, a view, a section or a card: a mapping with views, cards,
+    a card, or a type. Or a list of them, like the views or the cards of
+    one, with one of those in it.
+    """
+    if isinstance(value, list):
+        return any(
+            isinstance(item, dict) and _is_dashboard_node(item) for item in value
+        )
+    if not isinstance(value, dict):
+        return False
+    return any(key in value for key in ("views", "cards", "card")) or isinstance(
+        value.get("type"), str
+    )
 
 
 def _holds_a_template(value: Any) -> bool:
@@ -325,17 +437,12 @@ def _ordered(value: Any) -> Any:
 
 
 def _read(tree: Path, work: Path) -> None:
-    """Ask every reader of one version about the corpus, and write the answers."""
-    modules = _modules_of_this_version()
-    readers = readers_of(*modules)
+    """Ask every reader of one version about the corpus, and write the answers.
 
-    # A Spook installed in the environment would win over the tree, and the
-    # comparison would compare it with itself. So would a module linked in
-    # from another version: every one of them comes from this tree.
-    for module in modules:
-        reading_from = Path(module.__file__ or "").resolve()
-        if not reading_from.is_relative_to(tree.resolve()):
-            sys.exit(f"Spook was imported from {reading_from}, not from {tree}.")
+    And which dataclasses each reader answers with: a field one of them
+    drops is a difference of those readers.
+    """
+    readers = _readers_of_this_version(tree)
 
     # Written by the comparison that started this process.
     corpus = pickle.loads((work / "corpus.pickle").read_bytes())  # noqa: S301
@@ -347,22 +454,54 @@ def _read(tree: Path, work: Path) -> None:
     )
 
     answers: dict[str, Any] = {}
-    for reader in shape["template_readers"]:
-        for template in corpus["templates"]:
-            for kind in kinds(reader, shape):
-                answer = ask(readers, reader, template, kind)
-                answers[_key(reader, kind, template)] = plain(answer, shape["fields"])
-    for reader in shape["configuration_readers"]:
-        for configuration in corpus["configurations"]:
-            for kind in kinds(reader, shape):
-                answer = ask(readers, reader, configuration, kind)
-                answers[_key(reader, kind, configuration)] = plain(
-                    answer, shape["fields"]
-                )
+    answered_with: dict[str, set[str]] = {}
+    for asked, read in (
+        ("template_readers", "templates"),
+        ("configuration_readers", "configurations"),
+        ("dashboard_readers", "dashboards"),
+    ):
+        for reader in shape[asked]:
+            met = answered_with.setdefault(reader, set())
+            for value in corpus[read]:
+                for kind in kinds(reader, shape):
+                    answer = ask(readers, reader, value, kind)
+                    answers[_key(reader, kind, value)] = plain(
+                        answer, shape["fields"], met=met
+                    )
 
     (work / "answers.json").write_text(
-        json.dumps({"shape": shape, "answers": answers}), encoding="utf-8"
+        json.dumps(
+            {
+                "answers": answers,
+                "answered_with": {
+                    reader: sorted(met) for reader, met in answered_with.items() if met
+                },
+            }
+        ),
+        encoding="utf-8",
     )
+
+
+def _write_shape(tree: Path, file: Path) -> None:
+    """Write the readers and the fields one version has."""
+    file.write_text(
+        json.dumps(shape_of(_readers_of_this_version(tree))), encoding="utf-8"
+    )
+
+
+def _readers_of_this_version(tree: Path) -> SimpleNamespace:
+    """Return the readers of the version on PYTHONPATH, which is the tree."""
+    modules = _modules_of_this_version()
+
+    # A Spook installed in the environment would win over the tree, and the
+    # comparison would compare it with itself. So would a module linked in
+    # from another version: every one of them comes from this tree.
+    for module in modules:
+        reading_from = Path(module.__file__ or "").resolve()
+        if not reading_from.is_relative_to(tree.resolve()):
+            sys.exit(f"Spook was imported from {reading_from}, not from {tree}.")
+
+    return readers_of(*modules)
 
 
 def _modules_of_this_version() -> list[ModuleType]:
@@ -370,18 +509,20 @@ def _modules_of_this_version() -> list[ModuleType]:
 
     Imported here: the comparison itself never imports Spook. The doubt
     X-ray has lives in a module of its own; a version from before that
-    split reads everything from `template_reading`.
+    split reads everything from `template_reading`. A version without one
+    of the others has none of its readers.
     """
     from custom_components.spook import (  # noqa: PLC0415 # pylint: disable=import-outside-toplevel
         template_reading,
     )
 
     modules = [template_reading]
-    try:
-        modules.append(importlib.import_module(DOUBT))
-    except ModuleNotFoundError as error:
-        if error.name != DOUBT:
-            raise
+    for name in LATER_MODULES:
+        try:
+            modules.append(importlib.import_module(name))
+        except ModuleNotFoundError as error:
+            if error.name != name:
+                raise
     return modules
 
 
@@ -435,6 +576,14 @@ def shape_of(readers: SimpleNamespace) -> dict[str, Any]:
             for name in names
             if name.endswith("_in_configuration") or name in OTHER_CONFIGURATION_READERS
         ],
+        "dashboard_readers": [
+            name
+            for name in names
+            if name.endswith(
+                ("_from_dashboard_node", "_from_dashboard_view", "_in_markdown")
+            )
+            or name in OTHER_DASHBOARD_READERS
+        ],
         "fields": {
             name: [field.name for field in fields(kind)]
             for name, kind in vars(readers).items()
@@ -445,10 +594,27 @@ def shape_of(readers: SimpleNamespace) -> dict[str, Any]:
     }
 
 
+def shared_shape(base: dict[str, Any], head: dict[str, Any]) -> dict[str, Any]:
+    """Return what both versions are asked: the readers of the base, on shared fields.
+
+    A reader or a field the head adds has nothing to be compared with. A
+    field the head drops is told once, see `find_dropped_fields`, not in
+    every answer it was in.
+    """
+    return base | {
+        "fields": {
+            kind: [name for name in names if name in head["fields"].get(kind, names)]
+            for kind, names in base["fields"].items()
+        }
+    }
+
+
 def kinds(reader: str, shape: dict[str, Any]) -> tuple[str | None, ...]:
     """Return the kinds a reader is asked about: none, or each kind of registry thing."""
     if reader.startswith("registry_lookups_"):
         return tuple(shape["registry_kinds"])
+    if reader == "registry_names_in_configuration":
+        return REFERENCE_KINDS
     return (None,)
 
 
@@ -476,7 +642,9 @@ def ask(readers: SimpleNamespace, reader: str, value: Any, kind: str | None) -> 
     # fails the same on both, and is never compared at all.
     takes = inspect.signature(function).parameters
     try:
-        if "reading" in takes:
+        if (asked_its_own_way := USAGE_READERS.get(reader)) is not None:
+            answer = asked_its_own_way(function, value, kind)
+        elif "reading" in takes:
             # A reader of what a template reads: asked about its reading.
             reading = readers.read_template(value, frozenset())
             answer = function(reading, *([kind] if kind is not None else []))
@@ -494,31 +662,37 @@ def ask(readers: SimpleNamespace, reader: str, value: Any, kind: str | None) -> 
     return answer
 
 
-def plain(value: Any, known_fields: dict[str, list[str]]) -> Any:
+def plain(
+    value: Any, known_fields: dict[str, list[str]], *, met: set[str] | None = None
+) -> Any:
     """Return an answer as plain JSON, the same every time for the same answer.
 
-    Only the fields the base has are kept: a field a change adds has
-    nothing to be compared with. A set is sorted, a mapping keeps its
-    order: a template sees it. A mapping says it is one, or it would read
-    as a list of pairs. So does a tuple: the readers open a list, and what
-    a tuple holds goes unread.
+    Only the fields both versions have are kept: a field a change adds has
+    nothing to be compared with, and one it drops is told once. A set is
+    sorted, a mapping keeps its order: a template sees it. A mapping says
+    it is one, or it would read as a list of pairs. So does a tuple: the
+    readers open a list, and what a tuple holds goes unread.
+
+    `met` gets the name of every dataclass on the way.
     """
     if is_dataclass(value) and not isinstance(value, type):
+        if met is not None:
+            met.add(type(value).__name__)
         kept = known_fields.get(type(value).__name__)
         return {
-            field.name: plain(getattr(value, field.name), known_fields)
+            field.name: plain(getattr(value, field.name), known_fields, met=met)
             for field in fields(value)
             if kept is None or field.name in kept
         }
     if isinstance(value, (set, frozenset)):
-        return sorted((plain(item, known_fields) for item in value), key=repr)
+        return sorted((plain(item, known_fields, met=met) for item in value), key=repr)
     if isinstance(value, (list, tuple)):
-        items = [plain(item, known_fields) for item in value]
+        items = [plain(item, known_fields, met=met) for item in value]
         return items if isinstance(value, list) else {"tuple": items}
     if isinstance(value, dict):
         return {
             "mapping": [
-                [plain(key, known_fields), plain(item, known_fields)]
+                [plain(key, known_fields, met=met), plain(item, known_fields, met=met)]
                 for key, item in value.items()
             ]
         }
@@ -539,8 +713,7 @@ def find_differences(
     people), and both answers.
     """
     read: dict[str, Any] = {
-        digest(value): value
-        for value in (*corpus["templates"], *corpus["configurations"])
+        digest(value): value for values in corpus.values() for value in values
     }
     differences = []
     for key in sorted(base):
@@ -557,6 +730,33 @@ def find_differences(
             }
         )
     return differences
+
+
+def find_dropped_fields(
+    base_shape: dict[str, Any],
+    head_shape: dict[str, Any],
+    answered_with: dict[str, list[str]],
+) -> list[dict[str, Any]]:
+    """Return every field of the base the head no longer has, per reader that answers with it.
+
+    Once per reader, not per answer: a field dropped from a reading would
+    otherwise be thousands of differences that all say the same. A
+    dataclass the head has none of is left to the answers: they differ on
+    their own.
+    """
+    dropped = []
+    for kind, names in sorted(base_shape["fields"].items()):
+        if (head_names := head_shape["fields"].get(kind)) is None:
+            continue
+        for name in names:
+            if name in head_names:
+                continue
+            dropped += [
+                {"dropped_field": name, "of": kind, "reader": reader}
+                for reader in sorted(answered_with)
+                if kind in answered_with[reader]
+            ]
+    return dropped
 
 
 def _same(first: Any, second: Any) -> bool:
@@ -612,15 +812,24 @@ def match_expected(
 
 def _fingerprint(difference: dict[str, Any]) -> str:
     """Return what makes a difference the same one."""
+    keys = (
+        ("dropped_field", "of", "reader")
+        if "dropped_field" in difference
+        else ("reader", "digest", "base", "head")
+    )
     return json.dumps(
-        [difference.get(key) for key in ("reader", "digest", "base", "head")],
-        sort_keys=True,
-        default=str,
+        [difference.get(key) for key in keys], sort_keys=True, default=str
     )
 
 
 def describe_difference(difference: dict[str, Any]) -> str:
     """Return one difference the way a contributor reads it."""
+    if "dropped_field" in difference:
+        return (
+            f"\n{_dropped(difference)} is gone from the head, and "
+            f"{difference['reader']} answers with it."
+        )
+
     base, head = difference["base"], difference["head"]
     # A whole reading differs in a field or two: show only those.
     if isinstance(base, dict) and isinstance(head, dict):
@@ -642,12 +851,23 @@ def describe_difference(difference: dict[str, Any]) -> str:
 
 def describe_stale(path: Path, line_number: int, line: dict[str, Any]) -> str:
     """Return a line of the expected file that no difference matches any more."""
+    if "dropped_field" in line:
+        return (
+            f"\n{_shown_path(path)}:{line_number} matches no difference any more, "
+            f"remove this line. It says {_dropped(line)} is gone from the head, "
+            f"and {line.get('reader')} answers with it."
+        )
     return (
         f"\n{_shown_path(path)}:{line_number} matches no difference any more, "
         f"remove this line. It says {line.get('reader')} reads this one way on "
         "the base and another on the head:\n"
         f"    {_short(line.get('read'))}"
     )
+
+
+def _dropped(difference: dict[str, Any]) -> str:
+    """Return the field a difference says is dropped, with its dataclass."""
+    return f"{difference.get('of')}.{difference.get('dropped_field')}"
 
 
 def _written_out(value: Any) -> str:
