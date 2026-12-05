@@ -263,6 +263,9 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
             "{% macro m(p=f('light.kitchen')) %}ok{% endmacro %}{{ m(1) }}"
         ),
         "{{ trigger.entity_id == 'light.kitchen' }}",
+        "{% set f = {'a': 1} %}{{ f.get('a') }}",
+        "{% set x = states('sensor.a') %}{{ x.lower() }}",
+        "{% set s = trigger.to_state %}{{ s.entity_id.startswith('light.') }}",
         "{{ states('light.kitchen').upper() }}",
         # `returns` is how a macro run `as_function` hands back its value.
         (
@@ -357,6 +360,15 @@ def test_an_operator_that_makes_text_is_no_number(
         # A test handed with `*`, and one `selectattr` does not follow.
         "{{ ['light.kitchen'] | select(*[which]) | list | length }}",
         "{{ [{'lamp': 'light.a'}] | selectattr('lamp', 'is_state', 'on') | list }}",
+        # What a default a spread call may run calls in turn.
+        (
+            "{% macro inner() %}{{ 'light.a' | lamp_state }}{% endmacro %}"
+            "{% macro outer(a=inner()) %}ok{% endmacro %}{{ outer(*[]) }}"
+        ),
+        # A lookup in a default, which is not read for what it looks up.
+        "{% macro m(a=states('light.a')) %}ok{% endmacro %}{{ m() }}",
+        # A member of a mapping by the name of a method of text.
+        "{% set f = {'lower': is_state} %}{{ f.lower(trigger.payload, 'on') }}",
         # A binding followed first in a macro no call runs.
         (
             "{% set e = 'light.' ~ room %}"

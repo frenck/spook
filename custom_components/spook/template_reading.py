@@ -1553,6 +1553,11 @@ _METHODS_OF_VALUES = frozenset(
     if not name.startswith("_")
 )
 
+# What a mapping has itself. Jinja takes an attribute before an item, so
+# `mapping.get` is the method, and `mapping.lower` is what the mapping holds
+# under `lower`.
+_METHODS_OF_MAPPINGS = frozenset(name for name in dir(dict) if not name.startswith("_"))
+
 # The filters, tests and functions that run what they are handed, like
 # `apply(is_state, 'on')`: what that looks up, reading cannot tell.
 _RUNS_WHAT_IT_IS_HANDED = frozenset({"apply"})
@@ -2304,7 +2309,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """Read the whole template and return what it names."""
         self._statements(self._tree.body, None)
         reached = self._reached()
-        doubted_in = reached | self._maybe_reached(reached)
+        doubted_in = self._maybe_reached(reached)
         return TemplateReading(
             findings=_in_order(self._findings),
             written=_in_order(self._written),
@@ -2378,18 +2383,33 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         )
 
     def _maybe_reached(self, reached: set[_Context]) -> set[_Context]:
-        """Return the defaults a call that spreads into a macro may run.
+        """Return the contexts that may run: those reached, and what a spread may run.
 
-        Not reached as far as the repairs go: which ones run, nobody can
-        tell. For the doubt, any may.
+        A call that spreads into a macro may run any of its defaults, and
+        whatever those call in turn. Not reached as far as the repairs go:
+        which ones run, nobody can tell. For the doubt, any may.
         """
-        return {
-            context
-            for where, macro in self._spread_into
-            if where in reached
-            for context, _doubt in self._doubts
-            if context[:2] == ("default", macro)
-        }
+        maybe = set(reached)
+        while (
+            more := {
+                ("default", macro, parameter.name)
+                for where, macro in self._spread_into
+                if where in maybe
+                for definition in self._macros.get(macro, [])
+                for parameter in definition.args[
+                    len(definition.args) - len(definition.defaults) :
+                ]
+            }
+            - maybe
+        ):
+            maybe |= more
+            waiting = list(more)
+            while waiting:
+                for context in self._runs.get(waiting.pop(), ()):
+                    if context not in maybe:
+                        maybe.add(context)
+                        waiting.append(context)
+        return maybe
 
     def _reached(self) -> set[_Context]:
         """Return the contexts the template gets to.
@@ -2786,6 +2806,25 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             self._macro_names.pop()
             self._outside_macro.pop()
 
+    def _lookup_in_default_at(self, node: nodes.Node, env: _Env | None) -> None:
+        """Note a lookup of Home Assistant in a default, which is not read for what it looks up.
+
+        Read, it would count for the repairs too. Until then, what it looks
+        up when the default runs is a doubt.
+        """
+        if isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name):
+            name = node.node.name
+            if (
+                (lookup := LOOKUPS.get(name)) is not None
+                and lookup.as_function
+                and self._is_home_assistants(name, env)
+            ):
+                self._may_look_up(f"{name}()")
+        elif isinstance(node, nodes.Filter) and _is_lookup(node.name, "as_filter"):
+            self._may_look_up(f"| {node.name}")
+        elif isinstance(node, nodes.Test) and _is_lookup(node.name, "as_test"):
+            self._may_look_up(f"is {node.name}")
+
     def _unknown_name_at(self, node: nodes.Node) -> None:
         """Note a filter or test right here that may look up anything.
 
@@ -2862,6 +2901,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     self._compared_with_numbers_at(part, env)
                     self._uses_at(part, env)
                     self._unknown_name_at(part)
+                    self._lookup_in_default_at(part, env)
                     if isinstance(part, nodes.Call):
                         self._note_call(part, env)
                         self._may_run_anything(part, env)
@@ -2980,13 +3020,39 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             ):
                 self._may_look_up(f"{name}()")
         elif isinstance(callee, nodes.Getattr):
-            if callee.attr in _METHODS_OF_VALUES:
-                return
             root = _root_of(callee)
+            if callee.attr in _METHODS_OF_MAPPINGS or (
+                callee.attr in _METHODS_OF_VALUES
+                and not self._may_hold_a_mapping(callee.node, env)
+            ):
+                return
             if not isinstance(root, nodes.Name) or self._may_be_own(root.name, env):
                 self._may_look_up(f".{callee.attr}()")
         elif _as_function_of(callee) is None:
             self._may_look_up(f"{type(callee).__name__}()")
+
+    def _may_hold_a_mapping(self, node: nodes.Node, env: _Env | None) -> bool:
+        """Return whether a value may be a mapping the template writes, like `{'lower': is_state}`.
+
+        Then a member by the name of a method of text or a list is what the
+        mapping holds. Followed through the names it is given.
+        """
+        seen: set[int] = set()
+        waiting = [(node, env)]
+        while waiting:
+            value, where = waiting.pop()
+            if isinstance(value, nodes.Dict) or (
+                isinstance(value, nodes.Call)
+                and isinstance(value.node, nodes.Name)
+                and value.node.name == "dict"
+            ):
+                return True
+            if not isinstance(value, nodes.Name) or id(value) in seen:
+                continue
+            seen.add(id(value))
+            if (record := _in_force(value.name, where)) is not None:
+                waiting.extend((bound.node, bound.env) for bound in record.bound)
+        return False
 
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
         """Note what a call runs, from where the reader is.
@@ -5026,6 +5092,12 @@ def _root_of(node: nodes.Node) -> nodes.Node:
     while isinstance(node, (nodes.Getattr, nodes.Getitem)):
         node = node.node
     return node
+
+
+def _is_lookup(name: str, used_as: str) -> bool:
+    """Return whether a name is a lookup of Home Assistant used the way it is: `as_filter` or `as_test`."""
+    lookup = LOOKUPS.get(name)
+    return lookup is not None and getattr(lookup, used_as)
 
 
 def _handed_unread(
