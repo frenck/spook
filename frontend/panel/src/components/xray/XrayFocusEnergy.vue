@@ -100,8 +100,11 @@ const askHours = async () => {
     }
     rows.value = { sensor, hours: answer[sensor] ?? [] };
   } catch {
-    // Extra, not needed: without them the rest says what it knows.
-    rows.value = undefined;
+    // Extra, not needed: without them the rest says what it knows. Only
+    // when it is still about this sensor: a newer one keeps its own.
+    if (reading.value?.powerSensor === sensor) {
+      rows.value = undefined;
+    }
   }
 };
 watch(() => reading.value?.powerSensor, askHours, { immediate: true });
