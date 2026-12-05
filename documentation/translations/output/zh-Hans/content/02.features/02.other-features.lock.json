@@ -98,8 +98,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "5d1d6710e65394cb",
-      "source": "bccb92651b7c9e57",
+      "hash": "dc31ca1402140a88",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "如果-就",
         "Add action": "添加动作",
@@ -139,7 +139,7 @@
         "try this action": "试试这个动作"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -490,8 +490,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "f5322e1438d6f9d2",
-      "source": "e4455cb21fba22aa",
+      "hash": "acb80bc65878355f",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "每当",
         "Add trigger": "添加触发条件",
@@ -509,6 +509,7 @@
         "issue": "问题",
         "label": "标签",
         "repair": "修复",
+        "restart": "重启",
         "trigger": "触发条件",
         "how to use it": "使用方法",
         "technical details": "技术细节",
@@ -525,7 +526,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -1318,8 +1319,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "8a07a0bbf1b2e6b7",
-      "source": "e505dd87c6bef811",
+      "hash": "05be1932946d3c63",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "且如果",
         "Add condition": "添加条件",
@@ -1335,10 +1336,13 @@
         "automation": "自动化",
         "automation editor": "自动化编辑器",
         "condition": "条件",
+        "dashboard": "仪表盘",
         "integration": "集成",
+        "integration entry": "集成条目",
         "issue": "问题",
         "label": "标签",
         "repair": "修复",
+        "repairs dashboard": "修复页面",
         "restart": "重启",
         "how to use it": "使用方法",
         "technical details": "技术细节",
@@ -1356,7 +1360,7 @@
         "list": "列表"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",

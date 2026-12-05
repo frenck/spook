@@ -98,8 +98,8 @@
     },
     {
       "id": "wait-for-a-condition",
-      "hash": "052e201556769260",
-      "source": "bccb92651b7c9e57",
+      "hash": "a9d0d86eeac10e01",
+      "source": "9691330a1f5d59fd",
       "glossary": {
         "If-then": "Si-alors",
         "Add action": "Ajouter une action",
@@ -138,7 +138,7 @@
         "try this action": "essayer cette action"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "triggers",
@@ -487,8 +487,8 @@
     },
     {
       "id": "repair-issue-created",
-      "hash": "ceadd35af23c6558",
-      "source": "e4455cb21fba22aa",
+      "hash": "46fda7c9b8af58a4",
+      "source": "93a7e969a9f6dc73",
       "glossary": {
         "When": "Quand",
         "Add trigger": "Ajouter un déclencheur",
@@ -506,6 +506,7 @@
         "issue": "problème",
         "label": "étiquette",
         "repair": "correction",
+        "restart": "redémarrer",
         "trigger": "déclencheur",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
@@ -521,7 +522,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "repair-issue-resolved",
@@ -1306,8 +1307,8 @@
     },
     {
       "id": "repair-issue-outstanding",
-      "hash": "dfa18246f3bd1391",
-      "source": "e505dd87c6bef811",
+      "hash": "ca88648bf917d665",
+      "source": "b5a4172c38414b9f",
       "glossary": {
         "And if": "Et si",
         "Add condition": "Ajouter une condition",
@@ -1323,10 +1324,13 @@
         "automation": "automatisation",
         "automation editor": "éditeur d'automatisation",
         "condition": "condition",
+        "dashboard": "tableau de bord",
         "integration": "intégration",
+        "integration entry": "entrée d'intégration",
         "issue": "problème",
         "label": "étiquette",
         "repair": "correction",
+        "repairs dashboard": "page des corrections",
         "restart": "redémarrer",
         "how to use it": "comment l'utiliser",
         "technical details": "détails techniques",
@@ -1343,7 +1347,7 @@
         "list": "liste"
       },
       "model": "manual",
-      "date": "2026-11-26"
+      "date": "2026-12-05"
     },
     {
       "id": "temperature-at-its-target",
