@@ -2580,7 +2580,10 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 and id(node) in self._at_the_top
             ):
                 self._aliases[node.target.name] = macro
-                if _as_function_of(node.node) is not None:
+                if _as_function_of(node.node) is not None or (
+                    isinstance(node.node, nodes.Name)
+                    and node.node.name in self._function_aliases
+                ):
                     self._function_aliases.add(node.target.name)
             return _assigned(node.target, node.node, env, env)
 
@@ -2852,6 +2855,14 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
             # Compared, a literal counts as a reference; in a default it is
             # not read.
             self._doubt(_COMPARED, "compared in a default")
+        elif (
+            isinstance(node, nodes.Test)
+            and node.name in _TESTS_AS_OPERATORS
+            and any(
+                self._holds_entity_ids(side, env) for side in (node.node, *node.args)
+            )
+        ):
+            self._doubt(_COMPARED, f"is {node.name} in a default")
         elif isinstance(node, nodes.Filter) and _is_lookup(node.name, "as_filter"):
             self._may_look_up(f"| {node.name}")
         elif (
@@ -3147,15 +3158,27 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
     ) -> list[tuple[nodes.Node, _Env | None]]:
         """Return what a value stands for one step on, with the names in force there.
 
-        A name, what it is given. A member or `[...]`, what the container it
-        picks from holds there: `f.inner`, `items[0]`. A filter or function
-        that hands its value on, like `| default({})`, what it is handed.
+        A name, what it is given, or each item of it for a loop. A member,
+        `[...]` or `.get()`, what the container it picks from holds there:
+        `f.inner`, `items[0]`, `f.get('inner', {})` and its default. A filter
+        or function that hands its value on, like `| default({})`, what it
+        is handed.
         """
         if isinstance(value, nodes.Name):
             record = _in_force(value.name, env)
-            return [] if record is None else [(b.node, b.env) for b in record.bound]
-        if isinstance(value, (nodes.Getattr, nodes.Getitem)):
-            return self._held_under(value.node, _key_of(value), env)
+            if record is None:
+                return []
+            stands_for: list[tuple[nodes.Node, _Env | None]] = []
+            for bound in record.bound:
+                if bound.each is None:
+                    stands_for.append((bound.node, bound.env))
+                else:
+                    stands_for.extend(self._held_under(bound.node, None, bound.env))
+            return stands_for
+        if (member := _member_of(value)) is not None:
+            holder, key, default = member
+            held = self._held_under(holder, key.key, env)
+            return held if default is None else [*held, (default, env)]
         if either := _either_of(value):
             return [(branch, env) for branch in either]
         if (handing := self._handing_on(value, env)) is not None:
@@ -3163,12 +3186,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         return []
 
     def _held_under(
-        self, node: nodes.Node, key: str | None, env: _Env | None
+        self, node: nodes.Node, key: str | int | None, env: _Env | None
     ) -> list[tuple[nodes.Node, _Env | None]]:
         """Return what a container the template writes holds under a key.
 
-        Under no key the reader can tell, like `[0]`, anything it holds.
-        Each with the names in force where the container is written.
+        Under no key the reader can tell, like `[room]`, anything it holds,
+        and so does a mapping under a key it works out. Each with the names
+        in force where the container is written.
         """
         held: list[tuple[nodes.Node, _Env | None]] = []
         seen: set[int] = set()
@@ -3180,10 +3204,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     (pair.value, where)
                     for pair in value.items
                     if key is None
-                    or (isinstance(pair.key, nodes.Const) and pair.key.value == key)
+                    or not isinstance(pair.key, nodes.Const)
+                    or pair.key.value == key
                 )
-            elif isinstance(value, (nodes.List, nodes.Tuple)) and key is None:
-                held.extend((item, where) for item in value.items)
+            elif isinstance(value, (nodes.List, nodes.Tuple)):
+                held.extend((item, where) for item in _items_at(value.items, _Key(key)))
             elif isinstance(value, nodes.Call) and isinstance(value.node, nodes.Name):
                 if value.node.name in _CONTAINER_FUNCTIONS:
                     held.extend(
@@ -3195,10 +3220,9 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                     waiting.extend((argument, where) for argument in value.args)
             elif isinstance(value, nodes.Name) and id(value) not in seen:
                 seen.add(id(value))
-                if (record := _in_force(value.name, where)) is not None:
-                    waiting.extend((bound.node, bound.env) for bound in record.bound)
+                waiting.extend(self._stands_for(value, where))
                 # What `{% set ns.key = %}` gave the namespace since.
-                if key is not None and (
+                if isinstance(key, str) and (
                     set_on := _set_on_namespace(
                         _namespace_named(value.name, where), key, where
                     )
@@ -3208,9 +3232,7 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 # `items[0][0]`, `(a if c else b)` or `a | default({})`:
                 # what it may be.
                 seen.add(id(value))
-                waiting.extend(
-                    (step, where) for step, _ in self._stands_for(value, where)
-                )
+                waiting.extend(self._stands_for(value, where))
         return held
 
     def _note_call(self, node: nodes.Call, env: _Env | None) -> None:
@@ -5312,14 +5334,6 @@ def _either_of(value: nodes.Node) -> list[nodes.Node]:
     if isinstance(value, (nodes.And, nodes.Or)):
         return [value.left, value.right]
     return []
-
-
-def _key_of(node: nodes.Getattr | nodes.Getitem) -> str | None:
-    """Return the key a member or `[...]` picks, or `None` when it is no text the reader can tell."""
-    if isinstance(node, nodes.Getattr):
-        return node.attr
-    key = node.arg.value if isinstance(node.arg, nodes.Const) else None
-    return key if isinstance(key, str) else None
 
 
 def _looks_up_the_body(node: nodes.Filter) -> str | None:

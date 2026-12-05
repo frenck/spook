@@ -274,6 +274,15 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% set x = states('sensor.a') | default('') %}{{ x.lower() }}",
         "{% set x = states('sensor.a') if c else '' %}{{ x.lower() }}",
         "{% set x = states('sensor.a') or 'none' %}{{ x.upper() }}",
+        "{% for f in ['A', 'B'] %}{{ f.lower() }}{% endfor %}",
+        "{% set f = {'in': 'A'} %}{{ f.get('in').lower() }}",
+        "{{ ['ABC', {'lower': has_value}][0].lower() }}",
+        "{% macro m(a=trigger.entity_id is eq('light.a')) %}{% endmacro %}{{ m(1) }}",
+        "{% macro m(a=x is eq(1)) %}{% endmacro %}{{ m() }}",
+        (
+            "{% macro m(returns=states(trigger.payload)) %}{% endmacro %}"
+            "{% set f = m | as_function %}{% set g = f %}{{ g() }}"
+        ),
         "{% set t = {'inner': states('sensor.a')} | default({}) %}{{ t.inner.lower() }}",
         "{{ now() }}{% set now = 1 %}",
         # `as_function` hands over `returns`, also through another name.
@@ -434,6 +443,20 @@ def test_an_operator_that_makes_text_is_no_number(
         "{% set f = {'lower': is_state} or {} %}{{ f.lower(x, 'on') }}",
         "{{ ({'lower': is_state} | default({})).lower(x, 'on') }}",
         "{% set t = {'in': {'lower': is_state}} | default({}) %}{{ t.in.lower(x) }}",
+        # A mapping an item of a loop, `.get()` or a picked place gives.
+        "{% for f in [{'lower': is_state}] %}{{ f.lower(x, 'on') }}{% endfor %}",
+        "{% set f = {'in': {'lower': is_state}} %}{{ f.get('in').lower(x, 'on') }}",
+        "{% set f = {} %}{{ f.get('in', {'lower': is_state}).lower(x, 'on') }}",
+        "{{ ['A', {'lower': is_state}][1].lower(x, 'on') }}",
+        "{{ ['A', {'lower': is_state}][-1].lower(x, 'on') }}",
+        # Under a key worked out, or a name given another value since.
+        "{% set f = {'i' ~ 'n': {'lower': is_state}} %}{{ f.in.lower(x, 'on') }}",
+        (
+            "{% set i = {'lower': is_state} %}{% set f = {'a': {'b': i}} %}"
+            "{% set i = 'text' %}{{ f.a.b.lower(x, 'on') }}"
+        ),
+        # An entity ID compared with a test, in a default that runs.
+        "{% macro m(a=trigger.entity_id is eq('light.a')) %}{% endmacro %}{{ m() }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.
