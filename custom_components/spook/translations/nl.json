@@ -57,9 +57,6 @@
                 "submit": "Doorgaan"
             }
         },
-        "create_entry": {
-            "spooked": "Spook zweeft rond 👻\n\nGeef het even de tijd om rond te kijken. Alles wat het vindt, verschijnt onder [Reparaties](/config/repairs).\n\nDe extra acties, triggers en voorwaarden staan voor je klaar in de automatiserings- en scripteditor. Benieuwd wat Spook nog meer kan? In de [documentatie]({documentation_url}) staat alles.\n\nVind je Spook leuk? 👻 Een ⭐ op [GitHub]({repository_url}) laat anderen weten dat Spook eigenlijk best tof is. [Frenck sponsoren]({sponsor_url}) houdt dit spook goed gevoed. En zijn gratis tweewekelijkse [nieuwsbrief]({newsletter_url}) houdt je innerlijke spook goed gevoed."
-        },
         "error": {
             "not_installed": "{name} is nog niet geïnstalleerd. Installeer het eerst in de Marketplace, en selecteer dan Doorgaan."
         },
@@ -1579,12 +1576,10 @@
             "description": "Spook heeft een geest gevonden in je helpers 👻\n\nDe helper {helper} (`{domain}`, `{entity_id}`) is ingesteld in YAML, en draait op de volgende bronentiteiten, die Home Assistant niet kent:\n\n{sources}\n\nZonder zijn bronnen kan deze helper niet werken. Een bron die er gewoon nog niet is, zoals een sensor van een integratie die nog aan het opstarten is, ziet er precies hetzelfde uit. Als dat het is, verdwijnt deze reparatie vanzelf zodra de bron verschijnt.\n\nOm dit te verhelpen, pas je de helper aan in je YAML-configuratie: laat hem naar een entiteit verwijzen die bestaat, of verwijder de helper. Herstart daarna Home Assistant, of herlaad de helper als die kan worden herladen.\n\nSpook 👻 Je homie."
         },
         "unused_custom_integrations": {
-            "title": "Ongebruikte aangepaste integratie: {integration}",
-            "description": "Spook heeft een geest gevonden in je aangepaste integraties 👻\n\nDe aangepaste integratie {integration} (`{domain}`) is geïnstalleerd sinds {since}, of langer, en niets gebruikt hem. Hij is niet toegevoegd op de pagina Integraties, niet ingesteld in je YAML-configuratie, en geen andere integratie heeft hem nodig.\n\nJe hebt hem geïnstalleerd vanuit de Marketplace. Heb je hem niet meer nodig? Verwijder hem op [zijn pagina in de Marketplace](/marketplace/repository/{repository_id}).\n\nWil je hem nog gaan gebruiken? Negeer deze reparatie en Spook laat deze integratie met rust.\n\nSpook 👻 Je homie."
+            "title": "Ongebruikte aangepaste integratie: {integration}"
         },
         "unused_custom_integrations_by_hand": {
-            "title": "Ongebruikte aangepaste integratie: {integration}",
-            "description": "Spook heeft een geest gevonden in je aangepaste integraties 👻\n\nDe aangepaste integratie {integration} (`{domain}`) is geïnstalleerd sinds {since}, of langer, en niets gebruikt hem. Hij is niet toegevoegd op de pagina Integraties, niet ingesteld in je YAML-configuratie, en geen andere integratie heeft hem nodig.\n\nHij staat in de map `{folder}` van je configuratie. Heb je hem niet meer nodig? Verwijder die map, en herstart Home Assistant.\n\nWil je hem nog gaan gebruiken? Negeer deze reparatie en Spook laat deze integratie met rust.\n\nSpook 👻 Je homie."
+            "title": "Ongebruikte aangepaste integratie: {integration}"
         }
     },
     "services": {
@@ -6676,11 +6671,6 @@
         "browser_page": {
             "intro": "Wat geldt voor deze browser, en voor geen andere. Een andere browser, telefoon of tablet heeft zijn eigen. Ik sla het op in deze browser, niet in Home Assistant.",
             "refused": "Deze browser heeft dat niet bewaard. Controleer of hij cookies toestaat voor Home Assistant.",
-            "bundle_off": {
-                "title": "Hiervoor is Spook op je dashboards nodig",
-                "description": "Zet de previewfunctie Spook op je dashboards aan, op de pagina Instellingen. Tot dan opent deze browser op het standaarddashboard van Home Assistant.",
-                "open_settings": "Instellingen openen"
-            },
             "opens_on": {
                 "title": "Opent op",
                 "name": "Dashboard",
@@ -6693,22 +6683,7 @@
         },
         "settings_page": {
             "intro": "Wat je aan mij kunt instellen, op één plek.",
-            "failed": "Ik kon Home Assistant niet om mijn previewfuncties vragen. Herlaad deze pagina om het opnieuw te proberen.",
-            "documentation": "Lees over deze previewfunctie",
             "refused": "Ik kon die schakelaar niet bevestigen. De schakelaars tonen hoe het nu is.",
-            "previews": {
-                "title": "Previewfuncties",
-                "intro": "Dingen die bij mij nog groeien. Dit zijn dezelfde schakelaars als onder Instellingen, Systeem, Labs in Home Assistant: zet er hier of daar een om, en ze laten het allebei zien.",
-                "open_labs": "Labs openen",
-                "empty": "Ik heb nu geen previewfuncties."
-            },
-            "confirm": {
-                "enable": "{name} aanzetten?",
-                "disable": "{name} uitzetten?",
-                "cancel": "Annuleren",
-                "switch_on": "Aanzetten",
-                "switch_off": "Uitzetten"
-            },
             "batteries": {
                 "title": "Batterijen",
                 "level": {
@@ -6757,10 +6732,6 @@
                     "not_loaded": "Spook is nu niet geladen. Ik toon mijn instellingen weer zodra hij terug is.",
                     "failed": "Spook kon Home Assistant niet om zijn instellingen vragen. Herlaad deze pagina om het opnieuw te proberen."
                 }
-            },
-            "panel_off": {
-                "title": "Het paneel van Spook uitzetten?",
-                "text": "Deze pagina verdwijnt meteen, voor elke beheerder. Ik breng je naar Labs, waar je hem weer aan kunt zetten. Je regels en uitsluitingen blijven zoals ze zijn."
             }
         },
         "sidebar_page": {
@@ -6830,23 +6801,6 @@
                 "integrations": "Integraties",
                 "apps": "Apps"
             }
-        }
-    },
-    "preview_features": {
-        "dashboard_elements": {
-            "name": "Spook op je dashboards",
-            "description": "Kaarten en kaartfuncties van Spook, voor je dashboards. De eerste: automatiseringsacties, onder de tegelkaart van een automatisering. Uitvoeren, een tijdje snoozen, of een tijdje inschakelen, met één knop.",
-            "enable_confirmation": "Herlaad Home Assistant één keer in je browser, of herstart de app. Tot dan verschijnen de kaarten en kaartfuncties van Spook daar niet.",
-            "disable_confirmation": "Dashboards die de kaarten, kaartfuncties of badges van Spook gebruiken, tonen op die plek een fout, tot je ze verwijdert of dit weer inschakelt."
-        },
-        "panel": {
-            "name": "Het paneel van Spook",
-            "description": "De eigen pagina van Spook in Home Assistant: hoe blij Spook is met je huis en waarom, zijn reparaties, zijn regels, wat hij buiten houdt, en zijn instellingen. Open hem met het tandwiel op de kaart van Spook in **Instellingen** > **Apparaten & diensten**. Alleen voor beheerders."
-        },
-        "discovery": {
-            "name": "Spook vindt apparaten",
-            "description": "Spook luistert naar apparaten op je netwerk en via Bluetooth die een aangepaste integratie uit de Marketplace nodig hebben, en naar je infraroodontvangers voor afstandsbedieningen waar Home Assistant een integratie voor heeft. Hij toont ze als ontdekt onder **Instellingen** > **Apparaten & diensten**. Spook kent alleen de apparaten op zijn eigen gecontroleerde lijst, en er wordt niets geïnstalleerd tot je **Installeren** selecteert.",
-            "disable_confirmation": "Spook stopt met luisteren, en haalt de apparaten weg die hij vond. Integraties die je hebt geïnstalleerd, blijven geïnstalleerd."
         }
     }
 }

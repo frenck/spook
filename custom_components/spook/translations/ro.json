@@ -6,9 +6,6 @@
             "enable_failed": "Spook nu s-a vrut trezit 👻\n\nÎncearcă să-l pornești tu însuți din [Dispozitive și servicii](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook rămâne adormit 👻\n\nÎți e dor de el? Îl poți trezi oricând din [Dispozitive și servicii](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook plutește prin casă 👻\n\nDă-i un moment să arunce o privire. Tot ce găsește apare în [Reparații](/config/repairs).\n\nAcțiunile, declanșatoarele și condițiile suplimentare te așteaptă în editoarele de automatizări și scripturi. Curios ce altceva mai poate Spook? [Documentația]({documentation_url}) are totul.\n\nÎți place Spook? 👻 O ⭐ pe [GitHub]({repository_url}) îi anunță pe ceilalți că Spook e de fapt destul de grozav. [Sponsorizarea lui Frenck]({sponsor_url}) ține fantoma asta bine hrănită. Iar [newsletterul]({newsletter_url}) lui gratuit, bilunar, îți ține fantoma interioară bine hrănită."
-        },
         "step": {
             "user": {
                 "title": "Bau! Fă cunoștință cu Spook, prietenul tău 👻",

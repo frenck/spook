@@ -57,9 +57,6 @@
                 "submit": "继续"
             }
         },
-        "create_entry": {
-            "spooked": "Spook 正在四处飘荡 👻\n\n给它一点时间四处看看。它发现的任何问题都会显示在[修复](/config/repairs)中。\n\n额外的动作、触发条件和条件已经在自动化和脚本编辑器中等着你了。想知道 Spook 还能做什么？[文档]({documentation_url})里都有。\n\n喜欢 Spook 吗？👻 在 [GitHub]({repository_url}) 上点个 ⭐，让大家知道 Spook 其实挺棒的。[赞助 Frenck]({sponsor_url}) 能让这个幽灵吃得饱饱的。而他免费的双周[通讯]({newsletter_url})能让你内心的幽灵也吃得饱饱的。"
-        },
         "error": {
             "not_installed": "{name} 尚未安装。请先在 Marketplace 中安装，然后选择“继续”。"
         },
@@ -1579,12 +1576,10 @@
             "description": "Spook 在你的辅助元素中发现了一个幽灵 👻\n\n辅助元素 {helper} (`{domain}`, `{entity_id}`) 是在 YAML 中设置的，它依赖以下 Home Assistant 无法识别的源实体：\n\n{sources}\n\n如果没有源实体，此辅助元素将无法工作。还没出现的源实体（比如某个仍在启动的集成的传感器）看起来一模一样。如果是这种情况，等源实体出现后，此修复会自己消失。\n\n要修复此问题，请在你的 YAML 配置中修改该辅助元素：让它指向一个存在的实体，或者移除该辅助元素。然后重启 Home Assistant，或者如果该辅助元素可以重新加载，就重新加载它。\n\nSpook 👻 你的好哥们。"
         },
         "unused_custom_integrations": {
-            "title": "未使用的自定义集成：{integration}",
-            "description": "Spook 在你的自定义集成中发现了一个幽灵 👻\n\n自定义集成 {integration} (`{domain}`) 从 {since} 或更早就已安装，但没有任何东西使用它。它没有在集成页面中添加，没有在你的 YAML 配置中设置，也没有其他集成需要它。\n\n你是从 Marketplace 安装它的。不再需要了？在[它的 Marketplace 页面](/marketplace/repository/{repository_id})上移除它。\n\n还打算用它？忽略此修复，Spook 将不再管这个集成。\n\nSpook 👻 你的好哥们。"
+            "title": "未使用的自定义集成：{integration}"
         },
         "unused_custom_integrations_by_hand": {
-            "title": "未使用的自定义集成：{integration}",
-            "description": "Spook 在你的自定义集成中发现了一个幽灵 👻\n\n自定义集成 {integration} (`{domain}`) 从 {since} 或更早就已安装，但没有任何东西使用它。它没有在集成页面中添加，没有在你的 YAML 配置中设置，也没有其他集成需要它。\n\n它位于你配置中的 `{folder}` 文件夹。不再需要了？删除这个文件夹，然后重启 Home Assistant。\n\n还打算用它？忽略此修复，Spook 将不再管这个集成。\n\nSpook 👻 你的好哥们。"
+            "title": "未使用的自定义集成：{integration}"
         }
     },
     "services": {
@@ -6676,11 +6671,6 @@
         "browser_page": {
             "intro": "只对此浏览器有效的设置，对其他浏览器无效。其他浏览器、手机或平板各有各的。我把它保存在此浏览器中，而不是 Home Assistant 中。",
             "refused": "此浏览器没有保存。检查它是否允许 Home Assistant 使用 Cookie。",
-            "bundle_off": {
-                "title": "这需要“仪表盘上的 Spook”",
-                "description": "在设置页面中开启预览功能“仪表盘上的 Spook”。在此之前，此浏览器会打开 Home Assistant 的默认仪表盘。",
-                "open_settings": "打开设置"
-            },
             "opens_on": {
                 "title": "打开时显示",
                 "name": "仪表盘",
@@ -6693,22 +6683,7 @@
         },
         "settings_page": {
             "intro": "关于我的所有开关，都在这里。",
-            "failed": "我无法向 Home Assistant 获取我的预览功能。重新加载此页面再试一次。",
-            "documentation": "阅读这项预览功能的说明",
             "refused": "我无法确认这个开关。开关显示的是现在的实际情况。",
-            "previews": {
-                "title": "预览功能",
-                "intro": "我还在培养的东西。这些开关与 Home Assistant 中设置 > 系统 > 实验室里的是同一批：在这里或那里切换，两边都会显示。",
-                "open_labs": "打开实验室",
-                "empty": "我现在没有预览功能。"
-            },
-            "confirm": {
-                "enable": "开启 {name}？",
-                "disable": "关闭 {name}？",
-                "cancel": "取消",
-                "switch_on": "开启",
-                "switch_off": "关闭"
-            },
             "batteries": {
                 "title": "电池",
                 "level": {
@@ -6757,10 +6732,6 @@
                     "not_loaded": "Spook 当前未加载。等它回来，我会再次显示我的设置。",
                     "failed": "Spook 无法向 Home Assistant 获取它的设置。重新加载此页面再试一次。"
                 }
-            },
-            "panel_off": {
-                "title": "关闭 Spook 的面板？",
-                "text": "一旦关闭，这个页面会立刻对所有管理员消失。我会带你去实验室，你可以在那里重新开启它。你的规则和排除项保持不变。"
             }
         },
         "sidebar_page": {
@@ -6830,23 +6801,6 @@
                 "integrations": "集成",
                 "apps": "应用"
             }
-        }
-    },
-    "preview_features": {
-        "dashboard_elements": {
-            "name": "仪表盘上的 Spook",
-            "description": "来自 Spook 的卡片和卡片功能，用于你的仪表盘。第一个：自动化动作，位于自动化的磁贴卡片下方。一个按钮就能运行它、让它打盹一会儿，或者让它启用一会儿。",
-            "enable_confirmation": "在浏览器中重新加载一次 Home Assistant，或者重启一次 App。在此之前，Spook 的卡片和卡片功能不会显示在那里。",
-            "disable_confirmation": "使用了 Spook 卡片、卡片功能或徽章的仪表盘，会在相应位置显示错误，直到你移除它们或重新开启此项。"
-        },
-        "panel": {
-            "name": "Spook 的面板",
-            "description": "Spook 在 Home Assistant 中自己的页面：Spook 对你的家有多满意以及原因、它的修复、它的规则、它排除的内容，以及它的设置。在**设置** > **设备与服务**中，通过 Spook 卡片上的齿轮打开它。仅限管理员。"
-        },
-        "discovery": {
-            "name": "Spook 发现设备",
-            "description": "Spook 会监听你网络中和蓝牙上需要 Marketplace 自定义集成的设备，还会监听你的红外接收器，寻找 Home Assistant 有对应集成的遥控器。它会把这些设备显示在**设置** > **设备与服务**的已发现中。Spook 只认识它自己审核过的列表中的设备，在你选择**安装**之前，什么都不会安装。",
-            "disable_confirmation": "Spook 会停止监听，并撤下它发现的设备。你已经安装的集成仍会保留。"
         }
     }
 }

@@ -436,9 +436,6 @@
             "enable_failed": "Spook nenorėjo pabusti 👻\n\nPabandykite jį vėl įjungti patys skiltyje [Prietaisai ir paslaugos](/config/integrations/integration/spook).",
             "kept_sleeping": "Spook toliau miega 👻\n\nPasiilgote? Pažadinti jį galite bet kada skiltyje [Prietaisai ir paslaugos](/config/integrations/integration/spook)."
         },
-        "create_entry": {
-            "spooked": "Spook sklando aplink 👻\n\nDuokite jam akimirką apsidairyti. Viskas, ką jis randa, atsiranda skiltyje [Remontai](/config/repairs).\n\nPapildomi veiksmai, sukėlikliai ir sąlygos jūsų laukia automatizacijų ir scenarijų redaktoriuose. Įdomu, ką dar moka Spook? [Dokumentacijoje]({documentation_url}) rasite viską.\n\nPatinka Spook? 👻 ⭐ [GitHub]({repository_url}) parodo kitiems, kad Spook iš tiesų visai neblogas. [Remdami Frenck]({sponsor_url}) padėsite šiam vaiduokliui būti sočiam. O jo nemokamas kas dvi savaites išeinantis [naujienlaiškis]({newsletter_url}) pamaitins jūsų vidinį vaiduoklį."
-        },
         "step": {
             "user": {
                 "title": "Bū! Susipažinkite su Spook, jūsų bičiuliu 👻",

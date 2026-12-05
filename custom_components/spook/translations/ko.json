@@ -436,9 +436,6 @@
             "enable_failed": "Spook이 깨어나지 않습니다 👻\n\n[기기 및 서비스](/config/integrations/integration/spook)에서 직접 다시 켜 보세요.",
             "kept_sleeping": "Spook은 계속 잠들어 있습니다 👻\n\n보고 싶으세요? 언제든 [기기 및 서비스](/config/integrations/integration/spook)에서 깨울 수 있습니다."
         },
-        "create_entry": {
-            "spooked": "Spook이 떠다니고 있습니다 👻\n\n둘러볼 시간을 잠시 주세요. 발견한 것은 모두 [문제 해결](/config/repairs)에 표시됩니다.\n\n추가 액션, 트리거, 조건이 자동화 및 스크립트 편집기에서 기다리고 있습니다. Spook이 또 무엇을 할 수 있는지 궁금하세요? [문서]({documentation_url})에 전부 있습니다.\n\nSpook이 마음에 드세요? 👻 [GitHub]({repository_url})에 ⭐를 남겨 주시면 Spook이 꽤 괜찮다는 걸 다른 분들도 알게 됩니다. [Frenck을 후원]({sponsor_url})하시면 이 유령이 배불리 먹을 수 있습니다. 그리고 그의 무료 격주 [뉴스레터]({newsletter_url})는 여러분 안의 유령을 배불리 먹여 줍니다."
-        },
         "step": {
             "user": {
                 "title": "부! Spook을 만나 보세요, 당신의 친구 👻",
