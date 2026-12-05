@@ -189,7 +189,11 @@ def collect_corpus(folder: Path) -> dict[str, list[Any]]:
         for path in sorted(folder.rglob("*.py"))
         for value in _written_out_in_python(path)
     ]
-    values += [_written_in_yaml(path) for path in sorted(folder.rglob("*.yaml"))]
+    values += [
+        document
+        for path in sorted(folder.rglob("*.yaml"))
+        for document in _written_in_yaml(path)
+    ]
 
     configurations = {
         digest(value): value
@@ -225,12 +229,16 @@ def _written_out_in_python(path: Path) -> list[Any]:
     return values
 
 
-def _written_in_yaml(path: Path) -> Any:
-    """Return what a YAML file holds, or nothing when it cannot be read."""
+def _written_in_yaml(path: Path) -> list[Any]:
+    """Return every document of a YAML file, or none when it cannot be read.
+
+    A case of `tests/corpus/` is two: what it expects, then the
+    configuration.
+    """
     try:
-        return yaml.load(path.read_text(encoding="utf-8"), _TagsAsText)  # noqa: S506 - the loader is a SafeLoader
+        return list(yaml.load_all(path.read_text(encoding="utf-8"), _TagsAsText))
     except yaml.YAMLError, UnicodeDecodeError:
-        return None
+        return []
 
 
 # The ancestors are PyYAML's, not ours.
@@ -311,19 +319,19 @@ def _read(tree: Path, work: Path) -> None:
     shape = (
         json.loads(shape_file.read_text(encoding="utf-8"))
         if shape_file.exists()
-        else _shape(template_reading)
+        else shape_of(template_reading)
     )
 
     answers: dict[str, Any] = {}
     for reader in shape["template_readers"]:
         for template in corpus["templates"]:
-            for kind in _kinds(reader):
-                answer = _ask(template_reading, reader, template, kind)
+            for kind in kinds(reader):
+                answer = ask(template_reading, reader, template, kind)
                 answers[_key(reader, kind, template)] = _plain(answer, shape["fields"])
     for reader in shape["configuration_readers"]:
         for configuration in corpus["configurations"]:
-            for kind in _kinds(reader):
-                answer = _ask(template_reading, reader, configuration, kind)
+            for kind in kinds(reader):
+                answer = ask(template_reading, reader, configuration, kind)
                 answers[_key(reader, kind, configuration)] = _plain(
                     answer, shape["fields"]
                 )
@@ -333,7 +341,7 @@ def _read(tree: Path, work: Path) -> None:
     )
 
 
-def _shape(template_reading: Any) -> dict[str, Any]:
+def shape_of(template_reading: Any) -> dict[str, Any]:
     """Return the readers a version has, and the fields of what they answer with."""
     readers = sorted(
         name
@@ -359,22 +367,22 @@ def _shape(template_reading: Any) -> dict[str, Any]:
     }
 
 
-def _kinds(reader: str) -> tuple[str | None, ...]:
+def kinds(reader: str) -> tuple[str | None, ...]:
     """Return the kinds a reader is asked about: none, or each kind of registry thing."""
     return REGISTRY_KINDS if reader.startswith("registry_lookups_") else (None,)
 
 
 def _key(reader: str, kind: str | None, value: Any) -> str:
     """Return the name of one answer: the reader, and what it read."""
-    return f"{_reader_name(reader, kind)} {digest(value)}"
+    return f"{reader_name(reader, kind)} {digest(value)}"
 
 
-def _reader_name(reader: str, kind: str | None) -> str:
+def reader_name(reader: str, kind: str | None) -> str:
     """Return a reader with the kind it is asked about."""
     return f"{reader}({kind})" if kind else reader
 
 
-def _ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> Any:
+def ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> Any:
     """Return what one reader says about a template or configuration.
 
     A reader that is gone, or fails, answers with that: a version where it
@@ -384,13 +392,16 @@ def _ask(template_reading: Any, reader: str, value: Any, kind: str | None) -> An
     if function is None:
         return "no such reader"
 
+    # Asked the way it takes it, on either version: a reader called wrongly
+    # fails the same on both, and is never compared at all.
+    takes = inspect.signature(function).parameters
     try:
-        if reader in OTHER_CONFIGURATION_READERS:
-            answer = function(value)
-        elif kind is not None:
+        if kind is not None:
             answer = function(value, kind, frozenset())
-        else:
+        elif "shadowed" in takes:
             answer = function(value, frozenset())
+        else:
+            answer = function(value)
         if inspect.isawaitable(answer):
             answer = asyncio.run(answer)
     # A failure is an answer too.

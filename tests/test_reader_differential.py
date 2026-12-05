@@ -230,6 +230,64 @@ def test_the_corpus_keeps_what_a_key_is(script: ModuleType, tmp_path: Path) -> N
     assert script.digest({"b": 1, "a": 2}) == script.digest({"a": 2, "b": 1})
 
 
+def test_every_reader_is_asked_the_way_it_takes_it(script: ModuleType) -> None:
+    """Test no reader fails on how it is called.
+
+    A reader called with the wrong arguments fails the same way on both
+    versions, and so is never compared at all.
+    """
+    # pylint: disable-next=import-outside-toplevel
+    from custom_components.spook import template_reading  # noqa: PLC0415
+
+    shape = script.shape_of(template_reading)
+    template = "{{ states('light.kitchen') }}"
+    configuration = {
+        "action": "light.turn_on",
+        "target": {"entity_id": "{{ 'light.' ~ room }}"},
+    }
+
+    wrongly_called = [
+        script.reader_name(reader, kind)
+        for readers, value in (
+            (shape["template_readers"], template),
+            (shape["configuration_readers"], configuration),
+        )
+        for reader in readers
+        for kind in script.kinds(reader)
+        if script.ask(template_reading, reader, value, kind) == "fails: TypeError"
+    ]
+
+    assert not wrongly_called
+
+
+def test_a_case_of_the_corpus_is_read(script: ModuleType, tmp_path: Path) -> None:
+    """Test every document of a YAML file is read.
+
+    A case of `tests/corpus/` is two: what it expects, then the
+    configuration.
+    """
+    (tmp_path / "case.yaml").write_text(
+        "note: A lamp in a loop.\n"
+        "---\n"
+        "actions:\n"
+        "  - action: light.turn_on\n"
+        "    target:\n"
+        "      entity_id: \"{{ states('input_text.lamp') }}\"\n",
+        encoding="utf-8",
+    )
+
+    corpus = script.collect_corpus(tmp_path)
+
+    assert {
+        "actions": [
+            {
+                "action": "light.turn_on",
+                "target": {"entity_id": "{{ states('input_text.lamp') }}"},
+            }
+        ]
+    } in corpus["configurations"]
+
+
 def test_the_workflow_runs_on_whatever_can_change_an_answer() -> None:
     """Test the workflow runs on every module the readers import, and no other.
 
