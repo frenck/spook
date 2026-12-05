@@ -58,20 +58,34 @@ const NODES_WIDEST = 320;
 /** What a row keeps beside its name: the box's edges and the icon. */
 const NODES_BESIDE = 60;
 /**
- * About how wide a letter of a name is. On the wide side: a name taken for
- * shorter than it is would wrap in a row too low for it.
+ * About how wide a letter of a name is, in its 13px semibold. On the wide
+ * side: a name taken for shorter than it is would wrap in a row too low
+ * for it. A capital takes more than a small letter, and an M or a W the
+ * most: a name in capitals must not slip under the estimate.
  */
 const NAME_LETTER = 7.8;
+const NAME_CAPITAL = 9.6;
+const NAME_WIDE = 12.4;
+const letterWidth = (letter: string): number => {
+  if (/[MWmw]/.test(letter)) {
+    return NAME_WIDE;
+  }
+  return /[\p{Lu}\d]/u.test(letter) ? NAME_CAPITAL : NAME_LETTER;
+};
+const widthOf = (text: string): number =>
+  [...text].reduce((sum, letter) => sum + letterWidth(letter), 0);
 /**
  * How many lines a name takes in a box this wide: wrapped at its words,
  * the way the page wraps it, and a word too long for a line broken up.
  */
 const linesOf = (name: string, width: number): number => {
-  const fits = Math.max(1, Math.floor((width - NODES_BESIDE) / NAME_LETTER));
+  const fits = Math.max(NAME_WIDE, width - NODES_BESIDE);
+  const space = letterWidth(" ");
   let lines = 1;
   let used = 0;
   for (const word of name.split(/\s+/).filter(Boolean)) {
-    const needed = used === 0 ? word.length : used + 1 + word.length;
+    const wide = widthOf(word);
+    const needed = used === 0 ? wide : used + space + wide;
     if (needed <= fits) {
       used = needed;
       continue;
@@ -80,8 +94,8 @@ const linesOf = (name: string, width: number): number => {
       lines += 1;
     }
     // A word longer than a line breaks: its last piece starts the line.
-    lines += Math.ceil(word.length / fits) - 1;
-    used = word.length % fits || fits;
+    lines += Math.ceil(wide / fits) - 1;
+    used = wide % fits || fits;
   }
   return lines;
 };
@@ -354,10 +368,10 @@ const placeNodes = (
       Number(other.home) - Number(one.home) ||
       one.name.localeCompare(other.name),
   );
-  const longest = Math.max(...sorted.map((node) => node.name.length));
+  const longest = Math.max(...sorted.map((node) => widthOf(node.name)));
   const width = Math.min(
     NODES_WIDEST,
-    Math.max(NODES_WIDTH, Math.ceil(longest * NAME_LETTER) + NODES_BESIDE),
+    Math.max(NODES_WIDTH, Math.ceil(longest) + NODES_BESIDE),
   );
   const rows = sorted.map(
     (node) => NODES_ROW + NAME_LINE * (linesOf(node.name, width) - 1),

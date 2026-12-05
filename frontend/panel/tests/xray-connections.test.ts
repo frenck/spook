@@ -1458,6 +1458,15 @@ describe("the place of nodes without a device on the whole home", () => {
     expect(nodes!.icons[0]!.height).toBe(32 + 3 * 16);
   });
 
+  it("gives a name in capitals the room its wider letters take", () => {
+    // As many letters as fit one line of small ones: in capitals, two.
+    const { nodes } = draw(
+      toRouter("WAREHOUSE MAIN GATEWAY WEST WING"),
+    ).picture;
+
+    expect(nodes!.icons[0]!.height).toBe(32 + 16);
+  });
+
   it("draws no box, and the house as it is, without such nodes", () => {
     const { layout, picture } = draw([]);
 
