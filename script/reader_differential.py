@@ -436,7 +436,8 @@ def plain(value: Any, known_fields: dict[str, list[str]]) -> Any:
     Only the fields the base has are kept: a field a change adds has
     nothing to be compared with. A set is sorted, a mapping keeps its
     order: a template sees it. A mapping says it is one, or it would read
-    as a list of pairs.
+    as a list of pairs. So does a tuple: the readers open a list, and what
+    a tuple holds goes unread.
     """
     if is_dataclass(value) and not isinstance(value, type):
         kept = known_fields.get(type(value).__name__)
@@ -448,7 +449,8 @@ def plain(value: Any, known_fields: dict[str, list[str]]) -> Any:
     if isinstance(value, (set, frozenset)):
         return sorted((plain(item, known_fields) for item in value), key=repr)
     if isinstance(value, (list, tuple)):
-        return [plain(item, known_fields) for item in value]
+        items = [plain(item, known_fields) for item in value]
+        return items if isinstance(value, list) else {"tuple": items}
     if isinstance(value, dict):
         return {
             "mapping": [

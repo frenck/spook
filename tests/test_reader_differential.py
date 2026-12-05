@@ -362,6 +362,10 @@ def test_what_a_value_is_counts(script: ModuleType, tmp_path: Path) -> None:
     assert len(corpus["configurations"]) == len({"mapping", "list"})
     assert script.digest(("a",)) != script.digest(["a"])
     assert script.plain({"a": 1}, {}) != script.plain([["a", 1]], {})
+    # The readers open a list, not a tuple: what a tuple holds goes unread.
+    assert script.plain((["light.kitchen"],), {}) != script.plain(
+        [("light.kitchen",)], {}
+    )
     template = "{{ enabled }}"
     answer = f"values_given_to_templates {script.digest(template)}"
     assert script.find_differences(
