@@ -279,6 +279,11 @@ def test_a_template_run_from_here_is_not_read(template: str) -> None:
         "{% for f in ['A', 'B'] %}{{ f.lower() }}{% endfor %}",
         "{% set ns = namespace(f='A') %}{{ (ns | attr('f')).lower() }}",
         "{% set f = ['A', {'lower': is_state}] | first %}{{ f.lower() }}",
+        # A call block hands over `caller`, also when its call spreads.
+        (
+            "{% macro m(caller=none) %}{{ caller() }}{% endmacro %}"
+            "{% call m(*[]) %}ok{% endcall %}"
+        ),
         "{% set t = dict(*[{'in': {'lower': has_value}}], in='A') %}{{ t.in.lower() }}",
         # A mapping that shares a key with a namespace the template sets.
         (
@@ -542,6 +547,7 @@ def test_a_member_given_itself_in_branches_is_read_in_time() -> None:
             "{% set vals = {'A': {'lower': is_state}}.values() %}"
             "{% for f in vals %}{{ f.lower(x, 'on') }}{% endfor %}"
         ),
+        "{% macro m(caller=none) %}{{ caller() }}{% endmacro %}{{ m(*[f]) }}",
         # A mapping through what hands its value on.
         "{% set tools = {'lower': is_state} | default({}) %}{{ tools.lower(x, 'on') }}",
         # Called before the template gives the name a value.

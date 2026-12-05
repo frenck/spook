@@ -2481,6 +2481,13 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         """
         callees: set[int] = set()
         loaded: list[str] = []
+        # Before any macro body is read: a spread call of a call block still
+        # hands over `caller`.
+        self._block_calls = {
+            id(block.call)
+            for block in every_node(tree)
+            if isinstance(block, nodes.CallBlock)
+        }
         for node in every_node(tree):
             self._follows_left += _FOLLOWS_PER_NODE
             if isinstance(node, nodes.Call):
@@ -2669,7 +2676,6 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
         does. One whose macro is no macro here never runs as far as this
         can tell.
         """
-        self._block_calls.add(id(node.call))
         self._expression(node.call, env)
         # What it writes is what the macro writes, the body among it: not
         # followed, like `{{ m() }}`.
@@ -3121,7 +3127,11 @@ class _Reader:  # pylint: disable=too-many-instance-attributes,too-few-public-me
                 if (
                     position < len(call.args)
                     or _keyword(call.kwargs, parameter) is not None
-                    or _spread(call)
+                    or (
+                        _spread(call)
+                        # A call block hands over `caller` all the same.
+                        and not (parameter == _CALLER and id(call) in self._block_calls)
+                    )
                 ):
                     return True
         return False
