@@ -259,15 +259,16 @@ const WAY_IN_ORDER: Record<string, number> = {
   medium: 2,
   strong: 3,
 };
-const wayInStrength = (ways: XrayRealLink[]): XrayLinkStrength =>
-  ways
-    .map((link) => link.strength)
-    .reduce((one, other) =>
-      (WAY_IN_ORDER[one ?? "unknown"] ?? 0) <=
-      (WAY_IN_ORDER[other ?? "unknown"] ?? 0)
-        ? one
-        : other,
-    );
+const wayInStrength = (readings: XrayLinkStrength[]): XrayLinkStrength =>
+  readings.reduce((one, other) =>
+    (WAY_IN_ORDER[one ?? "unknown"] ?? 0) <=
+    (WAY_IN_ORDER[other ?? "unknown"] ?? 0)
+      ? one
+      : other,
+  );
+
+/** Integrations that are a network themselves: all their devices talk over it. */
+const ONE_NETWORK_INTEGRATIONS = new Set(["zha", "zwave_js"]);
 
 /** Whether a word means messages may not get through. */
 export const isWeak = (strength: XrayLinkStrength | undefined): boolean =>
@@ -387,20 +388,25 @@ export const readConnections = (
       add(tries, from, link);
     }
   }
-  const signalOf = new Map<string, XraySignal>();
+  const signalsOf = new Map<string, XraySignal[]>();
   for (const signal of signals) {
     const device = drawnOf(signal.device);
     mention(device, signal.protocol);
     if (device !== undefined) {
-      signalOf.set(device, signal);
+      signalsOf.set(device, [...(signalsOf.get(device) ?? []), signal]);
     }
   }
 
   // The network of each integration I read, for a device nothing else
-  // names: a network that could not be read, or a device it says nothing of.
+  // names: a network that could not be read, or a device it says nothing
+  // of. Only an integration that is the network itself: MQTT carries much
+  // more than Zigbee2MQTT, and Matter talks Thread and Wi-Fi.
   const protocolOfIntegration = new Map<string, Protocol>();
   for (const source of answer.sources) {
-    if (isProtocol(source.protocol)) {
+    if (
+      isProtocol(source.protocol) &&
+      ONE_NETWORK_INTEGRATIONS.has(source.integration)
+    ) {
       protocolOfIntegration.set(source.integration, source.protocol);
     }
   }
@@ -429,19 +435,22 @@ export const readConnections = (
     const protocol = protocolOf(device.id);
     const ways = ownWays.get(device.id) ?? [];
     const tried = tries.get(device.id) ?? [];
-    const signal = signalOf.get(device.id);
+    // A signal of a node with a route says no more than the route. Of a
+    // twin's other half, it is a way in of its own.
+    const routed = new Set(ways.map((link) => link.from_node));
+    const alone = (signalsOf.get(device.id) ?? []).filter(
+      (signal) => !routed.has(signal.node),
+    );
+    const readings = [...ways, ...alone];
 
     let strength: XrayLinkStrength | undefined;
     let measured: XrayMeasured | undefined;
-    if (ways.length > 0) {
-      strength = wayInStrength(ways);
-      measured = oldestOf(ways);
-    } else if (tried.length > 0) {
+    if (ways.length === 0 && tried.length > 0) {
       strength = "none";
       measured = oldestOf(tried);
-    } else if (signal) {
-      strength = signal.strength;
-      measured = signal.measured;
+    } else if (readings.length > 0) {
+      strength = wayInStrength(readings.map((reading) => reading.strength));
+      measured = oldestOf(readings);
     }
 
     let way: Way = protocol ?? "unread";
@@ -524,9 +533,10 @@ export const readConnections = (
       weak: talking.filter((device) => isWeak(device.strength)).length,
       measured: oldestOf(readings),
       problems: sources.filter((source) => source.problem !== null),
-      routes: links.some(
-        (link) => link.protocol === protocol && link.uses && !link.to_home,
-      ),
+      // Bluetooth only says which scanner hears a device: no way to draw.
+      routes:
+        protocol !== "bluetooth" &&
+        links.some((link) => link.protocol === protocol && carries(link)),
     });
   }
 
@@ -600,15 +610,20 @@ const weakWays = (
 
   // The devices whose last message did not get there, and where it broke
   // when a hop says so.
+  // Not of a device whose message got through on a later try: Z-Wave
+  // keeps the try that broke next to the route that arrived.
+  const ownerOf = (link: XrayRealLink) =>
+    drawnOf(link.route_for == null ? link.from : ownerDevice(links, link));
+  const arrived = new Set(
+    links.filter((link) => link.uses).map((link) => ownerOf(link)),
+  );
   const brokeAt = new Map<string, string | undefined>();
   for (const link of links) {
     if (link.known_from !== "tried") {
       continue;
     }
-    const owner = drawnOf(
-      link.route_for == null ? link.from : ownerDevice(links, link),
-    );
-    if (owner === undefined) {
+    const owner = ownerOf(link);
+    if (owner === undefined || arrived.has(owner)) {
       continue;
     }
     const at =
@@ -643,11 +658,7 @@ const weakWays = (
 
   for (const [device, at] of brokeAt) {
     const tried = links.filter(
-      (link) =>
-        link.known_from === "tried" &&
-        drawnOf(
-          link.route_for == null ? link.from : ownerDevice(links, link),
-        ) === device,
+      (link) => link.known_from === "tried" && ownerOf(link) === device,
     );
     const measured = oldestOf(tried) ?? UNKNOWN_WHEN;
     push(
@@ -667,9 +678,19 @@ const weakWays = (
     seen.add(device);
   }
 
-  for (const signal of signals) {
+  // Weakest first, by the number too, as the tool for AI agents does.
+  const weakSignals = signals
+    .filter((signal) => isWeak(signal.strength))
+    .sort(
+      (one, other) =>
+        (RANK[one.strength ?? "weak"] ?? 1) -
+          (RANK[other.strength ?? "weak"] ?? 1) ||
+        (one.value ?? 0) - (other.value ?? 0) ||
+        one.node.localeCompare(other.node),
+    );
+  for (const signal of weakSignals) {
     const device = drawnOf(signal.device);
-    if (device === undefined || seen.has(device) || !isWeak(signal.strength)) {
+    if (device === undefined || seen.has(device)) {
       continue;
     }
     push(

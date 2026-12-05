@@ -2,7 +2,8 @@
 /**
  * The lenses and the views, together. Over the picture, the lenses go in
  * the middle and the views on the right, clear of where you are on the
- * left. Over a list, they follow each other, and the lenses scroll on a
+ * left. Narrower, the lenses would cover where you are: the views go next
+ * to it, and the lenses on a row of their own under them. Over a list, they follow each other, and the lenses scroll on a
  * phone when they do not fit.
  */
 import type { XrayLens } from "../../composables/xray-lens";
@@ -22,15 +23,15 @@ const emit = defineEmits<{ choose: [view: XrayView] }>();
 <template>
   <div
     v-if="floating"
-    class="pointer-events-none grid grid-cols-[1fr_auto_1fr] items-start gap-3"
+    class="pointer-events-none flex flex-col items-end gap-2 md:grid md:grid-cols-[1fr_auto_1fr] md:items-start md:gap-3"
   >
     <XrayLenses
       :lens="lens"
-      class="xray-float pointer-events-auto col-start-2"
+      class="xray-float pointer-events-auto self-start md:col-start-2 md:self-auto"
     />
     <XrayViews
       :view="view"
-      class="xray-float pointer-events-auto justify-self-end"
+      class="xray-float pointer-events-auto order-first md:order-none md:justify-self-end"
       @choose="emit('choose', $event)"
     />
   </div>

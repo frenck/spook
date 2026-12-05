@@ -5,6 +5,7 @@
  * What connects through it, who sees it, its parts, and the way into Home
  * Assistant, one select away. Only what the answer says.
  */
+import { keptQuery } from "../../composables/xray-lens";
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -92,7 +93,7 @@ const where = computed(() =>
 
 const toFocus = (id: string) => ({
   path: focusPath(id),
-  query: route.query.view ? { view: route.query.view } : {},
+  query: keptQuery(route.query),
 });
 
 const routeOf = (area: string | null) =>

@@ -291,6 +291,58 @@ describe("reading the whole home", () => {
     expect(zwave?.measured).toBeUndefined();
   });
 
+  it("never guesses a network from an integration that speaks more than one", () => {
+    // MQTT carries Zigbee2MQTT, and much more that is no Zigbee at all.
+    const { overview, home: drawn } = home([
+      device("doorbell", { integration: "mqtt" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        sources: [
+          ...answer().sources,
+          {
+            protocol: "zigbee",
+            integration: "mqtt",
+            entry_id: "mqtt-entry",
+            title: "Zigbee2MQTT",
+            problem: null,
+          },
+        ],
+      }),
+    );
+
+    expect(connections.devices.get("doorbell")?.way).toBe("unread");
+  });
+
+  it("keeps the weak signal of a twin whose other half has a route", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [link("plug", "coordinator", { to_home: true })],
+        signals: [signal("plug", { node: "0x01", strength: "weak" })],
+      }),
+    );
+
+    expect(connections.devices.get("plug")?.strength).toBe("weak");
+  });
+
+  it("says a network that only has hops straight home tells routes", () => {
+    const { overview, home: drawn } = home();
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({ links: [link("plug", "coordinator", { to_home: true })] }),
+    );
+
+    expect(
+      connections.protocols.find((each) => each.protocol === "zigbee")?.routes,
+    ).toBe(true);
+  });
+
   it("draws the backbone: the way in of who passes others on, not of a leaf", () => {
     const { overview, home: drawn } = home();
     const connections = readConnections(drawn, overview, answer());
@@ -490,6 +542,62 @@ describe("reading the whole home", () => {
       ["sensor", "link", undefined],
     ]);
   });
+
+  it("says nothing failed when a later try got through", () => {
+    // Z-Wave keeps the try that broke next to the route that arrived:
+    // `test_arrived_after_a_try_that_failed` in
+    // `tests/test_xray_links_zwave.py`.
+    const { overview, home: drawn } = home([
+      device("radiator", { name: "Radiator", integration: "zwave_js" }),
+      device("lock", { name: "Lock", integration: "zwave_js" }),
+    ]);
+    const zwave = { protocol: "zwave", entry_id: "zwave-entry" };
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("radiator", null, {
+            ...zwave,
+            route_for: "radiator",
+            to_home: true,
+          }),
+          link("lock", "radiator", {
+            ...zwave,
+            uses: false,
+            known_from: "tried",
+            strength: "none",
+            route_for: "radiator",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.weak.map((way) => way.kind)).not.toContain("tried");
+  });
+
+  it("puts the weakest signal first, by its number", () => {
+    const { overview, home: drawn } = home([
+      device("button", { integration: "mqtt" }),
+      device("blinds", { integration: "mqtt" }),
+    ]);
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [],
+        signals: [
+          signal("button", { strength: "weak", value: 100 }),
+          signal("blinds", { strength: "weak", value: 1 }),
+        ],
+      }),
+    );
+
+    expect(connections.weak.map((way) => way.device.id)).toEqual([
+      "blinds",
+      "button",
+    ]);
+  });
 });
 
 describe("drawing the whole home", () => {
@@ -589,6 +697,31 @@ describe("saying it", () => {
     );
     expect(keys(weakSentence({ ...way, brokeAt: "Lock" }, (key) => key))).toBe(
       "xray.connections.weak_row.tried_at",
+    );
+  });
+
+  it("says a Wi-Fi signal the way round it is measured", () => {
+    // How well the device hears its access point, not how well Home
+    // Assistant hears the device.
+    const way = {
+      key: "signal:matter-entry:7",
+      protocol: "wifi" as const,
+      device: { id: "socket", name: "Socket" },
+      area: undefined,
+      to: undefined,
+      strength: "weak" as const,
+      measured: TWO_HOURS_AGO,
+      kind: "signal" as const,
+      brokeAt: undefined,
+    };
+    const keys = (parts: { text: string }[]) =>
+      parts.map((part) => part.text).join("");
+
+    expect(keys(weakSentence(way, (key) => key))).toBe(
+      "xray.connections.weak_row.signal_wifi",
+    );
+    expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
+      "xray.connections.weak_row.signal_wifi_none",
     );
   });
 });

@@ -10,7 +10,7 @@
  * switch has its place for it, and nothing else knows it.
  */
 import { computed, type ComputedRef } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, type LocationQuery } from "vue-router";
 import {
   DEVICES_ALERT_ICON,
   MESH_NETWORK_ICON,
@@ -51,3 +51,14 @@ export const useXrayLens = (): ComputedRef<XrayLens> => {
     return isLiveLens(asked) ? asked : FIRST_LENS;
   });
 };
+
+/**
+ * What a link inside X-ray carries along: the view and the lens it was
+ * made in. So the way back, by a link or a breadcrumb, opens the same.
+ */
+export const keptQuery = (query: LocationQuery): LocationQuery =>
+  Object.fromEntries(
+    (["view", "lens"] as const)
+      .filter((key) => query[key])
+      .map((key) => [key, query[key]!]),
+  );

@@ -290,7 +290,9 @@ describe("the Connections lens on the whole home", () => {
 
     const row = wrapper.find("[data-xray-weak-row=sensor] a");
     expect(row.text()).toContain("xray.connections.weak_row.link");
-    expect(row.attributes("href")).toBe("/xray/device/sensor?view=list");
+    expect(row.attributes("href")).toBe(
+      "/xray/device/sensor?view=list&lens=connections",
+    );
     await router.push(row.attributes("href")!);
     await flushPromises();
     expect(router.currentRoute.value.path).toBe("/xray/device/sensor");

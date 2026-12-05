@@ -307,59 +307,61 @@ const dashOf = (strength: string | null, probably: boolean) =>
         </template>
       </XrayPicture>
 
-      <XrayBar
-        lens="connections"
-        :view="view"
-        floating
-        class="absolute top-4 right-4 left-4"
-        @choose="emit('choose', $event)"
-      />
-
-      <!-- The second row: one network at a time, and how old the oldest reading is. -->
+      <!-- One column, so the rows under the bar move down when it wraps on a phone. -->
       <div
-        class="pointer-events-none absolute top-17 right-4 left-4 flex flex-wrap items-start justify-between gap-2"
+        class="pointer-events-none absolute top-4 right-4 left-4 flex flex-col gap-2"
       >
-        <div
-          class="xray-float xray-segments pointer-events-auto overflow-x-auto"
-          role="group"
-          :aria-label="t('xray.connections.only.label')"
-          data-xray-only
-        >
-          <button
-            type="button"
-            :aria-pressed="only === undefined"
-            @click="only = undefined"
+        <XrayBar
+          lens="connections"
+          :view="view"
+          floating
+          @choose="emit('choose', $event)"
+        />
+
+        <!-- The second row: one network at a time, and how old the oldest reading is. -->
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div
+            class="xray-float xray-segments pointer-events-auto overflow-x-auto"
+            role="group"
+            :aria-label="t('xray.connections.only.label')"
+            data-xray-only
           >
-            <UIcon name="i-mdi-layers-outline" class="size-4" />
-            {{ t("xray.connections.only.all") }}
-          </button>
-          <button
-            v-for="summary in connections.protocols"
-            :key="summary.protocol"
-            type="button"
-            :aria-pressed="only === summary.protocol"
-            :data-way="summary.protocol"
-            :data-xray-only="summary.protocol"
-            @click="
-              only = only === summary.protocol ? undefined : summary.protocol
-            "
+            <button
+              type="button"
+              :aria-pressed="only === undefined"
+              @click="only = undefined"
+            >
+              <UIcon name="i-mdi-layers-outline" class="size-4" />
+              {{ t("xray.connections.only.all") }}
+            </button>
+            <button
+              v-for="summary in connections.protocols"
+              :key="summary.protocol"
+              type="button"
+              :aria-pressed="only === summary.protocol"
+              :data-way="summary.protocol"
+              :data-xray-only="summary.protocol"
+              @click="
+                only = only === summary.protocol ? undefined : summary.protocol
+              "
+            >
+              <UIcon
+                :name="WAY_ICONS[summary.protocol]"
+                class="size-4 text-(--xray-way)"
+              />
+              {{ protocolName(summary.protocol, t) }}
+              <small>{{ summary.devices }}</small>
+            </button>
+          </div>
+          <p
+            v-if="oldest"
+            class="xray-float pointer-events-auto flex h-11 items-center gap-2 px-3.5 text-[12.5px] font-medium whitespace-nowrap text-(--xray-muted)"
+            data-xray-oldest
           >
-            <UIcon
-              :name="WAY_ICONS[summary.protocol]"
-              class="size-4 text-(--xray-way)"
-            />
-            {{ protocolName(summary.protocol, t) }}
-            <small>{{ summary.devices }}</small>
-          </button>
+            <UIcon name="i-mdi-clock-outline" class="size-4 shrink-0" />
+            {{ oldest }}
+          </p>
         </div>
-        <p
-          v-if="oldest"
-          class="xray-float pointer-events-auto flex h-11 items-center gap-2 px-3.5 text-[12.5px] font-medium whitespace-nowrap text-(--xray-muted)"
-          data-xray-oldest
-        >
-          <UIcon name="i-mdi-clock-outline" class="size-4 shrink-0" />
-          {{ oldest }}
-        </p>
       </div>
     </div>
 

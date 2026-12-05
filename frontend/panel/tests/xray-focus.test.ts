@@ -1390,6 +1390,15 @@ describe("the page of a device", () => {
     ).toBeDefined();
   });
 
+  it("goes back to the whole home in the view and the lens it came from", async () => {
+    const { hass } = withFocus(climate);
+    await mountPanel(hass, "/xray/device/climate?view=list&lens=connections");
+    await flushPromises();
+
+    const home = document.querySelector("[data-xray-focus-main] a")!;
+    expect(home.getAttribute("href")).toBe("/xray?view=list&lens=connections");
+  });
+
   it("lands before the breadcrumb and the walk, so Tab goes on to them", async () => {
     const { hass } = withFocus(climate);
     await mountPanel(hass, "/xray/device/climate");

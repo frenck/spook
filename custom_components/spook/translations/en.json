@@ -8778,7 +8778,7 @@
         "weak": {
           "title": "Weak links",
           "intro": "Weak: {count}. These first, because they are the ones that drop out.",
-          "none": "None. Every way in I can read is strong or okay."
+          "none": "None that I can see. No reading I have says weak."
         },
         "weak_row": {
           "link": "{device} only just reaches {to}.",
@@ -8786,6 +8786,8 @@
           "link_unnamed": "{device} only just reaches the next step home.",
           "signal": "Home Assistant only just hears {device}.",
           "signal_none": "Home Assistant hardly hears {device}.",
+          "signal_wifi": "{device} only just hears its access point.",
+          "signal_wifi_none": "{device} hardly hears its access point.",
           "tried_at": "The last message of {device} did not get there. It broke at {at}.",
           "tried_unknown": "The last message of {device} did not get there. Nobody says where it broke.",
           "in_area": "In {area}.",

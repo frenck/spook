@@ -101,6 +101,13 @@ export const weakSentence = (way: WeakWay, t: Translate): Part[] => {
           at: way.brokeAt,
         });
   }
+  if (way.kind === "signal" && way.protocol === "wifi") {
+    // Wi-Fi measures the other way round: how well the device hears its
+    // access point.
+    return way.strength === "none"
+      ? withNames(t, "xray.connections.weak_row.signal_wifi_none", { device })
+      : withNames(t, "xray.connections.weak_row.signal_wifi", { device });
+  }
   if (way.kind === "signal") {
     return way.strength === "none"
       ? withNames(t, "xray.connections.weak_row.signal_none", { device })

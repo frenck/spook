@@ -79,7 +79,7 @@ const rows = computed(() =>
             <RouterLink
               :to="{
                 path: focusPath(row.way.device.id),
-                query: { view: 'list' },
+                query: { view: 'list', lens: 'connections' },
               }"
               class="group flex items-center gap-3 px-3.5 py-2.5 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             >
