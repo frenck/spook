@@ -8,6 +8,7 @@ import type { EnergyWhen } from "./xray-energy-home";
 import type {
   EnergyDevice,
   EnergyGroup,
+  EnergyOfDevice,
   EnergyRoomReading,
   NamedMeter,
 } from "./xray-energy-room";
@@ -37,11 +38,15 @@ export const groupName = (
  * A source that gives or takes: supply, said without a sign. A home meter
  * among the sources measures use, and reads like any other device.
  */
-const supplies = (device: EnergyDevice) =>
+export const supplies = (device: EnergyOfDevice) =>
   device.role === "source" && device.source?.type !== "home";
 
 /** What a device reads, without a sign only for supply. */
-const readingOf = (device: EnergyDevice, when: EnergyWhen, language: string) =>
+const readingOf = (
+  device: EnergyOfDevice,
+  when: EnergyWhen,
+  language: string,
+) =>
   device.value === null
     ? undefined
     : amountText(
@@ -52,7 +57,7 @@ const readingOf = (device: EnergyDevice, when: EnergyWhen, language: string) =>
 
 /** What a device says under its name: its number, or what it is. */
 export const tileWords = (
-  device: EnergyDevice,
+  device: EnergyOfDevice,
   when: EnergyWhen,
   language: string,
   t: Translate,

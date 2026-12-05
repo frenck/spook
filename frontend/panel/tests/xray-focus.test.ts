@@ -10,7 +10,7 @@ import type {
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
 import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { focusTickMatters } from "../src/composables/xray-focus";
 import { readFocus } from "../src/xray-focus";
 import { believableAt, older, readRoute } from "../src/xray-route";
@@ -1295,11 +1295,14 @@ const withFocus = (answer: (() => XrayFocus) | "not_found" | "fails") => {
     `${state.state} ${String(state.attributes.unit_of_measurement)}`;
 
   const subscribe = vi.mocked(fake.hass.connection.subscribeMessage);
+  // Every follow of the page hears it: the device, and what measures
+  // power for its block.
   const tick = (event: XrayEvent) => {
-    const call = subscribe.mock.calls
-      .filter(([, message]) => message.type === "spook/xray/subscribe")
-      .pop();
-    (call?.[0] as ((event: XrayEvent) => void) | undefined)?.(event);
+    for (const [listener, message] of subscribe.mock.calls) {
+      if (message.type === "spook/xray/subscribe") {
+        (listener as (event: XrayEvent) => void)(event);
+      }
+    }
   };
   const asks = () =>
     fake.callWS.mock.calls.filter(
@@ -1705,5 +1708,187 @@ describe("the way home on the page", () => {
     tick({ changed: ["links", "states"], areas: ["bedroom"] });
     await flushPromises();
     expect(asks()).toHaveLength(2);
+  });
+});
+
+describe("its power on the page", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const said = (key: string, params?: Record<string, string>) =>
+    `<component.spook.config_panel.xray.${key}${params ? ` ${JSON.stringify(params)}` : ""}>`;
+
+  /** The climate sensor with a meter of its own, named in the settings. */
+  const withPower = (lens = "") => {
+    const fake = withFocus(climate);
+    fake.state.xrayEnergy = {
+      set_up: true,
+      sources: [],
+      meters: [
+        {
+          energy: "sensor.climate_energy",
+          power: "sensor.climate_power",
+          name: "Heater",
+          included_in: null,
+          energy_only: false,
+          minus_now: [],
+          device: "climate",
+          area: "living",
+        },
+      ],
+      sensors: [
+        {
+          entity_id: "sensor.climate_power",
+          kind: "power",
+          device: "climate",
+          area: "living",
+          counted: true,
+          source: false,
+          statistics: true,
+        },
+      ],
+      devices: {
+        climate: { its_power: ["sensor.climate_power"], energy: [] },
+      },
+    };
+    fake.state.xrayEnergyToday = {
+      ...fake.state.xrayEnergyToday,
+      set_up: true,
+      until: "2026-12-05T12:15:00Z",
+      devices: { climate: { kwh: 1.9, at_least: false, name: "Heater" } },
+    };
+    const now = new Date();
+    fake.state.powerHours = {
+      "sensor.climate_power": [
+        { start: now.getTime() - 60 * 60_000, mean: 600, max: 2140 },
+      ],
+    };
+    fake.hass.states = {
+      ...fake.hass.states,
+      "sensor.climate_power": {
+        entity_id: "sensor.climate_power",
+        state: "640",
+        attributes: { unit_of_measurement: "W", device_class: "power" },
+      } as unknown as HassEntity,
+    };
+    const statistics = () =>
+      fake.callWS.mock.calls.filter(
+        ([message]) => message.type === "recorder/statistics_during_period",
+      );
+    const page = `/xray/device/climate${lens}`;
+    return { ...fake, statistics, page };
+  };
+
+  it("shows now, today, its hours and how it counts, asking hours again an hour later", async () => {
+    const { hass, statistics, page } = withPower();
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    const block = wrapper.find("[data-xray-focus-power]");
+    expect(block.exists()).toBe(true);
+    expect(block.find('[data-xray-power-tile="now"]').text()).toContain("640");
+    expect(block.find('[data-xray-power-tile="today"]').text()).toContain(
+      "1.9",
+    );
+    expect(block.find('[data-xray-power-tile="highest"]').text()).toContain(
+      "2.14",
+    );
+    expect(block.find("[data-xray-power-bars]").exists()).toBe(true);
+    expect(block.find("[data-xray-power-sentence]").text()).toBe(
+      said("focus.power.counted_as", { name: "Heater" }),
+    );
+    expect(wrapper.find('[data-xray-know="energy"]').text()).toContain(
+      said("focus.power.side_as", { name: "Heater" }),
+    );
+
+    expect(statistics()).toHaveLength(1);
+    expect(statistics()[0]?.[0]).toMatchObject({
+      statistic_ids: ["sensor.climate_power"],
+      period: "hour",
+      types: ["mean", "max"],
+    });
+
+    vi.advanceTimersByTime(60 * 60_000);
+    await flushPromises();
+    expect(statistics()).toHaveLength(2);
+  });
+
+  it("keeps now, today and the sentence when its hours fail, without an error", async () => {
+    const { hass, state, page } = withPower();
+    state.refusePowerHours = { code: "unknown_error", message: "Broken." };
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    const block = wrapper.find("[data-xray-focus-power]");
+    expect(block.find('[data-xray-power-tile="now"]').exists()).toBe(true);
+    expect(block.find('[data-xray-power-tile="today"]').exists()).toBe(true);
+    expect(block.find("[data-xray-power-sentence]").text()).not.toBe("");
+    expect(block.find("[data-xray-power-bars]").exists()).toBe(false);
+    expect(block.find('[data-xray-power-tile="highest"]').exists()).toBe(false);
+    expect(wrapper.find("[data-xray-problem]").exists()).toBe(false);
+  });
+
+  it("shows no hours and no highest without statistics", async () => {
+    const { hass, state, page } = withPower();
+    state.powerHours = {};
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    const block = wrapper.find("[data-xray-focus-power]");
+    expect(block.exists()).toBe(true);
+    expect(block.find("[data-xray-power-bars]").exists()).toBe(false);
+    expect(block.find('[data-xray-power-tile="highest"]').exists()).toBe(false);
+  });
+
+  it("says once that a device is not on the energy dashboard", async () => {
+    const { hass, state, statistics, page } = withPower();
+    state.xrayEnergy = {
+      ...state.xrayEnergy,
+      meters: [],
+      sensors: state.xrayEnergy.sensors.map((sensor) => ({
+        ...sensor,
+        counted: false,
+      })),
+    };
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    const block = wrapper.find("[data-xray-focus-power]");
+    const now = block.find('[data-xray-power-tile="now"]');
+    expect(now.text()).toContain("640");
+    expect(now.text()).not.toContain(said("energy.room.tile.not_counted"));
+    expect(block.find("[data-xray-power-sentence]").text()).toBe(
+      said("focus.power.not_counted"),
+    );
+    expect(statistics()).toHaveLength(0);
+  });
+
+  it("has no block, and asks no hours, without energy settings", async () => {
+    const { hass, state, statistics, page } = withPower();
+    state.xrayEnergy = { ...state.xrayEnergy, set_up: false };
+    const { wrapper } = await mountPanel(hass, page);
+    await flushPromises();
+
+    expect(wrapper.find("[data-xray-focus-power]").exists()).toBe(false);
+    expect(wrapper.find('[data-xray-know="energy"]').exists()).toBe(false);
+    expect(statistics()).toHaveLength(0);
+  });
+
+  it("offers the energy dashboard under the Energy lens only", async () => {
+    const rooms = withPower();
+    const { wrapper } = await mountPanel(rooms.hass, rooms.page);
+    await flushPromises();
+    expect(wrapper.find("[data-xray-open-energy]").exists()).toBe(false);
+    wrapper.unmount();
+
+    const energy = withPower("?lens=energy");
+    const { wrapper: energyPage } = await mountPanel(energy.hass, energy.page);
+    await flushPromises();
+    expect(energyPage.find("[data-xray-open-energy]").exists()).toBe(true);
+    expect(energyPage.find("[data-xray-focus-power]").exists()).toBe(true);
   });
 });

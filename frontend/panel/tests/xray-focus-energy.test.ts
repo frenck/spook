@@ -1,0 +1,338 @@
+/**
+ * One device through the Energy lens on its focus page: how the energy
+ * settings count it, what it uses, gives or reads, and its hours today.
+ */
+import type { HassEntity } from "@spook/shared/hass";
+import type {
+  XrayEnergy,
+  XrayEnergyMeter,
+  XrayEnergySensor,
+} from "@spook/shared/websocket/xray-energy";
+import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import { describe, expect, it } from "vitest";
+import {
+  focusCounting,
+  readFocusEnergy,
+  readHours,
+} from "../src/xray-focus-energy";
+import { xrayOverview } from "./home-assistant";
+
+const overviewDevice = (
+  id: string,
+  twinOf: string | null = null,
+): XrayDevice => ({
+  id,
+  name: id === "group" ? "Attic group" : id,
+  kind: "device",
+  integration: "test",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: twinOf,
+});
+
+const meter = (
+  energy: string,
+  device: string,
+  overrides: Partial<XrayEnergyMeter> = {},
+): XrayEnergyMeter => ({
+  energy,
+  power: null,
+  name: null,
+  included_in: null,
+  energy_only: false,
+  minus_now: [],
+  device,
+  area: "laundry",
+  ...overrides,
+});
+
+const sensor = (
+  entityId: string,
+  device: string,
+  overrides: Partial<XrayEnergySensor> = {},
+): XrayEnergySensor => ({
+  entity_id: entityId,
+  kind: "power",
+  device,
+  area: "laundry",
+  counted: true,
+  source: false,
+  statistics: true,
+  ...overrides,
+});
+
+const power = (entityId: string, state: string): HassEntity => ({
+  entity_id: entityId,
+  state,
+  attributes: { unit_of_measurement: "W", device_class: "power" },
+  last_changed: "2026-12-05T13:20:00Z",
+  last_updated: "2026-12-05T13:20:00Z",
+});
+
+/**
+ * The washer: a plug seen by two integrations, its meter on the Tasmota
+ * twin, part of the attic group's meter. A strip with two meters, each
+ * with power. A boiler measuring energy only. A stove whose heat no
+ * energy settings count. Solar panels and a battery, sources both.
+ */
+const ENERGY: XrayEnergy = {
+  set_up: true,
+  sources: [
+    {
+      type: "solar",
+      name: null,
+      power: "sensor.solar_power",
+      power_flows: {},
+      energy: { from_solar: "sensor.solar_energy" },
+      device: "inverter",
+      area: "attic",
+    },
+    {
+      type: "battery",
+      name: null,
+      power: "sensor.battery_power",
+      power_flows: {},
+      energy: {},
+      device: "battery",
+      area: "attic",
+    },
+  ],
+  meters: [
+    meter("sensor.group_energy", "group", {
+      power: "sensor.group_power",
+      area: "attic",
+    }),
+    meter("sensor.washer_energy", "washer_tasmota", {
+      power: "sensor.washer_power",
+      name: "Washing machine",
+      included_in: "sensor.group_energy",
+    }),
+    meter("sensor.strip_one_energy", "strip", { power: "sensor.strip_one" }),
+    meter("sensor.strip_two_energy", "strip", { power: "sensor.strip_two" }),
+    meter("sensor.boiler_energy", "boiler", { energy_only: true }),
+  ],
+  sensors: [
+    sensor("sensor.group_power", "group", { area: "attic" }),
+    sensor("sensor.washer_power", "washer_tasmota"),
+    sensor("sensor.strip_one", "strip"),
+    sensor("sensor.strip_two", "strip"),
+    sensor("sensor.stove_power", "stove", { counted: false }),
+    sensor("sensor.solar_power", "inverter", {
+      counted: false,
+      source: true,
+    }),
+    sensor("sensor.battery_power", "battery", {
+      counted: false,
+      source: true,
+    }),
+  ],
+  devices: {
+    group: { its_power: ["sensor.group_power"], energy: [] },
+    washer_tasmota: { its_power: ["sensor.washer_power"], energy: [] },
+    strip: { its_power: ["sensor.strip_one", "sensor.strip_two"], energy: [] },
+    stove: { its_power: ["sensor.stove_power"], energy: [] },
+  },
+};
+
+const overview = xrayOverview({
+  areas: [
+    {
+      id: "laundry",
+      name: "Laundry",
+      floor: null,
+      icon: null,
+      devices: ["washer", "washer_tasmota", "strip", "boiler", "stove"],
+    },
+    {
+      id: "attic",
+      name: "Attic",
+      floor: null,
+      icon: null,
+      devices: ["group", "inverter", "battery"],
+    },
+  ],
+  devices: [
+    overviewDevice("group"),
+    overviewDevice("washer"),
+    overviewDevice("washer_tasmota", "washer"),
+    overviewDevice("strip"),
+    overviewDevice("boiler"),
+    overviewDevice("stove"),
+    overviewDevice("inverter"),
+    overviewDevice("battery"),
+    overviewDevice("lamp"),
+  ],
+});
+
+const STATES = {
+  "sensor.group_power": power("sensor.group_power", "900"),
+  "sensor.washer_power": power("sensor.washer_power", "640"),
+  "sensor.strip_one": power("sensor.strip_one", "20"),
+  "sensor.strip_two": power("sensor.strip_two", "30"),
+  "sensor.stove_power": power("sensor.stove_power", "2400"),
+  "sensor.solar_power": power("sensor.solar_power", "1500"),
+  "sensor.battery_power": power("sensor.battery_power", "-700"),
+};
+
+const TODAY: XrayEnergyToday = {
+  set_up: true,
+  statistics: true,
+  since: "2026-12-05T00:00:00+01:00",
+  until: "2026-12-05T12:15:00Z",
+  home: 9,
+  home_missing: [],
+  placed: 5,
+  placed_at_least: false,
+  not_placed: 4,
+  over: false,
+  meters: {},
+  areas: [],
+  devices: {
+    washer: { kwh: 1.9, at_least: false, name: "Washing machine" },
+    boiler: { kwh: 3.2, at_least: false, name: null },
+  },
+  sensors: {},
+} as unknown as XrayEnergyToday;
+
+const read = (device: string, today?: XrayEnergyToday) =>
+  readFocusEnergy(device, overview, ENERGY, STATES, today);
+
+describe("how the energy settings count a device", () => {
+  it("names its meter and the one it counts in, from its twin too", () => {
+    for (const id of ["washer", "washer_tasmota"]) {
+      expect(focusCounting(id, overview, ENERGY)).toEqual({
+        role: "counted",
+        countedAs: "Washing machine",
+        partOf: {
+          energy: "sensor.group_energy",
+          name: "Attic group",
+          area: "attic",
+        },
+      });
+    }
+  });
+
+  it("knows a source, and a sensor no settings count", () => {
+    expect(focusCounting("inverter", overview, ENERGY)?.role).toBe("source");
+    expect(focusCounting("stove", overview, ENERGY)?.role).toBe("not_counted");
+  });
+
+  it("has no block for a device that measures nothing", () => {
+    expect(focusCounting("lamp", overview, ENERGY)).toBeUndefined();
+    expect(read("lamp")).toBeUndefined();
+  });
+
+  it("has no block at all without energy settings", () => {
+    const none = { ...ENERGY, set_up: false };
+    expect(focusCounting("washer", overview, none)).toBeUndefined();
+    expect(readFocusEnergy("washer", overview, none, STATES)).toBeUndefined();
+  });
+});
+
+describe("what a device uses, gives or reads", () => {
+  it("reads the plug by its twin, now and today, with its one power sensor", () => {
+    const reading = read("washer", TODAY)!;
+
+    expect(reading.now).toMatchObject({ role: "counted", value: 640 });
+    expect(reading.today).toMatchObject({ role: "counted", value: 1.9 });
+    expect(reading.until).toBe("2026-12-05T12:15:00Z");
+    expect(reading.powerSensor).toBe("sensor.washer_power");
+  });
+
+  it("adds up two meters with power, and has no hours for them", () => {
+    const reading = read("strip")!;
+
+    expect(reading.now.value).toBe(50);
+    expect(reading.countedAs).toBeNull();
+    expect(reading.powerSensor).toBeNull();
+  });
+
+  it("says a device measuring energy only has no power right now", () => {
+    const reading = read("boiler", TODAY)!;
+
+    expect(reading.now).toMatchObject({ energyOnly: true, value: null });
+    expect(reading.today?.value).toBe(3.2);
+    expect(reading.powerSensor).toBeNull();
+  });
+
+  it("shows what a sensor no settings count reads, never what it uses", () => {
+    const reading = read("stove")!;
+
+    expect(reading.role).toBe("not_counted");
+    expect(reading.now).toMatchObject({ role: "not_counted", value: 2400 });
+    expect(reading.powerSensor).toBeNull();
+  });
+
+  it("reads a source that gives, and one that takes", () => {
+    expect(read("inverter")!.now).toMatchObject({
+      role: "source",
+      value: 1500,
+    });
+    expect(read("battery")!.now).toMatchObject({
+      role: "source",
+      value: -700,
+    });
+  });
+
+  it("has no today before its first answer, or without statistics", () => {
+    expect(read("washer")!.today).toBeUndefined();
+
+    const reading = read("washer", { ...TODAY, statistics: false })!;
+    expect(reading.today).toBeUndefined();
+    expect(reading.until).toBeNull();
+  });
+});
+
+describe("its hours of today", () => {
+  const hour = (iso: string, mean: number | null, max: number | null) => ({
+    start: Date.parse(iso),
+    mean,
+    max,
+  });
+
+  it("leaves yesterday out, and finds the highest and the busiest hour", () => {
+    const hours = readHours(
+      [
+        hour("2026-12-04T22:00:00Z", 999, 5000),
+        hour("2026-12-05T09:00:00Z", 120, 300),
+        hour("2026-12-05T10:00:00Z", 880, 2140),
+        hour("2026-12-05T11:00:00Z", 400, null),
+      ],
+      new Date("2026-12-05T12:20:00Z"),
+      "UTC",
+    )!;
+
+    expect(hours.bars).toHaveLength(24);
+    expect(hours.bars[10]).toEqual({ hour: 10, mean: 880 });
+    expect(hours.bars[22]).toEqual({ hour: 22, mean: null });
+    expect(hours.highest).toBe(2140);
+    expect(hours.busiest).toBe(10);
+  });
+
+  it("counts the hours in the home's time zone", () => {
+    const hours = readHours(
+      [hour("2026-12-04T23:00:00Z", 50, 60)],
+      new Date("2026-12-05T08:00:00Z"),
+      "Europe/Amsterdam",
+    )!;
+
+    expect(hours.bars[0]).toEqual({ hour: 0, mean: 50 });
+  });
+
+  it("has nothing without a number", () => {
+    const at = new Date("2026-12-05T12:20:00Z");
+    expect(readHours(undefined, at, "UTC")).toBeUndefined();
+    expect(readHours([], at, "UTC")).toBeUndefined();
+    expect(
+      readHours([hour("2026-12-05T09:00:00Z", null, null)], at, "UTC"),
+    ).toBeUndefined();
+  });
+});

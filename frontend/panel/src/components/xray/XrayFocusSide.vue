@@ -5,7 +5,7 @@
  * What connects through it, who sees it, its parts, and the way into Home
  * Assistant, one select away. Only what the answer says.
  */
-import { keptQuery } from "../../composables/xray-lens";
+import { keptQuery, useXrayLens } from "../../composables/xray-lens";
 import type { XrayFocus } from "@spook/shared/websocket/xray-focus";
 import { computed } from "vue";
 import { useRoute } from "vue-router";
@@ -33,6 +33,8 @@ import {
   routeSummary,
   strengthWord,
 } from "../../xray-route-words";
+import { ENERGY_MONITOR_ICON, type Icon } from "../../spook-icons";
+import type { FocusCounting } from "../../xray-focus-energy";
 import SpookGhost from "../SpookGhost.vue";
 
 const props = defineProps<{
@@ -46,8 +48,11 @@ const props = defineProps<{
   measured?: RouteRead;
   language?: string;
   now?: Date;
+  /** How the energy settings count it, undefined for not at all. */
+  counting?: FocusCounting;
 }>();
 const t = useStrings();
+const lens = useXrayLens();
 const hass = useHass();
 const route = useRoute();
 
@@ -169,7 +174,7 @@ const HOP_TONES = {
 
 interface Row {
   key: string;
-  icon: string;
+  icon: Icon;
   tone: "bad" | "warn" | "neutral";
   title: string;
   text?: string;
@@ -247,6 +252,30 @@ const known = computed((): Row[] => {
         text: t("xray.focus.side.inherited", { device: each.name }),
       });
     }
+  }
+  // Only what a meter in the energy settings counts: a sensor they leave
+  // out is no part of the energy dashboard.
+  const counting = props.counting;
+  if (counting?.role === "counted") {
+    const { countedAs: name, partOf } = counting;
+    let text: string | undefined;
+    if (name !== null && partOf !== null) {
+      text = t("xray.focus.power.side_as_part_of", {
+        name,
+        meter: partOf.name,
+      });
+    } else if (name !== null) {
+      text = t("xray.focus.power.side_as", { name });
+    } else if (partOf !== null) {
+      text = t("xray.focus.power.side_part_of", { meter: partOf.name });
+    }
+    rows.push({
+      key: "energy",
+      icon: ENERGY_MONITOR_ICON,
+      tone: "neutral",
+      title: t("xray.focus.power.side_title"),
+      text,
+    });
   }
   return rows;
 });
@@ -676,6 +705,18 @@ const entityPage = computed(() =>
           t('xray.focus.side.show_in_room', { area: names.area(drawnAs.area) })
         "
         data-xray-show-in-room
+      />
+      <!-- Under the Energy lens only: there it is what the page is about. -->
+      <UButton
+        v-if="lens === 'energy' && counting"
+        href="/energy"
+        external
+        color="neutral"
+        variant="outline"
+        :icon="ENERGY_MONITOR_ICON"
+        :label="t('xray.focus.power.open_energy')"
+        data-xray-open-energy
+        @click="openPage($event, '/energy')"
       />
     </div>
 

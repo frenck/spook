@@ -1,0 +1,250 @@
+/**
+ * One device through the Energy lens, for its focus page: what it uses,
+ * gives or reads right now and today, how the energy settings count it,
+ * and which one power sensor its hours of today come from.
+ *
+ * Read the way the room reads each of its devices (`readEnergyDevice`), so
+ * the two pages cannot tell another story.
+ */
+import type { HassEntity } from "@spook/shared/hass";
+import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
+import type { PowerHour } from "@spook/shared/websocket/recorder-statistics";
+import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
+import { partOfToday } from "./xray-energy";
+import { standsFor } from "./xray-energy-home";
+import {
+  energyLook,
+  readEnergyDevice,
+  type EnergyOfDevice,
+  type EnergyRole,
+  type NamedMeter,
+} from "./xray-energy-room";
+
+/** How the energy settings count a device, whatever it measures now. */
+export interface FocusCounting {
+  role: Exclude<EnergyRole, "nothing">;
+  /** The name of its one meter in the energy settings, when it has one. */
+  countedAs: string | null;
+  /** The meter on another device its meter counts in. */
+  partOf: NamedMeter | null;
+}
+
+export interface FocusEnergy extends FocusCounting {
+  now: EnergyOfDevice;
+  /** Undefined until Today's first answer, and without statistics. */
+  today: EnergyOfDevice | undefined;
+  /** Up to when today's statistics go, null when none are compiled yet. */
+  until: string | null;
+  /**
+   * The power sensor its hours of today come from: only for a device the
+   * settings count, by exactly one power sensor, so the bars are what it
+   * uses and nothing else.
+   */
+  powerSensor: string | null;
+}
+
+/**
+ * How the energy settings count a device and its twins, undefined when it
+ * measures nothing they look at, or there are no energy settings at all.
+ * From the settings alone: it does not change with a number.
+ */
+export const focusCounting = (
+  deviceId: string,
+  overview: XrayOverview,
+  energy: XrayEnergy,
+): FocusCounting | undefined => {
+  if (!energy.set_up) {
+    return undefined;
+  }
+
+  const stand = standsFor(overview);
+  const lead = stand(deviceId);
+  const on = (device: string | null) =>
+    device !== null && stand(device) === lead;
+
+  const meters = energy.meters.filter(
+    (meter) =>
+      on(meter.device) ||
+      energy.sensors.some(
+        (sensor) => sensor.entity_id === meter.power && on(sensor.device),
+      ),
+  );
+  if (meters.length > 0) {
+    const names = new Map(
+      overview.devices.map((device) => [device.id, device.name]),
+    );
+    const byEnergy = new Map(
+      energy.meters.map((meter) => [meter.energy, meter]),
+    );
+    const partOf = partOfToday(energy);
+    // The meter its meters count in, on another device: the one above
+    // that measures it too.
+    const parent = meters
+      .map((meter) => byEnergy.get(partOf.get(meter.energy) ?? ""))
+      .find((up) => up !== undefined && !on(up.device));
+    const one = meters.length === 1 ? meters[0]! : undefined;
+    return {
+      role: "counted",
+      countedAs:
+        one === undefined
+          ? null
+          : (one.name ??
+            (one.device === null ? undefined : names.get(one.device)) ??
+            null),
+      partOf:
+        parent === undefined
+          ? null
+          : {
+              energy: parent.energy,
+              name:
+                parent.name ??
+                (parent.device === null
+                  ? undefined
+                  : names.get(parent.device)) ??
+                parent.energy,
+              area: parent.area,
+            },
+    };
+  }
+  if (energy.sources.some((source) => on(source.device))) {
+    return { role: "source", countedAs: null, partOf: null };
+  }
+  if (energy.sensors.some((sensor) => on(sensor.device) && !sensor.source)) {
+    return { role: "not_counted", countedAs: null, partOf: null };
+  }
+  return undefined;
+};
+
+/**
+ * Read a device for its focus page. `states` for Now; `today` once its
+ * first answer is in.
+ */
+export const readFocusEnergy = (
+  deviceId: string,
+  overview: XrayOverview,
+  energy: XrayEnergy,
+  states: Readonly<Record<string, HassEntity>>,
+  today?: XrayEnergyToday,
+): FocusEnergy | undefined => {
+  const counting = focusCounting(deviceId, overview, energy);
+  if (counting === undefined) {
+    return undefined;
+  }
+
+  // Where it is drawn does not matter here: what it counts in is said by
+  // `partOf` above, on whatever device that is.
+  const nowLook = energyLook(overview, energy, "now", states);
+  const now = readEnergyDevice(nowLook, [deviceId], null);
+  const todayLook = energyLook(overview, energy, "today", states, today);
+  const known = todayLook.todayKnown !== undefined;
+
+  const lead = nowLook.stand(deviceId);
+  const powers = new Set(
+    energy.meters
+      .filter((meter) => {
+        const owner = nowLook.ownerOf(meter);
+        return (
+          meter.power !== null &&
+          owner !== null &&
+          nowLook.stand(owner) === lead
+        );
+      })
+      .map((meter) => meter.power!),
+  );
+
+  return {
+    ...counting,
+    now,
+    today: known ? readEnergyDevice(todayLook, [deviceId], null) : undefined,
+    until: known ? (today?.until ?? null) : null,
+    powerSensor:
+      counting.role === "counted" && powers.size === 1 && !now.reads
+        ? [...powers][0]!
+        : null,
+  };
+};
+
+/** One bar: an hour of today, and what it averaged, null for no number. */
+export interface HourBar {
+  hour: number;
+  mean: number | null;
+}
+
+/** Today by the hour: 24 bars, and the highest it measured. */
+export interface FocusHours {
+  bars: HourBar[];
+  /** The highest it measured today, null without a number. */
+  highest: number | null;
+  /** The hour the highest average is in, for the words. */
+  busiest: number | null;
+}
+
+/**
+ * Today's hours of one power sensor, in the home's time zone. Rows of
+ * yesterday are left out: the question asks a little before midnight, so
+ * a change of the clock never loses the first hour. Without one row with
+ * a number: undefined, no bars and no highest.
+ */
+export const readHours = (
+  rows: readonly PowerHour[] | undefined,
+  at: Date,
+  timeZone: string | undefined,
+): FocusHours | undefined => {
+  const day = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+  const hourOf = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    hourCycle: "h23",
+  });
+  const today = day.format(at);
+  const bars: HourBar[] = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    mean: null,
+  }));
+
+  let highest: number | null = null;
+  let found = false;
+  for (const row of rows ?? []) {
+    const start = new Date(row.start);
+    if (day.format(start) !== today) {
+      continue;
+    }
+    const bar = bars[Number(hourOf.format(start)) % 24]!;
+    if (row.mean !== null) {
+      bar.mean = row.mean;
+      found = true;
+    }
+    if (row.max !== null) {
+      highest = Math.max(highest ?? row.max, row.max);
+      found = true;
+    }
+  }
+  if (!found) {
+    return undefined;
+  }
+
+  const busiest = bars.reduce<HourBar | undefined>(
+    (best, bar) =>
+      bar.mean !== null && (best === undefined || bar.mean > best.mean!)
+        ? bar
+        : best,
+    undefined,
+  );
+  return { bars, highest, busiest: busiest?.hour ?? null };
+};
+
+/** The hour it is now, in the home's time zone. */
+export const hourNow = (at: Date, timeZone: string | undefined): number =>
+  Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(at),
+  ) % 24;
