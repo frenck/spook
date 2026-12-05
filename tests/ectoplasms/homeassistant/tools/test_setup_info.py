@@ -223,3 +223,12 @@ async def test_no_timings_says_why(call: CallTool, hass_admin_user: MockUser) ->
 
     assert result.data["timings"]["items"] == []
     assert "not set up during the last start" in result.data["timings"]["hint"]
+
+
+async def test_only_for_a_signed_in_administrator(
+    call: CallTool, hass_admin_user: MockUser, hass_read_only_user: MockUser
+) -> None:
+    """Test entry titles, often an address, are not told without a user."""
+    del hass_admin_user
+    assert (await call(_TOOL, None)).error
+    assert (await call(_TOOL, hass_read_only_user)).error

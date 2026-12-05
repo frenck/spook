@@ -178,6 +178,9 @@ class SpookTool(AbstractSpookTool):
         "and low batteries too, use spook__health instead."
     )
     annotations = READ_ONLY
+    # Entry titles: the title of an account is often the address it signs
+    # in with.
+    about_people = True
     parameters = probatio.Schema(
         {
             probatio.Optional(

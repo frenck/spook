@@ -99,6 +99,21 @@ _HEADER_LINE: Final = re.compile(
     r"^(?P<lead>[ \t]*(?P<name>[\w-]+)[ \t]*:[ \t]*)\S[^\r\n]*", re.MULTILINE
 )
 
+# A key and its value inside a logged mapping or JSON, `{"password": "x"}`
+# or `{'X-Api-Key': 'x'}`. Whether the key is a secret is up to the same
+# check as a key; a quoted value goes whole, quotes and escapes included.
+_MAPPING_VALUE: Final = re.compile(
+    r"""(?P<lead>(?P<quote>["'])(?P<name>[^"'\s]+)(?P=quote)\s*[:=]\s*)"""
+    r"""(?:(?P<value_quote>["'])(?:\\.|(?!(?P=value_quote)).)*(?P=value_quote)"""
+    r"""|[^\s,}\]]+)"""
+)
+
+# A key=value pair in a log line, `password=hunter2 user=admin`. The value
+# runs to the next space, comma or semicolon.
+_PAIR_VALUE: Final = re.compile(
+    r"(?<![?&;#\w.-])(?P<lead>(?P<name>[A-Za-z_][\w.-]*)=)(?P<value>[^\s,;&]+)"
+)
+
 # About 5,000 tokens. Big enough for most integrations whole, small enough
 # that one with a device list of its own does not fill the conversation.
 MAX_CHARACTERS: Final = 20_000
@@ -145,14 +160,30 @@ def _without_secrets_in_text(text: str) -> str:
             return found[0]
         return f"{found['lead']}{found['name']}={REDACTED}"
 
-    return _QUERY_VALUE.sub(_query_value, text)
+    text = _QUERY_VALUE.sub(_query_value, text)
+
+    def _mapping_value(found: re.Match[str]) -> str:
+        if not _is_secret_key(found["name"]):
+            return found[0]
+        quote = found["value_quote"] or ""
+        return f"{found['lead']}{quote}{REDACTED}{quote}"
+
+    text = _MAPPING_VALUE.sub(_mapping_value, text)
+
+    def _pair_value(found: re.Match[str]) -> str:
+        if not _is_secret_key(found["name"]):
+            return found[0]
+        return f"{found['lead']}{REDACTED}"
+
+    return _PAIR_VALUE.sub(_pair_value, text)
 
 
 def text_without_secrets(text: str) -> str:
     """Return a text, like a log line, without the secrets it can carry.
 
     The check a text value of diagnostics goes through: logins in URLs,
-    authorization headers, tokens, and query values named like a secret.
+    authorization headers, tokens, and query values, mapping keys and
+    key=value pairs named like a secret.
     """
     return _without_secrets_in_text(text)
 

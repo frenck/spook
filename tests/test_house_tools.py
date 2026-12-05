@@ -839,6 +839,9 @@ async def test_diagnostics_judge_credentials_inside_a_text(
             "callback": "https://hub.local/callback#access_token=abc&state=on",
             "defragged": urldefrag("//alice:secret@hub.local/status#top"),
             "defragged_bytes": urldefrag(b"http://alice:secret@hub.local/"),
+            "payload": 'login {"password": "hunter2", "client_secret": "s3", "user": "bob"}',
+            "inline": "headers {'X-Api-Key': 's3cr3t', 'Accept': 'json'}",
+            "pairs": "login password=hunter2 user=admin code_slot=3",
         },
     )
 
@@ -860,6 +863,12 @@ async def test_diagnostics_judge_credentials_inside_a_text(
         "callback": f"https://hub.local/callback#access_token={REDACTED}&state=on",
         "defragged": f"//{REDACTED}@hub.local/status#top",
         "defragged_bytes": "<bytes of 30>",
+        "payload": (
+            f'login {{"password": "{REDACTED}", "client_secret": "{REDACTED}", '
+            '"user": "bob"}'
+        ),
+        "inline": f"headers {{'X-Api-Key': '{REDACTED}', 'Accept': 'json'}}",
+        "pairs": f"login password={REDACTED} user=admin code_slot=3",
     }
 
 

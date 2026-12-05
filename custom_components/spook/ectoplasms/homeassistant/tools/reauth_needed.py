@@ -45,7 +45,8 @@ _TODO: Final = {
         "Sign in again. Open the integration in Settings, Devices & services: "
         "it asks for attention there, and Reconfigure leads through signing "
         "in. The repair under Settings, Repairs leads to the same. Until "
-        "then, nothing of this integration works."
+        "then, this entry may not work, or only partly; other entries of "
+        "the same integration are not affected."
     ),
     RECONFIGURE: (
         "A reconfigure of this integration was started and not finished. "
