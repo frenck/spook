@@ -44,7 +44,14 @@ export interface XrayEnergyToday {
   >;
   areas: XrayEnergyRoom[];
   /** By device: what its meters measured in all. */
-  devices: Record<string, { kwh: number | null; at_least: boolean }>;
+  /**
+   * What each device used, by what the settings count. `name` is the one
+   * the settings give it, when one named meter counts it.
+   */
+  devices: Record<
+    string,
+    { kwh: number | null; at_least: boolean; name?: string | null }
+  >;
   /** Energy sensors the settings do not name, by entity: shown, never added up. */
   sensors: Record<string, number | null>;
 }

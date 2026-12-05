@@ -49,6 +49,31 @@ interface Cases {
     home: number | null;
     home_missing: string[];
   }[];
+  users: {
+    name: string;
+    set_up: boolean;
+    sensors: {
+      entity_id: string;
+      device: string;
+      counted: boolean;
+      source: boolean;
+    }[];
+    meters: {
+      energy: string;
+      power: string | null;
+      device: string;
+      name: string | null;
+      part_of_now: string | null;
+    }[];
+    sources: { type: "grid" | "solar" | "battery" | "home"; device: string }[];
+    its_power: Record<string, string[]>;
+    twin_of: Record<string, string>;
+    watts: Record<string, number | null>;
+    users: Record<
+      string,
+      { value: number; at_least: boolean; name: string | null }
+    >;
+  }[];
 }
 
 const CASES = JSON.parse(
@@ -276,6 +301,64 @@ describe("powerNow", () => {
   });
 });
 
+describe("devicesNow, by the cases", () => {
+  it.each(CASES.users.map((each) => [each.name, each] as const))(
+    "%s",
+    (_name, each) => {
+      const energy: XrayEnergy = {
+        set_up: each.set_up,
+        sources: each.sources.map((source) => ({
+          type: source.type,
+          name: null,
+          power: null,
+          power_flows: {},
+          energy: {},
+          device: source.device,
+          area: null,
+        })),
+        meters: each.meters.map((meter) => ({
+          energy: meter.energy,
+          power: meter.power,
+          name: meter.name,
+          included_in: meter.part_of_now,
+          energy_only: false,
+          minus_now: [],
+          device: meter.device,
+          area: null,
+        })),
+        sensors: each.sensors.map((sensor) => ({
+          entity_id: sensor.entity_id,
+          kind: "power" as const,
+          device: sensor.device,
+          area: null,
+          counted: sensor.counted,
+          source: sensor.source,
+          statistics: true,
+        })),
+        devices: Object.fromEntries(
+          Object.entries(each.its_power).map(([device, its]) => [
+            device,
+            { its_power: its, energy: [] },
+          ]),
+        ),
+      };
+      const watts = new Map(Object.entries(each.watts));
+      const standFor = (device: string) => each.twin_of[device] ?? device;
+
+      const users = devicesNow(energy, watts, standFor);
+
+      expect(
+        Object.fromEntries(
+          [...users].map(([device, used]) => [
+            device,
+            { value: used.value, at_least: used.atLeast, name: used.name },
+          ]),
+        ),
+      ).toEqual(each.users);
+    },
+  );
+});
+
 describe("devicesNow", () => {
   // A power strip that measures in all, and one of its outlets on its own:
   // both on the strip's device, the outlet's meter counted inside the strip.
@@ -332,6 +415,7 @@ describe("devicesNow", () => {
     expect(devicesNow(strip(), watts).get("strip")).toEqual({
       value: 500,
       atLeast: false,
+      name: null,
     });
   });
 
@@ -344,10 +428,11 @@ describe("devicesNow", () => {
     expect(devicesNow(strip(), watts).get("strip")).toEqual({
       value: 300,
       atLeast: true,
+      name: null,
     });
   });
 
-  it("adds up only what the energy settings count", () => {
+  it("leaves out what the energy settings do not count: it is no user", () => {
     const energy = strip();
     energy.meters = [];
     energy.sensors = energy.sensors.map((each) => ({
@@ -359,10 +444,7 @@ describe("devicesNow", () => {
       ["sensor.outlet_power", 60],
     ]);
 
-    expect(devicesNow(energy, watts).get("strip")).toEqual({
-      value: 100,
-      atLeast: false,
-    });
+    expect(devicesNow(energy, watts).has("strip")).toBe(false);
   });
 
   it("counts a strip once when its outlet is on a twin", () => {
@@ -384,7 +466,7 @@ describe("devicesNow", () => {
       device === "strip_twin" ? "strip" : device;
 
     expect(Object.fromEntries(devicesNow(energy, watts, standFor))).toEqual({
-      strip: { value: 500, atLeast: false },
+      strip: { value: 500, atLeast: false, name: null },
     });
   });
 
@@ -415,6 +497,7 @@ describe("devicesNow", () => {
       expect(devicesNow(energy, watts).get("strip")).toEqual({
         value: 500,
         atLeast: false,
+        name: null,
       });
     },
   );
@@ -452,18 +535,16 @@ describe("devicesNow", () => {
     expect(devicesNow(energy, watts, standFor).get("strip")).toEqual({
       value: 160,
       atLeast: false,
+      name: null,
     });
   });
 
-  it("adds nothing up without energy settings: the biggest sensor", () => {
+  it("has no user without energy settings: nothing says what is used", () => {
     const watts = new Map([
       ["sensor.strip_power", 100],
       ["sensor.outlet_power", 60],
     ]);
 
-    expect(devicesNow(strip(false), watts).get("strip")).toEqual({
-      value: 100,
-      atLeast: false,
-    });
+    expect(devicesNow(strip(false), watts).size).toBe(0);
   });
 });

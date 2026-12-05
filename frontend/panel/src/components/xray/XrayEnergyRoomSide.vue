@@ -67,9 +67,13 @@ const rowOf = (device: EnergyDevice) => {
     return t(`xray.energy.room.tile.unknown_${when.value}`);
   }
   const value = amountText(device.value, when.value, language.value);
-  return device.atLeast
+  const row = device.atLeast
     ? t(`xray.energy.room.side.row_at_least_${when.value}`, { value })
     : t(`xray.energy.room.side.row_${when.value}`, { value });
+  // What a power sensor the settings leave out reads: said as such.
+  return device.reads
+    ? `${row}, ${t("xray.energy.room.tile.power_not_counted")}`
+    : row;
 };
 
 const byValue = (first: EnergyDevice, second: EnergyDevice) =>

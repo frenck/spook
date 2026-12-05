@@ -564,5 +564,363 @@
       "home": 1000.0,
       "home_missing": ["sensor.home_power"]
     }
+  ],
+  "users": [
+    {
+      "name": "test_devices_now[a stove whose power is its heat]",
+      "why": "A power sensor is not always electricity used: the energy settings are leading, and they do not count the stove.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.stove_heat",
+          "device": "stove",
+          "counted": false,
+          "source": false
+        },
+        {
+          "entity_id": "sensor.homelab_power",
+          "device": "homelab",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.homelab_energy",
+          "power": "sensor.homelab_power",
+          "device": "homelab",
+          "name": null,
+          "part_of_now": null
+        }
+      ],
+      "sources": [],
+      "its_power": {
+        "stove": ["sensor.stove_heat"],
+        "homelab": ["sensor.homelab_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.stove_heat": 2400.0,
+        "sensor.homelab_power": 166.0
+      },
+      "users": {
+        "homelab": {
+          "value": 166.0,
+          "at_least": false,
+          "name": null
+        }
+      }
+    },
+    {
+      "name": "test_devices_now[a grid meter with a sensor of its own]",
+      "why": "The grid's sensor gives or takes, and a phase sensor the settings do not count uses nothing.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.grid_power",
+          "device": "meter",
+          "counted": false,
+          "source": true
+        },
+        {
+          "entity_id": "sensor.phase_1_power",
+          "device": "meter",
+          "counted": false,
+          "source": false
+        },
+        {
+          "entity_id": "sensor.homelab_power",
+          "device": "homelab",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.homelab_energy",
+          "power": "sensor.homelab_power",
+          "device": "homelab",
+          "name": null,
+          "part_of_now": null
+        }
+      ],
+      "sources": [
+        {
+          "type": "grid",
+          "device": "meter"
+        }
+      ],
+      "its_power": {
+        "meter": ["sensor.grid_power", "sensor.phase_1_power"],
+        "homelab": ["sensor.homelab_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.grid_power": 789.0,
+        "sensor.phase_1_power": 300.0,
+        "sensor.homelab_power": 166.0
+      },
+      "users": {
+        "homelab": {
+          "value": 166.0,
+          "at_least": false,
+          "name": null
+        }
+      }
+    },
+    {
+      "name": "test_devices_now[a channel of the grid meter counted as a device]",
+      "why": "What the settings count as a device's consumption uses, also on a device that holds a source: only that channel, by the name the settings give it.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.grid_power",
+          "device": "meter",
+          "counted": false,
+          "source": true
+        },
+        {
+          "entity_id": "sensor.heat_pump_power",
+          "device": "meter",
+          "counted": true,
+          "source": false
+        },
+        {
+          "entity_id": "sensor.homelab_power",
+          "device": "homelab",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.heat_pump_energy",
+          "power": "sensor.heat_pump_power",
+          "device": "meter",
+          "name": "Heat pump",
+          "part_of_now": null
+        },
+        {
+          "energy": "sensor.homelab_energy",
+          "power": "sensor.homelab_power",
+          "device": "homelab",
+          "name": null,
+          "part_of_now": null
+        }
+      ],
+      "sources": [
+        {
+          "type": "grid",
+          "device": "meter"
+        }
+      ],
+      "its_power": {
+        "meter": ["sensor.heat_pump_power"],
+        "homelab": ["sensor.homelab_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.grid_power": 789.0,
+        "sensor.heat_pump_power": 1200.0,
+        "sensor.homelab_power": 166.0
+      },
+      "users": {
+        "meter": {
+          "value": 1200.0,
+          "at_least": false,
+          "name": "Heat pump"
+        },
+        "homelab": {
+          "value": 166.0,
+          "at_least": false,
+          "name": null
+        }
+      }
+    },
+    {
+      "name": "test_devices_now[no energy settings]",
+      "why": "Without energy settings nothing says what is used: nothing is a user.",
+      "set_up": false,
+      "sensors": [
+        {
+          "entity_id": "sensor.stove_heat",
+          "device": "stove",
+          "counted": false,
+          "source": false
+        },
+        {
+          "entity_id": "sensor.homelab_power",
+          "device": "homelab",
+          "counted": false,
+          "source": false
+        }
+      ],
+      "meters": [],
+      "sources": [],
+      "its_power": {
+        "stove": ["sensor.stove_heat"],
+        "homelab": ["sensor.homelab_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.stove_heat": 2400.0,
+        "sensor.homelab_power": 166.0
+      },
+      "users": {}
+    },
+    {
+      "name": "test_devices_now[twins add up what is counted]",
+      "why": "Two integrations, one thing: the counted meters of both twins add up on the leading one.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.plug_power",
+          "device": "plug",
+          "counted": true,
+          "source": false
+        },
+        {
+          "entity_id": "sensor.plug_mqtt_power",
+          "device": "plug_mqtt",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.plug_energy",
+          "power": "sensor.plug_power",
+          "device": "plug",
+          "name": null,
+          "part_of_now": null
+        },
+        {
+          "energy": "sensor.plug_mqtt_energy",
+          "power": "sensor.plug_mqtt_power",
+          "device": "plug_mqtt",
+          "name": null,
+          "part_of_now": null
+        }
+      ],
+      "sources": [],
+      "its_power": {
+        "plug": ["sensor.plug_power"],
+        "plug_mqtt": ["sensor.plug_mqtt_power"]
+      },
+      "twin_of": {
+        "plug_mqtt": "plug"
+      },
+      "watts": {
+        "sensor.plug_power": 40.0,
+        "sensor.plug_mqtt_power": null
+      },
+      "users": {
+        "plug": {
+          "value": 40.0,
+          "at_least": true,
+          "name": null
+        }
+      }
+    },
+    {
+      "name": "test_devices_now[a named meter and its tariff on one sensor]",
+      "why": "A tariff meter its meter covers adds nothing, so it names nothing: the row goes by the meter's name.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.heat_pump_power",
+          "device": "meter",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.heat_pump_energy",
+          "power": "sensor.heat_pump_power",
+          "device": "meter",
+          "name": "Heat pump",
+          "part_of_now": null
+        },
+        {
+          "energy": "sensor.heat_pump_energy_low",
+          "power": "sensor.heat_pump_power",
+          "device": "meter",
+          "name": "Heat pump, low tariff",
+          "part_of_now": "sensor.heat_pump_energy"
+        }
+      ],
+      "sources": [],
+      "its_power": {
+        "meter": ["sensor.heat_pump_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.heat_pump_power": 1200.0
+      },
+      "users": {
+        "meter": {
+          "value": 1200.0,
+          "at_least": false,
+          "name": "Heat pump"
+        }
+      }
+    },
+    {
+      "name": "test_devices_now[a source's sensor covers nothing]",
+      "why": "A meter whose power is the grid's sensor gives or takes: the counted channel under it still uses what it measures.",
+      "set_up": true,
+      "sensors": [
+        {
+          "entity_id": "sensor.grid_power",
+          "device": "meter",
+          "counted": true,
+          "source": true
+        },
+        {
+          "entity_id": "sensor.heat_pump_power",
+          "device": "meter",
+          "counted": true,
+          "source": false
+        }
+      ],
+      "meters": [
+        {
+          "energy": "sensor.grid_energy",
+          "power": "sensor.grid_power",
+          "device": "meter",
+          "name": null,
+          "part_of_now": null
+        },
+        {
+          "energy": "sensor.heat_pump_energy",
+          "power": "sensor.heat_pump_power",
+          "device": "meter",
+          "name": "Heat pump",
+          "part_of_now": "sensor.grid_energy"
+        }
+      ],
+      "sources": [
+        {
+          "type": "grid",
+          "device": "meter"
+        }
+      ],
+      "its_power": {
+        "meter": ["sensor.grid_power", "sensor.heat_pump_power"]
+      },
+      "twin_of": {},
+      "watts": {
+        "sensor.grid_power": 789.0,
+        "sensor.heat_pump_power": 1200.0
+      },
+      "users": {
+        "meter": {
+          "value": 1200.0,
+          "at_least": false,
+          "name": "Heat pump"
+        }
+      }
+    }
   ]
 }

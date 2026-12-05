@@ -37,9 +37,6 @@ if TYPE_CHECKING:
 POWER_NOW = "spook__xray_power_now"
 ENERGY_TODAY = "spook__xray_energy_today"
 
-# The biggest of the desk's two power sensors.
-DESK_WATTS = 70.0
-
 # What the kitchen group measures, its dishwasher in it.
 KITCHEN_GROUP_WATTS = 500.0
 
@@ -89,11 +86,9 @@ async def test_power_now(
         "Washing machine",
         "Kitchen group",
     ]
-    desk = next(row for row in data["using_most"] if row["name"] == "Desk")
-    # Two power sensors, neither in the energy settings: nothing says they
-    # measure apart, so the biggest is its power, like the panel says.
-    assert desk["watts"] == DESK_WATTS
-    assert not desk["counted"]
+    # Two power sensors, neither in the energy settings: a sensor they do
+    # not count is never a user, like the panel says.
+    assert "Desk" not in {row["name"] for row in data["using_most"]}
     assert data["not_on_energy_dashboard"] == NOT_ON_THE_DASHBOARD
 
 
@@ -109,9 +104,8 @@ async def test_power_now_without_energy_settings(
     assert not data["set_up"]
     assert "home" not in data
     assert "nothing is added up" in data["no_energy_settings"]
-    # Without energy settings, nothing says the inverter is where power
-    # comes from: it is one more device that measures power.
-    assert data["using_most"][0]["name"] == "Inverter"
+    # Without energy settings, nothing says what is used: no device is.
+    assert data["using_most"] == []
     # Nothing is counted anywhere, so every room that measures says so.
     assert "Office" in data["rooms_not_counted"]
 

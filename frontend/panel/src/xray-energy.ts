@@ -482,8 +482,10 @@ export const powerNow = (
 /** What a device uses right now. */
 export interface DeviceNow {
   value: number;
-  /** One of its sensors has no number: the value is a lower bound. */
+  /** One of its counted sensors has no number: the value is a lower bound. */
   atLeast: boolean;
+  /** The name the energy settings give it, when one named meter counts it. */
+  name: string | null;
 }
 
 /**
@@ -521,10 +523,14 @@ const coveredNow = (
 
 /**
  * What each device uses right now, for "using the most", by the device it
- * stands for: twins are one. The meters on the grid and the inverter
- * measure where power comes from, so they use nothing here, and a meter
- * that a meter above on its device covers counts once. Only sensors the
- * energy settings count add up; otherwise a device shows the biggest one.
+ * stands for: twins are one. The energy settings are leading: only a power
+ * sensor they count as a device's consumption uses anything. A sensor of
+ * power is not always electricity used: it can be a stove's heat, a phase
+ * of the grid meter, or a solar string. So a sensor they do not count is
+ * never a user, and without energy settings nothing is. A sensor of a
+ * source gives or takes, it never uses. A meter that a meter above on its
+ * device covers counts once. The backend does the same (`devices_now`),
+ * from the same cases.
  */
 export const devicesNow = (
   energy: XrayEnergy,
@@ -550,6 +556,10 @@ export const devicesNow = (
     }
   }
   const partOf = partOfNow(energy);
+  // A source's sensor gives or takes: it covers nothing.
+  const covering = new Map(
+    [...watts].filter(([entityId]) => !sensorOf.get(entityId)?.source),
+  );
 
   // Twins are one device: their sensors go together before anything adds up.
   const sensorsOf = new Map<string, string[]>();
@@ -559,37 +569,45 @@ export const devicesNow = (
   }
 
   const used = new Map<string, DeviceNow>();
+  if (!energy.set_up) {
+    return used;
+  }
+
   for (const [device, its] of sensorsOf) {
-    const sensors = its.filter((entityId) => !sensorOf.get(entityId)?.source);
-    // Only what the energy settings count adds up: they say which meters
-    // measure apart. A device none of whose sensors they count shows the
-    // biggest one, like the page without settings.
-    const counted = energy.set_up
-      ? sensors.filter((entityId) => sensorOf.get(entityId)?.counted)
-      : [];
-    const adds = counted.length > 0;
-    const values = (adds ? counted : sensors)
+    const adding = its.filter((entityId) => {
+      const sensor = sensorOf.get(entityId);
       // Covered only when every meter on the sensor is: one left uncovered
       // still counts it.
-      .filter((entityId) => {
-        const on = metersOf.get(entityId) ?? [];
-        return (
-          on.length === 0 ||
+      const on = metersOf.get(entityId) ?? [];
+      return (
+        sensor?.counted === true &&
+        !sensor.source &&
+        (on.length === 0 ||
           !on.every((meter) =>
-            coveredNow(meter, meters, partOf, watts, deviceOf),
-          )
-        );
-      })
-      .map((entityId) => watts.get(entityId) ?? null);
+            coveredNow(meter, meters, partOf, covering, deviceOf),
+          ))
+      );
+    });
+    const values = adding.map((entityId) => watts.get(entityId) ?? null);
     const known = values.filter((value) => value !== null);
     if (known.length === 0) {
       continue;
     }
+
+    // A channel of a meter that holds more, like the heat pump on the grid
+    // meter, goes by the name the settings give it.
+    // Only what adds: a tariff meter that its meter covers names nothing.
+    const names = adding.flatMap((entityId) =>
+      (metersOf.get(entityId) ?? [])
+        .filter(
+          (meter) => !coveredNow(meter, meters, partOf, covering, deviceOf),
+        )
+        .map((meter) => meter.name),
+    );
     used.set(device, {
-      value: adds
-        ? known.reduce((sum, value) => sum + value, 0)
-        : Math.max(...known),
+      value: known.reduce((sum, value) => sum + value, 0),
       atLeast: known.length < values.length,
+      name: names.length === 1 ? names[0]! : null,
     });
   }
   return used;

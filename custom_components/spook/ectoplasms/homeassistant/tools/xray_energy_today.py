@@ -77,10 +77,15 @@ def _biggest(
         ),
         key=lambda item: -item[0],
     )
-    return [
-        {**device_row(model, device_id), "kwh": row["kwh"], "at_least": row["at_least"]}
-        for _, device_id, row in found[:limit]
-    ]
+    rows: list[JsonObjectType] = []
+    for _, device_id, row in found[:limit]:
+        named = device_row(model, device_id)
+        # A row the settings name, like one channel of a meter that holds
+        # more, goes by that name, with its device beside.
+        if row["name"] and row["name"] != named["name"]:
+            named = {**named, "name": row["name"], "device": named["name"]}
+        rows.append({**named, "kwh": row["kwh"], "at_least": row["at_least"]})
+    return rows
 
 
 # A tool does one thing, so it has one method to show.
@@ -96,7 +101,9 @@ class SpookTool(AbstractSpookTool):
         "statistics of Home Assistant, the way X-ray in Spook's panel shows "
         "it: the whole home (`home`), what the meters place (`placed`) and "
         "what they do not (`not_placed`), each room, and the devices that "
-        "used the most. `since` is midnight, `until` the end of the last "
+        "used the most: only what the energy settings count as a device's "
+        "consumption. A row the settings name goes by that name, its device "
+        "in `device`. `since` is midnight, `until` the end of the last "
         "statistics there are: the recorder compiles every five minutes, so "
         "an `until` further back means the statistics stopped there. In a time zone a half hour off the "
         "hour, today starts at the first statistics hour after midnight, "

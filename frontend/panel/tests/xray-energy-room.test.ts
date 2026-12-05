@@ -11,7 +11,11 @@ import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today"
 import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
 import { describe, expect, it } from "vitest";
 import { readEnergyRoom, type EnergyDevice } from "../src/xray-energy-room";
-import { deviceLabel, tileWords } from "../src/xray-energy-room-words";
+import {
+  deviceLabel,
+  roomGhost,
+  tileWords,
+} from "../src/xray-energy-room-words";
 import { areaAnswer, areaDevice } from "./xray-area-fixtures";
 import { xrayOverview } from "./home-assistant";
 
@@ -184,10 +188,11 @@ describe("readEnergyRoom", () => {
     ).toMatchObject({ role: "counted", value: 40 });
   });
 
-  it("names what uses the most, on the energy dashboard or not", () => {
+  it("names only what the energy settings count, however big the rest reads", () => {
+    // Like a pellet stove whose power sensor is its heat, in kW.
     const energy = structuredClone(ENERGY);
     energy.sensors.push({
-      entity_id: "sensor.heater_power",
+      entity_id: "sensor.stove_heat",
       kind: "power",
       device: "fridge",
       area: "kitchen",
@@ -195,14 +200,111 @@ describe("readEnergyRoom", () => {
       source: false,
       statistics: true,
     });
-    energy.devices.fridge = { its_power: ["sensor.heater_power"], energy: [] };
+    energy.devices.fridge = { its_power: ["sensor.stove_heat"], energy: [] };
 
     const reading = readEnergyRoom(answer, overview, energy, "now", {
       ...states,
-      "sensor.heater_power": power("sensor.heater_power", "700"),
+      "sensor.stove_heat": power("sensor.stove_heat", "2400"),
+    });
+    const stove = reading.devices.find(
+      (device) => device.tile.id === "fridge",
+    )!;
+
+    expect(reading.most?.tile.id).toBe("plug");
+    expect(stove).toMatchObject({ role: "not_counted", value: 2400 });
+    const label = deviceLabel(
+      stove,
+      "now",
+      "en",
+      () => "",
+      (key) => key,
+    );
+    expect(label).toContain("xray.energy.room.device.reads");
+    expect(label).not.toContain("xray.energy.room.device.value");
+  });
+
+  it("shows what a power sensor the settings leave out reads, never what it uses", () => {
+    // The boiler is counted for its energy only; its power sensor is not
+    // in the settings, and still shows, without ranking.
+    const energy = structuredClone(ENERGY);
+    energy.sensors.push({
+      entity_id: "sensor.boiler_power",
+      kind: "power",
+      device: "boiler",
+      area: "kitchen",
+      counted: false,
+      source: false,
+      statistics: true,
+    });
+    energy.devices.boiler = { its_power: ["sensor.boiler_power"], energy: [] };
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.boiler_power": power("sensor.boiler_power", "900"),
+    });
+    const boiler = reading.devices.find(
+      (device) => device.tile.id === "boiler",
+    )!;
+
+    expect(boiler).toMatchObject({
+      role: "counted",
+      value: 900,
+      reads: true,
+      energyOnly: false,
+    });
+    expect(reading.most?.tile.id).toBe("plug");
+    const label = deviceLabel(
+      boiler,
+      "now",
+      "en",
+      () => "",
+      (key) => key,
+    );
+    expect(label).toContain("xray.energy.room.device.reads");
+    expect(label).not.toContain("xray.energy.room.device.value");
+  });
+
+  it("says at least on a reading when one of its sensors has no number", () => {
+    const energy = structuredClone(ENERGY);
+    energy.sensors.push({
+      ...energy.sensors[1]!,
+      entity_id: "sensor.fridge_power",
+      kind: "power",
+    });
+    energy.sensors.push({
+      ...energy.sensors[1]!,
+      entity_id: "sensor.fridge_power_2",
+      kind: "power",
+    });
+    energy.devices.fridge = {
+      its_power: ["sensor.fridge_power", "sensor.fridge_power_2"],
+      energy: [],
+    };
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", {
+      ...states,
+      "sensor.fridge_power": power("sensor.fridge_power", "100"),
+      "sensor.fridge_power_2": power("sensor.fridge_power_2", "unavailable"),
     });
 
-    expect(reading.most?.tile.id).toBe("fridge");
+    expect(
+      reading.devices.find((device) => device.tile.id === "fridge"),
+    ).toMatchObject({ role: "not_counted", value: 100, atLeast: true });
+  });
+
+  it("says what uses the most by the name the energy settings give it", () => {
+    // A heat pump on a channel of the plug's meter, named in the settings.
+    const energy = structuredClone(ENERGY);
+    energy.meters[0]!.name = "Heat pump";
+
+    const reading = readEnergyRoom(answer, overview, energy, "now", states);
+
+    expect(reading.most?.usedAs).toBe("Heat pump");
+    expect(
+      roomGhost(reading, "en", (key, params) =>
+        key.endsWith("say_most_now") ? `${params?.device}` : "",
+      ),
+    ).toContain("Heat pump");
   });
 
   it("leaves a device whole when a known meter covers the one without a number", () => {

@@ -27,11 +27,14 @@ from custom_components.spook.xray import DATA_XRAY, SIGNAL_XRAY_CHANGED, async_g
 from custom_components.spook.xray_energy import (
     DATA_XRAY_ENERGY,
     Added,
+    EnergyMap,
+    EnergySensor,
     EnergySource,
     Meter,
     _async_home_power,
     async_get_xray_energy,
     async_power_now,
+    devices_now,
     energy_answer,
     place,
     power_answer,
@@ -164,6 +167,70 @@ def test_place(case: dict[str, Any]) -> None:
         for room in case["rooms"]
     ]
     assert placed.parts_over == set(case["parts_over"])
+
+
+@_by_name("users")
+def test_devices_now(case: dict[str, Any]) -> None:
+    """Test who uses power right now, case by case, like the panel says it.
+
+    Only what the energy settings count as a device's consumption.
+    """
+    energy = EnergyMap(
+        set_up=case["set_up"],
+        sources=tuple(
+            EnergySource(
+                type=source["type"],
+                name=None,
+                power=None,
+                power_flows={},
+                power_from=(),
+                energy={},
+                device_id=source["device"],
+                area_id=None,
+            )
+            for source in case["sources"]
+        ),
+        meters={
+            meter["energy"]: Meter(
+                energy=meter["energy"],
+                power=meter["power"],
+                name=meter["name"],
+                included_in=meter["part_of_now"],
+                part_of_now=meter["part_of_now"],
+                part_of_today=meter["part_of_now"],
+                device_id=meter["device"],
+                area_id=None,
+            )
+            for meter in case["meters"]
+        },
+        sensors={
+            sensor["entity_id"]: EnergySensor(
+                entity_id=sensor["entity_id"],
+                kind="power",
+                device_id=sensor["device"],
+                area_id=None,
+                counted=sensor["counted"],
+                source=sensor["source"],
+                statistics=True,
+            )
+            for sensor in case["sensors"]
+        },
+        its_power={
+            device_id: tuple(its) for device_id, its in case["its_power"].items()
+        },
+        twin_of=case["twin_of"],
+    )
+
+    users = devices_now(energy, case["watts"])
+
+    assert {
+        device_id: {
+            "value": pytest.approx(used.value),
+            "at_least": used.at_least,
+            "name": used.name,
+        }
+        for device_id, used in users.items()
+    } == case["users"]
 
 
 @_by_name("home")

@@ -156,13 +156,15 @@ export interface DeviceUsage {
   value: number;
   /** One of its meters has no number: the value is a lower bound. */
   atLeast: boolean;
+  /** The name the energy settings give it, when one named meter counts it. */
+  name: string | null;
 }
 
 /**
  * What each device uses, by the device it stands for. Twins are one
- * device. Now groups them itself; Today's numbers come per device from the
- * backend, and add up the way the settings count them. Without settings
- * nothing adds up, so the biggest reading stays.
+ * device. Only what the energy settings count as a device's consumption:
+ * without settings, nothing uses anything. Now groups them itself;
+ * Today's numbers come per device from the backend, the same way.
  */
 export const deviceUsage = (
   energy: XrayEnergy,
@@ -171,27 +173,34 @@ export const deviceUsage = (
   today: XrayEnergyToday | undefined,
 ): Map<string, DeviceUsage> => {
   const usage = new Map<string, DeviceUsage>();
-  const use = (device: string, value: number, atLeast: boolean) => {
+  const use = (
+    device: string,
+    value: number,
+    atLeast: boolean,
+    name: string | null,
+  ) => {
     const id = stand(device);
     const before = usage.get(id);
-    usage.set(id, {
-      value:
-        before === undefined
-          ? value
-          : energy.set_up
-            ? before.value + value
-            : Math.max(before.value, value),
-      atLeast: atLeast || (before?.atLeast ?? false),
-    });
+    usage.set(
+      id,
+      before === undefined
+        ? { value, atLeast, name }
+        : {
+            value: before.value + value,
+            atLeast: atLeast || before.atLeast,
+            // Two of them: no one meter's name says it all.
+            name: null,
+          },
+    );
   };
   if (now) {
     for (const [device, used] of devicesNow(energy, now.watts, stand)) {
-      use(device, used.value, used.atLeast);
+      use(device, used.value, used.atLeast, used.name);
     }
-  } else if (today?.statistics) {
+  } else if (today?.statistics && energy.set_up) {
     for (const [device, used] of Object.entries(today.devices)) {
       if (used.kwh !== null) {
-        use(device, used.kwh, used.at_least);
+        use(device, used.kwh, used.at_least, used.name ?? null);
       }
     }
   }
@@ -351,7 +360,8 @@ export const readEnergyHome = (
     .slice(0, MOST)
     .map(([id, used]) => ({
       id,
-      name: names.get(id)?.name ?? id,
+      // A channel of a meter that holds more goes by its name.
+      name: used.name ?? names.get(id)?.name ?? id,
       icon: deviceIcon(names.get(id) ?? { kind: "device", domain: null }),
       area: areaOfDevice.get(id) ?? null,
       value: used.value,

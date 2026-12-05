@@ -8,6 +8,7 @@ for the hour going on. The home is `tests.xray_energy_home`, at 13:20.
 # pylint: disable=wrong-import-order,redefined-outer-name
 from __future__ import annotations
 
+import copy
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
 
@@ -43,6 +44,7 @@ from custom_components.spook.xray_energy import (
 )
 from tests.xray_energy_home import (
     NOT_ON_THE_DASHBOARD,
+    PREFERENCES,
     async_set_energy_settings,
     async_set_up_home,
 )
@@ -270,7 +272,11 @@ async def test_energy_today(hass: HomeAssistant, midnight: datetime) -> None:
     assert answer["sensors"] == {
         "sensor.plug_energy": pytest.approx(_kwh("sensor.plug_energy"), abs=0.001)
     }
-    assert answer["devices"][ids["Heater"]] == {"kwh": None, "at_least": True}
+    assert answer["devices"][ids["Heater"]] == {
+        "kwh": None,
+        "at_least": True,
+        "name": None,
+    }
 
 
 async def test_energy_today_with_the_sun_not_up_yet(
@@ -475,6 +481,43 @@ async def test_a_device_with_a_meter_inside_its_own_on_a_twin(
     assert answer["devices"][ids["Kitchen group"]]["kwh"] == pytest.approx(
         _kwh("sensor.kitchen_group_energy"), abs=0.001
     )
+
+
+@pytest.mark.parametrize("disabled", [False, True])
+async def test_a_source_set_up_as_a_device_too_uses_nothing(
+    hass: HomeAssistant,
+    midnight: datetime,
+    disabled: bool,  # noqa: FBT001
+) -> None:
+    """Test the grid's statistic as a device too: it neither uses nor covers.
+
+    The grid gives the home what it uses. The washer's meter hangs on the
+    grid meter's device, as a heat pump inside the grid's meter: that is
+    what the grid meter's device used, by the name the settings give it.
+    A disabled grid meter is the grid's all the same.
+    """
+    ids = async_set_up_home(hass)
+    entities = er.async_get(hass)
+    entities.async_update_entity("sensor.washer_energy", device_id=ids["Grid meter"])
+    if disabled:
+        entities.async_update_entity(
+            "sensor.grid_import", disabled_by=er.RegistryEntryDisabler.USER
+        )
+    preferences = copy.deepcopy(PREFERENCES)
+    consumption = preferences["device_consumption"]
+    for meter in consumption:
+        if meter["stat_consumption"] == "sensor.washer_energy":
+            meter.update(name="Heat pump", included_in_stat="sensor.grid_import")
+    consumption.append({"stat_consumption": "sensor.grid_import", "name": "Grid"})
+    await async_set_energy_settings(hass, preferences)
+    await _add_statistics(hass, midnight, midnight + timedelta(hours=13, minutes=15))
+
+    energy = await async_get_xray_energy(hass).async_map()
+    answer = today_answer(energy, await async_energy_today(hass, energy))
+
+    grid_meter = answer["devices"][ids["Grid meter"]]
+    assert grid_meter["kwh"] == pytest.approx(_kwh("sensor.washer_energy"), abs=0.001)
+    assert grid_meter["name"] == "Heat pump"
 
 
 async def test_a_disabled_meter_is_missing_not_0_kwh(
