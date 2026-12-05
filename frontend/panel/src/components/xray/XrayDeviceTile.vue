@@ -90,7 +90,7 @@ const label = computed(() => {
   >
     <span class="xray-node-box" aria-hidden="true">
       <UIcon
-        :name="deviceIcon({ kind: device.kind, domain: device.device.domain })"
+        :name="deviceIcon({ ...device.device, kind: device.kind })"
         class="size-6"
       />
       <span

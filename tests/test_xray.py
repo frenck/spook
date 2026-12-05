@@ -308,6 +308,7 @@ async def test_the_overview_groups_by_floor_and_area(hass: HomeAssistant) -> Non
         "name": "Lamp",
         "kind": KIND_DEVICE,
         "domain": None,
+        "device_class": None,
         "integration": "hue",
         # Its name is looked up before the model is read, as that may wait.
         "integration_name": None,
@@ -886,6 +887,61 @@ async def test_a_device_is_what_its_main_entities_do(  # pylint: disable=too-man
     # pylint: disable-next=protected-access
     main_domain = xray_module._main_domain  # noqa: SLF001
     assert main_domain(["update", "button"]) == main_domain(["button", "update"])
+
+
+async def test_a_sensor_says_what_it_senses(hass: HomeAssistant) -> None:
+    """Test a motion sensor is a motion sensor, not just a binary sensor.
+
+    The device class of its main entities of the domain it is, the one
+    most of them have. A class the user set beats the integration's. A
+    light has none: its class says nothing of what the thing is.
+    """
+    entities = er.async_get(hass)
+    entry = _entry(hass, "zha")
+    registry = dr.async_get(hass)
+
+    def device(key: str, *classes: tuple[str, str | None, str | None]) -> str:
+        device_id = registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={("zha", key)}, name=key
+        ).id
+        for number, (domain, original, own) in enumerate(classes):
+            entity = entities.async_get_or_create(
+                domain,
+                "zha",
+                f"{key}_{number}",
+                config_entry=entry,
+                device_id=device_id,
+                original_device_class=original,
+            )
+            if own is not None:
+                entities.async_update_entity(entity.entity_id, device_class=own)
+        return device_id
+
+    motion = device(
+        "motion",
+        ("binary_sensor", "motion", None),
+        ("sensor", "illuminance", None),
+        ("sensor", "temperature", None),
+    )
+    window = device("window", ("binary_sensor", "opening", "window"))
+    climate = device(
+        "climate",
+        ("sensor", "humidity", None),
+        ("sensor", "temperature", None),
+        ("sensor", "temperature", None),
+    )
+    plain = device("plain", ("binary_sensor", None, None))
+    lamp = device("lamp", ("light", None, None), ("sensor", "power", None))
+
+    model = async_read_model(hass)
+
+    assert model.devices[motion].device_class == "motion"
+    assert model.devices[window].device_class == "window"
+    assert model.devices[climate].device_class == "temperature"
+    assert model.devices[plain].device_class is None
+    assert model.devices[lamp].device_class is None
+    rows = {row["id"]: row for row in async_overview(hass, model)["devices"]}
+    assert rows[motion]["device_class"] == "motion"
 
 
 async def test_the_integration_has_the_name_home_assistant_shows(

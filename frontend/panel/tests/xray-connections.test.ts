@@ -257,6 +257,25 @@ describe("reading the whole home", () => {
     ]);
   });
 
+  it("draws a thing behind the hub its twin hangs on", () => {
+    // The bulb in Home Assistant twice: by Matter, which says nothing of
+    // it here, and by the Hue bridge it hangs on.
+    const { overview, home: drawn } = home([
+      device("matter-bulb", { integration: "matter" }),
+      device("hue-bulb", {
+        integration: "hue",
+        hub: "bridge",
+        twin_of: "matter-bulb",
+      }),
+    ]);
+    const connections = readConnections(drawn, overview, answer());
+
+    expect(connections.devices.get("matter-bulb")).toMatchObject({
+      way: "hub",
+      hub: "bridge",
+    });
+  });
+
   it("gives a device of a network that could not be read its network, without a strength", () => {
     const { overview, home: drawn } = home([
       device("remote", { integration: "zwave_js" }),
@@ -467,6 +486,91 @@ describe("reading the whole home", () => {
       way: "hub",
       hub: "bridge",
     });
+  });
+
+  it("lists a weak hop of a node without a device, for who goes over it", () => {
+    // A Z-Wave repeater Home Assistant has no device for: the sensor's
+    // route goes over it, and its hop home is weak.
+    const { overview, home: drawn } = home();
+    const zwave = {
+      protocol: "zwave",
+      entry_id: "zwave-entry",
+      route_for: "sensor",
+      behind: ["sensor"],
+    };
+    const connections = readConnections(
+      drawn,
+      overview,
+      answer({
+        links: [
+          link("sensor", null, { ...zwave, to_node: "7" }),
+          link(null, "coordinator", {
+            ...zwave,
+            from_node: "7",
+            from_name: "Node 7",
+            to_home: true,
+            strength: "weak",
+          }),
+        ],
+      }),
+    );
+
+    expect(connections.weak).toMatchObject([
+      {
+        kind: "link",
+        device: { id: "sensor" },
+        via: "Node 7",
+        to: "coordinator",
+        strength: "weak",
+      },
+    ]);
+  });
+
+  it("says a weak hop of a node without a device on the way of a device", () => {
+    const way = {
+      key: "hop",
+      protocol: "zwave" as const,
+      device: { id: "sensor", name: "Sensor" },
+      area: undefined,
+      to: "Stick",
+      toHome: true,
+      via: "Node 7",
+      strength: "weak" as const,
+      measured: TWO_HOURS_AGO,
+      kind: "link" as const,
+      brokeAt: undefined,
+    };
+    const keys = (parts: { text: string }[]) =>
+      parts.map((part) => part.text).join("");
+
+    expect(keys(weakSentence(way, (key) => key))).toBe(
+      "xray.connections.weak_row.passes",
+    );
+    expect(keys(weakSentence({ ...way, strength: "none" }, (key) => key))).toBe(
+      "xray.connections.weak_row.passes_none",
+    );
+    expect(keys(weakSentence({ ...way, to: undefined }, (key) => key))).toBe(
+      "xray.connections.weak_row.passes_home",
+    );
+    expect(
+      keys(
+        weakSentence({ ...way, to: undefined, toHome: false }, (key) => key),
+      ),
+    ).toBe("xray.connections.weak_row.passes_unnamed");
+    // Hardly is worse than only just, also without a name to reach.
+    expect(
+      keys(
+        weakSentence({ ...way, to: undefined, strength: "none" }, (key) => key),
+      ),
+    ).toBe("xray.connections.weak_row.passes_home_none");
+    expect(
+      keys(
+        weakSentence(
+          { ...way, to: undefined, toHome: false, strength: "none" },
+          (key) => key,
+        ),
+      ),
+    ).toBe("xray.connections.weak_row.passes_unnamed_none");
   });
 
   it("lists the weak signal of a repeater on another node's route", () => {

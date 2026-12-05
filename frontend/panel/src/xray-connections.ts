@@ -38,7 +38,7 @@ export const PROTOCOLS = [
 
 export type Protocol = (typeof PROTOCOLS)[number];
 
-const isProtocol = (value: string): value is Protocol =>
+export const isProtocol = (value: string): value is Protocol =>
   (PROTOCOLS as readonly string[]).includes(value);
 
 /**
@@ -60,7 +60,14 @@ export interface ConnectedDevice {
   /** For its icon. */
   kind: XrayDevice["kind"];
   domain: string | null;
+  /** For a sensor, what it senses: for its icon. */
+  device_class: string | null;
   way: Way;
+  /**
+   * For a part, like one socket of a power strip: the device whose radio
+   * it talks over. Undefined when that is itself.
+   */
+  radio?: string;
   /** For `hub`: the hub it connects through. */
   hub: string | undefined;
   /** Others reach Home Assistant through it: a router, a proxy, a stick. */
@@ -123,6 +130,13 @@ export interface WeakWay {
   to: string | undefined;
   /** Whether it reaches Home Assistant itself. */
   toHome: boolean;
+  /** For a hop of a node without a device on its way: that node's name. */
+  via?: string;
+  /**
+   * The drawn devices whose way goes over it. Part of the home, like a
+   * floor, without the device whose hop it is gives it to one of its own.
+   */
+  leaning?: string[];
   strength: XrayLinkStrength;
   measured: XrayMeasured;
   /**
@@ -329,6 +343,15 @@ export const readConnections = (
   answer: XrayLinks,
 ): Connections => {
   const rows = new Map(overview.devices.map((device) => [device.id, device]));
+  // The hub a thing hangs on: its own, or one of its twins'. A Matter bulb
+  // that is a Hue bulb too hangs on the Hue bridge.
+  const hubOf = new Map<string, string>();
+  for (const device of overview.devices) {
+    const thing = device.twin_of ?? device.id;
+    if (device.hub && (!hubOf.has(thing) || device.twin_of === null)) {
+      hubOf.set(thing, device.hub);
+    }
+  }
   const drawn = drawnDevices(home);
   const drawnIds = new Set(drawn.map((device) => device.id));
   const areas = areasOf(home);
@@ -510,8 +533,9 @@ export const readConnections = (
 
     let way: Way = protocol ?? "unread";
     let hub: string | undefined;
-    if (protocol === undefined && row?.hub) {
-      const hubId = drawnOf(row.hub) ?? row.hub;
+    const hubRow = hubOf.get(device.id);
+    if (protocol === undefined && hubRow) {
+      const hubId = drawnOf(hubRow) ?? hubRow;
       const hubProtocol = homeEnds.has(hubId) ? protocolOf(hubId) : undefined;
       if (hubProtocol) {
         // Its hub is where a network I read ends, which says nothing of it.
@@ -527,7 +551,9 @@ export const readConnections = (
       name: device.name,
       kind: row?.kind ?? "device",
       domain: row?.domain ?? null,
+      device_class: row?.device_class ?? null,
       way,
+      radio: radio === device.id ? undefined : radio,
       hub,
       passesOn: passesOn.has(device.id),
       strength,
@@ -707,9 +733,26 @@ const weakWays = (
   }
 
   for (const link of weakest(links)) {
-    const from = drawnOf(link.from);
-    if (from === undefined || link.known_from === "tried") {
+    if (link.known_from === "tried") {
       continue;
+    }
+    let from = drawnOf(link.from);
+    let via: string | undefined;
+    const leaning = [
+      ...new Set(
+        (link.behind ?? [])
+          .map((id) => drawnOf(id))
+          .filter((id) => id !== undefined),
+      ),
+    ];
+    if (from === undefined) {
+      // A node without a device, like a repeater Home Assistant does not
+      // know: the row goes to the first device whose way goes over it.
+      from = leaning[0];
+      if (from === undefined) {
+        continue;
+      }
+      via = link.from_name ?? link.from_node;
     }
     const key = pairOf(link);
     push(
@@ -720,6 +763,8 @@ const weakWays = (
         area: areas.get(from)?.name,
         to: toName(link, drawnOf, nameOf),
         toHome: link.to_home,
+        via,
+        leaning,
         strength: link.strength,
         measured: link.measured,
         kind: "link",

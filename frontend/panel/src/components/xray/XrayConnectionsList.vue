@@ -18,8 +18,13 @@ import { weakDetail, weakSentence } from "../../xray-connections-words";
 import { focusPath } from "../../xray-focus";
 import { strengthWord } from "../../xray-route-words";
 import XrayConnectionsSide from "./XrayConnectionsSide.vue";
+import type { SideWords } from "./xray-side-words";
 
-const props = defineProps<{ connections: Connections }>();
+const props = defineProps<{
+  connections: Connections;
+  /** For part of the home, like a floor: its own words beside the list. */
+  words?: SideWords;
+}>();
 const t = useStrings();
 const hass = useHass();
 const now = useNow();
@@ -133,6 +138,7 @@ const rows = computed(() =>
       <XrayConnectionsSide
         class="order-1 rounded-2xl border border-default bg-default lg:order-2 lg:w-85 lg:shrink-0"
         :connections="connections"
+        :words="words"
         in-list
       />
     </div>

@@ -12,12 +12,12 @@
  * them, the squares of Rooms.
  */
 import { computed, useTemplateRef } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, type RouteLocationRaw } from "vue-router";
 import { useHass } from "../../hass";
 import { usePanZoom } from "../../composables/pan-zoom";
 import { useStrings } from "../../composables/strings";
 import { keptQuery } from "../../composables/xray-lens";
-import type { DrawnArea, Home, Layout, Mark } from "../../xray";
+import type { DrawnArea, DrawnFloor, Home, Layout, Mark } from "../../xray";
 import SpookGhost from "../SpookGhost.vue";
 import XrayTile from "./XrayTile.vue";
 
@@ -28,6 +28,11 @@ const props = defineProps<{
   heardOf: (area: DrawnArea) => string[];
   /** What a screen reader hears for No room yet, when a lens says more. */
   cornerLabel?: string;
+  /**
+   * Where the name of a floor leads, for a lens that has a page per floor.
+   * Without, the name is only a name.
+   */
+  floorTo?: (floor: DrawnFloor) => RouteLocationRaw;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -130,18 +135,34 @@ const place = (box: {
         :style="{ left: `${layout.ghost.x}px`, top: `${layout.ghost.y}px` }"
       />
 
-      <div
-        v-for="rail in layout.rails"
-        :key="rail.floor.id"
-        class="xray-rail absolute left-0 w-26 -translate-y-1/2 text-right"
-        :style="{ top: `${rail.y}px` }"
-        aria-hidden="true"
-      >
-        {{ rail.floor.name }}
-        <small>{{
-          t("xray.floor_devices", { count: rail.floor.devices })
-        }}</small>
-      </div>
+      <template v-for="rail in layout.rails" :key="rail.floor.id">
+        <RouterLink
+          v-if="floorTo"
+          :to="floorTo(rail.floor)"
+          class="xray-rail absolute left-0 w-26 -translate-y-1/2 text-right hover:underline"
+          :style="{ top: `${rail.y}px` }"
+          :aria-label="
+            t('xray.connections.floor.open', { floor: rail.floor.name })
+          "
+          :data-xray-floor-link="rail.floor.id"
+        >
+          {{ rail.floor.name }}
+          <small>{{
+            t("xray.floor_devices", { count: rail.floor.devices })
+          }}</small>
+        </RouterLink>
+        <div
+          v-else
+          class="xray-rail absolute left-0 w-26 -translate-y-1/2 text-right"
+          :style="{ top: `${rail.y}px` }"
+          aria-hidden="true"
+        >
+          {{ rail.floor.name }}
+          <small>{{
+            t("xray.floor_devices", { count: rail.floor.devices })
+          }}</small>
+        </div>
+      </template>
 
       <div
         v-for="empty in layout.emptyFloors"

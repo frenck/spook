@@ -1,0 +1,364 @@
+/** One floor through the Connections lens, and the way there from the whole home. */
+import type { XrayRealLink } from "@spook/shared/websocket/xray-focus";
+import type { XrayDevice } from "@spook/shared/websocket/xray-overview";
+import { enableAutoUnmount, flushPromises } from "@vue/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
+import { homeAssistant, mountPanel, xrayOverview } from "./home-assistant";
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+enableAutoUnmount(afterEach);
+
+const device = (
+  id: string,
+  overrides: Partial<XrayDevice> = {},
+): XrayDevice => ({
+  id,
+  name: id,
+  kind: "device",
+  integration: "zha",
+  hub: null,
+  part_of: null,
+  same_as: [],
+  state: "ok",
+  battery: null,
+  domain: null,
+  integration_name: null,
+  battery_low: false,
+  area_inherited: false,
+  twin_of: null,
+  ...overrides,
+});
+
+const link = (
+  from: string,
+  to: string,
+  overrides: Partial<XrayRealLink> = {},
+): XrayRealLink => ({
+  from,
+  to,
+  from_node: from,
+  to_node: to,
+  protocol: "zigbee",
+  source: "zha",
+  entry_id: "zha-entry",
+  uses: true,
+  known_from: "route_table",
+  strength: "strong",
+  value: 200,
+  unit: "lqi",
+  heard_by: "to",
+  measured: { at: "2026-12-05T10:00:00Z", exact: true },
+  to_home: false,
+  sleeps: false,
+  route_for: null,
+  behind: [],
+  ...overrides,
+});
+
+/** Downstairs a coordinator and a plug, upstairs a lamp behind the plug. */
+const house = () => {
+  const fake = homeAssistant();
+  fake.state.xray = xrayOverview({
+    floors: [
+      {
+        id: "up",
+        name: "First floor",
+        level: 1,
+        icon: null,
+        areas: ["bedroom"],
+      },
+      {
+        id: "down",
+        name: "Ground floor",
+        level: 0,
+        icon: null,
+        areas: ["hallway"],
+      },
+    ],
+    areas: [
+      {
+        id: "bedroom",
+        name: "Bedroom",
+        floor: "up",
+        icon: null,
+        devices: ["lamp"],
+      },
+      {
+        id: "hallway",
+        name: "Hallway",
+        floor: "down",
+        icon: null,
+        devices: ["coordinator", "plug"],
+      },
+    ],
+    devices: [
+      device("coordinator", { name: "Coordinator", kind: "hub" }),
+      device("plug", { name: "Hallway plug" }),
+      device("lamp", { name: "Lamp" }),
+    ],
+    counts: {
+      floors: 2,
+      areas: 2,
+      devices: 3,
+      things: 3,
+      entities: 3,
+      hubs: 1,
+      no_room: 0,
+      services: 0,
+      unavailable: 0,
+      disabled: 0,
+    },
+  });
+  fake.state.xrayLinks = {
+    links: [
+      link("plug", "coordinator", { to_home: true, behind: ["plug", "lamp"] }),
+      link("lamp", "plug", { behind: ["lamp"] }),
+    ],
+    signals: [],
+    sources: [
+      {
+        protocol: "zigbee",
+        integration: "zha",
+        entry_id: "zha-entry",
+        title: "Zigbee",
+        problem: null,
+      },
+    ],
+  };
+  return fake;
+};
+
+describe("one floor", () => {
+  it("leads from a floor's name on the whole home to that floor", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray?view=picture&lens=connections",
+    );
+
+    const floor = wrapper.find("[data-xray-floor-link=down]");
+    expect(floor.attributes("href")).toBe(
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+  });
+
+  it("keeps the names of floors plain in Rooms", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(hass, "/xray?view=picture");
+
+    expect(wrapper.find("[data-xray-floor-link]").exists()).toBe(false);
+  });
+
+  it("draws the devices of the floor, Home Assistant, and what comes in from above", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    expect(
+      wrapper
+        .findAll("[data-xray-floor-device]")
+        .map((each) => each.attributes("data-xray-floor-device"))
+        .sort(),
+    ).toEqual(["coordinator", "plug"]);
+    expect(wrapper.find("[data-xray-floor-home]").exists()).toBe(true);
+    expect(wrapper.find("[data-xray-floor-strip=above]").text()).toContain(
+      "First floor",
+    );
+    expect(wrapper.find("[data-xray-floor-strip=above]").text()).toContain(
+      "Hallway plug",
+    );
+    const leans = wrapper.findAll("[data-xray-lean]");
+    expect(
+      leans.map((each) => each.find("[aria-hidden]:not(svg)").text()),
+    ).toEqual(["2"]);
+    // The picture is hidden from a screen reader: the count says which link.
+    expect(leans[0]!.find(".sr-only").text()).toBe(
+      '<component.spook.config_panel.xray.connections.floor.lean_link {"from":"Hallway plug","to":"Coordinator","count":2}>',
+    );
+  });
+
+  it("leads every other lens back to the whole home", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    await wrapper.find("[data-xray-lens=rooms]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.query).toEqual({ view: "picture" });
+  });
+
+  it("leads Energy back to the whole home too, in Energy", async () => {
+    const { hass } = house();
+    const { wrapper, router } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    await wrapper.find("[data-xray-lens=energy]").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe("/xray");
+    expect(router.currentRoute.value.query).toEqual({
+      view: "picture",
+      lens: "energy",
+    });
+  });
+
+  it("says so when the floor is gone", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/attic?view=picture&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-missing]").exists()).toBe(true);
+  });
+
+  it("says once that nothing here tells who leans on whom, and claims nothing", async () => {
+    const fake = house();
+    fake.state.xrayLinks = {
+      links: [
+        link("plug", "coordinator", {
+          protocol: "bluetooth",
+          source: "bluetooth",
+          entry_id: "bt",
+          to_home: true,
+          behind: ["plug"],
+          unit: "rssi",
+          value: -60,
+        }),
+      ],
+      signals: [],
+      sources: [
+        {
+          protocol: "bluetooth",
+          integration: "bluetooth",
+          entry_id: "bt",
+          title: "Bluetooth",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    // Said once: by the ghost, not again in a card or a second sentence.
+    expect(side.split("connections.floor.no_trunks>")).toHaveLength(2);
+    expect(side).not.toContain("connections.floor.say_unknown>");
+    expect(side).not.toContain("connections.side.bluetooth>");
+    expect(side).not.toContain("connections.floor.say_none>");
+  });
+
+  it("claims nothing carries others only when it knows the way of every device", async () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    overview.devices.push(device("sensor", { name: "Sensor" }));
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("sensor");
+    fake.state.xrayLinks = {
+      links: [
+        link("plug", "coordinator", { to_home: true, behind: ["plug"] }),
+        link("sensor", "plug", {
+          protocol: "bluetooth",
+          source: "bluetooth",
+          entry_id: "bt",
+          behind: ["sensor"],
+          unit: "rssi",
+          value: -60,
+        }),
+      ],
+      signals: [],
+      sources: [
+        ...fake.state.xrayLinks!.sources,
+        {
+          protocol: "bluetooth",
+          integration: "bluetooth",
+          entry_id: "bt",
+          title: "Bluetooth",
+          problem: null,
+        },
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain("connections.floor.say_unknown>");
+    expect(side).not.toContain("connections.floor.say_none>");
+  });
+
+  it("knows the way of a part by the device it is part of", async () => {
+    const fake = house();
+    const overview = fake.state.xray!;
+    const plug = overview.devices.find((each) => each.id === "plug")!;
+    overview.devices.push(
+      device("socket", {
+        name: "Socket",
+        integration: plug.integration,
+        part_of: "plug",
+      }),
+    );
+    overview.areas
+      .find((area) => area.id === "hallway")!
+      .devices.push("socket");
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      links: [link("plug", "coordinator", { to_home: true, behind: ["plug"] })],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    // The socket talks over the plug's radio, whose way is known.
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain("connections.floor.say_none>");
+    expect(side).not.toContain("connections.floor.say_unknown>");
+  });
+
+  it("names the device here a busy line from upstairs comes in through", async () => {
+    const fake = house();
+    fake.state.xrayLinks = {
+      ...fake.state.xrayLinks!,
+      links: [
+        link("lamp", "coordinator", {
+          to_home: true,
+          behind: ["lamp", "plug"],
+        }),
+      ],
+    };
+    const { wrapper } = await mountPanel(
+      fake.hass,
+      "/xray/floor/down?view=picture&lens=connections",
+    );
+
+    const side = wrapper.find("[data-xray-connections-side]").text();
+    expect(side).toContain(
+      'connections.floor.say_in_above {"device":"Coordinator","count":2}>',
+    );
+  });
+
+  it("lists the floor's weak ways in, beside its own words", async () => {
+    const { hass } = house();
+    const { wrapper } = await mountPanel(
+      hass,
+      "/xray/floor/down?view=list&lens=connections",
+    );
+
+    expect(wrapper.find("[data-xray-connections-side]").text()).toContain(
+      "Ground floor",
+    );
+  });
+});

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { effectScope, nextTick, ref, shallowRef } from "vue";
 import {
   fitView,
+  fitWidth,
   LINE_HEIGHT,
   MAX_SCALE,
   MIN_SCALE,
@@ -53,6 +54,86 @@ describe("fitting the picture", () => {
       fitView({ width: 100_000, height: 100 }, { width: 500, height: 500 })
         .scale,
     ).toBe(MIN_SCALE);
+  });
+});
+
+describe("fitting a floor to the width", () => {
+  const fit = fitWidth({ top: 100, smallest: 1, largest: 1 });
+
+  it("starts at the start of a picture wider than the box", () => {
+    const view = fit(
+      { width: 2000, height: 500 },
+      { width: 1000, height: 800 },
+    );
+
+    expect(view.x).toBe(24);
+    expect(view.y).toBe(100);
+  });
+
+  it("opens on the end where what it keeps in view is, when it does not fit", () => {
+    const view = fit(
+      { width: 2000, height: 500 },
+      { width: 1000, height: 800 },
+      { x: 1900, y: 200 },
+    );
+
+    // The right end of the picture at the right of the box.
+    expect(view.x).toBe(1000 - 24 - 2000);
+  });
+
+  it("keeps what it keeps in view in view, also near the middle", () => {
+    const view = fit(
+      { width: 3000, height: 500 },
+      { width: 1000, height: 800 },
+      { x: 1600, y: 200 },
+    );
+    const at = view.x + 1600 * view.scale;
+
+    expect(at).toBeGreaterThanOrEqual(24);
+    expect(at).toBeLessThanOrEqual(1000 - 24);
+  });
+
+  it("never moves past the ends of the picture to keep a spot in view", () => {
+    const view = fit(
+      { width: 1100, height: 500 },
+      { width: 1000, height: 800 },
+      { x: 1080, y: 200 },
+    );
+
+    // The end of the picture at the end of the box, not past it.
+    expect(view.x).toBe(1000 - 24 - 1100);
+  });
+
+  it("keeps a picture that fits in the middle, wherever that is", () => {
+    const view = fit(
+      { width: 500, height: 500 },
+      { width: 1000, height: 800 },
+      { x: 450, y: 200 },
+    );
+
+    expect(view.x).toBe(250);
+  });
+
+  it("stays at the top while what it keeps in view is in view", () => {
+    const view = fit(
+      { width: 500, height: 900 },
+      { width: 1000, height: 800 },
+      { x: 250, y: 500 },
+    );
+
+    expect(view.y).toBe(100);
+  });
+
+  it("moves up just far enough to show a spot further down than the box", () => {
+    const view = fit(
+      { width: 2000, height: 1200 },
+      { width: 1000, height: 500 },
+      { x: 100, y: 858 },
+    );
+    const at = view.y + 858 * view.scale;
+
+    expect(view.y).toBeLessThan(100);
+    expect(at).toBe(500 - 80);
   });
 });
 
