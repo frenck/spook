@@ -1,0 +1,529 @@
+{
+  "watts": [
+    {
+      "name": "test_power_in_watts[watts as they are]",
+      "state": "1500",
+      "unit": "W",
+      "watts": 1500
+    },
+    {
+      "name": "test_power_in_watts[below zero]",
+      "state": "-300",
+      "unit": "W",
+      "watts": -300
+    },
+    {
+      "name": "test_power_in_watts[kilowatts]",
+      "state": "1.5",
+      "unit": "kW",
+      "watts": 1500
+    },
+    {
+      "name": "test_power_in_watts[milliwatts]",
+      "state": "250",
+      "unit": "mW",
+      "watts": 0.25
+    },
+    {
+      "name": "test_power_in_watts[megawatts]",
+      "state": "0.002",
+      "unit": "MW",
+      "watts": 2000
+    },
+    {
+      "name": "test_power_in_watts[BTU per hour]",
+      "state": "100",
+      "unit": "BTU/h",
+      "watts": 29.307107
+    },
+    {
+      "name": "test_power_in_watts[with an exponent]",
+      "state": "1e3",
+      "unit": "W",
+      "watts": 1000
+    },
+    {
+      "name": "test_power_in_watts[digits grouped with underscores]",
+      "state": "1_000",
+      "unit": "W",
+      "watts": 1000
+    },
+    {
+      "name": "test_power_in_watts[an underscore not between digits]",
+      "state": "1__000",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[an underscore at the end]",
+      "state": "1000_",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[unavailable]",
+      "state": "unavailable",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[unknown]",
+      "state": "unknown",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[nan]",
+      "state": "nan",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[inf]",
+      "state": "inf",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[minus inf]",
+      "state": "-inf",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[empty]",
+      "state": "",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[hexadecimal]",
+      "state": "0x10",
+      "unit": "W",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[a unit of energy]",
+      "state": "12",
+      "unit": "kWh",
+      "watts": null
+    },
+    {
+      "name": "test_power_in_watts[no unit]",
+      "state": "12",
+      "unit": null,
+      "watts": null
+    }
+  ],
+  "place": [
+    {
+      "name": "test_place_a_chain_of_three_over_three_rooms",
+      "why": "A meter, its part and the part of that, each in its own room. The rooms add up to what the top meter measured: what the energy dashboard counts, once.",
+      "meters": [
+        { "energy": "sensor.house", "area": "cupboard", "part_of": null },
+        {
+          "energy": "sensor.ground_floor",
+          "area": "hallway",
+          "part_of": "sensor.house"
+        },
+        {
+          "energy": "sensor.oven",
+          "area": "kitchen",
+          "part_of": "sensor.ground_floor"
+        }
+      ],
+      "values": {
+        "sensor.house": 10.0,
+        "sensor.ground_floor": 6.0,
+        "sensor.oven": 2.5
+      },
+      "rests": {
+        "sensor.house": 4.0,
+        "sensor.ground_floor": 3.5,
+        "sensor.oven": 2.5
+      },
+      "total": { "value": 10.0, "at_least": false },
+      "rooms": [
+        {
+          "area": "cupboard",
+          "value": 4.0,
+          "at_least": false,
+          "parts_over": false
+        },
+        {
+          "area": "hallway",
+          "value": 3.5,
+          "at_least": false,
+          "parts_over": false
+        },
+        {
+          "area": "kitchen",
+          "value": 2.5,
+          "at_least": false,
+          "parts_over": false
+        }
+      ],
+      "parts_over": []
+    },
+    {
+      "name": "test_place_a_part_of_a_meter_not_in_the_settings",
+      "why": "A meter that names a parent the settings do not have counts on its own, at the top, like the energy dashboard counts it.",
+      "meters": [
+        { "energy": "sensor.dryer", "area": "laundry", "part_of": null },
+        { "energy": "sensor.lamp", "area": "hallway", "part_of": null }
+      ],
+      "values": { "sensor.dryer": 3.0, "sensor.lamp": 0.5 },
+      "rests": { "sensor.dryer": 3.0, "sensor.lamp": 0.5 },
+      "total": { "value": 3.5, "at_least": false },
+      "rooms": [
+        {
+          "area": "hallway",
+          "value": 0.5,
+          "at_least": false,
+          "parts_over": false
+        },
+        {
+          "area": "laundry",
+          "value": 3.0,
+          "at_least": false,
+          "parts_over": false
+        }
+      ],
+      "parts_over": []
+    },
+    {
+      "name": "test_place_a_meter_with_no_value",
+      "why": "A meter with nothing to give: its room and the total say at least. A room where not one meter has a number is not known, never 0.",
+      "meters": [
+        { "energy": "sensor.dryer", "area": "laundry", "part_of": null },
+        { "energy": "sensor.lamp", "area": "hallway", "part_of": null }
+      ],
+      "values": { "sensor.dryer": 3.0, "sensor.lamp": null },
+      "rests": { "sensor.dryer": 3.0, "sensor.lamp": null },
+      "total": { "value": 3.0, "at_least": true },
+      "rooms": [
+        {
+          "area": "hallway",
+          "value": null,
+          "at_least": true,
+          "parts_over": false
+        },
+        {
+          "area": "laundry",
+          "value": 3.0,
+          "at_least": false,
+          "parts_over": false
+        }
+      ],
+      "parts_over": []
+    },
+    {
+      "name": "test_place_parts_above_their_parent",
+      "why": "Parts measured a moment apart from their parent: the rest is zero, the rooms add up to more than the meters at the top, and the parent says so.",
+      "meters": [
+        { "energy": "sensor.group", "area": "cupboard", "part_of": null },
+        {
+          "energy": "sensor.part",
+          "area": "kitchen",
+          "part_of": "sensor.group"
+        }
+      ],
+      "values": { "sensor.group": 1.0, "sensor.part": 1.2 },
+      "rests": { "sensor.group": 0.0, "sensor.part": 1.2 },
+      "total": { "value": 1.0, "at_least": false },
+      "rooms": [
+        {
+          "area": "cupboard",
+          "value": 0.0,
+          "at_least": false,
+          "parts_over": true
+        },
+        {
+          "area": "kitchen",
+          "value": 1.2,
+          "at_least": false,
+          "parts_over": false
+        }
+      ],
+      "parts_over": ["sensor.group"]
+    },
+    {
+      "name": "test_place_parts_of_a_meter_with_no_value",
+      "why": "A meter without a number between its parent and its own part. What its part measured is in it, so it comes off the parent too: else the part counts twice.",
+      "meters": [
+        { "energy": "sensor.house", "area": "cupboard", "part_of": null },
+        {
+          "energy": "sensor.ground_floor",
+          "area": "hallway",
+          "part_of": "sensor.house"
+        },
+        {
+          "energy": "sensor.oven",
+          "area": "kitchen",
+          "part_of": "sensor.ground_floor"
+        }
+      ],
+      "values": {
+        "sensor.house": 100.0,
+        "sensor.ground_floor": null,
+        "sensor.oven": 30.0
+      },
+      "rests": {
+        "sensor.house": 70.0,
+        "sensor.ground_floor": null,
+        "sensor.oven": 30.0
+      },
+      "total": { "value": 100.0, "at_least": false },
+      "rooms": [
+        {
+          "area": "cupboard",
+          "value": 70.0,
+          "at_least": false,
+          "parts_over": false
+        },
+        {
+          "area": "hallway",
+          "value": null,
+          "at_least": true,
+          "parts_over": false
+        },
+        {
+          "area": "kitchen",
+          "value": 30.0,
+          "at_least": false,
+          "parts_over": false
+        }
+      ],
+      "parts_over": []
+    },
+    {
+      "name": "test_place_a_meter_in_no_room",
+      "why": "A meter whose sensor is in no room counts in the total, and in the room of no room, which the page shows as No room yet.",
+      "meters": [
+        { "energy": "sensor.plug", "area": null, "part_of": null },
+        { "energy": "sensor.dryer", "area": "laundry", "part_of": null }
+      ],
+      "values": { "sensor.plug": 15.0, "sensor.dryer": 3.0 },
+      "rests": { "sensor.plug": 15.0, "sensor.dryer": 3.0 },
+      "total": { "value": 18.0, "at_least": false },
+      "rooms": [
+        { "area": null, "value": 15.0, "at_least": false, "parts_over": false },
+        {
+          "area": "laundry",
+          "value": 3.0,
+          "at_least": false,
+          "parts_over": false
+        }
+      ],
+      "parts_over": []
+    }
+  ],
+  "home": [
+    {
+      "name": "test_home_use_like_the_energy_dashboard[a home meter is the answer]",
+      "why": "Whatever else is measured: `energy.ts:2186` (energy) and `hui-power-sankey-card.ts:788` (power).",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} },
+        { "type": "home", "power": "sensor.home_power", "power_flows": {} }
+      ],
+      "watts": {
+        "sensor.grid_power": 500.0,
+        "sensor.solar_power": 900.0,
+        "sensor.home_power": 1234.0
+      },
+      "home": 1234.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[the grid only]",
+      "why": "What came in minus what went out, `energy.ts:2237`.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} }
+      ],
+      "watts": { "sensor.grid_power": 700.0 },
+      "home": 700.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[the grid and the sun]",
+      "why": "`energy.ts:2237`.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} }
+      ],
+      "watts": { "sensor.grid_power": 800.0, "sensor.solar_power": 1000.0 },
+      "home": 1800.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[the sun sending some to the grid]",
+      "why": "Grid power below zero goes out, `hui-power-sankey-card.ts:720` and `energy.ts:2237`.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} }
+      ],
+      "watts": { "sensor.grid_power": -300.0, "sensor.solar_power": 1000.0 },
+      "home": 700.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[a battery discharging]",
+      "why": "A battery measured in total, net per `hui-power-sankey-card.ts:779`.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} },
+        {
+          "type": "battery",
+          "power": "sensor.battery_power",
+          "power_flows": {}
+        }
+      ],
+      "watts": {
+        "sensor.grid_power": 100.0,
+        "sensor.solar_power": 0.0,
+        "sensor.battery_power": 400.0
+      },
+      "home": 500.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[a battery charging]",
+      "why": "A battery measured in total, net per `hui-power-sankey-card.ts:779`.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} },
+        {
+          "type": "battery",
+          "power": "sensor.battery_power",
+          "power_flows": {}
+        }
+      ],
+      "watts": {
+        "sensor.grid_power": 100.0,
+        "sensor.solar_power": 1000.0,
+        "sensor.battery_power": -600.0
+      },
+      "home": 500.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[a battery measured per direction]",
+      "why": "`energy.ts:2336` to `:2348`.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} },
+        {
+          "type": "battery",
+          "power": null,
+          "power_flows": {
+            "grid_to_battery": "sensor.grid_to_battery",
+            "solar_to_battery": "sensor.solar_to_battery",
+            "battery_to_home": "sensor.battery_to_home",
+            "battery_to_grid": "sensor.battery_to_grid"
+          }
+        }
+      ],
+      "watts": {
+        "sensor.grid_power": 150.0,
+        "sensor.solar_power": 1000.0,
+        "sensor.grid_to_battery": 100.0,
+        "sensor.solar_to_battery": 300.0,
+        "sensor.battery_to_home": 250.0,
+        "sensor.battery_to_grid": 50.0
+      },
+      "home": 1050.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[a battery flow over a meter not in the settings]",
+      "why": "It stays out, `energy.ts:2340` (`metered`): no grid meter, so grid to battery and battery to grid are not counted.",
+      "sources": [
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} },
+        {
+          "type": "battery",
+          "power": null,
+          "power_flows": {
+            "grid_to_battery": "sensor.grid_to_battery",
+            "solar_to_battery": "sensor.solar_to_battery",
+            "battery_to_home": "sensor.battery_to_home",
+            "battery_to_grid": "sensor.battery_to_grid"
+          }
+        }
+      ],
+      "watts": {
+        "sensor.solar_power": 1000.0,
+        "sensor.grid_to_battery": 100.0,
+        "sensor.solar_to_battery": 300.0,
+        "sensor.battery_to_home": 250.0,
+        "sensor.battery_to_grid": 50.0
+      },
+      "home": 950.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[never below zero]",
+      "why": "`hui-power-sankey-card.ts:823`.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} }
+      ],
+      "watts": { "sensor.grid_power": -500.0, "sensor.solar_power": 100.0 },
+      "home": 0.0,
+      "home_missing": []
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[the inverter asleep]",
+      "why": "A source without a number counts as 0, the way the power view counts its state (`hui-power-sankey-card.ts:831`), and is named.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} }
+      ],
+      "watts": { "sensor.grid_power": 300.0, "sensor.solar_power": null },
+      "home": 300.0,
+      "home_missing": ["sensor.solar_power"]
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[no source measuring]",
+      "why": "Not one grid, sun or home meter has a number: the energy dashboard says 0 W, X-ray says it does not know.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} }
+      ],
+      "watts": { "sensor.grid_power": null, "sensor.solar_power": null },
+      "home": null,
+      "home_missing": ["sensor.grid_power", "sensor.solar_power"]
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[a battery alone]",
+      "why": "A battery only moves what came from elsewhere: on its own it does not tell what the home uses.",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        {
+          "type": "battery",
+          "power": "sensor.battery_power",
+          "power_flows": {}
+        }
+      ],
+      "watts": { "sensor.grid_power": null, "sensor.battery_power": 500.0 },
+      "home": null,
+      "home_missing": ["sensor.grid_power"]
+    },
+    {
+      "name": "test_home_use_like_the_energy_dashboard[a home meter without a number]",
+      "why": "It is left out, and the sources are added up instead (`hui-power-sankey-card.ts:788` to `:792`).",
+      "sources": [
+        { "type": "grid", "power": "sensor.grid_power", "power_flows": {} },
+        { "type": "solar", "power": "sensor.solar_power", "power_flows": {} },
+        { "type": "home", "power": "sensor.home_power", "power_flows": {} }
+      ],
+      "watts": {
+        "sensor.grid_power": 400.0,
+        "sensor.solar_power": 600.0,
+        "sensor.home_power": null
+      },
+      "home": 1000.0,
+      "home_missing": ["sensor.home_power"]
+    }
+  ]
+}

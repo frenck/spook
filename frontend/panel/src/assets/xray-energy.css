@@ -1,0 +1,96 @@
+/*
+ * The Energy lens: a number per room, a thin bar for its share of the home,
+ * and a square per device, filled for the ones that measure. The colours
+ * are those of `xray.css`.
+ */
+
+.xray-energy-amount {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--xray-highlighted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* How many devices, on a tile without a number: quiet, never read as one. */
+.xray-energy-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--xray-dimmed);
+  font-variant-numeric: tabular-nums;
+}
+
+.xray-energy-amount small {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--xray-dimmed);
+  margin-inline-start: 2px;
+}
+
+.xray-energy-amount .xray-energy-at-least {
+  margin-inline: 0 4px;
+  font-weight: 500;
+}
+
+/* The share of the home: a thin track, filled as far as the share goes. */
+.xray-energy-bar {
+  position: relative;
+  height: 5px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--xray-text) 10%, transparent);
+  overflow: hidden;
+}
+
+.xray-energy-bar > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 99px;
+  background: var(--xray-fill);
+}
+
+/* What the meters place, and what they do not, beside the picture. */
+.xray-energy-bar[data-split] > span + span {
+  background: color-mix(in oklab, var(--xray-text) 22%, transparent);
+}
+
+/* A device that measures power or energy. */
+.xray-square[data-measures] {
+  background: var(--xray-fill);
+}
+
+.xray-square[data-measures][data-missing] {
+  background: var(--xray-warn);
+}
+
+/* A room where nothing measures: dashed, like a room with nothing yet. */
+.xray-tile[data-nothing] {
+  background: color-mix(in oklab, var(--xray-panel) 55%, transparent);
+  border-style: dashed;
+  border-color: var(--xray-border-2);
+  box-shadow: none;
+}
+
+.xray-energy-foot {
+  font-size: 11px;
+  line-height: 15px;
+  color: var(--xray-dimmed);
+}
+
+.xray-energy-foot[data-tone="warn"] {
+  color: var(--xray-warn);
+  font-weight: 600;
+}
+
+.xray-energy-share {
+  font-size: 11.5px;
+  line-height: 15px;
+  color: var(--xray-muted);
+}
+
+.xray-energy-share b {
+  color: var(--xray-text);
+  font-weight: 650;
+}

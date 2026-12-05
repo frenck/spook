@@ -6,8 +6,9 @@
  * Or the same home as a list, in words: floors, areas, devices. Which one
  * is in the address, so a link opens the view it was made in.
  *
- * Through a lens: Rooms, the home as it is, or Connections, how each device
- * reaches Home Assistant. The lens is in the address too.
+ * Through a lens: Rooms, the home as it is, Connections, how each device
+ * reaches Home Assistant, or Energy, what the home uses. The lens is in the
+ * address too.
  *
  * Followed live: every change in the home asks for the whole overview again,
  * and the picture is drawn from it. The same home draws the same picture.
@@ -16,6 +17,7 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import XrayBar from "../../components/xray/XrayBar.vue";
 import XrayConnections from "../../components/xray/XrayConnections.vue";
+import XrayEnergy from "../../components/xray/XrayEnergy.vue";
 import XrayList from "../../components/xray/XrayList.vue";
 import XrayNoRoomHero from "../../components/xray/XrayNoRoomHero.vue";
 import XrayPicture from "../../components/xray/XrayPicture.vue";
@@ -80,8 +82,11 @@ const layout = computed(() =>
   home.value ? layoutHome(home.value, sayOf) : undefined,
 );
 
-// Without a single area, there is no picture to draw yet.
-const empty = computed(() => home.value && home.value.counts.areas === 0);
+// Without a single area, there is no picture to draw yet. The Energy lens
+// still has something to say: what the whole home uses.
+const empty = computed(
+  () => home.value && home.value.counts.areas === 0 && lens.value !== "energy",
+);
 
 const openAreas = (event: MouseEvent) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) {
@@ -145,6 +150,14 @@ const openAreas = (event: MouseEvent) => {
 
     <XrayConnections
       v-else-if="lens === 'connections' && overview"
+      :home="home"
+      :overview="overview"
+      :view="view"
+      @choose="remember"
+    />
+
+    <XrayEnergy
+      v-else-if="lens === 'energy' && overview"
       :home="home"
       :overview="overview"
       :view="view"

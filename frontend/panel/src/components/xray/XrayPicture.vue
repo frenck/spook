@@ -26,6 +26,8 @@ const props = defineProps<{
   layout: Layout;
   /** What needs a look in an area, in words. */
   heardOf: (area: DrawnArea) => string[];
+  /** What a screen reader hears for No room yet, when a lens says more. */
+  cornerLabel?: string;
 }>();
 const t = useStrings();
 const route = useRoute();
@@ -173,7 +175,9 @@ const place = (box: {
         :to="{ path: '/xray/no-room', query: keptQuery(route.query) }"
         class="xray-corner absolute flex flex-col"
         :style="place(layout.corner)"
-        :aria-label="t('xray.corner.label', { count: home.noRoom.length })"
+        :aria-label="
+          cornerLabel ?? t('xray.corner.label', { count: home.noRoom.length })
+        "
         draggable="false"
         data-xray-corner
       >

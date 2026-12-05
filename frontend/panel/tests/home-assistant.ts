@@ -37,6 +37,8 @@ import type { SpookSettings } from "@spook/shared/websocket/settings-subscribe";
 import type { SpookSidebarShortcut } from "@spook/shared/websocket/sidebar-shortcuts-list";
 import type { SpookSessions } from "@spook/shared/websocket/sessions-list";
 import type { SpookStarAsk } from "@spook/shared/websocket/star-ask-get";
+import type { XrayEnergy } from "@spook/shared/websocket/xray-energy";
+import type { XrayEnergyToday } from "@spook/shared/websocket/xray-energy-today";
 import type { XrayLinks } from "@spook/shared/websocket/xray-links";
 import type { XrayOverview } from "@spook/shared/websocket/xray-overview";
 import type { XrayEvent } from "@spook/shared/websocket/xray-subscribe";
@@ -326,6 +328,31 @@ export const homeAssistant = (
     xrayLinks: { links: [], signals: [], sources: [] } as XrayLinks,
     /** Set to make `spook/xray/links` fail with this error. */
     refuseXrayLinks: undefined as { code: string; message: string } | undefined,
+    /** What `spook/xray/energy` answers: no energy settings, nothing measures. */
+    xrayEnergy: {
+      set_up: false,
+      sources: [],
+      meters: [],
+      sensors: [],
+      devices: {},
+    } as XrayEnergy,
+    /** What `spook/xray/energy_today` answers: nothing compiled yet. */
+    xrayEnergyToday: {
+      set_up: false,
+      statistics: true,
+      since: "2026-12-05T00:00:00+01:00",
+      until: null,
+      home: null,
+      home_missing: [],
+      placed: null,
+      placed_at_least: false,
+      not_placed: null,
+      over: false,
+      meters: {},
+      areas: [],
+      devices: {},
+      sensors: {},
+    } as XrayEnergyToday,
     /** Set to make `spook/xray/overview` fail with this error. */
     refuseXray: undefined as { code: string; message: string } | undefined,
     /** Set to make `spook/xray/subscribe` fail with this error. */
@@ -612,6 +639,10 @@ export const homeAssistant = (
           throw state.refuseXrayLinks;
         }
         return structuredClone(state.xrayLinks);
+      case "spook/xray/energy":
+        return structuredClone(state.xrayEnergy);
+      case "spook/xray/energy_today":
+        return structuredClone(state.xrayEnergyToday);
       default:
         throw new Error(`Not faked: ${String(message.type)}`);
     }
