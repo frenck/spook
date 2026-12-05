@@ -388,6 +388,73 @@ describe("devicesNow", () => {
     });
   });
 
+  it.each([
+    ["the meter first", false],
+    ["its tariff meter first", true],
+  ])(
+    "keeps a device whose meter and tariff meter share a sensor: %s",
+    (_name, reversed) => {
+      const energy = strip();
+      const [total, tariff] = energy.meters;
+      energy.meters = [
+        { ...total!, minus_now: [] },
+        {
+          ...tariff!,
+          power: "sensor.strip_power",
+          included_in: "sensor.strip_energy",
+        },
+      ];
+      if (reversed) {
+        energy.meters.reverse();
+      }
+      energy.devices = {
+        strip: { its_power: ["sensor.strip_power"], energy: [] },
+      };
+      const watts = new Map([["sensor.strip_power", 500]]);
+
+      expect(devicesNow(energy, watts).get("strip")).toEqual({
+        value: 500,
+        atLeast: false,
+      });
+    },
+  );
+
+  it("adds up the counted sensors of twins, and leaves the rest out", () => {
+    const energy = strip();
+    energy.meters = [];
+    energy.sensors = [
+      ...energy.sensors,
+      {
+        entity_id: "sensor.twin_power",
+        kind: "power",
+        device: "strip_twin",
+        area: "office",
+        counted: false,
+        source: false,
+        statistics: true,
+      },
+    ];
+    energy.devices = {
+      strip: {
+        its_power: ["sensor.strip_power", "sensor.outlet_power"],
+        energy: [],
+      },
+      strip_twin: { its_power: ["sensor.twin_power"], energy: [] },
+    };
+    const watts = new Map([
+      ["sensor.strip_power", 100],
+      ["sensor.outlet_power", 60],
+      ["sensor.twin_power", 100],
+    ]);
+    const standFor = (device: string) =>
+      device === "strip_twin" ? "strip" : device;
+
+    expect(devicesNow(energy, watts, standFor).get("strip")).toEqual({
+      value: 160,
+      atLeast: false,
+    });
+  });
+
   it("adds nothing up without energy settings: the biggest sensor", () => {
     const watts = new Map([
       ["sensor.strip_power", 100],

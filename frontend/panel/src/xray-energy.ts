@@ -522,11 +522,14 @@ export const devicesNow = (
     return device === null ? null : standFor(device);
   };
   const meters = new Map(energy.meters.map((meter) => [meter.energy, meter]));
-  const meterOf = new Map(
-    energy.meters
-      .filter((meter) => meter.power !== null)
-      .map((meter) => [meter.power!, meter]),
-  );
+  // A power sensor can belong to more than one meter, like a meter and its
+  // tariff meter on the same sensor.
+  const metersOf = new Map<string, XrayEnergyMeter[]>();
+  for (const meter of energy.meters) {
+    if (meter.power !== null) {
+      metersOf.set(meter.power, [...(metersOf.get(meter.power) ?? []), meter]);
+    }
+  }
   const partOf = partOfNow(energy);
 
   // Twins are one device: their sensors go together before anything adds up.
@@ -542,15 +545,20 @@ export const devicesNow = (
     // Only what the energy settings count adds up: they say which meters
     // measure apart. A device none of whose sensors they count shows the
     // biggest one, like the page without settings.
-    const adds =
-      energy.set_up &&
-      sensors.every((entityId) => sensorOf.get(entityId)?.counted);
-    const values = sensors
+    const counted = energy.set_up
+      ? sensors.filter((entityId) => sensorOf.get(entityId)?.counted)
+      : [];
+    const adds = counted.length > 0;
+    const values = (adds ? counted : sensors)
+      // Covered only when every meter on the sensor is: one left uncovered
+      // still counts it.
       .filter((entityId) => {
-        const meter = meterOf.get(entityId);
+        const on = metersOf.get(entityId) ?? [];
         return (
-          meter === undefined ||
-          !coveredNow(meter, meters, partOf, watts, deviceOf)
+          on.length === 0 ||
+          !on.every((meter) =>
+            coveredNow(meter, meters, partOf, watts, deviceOf),
+          )
         );
       })
       .map((entityId) => watts.get(entityId) ?? null);
