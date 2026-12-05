@@ -114,6 +114,9 @@ jobs:
           grep --line-regexp "static/dashboard/spook.js.br" "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/panel/spook-panel.js" "${RUNNER_TEMP}/files.txt"
           grep --line-regexp "static/panel/spook-panel.css" "${RUNNER_TEMP}/files.txt"
+          # A link to design/icons/keywords: zip follows it, and the icon
+          # search falls back to English without a word when it does not.
+          grep --line-regexp "icon_sets/keywords/nl.json" "${RUNNER_TEMP}/files.txt"
 
       - name: 🔏 Sign release package
         uses: sigstore/gh-action-sigstore-python@v3.5.0

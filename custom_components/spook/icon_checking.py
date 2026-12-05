@@ -178,7 +178,7 @@ def _describe_local(
     )
 
 
-def _frontend_static_folder() -> Path | None:
+def frontend_static_folder() -> Path | None:
     """Return the static folder of the installed frontend, if there is one."""
     try:
         frontend = importlib.import_module("hass_frontend")
@@ -194,7 +194,7 @@ def _load_mdi_icons() -> MdiIcons | None:
     list would turn every icon it misses into a finding. So anything less
     than all of it means nothing is judged.
     """
-    if (static := _frontend_static_folder()) is None:
+    if (static := frontend_static_folder()) is None:
         LOGGER.debug("Spook found no frontend, so icons are not checked")
         return None
 
