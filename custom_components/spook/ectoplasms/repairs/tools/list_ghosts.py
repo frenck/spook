@@ -28,8 +28,11 @@ class SpookTool(AbstractSpookTool):
     description = (
         "List the open repair issues Spook raised: references to entities, "
         "actions, areas, devices and more that do not exist anymore, and "
-        "leftovers like empty areas or unused labels. Newest first. Ignored "
-        "ones are left out unless asked for."
+        "leftovers like empty areas or unused labels. Use it when someone asks "
+        "what is broken, what needs fixing or cleaning up, which references "
+        "are dead, or what Spook found in their house. Newest first. Ignored "
+        "ones are left out unless asked for. For the Supervisor's issues, use "
+        "spook__system_issues; for what fails right now, spook__health."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(

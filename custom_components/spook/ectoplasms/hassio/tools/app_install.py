@@ -56,13 +56,16 @@ class SpookTool(AbstractSpookAppTool):
     name = "spook__app_install"
     title = "Install an app"
     description = (
-        "Install a Home Assistant app (formerly add-on) from the app store, "
-        "by its slug or name. Waits until it is installed, which can take "
-        "minutes: the Supervisor downloads, or sometimes builds, the app. "
-        "Does not start it. Returns the installed version, whether it "
-        "starts on boot, and the required options that are still empty. "
-        "Refuses an app that is already installed, or that does not run on "
-        "this machine, with the reason. spook__app_search finds the slug."
+        "Install a Home Assistant app (formerly add-on) from the app store, by "
+        "its slug or name. Use it when someone wants to install or add an app "
+        "or add-on, like Mosquitto, Node-RED or Z-Wave JS. For custom "
+        "integrations, cards and themes, use spook__marketplace_install "
+        "instead. Waits until it is installed, which can take minutes: the "
+        "Supervisor downloads, or sometimes builds, the app. Does not start "
+        "it. Returns the installed version, whether it starts on boot, and the "
+        "required options that are still empty. Refuses an app that is already "
+        "installed, or that does not run on this machine, with the reason. "
+        "spook__app_search finds the slug."
     )
     # Installing twice is refused, not repeated.
     annotations = ToolAnnotations(

@@ -35,9 +35,11 @@ class SpookTool(AbstractSpookTool):
     title = "Fix a Spook ghost"
     description = (
         "Run one fix option of a fixable Spook repair issue, the same as "
-        "choosing it in the Repairs dashboard. This can delete things, like "
-        "an empty area or an unused label, so confirm with the user first. "
-        "Use spook__explain_ghost to see the options."
+        "choosing it in the Repairs dashboard. Use it when someone wants to "
+        "fix, solve or clean up a Spook repair issue, once they picked how. "
+        "This can delete things, like an empty area or an unused label, so "
+        "confirm with the user first. Use spook__explain_ghost to see the "
+        "options."
     )
     annotations = ToolAnnotations(
         read_only=False, destructive=True, idempotent=False, open_world=False

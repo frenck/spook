@@ -33,16 +33,16 @@ class SpookTool(AbstractSpookTool):
     title = "Take a device off the energy dashboard"
     description = (
         "Take one individual device off the energy dashboard of Home "
-        "Assistant, for electricity, water or gas, the way deleting it in "
-        "the energy settings does: the "
-        "appliance that was replaced, sold or broke. Its statistics stay, "
-        "with their history, and so does everything else on the dashboard. "
-        "Devices that were part of it stay on, and stop saying so. A device "
-        "that is not on it is told, and nothing changes. Not for the grid, "
-        "solar, a battery, or the gas or water meter of the house: those are "
-        "changed by the user under "
-        "Settings > Dashboards > Energy. spook__energy_validate lists what "
-        "is on the dashboard."
+        "Assistant, for electricity, water or gas, the way deleting it in the "
+        "energy settings does: the appliance that was replaced, sold or broke. "
+        "Use it when someone wants to remove, delete or stop tracking an "
+        "appliance on the energy dashboard. Its statistics stay, with their "
+        "history, and so does everything else on the dashboard. Devices that "
+        "were part of it stay on, and stop saying so. A device that is not on "
+        "it is told, and nothing changes. Not for the grid, solar, a battery, "
+        "or the gas or water meter of the house: those are changed by the user "
+        "under Settings > Dashboards > Energy. spook__energy_validate lists "
+        "what is on the dashboard."
     )
     # It takes something off the dashboard, which only comes back by
     # adding it again. Asked twice, the second time changes nothing.

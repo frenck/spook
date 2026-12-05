@@ -78,13 +78,14 @@ class SpookTool(AbstractSpookTool):
     name = "spook__delete_pipeline"
     title = "Delete a voice pipeline"
     description = (
-        "Delete an Assist voice pipeline. Not the preferred one, which Home "
-        "Assistant does not delete either. Two steps: without confirm it "
-        "deletes nothing, and returns the pipeline and the voice devices that "
-        "picked it, which go back to the preferred pipeline, with a confirm "
-        "token. Show that to the person. Only after they agree, call again "
-        "with confirm set to that token. It refuses when anything in the list "
-        "changed since."
+        "Delete an Assist voice pipeline. Use it when someone wants to remove "
+        "or get rid of a voice assistant they no longer use. Not the preferred "
+        "one, which Home Assistant does not delete either. Two steps: without "
+        "confirm it deletes nothing, and returns the pipeline and the voice "
+        "devices that picked it, which go back to the preferred pipeline, with "
+        "a confirm token. Show that to the person. Only after they agree, call "
+        "again with confirm set to that token. It refuses when anything in the "
+        "list changed since."
     )
     # A deleted pipeline only comes back when somebody makes it again.
     annotations = ToolAnnotations(

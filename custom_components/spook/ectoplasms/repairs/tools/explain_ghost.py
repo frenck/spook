@@ -205,12 +205,14 @@ class SpookTool(AbstractSpookTool):
     description = (
         "Explain one Spook repair issue: the full description people see in "
         "the Repairs dashboard, the fix options it offers, and the raw details "
-        "Spook worked out. Also, as data, what it found and where: for a "
-        "missing entity whether it was deleted or renamed, and the entity "
-        "it was likely meant to be, with why and how alike the names are. "
-        "A finding with one candidate has replace_with: the "
-        "spook__replace_reference call that swaps it, with its arguments. "
-        "Not when the two differ in case only: that is fixed by hand."
+        "Spook worked out. Use it when someone asks what a Spook repair means, "
+        "why it was raised, how to fix it, or which entity a missing one was "
+        "meant to be. Also, as data, what it found and where: for a missing "
+        "entity whether it was deleted or renamed, and the entity it was "
+        "likely meant to be, with why and how alike the names are. A finding "
+        "with one candidate has replace_with: the spook__replace_reference "
+        "call that swaps it, with its arguments. Not when the two differ in "
+        "case only: that is fixed by hand."
     )
     annotations = READ_ONLY
     parameters = probatio.Schema(
